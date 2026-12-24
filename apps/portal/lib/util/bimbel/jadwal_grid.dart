@@ -83,6 +83,15 @@ bool durasiPertemuanValid(DateTime mulai, DateTime selesai) {
   return menit >= Kontrak.batasDurasiPertemuanMinMenit && menit <= Kontrak.batasDurasiPertemuanMaksMenit;
 }
 
+/// Jam selesai pertemuan selama [lama] yang mulai pukul [mulai]. `hariBerikut` benar bila selesainya tepat tengah malam di akhir
+/// hari itu (00.00). Null bila pertemuannya melewati tengah malam.
+({TimeOfDay jam, bool hariBerikut})? selesaiMengikuti({required TimeOfDay mulai, required Duration lama}) {
+  const sehari = 24 * 60;
+  final selesai = mulai.hour * 60 + mulai.minute + lama.inMinutes;
+  if (selesai > sehari) return null;
+  return (jam: TimeOfDay(hour: selesai ~/ 60 % 24, minute: selesai % 60), hariBerikut: selesai == sehari);
+}
+
 /// Cermin pemeriksaan `aturJadwal`. Null bila sah, selain itu pesan yang sama dengan server.
 /// Urutan: selesai setelah mulai, di dalam rentang fase, lalu durasi.
 String? periksaWaktu(FaseJadwal fase, DateTime mulai, DateTime selesai) {

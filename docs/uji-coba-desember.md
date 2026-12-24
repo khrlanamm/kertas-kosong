@@ -416,7 +416,7 @@ Hasil yang diharapkan:
 - Langkah 3: peserta dan tentor melihat tanda yang sama di beranda dan di `/jadwal`. Tombol Meet mengikuti jadwal baru.
 - Langkah 4: berturut-turut "Alasan minimal 5 karakter.", "Alasan tidak boleh memuat tautan rapat.", "Jadwal baru harus setelah sekarang.", "Waktu di luar rentang <nama fase>.", dan tombol simpan tetap mati untuk jadwal yang sama.
 - Kartu pertemuan dari S6 (absen pernah dibuka) tidak menampilkan **Geser jadwal**.
-- Langkah 5: dialog menampilkan "Jadwal baru bertabrakan" dengan kalimat bentrok; jadwal tetap tersimpan.
+- Langkah 5: sebelum disimpan, dialog menampilkan "Jam ini bertabrakan" dengan kalimat bentrok dan tombolnya menjadi **Tetap geser**. Sesudah ditekan, jadwal tetap tersimpan dan "Jadwal baru bertabrakan" tampil; **Geser lagi** bisa mengembalikannya ke jam semula.
 - Langkah 6: admin boleh memilih waktu yang sudah lewat; dialog hasil mengingatkan bahwa pertemuan sudah punya absen, dan absen peserta tidak berubah di **Pemantauan**. Bila jam lama dan jam barunya sudah lewat, lonceng kelas itu tidak mendapat kabar baru.
 - Langkah 7: tanda **Jadwal digeser** pada pertemuan itu hilang karena jadwalnya diubah tanpa geser, dan lonceng kelas itu mendapat kabar dengan jam yang baru.
 
@@ -425,7 +425,7 @@ Centang:
 - [ ] Fasilitator menggeser dengan alasan, tanda tampil untuk peserta dan tentor
 - [ ] Penolakan alasan dan waktu benar
 - [ ] Tombol tidak ada untuk pertemuan yang absennya pernah dibuka
-- [ ] Peringatan bentrok tampil dan tidak memblokir
+- [ ] Peringatan bentrok tampil sebelum disimpan dan tidak memblokir
 - [ ] Admin menggeser pertemuan berabsen dengan peringatan
 - [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**, dan kabarnya menyebut jam yang baru
 

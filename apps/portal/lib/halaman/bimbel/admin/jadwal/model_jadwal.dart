@@ -185,6 +185,17 @@ List<PeringatanBentrok> peringatanLokal(List<JadwalPertemuan> jadwal, List<Slot>
   ];
 }
 
+/// Bentrok yang terjadi bila [usulan] menggantikan jadwal sekarang. [jadwal] memuat semua pertemuan program; bentrok antara
+/// pertemuan yang tidak diusulkan tidak ikut.
+List<PeringatanBentrok> bentrokUsulan(List<JadwalPertemuan> jadwal, List<UsulanJadwal> usulan, List<Slot> slot) {
+  final baru = {for (final u in usulan) u.pertemuanId: u};
+  final sesudah = <JadwalPertemuan>[for (final j in jadwal) baru[j.pertemuanId] ?? j];
+  return [
+    for (final b in peringatanLokal(sesudah, slot))
+      if (b.ids.any(baru.containsKey)) b,
+  ];
+}
+
 bool _slotSama(List<String> ids) {
   if (ids.length != 2) return false;
   final a = uraiPertemuan(ids[0]);

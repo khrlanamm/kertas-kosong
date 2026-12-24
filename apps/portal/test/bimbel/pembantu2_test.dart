@@ -88,6 +88,21 @@ void main() {
     });
   });
 
+  test('selesaiMengikuti: lama pertemuan tetap saat jam mulainya dipindah (A-207)', () {
+    const duaJam = Duration(hours: 2);
+    ({TimeOfDay jam, bool hariBerikut}) jam(int j, [int m = 0]) => (jam: TimeOfDay(hour: j, minute: m), hariBerikut: false);
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 10, minute: 0), lama: duaJam), jam(12));
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 19, minute: 0), lama: duaJam), jam(21), reason: 'semula 22.00 sampai 00.00');
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 0, minute: 0), lama: duaJam), jam(2));
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 8, minute: 45), lama: const Duration(minutes: 100)), jam(10, 25));
+    expect(
+      selesaiMengikuti(mulai: const TimeOfDay(hour: 22, minute: 0), lama: duaJam),
+      (jam: const TimeOfDay(hour: 0, minute: 0), hariBerikut: true),
+      reason: 'selesai tepat tengah malam',
+    );
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 23, minute: 0), lama: duaJam), isNull, reason: 'melewati tengah malam');
+  });
+
   group('usulanBerurutan', () {
     const jam = TimeOfDay(hour: 19, minute: 0);
 

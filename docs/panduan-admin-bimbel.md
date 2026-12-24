@@ -211,7 +211,7 @@ Menolak atau mengembalikan ke menunggu tentor atau fasilitator yang sudah ditemp
 Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fasilitator hanya bisa menggeser satu pertemuan slotnya dengan alasan (bagian 8.1); ia tidak bisa mengisi jadwal yang masih kosong.
 
 1. Ringkasan di atas menunjukkan berapa pertemuan yang sudah berjadwal, misalnya "30 dari 42 pertemuan sudah berjadwal". Pilih fase dengan tombol di bawahnya.
-2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu. Bila absen pertemuan itu pernah dibuka, layar bertanya dulu, karena selama jadwalnya kosong daftar hadir, bonus, dan abstraknya tidak bisa diubah. Selama absennya masih terbuka, jadwalnya tidak bisa dikosongkan; tutup absennya dulu.
+2. Satu fase tampil sebagai tabel mapel kali kelas. Ketuk satu sel untuk mengisi **Tanggal**, **Jam mulai (WIB)**, **Jam selesai (WIB)**, dan **Judul pertemuan (opsional)**. Bila sel itu sudah berjadwal, jam selesai ikut bergeser saat jam mulainya diganti, sampai kamu memilihnya sendiri. Tekan **Terapkan**; **Kosongkan** menghapus jadwal sel itu. Bila absen pertemuan itu pernah dibuka, layar bertanya dulu, karena selama jadwalnya kosong daftar hadir, bonus, dan abstraknya tidak bisa diubah. Selama absennya masih terbuka, jadwalnya tidak bisa dikosongkan; tutup absennya dulu.
 3. Aturannya: pertemuan harus berada di dalam rentang tanggal fasenya dan lamanya 15 menit sampai 6 jam.
 4. **Isian cepat** mengisi banyak sel sekaligus, dengan tiga alat:
    - **Berurutan**: satu mapel per hari mulai tanggal awal, kelas berurutan tanpa jeda. Isi **Tanggal awal**, **Jam mulai (WIB)**, **Durasi per pertemuan (menit)**, dan hari libur yang dilewati.
@@ -238,9 +238,11 @@ Alasan dan jadwal semula bisa dibaca semua akun portal yang sudah terverifikasi,
 Fasilitator menggeser dari **Beranda fasilitator**:
 
 1. Di kartu pertemuan tekan **Geser jadwal**. Tombol ini hanya ada selama pertemuan sudah berjadwal, absennya belum pernah dibuka, belum ada absen, fasenya belum lewat, dan program belum berakhir.
-2. Pilih **Tanggal baru**, **Jam mulai (WIB)**, dan **Jam selesai (WIB)**. Jadwal baru harus di dalam rentang fase pertemuan itu, lamanya 15 menit sampai 6 jam, mulai setelah sekarang, dan berbeda dari jadwal sekarang.
+2. Pilih **Tanggal baru**, **Jam mulai (WIB)**, dan **Jam selesai (WIB)**. Jam selesai ikut bergeser dengan lama yang sama sampai kamu memilihnya sendiri. Jadwal baru harus di dalam rentang fase pertemuan itu, lamanya 15 menit sampai 6 jam, mulai setelah sekarang, dan berbeda dari jadwal sekarang.
 3. Isi **Alasan (wajib)**, minimal 5 karakter.
-4. Tekan **Geser jadwal**. Bila jadwal baru bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jadwal baru bertabrakan". Jadwalnya tetap tersimpan; geser lagi atau hubungi panitia.
+4. Tekan **Geser jadwal**. Jadwalnya langsung tersimpan dan kabarnya langsung sampai ke kelas itu.
+
+Bila jam yang dipilih bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jam ini bertabrakan" sebelum disimpan. Pilih jam lain, atau tekan **Tetap geser** bila memang disengaja. Sesudah tersimpan peringatannya tampil sekali lagi; **Geser lagi** memindahkan pertemuan itu sekali lagi, juga kembali ke jam semulanya. Menutup dialog selagi ada isian yang belum disimpan akan ditanyakan dulu.
 
 Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absennya sudah pernah dibuka, fasilitator diminta menghubungi panitia.
 

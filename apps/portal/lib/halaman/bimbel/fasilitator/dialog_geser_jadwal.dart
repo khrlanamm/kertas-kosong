@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_anggota.dart' show Slot;
 import '../../../data/bimbel/model_kelas.dart' show Pertemuan;
 import '../../../data/bimbel/model_program.dart' show Fase, ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
@@ -13,13 +16,15 @@ import '../../../util/bimbel/tautan.dart' show bukanTautanRapat;
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/spanduk.dart';
+import '../../../widget/umum.dart' show konfirmasi;
 import '../admin/jadwal/kerangka_dialog.dart';
-import '../admin/jadwal/model_jadwal.dart' show faseJadwal, samaWaktu, tanggalDariTeks, teksBentrok, teksRentangFase, teksTanggalKalender;
+import '../admin/jadwal/model_jadwal.dart'
+    show bentrokUsulan, faseJadwal, jadwalEfektif, samaWaktu, tanggalDariTeks, teksBentrok, teksRentangFase, teksTanggalKalender;
 import '../admin/jadwal/pemilih_waktu.dart';
 
 // Dialog "Geser jadwal" satu pertemuan (kontrak 8.6 `kelolaPresensi.geserJadwal`, A-122): fasilitator slot dari beranda
-// fasilitator, admin dari editor sel di langkah Jadwal. Pemeriksaan di sini cermin server supaya kesalahan terlihat sebelum
-// dikirim; server tetap memutuskan.
+// fasilitator, admin dari editor sel di langkah Jadwal. Pemeriksaan di sini cermin server supaya kesalahan dan bentrok terlihat
+// sebelum dikirim (kabarnya langsung sampai ke seluruh kelas); server tetap memutuskan.
 
 /// Pesan yang sama dengan server (`GALAT_GESER` di `geserJadwalMurni.ts`).
 const String pesanGeserAlasanPendek = 'Alasan minimal ${Kontrak.batasGeserAlasanMin} karakter.';
@@ -38,8 +43,8 @@ bool bolehGeserFasilitator(ProgramBimbel program, Pertemuan p, DateTime sekarang
   return sekarang.isBefore(batasFase(faseJadwal(fase)).akhirEksklusif);
 }
 
-/// Buka dialog geser jadwal [pertemuan]. Mengembalikan hasil server bila tersimpan, null bila dibatalkan. [admin] menghapus
-/// batas khusus fasilitator (waktu lampau boleh, riwayat penuh membuang entri tertua).
+/// Buka dialog geser jadwal [pertemuan]. Mengembalikan hasil server terakhir yang tersimpan, null bila tidak ada. [admin]
+/// menghapus batas khusus fasilitator (waktu lampau boleh, riwayat penuh membuang entri tertua).
 Future<HasilGeserJadwal?> tampilkanDialogGeserJadwal(
   BuildContext context, {
   required ProgramBimbel program,
@@ -64,20 +69,31 @@ class DialogGeserJadwal extends ConsumerStatefulWidget {
 
 class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
   final TextEditingController _alasan = TextEditingController();
+
+  /// Jadwal yang tersimpan sekarang: awalnya dari pertemuan, lalu dari geser yang berhasil di dialog ini ("Geser lagi").
+  DateTime? _mulaiKini;
+  DateTime? _selesaiKini;
+  late int _jumlahRiwayat = _p.riwayatJadwal.length;
   DateTime? _tanggal;
   TimeOfDay? _jamMulai;
   TimeOfDay? _jamSelesai;
 
   /// Jam selesai 00.00 hari berikutnya (batas akhir hari terakhir fase masih sah).
   bool _hariBerikut = false;
+
+  /// Jam selesai sudah dipilih sendiri, jadi tidak lagi mengikuti jam mulai.
+  bool _selesaiDipilih = false;
   bool _menyimpan = false;
   String? _galatServer;
 
   /// Tanggal atau jam sudah dipilih ulang. Sebelum itu isian masih jadwal sekarang, jadi "sama" belum ditampilkan merah.
   bool _diubah = false;
 
-  /// Hasil yang perlu dibaca dulu (ada peringatan); null selama belum tersimpan.
+  /// Hasil yang perlu dibaca dulu (ada peringatan); null selama mengisi.
   HasilGeserJadwal? _hasil;
+
+  /// Hasil geser terakhir yang sudah tersimpan. Selalu dikembalikan ke pemanggil, lewat jalan mana pun dialog ditutup.
+  HasilGeserJadwal? _hasilTersimpan;
 
   Pertemuan get _p => widget.pertemuan;
   Fase? get _fase => widget.program.faseNomor(_p.fase);
@@ -85,17 +101,23 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
   @override
   void initState() {
     super.initState();
-    final m = _p.mulai;
-    final s = _p.selesai;
-    if (m != null && s != null) {
-      final wm = keWib(m);
-      final ws = keWib(s);
-      _tanggal = DateTime.utc(wm.year, wm.month, wm.day);
-      _jamMulai = TimeOfDay(hour: wm.hour, minute: wm.minute);
-      _jamSelesai = TimeOfDay(hour: ws.hour, minute: ws.minute);
-      _hariBerikut = DateTime.utc(ws.year, ws.month, ws.day).isAfter(_tanggal!);
-    }
+    _isiDari(_p.mulai, _p.selesai);
     _alasan.addListener(() => setState(() => _galatServer = null));
+  }
+
+  /// Jadwal tersimpan sekarang [mulai] sampai [selesai], dan isian berangkat dari sana.
+  void _isiDari(DateTime? mulai, DateTime? selesai) {
+    _mulaiKini = mulai;
+    _selesaiKini = selesai;
+    _diubah = false;
+    _selesaiDipilih = false;
+    if (mulai == null || selesai == null) return;
+    final wm = keWib(mulai);
+    final ws = keWib(selesai);
+    _tanggal = DateTime.utc(wm.year, wm.month, wm.day);
+    _jamMulai = TimeOfDay(hour: wm.hour, minute: wm.minute);
+    _jamSelesai = TimeOfDay(hour: ws.hour, minute: ws.minute);
+    _hariBerikut = DateTime.utc(ws.year, ws.month, ws.day).isAfter(_tanggal!);
   }
 
   @override
@@ -114,6 +136,11 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     return dariWib(t, _jamSelesai!);
   }
 
+  bool get _samaDenganKini => samaWaktu(_mulai, _mulaiKini) && samaWaktu(_selesai, _selesaiKini);
+
+  /// Ada isian yang hilang bila dialog ditutup.
+  bool get _berubah => !_samaDenganKini || _alasan.text.trim().isNotEmpty;
+
   /// Galat waktu baru (cermin server); null bila sah atau belum lengkap.
   String? _galatWaktu(DateTime? sekarang) {
     final m = _mulai;
@@ -122,7 +149,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     if (m == null || s == null || fase == null) return null;
     final galat = periksaWaktu(faseJadwal(fase), m, s);
     if (galat != null) return galat;
-    if (samaWaktu(m, _p.mulai) && samaWaktu(s, _p.selesai)) return pesanGeserSama;
+    if (_samaDenganKini) return pesanGeserSama;
     if (sekarang != null && !m.isAfter(sekarang)) return pesanGeserLampau;
     return null;
   }
@@ -136,7 +163,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     return null;
   }
 
-  bool get _riwayatPenuh => !widget.admin && _p.riwayatJadwal.length >= Kontrak.batasRiwayatJadwalMaks;
+  bool get _riwayatPenuh => !widget.admin && _jumlahRiwayat >= Kontrak.batasRiwayatJadwalMaks;
 
   String _teksJam(TimeOfDay j) => '${j.hour.toString().padLeft(2, '0')}.${j.minute.toString().padLeft(2, '0')}';
 
@@ -171,7 +198,15 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     if (j != null && mounted) {
       setState(() {
         _jamMulai = j;
-        if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) _hariBerikut = _tengahMalam(_jamSelesai);
+        final (mulai, selesai) = (_mulaiKini, _selesaiKini);
+        // Memindahkan pertemuan: lamanya tetap, jadi jam selesai ikut bergeser.
+        final ikut = _selesaiDipilih || mulai == null || selesai == null ? null : selesaiMengikuti(mulai: j, lama: selesai.difference(mulai));
+        if (ikut != null) {
+          _jamSelesai = ikut.jam;
+          _hariBerikut = ikut.hariBerikut;
+        } else if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) {
+          _hariBerikut = _tengahMalam(_jamSelesai);
+        }
         _diubah = true;
         _galatServer = null;
       });
@@ -190,6 +225,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     if (j == null || !mounted) return;
     setState(() {
       _jamSelesai = j;
+      _selesaiDipilih = true;
       _hariBerikut = _tengahMalam(j);
       _diubah = true;
       _galatServer = null;
@@ -217,9 +253,12 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
         Navigator.pop(context, hasil);
         return;
       }
+      _alasan.clear();
       setState(() {
         _menyimpan = false;
-        _hasil = hasil;
+        _hasil = _hasilTersimpan = hasil;
+        _isiDari(hasil.mulai ?? mulai, hasil.selesai ?? selesai);
+        _jumlahRiwayat++;
       });
     } catch (e) {
       if (!mounted) return;
@@ -230,13 +269,35 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     }
   }
 
+  /// Batal, Tutup, dan tombol mundur. Isian yang belum tersimpan ditanyakan dulu.
+  Future<void> _tutup() async {
+    if (_berubah) {
+      final buang = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Jadwal baru dan alasannya belum disimpan.', ya: 'Buang', bahaya: true);
+      if (!buang || !mounted) return;
+    }
+    Navigator.pop(context, _hasilTersimpan);
+  }
+
   String get _judul => '${widget.program.namaMapel(_p.mapel)}, kelas ${_p.kelas}';
 
   @override
   Widget build(BuildContext context) {
     final hasil = _hasil;
-    if (hasil != null) return _tampilHasil(context, hasil);
+    return PopScope(
+      canPop: !_menyimpan && !_berubah && _hasilTersimpan == null,
+      onPopInvokedWithResult: (sudah, _) {
+        if (!sudah && !_menyimpan) unawaited(_tutup());
+      },
+      child: hasil == null ? _tampilIsian(context) : _tampilHasil(context, hasil),
+    );
+  }
+
+  Widget _tampilIsian(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+    // Dimuat sejak dialog terbuka, untuk memeriksa bentrok sebelum disimpan. Yang belum termuat dilewati: server memeriksanya
+    // lagi sesudah tersimpan.
+    final pertemuan = ref.watch(pertemuanProgramProvider(widget.program.id)).value ?? const <Pertemuan>[];
+    final slot = ref.watch(slotProgramProvider(widget.program.id)).value ?? const <Slot>[];
     // Hanya fasilitator yang terikat jam: admin boleh mencatat jadwal yang sudah lewat.
     final sekarang = widget.admin ? null : ref.watch(sekarangMenitProvider);
     final fase = _fase;
@@ -246,6 +307,9 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
     final m = _mulai;
     final s = _selesai;
     final durasi = (m != null && s != null && s.isAfter(m)) ? formatDurasi(s.difference(m).inSeconds) : null;
+    final bentrok = m == null || s == null || galatWaktu != null
+        ? const <PeringatanBentrok>[]
+        : bentrokUsulan(jadwalEfektif({for (final p in pertemuan) p.id: p}, const {}), [(pertemuanId: _p.id, mulai: m, selesai: s)], slot);
     final bolehSimpan = fase != null && _lengkap && galatWaktu == null && alasanSah && !_riwayatPenuh && !_menyimpan;
     final terkunci = _menyimpan || _riwayatPenuh || fase == null;
 
@@ -255,8 +319,8 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_p.mulai != null && _p.selesai != null)
-            Text('Jadwal sekarang: ${formatRentang(_p.mulai!, _p.selesai!)}', key: const Key('geser-jadwal-sekarang')),
+          if (_mulaiKini != null && _selesaiKini != null)
+            Text('Jadwal sekarang: ${formatRentang(_mulaiKini!, _selesaiKini!)}', key: const Key('geser-jadwal-sekarang')),
           if (fase != null) ...[
             const SizedBox(height: Jarak.s1),
             Text('Jadwal baru harus di dalam ${fase.nama}: ${teksRentangFase(fase)}.', key: const Key('geser-rentang-fase'), style: tema.bodySmall),
@@ -289,6 +353,21 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
           ),
           if (durasi != null) ...[const SizedBox(height: Jarak.s2), Text('Durasi: $durasi', key: const Key('geser-durasi'))],
           if (galatWaktu != null && _diubah) _BarisGalat(galatWaktu, kunci: const Key('geser-galat-waktu')),
+          if (bentrok.isNotEmpty) ...[
+            const SizedBox(height: Jarak.s3),
+            Spanduk(
+              key: const Key('geser-bentrok-lokal'),
+              nada: Nada.peringatan,
+              umumkan: true,
+              judul: 'Jam ini bertabrakan',
+              isi: _DaftarBentrok(
+                bentrok,
+                program: widget.program,
+                slot: slot,
+                penutup: 'Kamu tetap bisa menggeser, tetapi periksa dulu dengan pengajar yang bersangkutan.',
+              ),
+            ),
+          ],
           const SizedBox(height: Jarak.s4),
           TextField(
             key: const Key('geser-alasan'),
@@ -327,11 +406,11 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
         ],
       ),
       aksi: [
-        TextButton(onPressed: _menyimpan ? null : () => Navigator.pop(context), child: const Text('Batal')),
+        TextButton(onPressed: _menyimpan ? null : _tutup, child: Text(_hasilTersimpan == null ? 'Batal' : 'Tutup')),
         FilledButton(
           key: const Key('geser-simpan'),
           onPressed: bolehSimpan ? _simpan : null,
-          child: Text(_menyimpan ? 'Menyimpan...' : 'Geser jadwal'),
+          child: Text(_menyimpan ? 'Menyimpan...' : (bentrok.isEmpty ? 'Geser jadwal' : 'Tetap geser')),
         ),
       ],
     );
@@ -363,14 +442,11 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
               key: const Key('geser-peringatan-bentrok'),
               nada: Nada.peringatan,
               judul: 'Jadwal baru bertabrakan',
-              isi: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final b in hasil.peringatan)
-                    Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(teksBentrok(b, widget.program, slot))),
-                  const SizedBox(height: Jarak.s2),
-                  const Text('Jadwal tetap tersimpan. Geser lagi atau hubungi panitia bila tabrakan ini perlu dibereskan.'),
-                ],
+              isi: _DaftarBentrok(
+                hasil.peringatan,
+                program: widget.program,
+                slot: slot,
+                penutup: 'Jadwal tetap tersimpan. Geser lagi atau hubungi panitia bila tabrakan ini perlu dibereskan.',
               ),
             ),
           ],
@@ -378,10 +454,30 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       ),
       aksi: [
         if (hasil.peringatan.isNotEmpty) TextButton(onPressed: () => setState(() => _hasil = null), child: const Text('Geser lagi')),
-        FilledButton(key: const Key('geser-tutup'), onPressed: () => Navigator.pop(context, hasil), child: const Text('Tutup')),
+        FilledButton(key: const Key('geser-tutup'), onPressed: _tutup, child: const Text('Tutup')),
       ],
     );
   }
+}
+
+/// Kalimat tiap bentrok, lalu [penutup].
+class _DaftarBentrok extends StatelessWidget {
+  const _DaftarBentrok(this.bentrok, {required this.program, required this.slot, required this.penutup});
+
+  final List<PeringatanBentrok> bentrok;
+  final ProgramBimbel program;
+  final List<Slot> slot;
+  final String penutup;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final b in bentrok) Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(teksBentrok(b, program, slot))),
+      const SizedBox(height: Jarak.s2),
+      Text(penutup),
+    ],
+  );
 }
 
 class _BarisGalat extends StatelessWidget {

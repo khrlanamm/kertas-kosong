@@ -85,6 +85,9 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
   /// Jam selesai jatuh pada 00:00 hari berikutnya (batas akhir hari terakhir fase yang masih sah).
   bool _hariBerikut = false;
 
+  /// Jam selesai sudah dipilih sendiri, jadi tidak lagi mengikuti jam mulai.
+  bool _selesaiDipilih = false;
+
   @override
   void initState() {
     super.initState();
@@ -148,7 +151,15 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
     if (j != null && mounted) {
       setState(() {
         _jamMulai = j;
-        if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) _hariBerikut = _tengahMalam(_jamSelesai);
+        final (mulai, selesai) = (widget.sel.mulai, widget.sel.selesai);
+        // Memindahkan pertemuan: lamanya tetap, jadi jam selesai ikut bergeser.
+        final ikut = _selesaiDipilih || mulai == null || selesai == null ? null : selesaiMengikuti(mulai: j, lama: selesai.difference(mulai));
+        if (ikut != null) {
+          _jamSelesai = ikut.jam;
+          _hariBerikut = ikut.hariBerikut;
+        } else if (_jamSelesai?.hour == 0 && _jamSelesai?.minute == 0) {
+          _hariBerikut = _tengahMalam(_jamSelesai);
+        }
       });
     }
   }
@@ -165,6 +176,7 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
     if (j == null || !mounted) return;
     setState(() {
       _jamSelesai = j;
+      _selesaiDipilih = true;
       // 00.00 berarti tengah malam di akhir hari itu; jam lain di hari yang sama.
       _hariBerikut = _tengahMalam(j);
     });

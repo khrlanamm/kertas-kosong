@@ -342,6 +342,28 @@ void main() {
       expect(find.text('Durasi pertemuan harus 15 menit sampai 6 jam.'), findsOneWidget);
     });
 
+    testWidgets('jam selesai mengikuti jam mulai dengan lama yang sama, sampai dipilih sendiri (A-207)', (tester) async {
+      final s = siapkan(
+        daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? (wib(3, 1, 19), wib(3, 1, 21)) : null),
+        pemilih: pemilihPalsu(jam: [for (final j in [10, 13, 9, 8]) TimeOfDay(hour: j, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      Finder selesai(String nilai) => find.descendant(of: find.widgetWithText(OutlinedButton, 'Jam selesai (WIB)'), matching: find.text(nilai));
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      expect(selesai('12.00'), findsOneWidget);
+      expect(find.byKey(const Key('galat-sel')), findsNothing);
+      await ketuk(tester, find.text('Jam selesai (WIB)'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      expect(selesai('13.00'), findsOneWidget, reason: 'sudah dipilih sendiri');
+      await ketuk(tester, find.text('Batal'));
+      // Sel yang belum berjadwal tidak punya lama yang bisa diikuti.
+      await ketuk(tester, sel('B_pu_1'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      expect(selesai('Pilih'), findsOneWidget);
+    });
+
     testWidgets('Kosongkan pada pertemuan yang absennya pernah dibuka bertanya dulu (A-207)', (tester) async {
       for (final (bukaKe, absenDibuka) in [(2, false), (0, true)]) {
         final s = siapkan(
@@ -1096,6 +1118,34 @@ void main() {
       expect(find.byKey(const Key('geser-sudah-ada-absen')), findsOneWidget);
       await ketuk(tester, find.byKey(const Key('geser-tutup')));
       expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets('bentrok hasil geser tetap sampai ke layar ini lewat Geser lagi lalu Tutup (A-207)', (tester) async {
+      final f = FakeFungsiBimbel()
+        ..atur(Kontrak.callableKelolaPresensi, {
+          ...jawaban(wib(3, 5, 9), wib(3, 5, 11)),
+          'peringatan': [
+            {'jenis': 'kelas', 'ids': ['A_ppu_1', 'A_pu_1']},
+          ],
+        }, aksi: Kontrak.aksiKelolaPresensiGeserJadwal);
+      final s = siapkan(
+        daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null),
+        fungsi: f,
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [const TimeOfDay(hour: 9, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.byKey(const Key('geser-dengan-alasan')));
+      await ketuk(tester, find.text('Tanggal baru'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      await tester.enterText(find.byKey(const Key('geser-alasan')), 'Narasumber berhalangan.');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('geser-simpan')));
+      await ketuk(tester, find.text('Geser lagi'));
+      await ketuk(tester, find.text('Tutup'));
+      expect(find.text('Jadwal digeser. Periksa peringatan jadwal bertabrakan.'), findsOneWidget);
+      expect(find.text('Ada 1 jadwal yang bertabrakan'), findsOneWidget);
     });
 
     testWidgets('tidak ditawarkan untuk sel kosong atau sel yang sudah diubah di layar', (tester) async {
