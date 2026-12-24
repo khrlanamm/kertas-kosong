@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/layanan/batas_tulis.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
 
@@ -234,6 +235,14 @@ void main() {
       expect(g.pesan, 'Kamu tidak punya izin untuk melakukan ini.');
       expect(simpan.berkas, isEmpty);
       expect(simpan.percobaanBuat, hasLength(1));
+    });
+
+    test('tulisan yang tertunda bukan balapan: berkasnya tetap ada dan nomor lain tidak dicoba', () async {
+      final tertunda = GalatTertunda(Completer<void>().future);
+      simpan.galatBuat = tertunda;
+      expect(await _galat(() => berkas()), same(tertunda));
+      expect(simpan.berkas.keys, ['materi/$_pid/A_pk_1/A_pk_1_1.pdf']);
+      expect(simpan.percobaanBuat, ['A_pk_1_1']);
     });
   });
 
