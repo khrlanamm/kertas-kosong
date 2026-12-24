@@ -130,7 +130,8 @@ class DialogPanduanFoto extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(Jarak.s5, Jarak.s2, Jarak.s5, Jarak.s4),
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: FilledButton(key: const ValueKey('tutup-contoh-foto'), onPressed: () => Navigator.pop(context), child: const Text('Mengerti')),
+                  // Fokus di dalam dialog supaya Escape sampai ke sana, juga saat pembaca layar menyala.
+                  child: FilledButton(autofocus: true, key: const ValueKey('tutup-contoh-foto'), onPressed: () => Navigator.pop(context), child: const Text('Mengerti')),
                 ),
               ),
             ],
