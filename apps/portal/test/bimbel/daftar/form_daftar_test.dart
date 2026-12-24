@@ -1006,9 +1006,74 @@ void main() {
       expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto), isEmpty);
     });
 
-    testWidgets('sudah mendaftar dengan peran lain: formulir tidak ditampilkan', (tester) async {
-      await pasangForm(tester, saya: pendaftarContoh(nama: 'tentor menunggu'));
+  });
+
+  group('sudah mendaftar dengan peran lain', () {
+    void tanpaFormulir() {
       expect(find.text('Kamu sudah mendaftar sebagai tentor'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
+      expect(find.textContaining('ubungi panitia'), findsNothing, reason: 'panitia tidak punya tombol ganti peran');
+    }
+
+    void tanpaJalanGanti() {
+      tanpaFormulir();
+      expect(find.text('Ke beranda'), findsOneWidget);
+      expect(find.text('Buka pendaftaranku'), findsNothing);
+      expect(find.text('Buka Data saya'), findsNothing);
+    }
+
+    testWidgets('masih menunggu: diarahkan membatalkan di halaman program', (tester) async {
+      final p = await pasangForm(tester, saya: pendaftarStatus('menunggu', peran: 'tentor'));
+      tanpaFormulir();
+      expect(find.textContaining('batalkan dulu pendaftaran ini, lalu daftar lagi sebagai peserta'), findsOneWidget);
+      await ketuk(tester, find.text('Buka pendaftaranku'));
+      expect(p.lokasi, '/program/$_pid');
+      expect(find.text('Batalkan pendaftaran'), findsOneWidget);
+    });
+
+    testWidgets('sudah diterima: diarahkan keluar lewat Data saya, dengan akibatnya', (tester) async {
+      final p = await pasangForm(tester, saya: pendaftarStatus('diterima', peran: 'tentor'));
+      tanpaFormulir();
+      expect(find.textContaining('keluar dulu dari program lewat Data saya. Semua datamu di program ini ikut terhapus.'), findsOneWidget);
+      expect(find.text('Ke beranda'), findsOneWidget);
+      await ketuk(tester, find.text('Buka Data saya'));
+      expect(p.lokasi, '/data-saya');
+      // Sesudah keluar dari program, kembali dari Data saya langsung ke formulir peran yang dituju.
+      p.repo.isiPendaftarSaya(_pid, uidPesertaContoh, null);
+      p.router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget);
+    });
+
+    testWidgets('pendaftaran peran tujuan tidak dibuka: tidak disuruh batal atau keluar', (tester) async {
+      for (final (sekarang, timpa) in [
+        (waktuSebelumBuka, const <String, Object?>{}),
+        (waktuSesudahTutup, const <String, Object?>{}),
+        (waktuBuka, const <String, Object?>{'status': 'selesai'}),
+      ]) {
+        for (final status in ['menunggu', 'diterima']) {
+          await pasangForm(tester, sekarang: sekarang, program: programDaftar(timpa: timpa), saya: pendaftarStatus(status, peran: 'tentor'));
+          tanpaJalanGanti();
+          expect(find.textContaining('pendaftaran peserta sedang tidak dibuka'), findsOneWidget);
+        }
+      }
+    });
+
+    testWidgets('kuota peran tujuan penuh atau statusnya tidak diterima: tidak disuruh batal, dengan sebabnya', (tester) async {
+      await pasangForm(tester, program: programDaftar(timpa: {'jumlahPendaftar': 200}), saya: pendaftarStatus('menunggu', peran: 'tentor'));
+      tanpaJalanGanti();
+      expect(find.textContaining('kuota peserta sudah penuh'), findsOneWidget);
+
+      await pasangForm(tester, pengguna: penggunaLengkap(jenjang: _s1), saya: pendaftarStatus('menunggu', peran: 'tentor'));
+      tanpaJalanGanti();
+      expect(find.textContaining('Pendaftaran peserta hanya untuk Siswa SMA, Gap Year. Status di profilmu: Mahasiswa/Lulusan S1.'), findsOneWidget);
+    });
+
+    testWidgets('ditolak: kartu statusnya, bukan ajakan ganti peran', (tester) async {
+      await pasangForm(tester, saya: pendaftarStatus('ditolak', peran: 'tentor', catatan: 'Berkas belum lengkap.'));
+      expect(find.text('Tidak diterima'), findsOneWidget);
+      expect(find.text('Catatan panitia: Berkas belum lengkap.'), findsOneWidget);
+      expect(find.text('Kamu sudah mendaftar sebagai tentor'), findsNothing);
       expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
     });
   });
@@ -1185,6 +1250,9 @@ void main() {
           await pasangForm(tester, pengguna: penggunaLengkap(jenjang: _s1), lebar: lebar, tinggi: tinggi, skala: skala);
           final a = await telusuriSemua(tester);
           expect(a.teks, containsAll(['Pendaftaran ini bukan untuk statusmu', 'Buka profil', 'Lihat program lain']));
+          await pasangForm(tester, saya: pendaftarStatus('diterima', peran: 'tentor'), lebar: lebar, tinggi: tinggi, skala: skala);
+          final c = await telusuriSemua(tester);
+          expect(c.teks, containsAll(['Kamu sudah mendaftar sebagai tentor', 'Buka Data saya', 'Ke beranda']));
           await pasangForm(tester, saya: _sayaBerberkas(), program: programPenuh, lebar: lebar, tinggi: tinggi, skala: skala);
           final b = await telusuriSemua(tester);
           expect(b.teks, containsAll(['Diterima', 'Data dari profil', 'Lihat berkas', 'Simpan perubahan']));

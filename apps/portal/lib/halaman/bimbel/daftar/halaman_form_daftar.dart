@@ -362,13 +362,6 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (_seminar && peran != PeranProgram.peserta) {
       return blok('Seminar hanya untuk peserta', 'Seminar tidak membuka pendaftaran $nama.', aksi: [keProgram]);
     }
-    if (saya != null && !_seminar && saya.peran != peran) {
-      return blok(
-        'Kamu sudah mendaftar sebagai ${saya.peran.label.toLowerCase()}',
-        'Satu akun hanya bisa mendaftar dengan satu peran di program ini. Untuk mengubahnya, hubungi panitia.',
-        aksi: [keBeranda],
-      );
-    }
     if (saya != null && saya.status == StatusPendaftar.ditolak) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -380,6 +373,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         ],
       );
     }
+    if (saya != null && !_seminar && saya.peran != peran) return _peranLain(saya, sekarang);
     if (!(p.terbit && p.aktif(sekarang))) {
       return blok('Pendaftaran sudah ditutup', 'Program ini sudah tidak membuka pendaftaran.', aksi: [keProgram]);
     }
@@ -417,6 +411,39 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       return blok('Kuota pendaftaran sudah penuh.', 'Kuota $nama di program ini sudah terisi semua. Lihat program lain yang masih dibuka.', aksi: [keProgram]);
     }
     return tolakJenjang;
+  }
+
+  /// Pendaftar yang membuka formulir peran lain. Ganti peran berarti melepas pendaftaran [saya] (dan datanya, bila sudah
+  /// diterima), jadi hanya disarankan bila akun ini memang bisa mendaftar di peran yang dituju.
+  Widget _peranLain(PendaftarProgram saya, DateTime sekarang) {
+    final p = _program;
+    final nama = widget.peran.label.toLowerCase();
+    final menunggu = saya.status == StatusPendaftar.menunggu;
+    final keadaan = p.terbit && p.aktif(sekarang) ? keadaanPeran(p, widget.peran, sekarang) : KeadaanPeran.ditutup;
+    final alasan = alasanJenjang(p, widget.peran, widget.profil?.jenjang ?? '');
+    final bisaGanti = keadaan == KeadaanPeran.dibuka && alasan == null;
+    const satuPeran = 'Satu akun hanya punya satu peran di program ini';
+    return _Blok(
+      judul: 'Kamu sudah mendaftar sebagai ${saya.peran.label.toLowerCase()}',
+      pesan: switch (keadaan) {
+        KeadaanPeran.dibuka when alasan != null => '$satuPeran. $alasan',
+        KeadaanPeran.dibuka when menunggu => '$satuPeran. Untuk ganti peran, batalkan dulu pendaftaran ini, lalu daftar lagi sebagai $nama.',
+        KeadaanPeran.dibuka => '$satuPeran. Untuk ganti peran, keluar dulu dari program lewat Data saya. Semua datamu di program ini ikut terhapus.',
+        KeadaanPeran.penuh => '$satuPeran, dan kuota $nama sudah penuh.',
+        _ => '$satuPeran, dan pendaftaran $nama sedang tidak dibuka.',
+      },
+      aksi: [
+        if (!bisaGanti)
+          FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda'))
+        else if (menunggu)
+          FilledButton(onPressed: () => context.go(Rute.program(p.id)), child: const Text('Buka pendaftaranku'))
+        else ...[
+          // `push`: sesudah keluar, tombol kembali membawa ke formulir peran ini lagi.
+          FilledButton(onPressed: () => context.push(Rute.dataSaya), child: const Text('Buka Data saya')),
+          OutlinedButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
+        ],
+      ],
+    );
   }
 
   Widget _bannerGalat(BuildContext context, String pesan) {

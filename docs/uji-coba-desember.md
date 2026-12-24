@@ -12,7 +12,7 @@ Empat akun cukup: satu admin dan satu akun untuk tiap peran (peserta, tentor, fa
 
 - Semua akun harus bisa masuk dengan Google, atau email dan sandi yang sudah diverifikasi lewat tautan di email, dan sudah melengkapi profil. Pakai kotak surat milik panitia (misalnya alias plus dari email pengurus). Jangan menulis alamat email sungguhan di lembar hasil.
 - Akun admin adalah akun pemilik yang sudah dijadikan admin. Cara menjadikan admin ada di [portal.md](portal.md).
-- Satu akun bisa berputar memerankan tiga peran. Aturannya satu program satu peran pada satu waktu, jadi agar akun yang sama bisa mendaftar lagi sebagai peran lain, admin harus lebih dulu menekan **Hapus pendaftar** pada pendaftarannya. Cara ini juga dipakai di S3 dan S11.
+- Satu akun bisa berputar memerankan tiga peran. Aturannya satu program satu peran pada satu waktu, jadi agar akun yang sama bisa mendaftar lagi sebagai peran lain, pendaftaran lamanya harus dilepas dulu: **Batalkan pendaftaran** selama menunggu, **Keluar dari program** di **Data saya** sesudah diterima, atau admin menekan **Hapus pendaftar**. Cara terakhir juga dipakai di S3 dan S11.
 - Pakai gambar netral (bukan foto orang sungguhan) untuk Foto Profil uji.
 - Siapkan satu ponsel Android (Chrome) dan satu iPhone (Safari) untuk S6 dan daftar periksa ponsel.
 

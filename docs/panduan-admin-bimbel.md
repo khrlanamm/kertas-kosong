@@ -190,6 +190,7 @@ Aturan yang perlu diingat:
 
 - Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu.
 - Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Pesan statusnya menyebut aturan ini dan memintanya menghubungi panitia bila merasa ada kekeliruan. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan.
+- Pendaftar yang salah memilih peran memperbaikinya sendiri; panitia tidak punya tombol ganti peran. Selama menunggu ia menekan **Batalkan pendaftaran** di halaman program; sesudah diterima ia memakai **Keluar dari program** di **Data saya**, yang menghapus semua datanya di program itu. Setelah itu ia mendaftar lagi dengan peran yang benar, selama pendaftaran peran itu masih dibuka.
 - Portal tidak mengirim email atau WhatsApp. Pendaftar melihat status dan catatan di halaman program atau berandanya, jadi kabari mereka lewat kanal lain bila perlu.
 
 ## 7. Menempatkan tentor dan fasilitator

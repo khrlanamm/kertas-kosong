@@ -1309,7 +1309,7 @@ describe("seminar", () => {
 // ---------------------------------------------------------------------------------------------
 // batalDaftarProgram
 
-const PESAN_DIPUTUSKAN = "Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.";
+const PESAN_DIPUTUSKAN = "Pendaftaran ini sudah diputuskan panitia. Untuk mundur, buka halaman Data saya.";
 
 describe("batalDaftarProgram", () => {
   test("peserta menunggu: batal kapan saja, juga setelah jendela ditutup; pendaftar, keanggotaan, foto, penghitung bersih", async () => {

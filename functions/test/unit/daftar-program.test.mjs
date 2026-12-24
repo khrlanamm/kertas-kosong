@@ -14,7 +14,7 @@ describe("pesan galat persis kontrak", () => {
     assert.equal(A.GALAT_DITOLAK, "Pendaftaranmu di program ini tidak diterima.");
     assert.equal(A.GALAT_KUOTA, "Kuota pendaftaran sudah penuh.");
     assert.equal(A.GALAT_BELUM_TERDAFTAR, "Kamu belum terdaftar di program ini.");
-    assert.equal(A.GALAT_DIPUTUSKAN, "Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.");
+    assert.equal(A.GALAT_DIPUTUSKAN, "Pendaftaran ini sudah diputuskan panitia. Untuk mundur, buka halaman Data saya.");
     assert.equal(A.galatPeranLain("tentor"), "Kamu sudah mendaftar sebagai tentor di program ini.");
     assert.equal(A.galatProgramLain("Bimbel Contoh"), "Kamu masih terdaftar di program lain: Bimbel Contoh.");
   });

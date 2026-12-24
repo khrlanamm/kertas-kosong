@@ -17,7 +17,7 @@ export const GALAT_PROFIL = "Lengkapi profil terlebih dahulu.";
 export const GALAT_DITOLAK = "Pendaftaranmu di program ini tidak diterima.";
 export const GALAT_KUOTA = "Kuota pendaftaran sudah penuh.";
 export const GALAT_BELUM_TERDAFTAR = "Kamu belum terdaftar di program ini.";
-export const GALAT_DIPUTUSKAN = "Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.";
+export const GALAT_DIPUTUSKAN = "Pendaftaran ini sudah diputuskan panitia. Untuk mundur, buka halaman Data saya.";
 export const GALAT_SEMINAR_PERAN = "Seminar hanya untuk peserta.";
 /** Kontrak 8.2 tidak menyebut pesan untuk program yang sudah tidak aktif; kalimat ini dipilih sendiri. */
 export const GALAT_PROGRAM_TIDAK_AKTIF = "Program sudah tidak aktif. Pendaftaran tidak bisa dibatalkan.";

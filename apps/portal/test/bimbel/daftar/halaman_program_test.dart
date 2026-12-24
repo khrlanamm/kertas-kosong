@@ -148,11 +148,11 @@ void main() {
 
     testWidgets('Batalkan pendaftaran yang sudah diputuskan: pesan server tampil', (tester) async {
       final fungsi = FakeFungsiBimbel()
-        ..aturGalat(Kontrak.callableBatalDaftarProgram, const GalatBimbel(kode: 'failed-precondition', pesan: 'Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.'));
+        ..aturGalat(Kontrak.callableBatalDaftarProgram, const GalatBimbel(kode: 'failed-precondition', pesan: 'Pendaftaran ini sudah diputuskan panitia. Untuk mundur, buka halaman Data saya.'));
       await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(), saya: pendaftarStatus('menunggu')), fungsi: fungsi);
       await ketuk(tester, find.text('Batalkan pendaftaran'));
       await ketuk(tester, find.text('Ya, batalkan'));
-      expect(find.text('Pendaftaran ini sudah diputuskan panitia. Hubungi panitia untuk membatalkan.'), findsOneWidget);
+      expect(find.text('Pendaftaran ini sudah diputuskan panitia. Untuk mundur, buka halaman Data saya.'), findsOneWidget);
     });
 
     testWidgets('diterima (seleksi manual): kelas tampil, tanpa Batalkan pendaftaran', (tester) async {
