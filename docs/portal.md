@@ -110,7 +110,7 @@ Detailnya ada di panduan admin bagian 15.
 
 ### Pengguna
 
-Menu **Pengguna** mencari pengguna menurut nama, email, Instagram, status, sekolah atau kampus, dan kota, memfilter menurut peran (**Siswa**, **Admin**), dan mengatur peran siswa atau admin. Tiap baris menampilkan kontak dan baris kedua berisi status, sekolah atau kampus, kelas, dan kota, supaya nama yang mirip mudah dibedakan. Dari sinilah admin tambahan diangkat.
+Menu **Pengguna** mencari pengguna menurut nama, email, Instagram, status, sekolah atau kampus, dan kota, memfilter menurut peran (**Siswa**, **Admin**), dan mengatur peran siswa atau admin. Program di filter berurutan dari yang terbaru, dan yang tidak sedang terbit diberi keterangan statusnya. Tiap baris menampilkan kontak dan baris kedua berisi status, sekolah atau kampus, kelas, dan kota, supaya nama yang mirip mudah dibedakan. Dari sinilah admin tambahan diangkat.
 
 ### Alumni (Konsultasi Jurusan)
 
@@ -530,6 +530,14 @@ Semua layar memakai pembantu yang sama, sebagian besar di `apps/portal/lib/widge
 | Panggilan fungsi belum dijawab dalam 15 detik | Bilah di atas layar: "Server belum menjawab. Masih menunggu..." | `pantauPanggilan`, `PenandaLambat` |
 | Simpanan langsung ke Firestore belum dijawab dalam 12 detik | "Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi." Hasilnya dikabarkan di halaman mana pun begitu server menjawab | `batasiTulis`, `PenjagaTulis` |
 | Pindah ke soal, isian, atau bagian lain di halaman yang sama | Halaman menggulir ke sana; tanpa animasi bila gerak dikurangi atau pembaca layar menyala | `tunjukkanDiLayar` |
-| Dialog | Lebar paling besar 560, bernama untuk pembaca layar. Dialog konfirmasi mulai di tombol **Batal** | `konfirmasi`, `NamaDialog`, `batasDialog`, `IsiDialogBergulir` |
+| Dialog | Lebar paling besar 560, bernama untuk pembaca layar, dan isinya bisa digulir di layar pendek. Dialog konfirmasi mulai di tombol **Batal** | `konfirmasi`, `NamaDialog`, `batasDialog`, `IsiDialogBergulir` |
+| Pemilih tanggal | Angkanya diperbesar paling banyak 1,3 kali, supaya tanggal dua angka tidak terpotong | `pembungkusTanggal` |
+| Berpindah dengan papan ketik | Tombol dan chip yang sedang mendapat fokus bergaris tepi tegas | tema (`apps/portal/lib/tema.dart`) |
 
 Formulir memakai `tunjukkanDiLayar` untuk isian pertama yang salah, `periksaUlangIsian` sesudah kiriman pertama ditolak, dan parameter `salah` di `BlokPertanyaan` untuk menandai pertanyaannya.
+
+Untuk pembaca layar dan layar sempit:
+
+- Kolom isian yang berdiri sendiri di samping teks lain dibungkus `Semantics(container: true)` (`KolomCari` sudah begitu). Tanpa itu nama kolomnya menyatu dengan teks di sekitarnya.
+- Keterangan memakai `Label` dan tindakan memakai tombol. `Chip`, `ActionChip`, dan `InputChip` tidak dipakai, karena di web pembaca layar menyebutnya kotak centang; `ChoiceChip` dan `FilterChip` hanya untuk pilihan.
+- Teks bantuan kolom boleh tiga baris (bawaan tema), tidak dikurangi.
