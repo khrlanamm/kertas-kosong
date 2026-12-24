@@ -14,6 +14,7 @@ import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/bilah_aksi.dart';
 
 import '../../bimbel/bantu/bantu_telusur.dart' show kotakPesan;
+import '../../bimbel/bantu/fixture_bimbel.dart' show jamTetap;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 
@@ -65,6 +66,7 @@ Future<RepoTryoutPalsu> _pasang(WidgetTester tester, {double lebar = 1280, doubl
     repoProvider.overrideWithValue(repo),
     penggunaPalsu(null),
     detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 4, 1))),
+    jamTetap(DateTime.utc(2027, 4, 1)),
   ], lebar: lebar, tinggi: tinggi);
   return repo;
 }

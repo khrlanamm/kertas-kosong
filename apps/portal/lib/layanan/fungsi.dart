@@ -65,14 +65,22 @@ class LayananFungsi {
 
   Future<void> batalDaftarProgram(String programId) => _panggil('batalDaftarProgram', {'programId': programId});
 
-  /// Bantu peserta yang mengalami kendala. `menit` tidak dipakai untuk "ulang dari awal".
-  Future<void> aturPengerjaan({
+  /// Bantu peserta yang mengalami kendala. [menit] tidak dipakai untuk "ulang dari awal". Mengembalikan batas waktu yang baru dan
+  /// menit yang benar-benar diberikan: bisa kurang dari [menit] karena terpotong waktu tutup tryout.
+  Future<({DateTime? batas, int menit})> aturPengerjaan({
     required String ujianId,
     required String uid,
     required String subtesId,
     required AksiPengerjaan aksi,
     int menit = 0,
-  }) => _panggil('aturPengerjaan', {'ujianId': ujianId, 'uid': uid, 'subtesId': subtesId, 'aksi': aksi.name, 'menit': menit});
+  }) async {
+    final d = await _panggil('aturPengerjaan', {'ujianId': ujianId, 'uid': uid, 'subtesId': subtesId, 'aksi': aksi.name, 'menit': menit});
+    final batas = d['batas'] as num?;
+    return (
+      batas: batas == null ? null : DateTime.fromMillisecondsSinceEpoch(batas.round()),
+      menit: (d['menit'] as num?)?.round() ?? menit,
+    );
+  }
 
   Future<void> hapusAkunSaya() => _panggil('hapusAkunSaya', {}, batas: batasHapusAkun);
 

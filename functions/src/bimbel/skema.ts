@@ -4743,7 +4743,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Jejak pelaku tindakan (uid pengurus di absen.bonusOlehUid, absen.manualOlehUid, abstrak.ditinjauOlehUid, pendaftar.diputuskanOleh, pendaftar.hadir.olehUid, program.dibuatOleh, program.diperbaruiOleh, alumni.setujuOleh, alumni.diperbaruiOleh)",
+    data: "Jejak pelaku tindakan (uid pengurus di absen.bonusOlehUid, absen.manualOlehUid, abstrak.ditinjauOlehUid, pendaftar.diputuskanOleh, pendaftar.hadir.olehUid, sesi.riwayatAdmin.olehUid, program.dibuatOleh, program.diperbaruiOleh, alumni.setujuOleh, alumni.diperbaruiOleh)",
     pemroses: "Firestore",
     siapaMelihat: "sesuai dokumen induknya",
     kataKunci: ["jejak tindakan"],

@@ -650,11 +650,16 @@ enum AksiPengerjaan {
 
 /// Catatan satu tindakan admin pada sesi peserta.
 class RiwayatAdmin {
-  const RiwayatAdmin({required this.aksi, required this.subtesId, this.menit = 0, this.oleh = '', this.waktu});
+  const RiwayatAdmin({required this.aksi, required this.subtesId, this.menit = 0, this.olehUid = '', this.oleh = '', this.waktu});
 
   final String aksi;
   final String subtesId;
+
+  /// Menit yang benar-benar diberikan.
   final int menit;
+
+  /// Akun admin yang menolong. Kosong pada catatan sebelum A-220, yang menyimpan namanya di [oleh].
+  final String olehUid;
   final String oleh;
   final DateTime? waktu;
 
@@ -664,6 +669,7 @@ class RiwayatAdmin {
       aksi: m['aksi'] as String? ?? '',
       subtesId: m['subtesId'] as String? ?? '',
       menit: (m['menit'] as num?)?.round() ?? 0,
+      olehUid: m['olehUid'] as String? ?? '',
       oleh: m['oleh'] as String? ?? '',
       waktu: _waktu(m['waktu']),
     );

@@ -8,6 +8,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/kartu_pembahasan.dart';
 import 'package:portal/halaman/admin/tab_pengaturan.dart';
 
+import '../../bimbel/bantu/fixture_bimbel.dart' show jamTetap;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 
@@ -36,17 +37,8 @@ Future<RepoTryoutPalsu> _pasang(WidgetTester tester, Widget isi, {DateTime? seka
     ProviderScope(
       key: UniqueKey(),
       retry: (_, _) => null,
-      overrides: [repoProvider.overrideWithValue(repo), detakProvider.overrideWith((ref) => Stream.value(sekarang ?? DateTime.utc(2027, 5, 3)))],
-      child: MaterialApp(
-        home: Scaffold(
-          body: Consumer(
-            builder: (context, ref, _) {
-              ref.watch(detakProvider);
-              return isi;
-            },
-          ),
-        ),
-      ),
+      overrides: [repoProvider.overrideWithValue(repo), jamTetap(sekarang ?? DateTime.utc(2027, 5, 3))],
+      child: MaterialApp(home: Scaffold(body: isi)),
     ),
   );
   await tester.pumpAndSettle();

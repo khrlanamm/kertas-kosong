@@ -9,6 +9,7 @@ import '../../layanan/aliran_dokumen.dart' show samaIsi;
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_aksi.dart';
@@ -45,6 +46,9 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
 
   /// Bilah Simpan di dasar tab. Pesan dari tab ini tampil di atasnya, jadi tombolnya tetap bisa ditekan.
   final GlobalKey _kunciBilah = GlobalKey(debugLabel: 'bilah-simpan');
+
+  /// Jam server saat tombol ditekan. `detakProvider` tidak punya nilai di sini, karena tab ini tidak memantaunya.
+  DateTime get _sekarang => ref.read(jamServerProvider).sekarang();
 
   void _pesan(String teks, {bool galat = false, Duration? lama}) =>
       tampilkanPesan(context, teks, galat: galat, lama: lama, diAtas: _kunciBilah.currentContext?.size?.height ?? 0);
@@ -146,7 +150,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       return;
     }
     final u = widget.ujian;
-    final sekarang = ref.read(detakProvider).value ?? DateTime.now();
+    final sekarang = _sekarang;
     final masihBuka = _tutup.isAfter(sekarang);
     // Rilis pembahasan diatur di tab Hasil. Tryout yang (kembali) terbuka menarik rilisnya: tanpa ini kunci terbuka sendiri begitu
     // waktu tutup yang baru lewat.
@@ -158,6 +162,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       if (tarikRilis) 'Pembahasan ditarik karena tryout belum ditutup.',
       if (kiriman.containsKey('tutup') && masihBuka && u.skorDihitung != null)
         'Skor yang sudah dihitung disembunyikan selama tryout dibuka lagi. Sesudah ditutup, tekan Hitung ulang skor di tab Hasil.',
+      if (u.terbit && u.sedangBuka(sekarang) && _tutup.isAfter(u.tutup))
+        'Peserta yang sedang mengerjakan tetap memakai batas waktu lamanya. Tambah waktunya lewat Bantu peserta di tab Hasil.',
     ];
     setState(() => _sibuk = true);
     try {

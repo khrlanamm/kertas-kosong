@@ -457,11 +457,12 @@ export const pembahasan = onCall(async (req) => {
  * - `bukaUlang`: buka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada.
  * - `ulangAwal`: hapus pengerjaan, peserta mengulang subtes dengan soal dan waktu baru.
  *
- * Batas waktu tidak pernah melewati waktu tutup tryout. Setiap tindakan dicatat di `sesi.riwayatAdmin`.
+ * Batas waktu tidak pernah melewati waktu tutup tryout, jadi `menit` di keluaran dan di riwayat adalah yang benar-benar diberikan.
+ * Setiap tindakan dicatat di `sesi.riwayatAdmin`. Peserta bisa membaca sesinya, jadi yang tersimpan kode akun admin, bukan namanya.
  */
 export const aturPengerjaan = onCall(async (req) => {
   const adminUid = wajibMasuk(req);
-  const admin = await wajibAdmin(adminUid);
+  await wajibAdmin(adminUid);
   const ujianId = idDokumen(req.data?.ujianId, "ujianId");
   const uid = idDokumen(req.data?.uid, "uid");
   const subtesId = idDokumen(req.data?.subtesId, "subtesId");
@@ -482,9 +483,11 @@ export const aturPengerjaan = onCall(async (req) => {
 
   const refSesiUjian = refSesi(ujianId, uid);
   const refKerja = refSesiUjian.collection("pengerjaan").doc(subtesId);
-  const riwayat = FieldValue.arrayUnion({ aksi, subtesId, menit, oleh: admin.nama, waktu: Timestamp.now() });
+  const riwayat = (diberikan: number) =>
+    FieldValue.arrayUnion({ aksi, subtesId, menit: diberikan, olehUid: adminUid, waktu: Timestamp.now() });
+  const menitDiberikan = (dari: number, sampai: number) => Math.max(1, Math.round((sampai - dari) / 60_000));
 
-  const batas = await db().runTransaction(async (tx) => {
+  return db().runTransaction(async (tx) => {
     const [snapSesi, snapKerja] = await Promise.all([tx.get(refSesiUjian), tx.get(refKerja)]);
     if (!snapSesi.exists || !snapKerja.exists) throw new HttpsError("not-found", "Peserta belum memulai subtes ini.");
     const sesi = snapSesi.data() as Sesi;
@@ -492,11 +495,13 @@ export const aturPengerjaan = onCall(async (req) => {
 
     if (aksi === "tambahWaktu") {
       if (!masihBerjalan(kerja)) throw new HttpsError("failed-precondition", "Subtes ini tidak sedang berjalan. Pakai Buka ulang.");
-      const baru = Math.min(kerja.batas.toMillis() + menit * 60_000, tutup);
-      if (baru <= kerja.batas.toMillis()) throw new HttpsError("failed-precondition", "Waktu subtes sudah sampai waktu tutup tryout.");
+      const lama = kerja.batas.toMillis();
+      const baru = Math.min(lama + menit * 60_000, tutup);
+      if (baru <= lama) throw new HttpsError("failed-precondition", "Waktu subtes sudah sampai waktu tutup tryout.");
+      const diberikan = menitDiberikan(lama, baru);
       tx.update(refKerja, { batas: Timestamp.fromMillis(baru) });
-      tx.update(refSesiUjian, { riwayatAdmin: riwayat });
-      return baru;
+      tx.update(refSesiUjian, { riwayatAdmin: riwayat(diberikan) });
+      return { batas: baru, menit: diberikan };
     }
 
     const { [subtesId]: _hasilLama, ...hasil } = sesi.hasil ?? {};
@@ -506,7 +511,6 @@ export const aturPengerjaan = onCall(async (req) => {
       selesai: FieldValue.delete(),
       // Rata-rata lama memuat subtes yang sekarang dikerjakan lagi.
       skorRata: FieldValue.delete(),
-      riwayatAdmin: riwayat,
     };
 
     if (aksi === "ulangAwal") {
@@ -516,8 +520,9 @@ export const aturPengerjaan = onCall(async (req) => {
         ...ringkasanSesi(hasil, pelanggaranSubtes),
         ...sesiTerbuka,
         subtesAktif: sesi.subtesAktif === subtesId ? null : sesi.subtesAktif,
+        riwayatAdmin: riwayat(0),
       });
-      return null;
+      return { batas: null, menit: 0 };
     }
 
     if (masihBerjalan(kerja)) throw new HttpsError("failed-precondition", "Subtes ini masih berjalan. Pakai Tambah waktu.");
@@ -528,14 +533,14 @@ export const aturPengerjaan = onCall(async (req) => {
       }
     }
     const baru = Math.min(sekarang + menit * 60_000, tutup);
+    const diberikan = menitDiberikan(sekarang, baru);
     tx.update(refKerja, { selesai: false, batas: Timestamp.fromMillis(baru), ditutup: FieldValue.delete() });
     tx.update(refSesiUjian, {
       ...ringkasanSesi(hasil, sesi.pelanggaranSubtes ?? {}),
       ...sesiTerbuka,
       subtesAktif: subtesId,
+      riwayatAdmin: riwayat(diberikan),
     });
-    return baru;
+    return { batas: baru, menit: diberikan };
   });
-
-  return { batas };
 });

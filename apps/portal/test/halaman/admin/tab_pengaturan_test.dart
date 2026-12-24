@@ -9,6 +9,8 @@ import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/tab_pengaturan.dart';
 
+import '../../bimbel/bantu/bantu_telusur.dart';
+import '../../bimbel/bantu/fixture_bimbel.dart' show jamTetap;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 import 'olahan_contoh.dart';
@@ -45,7 +47,7 @@ Future<RepoTryoutPalsu> _pasang(WidgetTester tester, ValueNotifier<Ujian> ujian,
       overrides: [
         repoProvider.overrideWithValue(repo),
         semuaProgramProvider.overrideWith((ref) => Stream.value(_program)),
-        detakProvider.overrideWith((ref) => Stream.value(sekarang ?? DateTime.utc(2027, 5, 3))),
+        jamTetap(sekarang ?? DateTime.utc(2027, 5, 3)),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -232,6 +234,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.pembaruan.last, {'tutup': Timestamp.fromDate(DateTime.utc(2027, 5, 4))});
     expect(find.text('Pengaturan tersimpan. $pesan'), findsOneWidget);
+  });
+
+  testWidgets('waktu tutup tryout yang sedang buka diubah: diperpanjang menyebut batas waktu peserta yang tetap', (tester) async {
+    const pesan =
+        'Pengaturan tersimpan. Peserta yang sedang mengerjakan tetap memakai batas waktu lamanya. '
+        'Tambah waktunya lewat Bantu peserta di tab Hasil.';
+    final ujian = ValueNotifier(_ujianLain(terbit: true, tutup: DateTime.utc(2027, 5, 10)));
+    await _pasang(tester, ujian);
+    await _pilihTanggal(tester, 'Ditutup', 12);
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(find.text(pesan), findsOneWidget);
+    await tutupPesan(tester);
+
+    ujian.value = _ujianLain(terbit: true, tutup: DateTime.utc(2027, 5, 12));
+    await tester.pumpAndSettle();
+    await _pilihTanggal(tester, 'Ditutup', 8);
+    await tester.tap(_simpan);
+    await tester.pumpAndSettle();
+    expect(find.text('Pengaturan tersimpan.'), findsOneWidget, reason: 'dimajukan, masih di depan: tidak ada yang perlu ditolong');
   });
 
   group('metode skor', () {
