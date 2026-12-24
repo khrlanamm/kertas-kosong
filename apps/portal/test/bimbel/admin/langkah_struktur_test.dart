@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_struktur.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/tema.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fixture_bimbel.dart' show idProgramContoh;
@@ -12,6 +13,21 @@ import '../bantu/bantu_telusur.dart';
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 Finder get _tambahKelas => find.widgetWithText(OutlinedButton, 'Tambah kelas');
+Finder get _tambahMapel => find.widgetWithText(OutlinedButton, 'Tambah mapel');
+Finder get _tambahFase => find.widgetWithText(OutlinedButton, 'Tambah fase');
+
+TextField _isian(WidgetTester tester, String label) => tester.widget<TextField>(_kolom(label));
+String _teks(WidgetTester tester, String label) => _isian(tester, label).controller!.text;
+
+/// Pesan merah di bawah satu kolom, atau null.
+String? _galat(WidgetTester tester, String label) => _isian(tester, label).decoration!.errorText;
+
+/// Langkah Struktur dengan ketujuh mapel UTBK yang belum pernah disimpan, jadi kolom Id-nya masih bisa diubah.
+Future<PerekamSimpan> _pasangMapelBaru(WidgetTester tester) async {
+  final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf(timpa: {'mapel': <Object?>[]}))));
+  await ketuk(tester, find.text('Pakai 7 mapel UTBK'));
+  return r;
+}
 
 void main() {
   setUpAll(siapkanLokal);
@@ -93,7 +109,7 @@ void main() {
   });
 
   testWidgets('galat mapel: id tidak sah, ganda, dan nama kosong dilaporkan dan menahan simpan', (tester) async {
-    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    final r = await _pasangMapelBaru(tester);
     await isi(tester, _kolom('Id 1'), 'PU!');
     await isi(tester, _kolom('Id 2'), 'pu');
     await isi(tester, _kolom('Nama mapel 3'), '');
@@ -103,10 +119,72 @@ void main() {
     expect(find.textContaining('Mapel 3: nama wajib diisi'), findsOneWidget);
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
+    expect(_galat(tester, 'Id 2'), 'Id pu dipakai dua kali.');
+  });
+
+  testWidgets('singkatan mapel dan nama fase yang kosong ditolak di layar, seperti nama mapel', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await isi(tester, _kolom('Singkatan 2'), ' ');
+    await isi(tester, _kolom('Nama fase 3'), '');
+    expect(find.text('• Mapel 2: singkatan wajib diisi, paling banyak 12 karakter.'), findsOneWidget);
+    expect(find.text('• Fase 3: nama wajib diisi, paling banyak 60 karakter.'), findsOneWidget);
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+    expect(_galat(tester, 'Singkatan 2'), 'Singkatan wajib diisi, paling banyak 12 karakter.');
+    expect(_galat(tester, 'Nama fase 3'), 'Nama wajib diisi, paling banyak 60 karakter.');
+  });
+
+  testWidgets('Simpan ditolak: kolom yang salah ditandai dan digulir ke layar; diperbaiki berarti tandanya hilang', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await isi(tester, _kolom('Nama mapel 5'), '');
+    await isi(tester, _kolom('Singkatan 6'), '');
+    expect(_galat(tester, 'Nama mapel 5'), isNull, reason: 'belum menekan Simpan');
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+    expect(find.text('Mapel 5: nama wajib diisi, paling banyak 100 karakter.'), findsOneWidget, reason: 'pesan sekejap tetap satu kalimat utuh');
+    expect(_galat(tester, 'Nama mapel 5'), 'Nama wajib diisi, paling banyak 100 karakter.');
+    expect(_galat(tester, 'Singkatan 6'), 'Singkatan wajib diisi, paling banyak 12 karakter.');
+    expect(_galat(tester, 'Nama mapel 4'), isNull);
+    final kolom = tester.getRect(_kolom('Nama mapel 5'));
+    expect(kolom.top, greaterThanOrEqualTo(0), reason: 'kolom pertama yang salah terlihat');
+    expect(kolom.bottom, lessThanOrEqualTo(844));
+
+    await isi(tester, _kolom('Nama mapel 5'), 'Literasi');
+    expect(_galat(tester, 'Nama mapel 5'), isNull);
+    expect(_galat(tester, 'Singkatan 6'), isNotNull);
+    await isi(tester, _kolom('Singkatan 6'), 'LBE');
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, hasLength(1));
+    // Sesudah tersimpan, tanda baru menunggu Simpan berikutnya lagi.
+    await isi(tester, _kolom('Nama mapel 5'), '');
+    expect(_galat(tester, 'Nama mapel 5'), isNull);
+  });
+
+  testWidgets('teks yang ditempel tidak dipotong: kolomnya menulis kelebihannya dan Simpan ditahan', (tester) async {
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    for (final (label, maks) in [('Nama mapel 1', Kontrak.batasMapelNamaMaks), ('Singkatan 1', Kontrak.batasMapelSingkatanMaks), ('Nama fase 1', Kontrak.batasFaseNamaMaks)]) {
+      await isi(tester, _kolom(label), 'x' * (maks + 20));
+      expect(_teks(tester, label), hasLength(maks + 20), reason: label);
+      expect(_galat(tester, label), 'Kelebihan 20 karakter. Paling banyak $maks.', reason: label);
+      expect(_isian(tester, label).decoration!.errorMaxLines, 3, reason: label);
+    }
+    await ketuk(tester, _simpan);
+    expect(r.panggilan, isEmpty);
+    await isi(tester, _kolom('Nama mapel 1'), ' ${'x' * Kontrak.batasMapelNamaMaks} ');
+    expect(_galat(tester, 'Nama mapel 1'), isNull, reason: 'spasi di tepi tidak dihitung');
+
+    await ketuk(tester, _tambahMapel);
+    await isi(tester, _kolom('Id 8'), 'x' * 15);
+    expect(_galat(tester, 'Id 8'), 'Kelebihan 3 karakter. Paling banyak 12.');
+
+    await isi(tester, _kolom('Id kelas baru'), 'SangatPanjangSekali');
+    expect(_teks(tester, 'Id kelas baru'), 'SangatPanjangSekali');
+    await ketuk(tester, _tambahKelas);
+    expect(find.textContaining('Id kelas 1 sampai 10 huruf atau angka'), findsOneWidget);
   });
 
   testWidgets('galat lebih dari lima: lima dulu, Lihat semua membuka sisanya', (tester) async {
-    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await _pasangMapelBaru(tester);
     for (var i = 1; i <= 7; i++) {
       await isi(tester, _kolom('Id $i'), 'X$i!');
     }
@@ -159,8 +237,16 @@ void main() {
     await isi(tester, _kolom('Nama fase 1'), 'Fase satu');
     expect(find.text('• Fase 2: tidak boleh tumpang tindih dengan fase sebelumnya.'), findsOneWidget);
     expect(find.text('• Fase 3: tanggal mulai harus sebelum atau sama dengan tanggal selesai.'), findsOneWidget);
+    final merah = find.text('Tidak boleh tumpang tindih dengan fase sebelumnya.');
+    expect(merah, findsNothing, reason: 'belum menekan Simpan');
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
+    // Baris merahnya ada di fase itu, dan fasenya digulir ke layar.
+    expect(find.text('Tanggal mulai harus sebelum atau sama dengan tanggal selesai.'), findsOneWidget);
+    expect(tester.widget<Text>(merah).style!.color, Warna.salah);
+    expect(tester.getTopLeft(merah).dy, greaterThan(tester.getTopLeft(_kolom('Nama fase 2')).dy));
+    expect(tester.getTopLeft(merah).dy, lessThan(tester.getTopLeft(_kolom('Nama fase 3')).dy));
+    expect(tester.getCenter(merah).dy, inInclusiveRange(0, 844));
 
     final besar = programDraf(timpa: {'kelas': ['A', 'B', 'C', 'D']});
     await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(besar)));
@@ -272,20 +358,26 @@ void main() {
     for (final skala in skalaTeks) {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
         await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())), lebar: lebar, tinggi: tinggi, skala: skala);
-        await ketuk(tester, find.widgetWithText(OutlinedButton, 'Tambah fase'));
-        await isi(tester, _kolom('Id 1'), 'PU!');
-        // Telusuri kelas, ketujuh mapel, keempat fase (satu baru ditambah), ringkasan galat, dan bagian Pertemuan di paling bawah.
+        await ketuk(tester, _tambahFase);
+        await ketuk(tester, _tambahMapel);
+        await isi(tester, _kolom('Id 8'), 'PU!');
+        // Simpan ditolak, jadi pesan di bawah kolom ikut terukur.
+        await ketuk(tester, _simpan);
+        await gulirKeAwal(tester);
+        // Telusuri kelas, kedelapan mapel dan keempat fase (satu baru ditambah), ringkasan galat, dan bagian Pertemuan di paling bawah.
         final h = await telusuriSemua(tester);
         expect(h.teks, containsAll([
           'Kelas A',
           'Kelas B',
           'Mata pelajaran',
           'Mapel 1',
-          'Mapel 7',
+          'Mapel 8',
           'Fase 1',
           'Fase 4',
-          '2 kelas x 7 mapel x 4 fase = 56 pertemuan',
-          '• Mapel 1: id 1 sampai 12 huruf kecil atau angka, tanpa spasi.',
+          '2 kelas x 8 mapel x 4 fase = 64 pertemuan',
+          'Nama wajib diisi, paling banyak 100 karakter.',
+          'Id 1 sampai 12 huruf kecil atau angka, tanpa spasi.',
+          '• Mapel 8: id 1 sampai 12 huruf kecil atau angka, tanpa spasi.',
           'Belum disimpan',
           'Selaraskan pertemuan',
           'Simpan struktur dulu sebelum membuat pertemuan.',

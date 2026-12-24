@@ -567,6 +567,13 @@ class PenandaSimpan extends StatelessWidget {
   );
 }
 
+/// Pesan untuk isian yang melewati [maks] karakter (dihitung sesudah dipangkas, seperti saat disimpan), atau null. Dipakai
+/// sebagai `errorText` kolom pendek dengan `MaxLengthEnforcement.none`: teks yang ditempel tidak dipotong diam-diam.
+String? teksKelebihan(String teks, int maks) {
+  final lebih = teks.trim().length - maks;
+  return lebih > 0 ? 'Kelebihan $lebih karakter. Paling banyak $maks.' : null;
+}
+
 /// Kolom angka bulat (digit saja) dengan label dan keterangan galat.
 class KolomAngka extends StatelessWidget {
   const KolomAngka({super.key, required this.controller, required this.label, this.galat, this.aktif = true, this.padaUbah, this.bantuan});
