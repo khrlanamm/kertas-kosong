@@ -336,7 +336,7 @@ Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau memi
 - Berkas materi dibatasi jenis dan ukurannya, dan HTML, SVG, serta JavaScript ditolak, supaya berkas aktif tidak disajikan dari domain sendiri.
 - Jam resmi hanya jam server. Klien menyelaraskan jam lewat `waktuServer` dan semua logika waktu di layar memakai selisih itu.
 - Minimisasi data: nama tampil singkat secara bawaan ("Siti A."), dan `absen` serta `abstrak` tidak menyimpan nama (nama diambil dari `skor`).
-- Hak peserta: unduh data, keluar dari program, dan hapus akun lewat halaman Data saya. Registri `KOLEKSI_DATA_PER_UID` dan inventaris `INVENTARIS_DATA` memetakan semua tempat data pribadi dan diuji agar sesuai dengan halaman kebijakan privasi di website.
+- Hak peserta: unduh data, keluar dari program, dan hapus akun lewat halaman Data saya, yang terbuka juga sebelum profil diisi (A-193). Registri `KOLEKSI_DATA_PER_UID` dan inventaris `INVENTARIS_DATA` memetakan semua tempat data pribadi dan diuji agar sesuai dengan halaman kebijakan privasi di website.
 - Tryout: soal, kunci, dan bacaan hanya terbaca admin. Peserta menerima soal tanpa kunci lewat `mulaiSubtes`, hanya saat subtesnya berjalan; penilaian dan kunci ada di server; waktu mulai dan batas waktu dari server; rules menolak jawaban setelah batas (tenggang 5 detik). Tentor dan fasilitator tidak boleh mengerjakan tryout program sebagai siswa.
 - Belum ditegakkan: App Check (opsional, bisa diaktifkan lewat konfigurasi build), Content-Security-Policy (masih mode lapor), pembatasan IP atau perangkat untuk absen, dan `FLAG_SECURE` di Android (aplikasi Android belum ada).
 

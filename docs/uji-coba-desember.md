@@ -354,6 +354,7 @@ Langkah:
 3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS). Sebelumnya buka portal dengan akun yang sama di perangkat kedua.
 4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: folder milik ketiga akun tadi (foto pendaftaran dan berkas jawaban) harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
 5. Admin mencoba menghapus akunnya sendiri.
+6. Buat akun baru, verifikasi emailnya, dan jangan isi profil. Tekan **Tidak jadi memakai portal? Hapus akun ini** di bawah formulir profil, lalu hapus akunnya.
 
 Hasil yang diharapkan:
 
@@ -370,6 +371,7 @@ Centang:
 - [ ] Hapus akun menghapus akun dan data
 - [ ] Foto dan berkas jawaban hilang dari Storage
 - [ ] Admin tidak bisa menghapus dirinya
+- [ ] Akun tanpa profil bisa menghapus dirinya tanpa mengisi data diri
 
 ### S12. Menyalin program lalu menghapus program uji
 
@@ -521,6 +523,8 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Peramban dalam aplikasi (Instagram, TikTok, WhatsApp): peringatan tampil dan jalan keluarnya jelas
 - [ ] Jaringan putus saat absen: layar mencoba kirim ulang sampai 3 kali dengan pesan "Koneksi terganggu. Mencoba lagi (1 dari 3)."
 - [ ] Mode pesawat, lalu buka halaman yang belum pernah dibuka: sesudah 10 detik tampil "Belum tersambung ke server."; sesudah mode pesawat dimatikan, halaman lanjut sendiri
+- [ ] Buka tautan program dari WhatsApp, lalu tekan Kembali sekali: portal tertutup, tidak singgah di halaman memuat atau halaman masuk
+- [ ] Laptop: ubah satu isian di editor program tanpa menyimpan, lalu muat ulang tab: browser bertanya dulu. Sesudah **Simpan**, muat ulang tidak bertanya
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 
