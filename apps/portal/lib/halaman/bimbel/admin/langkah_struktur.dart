@@ -329,10 +329,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   /// Gulir ke kolom [kunci] sesudah pesan galatnya tergambar.
   void _gulirKe(String kunci) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _kunciKolom[kunci]?.currentContext;
-      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.3, duration: const Duration(milliseconds: 250));
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => tunjukkanDiLayar(_kunciKolom[kunci]?.currentContext, posisi: 0.3));
   }
 
   Future<void> _simpan() async {
