@@ -1153,6 +1153,36 @@ describe("simpan: judul bawaan pertemuan mengikuti nama fase dan singkatan mapel
     await periksaJudul(id, sebelum, (p) => p.fase === 2, (p) => p.judul.replace("Fase 2", "Fase 3"));
   });
 
+  test("fase kosong dihapus lalu ditambah lagi dengan nama lain sebelum diselaraskan: dokumen sisanya memakai judul baru", async () => {
+    const id = await programSiap("judul-fase-ulang");
+    await tulis(`program/${id}/pertemuan/A_pu_3`, { judul: "Latihan soal PU" });
+    await simpan(admin, { programId: id, perubahan: { fase: FASE_3.slice(0, 2), berakhir: null } });
+    // Materi yang menyusul di dokumen sisa: pertemuannya tidak kosong lagi, jadi judulnya tidak disentuh.
+    await tulis(`program/${id}/materi/B_pu_3_1`, { pertemuanId: "B_pu_3", jenis: "tautan", judul: "Materi", url: "https://contoh.id/a", penulisUid: "uid-tentor-1", dibuat: Timestamp.now(), diperbarui: Timestamp.now() });
+    const sebelum = await petaPertemuan(id);
+    assert.equal(Object.keys(sebelum).length, 42, "belum diselaraskan: dokumen fase 3 masih ada");
+
+    const r = await simpan(admin, { programId: id, perubahan: { fase: [...FASE_3.slice(0, 2), { ...FASE_3[2], nama: "Simulasi" }], berakhir: null } });
+    sah("simpan", r);
+    assert.ok(r.peringatan.includes(JUDUL_IKUT(13)), JSON.stringify(r.peringatan));
+    const nama = Object.fromEntries((await bacaProgram(id)).mapel.map((m) => [m.id, m.singkatan]));
+    await periksaJudul(id, sebelum, (p) => p.fase === 3 && p.id !== "B_pu_3", (p) => `${nama[p.mapel]} Simulasi Kelas ${p.kelas}`);
+
+    const selaras = await aksi(admin, "buatPertemuan", { programId: id });
+    assert.deepEqual([selaras.dibuat, selaras.ada, selaras.dihapus], [0, 42, 0]);
+    assert.equal((await petaPertemuan(id)).A_pu_3.judul, "PU Simulasi Kelas A");
+  });
+
+  test("mapel kosong dihapus lalu ditambah lagi dengan singkatan lain sebelum diselaraskan: dokumen sisanya memakai judul baru", async () => {
+    const id = await programSiap("judul-mapel-ulang");
+    const { mapel } = await bacaProgram(id);
+    await simpan(admin, { programId: id, perubahan: { mapel: mapel.filter((m) => m.id !== "pk") } });
+    const sebelum = await petaPertemuan(id);
+    const r = await simpan(admin, { programId: id, perubahan: { mapel: mapel.map((m) => (m.id === "pk" ? { ...m, singkatan: "KUANTI" } : m)) } });
+    assert.ok(r.peringatan.includes(JUDUL_IKUT(6)), JSON.stringify(r.peringatan));
+    await periksaJudul(id, sebelum, (p) => p.mapel === "pk", (p) => p.judul.replace("PK ", "KUANTI "));
+  });
+
   test("pertemuan belum ditandai dibuat: judul dokumen sisa tidak disentuh", async () => {
     const id = await programSiap("judul-belum");
     await tulis(`program/${id}`, { pertemuanDibuat: false });

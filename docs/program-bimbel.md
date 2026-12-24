@@ -176,7 +176,7 @@ Seminar saja, hanya server (A-112): `hadir {waktu, cara: 'qr'|'kode'|'manual', o
 
 Pertemuan "kosong" (boleh dihapus saat struktur berubah): `mulai == null && linkRekaman == '' && catatan == '' && absenDibuka == false && bukaKe == 0` DAN tidak ada dokumen `meet`, `materi`, `absen`, `abstrak` miliknya (diperiksa lewat query `limit(1)`).
 
-Judul bawaan "{singkatan mapel} {nama fase} Kelas {kelas}" mengikuti nama fase dan singkatan mapel selama belum diubah admin: `simpan` yang mengganti nama itu ikut menulis judul barunya (A-206).
+Judul bawaan "{singkatan mapel} {nama fase} Kelas {kelas}" mengikuti nama fase dan singkatan mapel selama belum diubah admin: `simpan` yang mengganti nama itu ikut menulis judul barunya (A-206). Pertemuan kosong yang tersisa dari fase atau mapel yang dihapus lalu ditambah lagi sebelum diselaraskan juga memakai judul baru.
 
 ### 4.7 `program/{pid}/meet/{pertemuanId}`
 
