@@ -8,6 +8,8 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/admin_shell.dart';
 import 'package:portal/halaman/admin/editor_soal.dart';
 import 'package:portal/halaman/admin/editor_ujian.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
@@ -36,6 +38,29 @@ Soal _soal() => const Soal(
   kunciPg: 'b',
 );
 
+/// Callable palsu. Seperti di server, tryout yang dihapus hilang dari [_repo] sebelum jawabannya sampai.
+class _Fungsi implements LayananFungsi {
+  _Fungsi(this._repo);
+
+  final RepoTryoutPalsu _repo;
+  final List<String> dihapus = [];
+
+  /// Penolakan server (null = berhasil).
+  GalatBimbel? galat;
+
+  @override
+  Future<void> hapusTryout(String ujianId) async {
+    dihapus.add(ujianId);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    if (galat case final g?) throw g;
+    _repo.kirimUjian(null);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Rute `/admin/ujian` beserta anaknya dari tabel rute aplikasi.
 GoRoute _ruteTryout() => tabelRute()
     .whereType<ShellRoute>()
@@ -44,11 +69,13 @@ GoRoute _ruteTryout() => tabelRute()
     .firstWhere((r) => r.path == Rute.adminUjian);
 
 late GoRouter _router;
+late _Fungsi _fungsi;
 
 /// [kerangka]: di dalam [AdminShell] seperti di portal, yang Scaffold-nya menggambar pesan bawah.
 Future<RepoTryoutPalsu> _pasang(WidgetTester tester, {double lebar = 1280, double tinggi = 800, bool kerangka = false}) async {
   final repo = RepoTryoutPalsu([_soal()]);
   addTearDown(repo.tutup);
+  _fungsi = _Fungsi(repo);
   _router = GoRouter(
     initialLocation: _editor,
     routes: [
@@ -64,6 +91,7 @@ Future<RepoTryoutPalsu> _pasang(WidgetTester tester, {double lebar = 1280, doubl
   );
   await pasangRouter(tester, _router, [
     repoProvider.overrideWithValue(repo),
+    fungsiProvider.overrideWithValue(_fungsi),
     penggunaPalsu(null),
     detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 4, 1))),
     jamTetap(DateTime.utc(2027, 4, 1)),
@@ -250,37 +278,52 @@ void main() {
     expect(find.text('daftar program'), findsOneWidget);
   });
 
-  testWidgets('hapus tryout dengan suntingan: tidak ada dialog buang perubahan', (tester) async {
-    final repo = await _pasang(tester);
-    await _ubahJudul(tester);
-    final hapus = find.widgetWithText(TextButton, 'Hapus tryout');
-    await tester.ensureVisible(hapus);
-    await tester.pumpAndSettle();
-    await tester.tap(hapus);
-    await tester.pumpAndSettle();
-    expect(find.text('Hapus tryout?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
-    await tester.pumpAndSettle();
-    expect(repo.dihapus, ['u1']);
-    expect(find.text(_judulDialog), findsNothing);
-    expect(_router.state.uri.toString(), Rute.adminUjian);
-    expect(find.byType(HalamanEditorUjian), findsNothing);
-  });
+  group('hapus tryout', () {
+    final tombol = find.widgetWithText(TextButton, 'Hapus tryout');
 
-  testWidgets('hapus tryout: aliran kosong lebih dulu, tetap kembali ke daftar dengan pesan', (tester) async {
-    final repo = await _pasang(tester);
-    repo.kosongkanSaatHapus = true;
-    final hapus = find.widgetWithText(TextButton, 'Hapus tryout');
-    await tester.ensureVisible(hapus);
-    await tester.pumpAndSettle();
-    await tester.tap(hapus);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
-    await tester.pumpAndSettle(const Duration(milliseconds: 60));
-    expect(repo.dihapus, ['u1']);
-    expect(_router.state.uri.toString(), Rute.adminUjian);
-    expect(find.text('Tryout tidak ditemukan.'), findsNothing);
-    expect(find.text('Tryout dihapus.'), findsOneWidget);
+    Future<void> tekanHapus(WidgetTester tester) async {
+      await tester.ensureVisible(tombol);
+      await tester.pumpAndSettle();
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tidak ada dialog buang perubahan, lalu kembali ke daftar dengan pesan walau alirannya kosong lebih dulu', (tester) async {
+      await _pasang(tester);
+      await _ubahJudul(tester);
+      await tekanHapus(tester);
+      expect(find.text('Hapus tryout?'), findsOneWidget);
+      expect(
+        find.text('Tryout "Tryout Contoh" beserta semua soal, bacaan, gambar, dan percobaan admin akan dihapus permanen.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 60));
+      expect(_fungsi.dihapus, ['u1']);
+      expect(find.text(_judulDialog), findsNothing);
+      expect(_router.state.uri.toString(), Rute.adminUjian);
+      expect(find.byType(HalamanEditorUjian), findsNothing);
+      expect(find.text('Tryout tidak ditemukan.'), findsNothing);
+      expect(find.text('Tryout dihapus.'), findsOneWidget);
+    });
+
+    testWidgets('selama server menghapus, tombolnya mati; ditolak server: alasannya tampil dan suntingan tetap ada', (tester) async {
+      await _pasang(tester);
+      await _ubahJudul(tester);
+      _fungsi.galat = const GalatBimbel(kode: 'failed-precondition', pesan: 'Tryout yang sudah dikerjakan peserta tidak bisa dihapus.');
+      await tekanHapus(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pump();
+      expect(_fungsi.dihapus, ['u1']);
+      expect(find.text('Menghapus tryout...'), findsOneWidget);
+      expect(tombol, findsNothing);
+      await tester.pumpAndSettle(const Duration(milliseconds: 60));
+      expect(find.text('Tryout yang sudah dikerjakan peserta tidak bisa dihapus.'), findsOneWidget);
+      expect(tester.widget<TextButton>(tombol).onPressed, isNotNull);
+      expect(_router.state.uri.path, _editor);
+      expect(_kolomJudul(tester).controller!.text, 'Tryout Diubah');
+      expect(_penanda(tester).adaDi(_editor), isTrue);
+    });
   });
 
   testWidgets('galat memuat tryout: pesan ramah, tombol kembali, dan Coba lagi', (tester) async {

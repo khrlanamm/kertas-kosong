@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/model.dart' show Json;
 import 'package:portal/layanan/aliran_dokumen.dart';
+import 'package:portal/layanan/repo.dart';
 
 class _Meta implements SnapshotMetadata {
   const _Meta(this.isFromCache);
@@ -44,6 +46,44 @@ class _Daftar implements QuerySnapshot<Json> {
   final List<QueryDocumentSnapshot<Json>> docs;
   @override
   final SnapshotMetadata metadata;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Koleksi `sesi` palsu untuk [Repo.adaPeserta]: menyaring `isEqualTo` seperti Firestore. Saat [luring], SDK web menjawab daftar
+/// kosong bertanda cache, atau galat bila yang diminta jawaban server.
+// ignore: subtype_of_sealed_class
+class _Sesi implements CollectionReference<Json> {
+  _Sesi(this.isi, {this.luring = false});
+  final List<Json> isi;
+  final bool luring;
+  @override
+  Future<QuerySnapshot<Json>> get([GetOptions? options]) async {
+    if (luring && options?.source == Source.server) throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+    return _Daftar([if (!luring) for (final d in isi) _Dok(d)], cache: luring);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => switch (i.memberName) {
+    #where => _Sesi([
+      for (final d in isi)
+        if (d[i.positionalArguments.single] == i.namedArguments[#isEqualTo]) d,
+    ], luring: luring),
+    #limit => _Sesi(isi.take(i.positionalArguments.single as int).toList(), luring: luring),
+    _ => super.noSuchMethod(i),
+  };
+}
+
+class _Firestore implements FirebaseFirestore {
+  _Firestore(this.sesi);
+  final _Sesi sesi;
+  @override
+  CollectionReference<Json> collection(String jalur) => jalur == 'sesi' ? sesi : throw StateError(jalur);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Storage implements FirebaseStorage {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -99,5 +139,22 @@ void main() {
     expect(() => dokumenServer(_Daftar([], cache: true)), throwsA(isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable')));
     expect(dokumenServer(_Daftar([])), isEmpty);
     expect(dokumenServer(_Daftar([_Dok({'n': 1})], cache: true)), hasLength(1));
+  });
+
+  group('Repo.adaPeserta', () {
+    Future<bool> periksa(_Sesi sesi) => Repo(_Firestore(sesi), _Storage()).adaPeserta('u1');
+    Json baris(String ujianId, {required bool uji}) => {'ujianId': ujianId, 'uji': uji};
+
+    test('percobaan admin dan peserta tryout lain tidak dihitung', () async {
+      expect(await periksa(_Sesi([baris('u1', uji: true), baris('u2', uji: false)])), isFalse);
+      expect(await periksa(_Sesi([baris('u1', uji: true), baris('u1', uji: false)])), isTrue);
+    });
+
+    test('luring: galat, bukan "belum ada peserta"', () async {
+      await expectLater(
+        periksa(_Sesi([baris('u1', uji: false)], luring: true)),
+        throwsA(isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable')),
+      );
+    });
   });
 }

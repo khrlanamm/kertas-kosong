@@ -94,7 +94,8 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
 - Pada tryout yang sudah terbit, tab **Subtes & soal** memperingatkan akibatnya: soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya tetapi tetap dihitung di nilainya, soal yang dihapus tidak ikut dinilai, dan skor yang sudah dihitung harus dihitung ulang. Menghapus soal dari bank soal di sebuah tryout juga mencabut catatan pemakaiannya di bank soal.
 - Editor soal mendukung Markdown, tabel, rumus LaTeX, dan unggah gambar, dengan pratinjau langsung beserta kuncinya. **Sebelumnya**, **Berikutnya**, daftar nomor, dan **Simpan & berikutnya** membuka soal lain di subtes yang sama tanpa kembali ke daftar.
 - Tab Hasil: jumlah benar per subtes, subtes yang sedang dikerjakan tiap peserta, **Hitung skor** atau **Hitung ulang skor** (setelah kunci diperbaiki), **Unduh CSV**, dan bantuan untuk peserta yang mengalami kendala (bagian 7). Tabel bisa dicari menurut nama atau sekolah, difilter dengan **Belum selesai** atau **Ada pelanggaran**, dan diurutkan dengan mengetuk judul kolom **#**, **Nama**, **Benar**, **Skor**, atau **Pelanggaran**. Kolom **#** selalu menunjukkan peringkat, apa pun urutan tabel. Penjelasan cara skor dihitung ada di balik ikon info **Cara skor dihitung**.
-- **Coba sebagai peserta** kapan saja. Percobaan admin tidak ikut dinilai.
+- **Coba sebagai peserta** kapan saja. Percobaan admin tidak ikut dinilai. Sesudah memperbaiki soal, **Ulangi percobaan** di halaman tryout menghapus jawaban percobaanmu supaya kamu bisa mencoba lagi dari awal, juga setelah tryout ditutup.
+- **Hapus tryout** di tab Pengaturan menghapus tryout beserta soal, bacaan, gambar, dan percobaan admin. Server memeriksanya dulu: tryout yang sudah dikerjakan peserta tidak bisa dihapus.
 
 ### Bank soal
 

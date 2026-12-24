@@ -140,9 +140,10 @@ class _Isi extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (admin) ...[
-                const Spanduk(
+                Spanduk(
                   nada: Nada.sorot,
                   pesan: 'Mode uji admin: kamu bisa mencoba tryout ini kapan saja. Percobaan admin tidak ikut dinilai.',
+                  aksi: (sesi?.uji ?? false) && sesi!.subtesDimulai.isNotEmpty ? _UlangiPercobaan(sesi!) : null,
                 ),
                 const SizedBox(height: Jarak.s4),
               ],
@@ -213,6 +214,50 @@ class _Isi extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Hapus percobaan admin di tryout ini, supaya tryoutnya bisa dicoba lagi sesudah soalnya diperbaiki.
+class _UlangiPercobaan extends ConsumerStatefulWidget {
+  const _UlangiPercobaan(this.sesi);
+
+  final Sesi sesi;
+
+  @override
+  ConsumerState<_UlangiPercobaan> createState() => _UlangiPercobaanState();
+}
+
+class _UlangiPercobaanState extends ConsumerState<_UlangiPercobaan> {
+  bool _sibuk = false;
+
+  Future<void> _ulangi() async {
+    final ya = await konfirmasi(
+      context,
+      judul: 'Ulangi percobaan?',
+      isi: 'Jawaban percobaanmu di tryout ini dihapus. Data peserta tidak berubah.',
+      ya: 'Ulangi',
+    );
+    if (!ya || !mounted) return;
+    final sesi = widget.sesi;
+    final fungsi = ref.read(fungsiProvider);
+    setState(() => _sibuk = true);
+    try {
+      // Satu per satu, karena semuanya mengubah dokumen sesi yang sama. Bila gagal di tengah, menekan lagi melanjutkan sisanya.
+      for (final id in sesi.subtesDimulai) {
+        await fungsi.aturPengerjaan(ujianId: sesi.ujianId, uid: sesi.uid, subtesId: id, aksi: AksiPengerjaan.ulangAwal);
+      }
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+    } finally {
+      if (mounted) setState(() => _sibuk = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: _sibuk ? null : _ulangi,
+    icon: const Icon(Icons.restart_alt),
+    label: Text(_sibuk ? 'Menghapus percobaan...' : 'Ulangi percobaan'),
+  );
 }
 
 class _Info extends StatelessWidget {

@@ -21,8 +21,8 @@ class LayananFungsi {
   /// program, slot, soal bank, gambar, dan sesi. Dengan batas klien yang lebih pendek, klien menyerah padahal server masih bekerja.
   static const Duration batasHapusAkun = Duration(seconds: 300);
 
-  /// Batas waktu `hitungSkor` untuk semua aksinya: sedikit di atas batas server (300 detik), supaya galat dari server yang tampil,
-  /// bukan "server tidak dapat dihubungi" dari klien yang lebih dulu menyerah.
+  /// Batas waktu `hitungSkor` untuk semua aksinya, dan [hapusTryout]: sedikit di atas batas server (300 detik), supaya galat dari
+  /// server yang tampil, bukan "server tidak dapat dihubungi" dari klien yang lebih dulu menyerah.
   static const Duration batasSkor = Duration(seconds: 310);
 
   Future<Map<Object?, Object?>> _panggil(String nama, Map<String, Object?> data, {Duration batas = batasBiasa}) async {
@@ -81,6 +81,9 @@ class LayananFungsi {
       menit: (d['menit'] as num?)?.round() ?? menit,
     );
   }
+
+  /// Hapus tryout yang belum dikerjakan peserta beserta seluruh isinya. Server yang memeriksanya, dan mengulang panggilan ini aman.
+  Future<void> hapusTryout(String ujianId) => _panggil('aturPengerjaan', {'ujianId': ujianId, 'aksi': 'hapusTryout'}, batas: batasSkor);
 
   Future<void> hapusAkunSaya() => _panggil('hapusAkunSaya', {}, batas: batasHapusAkun);
 

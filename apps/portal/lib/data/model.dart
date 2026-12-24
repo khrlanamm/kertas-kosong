@@ -716,6 +716,9 @@ class Sesi {
   final int pelanggaran;
   final List<RiwayatAdmin> riwayatAdmin;
 
+  /// Subtes yang sudah selesai atau sedang dikerjakan.
+  List<String> get subtesDimulai => [...subtesSelesai, if (subtesAktif case final aktif? when !subtesSelesai.contains(aktif)) aktif];
+
   factory Sesi.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
     final hasil = m['hasil'];

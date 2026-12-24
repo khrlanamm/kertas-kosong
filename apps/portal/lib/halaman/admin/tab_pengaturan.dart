@@ -38,6 +38,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   late PengaturanUjian _atur = widget.ujian.pengaturan;
   late String? _programId = widget.ujian.programId;
   bool _sibuk = false;
+  bool _menghapus = false;
 
   /// Kolom [_isian] yang disunting di sini dan belum tersimpan. Baru dilepas setelah server menerima simpanannya: aliran Firestore
   /// memancarkan tulisan lokal lebih dulu lalu kembali ke isi lama bila ditolak, dan suntingannya tidak boleh ikut hilang.
@@ -273,7 +274,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     final ya = await konfirmasi(
       context,
       judul: 'Hapus tryout?',
-      isi: 'Tryout "${widget.ujian.judul}" beserta semua soal dan bacaannya akan dihapus permanen.',
+      isi: 'Tryout "${widget.ujian.judul}" beserta semua soal, bacaan, gambar, dan percobaan admin akan dihapus permanen.',
       ya: 'Hapus',
       bahaya: true,
     );
@@ -282,10 +283,13 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     final id = widget.ujian.id;
     final router = GoRouter.of(context);
     final pesan = ScaffoldMessenger.of(context);
+    setState(() => _menghapus = true);
     try {
-      await repo.hapusUjian(id);
+      await ref.read(fungsiProvider).hapusTryout(id);
     } catch (e) {
-      if (mounted) _pesan('Gagal menghapus: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (!mounted) return;
+      setState(() => _menghapus = false);
+      _pesan(GalatBimbel.dari(e).pesan, galat: true);
       return;
     }
     // Tryout sudah dihapus: suntingannya tidak perlu ditanyakan lagi saat keluar.
@@ -549,10 +553,10 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  onPressed: _hapus,
+                  onPressed: _menghapus ? null : _hapus,
                   style: TextButton.styleFrom(foregroundColor: Warna.salah),
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Hapus tryout'),
+                  label: Text(_menghapus ? 'Menghapus tryout...' : 'Hapus tryout'),
                 ),
               ),
             ],

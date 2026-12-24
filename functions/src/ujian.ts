@@ -465,6 +465,31 @@ export const pembahasan = onCall(async (req) => {
 });
 
 /**
+ * Hapus tryout yang belum dikerjakan peserta beserta soal, bacaan, gambar, pratinjau skor, dan percobaan admin. Server yang
+ * memeriksa dan menghapusnya: portal yang luring membaca cache kosong, lalu menghapus soal tryout yang sudah dikerjakan (A-220).
+ * Aman diulang: tryout yang sudah tidak ada dianggap berhasil. Catatan `dipakaiDi` di bank soal dibiarkan, karena catatan yang
+ * tryoutnya sudah hilang diabaikan (A-188).
+ */
+async function hapusTryout(ujianId: string): Promise<{ dihapus: boolean }> {
+  const ref = db().doc(`ujian/${ujianId}`);
+  const snap = await ref.get();
+  if (!snap.exists) return { dihapus: false };
+  const adaPeserta = async () =>
+    (await db().collection("sesi").where("ujianId", "==", ujianId).select("uji").get()).docs.some((d) => d.get("uji") !== true);
+  let ditolak = await adaPeserta();
+  if (!ditolak && snap.get("status") === "terbit") {
+    // Sebagai draf tidak ada peserta yang bisa mulai. Yang sempat mulai sebelum ini terlihat pada pemeriksaan kedua.
+    await ref.update({ status: "draf" });
+    ditolak = await adaPeserta();
+    if (ditolak) await ref.update({ status: "terbit" });
+  }
+  if (ditolak) throw new HttpsError("failed-precondition", "Tryout yang sudah dikerjakan peserta tidak bisa dihapus.");
+  const { bucketBawaan, hapusUjianLengkap } = await import("./bimbel/kaskade.js");
+  await hapusUjianLengkap(db(), bucketBawaan(), ujianId);
+  return { dihapus: true };
+}
+
+/**
  * Admin: bantu peserta yang mengalami kendala saat tryout berjalan.
  *
  * - `tambahWaktu`: tambah waktu subtes yang sedang berjalan.
@@ -474,11 +499,14 @@ export const pembahasan = onCall(async (req) => {
  *
  * Batas waktu tidak pernah melewati waktu tutup tryout, jadi `menit` di keluaran dan di riwayat adalah yang benar-benar diberikan.
  * Setiap tindakan dicatat di `sesi.riwayatAdmin`. Peserta bisa membaca sesinya, jadi yang tersimpan kode akun admin, bukan namanya.
+ *
+ * Aksi `hapusTryout` hanya memerlukan `ujianId`, lihat `hapusTryout`. Menumpang di sini supaya tidak menambah fungsi (kuota CPU).
  */
-export const aturPengerjaan = onCall(async (req) => {
+export const aturPengerjaan = onCall({ timeoutSeconds: 300 }, async (req) => {
   const adminUid = wajibMasuk(req);
   await wajibAdmin(adminUid);
   const ujianId = idDokumen(req.data?.ujianId, "ujianId");
+  if (req.data?.aksi === "hapusTryout") return hapusTryout(ujianId);
   const uid = idDokumen(req.data?.uid, "uid");
   const subtesId = idDokumen(req.data?.subtesId, "subtesId");
   const aksi = req.data?.aksi as AksiPengerjaan;
@@ -491,9 +519,6 @@ export const aturPengerjaan = onCall(async (req) => {
   const ujian = await bacaUjian(ujianId);
   const sekarang = Date.now();
   const tutup = ujian.tutup.toMillis();
-  if (sekarang >= tutup) {
-    throw new HttpsError("failed-precondition", "Tryout sudah ditutup. Perpanjang waktu tutupnya di tab Pengaturan terlebih dahulu.");
-  }
   const masihBerjalan = (k: Pengerjaan) => !k.selesai && k.batas.toMillis() + TENGGANG_MS > sekarang;
 
   const refSesiUjian = refSesi(ujianId, uid);
@@ -507,6 +532,10 @@ export const aturPengerjaan = onCall(async (req) => {
     if (!snapSesi.exists || !snapKerja.exists) throw new HttpsError("not-found", "Peserta belum memulai subtes ini.");
     const sesi = snapSesi.data() as Sesi;
     const kerja = snapKerja.data() as Pengerjaan;
+    // Admin mencoba tryout kapan saja, jadi percobaannya juga bisa diulang sesudah tutup.
+    if (sekarang >= tutup && !(aksi === "ulangAwal" && sesi.uji === true)) {
+      throw new HttpsError("failed-precondition", "Tryout sudah ditutup. Perpanjang waktu tutupnya di tab Pengaturan terlebih dahulu.");
+    }
 
     if (aksi === "tambahWaktu") {
       if (!masihBerjalan(kerja)) throw new HttpsError("failed-precondition", "Subtes ini tidak sedang berjalan. Pakai Buka ulang.");

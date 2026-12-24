@@ -180,6 +180,11 @@ void main() {
       final atur = _Functions();
       expect(await lambat(tester, atur.jawab, LayananFungsi(atur).aturPengerjaan(ujianId: 'u1', uid: 'x', subtesId: 'pu', aksi: AksiPengerjaan.values.first)), 1);
       expect(atur.batas, {'aturPengerjaan': const Duration(seconds: 120)});
+
+      // Menghapus tryout menunggu sampai server (300 detik) menjawab, supaya galatnya yang tampil.
+      final hapus = _Functions();
+      expect(await lambat(tester, hapus.jawab, LayananFungsi(hapus).hapusTryout('u1')), 1);
+      expect(hapus.batas, {'aturPengerjaan': const Duration(seconds: 310)});
     });
   });
 }
