@@ -995,6 +995,26 @@ describe("simpan: struktur sesudah pertemuan dibuat", () => {
     assert.equal((await bacaProgram(id)).mapel.length, 7);
   });
 
+  test("mapel yang dibuang tetapi masih dipilih pendaftar: tersimpan dengan peringatan, sebelum dan sesudah pertemuan dibuat; tanpa pemilih tanpa peringatan", async () => {
+    const PILIHAN = (m) => `Mapel ${m} masih dipilih sebagian pendaftar. Pilihan mereka tidak dikenali lagi.`;
+    const id = await semaiProgram(idBaru("struktur-pilihan"));
+    const uid = `uid-pilih-${id}`;
+    await tulis(`program/${id}/pendaftar/${uid}`, { uid, programId: id, jenis: "bimbel", peran: "tentor", status: "menunggu", kelas: null, data: { pilihanMapel: ["pk", "pm"] } });
+    const buang = async (mapel) => {
+      const r = await simpan(admin, { programId: id, perubahan: { mapel: await tanpaMapel(id, mapel) } });
+      sah("simpan", r);
+      return r.peringatan;
+    };
+    assert.deepEqual(await buang("pu"), [], "tidak ada yang memilih pu");
+    assert.deepEqual(await buang("pk"), [PILIHAN("pk")]);
+    await aksi(admin, "buatPertemuan", { programId: id });
+    const sesudah = await buang("pm");
+    assert.equal(sesudah[0], PILIHAN("pm"));
+    assert.match(sesudah[1], SINKRON);
+    assert.equal(sesudah.length, 2);
+    assert.deepEqual((await bacaProgram(id)).mapel.map((m) => m.id), ["ppu", "pbm", "lbi", "lbe"]);
+  });
+
   test("perubahan tanggal fase yang membuat pertemuan terjadwal di luar rentang baru memberi peringatan; jadwal tidak diubah", async () => {
     const id = await programSiap("fase-jadwal");
     const jadwal = [

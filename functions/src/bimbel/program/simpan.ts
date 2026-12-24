@@ -131,13 +131,21 @@ async function mapelBerstaf(tx: Transaction, ref: DocumentReference, mapel: read
   return berstaf;
 }
 
+/** Mapel (dari `mapel`) yang masih dipilih seorang pendaftar (query `limit(1)` per mapel). */
+async function mapelDipilih(tx: Transaction, ref: DocumentReference, mapel: readonly string[]): Promise<string[]> {
+  const pemilih = ref.collection(KOLEKSI.pendaftar);
+  const hasil = await Promise.all(mapel.map((m) => tx.get(pemilih.where("data.pilihanMapel", "array-contains", m).limit(1))));
+  return mapel.filter((_, i) => !hasil[i].empty);
+}
+
 /**
  * Penjagaan struktur saat `kelas`, `mapel`, atau `fase` berubah. Semua pembacaan terjadi di dalam transaksi sebelum penulisan.
  *
  * Berlaku SELALU (juga sebelum `pertemuanDibuat`, karena kelas bisa dibagi dan staf ditempatkan pada dokumen sisa
  * sinkronisasi yang belum ditandai): kelas yang dibuang tidak boleh masih punya pendaftar, keanggotaan, atau skor
  * ("Kelas {k} tidak bisa dihapus karena sudah punya data."), dan mapel yang dibuang tidak boleh masih punya slot berstaf
- * ("Mapel {m} tidak bisa dihapus karena sudah punya tim pengajar."). Kelas dilaporkan lebih dulu daripada mapel.
+ * ("Mapel {m} tidak bisa dihapus karena sudah punya tim pengajar."). Kelas dilaporkan lebih dulu daripada mapel. Mapel yang
+ * dibuang tetapi masih dipilih pendaftar hanya diperingatkan: panitia boleh membatalkan satu mapel.
  *
  * Setelah `pertemuanDibuat`, struktur juga hanya boleh bertambah, kecuali kelas, mapel, atau fase yang semua pertemuannya
  * kosong (kontrak 8.3). Fase yang pindah nomor (fase sebelum fase terakhir dihapus) menuntut semua pertemuan mulai nomor itu
@@ -146,11 +154,16 @@ async function mapelBerstaf(tx: Transaction, ref: DocumentReference, mapel: read
  */
 async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: DocumentData, baru: DokumenProgram, peringatan: string[]): Promise<void> {
   const hilang = dimensiHilang(lama, baru);
-  const [kelasAda, mapelAda] = await Promise.all([kelasBerpenghuni(tx, ref, hilang.kelas), mapelBerstaf(tx, ref, hilang.mapel)]);
+  const [kelasAda, mapelAda, dipilih] = await Promise.all([
+    kelasBerpenghuni(tx, ref, hilang.kelas),
+    mapelBerstaf(tx, ref, hilang.mapel),
+    mapelDipilih(tx, ref, hilang.mapel),
+  ]);
   const kelasTertahan = hilang.kelas.find((k) => kelasAda.has(k));
   if (kelasTertahan !== undefined) throw new HttpsError("failed-precondition", `Kelas ${kelasTertahan} tidak bisa dihapus karena sudah punya data.`);
   const mapelTertahan = hilang.mapel.find((m) => mapelAda.has(m));
   if (mapelTertahan !== undefined) throw new HttpsError("failed-precondition", `Mapel ${mapelTertahan} tidak bisa dihapus karena sudah punya tim pengajar.`);
+  for (const m of dipilih) peringatan.push(`Mapel ${m} masih dipilih sebagian pendaftar. Pilihan mereka tidak dikenali lagi.`);
 
   if (lama.pertemuanDibuat !== true) return;
   const sebelum = strukturProgram(lama);

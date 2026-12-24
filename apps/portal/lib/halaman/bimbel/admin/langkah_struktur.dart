@@ -18,7 +18,7 @@ import 'widget_program.dart';
 typedef _Galat = ({String kunci, String pesan});
 
 class _EditMapel {
-  _EditMapel({String id = '', String nama = '', String singkatan = ''})
+  _EditMapel({String id = '', String nama = '', String singkatan = '', this.idTerkunci = false})
     : id = TextEditingController(text: id),
       nama = TextEditingController(text: nama),
       singkatan = TextEditingController(text: singkatan),
@@ -30,6 +30,9 @@ class _EditMapel {
 
   /// Id sudah diisi atau diubah tangan: berhenti mengikuti singkatan.
   bool idManual;
+
+  /// Id sudah tersimpan di program dan dipakai slot, pertemuan, dan pilihan mapel pendaftar: tidak bisa diubah lagi.
+  bool idTerkunci;
 
   void dispose() {
     id.dispose();
@@ -94,9 +97,12 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   void initState() {
     super.initState();
     _kelas = [..._p.kelas];
-    _mapel = [for (final m in _p.mapel) _EditMapel(id: m.id, nama: m.nama, singkatan: m.singkatan)];
+    _mapel = [for (final m in _p.mapel) _editMapel(m)];
     _fase = [for (final f in _p.fase) _EditFase(nama: f.nama, mulai: f.mulai, selesai: f.selesai, tersimpan: true)];
   }
+
+  _EditMapel _editMapel(Mapel m) =>
+      _EditMapel(id: m.id, nama: m.nama, singkatan: m.singkatan, idTerkunci: _p.mapel.any((x) => x.id == m.id));
 
   @override
   void dispose() {
@@ -175,7 +181,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       _buang([for (final m in _mapel) m.dispose]);
       _mapel
         ..clear()
-        ..addAll([for (final m in Mapel.bawaan) _EditMapel(id: m.id, nama: m.nama, singkatan: m.singkatan)]);
+        ..addAll([for (final m in Mapel.bawaan) _editMapel(m)]);
     });
     _tandai();
   }
@@ -348,6 +354,9 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       if (hasil == null) {
         _berubah = false;
         _dicoba = false;
+        for (final m in _mapel) {
+          m.idTerkunci = true;
+        }
         for (final f in _fase) {
           f.tersimpan = true;
         }
@@ -394,12 +403,13 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     required int maks,
     required Map<String, String> galat,
     required VoidCallback padaUbah,
+    bool aktif = true,
     String? bantuan,
   }) => _berkunci(
     kunci,
     TextField(
       controller: controller,
-      enabled: _aktif,
+      enabled: _aktif && aktif,
       maxLength: maks,
       maxLengthEnforcement: MaxLengthEnforcement.none,
       decoration: InputDecoration(
@@ -468,7 +478,9 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   Widget _kartuMapel(Map<String, String> galat) => KartuBagian(
     judul: 'Mata pelajaran',
     ikon: Icons.menu_book_outlined,
-    keterangan: 'Mapel yang diajarkan di setiap kelas. Paling banyak ${Kontrak.batasMapelMaks} mapel.',
+    keterangan:
+        'Mapel yang diajarkan di setiap kelas. Paling banyak ${Kontrak.batasMapelMaks} mapel.'
+        '${!widget.konteks.bacaSaja && _mapel.any((m) => m.idTerkunci) ? ' Id mapel yang sudah disimpan tidak bisa diubah. Ubah nama atau singkatannya saja.' : ''}',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -515,7 +527,8 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       label: 'Id $n',
       maks: Kontrak.batasIdMapelMaks,
       galat: galat,
-      bantuan: 'huruf kecil',
+      aktif: !m.idTerkunci,
+      bantuan: m.idTerkunci ? 'tetap' : 'huruf kecil',
       padaUbah: () {
         m.idManual = true;
         _tandai();

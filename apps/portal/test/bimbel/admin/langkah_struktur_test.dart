@@ -108,6 +108,36 @@ void main() {
     expect(tester.widget<TextField>(_kolom('Id 1')).controller!.text, 'bio2');
   });
 
+  testWidgets('mapel tersimpan: id terkunci dan tidak mengikuti singkatan; mapel baru dan preset yang belum disimpan bebas', (tester) async {
+    const terkunci = 'Id mapel yang sudah disimpan tidak bisa diubah. Ubah nama atau singkatannya saja.';
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    for (var i = 1; i <= 7; i++) {
+      expect(_isian(tester, 'Id $i').enabled, isFalse, reason: 'Id $i');
+    }
+    expect(_isian(tester, 'Id 1').decoration!.helperText, 'tetap');
+    expect(find.textContaining(terkunci), findsOneWidget);
+    await isi(tester, _kolom('Singkatan 1'), 'PUM');
+    expect(_teks(tester, 'Id 1'), 'pu');
+
+    await ketuk(tester, _tambahMapel);
+    expect(_isian(tester, 'Id 8').enabled, isTrue);
+    expect(_isian(tester, 'Id 8').decoration!.helperText, 'huruf kecil');
+    await isi(tester, _kolom('Nama mapel 8'), 'Biologi');
+    await isi(tester, _kolom('Singkatan 8'), 'BIO');
+    await ketuk(tester, _simpan);
+    expect(((r.panggilan.single.perubahan['mapel'] as List).last as Map)['id'], 'bio');
+    expect(_isian(tester, 'Id 8').enabled, isFalse, reason: 'sesudah disimpan ikut terkunci');
+
+    // Preset di program yang mapelnya sudah tersimpan: id yang sama tetap terkunci.
+    await ketuk(tester, find.text('Pakai 7 mapel UTBK'));
+    await ketuk(tester, find.text('Ganti'));
+    expect(_isian(tester, 'Id 4').enabled, isFalse);
+
+    await _pasangMapelBaru(tester);
+    expect(_isian(tester, 'Id 4').enabled, isTrue);
+    expect(find.textContaining(terkunci), findsNothing);
+  });
+
   testWidgets('galat mapel: id tidak sah, ganda, dan nama kosong dilaporkan dan menahan simpan', (tester) async {
     final r = await _pasangMapelBaru(tester);
     await isi(tester, _kolom('Id 1'), 'PU!');
