@@ -353,7 +353,7 @@ void main() {
       expect(u.isi.toLowerCase(), isNot(contains('base64')));
 
       final j = jsonDecode(u.isi) as Map<String, dynamic>;
-      expect(j['judul'], 'Data saya di Portal Bimbel');
+      expect(j['judul'], 'Data saya di Portal Ayo Kuliah');
       expect(j['diunduhPada'], '2027-03-15T05:00:00.000Z');
       expect(j['versiKebijakan'], Kontrak.versiKebijakan);
       expect(j['profil']['email'], 'rani@contoh.id');

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'data/providers.dart';
 import 'halaman/kabar/penjaga_kabar.dart';
+import 'konfigurasi.dart';
 import 'layanan/bimbel/lapor_foto.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
@@ -82,7 +83,7 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       if (uid != null) unawaited(ref.read(pelaporFotoProvider).kirimTertunda());
     });
     return MaterialApp.router(
-      title: 'Portal Bimbel Ayo Kuliah',
+      title: Konfigurasi.namaPortal,
       debugShowCheckedModeBanner: false,
       theme: buatTema(),
       routerConfig: router,

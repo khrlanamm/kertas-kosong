@@ -263,8 +263,20 @@ describe("apps/portal/web/index.html: pratinjau tautan", () => {
     });
   }
 
-  test("meta lama tidak berubah", () => {
-    assert.match(isi("name", "description"), /^Portal Bimbel Ayo Kuliah Komunitas Kertas Kosong/);
-    assert.match(html, /<title>Portal Bimbel Ayo Kuliah<\/title>/);
+  test("nama portal sama di website, tab browser, pratinjau tautan, dan ikon layar utama", () => {
+    const nama = teksSite.match(/^\s*portalNama\s*:\s*"([^"]+)"/m)?.[1];
+    assert.ok(nama, "portalNama tidak ditemukan di site.ts");
+    assert.match(html, new RegExp(`<title>${nama}</title>`));
+    assert.equal(isi("property", "og:title"), nama);
+    assert.equal(isi("name", "twitter:title"), nama);
+    assert.ok(isi("name", "description").startsWith(`${nama} Komunitas Kertas Kosong`), "deskripsi harus diawali nama portal dan komunitas");
+    assert.equal(JSON.parse(baca("apps/portal/web/manifest.json")).name, nama);
+    assert.match(baca("apps/portal/lib/konfigurasi.dart"), new RegExp(`namaPortal = '${nama}'`));
+  });
+
+  test("sitemap portal hanya memuat alamat dengan canonical sendiri", () => {
+    // Semua alamat portal memakai index.html yang sama, dengan canonical ke halaman utama.
+    const alamat = [...baca("apps/portal/web/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, a]) => a);
+    assert.deepEqual(alamat, [`${tautanPortal()}/`]);
   });
 });

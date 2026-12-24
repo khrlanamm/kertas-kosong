@@ -1,6 +1,6 @@
-# Portal Bimbel Ayo Kuliah
+# Portal Ayo Kuliah
 
-Aplikasi Flutter untuk Portal Bimbel Komunitas Kertas Kosong (web dulu, Android menyusul).
+Aplikasi Flutter untuk Portal Ayo Kuliah Komunitas Kertas Kosong (web dulu, Android menyusul).
 
 Panduan lengkap (fitur, tipe soal, cara menjalankan dengan emulator, dan cara menayangkan) ada di [docs/portal.md](../../docs/portal.md).
 

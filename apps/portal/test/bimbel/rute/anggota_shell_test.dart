@@ -320,14 +320,14 @@ void main() {
       expect(ukuran.height, greaterThanOrEqualTo(48));
     });
 
-    testWidgets('tanpa program terbaca: judul Portal Bimbel', (tester) async {
+    testWidgets('tanpa program terbaca: judul nama portal', (tester) async {
       await _buka(tester, _kasus.first, programAda: false, lebar: 768, tinggi: 1024);
-      expect(find.text('Portal Bimbel'), findsOneWidget);
+      expect(find.text('Portal Ayo Kuliah'), findsOneWidget);
     });
 
-    testWidgets('admin tanpa konteks: judul Portal Bimbel', (tester) async {
+    testWidgets('admin tanpa konteks: judul nama portal', (tester) async {
       await _buka(tester, _kasus[3], lebar: 768, tinggi: 1024);
-      expect(find.text('Portal Bimbel'), findsOneWidget);
+      expect(find.text('Portal Ayo Kuliah'), findsOneWidget);
     });
 
     testWidgets('di layar lebar bilah atas ikut tampil di samping rel', (tester) async {

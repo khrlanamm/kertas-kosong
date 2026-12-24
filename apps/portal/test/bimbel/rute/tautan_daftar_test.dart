@@ -11,6 +11,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/auth/masuk.dart';
 import 'package:portal/halaman/auth/verifikasi_email.dart';
 import 'package:portal/layanan/auth.dart';
+import 'package:portal/rute_bimbel/alamat_program.dart';
 import 'package:portal/rute_bimbel/tujuan_daftar.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
 
@@ -70,6 +71,14 @@ void main() {
       expect(tujuanDaftar('/absen?p=p1&k=abc')!.langkahAkhir, 'Absen');
     });
 
+    test('menyebut nama program dari alamat tetapnya, juga bila dibuka lewat id dokumen', () {
+      expect(tujuanDaftar('/program/seminar-ayo-kuliah-2027')!.judul, 'Daftar Seminar Ayo Kuliah 2027');
+      expect(tujuanDaftar('/program/${alamatProgram['seminar-ayo-kuliah-2027']}')!.judul, 'Daftar Seminar Ayo Kuliah 2027');
+      expect(tujuanDaftar('/program/bimbel-ayo-kuliah-2027')!.judul, 'Daftar Bimbel Ayo Kuliah 2027');
+      expect(tujuanDaftar('/program/bimbel-ayo-kuliah-2027/daftar/peserta')!.judul, 'Daftar sebagai peserta Bimbel Ayo Kuliah 2027');
+      expect(tujuanDaftar('/program/seminar-lain-2027')!.judul, 'Daftar program');
+    });
+
     test('bukan tautan pendaftaran', () {
       for (final ke in [null, '', '/', '/daftar', '/beranda', '/program/p1/daftar/admin', '/absen', '/absen?p=p1&s=s1', '//jahat.com/daftar/peserta']) {
         expect(tujuanDaftar(ke), isNull, reason: '$ke');
@@ -98,6 +107,18 @@ void main() {
       await _pasang(tester, const HalamanMasuk(browserDalamAplikasi: false));
       expect(find.byKey(const ValueKey('langkah-daftar')), findsNothing);
       expect(find.text('Masuk dengan Google'), findsOneWidget);
+    });
+
+    testWidgets('menyebut pengelola serta tautan privasi, bantuan, dan website', (tester) async {
+      await _pasang(tester, const HalamanMasuk(ke: '/program/seminar-ayo-kuliah-2027', browserDalamAplikasi: false));
+      expect(find.text('Portal Ayo Kuliah'), findsOneWidget);
+      expect(find.text('Daftar Seminar Ayo Kuliah 2027'), findsOneWidget);
+      expect(find.text('Gratis. Dikelola Komunitas Kertas Kosong.'), findsOneWidget);
+      for (final label in ['Kebijakan Privasi', 'Bantuan', 'kertaskosong.id']) {
+        final tombol = find.widgetWithText(TextButton, label);
+        expect(tombol, findsOneWidget, reason: label);
+        expect(tester.widget<TextButton>(tombol).onPressed, isNotNull, reason: label);
+      }
     });
   });
 

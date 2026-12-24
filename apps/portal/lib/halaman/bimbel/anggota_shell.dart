@@ -6,6 +6,7 @@ import '../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../data/bimbel/providers_bimbel.dart';
 import '../../data/bimbel/providers_konsultasi.dart';
 import '../../data/providers.dart' show penggunaProvider;
+import '../../konfigurasi.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../widget/bilah_atas.dart';
@@ -91,7 +92,7 @@ class AnggotaShell extends ConsumerWidget {
       automaticallyImplyLeading: false,
       titleSpacing: Jarak.s2,
       title: JudulBilahAnggota(
-        judul: judul.isEmpty ? 'Portal Bimbel' : judul,
+        judul: judul.isEmpty ? Konfigurasi.namaPortal : judul,
         tujuan: tamu ? Rute.daftar : Rute.beranda,
         lebar: lebar,
         paksaRingkas: MediaQuery.textScalerOf(context).scale(1) > 1.3 || lebarLayar < 360,
