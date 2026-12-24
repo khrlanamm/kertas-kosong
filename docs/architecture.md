@@ -197,7 +197,7 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 | `kelolaAbstrak` | `kirim`, `tinjau` |
 | `kelolaBankSoal` | `salinKeTryout` |
 | `kelolaKabar` | `simpan`, `terbit`, `tarik`, `hapus`, `hasil`, `ambilBerkasJawaban`, `penerimaanSimpan`, `jawab`, `ambilBerkas`, `sertifikatCalon`, `sertifikatSiapkan`, `sertifikatUbah`, `sertifikatTautan`, `sertifikatCabut`, `sertifikatDaftar`, `sertifikatTambahan`, `sertifikatSambung`, `sertifikatHapus`, `sertifikatBuka` |
-| `ambilFoto` | `akun`, `akunSimpan`, `jawaban`, `akunAdmin` |
+| `ambilFoto` | `akun`, `akunSimpan`, `jawaban`, `akunAdmin`, `laporGagal` |
 
 ### 6.3 Ketentuan umum
 

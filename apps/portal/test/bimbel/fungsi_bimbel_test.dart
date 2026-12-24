@@ -171,6 +171,14 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
     final foto = d['foto'] as Map;
     return f.simpanFotoAkun((bytes: base64Decode(foto['base64'] as String), lebar: 0, tinggi: 0, tipe: foto['tipe'] as String));
   },
+  'ambilFoto.laporGagal': (f, d) => f.laporFotoGagal(
+    tahap: d['tahap'] as String,
+    kode: d['kode'] as String,
+    ukuran: d['ukuran'] as int,
+    percobaan: d['percobaan'] as int,
+    lama: Duration(milliseconds: d['lamaMs'] as int),
+    tunda: Duration(milliseconds: d['tundaMs'] as int),
+  ),
   'waktuServer': (f, d) => f.waktuServer(),
   'kelolaKabar.simpan': (f, d) {
     final s = d['sasaran'] as Map;
@@ -489,6 +497,7 @@ final Map<String, void Function(Object? hasil, Map<String, dynamic> o)> pemeriks
     }
   },
   'ambilFoto.akunSimpan': (h, o) => expect(h, o['disinkron']),
+  'ambilFoto.laporGagal': (h, o) => expect(h, o['dicatat']),
   'ambilFoto.jawaban': (h, o) {
     final r = h as BerkasKabar;
     expect(r.tipe, o['tipe']);

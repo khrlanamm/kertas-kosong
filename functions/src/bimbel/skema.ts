@@ -64,6 +64,8 @@ export const ENUM = {
   /** Jenis kelamin di profil akun (A-176). Wajib di formulir Profil, tidak diperiksa `periksaProfil`: akun lama boleh kosong. */
   jenisKelamin: ["lakiLaki", "perempuan"],
   jenisTautan: ["meet", "rekaman", "materi"],
+  /** Tahap unggah Foto Profil yang gagal, di laporan `ambilFoto.laporGagal` (A-187). */
+  tahapFoto: ["pilih", "potong", "kirim"],
   // Kabar dan formulir (A-130)
   statusKabar: ["draf", "terbit", "ditarik"],
   jenisKabar: ["info", "formulir"],
@@ -103,6 +105,7 @@ export type JenisTautan = NilaiEnum<"jenisTautan">;
 export type OlehPeran = NilaiEnum<"olehPeran">;
 export type Jenjang = NilaiEnum<"jenjang">;
 export type JenisKelamin = NilaiEnum<"jenisKelamin">;
+export type TahapFoto = NilaiEnum<"tahapFoto">;
 export type StatusKabar = NilaiEnum<"statusKabar">;
 export type JenisKabar = NilaiEnum<"jenisKabar">;
 export type JenisPertanyaanKabar = NilaiEnum<"jenisPertanyaanKabar">;
@@ -263,7 +266,7 @@ export const AKSI = {
     "sertifikatBuka",
   ],
   // Foto profil akun (A-141): `aksi` OPSIONAL. Tanpa `aksi` = foto pendaftar di satu program (A-126).
-  ambilFoto: ["akun", "akunSimpan", "jawaban", "akunAdmin"],
+  ambilFoto: ["akun", "akunSimpan", "jawaban", "akunAdmin", "laporGagal"],
 } as const;
 
 /**
@@ -392,6 +395,11 @@ export const BATAS = {
   /** Batas kueri collection-group semua pendaftaran di menu Pengguna admin (A-182). */
   pendaftarSemuaMaks: 5000,
   fotoAkunAdminTotalMaksByte: 6 * MiB,
+  /** `ambilFoto {aksi: 'laporGagal'}` (A-187): batas angka laporan. Ukuran longgar karena berkas yang ditolak pemilih bisa besar. */
+  laporFotoUkuranMaksByte: 1024 * MiB,
+  laporFotoPercobaanMaks: 10,
+  laporFotoLamaMaksMs: 600_000,
+  laporFotoTundaMaksMs: 7 * 86_400_000,
   limitDaftar300: 300,
   limitDaftar100: 100,
   limitPertemuan: 100,
@@ -1849,6 +1857,23 @@ export type ButirFotoAkunAdmin =
   | { uid: string; status: "tunda" };
 export interface KeluaranFotoAkunAdmin {
   foto: ButirFotoAkunAdmin[];
+}
+/**
+ * `ambilFoto {aksi: 'laporGagal'}` (A-187): portal melaporkan unggah Foto Profil yang gagal di browser. Tanpa nama berkas dan
+ * tanpa isi foto. `ukuran` byte (0 = tidak diketahui), `lamaMs` lama semua percobaan, `tundaMs` jeda dari kegagalan sampai
+ * laporan terkirim (laporan menunggu koneksi).
+ */
+export interface MasukanLaporFoto {
+  aksi: "laporGagal";
+  tahap: TahapFoto;
+  kode: string;
+  ukuran: number;
+  percobaan: number;
+  lamaMs: number;
+  tundaMs: number;
+}
+export interface KeluaranLaporFoto {
+  dicatat: true;
 }
 /** Hasil `akunSimpan`: jumlah salinan foto di pendaftaran yang ikut diperbarui (A-143). */
 export interface KeluaranFotoAkunSimpan {
@@ -3969,6 +3994,19 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
   "ambilFoto.akunSimpan": {
     masukan: objek({ aksi: aksiLiteral("akunSimpan"), foto: spekBerkasFoto }),
     keluaran: objek({ disinkron: nol }),
+  },
+  // Laporan unggah foto yang gagal (A-187): hanya angka dan kode pendek, tidak ada teks bebas.
+  "ambilFoto.laporGagal": {
+    masukan: objek({
+      aksi: aksiLiteral("laporGagal"),
+      tahap: pilihan(ENUM.tahapFoto),
+      kode: teks(1, 40, /^[a-z][a-z0-9-]*$/),
+      ukuran: bulat(0, BATAS.laporFotoUkuranMaksByte),
+      percobaan: bulat(1, BATAS.laporFotoPercobaanMaks),
+      lamaMs: bulat(0, BATAS.laporFotoLamaMaksMs),
+      tundaMs: bulat(0, BATAS.laporFotoTundaMaksMs),
+    }),
+    keluaran: objek({ dicatat: benar }),
   },
   waktuServer: { masukan: objek({}), keluaran: objek({ sekarangMs: ms }) },
   // --- kelolaKabar (A-130) ---

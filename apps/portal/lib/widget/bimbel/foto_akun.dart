@@ -8,11 +8,13 @@ import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/bimbel/hasil_fungsi.dart' show FotoAkun;
+import '../../layanan/bimbel/lapor_foto.dart';
 import '../../layanan/bimbel/pilih_foto.dart';
 import '../../tema.dart';
 import '../../util/bimbel/dimensi_gambar.dart' show bacaDimensiGambar;
-import '../../util/bimbel/gambar.dart' show FotoSiap, masukanMaksByte, tipeDariBytes;
+import '../../util/bimbel/gambar.dart' show FotoSiap, masukanMaksByte, pesanFotoTerlaluBanyakPiksel, tipeDariBytes;
 import '../../util/bimbel/potong_persegi.dart';
+import '../spanduk.dart';
 import 'panduan_foto.dart';
 import 'potong_foto.dart';
 
@@ -33,34 +35,39 @@ const String _pesanTerlaluBesar = 'Berkas terlalu besar. Pilih foto yang ukurann
 const String pesanFotoProfilBesar = 'Foto masih terlalu besar (maksimal 1,5 MB) meski sudah diperkecil. Coba foto lain yang lebih sederhana.';
 
 /// Buka pemilih lalu periksa berkasnya (tipe dari tanda tangan, paling besar 20 MB). Null bila pengguna batal memilih;
-/// melempar [FormatException] dengan pesan untuk pengguna.
+/// melempar [GalatFoto] dengan pesan untuk pengguna.
 Future<BerkasFoto?> _pilihBerkasGambar(PemilihFoto pilih) async {
   BerkasFoto? berkas;
   try {
     berkas = await pilih();
   } on UnsupportedError {
-    throw const FormatException('Memilih foto belum bisa di perangkat ini. Buka portal lewat browser.');
-  } on BerkasFotoTerlaluBesar {
+    throw const GalatFoto('Memilih foto belum bisa di perangkat ini. Buka portal lewat browser.', tahap: Kontrak.tahapFotoPilih, kode: 'tidak-didukung');
+  } on BerkasFotoTerlaluBesar catch (e) {
     // Pemilih menolak berkas besar sebelum membacanya ke memori.
-    throw const FormatException(_pesanTerlaluBesar);
+    throw GalatFoto(_pesanTerlaluBesar, tahap: Kontrak.tahapFotoPilih, kode: 'terlalu-besar', ukuran: e.ukuran);
   } catch (_) {
-    throw const FormatException('Berkas tidak bisa dibaca. Coba pilih foto lain.');
+    throw const GalatFoto('Berkas tidak bisa dibaca. Coba pilih foto lain.', tahap: Kontrak.tahapFotoPilih, kode: 'tidak-terbaca');
   }
   if (berkas == null) return null;
   final bytes = berkas.bytes;
-  if (bytes.isEmpty || tipeDariBytes(bytes) == null) throw const FormatException(_pesanFormat);
-  if (bytes.length > masukanMaksByte) throw const FormatException(_pesanTerlaluBesar);
+  if (bytes.isEmpty || tipeDariBytes(bytes) == null) {
+    throw GalatFoto(_pesanFormat, tahap: Kontrak.tahapFotoPilih, kode: 'format', ukuran: bytes.length);
+  }
+  if (bytes.length > masukanMaksByte) {
+    throw GalatFoto(_pesanTerlaluBesar, tahap: Kontrak.tahapFotoPilih, kode: 'terlalu-besar', ukuran: bytes.length);
+  }
   return berkas;
 }
 
-/// Jalankan [olah] dan ubah galatnya menjadi [FormatException] dengan pesan untuk pengguna.
-Future<FotoSiap> _olahFoto(Future<FotoSiap> Function() olah) async {
+/// Jalankan [olah] dan ubah galatnya menjadi [GalatFoto] dengan pesan untuk pengguna. [ukuran] berkas asli, untuk laporan.
+Future<FotoSiap> _olahFoto(Future<FotoSiap> Function() olah, {required int ukuran}) async {
   try {
     return await olah();
   } on FormatException catch (e) {
-    throw FormatException(e.message.isEmpty ? _pesanFormat : e.message);
+    final kode = e.message == pesanFotoTerlaluBanyakPiksel ? 'piksel' : 'tidak-terbaca';
+    throw GalatFoto(e.message.isEmpty ? _pesanFormat : e.message, tahap: Kontrak.tahapFotoPotong, kode: kode, ukuran: ukuran);
   } catch (_) {
-    throw const FormatException('Foto tidak bisa diproses. Coba foto lain.');
+    throw GalatFoto('Foto tidak bisa diproses. Coba foto lain.', tahap: Kontrak.tahapFotoPotong, kode: 'gagal-olah', ukuran: ukuran);
   }
 }
 
@@ -78,7 +85,7 @@ Future<({FotoSiap foto, String nama})?> pilihGambar(
   final berkas = await _pilihBerkasGambar(ref.read(pilihFotoProvider));
   if (berkas == null) return null;
   mulai?.call();
-  final hasil = await _olahFoto(() => perkecil(berkas.bytes));
+  final hasil = await _olahFoto(() => perkecil(berkas.bytes), ukuran: berkas.bytes.length);
   if (hasil.bytes.length > maksByte) throw FormatException(pesanBesar);
   return (foto: hasil, nama: berkas.nama);
 }
@@ -105,7 +112,7 @@ Future<({FotoSiap foto, String nama})?> pilihFotoPersegi(
   if (berkas == null) return null;
   final bytes = berkas.bytes;
   memproses?.call(true);
-  final pratinjau = await _olahFoto(() => pratinjauFoto(bytes, sisiMaks: sisiPratinjauPotong));
+  final pratinjau = await _olahFoto(() => pratinjauFoto(bytes, sisiMaks: sisiPratinjauPotong), ukuran: bytes.length);
   memproses?.call(false);
   if (!context.mounted) return null;
   final dimensi = bacaDimensiGambar(bytes);
@@ -113,14 +120,18 @@ Future<({FotoSiap foto, String nama})?> pilihFotoPersegi(
   try {
     potong = await bukaPotong(context, pratinjau: pratinjau, sisiTerpendek: dimensi == null ? null : math.min(dimensi.lebar, dimensi.tinggi));
   } on FormatException catch (e) {
-    throw FormatException(e.message.isEmpty ? _pesanFormat : e.message);
+    throw GalatFoto(e.message.isEmpty ? _pesanFormat : e.message, tahap: Kontrak.tahapFotoPotong, kode: 'pratinjau', ukuran: bytes.length);
   }
   if (potong == null || !context.mounted) return null;
   final dipotong = potong;
   memproses?.call(true);
-  final hasil = await _olahFoto(() => potongFoto(bytes, dipotong, maksByte: maksByte));
-  if (hasil.bytes.length > maksByte) throw FormatException(pesanBesar);
-  if (hasil.bytes.isEmpty || tipeDariBytes(hasil.bytes) == null) throw const FormatException(_pesanFormat);
+  final hasil = await _olahFoto(() => potongFoto(bytes, dipotong, maksByte: maksByte), ukuran: bytes.length);
+  if (hasil.bytes.length > maksByte) {
+    throw GalatFoto(pesanBesar, tahap: Kontrak.tahapFotoPotong, kode: 'hasil-besar', ukuran: hasil.bytes.length);
+  }
+  if (hasil.bytes.isEmpty || tipeDariBytes(hasil.bytes) == null) {
+    throw GalatFoto(_pesanFormat, tahap: Kontrak.tahapFotoPotong, kode: 'hasil-rusak', ukuran: bytes.length);
+  }
   return (foto: hasil, nama: berkas.nama);
 }
 
@@ -146,10 +157,33 @@ class PratinjauFotoAkun extends StatelessWidget {
   );
 }
 
+/// Keadaan pengiriman foto di [KolomFotoProfil].
+sealed class KeadaanKirimFoto {
+  const KeadaanKirimFoto();
+}
+
+/// Koneksi putus dan foto sedang dikirim lagi otomatis: percobaan ke-[ke] dari [dari].
+class MengirimUlangFoto extends KeadaanKirimFoto {
+  const MengirimUlangFoto(this.ke, this.dari);
+
+  final int ke;
+  final int dari;
+}
+
+/// Data profil tersimpan tetapi foto belum terkirim. [jaringan]: sebabnya koneksi. [bisaUlang] false bila server menolak
+/// fotonya, jadi foto yang sama percuma dikirim lagi.
+class GagalKirimFoto extends KeadaanKirimFoto {
+  const GagalKirimFoto(this.pesan, {required this.jaringan, required this.bisaUlang});
+
+  final String pesan;
+  final bool jaringan;
+  final bool bisaUlang;
+}
+
 /// Kolom "Foto profil" di formulir profil: foto yang tersimpan atau foto baru yang dipilih ([pilihan]), dan tombol memilih
 /// foto. Foto diperkecil di browser; pengirimannya dilakukan formulir saat disimpan, setelah dokumen profil ada.
 class KolomFotoProfil extends ConsumerStatefulWidget {
-  const KolomFotoProfil({super.key, required this.pilihan, required this.onPilih, this.aktif = true, this.onMemproses, this.galat});
+  const KolomFotoProfil({super.key, required this.pilihan, required this.onPilih, this.aktif = true, this.onMemproses, this.galat, this.kirim, this.onKirimUlang});
 
   /// Foto baru yang belum tersimpan.
   final FotoSiap? pilihan;
@@ -162,6 +196,12 @@ class KolomFotoProfil extends ConsumerStatefulWidget {
   /// Galat formulir (mis. foto belum dipilih).
   final String? galat;
 
+  /// Keadaan pengiriman foto saat formulir disimpan: sedang mengirim ulang, atau gagal. Null = tidak ada yang perlu tampil.
+  final KeadaanKirimFoto? kirim;
+
+  /// Kirim ulang foto saja, tanpa isian profil.
+  final VoidCallback? onKirimUlang;
+
   @override
   ConsumerState<KolomFotoProfil> createState() => _KolomFotoProfilState();
 }
@@ -169,6 +209,19 @@ class KolomFotoProfil extends ConsumerStatefulWidget {
 class _KolomFotoProfilState extends ConsumerState<KolomFotoProfil> {
   bool _memproses = false;
   String? _galatPilih;
+  final _kunciKirim = GlobalKey();
+
+  /// Tombol simpan ada di bawah formulir panjang: begitu pengiriman foto bermasalah, gulir ke keterangannya.
+  @override
+  void didUpdateWidget(KolomFotoProfil lama) {
+    super.didUpdateWidget(lama);
+    final kirim = widget.kirim;
+    if (kirim == null || kirim.runtimeType == lama.kirim.runtimeType) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final konteks = _kunciKirim.currentContext;
+      if (konteks != null && konteks.mounted) Scrollable.ensureVisible(konteks, alignment: 0.5, duration: const Duration(milliseconds: 250));
+    });
+  }
 
   void _atur(bool memproses) {
     if (!mounted) return;
@@ -177,22 +230,50 @@ class _KolomFotoProfilState extends ConsumerState<KolomFotoProfil> {
   }
 
   Future<void> _pilih() async {
+    // Dibaca di awal: halaman bisa ditinggalkan selama foto diolah.
+    final pelapor = ref.read(pelaporFotoProvider);
     setState(() => _galatPilih = null);
     try {
       final hasil = await pilihFotoPersegi(context, ref, pesanBesar: pesanFotoProfilBesar, memproses: _atur);
       if (hasil != null && mounted) widget.onPilih(hasil.foto);
     } on FormatException catch (e) {
+      if (e is GalatFoto) pelapor.catat(tahap: e.tahap, kode: e.kode, ukuran: e.ukuran);
       if (mounted) setState(() => _galatPilih = e.message);
     } finally {
       if (_memproses) _atur(false);
     }
   }
 
+  Widget _statusKirim(KeadaanKirimFoto kirim) => switch (kirim) {
+    MengirimUlangFoto(:final ke, :final dari) => Spanduk(
+      key: const ValueKey('foto-akun-mengirim-ulang'),
+      ikon: Icons.sync,
+      pesan: 'Koneksi terputus. Mengirim ulang foto ($ke dari $dari).',
+      umumkan: true,
+    ),
+    GagalKirimFoto(:final pesan, :final jaringan, :final bisaUlang) => Spanduk(
+      key: const ValueKey('foto-akun-gagal-kirim'),
+      nada: Nada.bahaya,
+      judul: 'Data profil sudah tersimpan, tetapi foto belum terkirim.',
+      pesan: jaringan ? '$pesan Bila masih gagal, ganti jaringan (Wi-Fi atau data seluler) lalu kirim ulang.' : pesan,
+      umumkan: true,
+      aksi: bisaUlang
+          ? OutlinedButton.icon(
+              key: const ValueKey('tombol-kirim-ulang-foto'),
+              onPressed: widget.aktif && !_memproses ? widget.onKirimUlang : null,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Kirim ulang foto'),
+            )
+          : null,
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final warnaGalat = Theme.of(context).colorScheme.error;
     final pilihan = widget.pilihan;
+    final kirim = widget.kirim;
     final foto = ref.watch(fotoAkunProvider);
     final f = foto.value;
     final ada = f?.ada ?? false;
@@ -203,8 +284,11 @@ class _KolomFotoProfilState extends ConsumerState<KolomFotoProfil> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PratinjauFotoAkun(bytes: bytes!, ukuran: 120),
-          const SizedBox(height: Jarak.s2),
-          Text('Foto baru tersimpan setelah kamu menekan tombol simpan.', key: const ValueKey('foto-akun-belum-disimpan'), style: tema.bodySmall),
+          // Selama atau sesudah kiriman bermasalah, keterangannya ada di bawah foto.
+          if (kirim == null) ...[
+            const SizedBox(height: Jarak.s2),
+            Text('Foto baru tersimpan setelah kamu menekan tombol simpan.', key: const ValueKey('foto-akun-belum-disimpan'), style: tema.bodySmall),
+          ],
         ],
       );
     } else if (foto.isLoading && !foto.hasValue) {
@@ -239,6 +323,7 @@ class _KolomFotoProfilState extends ConsumerState<KolomFotoProfil> {
         const SizedBox(height: Jarak.s3),
         pratinjau,
         const SizedBox(height: Jarak.s3),
+        if (kirim != null) ...[KeyedSubtree(key: _kunciKirim, child: _statusKirim(kirim)), const SizedBox(height: Jarak.s3)],
         OutlinedButton.icon(
           key: const ValueKey('tombol-unggah-foto-akun'),
           onPressed: !widget.aktif || _memproses ? null : _pilih,

@@ -808,6 +808,20 @@
       }
     },
     {
+      "nama": "foto akun: lapor unggah gagal",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "laporGagal",
+        "tahap": "kirim",
+        "kode": "unavailable",
+        "ukuran": 360000,
+        "percobaan": 3,
+        "lamaMs": 42000,
+        "tundaMs": 1500
+      }
+    },
+    {
       "nama": "waktu server",
       "callable": "waktuServer",
       "arah": "masukan",
@@ -1376,6 +1390,15 @@
       "arah": "keluaran",
       "data": {
         "disinkron": 1
+      }
+    },
+    {
+      "nama": "laporan unggah gagal dicatat",
+      "callable": "ambilFoto",
+      "aksi": "laporGagal",
+      "arah": "keluaran",
+      "data": {
+        "dicatat": true
       }
     },
     {
@@ -6725,6 +6748,36 @@
           "tipe": "image/svg+xml",
           "base64": "AAAA"
         }
+      }
+    },
+    {
+      "nama": "foto akun: laporan dengan tahap asing",
+      "galat": "tahap",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "laporGagal",
+        "tahap": "lain",
+        "kode": "unavailable",
+        "ukuran": 360000,
+        "percobaan": 3,
+        "lamaMs": 42000,
+        "tundaMs": 1500
+      }
+    },
+    {
+      "nama": "foto akun: laporan dengan kode berisi teks bebas",
+      "galat": "kode",
+      "callable": "ambilFoto",
+      "arah": "masukan",
+      "data": {
+        "aksi": "laporGagal",
+        "tahap": "kirim",
+        "kode": "IMG 1234.jpg",
+        "ukuran": 360000,
+        "percobaan": 3,
+        "lamaMs": 42000,
+        "tundaMs": 1500
       }
     },
     {

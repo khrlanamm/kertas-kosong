@@ -15,6 +15,7 @@ import 'package:portal/halaman/siswa/profil.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/versi_portal.dart';
 import 'package:portal/widget/bilah_atas.dart';
 import 'package:portal/widget/bimbel/foto_akun.dart' show pesanFotoProfilBesar;
@@ -100,7 +101,9 @@ Future<_Pasangan> _pasang(
   final lama = FungsiLamaPalsu();
   final auth = AuthLayananPalsu();
   final repo = _RepoProfil(urutan);
-  final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, fotoAkun ?? fotoAkunAda, aksi: Kontrak.aksiAmbilFotoAkun);
+  final fungsi = FakeFungsiBimbel()
+    ..atur(Kontrak.callableAmbilFoto, fotoAkun ?? fotoAkunAda, aksi: Kontrak.aksiAmbilFotoAkun)
+    ..atur(Kontrak.callableAmbilFoto, {'dicatat': true}, aksi: Kontrak.aksiAmbilFotoLaporGagal);
   final router = _router(lokasi: lokasi);
   await pasangRouter(
     tester,
@@ -114,6 +117,7 @@ Future<_Pasangan> _pasang(
       fungsiBimbelProvider.overrideWithValue(fungsi),
       if (!asetAsli) wilayah ?? wilayahProvider.overrideWith((ref) => wilayahContoh),
       jamTetap(_kini),
+      penyimpanDrafProvider.overrideWithValue(PenyimpanDrafMemori()),
     ],
     lebar: lebar,
     tinggi: tinggi,
@@ -149,6 +153,32 @@ Future<void> _pilih(WidgetTester tester, String kunci, String nilai) async {
 }
 
 Future<void> _simpan(WidgetTester tester) => _ketuk(tester, _kunci('tombol-simpan-profil'));
+
+const GalatBimbel _putus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+
+/// Tekan simpan tanpa menunggu jeda kiriman ulang.
+Future<void> _ketukSimpan(WidgetTester tester) async {
+  await tester.ensureVisible(_kunci('tombol-simpan-profil'));
+  await tester.pumpAndSettle();
+  await tester.tap(_kunci('tombol-simpan-profil'));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump();
+  }
+}
+
+/// Simpan dan tunggu semua kiriman ulang foto habis.
+Future<void> _simpanSampaiGagal(WidgetTester tester) async {
+  await _ketukSimpan(tester);
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
+}
+
+List<PanggilanFungsi> _kirimanFoto(_Pasangan h) => h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+
+List<Map<String, Object?>> _laporan(_Pasangan h) => [
+  for (final p in h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoLaporGagal)) p.data,
+];
 
 /// Pesan validasi tampil di formulir.
 Future<void> _adaPesan(WidgetTester tester, List<String> daftar) async {
@@ -572,9 +602,96 @@ void main() {
       h.fungsi.aturGalat(Kontrak.callableAmbilFoto, GalatBimbel(kode: 'invalid-argument', pesan: pesanFotoProfilBesar), aksi: Kontrak.aksiAmbilFotoAkunSimpan);
       await _simpan(tester);
       expect(h.repo.disimpan, hasLength(1));
-      expect(find.text('Data profil tersimpan, tetapi foto belum terunggah. $pesanFotoProfilBesar'), findsOneWidget);
+      expect(_kunci('foto-akun-gagal-kirim'), findsOneWidget);
+      expect(find.text('Data profil sudah tersimpan, tetapi foto belum terkirim.'), findsOneWidget);
+      expect(find.text(pesanFotoProfilBesar), findsOneWidget);
+      // Ditolak server: tidak diulang, dan foto yang sama tidak ditawarkan lagi.
+      expect(_kirimanFoto(h), hasLength(1));
+      expect(_kunci('tombol-kirim-ulang-foto'), findsNothing);
+      expect(_laporan(h).single, containsPair('kode', 'invalid-argument'));
       // Belum berhasil seluruhnya: tetap di Profil.
       expect(_lokasi(h.router), '/profil');
+    });
+
+    testWidgets('koneksi putus lalu pulih: foto dikirim ulang otomatis tanpa laporan', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false));
+      var ke = 0;
+      h.fungsi.aturDengan(Kontrak.callableAmbilFoto, (_) => ++ke < 3 ? throw _putus : {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _ketukSimpan(tester);
+      expect(find.text('Koneksi terputus. Mengirim ulang foto (2 dari 3).'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.text('Koneksi terputus. Mengirim ulang foto (3 dari 3).'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(_kirimanFoto(h), hasLength(3));
+      expect(h.repo.disimpan, hasLength(1));
+      expect(find.text('Profil tersimpan.'), findsOneWidget);
+      expect(_kunci('foto-akun-mengirim-ulang'), findsNothing);
+      expect(_kunci('foto-akun-gagal-kirim'), findsNothing);
+      expect(_laporan(h), isEmpty);
+    });
+
+    testWidgets('gagal 3 kali: pesan menetap dan terlihat, dilaporkan sekali; Kirim ulang foto hanya mengirim foto', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false), lokasi: _form);
+      await tester.tap(find.text('Buka profil'));
+      await tester.pumpAndSettle();
+      h.fungsi.aturGalat(Kontrak.callableAmbilFoto, _putus, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _simpanSampaiGagal(tester);
+      expect(_kirimanFoto(h), hasLength(3));
+      expect(_laporan(h).single, allOf(containsPair('tahap', 'kirim'), containsPair('kode', 'unavailable'), containsPair('percobaan', 3)));
+      await tester.pump(const Duration(seconds: 30));
+      final tombol = _kunci('tombol-kirim-ulang-foto');
+      expect(tombol.hitTestable(), findsOneWidget, reason: 'digulir ke kolom foto dan tidak hilang sendiri');
+      expect(find.textContaining('Wi-Fi atau data seluler'), findsOneWidget);
+      expect(_lokasi(h.router), '/profil');
+
+      h.fungsi.atur(Kontrak.callableAmbilFoto, {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      expect(_kirimanFoto(h), hasLength(4));
+      expect(h.repo.disimpan, hasLength(1), reason: 'isian profil tidak dikirim lagi');
+      expect(find.text('Formulir palsu'), findsOneWidget, reason: 'selesai: kembali ke formulir');
+    });
+
+    testWidgets('isian diubah sesudah gagal: kirim ulang berhasil tetapi perubahan tidak terbuang', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false), lokasi: Rute.profilKe(_form));
+      h.fungsi.aturGalat(Kontrak.callableAmbilFoto, _putus, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _simpanSampaiGagal(tester);
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      h.fungsi.atur(Kontrak.callableAmbilFoto, {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _ketuk(tester, _kunci('tombol-kirim-ulang-foto'));
+      expect(_lokasi(h.router), '/profil');
+      expect(_kunci('foto-akun-gagal-kirim'), findsNothing);
+      expect(find.text('Foto terkirim. Simpan lagi untuk menyimpan perubahan isianmu.'), findsOneWidget);
+      await _simpan(tester);
+      expect(h.repo.disimpan.last.profil.instagram, 'akun.baru');
+      expect(_kirimanFoto(h), hasLength(4), reason: 'foto yang sudah terkirim tidak dikirim lagi');
+    });
+
+    testWidgets('halaman ditinggalkan saat menunggu kiriman ulang: tidak mengirim lagi', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false));
+      h.fungsi.aturGalat(Kontrak.callableAmbilFoto, _putus, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _ketukSimpan(tester);
+      expect(_kirimanFoto(h), hasLength(1));
+      h.router.go('/beranda');
+      // Animasi pindah halaman selesai sebelum jeda 2 detik habis.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(_kirimanFoto(h), hasLength(1));
+      expect(_laporan(h).single, containsPair('percobaan', 1));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('kotak gagal kirim muat di layar kecil dengan teks besar', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false), lebar: 320, tinggi: 568, skala: 2);
+      h.fungsi.aturGalat(Kontrak.callableAmbilFoto, _putus, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _simpanSampaiGagal(tester);
+      expect(_kunci('tombol-kirim-ulang-foto'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('dokumen gagal tersimpan: foto tidak dikirim', (tester) async {

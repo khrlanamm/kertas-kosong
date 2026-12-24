@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'data/providers.dart';
 import 'halaman/kabar/penjaga_kabar.dart';
+import 'layanan/bimbel/lapor_foto.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
@@ -75,6 +76,10 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       _sudahSiap = true;
       _lepas();
       unawaited(_kirimSiap());
+    });
+    // Laporan unggah foto yang dulu gagal terkirim karena koneksi putus dikirim begitu akunnya terbaca lagi.
+    ref.listen(authProvider.select((a) => a.value?.uid), (_, uid) {
+      if (uid != null) unawaited(ref.read(pelaporFotoProvider).kirimTertunda());
     });
     return MaterialApp.router(
       title: 'Portal Bimbel Ayo Kuliah',

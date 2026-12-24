@@ -33,6 +33,7 @@ abstract final class BatasWaktu {
   static const Duration batalDaftarProgram = Duration(seconds: 60);
   static const Duration keluarProgram = Duration(seconds: 120);
   static const Duration ambilFoto = Duration(seconds: 60);
+  static const Duration laporFoto = Duration(seconds: 20);
   static const Duration kelolaKabar = Duration(seconds: 120);
 }
 
@@ -556,6 +557,26 @@ class FungsiBimbel {
   /// ke pendaftaran yang masih berjalan; mengembalikan jumlah pendaftaran yang disinkronkan.
   Future<int> simpanFotoAkun(FotoSiap foto) async =>
       intDari((await _kirim(Kontrak.callableAmbilFoto, {'aksi': Kontrak.aksiAmbilFotoAkunSimpan, 'foto': _berkas(foto)}, BatasWaktu.ambilFoto))['disinkron']);
+
+  /// Laporkan unggah Foto Profil yang gagal di browser (A-187). Dipakai lewat `PelaporFoto`, bukan langsung dari layar.
+  Future<bool> laporFotoGagal({
+    required String tahap,
+    required String kode,
+    required int ukuran,
+    required int percobaan,
+    required Duration lama,
+    required Duration tunda,
+  }) async => boolDari(
+    (await _kirim(Kontrak.callableAmbilFoto, {
+      'aksi': Kontrak.aksiAmbilFotoLaporGagal,
+      'tahap': tahap,
+      'kode': kode,
+      'ukuran': ukuran,
+      'percobaan': percobaan,
+      'lamaMs': lama.inMilliseconds,
+      'tundaMs': tunda.inMilliseconds,
+    }, BatasWaktu.laporFoto))['dicatat'],
+  );
 
   // ---------------------------------------------------------------------------------------------
   // kelolaKabar (8.13): admin menyimpan, menerbitkan, menarik, menghapus, dan melihat hasil; anggota menjawab formulir.

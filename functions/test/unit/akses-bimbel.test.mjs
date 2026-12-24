@@ -151,7 +151,7 @@ const semuaPeta = [
       "sertifikatBuka",
     ],
   ],
-  ["ambilFoto", AKSI_FOTO, petaAksiAmbilFoto, ["akun", "akunSimpan", "jawaban", "akunAdmin"]],
+  ["ambilFoto", AKSI_FOTO, petaAksiAmbilFoto, ["akun", "akunSimpan", "jawaban", "akunAdmin", "laporGagal"]],
 ];
 
 for (const [nama, daftar, peta, kontrak] of semuaPeta) {
@@ -212,6 +212,24 @@ test("ambilFoto: aksi opsional (A-141); aksi yang tidak dikenal ditolak sebelum 
   // akunAdmin (A-181): uids wajib, 1 sampai 10, unik, berbentuk id.
   for (const uids of [undefined, [], Array.from({ length: 11 }, (_, i) => `u${i}`), ["a", "a"], ["a/b"]]) {
     await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi: "akunAdmin", uids })), kodeDan("invalid-argument"), JSON.stringify(uids));
+  }
+});
+
+test("ambilFoto.laporGagal (A-187): dicatat tanpa menyentuh Firestore; teks bebas dan uid kiriman ditolak", async () => {
+  const laporan = { aksi: "laporGagal", tahap: "kirim", kode: "unavailable", ukuran: 360000, percobaan: 3, lamaMs: 42000, tundaMs: 0 };
+  // Tes unit berjalan tanpa Firestore, jadi keberhasilan ini juga membuktikan tidak ada pembacaan atau penulisan.
+  assert.deepEqual(await barrel.ambilFoto.run(reqMasuk(laporan)), { dicatat: true });
+  for (const salah of [
+    { kode: "Nama Berkas.jpg" },
+    { kode: "a".repeat(41) },
+    { tahap: "lain" },
+    { ukuran: -1 },
+    { percobaan: 0 },
+    { lamaMs: 1.5 },
+    { uid: "orang-lain" },
+    { pesan: "teks" },
+  ]) {
+    await assert.rejects(barrel.ambilFoto.run(reqMasuk({ ...laporan, ...salah })), kodeDan("invalid-argument"), JSON.stringify(salah));
   }
 });
 

@@ -64,6 +64,9 @@ final penyimpanDrafProvider = Provider<PenyimpanDraf>((ref) => const PenyimpanDr
 /// Awalan semua kunci draf pendaftaran.
 const String awalanKunciDraf = 'draf-daftar/';
 
+/// Awalan antrean laporan unggah foto yang gagal (`PelaporFoto`), satu kunci per uid. Ikut dihapus saat keluar akun.
+const String awalanKunciLaporFoto = 'lapor-foto/';
+
 /// Umur draf paling lama. Draf yang lebih tua diabaikan dan dihapus saat dibaca.
 const Duration umurDrafMaks = Duration(days: 7);
 
@@ -126,8 +129,12 @@ void hapusDrafForm(PenyimpanDraf penyimpan, String kunci) {
   }
 }
 
-/// Hapus SEMUA draf pendaftaran di browser ini (semua akun, semua program). Dipanggil saat keluar akun dan hapus akun.
-void hapusSemuaDrafForm(PenyimpanDraf penyimpan) => _hapusBerawalan(penyimpan, awalanKunciDraf);
+/// Hapus SEMUA draf pendaftaran di browser ini (semua akun, semua program), beserta antrean laporan unggah foto yang belum
+/// terkirim. Dipanggil saat keluar akun dan hapus akun.
+void hapusSemuaDrafForm(PenyimpanDraf penyimpan) {
+  _hapusBerawalan(penyimpan, awalanKunciDraf);
+  _hapusBerawalan(penyimpan, awalanKunciLaporFoto);
+}
 
 /// Hapus draf semua peran milik [uid] di satu program. Dipanggil saat keluar dari program. Garis miring di akhir awalan
 /// menjaga program yang id-nya berawalan sama (`p1` dan `p10`) tidak ikut terhapus.

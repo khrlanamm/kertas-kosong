@@ -493,6 +493,23 @@ Tombol **Buka Google Meet** punya keterangan di bawahnya:
 
 Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang menunggu dan yang diterima. Naikkan kuota di langkah **Pendaftaran** lalu **Simpan**, atau tolak pendaftar yang tidak jadi. Program dengan seleksi **Otomatis** berhenti menerima otomatis saat kuota habis. Saat menerima kembali pendaftar yang pernah ditolak, sistem menolak dengan "Kuota penuh; naikkan kuota dulu." bila kuota habis.
 
+### Foto Profil gagal diunggah
+
+Data profil dan foto dikirim terpisah. Bila koneksi putus di tengah, portal mengirim ulang foto sampai 3 kali. Bila tetap gagal, di bawah foto muncul pesan "Data profil sudah tersimpan, tetapi foto belum terkirim." dan tombol **Kirim ulang foto**. Minta pendaftar ganti jaringan (Wi-Fi atau data seluler) lalu menekan tombol itu. Tidak perlu membuat akun dengan email lain.
+
+Untuk melacak kasusnya, pengelola proyek Google Cloud bisa membuka catatan 30 hari terakhir:
+
+```sh
+gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.message="Unggah foto profil gagal di browser."' \
+  --project=kertas-kosong --freshness=30d \
+  --format='table(timestamp,jsonPayload.uid,jsonPayload.tahap,jsonPayload.kode,jsonPayload.ukuran,jsonPayload.percobaan,jsonPayload.lamaMs,jsonPayload.tundaMs)'
+```
+
+- `uid`: cocokkan dengan akunnya di Firebase Console, menu Authentication.
+- `tahap`: `pilih` (berkas tidak bisa dipakai), `potong` (foto gagal diolah browser), atau `kirim` (tidak sampai atau ditolak server).
+- `kode` pada tahap `kirim`: `unavailable` atau `deadline-exceeded` berarti koneksi. Pada tahap `pilih`: `format` berarti bukan JPEG, PNG, atau WebP; `terlalu-besar` berarti di atas 20 MB.
+- `tundaMs`: jeda dari kegagalan sampai laporannya terkirim, dalam milidetik. Kurangkan dari `timestamp` untuk waktu kejadiannya.
+
 ### Lain-lain
 
 - "Data sudah diubah orang lain. Muat ulang.": tekan **Muat ulang** di editor.

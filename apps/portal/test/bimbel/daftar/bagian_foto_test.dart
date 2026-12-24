@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/bimbel/lapor_foto.dart';
 import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/util/bimbel/gambar.dart';
 import 'package:portal/util/bimbel/potong_persegi.dart';
@@ -42,11 +43,23 @@ Finder get _pratinjau => find.byKey(const ValueKey('pratinjau-foto-akun'));
 Finder get _galat => find.byKey(const ValueKey('galat-foto-akun-profil'));
 Finder get _belumDisimpan => find.byKey(const ValueKey('foto-akun-belum-disimpan'));
 
+/// Pencatat laporan `tahap/kode/ukuran`.
+class _PelaporPalsu implements PelaporFoto {
+  final List<String> isi = [];
+
+  @override
+  void catat({required String tahap, required String kode, int ukuran = 0, int percobaan = 1, Duration lama = Duration.zero}) => isi.add('$tahap/$kode/$ukuran');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Hasil pemasangan: callable palsu dan foto yang diserahkan kolom ke formulir.
 class _Pasang {
   _Pasang(this.fungsi);
 
   final FakeFungsiBimbel fungsi;
+  final _PelaporPalsu pelapor = _PelaporPalsu();
   final List<FotoSiap> dipilih = [];
   final List<bool> memproses = [];
 
@@ -84,6 +97,7 @@ Future<_Pasang> _pasang(
       key: UniqueKey(),
       overrides: [
         fungsiBimbelProvider.overrideWithValue(f),
+        pelaporFotoProvider.overrideWithValue(hasil.pelapor),
         pilihFotoProvider.overrideWithValue(pilih ?? () async => (nama: 'saya.png', bytes: _png)),
         siapkanFotoBersisiProvider.overrideWithValue(pratinjau ?? (_, {required sisiMaks}) async => _hasilPratinjau()),
         if (!dialogAsli)
@@ -294,6 +308,7 @@ void main() {
       expect(find.text(pesan), findsOneWidget);
       expect(diperkecil, 0);
       expect(p.dipilih, isEmpty);
+      expect(p.pelapor.isi, ['pilih/terlalu-besar/${masukanMaksByte + 1}']);
     });
 
     testWidgets('berkas yang sudah terbaca tetapi lebih dari 20 MB tetap ditolak dengan pesan yang sama', (tester) async {
@@ -384,6 +399,7 @@ void main() {
       await _ketukPilih(tester);
       expect(find.text(pesanFotoTerlaluBanyakPiksel), findsOneWidget);
       expect(p.dipilih, isEmpty);
+      expect(p.pelapor.isi.single, startsWith('potong/piksel/'));
     });
 
     testWidgets('foto ponsel biasa (4032 x 3024) dipakai', (tester) async {
@@ -396,6 +412,7 @@ void main() {
       await _ketukPilih(tester);
       expect(find.text(pesanFotoTerlaluBanyakPiksel), findsNothing);
       expect(p.dipilih, hasLength(1));
+      expect(p.pelapor.isi, isEmpty);
     });
   });
 }

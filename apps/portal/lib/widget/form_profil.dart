@@ -11,6 +11,7 @@ import '../data/model.dart';
 import '../data/providers.dart';
 import '../data/wilayah.dart';
 import '../layanan/bimbel/galat_bimbel.dart';
+import '../layanan/bimbel/lapor_foto.dart';
 import '../tema.dart';
 import '../util/bimbel/gambar.dart' show FotoSiap;
 import '../util/bimbel/jam_server.dart' show jamServerProvider;
@@ -30,6 +31,12 @@ const String teksIzinWaliProfil = 'Usia saya di bawah 18 tahun dan orang tua ata
 
 /// Penyimpanan ditahan karena domisili belum bisa dipilih.
 const String pesanWilayahBelumDimuat = 'Domisili belum bisa dipilih karena daftar wilayah belum termuat. Tunggu sebentar atau tekan Coba lagi.';
+
+/// Paling banyak kiriman foto per penyimpanan, termasuk yang pertama.
+const int maksKirimFoto = 3;
+
+/// Jeda sebelum kiriman ulang foto ke-[ke] (1, 2). Diganti di tes.
+final jedaKirimFotoProvider = Provider<Duration Function(int ke)>((ref) => (ke) => Duration(seconds: ke == 1 ? 2 : 5));
 
 /// Satu pilihan kampus dan jurusan.
 class _BarisMinat {
@@ -77,8 +84,9 @@ class _IsianKuliah {
 /// pendidikan, dan persetujuan. Semua wajib, sesuai `periksaProfil`; jenis kelamin juga wajib di sini walau `periksaProfil`
 /// tidak memeriksanya, supaya akun lama tidak tertahan (A-176).
 ///
-/// Menyimpan menulis dokumen profil dulu, baru foto (server menolak foto bila dokumennya belum ada). [onTersimpan]
-/// dipanggil hanya bila keduanya berhasil.
+/// Menyimpan menulis dokumen profil dulu, baru foto (server menolak foto bila dokumennya belum ada). Foto yang gagal karena
+/// koneksi dikirim ulang otomatis; bila tetap gagal, kolom foto menampilkan sebabnya dan tombol kirim ulang (A-187).
+/// [onTersimpan] dipanggil hanya bila keduanya berhasil.
 class FormProfil extends ConsumerStatefulWidget {
   const FormProfil({
     super.key,
@@ -150,12 +158,13 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   bool _fotoTerunggah = false;
   bool _memprosesFoto = false;
   bool _menyimpan = false;
+  KeadaanKirimFoto? _kirimFoto;
   late AutovalidateMode _validasi = widget.validasiAwal ? AutovalidateMode.always : AutovalidateMode.disabled;
 
   static String? _isiAtauNull(String? v) => (v ?? '').isEmpty ? null : v;
 
-  /// Jejak semua isian, untuk [FormProfil.onBerubah].
-  String _tanda() => [
+  /// Jejak semua isian, untuk [FormProfil.onBerubah]. [foto] false: seolah tidak ada foto baru yang belum terkirim.
+  String _tanda({bool foto = true}) => [
     for (final c in [_nama, _noHp, _instagram, _kotaLuar, _alamat, _kodePos, _sekolah, _tahunLulus]) c.text,
     for (final k in [_s1, _s2]) ...[k.kampus.text, k.fakultas.text, k.prodi.text, k.tahunMasuk.text],
     for (final m in _minat) '${m.kampus.text}|${m.jurusan.text}',
@@ -169,7 +178,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     '$_kelas',
     '$_setuju',
     '$_izinWali',
-    '${_fotoBaru != null}',
+    '${foto && _fotoBaru != null}',
   ].join('\u0000');
 
   late String _tandaTersimpan;
@@ -291,38 +300,96 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     final pesan = ScaffoldMessenger.of(context);
     if (!_periksa(pesan)) return;
     final repo = ref.read(repoProvider);
-    final fungsi = ref.read(fungsiBimbelProvider);
     final profil = _susun();
+    final tanda = _tanda(foto: false);
     final foto = _fotoUntukDikirim();
-    setState(() => _menyimpan = true);
-    var dokumenTersimpan = false;
+    setState(() {
+      _menyimpan = true;
+      _kirimFoto = null;
+    });
     try {
       await repo.simpanProfil(profil, baru: !_sudahAda);
       _sudahAda = true;
-      dokumenTersimpan = true;
-      if (foto != null) {
-        await fungsi.simpanFotoAkun(foto);
-        _fotoTerunggah = true;
-        if (mounted) {
-          ref.invalidate(fotoAkunProvider);
-          setState(() => _fotoBaru = null);
-        }
-      }
-      _tampilkan(pesan, 'Profil tersimpan.');
-      if (mounted) {
-        _tandaTersimpan = _tanda();
-        _laporBerubah();
-        widget.onTersimpan?.call();
-      }
+      _tandaTersimpan = tanda;
     } catch (e) {
-      final sebab = GalatBimbel.dari(e).pesan;
-      _tampilkan(
-        pesan,
-        dokumenTersimpan ? 'Data profil tersimpan, tetapi foto belum terunggah. $sebab' : 'Profil belum tersimpan. $sebab',
-        galat: true,
-      );
-    } finally {
+      _tampilkan(pesan, 'Profil belum tersimpan. ${GalatBimbel.dari(e).pesan}', galat: true);
       if (mounted) setState(() => _menyimpan = false);
+      return;
+    }
+    await _kirimFotoLaluSelesai(foto, pesan);
+  }
+
+  /// Tombol **Kirim ulang foto**: isian profil sudah tersimpan, jadi hanya fotonya yang dikirim.
+  Future<void> _kirimUlangFoto() async {
+    if (_menyimpan || _memprosesFoto) return;
+    final foto = _fotoUntukDikirim();
+    if (foto == null) return;
+    final pesan = ScaffoldMessenger.of(context);
+    setState(() {
+      _menyimpan = true;
+      _kirimFoto = null;
+    });
+    await _kirimFotoLaluSelesai(foto, pesan);
+  }
+
+  /// Bagian akhir penyimpanan, sesudah dokumen profil tersimpan: kirim [foto] (bila ada), lalu selesai. Kegagalan foto
+  /// menetap di kolom foto; bila halaman sudah ditinggalkan, tampil sebagai pesan biasa.
+  Future<void> _kirimFotoLaluSelesai(FotoSiap? foto, ScaffoldMessengerState pesan) async {
+    if (foto != null) {
+      final galat = await _kirimDenganUlang(foto);
+      if (galat != null) {
+        if (!mounted) {
+          _tampilkan(pesan, 'Data profil tersimpan, tetapi foto belum terkirim. ${galat.pesan}', galat: true);
+          return;
+        }
+        setState(() {
+          _menyimpan = false;
+          _kirimFoto = GagalKirimFoto(galat.pesan, jaringan: galatSementara(galat), bisaUlang: galat.kode != 'invalid-argument');
+        });
+        _laporBerubah();
+        return;
+      }
+      _fotoTerunggah = true;
+    }
+    if (mounted) {
+      if (foto != null) ref.invalidate(fotoAkunProvider);
+      setState(() {
+        _menyimpan = false;
+        _kirimFoto = null;
+        if (foto != null) _fotoBaru = null;
+      });
+      // Isian yang diubah selama atau sesudah penyimpanan belum tersimpan: tetap di halaman ini supaya tidak terbuang.
+      final adaPerubahan = _tanda() != _tandaTersimpan;
+      _tampilkan(pesan, adaPerubahan ? 'Foto terkirim. Simpan lagi untuk menyimpan perubahan isianmu.' : 'Profil tersimpan.');
+      _laporBerubah();
+      if (!adaPerubahan) widget.onTersimpan?.call();
+    } else {
+      _tampilkan(pesan, 'Profil tersimpan.');
+    }
+  }
+
+  /// Kirim [foto], diulang untuk [galatSementara] sampai [maksKirimFoto] kali. Aman diulang: server menimpa foto yang sama.
+  /// Null bila berhasil; galat terakhir bila gagal (juga dicatat lewat [PelaporFoto]). Halaman yang ditinggalkan tidak
+  /// mengirim lagi: akun yang masuk bisa sudah berganti.
+  Future<GalatBimbel?> _kirimDenganUlang(FotoSiap foto) async {
+    final fungsi = ref.read(fungsiBimbelProvider);
+    final pelapor = ref.read(pelaporFotoProvider);
+    final jeda = ref.read(jedaKirimFotoProvider);
+    final jam = Stopwatch()..start();
+    for (var ke = 1; ; ke++) {
+      try {
+        await fungsi.simpanFotoAkun(foto);
+        return null;
+      } catch (e) {
+        final g = GalatBimbel.dari(e);
+        if (galatSementara(g) && ke < maksKirimFoto && mounted) {
+          setState(() => _kirimFoto = MengirimUlangFoto(ke + 1, maksKirimFoto));
+          await Future<void>.delayed(jeda(ke));
+          if (mounted) continue;
+        }
+        pelapor.catat(tahap: Kontrak.tahapFotoKirim, kode: g.kode, ukuran: foto.bytes.length, percobaan: ke, lama: jam.elapsed);
+        return g;
+      }
     }
   }
 
@@ -813,9 +880,14 @@ class _FormProfilState extends ConsumerState<FormProfil> {
               pilihan: _fotoBaru,
               aktif: !_menyimpan,
               galat: _adaFoto ? null : f.errorText,
+              kirim: _kirimFoto,
+              onKirimUlang: _kirimUlangFoto,
               onMemproses: (v) => setState(() => _memprosesFoto = v),
               onPilih: (foto) {
-                setState(() => _fotoBaru = foto);
+                setState(() {
+                  _fotoBaru = foto;
+                  _kirimFoto = null;
+                });
                 f.didChange(true);
               },
             ),

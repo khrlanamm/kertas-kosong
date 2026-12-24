@@ -2405,6 +2405,15 @@ describe("foto profil akun: ambilFoto akun dan akunSimpan (A-141, A-143, A-162)"
     assert.equal(await alur.baca(`pengguna/${t.uid}`), undefined);
   });
 
+  test("laporGagal (A-187): diterima juga sebelum profil ada, tanpa membuat dokumen atau foto; uid kiriman ditolak", async () => {
+    const laporan = { aksi: "laporGagal", tahap: "kirim", kode: "unavailable", ukuran: 4096, percobaan: 3, lamaMs: 9000, tundaMs: 10 };
+    const t = await akunTanpaProfil("akun-foto-lapor");
+    assert.deepEqual(await fotoAkun(t, laporan), { dicatat: true });
+    await harapGalat(fotoAkun(t, { ...laporan, uid: "orang-lain" }), "invalid-argument");
+    assert.equal(await adaFotoAkun(t.uid), false);
+    assert.equal(await alur.baca(`pengguna/${t.uid}`), undefined);
+  });
+
   test("daftarProgram menyalin foto profil, juga untuk staf; foto akun tidak berubah", async () => {
     const pid = await semaiProgram();
     const a = await alur.akun("akun-foto-daftar");
