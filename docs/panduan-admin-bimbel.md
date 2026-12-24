@@ -246,6 +246,8 @@ Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator 
 
 Admin menggeser dari langkah **Jadwal**: ketuk sel yang sudah berjadwal dan belum diubah di layar, lalu tekan **Geser dengan alasan**. Isiannya sama, tetapi admin boleh memilih waktu yang sudah lewat (misalnya untuk mencatat jam kelas yang sebenarnya; bila jam lama dan jam barunya sudah lewat, kelasnya tidak mendapat kabar) dan boleh menggeser pertemuan yang sudah punya absen. Untuk pertemuan seperti itu layar mengingatkan bahwa absennya sudah ada; absen yang sudah masuk tidak berubah. Bila riwayatnya sudah 20, geser admin membuang geser yang paling lama.
 
+Di tabel langkah **Jadwal**, sel yang jamnya hasil geser bertanda **Digeser**. Buka selnya untuk melihat riwayat dan alasannya; riwayat itu tetap ada walau jamnya sudah diubah lagi. Di langkah **Pemantauan**, jadwal semula dan alasannya tampil saat baris pertemuan itu dibuka.
+
 Geser langsung tersimpan; tidak perlu menekan **Simpan**. Program yang sudah selesai tidak bisa digeser. Salinan program (bagian 13) membawa jadwal pertemuan tetapi tidak membawa riwayat geser.
 
 ## 9. Hari kelas

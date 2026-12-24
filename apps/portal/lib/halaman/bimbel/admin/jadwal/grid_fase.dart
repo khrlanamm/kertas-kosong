@@ -44,6 +44,7 @@ class SelJadwal extends StatelessWidget {
       if (k.berubah) 'belum disimpan',
       ...k.bentrok,
       if (sorot) 'terkena peringatan bentrok',
+      if (k.digeser != null) 'jadwalnya pernah digeser',
     ].join('. ');
     return Semantics(
       container: true,
@@ -101,7 +102,7 @@ class SelJadwal extends StatelessWidget {
                       padding: const EdgeInsets.only(top: Jarak.s1),
                       child: Text(teks, style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600)),
                     ),
-                  if (k.berubah || sorot)
+                  if (k.berubah || sorot || k.digeser != null)
                     Padding(
                       padding: const EdgeInsets.only(top: Jarak.s2),
                       child: Wrap(
@@ -110,6 +111,7 @@ class SelJadwal extends StatelessWidget {
                         children: [
                           if (k.berubah) const Label('Belum disimpan', nada: Nada.peringatan),
                           if (sorot) const Label('Bentrok', nada: Nada.bahaya),
+                          if (k.digeser != null) const Label('Digeser', nada: Nada.info, ikon: Icons.update),
                         ],
                       ),
                     ),

@@ -4,6 +4,7 @@ import '../../../../data/bimbel/model_kelas.dart';
 import '../../../../data/bimbel/model_presensi.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../tema.dart';
+import '../../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
 import '../../../../widget/umum.dart';
 import 'hitungan.dart';
 import 'ringkasan.dart';
@@ -100,6 +101,7 @@ class BarisPertemuan extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (pertemuan.geserTerakhir != null) ...[TandaJadwalDigeser(pertemuan: pertemuan), const SizedBox(height: Jarak.s3)],
           _Rincian(muatan: muatan, padaCobaLagi: padaMuatUlang),
           const SizedBox(height: Jarak.s3),
           Wrap(

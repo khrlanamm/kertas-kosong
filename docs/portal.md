@@ -65,7 +65,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Pendaftar** | daftar per peran, Foto Profil terbaru (dengan pilihan foto saat mendaftar), profil saat mendaftar beserta kolom yang diubah sesudahnya (**Profil terbaru**, A-181), jawaban berikut berkasnya, terima, tolak, bagi kelas, catatan, CSV berisi data lengkap, hapus pendaftar; aksi untuk baris terpilih ada di bilah bawah |
 | **Absen** | hanya seminar: buka, tutup, dan putar ulang absen, buka layar QR, daftar hadir langsung, tandai atau hapus hadir, CSV daftar hadir |
 | **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel, filter mapel (**Belum lengkap**, **Diubah**), peringatan ringan yang dilipat |
-| **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok (tiga dulu, sisanya lewat **Lihat semua**), dan **Geser dengan alasan** untuk satu pertemuan berjadwal |
+| **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok (tiga dulu, sisanya lewat **Lihat semua**), dan **Geser dengan alasan** untuk satu pertemuan berjadwal (selnya bertanda **Digeser**, riwayatnya ada di dialog sel) |
 | **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
 | **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan (mulai di fase hari ini), reset kunci percobaan |
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
@@ -145,7 +145,7 @@ Bila program mencentang Konsultasi Jurusan, ketiga beranda menampilkan kartu **K
 
 Peserta seminar yang diterima di seminar yang mencentang Konsultasi Jurusan (A-179) membuka halaman yang sama lewat tombol **Konsultasi Jurusan** di kartu **Seminar** (beranda dan `/daftar`). Peserta seminar tidak punya keanggotaan, jadi sebelum membaca direktori portal menulis penunjuk `konsultasiSeminar/{uid}` ke seminar itu; rules memeriksa ulang pendaftaran `diterima` dan centang seminarnya. Bila ada beberapa seminar seperti itu, yang dibuat paling akhir yang dipakai. Pesan pembuka WhatsApp menyebut peran **peserta** dan judul seminarnya.
 
-Pertemuan yang digeser lewat `kelolaPresensi.geserJadwal` (fasilitator slot atau admin, dengan alasan 5 sampai 200 karakter) bertanda **Jadwal digeser** dengan jadwal semula dan alasannya di kartu beranda dan di `/jadwal`, selama jadwalnya belum diubah lagi. Alasan terbaca semua akun yang sudah terverifikasi. Langkah-langkahnya ada di [panduan admin bagian 8.1](panduan-admin-bimbel.md#81-geser-jadwal-dengan-alasan).
+Pertemuan yang digeser lewat `kelolaPresensi.geserJadwal` (fasilitator slot atau admin, dengan alasan 5 sampai 200 karakter) bertanda **Jadwal digeser** dengan jadwal semula dan alasannya di kartu beranda dan di `/jadwal`, selama jadwalnya belum diubah lagi. Admin melihatnya di langkah **Jadwal** (tanda **Digeser** dan riwayat di dialog sel) dan di rincian baris langkah **Pemantauan**. Alasan terbaca semua akun yang sudah terverifikasi. Langkah-langkahnya ada di [panduan admin bagian 8.1](panduan-admin-bimbel.md#81-geser-jadwal-dengan-alasan).
 
 Di ponsel, halaman program (`/program/<id>`) menaruh aksi utamanya (**Pilih peran**, **Daftar sekarang**, atau **Absen sekarang**) di bilah bawah yang menempel, dan deskripsi panjang dilipat beberapa baris dengan tombol **Selengkapnya**.
 

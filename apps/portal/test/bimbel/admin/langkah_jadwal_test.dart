@@ -28,7 +28,7 @@ const pid = idProgramContoh;
 /// 2027-03-01 adalah hari Senin; jam WIB.
 DateTime wib(int bulan, int hari, int jam, [int menit = 0]) => dariWib(DateTime.utc(2027, bulan, hari), TimeOfDay(hour: jam, minute: menit));
 
-Pertemuan pertemuan(String kelas, String mapel, int fase, {DateTime? mulai, DateTime? selesai, String judul = '', int bukaKe = 0, bool absenDibuka = false}) =>
+Pertemuan pertemuan(String kelas, String mapel, int fase, {DateTime? mulai, DateTime? selesai, String judul = '', int bukaKe = 0, bool absenDibuka = false, List<GeserJadwal> riwayat = const []}) =>
     Pertemuan(
       id: idPertemuan(kelas, mapel, fase),
       kelas: kelas,
@@ -39,6 +39,7 @@ Pertemuan pertemuan(String kelas, String mapel, int fase, {DateTime? mulai, Date
       judul: judul,
       bukaKe: bukaKe,
       absenDibuka: absenDibuka,
+      riwayatJadwal: riwayat,
     );
 
 const mapelId = ['pu', 'ppu', 'pbm', 'pk', 'lbi', 'lbe', 'pm'];
@@ -1114,6 +1115,107 @@ void main() {
       expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Belum disimpan')), findsOneWidget);
       await ketuk(tester, sel('A_pu_1'));
       expect(find.byKey(const Key('geser-dengan-alasan')), findsNothing);
+    });
+  });
+
+  group('tanda dan riwayat geser (A-207)', () {
+    // Fasilitator menggeser dari Jumat 5 ke Kamis 11 Maret, lalu admin ke Jumat 12 Maret.
+    final riwayat = [
+      GeserJadwal(
+        mulaiLama: wib(3, 5, 8),
+        selesaiLama: wib(3, 5, 10),
+        mulaiBaru: wib(3, 11, 19),
+        selesaiBaru: wib(3, 11, 21),
+        alasan: 'Tentor sakit.',
+        olehPeran: Kontrak.olehPeranFasilitator,
+        pada: wib(3, 1, 9),
+      ),
+      GeserJadwal(
+        mulaiLama: wib(3, 11, 19),
+        selesaiLama: wib(3, 11, 21),
+        mulaiBaru: wib(3, 12, 19),
+        selesaiBaru: wib(3, 12, 21),
+        alasan: 'Ruang dipakai acara lain.',
+        olehPeran: Kontrak.olehPeranAdmin,
+        pada: wib(3, 2, 9, 30),
+      ),
+    ];
+    List<Pertemuan> digeser((DateTime, DateTime) jadwal) => [
+      pertemuan('A', 'pu', 1, mulai: jadwal.$1, selesai: jadwal.$2, riwayat: riwayat),
+      pertemuan('B', 'pu', 1, mulai: wib(3, 2, 8), selesai: wib(3, 2, 10)),
+    ];
+    Finder diSel(String teks) => find.descendant(of: sel('A_pu_1'), matching: find.text(teks));
+
+    testWidgets('sel yang digeser bertanda, dan editornya memuat riwayat, terbaru dulu', (tester) async {
+      final s = siapkan(daftar: digeser(duaJam(12, jam: 19)));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Digeser'), findsOneWidget);
+      expect(diSel('Digeser'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Kelas A, Mapel PU, Fase 1.*jadwalnya pernah digeser')), findsOneWidget);
+
+      await ketuk(tester, sel('A_pu_1'));
+      expect(find.textContaining('Tentor sakit.'), findsNothing, reason: 'tertutup sampai dibuka');
+      await ketuk(tester, find.text('Riwayat geser (2)'));
+      final teks = [
+        for (final t in tester.widgetList<Text>(find.descendant(of: find.byKey(const Key('riwayat-geser')), matching: find.byType(Text)))) t.data!.replaceAll('\u00a0', ' '),
+      ];
+      expect(teks, [
+        'Riwayat geser (2)',
+        '2 Mar 2027, 09.30 WIB · Admin',
+        '11 Mar 2027, 19.00 sampai 21.00 WIB menjadi 12 Mar 2027, 19.00 sampai 21.00 WIB',
+        'Alasan: Ruang dipakai acara lain.',
+        '1 Mar 2027, 09.00 WIB · Fasilitator',
+        '5 Mar 2027, 08.00 sampai 10.00 WIB menjadi 11 Mar 2027, 19.00 sampai 21.00 WIB',
+        'Alasan: Tentor sakit.',
+      ]);
+      await ketuk(tester, find.text('Batal'));
+      // Pertemuan yang belum pernah digeser: tanpa riwayat.
+      await ketuk(tester, sel('B_pu_1'));
+      expect(find.textContaining('Riwayat geser'), findsNothing);
+    });
+
+    testWidgets('jadwal yang diubah lagi tanpa geser: tanda hilang, riwayat tetap ada', (tester) async {
+      final s = siapkan(daftar: digeser(duaJam(10)));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Digeser'), findsNothing);
+      await ketuk(tester, sel('A_pu_1'));
+      expect(find.text('Riwayat geser (2)'), findsOneWidget);
+    });
+
+    testWidgets('tanda hilang selama jam sel itu diubah di layar, dan tetap ada bila hanya judulnya', (tester) async {
+      final s = siapkan(
+        daftar: digeser(duaJam(12, jam: 19)),
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 10)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Terapkan'));
+      expect(diSel('Belum disimpan'), findsOneWidget);
+      expect(diSel('Digeser'), findsOneWidget);
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Tanggal'));
+      await ketuk(tester, find.text('Terapkan'));
+      expect(diSel('Rab, 10 Mar 2027'), findsOneWidget);
+      expect(diSel('Digeser'), findsNothing);
+    });
+
+    testWidgets('editor menerangkan kapan memakai geser dan kapan Simpan memberi kabar', (tester) async {
+      final s = siapkan(daftar: digeser(duaJam(12, jam: 19)));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('B_pu_1'));
+      expect(
+        find.text(
+          'Kalau peserta sudah melihat jadwal ini, pakai "Geser dengan alasan": jadwal baru langsung tersimpan, dan peserta serta '
+          'pengajar mendapat kabar beserta alasannya. "Terapkan" lalu "Simpan" tidak memberi tahu siapa pun, kecuali pertemuan ini '
+          'sudah pernah digeser.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 

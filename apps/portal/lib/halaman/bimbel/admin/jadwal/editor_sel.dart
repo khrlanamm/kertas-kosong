@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/bimbel/model_kelas.dart' show GeserJadwal;
 import '../../../../tema.dart';
 import '../../../../util/bimbel/jadwal_grid.dart';
 import '../../../../util/waktu.dart';
@@ -44,13 +45,21 @@ Future<HasilEditorSel?> tampilkanEditorSel(
   required String rentangFase,
   required KeadaanSel sel,
   bool bolehGeser = false,
+  List<GeserJadwal> riwayat = const [],
 }) => showDialog<HasilEditorSel>(
   context: context,
-  builder: (_) => _EditorSel(judulDialog: judulDialog, fase: fase, rentangFase: rentangFase, sel: sel, bolehGeser: bolehGeser),
+  builder: (_) => _EditorSel(judulDialog: judulDialog, fase: fase, rentangFase: rentangFase, sel: sel, bolehGeser: bolehGeser, riwayat: riwayat),
 );
 
 class _EditorSel extends ConsumerStatefulWidget {
-  const _EditorSel({required this.judulDialog, required this.fase, required this.rentangFase, required this.sel, this.bolehGeser = false});
+  const _EditorSel({
+    required this.judulDialog,
+    required this.fase,
+    required this.rentangFase,
+    required this.sel,
+    required this.bolehGeser,
+    required this.riwayat,
+  });
 
   final String judulDialog;
   final FaseJadwal fase;
@@ -59,6 +68,9 @@ class _EditorSel extends ConsumerStatefulWidget {
 
   /// Tampilkan "Geser dengan alasan": sel sudah berjadwal di server dan belum diubah di layar.
   final bool bolehGeser;
+
+  /// Riwayat geser pertemuan ini, urut dari yang tertua.
+  final List<GeserJadwal> riwayat;
 
   @override
   ConsumerState<_EditorSel> createState() => _EditorSelState();
@@ -247,8 +259,9 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
           if (widget.bolehGeser) ...[
             const Divider(height: Jarak.s6),
             Text(
-              'Perlu memindahkan pertemuan ini dan memberi tahu alasannya? "Geser dengan alasan" langsung menyimpan jadwal '
-              'baru dan menampilkan tanda "Jadwal digeser" kepada peserta dan pengajar.',
+              'Kalau peserta sudah melihat jadwal ini, pakai "Geser dengan alasan": jadwal baru langsung tersimpan, dan peserta '
+              'serta pengajar mendapat kabar beserta alasannya. "Terapkan" lalu "Simpan" tidak memberi tahu siapa pun, kecuali '
+              'pertemuan ini sudah pernah digeser.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: Jarak.s2),
@@ -262,12 +275,49 @@ class _EditorSelState extends ConsumerState<_EditorSel> {
               ),
             ),
           ],
+          if (widget.riwayat.isNotEmpty) _RiwayatGeser(widget.riwayat),
         ],
       ),
       aksi: [
         if (!_kosongSemua || widget.sel.terjadwal) TextButton(onPressed: _kosongkan, child: const Text('Kosongkan')),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
         FilledButton(onPressed: bolehSimpan ? _simpan : null, child: const Text('Terapkan')),
+      ],
+    );
+  }
+}
+
+/// Riwayat geser satu pertemuan, terbaru di atas. Tertutup sampai dibuka.
+class _RiwayatGeser extends StatelessWidget {
+  const _RiwayatGeser(this.riwayat);
+
+  final List<GeserJadwal> riwayat;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    return ExpansionTile(
+      key: const Key('riwayat-geser'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: Text('Riwayat geser (${riwayat.length})', style: tema.titleSmall),
+      children: [
+        for (final g in riwayat.reversed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Jarak.s3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text([if (g.pada != null) formatTanggalSingkat(g.pada!), g.olehAdmin ? 'Admin' : 'Fasilitator'].join(' · '), style: tema.labelLarge),
+                if (g case GeserJadwal(:final mulaiLama?, :final selesaiLama?, :final mulaiBaru?, :final selesaiBaru?))
+                  Text('${formatRentangSingkat(mulaiLama, selesaiLama)} menjadi ${formatRentangSingkat(mulaiBaru, selesaiBaru)}', style: tema.bodySmall),
+                Text('Alasan: ${g.alasan}', style: tema.bodySmall),
+              ],
+            ),
+          ),
       ],
     );
   }

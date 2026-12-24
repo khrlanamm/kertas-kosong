@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_anggota.dart' show Slot;
-import '../../../../data/bimbel/model_kelas.dart' show Pertemuan;
+import '../../../../data/bimbel/model_kelas.dart' show GeserJadwal, Pertemuan;
 import '../../../../data/bimbel/model_program.dart' show Fase, ProgramBimbel;
 import '../../../../util/bimbel/jadwal_grid.dart';
 import '../../../../util/waktu.dart';
@@ -50,6 +50,7 @@ class KeadaanSel {
     this.judul = '',
     this.berubah = false,
     this.bentrok = const [],
+    this.digeser,
   });
 
   final String id;
@@ -67,6 +68,9 @@ class KeadaanSel {
   /// 19.00-21.00". Kosong bila tidak ada. Selama berisi, Simpan ditahan sampai admin memilih isinya.
   final List<String> bentrok;
 
+  /// Geser dengan alasan yang menghasilkan jam sel ini. Null selama jamnya sedang diubah di layar.
+  final GeserJadwal? digeser;
+
   bool get terjadwal => mulai != null && selesai != null;
 }
 
@@ -75,7 +79,7 @@ bool samaWaktu(DateTime? a, DateTime? b) => a?.millisecondsSinceEpoch == b?.mill
 KeadaanSel keadaanSel(String id, Pertemuan? server, UbahanSel? ubahan) {
   if (server == null) return KeadaanSel(id: id, ada: false);
   if (ubahan == null) {
-    return KeadaanSel(id: id, ada: true, mulai: server.mulai, selesai: server.selesai, judul: server.judul);
+    return KeadaanSel(id: id, ada: true, mulai: server.mulai, selesai: server.selesai, judul: server.judul, digeser: server.geserTerakhir);
   }
   final waktuBeda = ubahan.waktuDiubah && !(samaWaktu(ubahan.mulai, server.mulai) && samaWaktu(ubahan.selesai, server.selesai));
   final judulBeda = ubahan.judulDiubah && ubahan.judul != server.judul;
@@ -93,6 +97,7 @@ KeadaanSel keadaanSel(String id, Pertemuan? server, UbahanSel? ubahan) {
           server.judul.isEmpty ? 'Judulnya dihapus orang lain' : 'Judul diubah orang lain menjadi "${server.judul}"',
       ],
     ],
+    digeser: ubahan.waktuDiubah ? null : server.geserTerakhir,
   );
 }
 

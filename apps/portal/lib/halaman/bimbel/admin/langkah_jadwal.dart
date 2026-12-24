@@ -85,6 +85,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
       sel: keadaan,
       // Geser dengan alasan hanya untuk jadwal yang sudah tersimpan dan belum diubah di layar ini.
       bolehGeser: asli.terjadwal && asli.selesai != null && lama == null,
+      riwayat: asli.riwayatJadwal,
     );
     if (hasil == null || !mounted) return;
     if (hasil.aksi == AksiSel.geser) return _geser(program, asli);
