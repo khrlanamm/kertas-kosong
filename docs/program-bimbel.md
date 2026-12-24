@@ -431,6 +431,8 @@ Bersama (`functions/src/akses.ts`): `wajibMasuk`, `wajibAdmin(uid)`, `idDokumen(
 | `kelolaKabar` | 120 | 512MiB | 1 | 20 | 10 | 0 |
 | `retensi` (terjadwal) | 540 | 512MiB | bawaan | - | 1 | - |
 
+Batas waktu klien boleh lebih pendek daripada batas fungsi untuk aksi yang singkat dan aman diulang (A-191): 60 detik untuk `kelolaProgram` `simpan`, `aturJadwal`, `pratinjauHapus`, dan `kesiapan`, serta `kelolaPendaftar` `aturSlot`, `hapus`, dan `putuskan` dengan paling banyak 10 keputusan; 30 detik untuk `kumpulkanSubtes`. Klien yang berhenti menunggu tidak menghentikan server: pekerjaan yang sudah diterima tetap diselesaikan.
+
 `cpu: 1` wajib bila concurrency > 1 (firebase-functions menolak cpu pecahan dengan concurrency lebih dari 1; A-53). Belum diverifikasi lewat deploy: bila CLI menolak, turunkan concurrency fungsi itu ke 1 dan catat. `MIN_ABSEN` adalah `defineInt('MIN_ABSEN', {default: 0})`; emulator berhenti menunggu input tanpa nilai, jadi `functions/.env.demo-kertas-kosong` (`MIN_ABSEN=0`) ikut dilacak; deploy produksi memakai bawaan 0 kecuali `functions/.env.<project>` menimpa.
 
 `minInstances` bersifat waktu-deploy: panduan rilis menyetel `MIN_ABSEN=1` sebelum program berjalan dan 0 setelah selesai. Modul berat (`ujian`, `kaskade`, `banksoal`) diimpor malas di dalam pengendali yang butuh. Kriteria uji Desember: 150 peserta memindai dalam 60 detik, p95 < 5 detik, tanpa 429.

@@ -11,6 +11,7 @@ import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
 import 'util/siap.dart';
+import 'widget/penanda_lambat.dart';
 import 'widget/penjaga_keyboard.dart';
 import 'widget/penjaga_tulis.dart';
 
@@ -91,7 +92,9 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       // berlaku untuk seminar, yang tidak memakai AnggotaShell.
       builder: (context, child) => PenjagaKeyboard(
         child: PenjagaTulis(
-          child: PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
+          child: PenandaLambat(
+            child: PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
       locale: const Locale('id', 'ID'),

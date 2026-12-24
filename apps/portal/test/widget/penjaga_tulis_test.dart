@@ -1,15 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:portal/app.dart';
-import 'package:portal/data/providers.dart';
 import 'package:portal/layanan/batas_tulis.dart';
-import 'package:portal/rute.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/widget/penjaga_tulis.dart';
+
+import '../bimbel/bantu/bantu_portal.dart';
 
 const String _ditolak = 'Perubahan yang tadi tertunda ditolak server. Buka lagi, periksa, lalu simpan ulang.';
 const String _tersimpan = 'Perubahan yang tadi tertunda sudah tersimpan.';
@@ -95,23 +93,9 @@ void main() {
   });
 
   testWidgets('terpasang di portal: penolakan yang terlambat terlihat di halaman mana pun', (tester) async {
-    final router = GoRouter(
-      initialLocation: '/satu',
-      routes: [
-        for (final r in ['/satu', '/dua']) GoRoute(path: r, builder: (_, _) => Scaffold(body: Text('halaman $r'))),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          ruteProvider.overrideWithValue(router),
-          authProvider.overrideWith((ref) => Stream.value(null)),
-        ],
-        child: const PortalApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+    final router = await pasangPortal(tester, [
+      for (final r in ['/satu', '/dua']) GoRoute(path: r, builder: (_, _) => Scaffold(body: Text('halaman $r'))),
+    ]);
     final server = (await _tertunda(tester, 1)).single;
     router.go('/dua');
     await tester.pumpAndSettle();

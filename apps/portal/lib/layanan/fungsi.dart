@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../data/model.dart';
 import '../data/olahan_skor.dart';
 import 'bimbel/galat_bimbel.dart';
+import 'panggilan_lambat.dart';
 
 class LayananFungsi {
   LayananFungsi(this._f);
@@ -11,6 +12,10 @@ class LayananFungsi {
 
   /// Batas waktu klien untuk callable biasa.
   static const Duration batasBiasa = Duration(seconds: 120);
+
+  /// Batas waktu `kumpulkanSubtes`. Lebih pendek dari batas server (60 detik): jawabannya kecil, dan mengirim ulang aman karena
+  /// subtes yang sudah selesai dijawab dengan hasil yang tersimpan.
+  static const Duration batasKumpul = Duration(seconds: 30);
 
   /// Batas waktu `hapusAkunSaya`: sama dengan batas server (`timeoutSeconds: 300`, kontrak 8.11). Kaskadenya menelusuri semua
   /// program, slot, soal bank, gambar, dan sesi. Dengan batas klien yang lebih pendek, klien menyerah padahal server masih bekerja.
@@ -21,7 +26,7 @@ class LayananFungsi {
   static const Duration batasSkor = Duration(seconds: 310);
 
   Future<Map<Object?, Object?>> _panggil(String nama, Map<String, Object?> data, {Duration batas = batasBiasa}) async {
-    final hasil = await _f.httpsCallable(nama, options: HttpsCallableOptions(timeout: batas)).call<Object?>(data);
+    final hasil = await pantauPanggilan(() => _f.httpsCallable(nama, options: HttpsCallableOptions(timeout: batas)).call<Object?>(data));
     final d = hasil.data;
     return d is Map ? d : const {};
   }
@@ -31,7 +36,7 @@ class LayananFungsi {
 
   /// Mengembalikan jumlah benar dan kosong jika ujian mengizinkan hasil segera.
   Future<({bool semuaSelesai, int? benar, int? jumlah, int? kosong})> kumpulkanSubtes(String ujianId, String subtesId) async {
-    final d = await _panggil('kumpulkanSubtes', {'ujianId': ujianId, 'subtesId': subtesId});
+    final d = await _panggil('kumpulkanSubtes', {'ujianId': ujianId, 'subtesId': subtesId}, batas: batasKumpul);
     return (
       semuaSelesai: d['semuaSelesai'] == true,
       benar: (d['benar'] as num?)?.round(),
