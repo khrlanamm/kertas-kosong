@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widget/umum.dart';
+import '../tahan_tutup.dart';
 
 /// Catatan editor yang sedang punya perubahan belum disimpan. Editor menulisnya ([atur], [lepas]); `GoRoute.onExit` membacanya
-/// ([tanyaBuangSuntingan]) untuk menahan navigasi yang tidak lewat tombol kembali editor: Back peramban, alamat yang diketik,
-/// dan `go()` dari menu.
+/// ([tanyaBuangSuntingan]) untuk menahan navigasi yang tidak lewat tombol kembali editor: Back peramban dan `go()` dari menu.
 ///
 /// Sengaja objek biasa, bukan state Riverpod: tidak ada widget yang perlu dibangun ulang olehnya, dan editor harus bisa
 /// melepas tandanya di `dispose` (saat pohon widget sedang difinalisasi, provider tidak boleh diubah). Tanda dipegang per
@@ -20,6 +20,11 @@ import '../../widget/umum.dart';
 /// atas suntingan editor soal di rute anaknya (dan sebaliknya), jadi dialog tidak muncul dua kali. Tanda tanpa lingkup
 /// berlaku di rute mana pun (perilaku lama).
 class PenandaSuntingan {
+  PenandaSuntingan({this.padaBerubah});
+
+  /// Dipanggil hanya saat [ada] berganti nilai.
+  final void Function(bool ada)? padaBerubah;
+
   /// Pemilik yang punya perubahan, beserta lingkupnya (null = semua rute).
   final Map<Object, String?> _pemilik = {};
 
@@ -48,20 +53,29 @@ class PenandaSuntingan {
   /// [pemilik] (State editor) melaporkan keadaannya saat ini. [lingkup] = `matchedLocation` rute editornya; null bila
   /// tanda berlaku di rute mana pun.
   void atur(Object pemilik, bool berubah, {String? lingkup}) {
+    final dulu = ada;
     if (berubah) {
       _pemilik[pemilik] = lingkup;
     } else {
       _pemilik.remove(pemilik);
     }
+    if (ada != dulu) padaBerubah?.call(ada);
   }
 
   /// Perubahan [pemilik] sudah disimpan atau dibuang, atau editornya ditutup.
-  void lepas(Object pemilik) => _pemilik.remove(pemilik);
+  void lepas(Object pemilik) => atur(pemilik, false);
 }
 
-final suntinganBelumDisimpanProvider = Provider<PenandaSuntingan>((ref) => PenandaSuntingan());
+/// Selama ada perubahan, browser juga bertanya sebelum tab ditutup atau dimuat ulang ([tahanTutup]): kejadian itu, termasuk alamat
+/// yang diketik di bilah alamat, tidak lewat router.
+final suntinganBelumDisimpanProvider = Provider<PenandaSuntingan>((ref) {
+  final penahan = Object();
+  ref.onDispose(() => tahanTutup(penahan, false));
+  return PenandaSuntingan(padaBerubah: (ada) => tahanTutup(penahan, ada));
+});
 
-/// Seperti [suntinganBelumDisimpanProvider], untuk subtes tryout yang sedang dikerjakan ([tanyaTinggalkanPengerjaan]).
+/// Seperti [suntinganBelumDisimpanProvider], untuk subtes tryout yang sedang dikerjakan ([tanyaTinggalkanPengerjaan]). Tab tidak
+/// ditahan: jawabannya tersimpan sendiri, dan pertanyaan browser selagi waktu berjalan hanya mengganggu.
 final pengerjaanBerjalanProvider = Provider<PenandaSuntingan>((ref) => PenandaSuntingan());
 
 /// `GoRoute.onExit` rute editor. Mengembalikan false (navigasi dibatalkan) bila ada perubahan belum disimpan milik rute

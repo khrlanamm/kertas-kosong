@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../layanan/batas_tulis.dart';
+import '../util/tahan_tutup.dart';
 import 'umum.dart';
 
 /// Memberi tahu hasil tulisan yang tadi tertunda karena koneksi terputus (`galatTulisTertunda`), di halaman mana pun pemakai berada:
@@ -11,6 +12,9 @@ import 'umum.dart';
 ///
 /// Kabarnya menunggu sampai tidak ada lagi yang tertunda, supaya pesan berhasil tidak menimpa pesan gagal. Teksnya umum, karena isi
 /// yang ditolak tidak bisa dikembalikan ke formulir yang sudah ditutup.
+///
+/// Selama masih ada yang tertunda, browser juga bertanya sebelum tab ditutup ([tahanTutup]): tulisannya baru terkirim bila tab ini
+/// tetap terbuka sampai tersambung lagi.
 class PenjagaTulis extends StatefulWidget {
   const PenjagaTulis({super.key, required this.child});
 
@@ -28,13 +32,19 @@ class _PenjagaTulisState extends State<PenjagaTulis> {
   void initState() {
     super.initState();
     _dengar = hasilTulisTertunda.listen(_terima);
+    tulisanTertunda.addListener(_tahanTab);
+    _tahanTab();
   }
 
   @override
   void dispose() {
     unawaited(_dengar.cancel());
+    tulisanTertunda.removeListener(_tahanTab);
+    tahanTutup(this, false);
     super.dispose();
   }
+
+  void _tahanTab() => tahanTutup(this, tulisanTertunda.value > 0);
 
   void _terima(bool tersimpan) {
     if (!tersimpan) _adaDitolak = true;
