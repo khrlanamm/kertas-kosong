@@ -1,8 +1,8 @@
-# Rilis: bank soal bernomor dan rilis pembahasan ([ISI: tanggal deploy])
+# Rilis: bank soal bernomor dan rilis pembahasan (24 Desember 2026)
 
 - Isi: A-188 (bank soal sebagai modul bernomor) dan A-186 (admin merilis kunci dan pembahasan) di [program-bimbel.md](program-bimbel.md). A-186 belum punya catatan rilis sendiri dan ikut tayang di sini.
-- Commit: `f6991bd` (A-186), lalu `8efa290`, `c49f04e`, `cc482e0`, `06b65d3`, `b236002`, `9f8d0b4`, dan perbaikan Back peramban sesudahnya (A-188). Commit terakhir yang di-deploy: [ISI: sha]. Tag: [ISI: tag].
-- Deploy: hanya `hosting:kertas-kosong-portal` (`VERSI_PORTAL=`[ISI: versi]). `firestore.rules`, `storage.rules`, indeks, fungsi, dan website tidak berubah. `functions/src/bimbel/skema.ts` hanya mendapat `BATAS.limitBankSoal` untuk registri kueri klien; tidak ada fungsi yang memakainya.
+- Commit: `f6991bd` (A-186), lalu `8efa290`, `c49f04e`, `cc482e0`, `06b65d3`, `b236002`, `9f8d0b4`, dan perbaikan Back peramban sesudahnya (A-188). Commit terakhir yang di-deploy: `4130624`. Tag: `rilis-bank-soal-modul-2026-12-24`.
+- Deploy (dijalankan agen atas izin pemilik): hanya `hosting:kertas-kosong-portal` (`VERSI_PORTAL=2026-12-24-1759-4130624`). `firestore.rules`, `storage.rules`, indeks, fungsi, dan website tidak berubah. `functions/src/bimbel/skema.ts` hanya mendapat `BATAS.limitBankSoal` untuk registri kueri klien; tidak ada fungsi yang memakainya.
 - Tes: unit functions 2.895 lulus, portal 4.404 lulus, `flutter analyze` bersih, dan `kontrak:dart -- --cek` sama. Alur admin dan peserta dicoba di Chrome layar lebar, dan alur admin juga di Chrome ukuran ponsel (390 px, sentuh), dengan emulator dan 320 soal contoh.
 - Panduan: [panduan admin](panduan-admin-bimbel.md), bagian 15.
 
@@ -20,13 +20,14 @@
 ## Batas yang diketahui
 
 - Nomor soal dihitung dari urutan waktu dibuat, jadi bergeser bila soal sebelumnya dihapus.
-- Soal yang dihapus dari tryout sebelum rilis ini, dan soal yang catatannya gagal dicabut, tetap bertitik di kartu mapel dan terhitung sudah dipakai. Halaman soalnya, **Ambil dari bank soal**, dan jendela salin membaca isi tryout langsung, jadi soal itu tetap bisa disalin lagi.
+- Soal yang dihapus dari tryout sebelum rilis ini, dan soal yang catatannya gagal dicabut, tetap bertitik di kartu mapel dan terhitung sudah dipakai. Halaman soalnya, **Ambil dari bank soal**, dan jendela salin membaca isi tryout langsung, jadi soal itu tetap bisa disalin lagi. Saat rilis, produksi belum punya catatan pemakaian sama sekali, jadi hal ini belum terjadi.
 - Tryout lama yang belum ditutup dan `pengaturan.tampilkanPembahasan`-nya sudah `true` tetap terbuka sendiri saat ditutup. Tab **Hasil** menandainya "Terbuka otomatis"; tekan **Tarik pembahasan** bila tidak diinginkan.
 
 ## Pemeriksaan manual sesudah deploy
 
 - [ ] Halaman **Profil** menampilkan versi portal yang baru.
-- [ ] **Bank soal**: jumlah soal tiap mapel sesuai, filter **Draf** memudarkan nomor lain, dan pencarian menemukan soal.
+- [x] **Bank soal** dengan data asli: 331 soal (154 draf, 177 disetujui, belum ada yang dipakai) dan pindah soal dengan tombol panah.
+- [ ] **Bank soal**: filter **Draf** memudarkan nomor lain, dan pencarian menemukan soal.
 - [ ] Buka satu draf, berpindah dengan tombol dan tombol panah, lalu setujui satu draf yang memang sudah layak dengan **Setujui & berikutnya**.
 - [ ] Salin satu soal ke tryout draf, periksa "Dipakai di", lalu hapus soal itu dari tryout. Soalnya kembali tertulis belum dipakai.
 - [ ] Tab **Hasil** tiap tryout yang belum ditutup: status **Kunci dan pembahasan** sesuai keinginan panitia.
