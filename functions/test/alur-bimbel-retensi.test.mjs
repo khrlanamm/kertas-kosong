@@ -16,6 +16,7 @@ import { fixtureSah, PROYEK, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 const S = await import("../lib/bimbel/skema.js");
 const R = await import("../lib/bimbel/retensi/jalankan.js");
 const P = await import("../lib/bimbel/retensi/pengendali.js");
+const { turunkanRekamanProgram } = await import("../lib/bimbel/program/turunkanRekaman.js");
 
 const HARI = 86_400_000;
 const BUCKET = `${PROYEK}.appspot.com`;
@@ -540,6 +541,23 @@ describe("butir (a): rekaman diturunkan 12 bulan setelah program berakhir", () =
     const sebelum = await potretSemua();
     assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
     assert.deepEqual(await potretSemua(), sebelum);
+  });
+
+  test("rekaman yang ditempel setelah admin menurunkan rekaman program tetap diturunkan pada 12 bulan, sekali saja (A-219)", async () => {
+    const pid = "ret-a-manual";
+    await tulisBanyak(opsProgram(pid, { berakhir: T(BERAKHIR_13), status: "terbit" }));
+    const ref = dbA.doc(`program/${pid}`);
+    assert.equal(await turunkanRekamanProgram(dbA, ref, UID_PENGURUS), 3, "penurunan manual oleh admin");
+    assert.equal((await baca(`program/${pid}`)).rekamanDiturunkan, undefined, "penurunan manual tidak menandai jadwal 12 bulan sebagai selesai");
+    await dbA.doc(`program/${pid}/pertemuan/A_pu_2`).update({ linkRekaman: LINK.A_pu_2 });
+
+    assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [pid], dataDihapus: [], galat: [] });
+    assert.equal((await baca(`program/${pid}/pertemuan/A_pu_2`)).linkRekaman, "", "rekaman yang ditempel sesudahnya ikut diturunkan");
+    assert.ok((await baca(`program/${pid}`)).rekamanDiturunkan, "penanda ditulis retensi");
+
+    const potret = await potretSemua();
+    assert.deepEqual(await jalankan(), { diperiksa: 1, rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+    assert.deepEqual(await potretSemua(), potret, "jalan kedua tidak menulis apa pun");
   });
 
   test("program tanpa pertemuan: penanda tetap terisi", async () => {

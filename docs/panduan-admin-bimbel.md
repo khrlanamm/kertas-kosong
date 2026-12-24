@@ -387,7 +387,7 @@ Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yan
 
 Masa simpan rekaman di portal yang dijanjikan kebijakan privasi: 12 bulan setelah program berakhir.
 
-> Penurunan otomatis: fungsi terjadwal `retensi` mengosongkan tautan rekaman setiap hari pukul 03:00 WIB, 12 bulan setelah program berakhir. Tombol **Turunkan rekaman** tetap berguna bila rekaman perlu diturunkan lebih awal, dan berkas di Drive atau YouTube tetap harus dihapus sendiri.
+> Penurunan otomatis: fungsi terjadwal `retensi` mengosongkan tautan rekaman setiap hari pukul 03:00 WIB, 12 bulan setelah program berakhir. Tombol **Turunkan rekaman** tetap berguna bila rekaman perlu diturunkan lebih awal; rekaman yang ditempel sesudahnya tetap ikut penurunan otomatis. Berkas di Drive atau YouTube tetap harus dihapus sendiri.
 
 ## 12. Menghapus data peserta setelah masa simpan
 
