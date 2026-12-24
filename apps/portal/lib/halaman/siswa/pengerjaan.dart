@@ -600,6 +600,8 @@ class _TampilanSoal extends StatelessWidget {
           const SizedBox(height: Jarak.s3),
           Card(
             child: ExpansionTile(
+              // Bacaan pendek rata kiri; bawaannya di tengah.
+              expandedAlignment: Alignment.centerLeft,
               initiallyExpanded: true,
               shape: const Border(),
               title: Text(stimulus!.judul.isEmpty ? 'Bacaan' : stimulus!.judul),

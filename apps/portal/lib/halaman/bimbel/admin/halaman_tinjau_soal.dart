@@ -370,6 +370,8 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
       appBar: AppBar(
         leading: BackButton(onPressed: _kembali),
         title: Text(_baru ? 'Soal baru' : 'Tinjau soal'),
+        // Bawaan Apple menengahkan judul bila tindakannya satu: judul melompat saat pindah antara draf (ada Hapus) dan soal lain.
+        centerTitle: false,
         actions: [...aksi, const MenuAkun()],
       ),
       body: isi,

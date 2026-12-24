@@ -727,6 +727,8 @@ class PratinjauSoal extends StatelessWidget {
         if (stimulus != null)
           Card(
             child: ExpansionTile(
+              // Bacaan pendek rata kiri; bawaannya di tengah.
+              expandedAlignment: Alignment.centerLeft,
               shape: const Border(),
               title: Text(stimulus!.judul),
               childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

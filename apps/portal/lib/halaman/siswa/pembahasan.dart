@@ -207,6 +207,8 @@ class _KartuPembahasan extends StatelessWidget {
             if (stimulus != null) ...[
               const SizedBox(height: Jarak.s2),
               ExpansionTile(
+                // Bacaan pendek rata kiri; bawaannya di tengah.
+                expandedAlignment: Alignment.centerLeft,
                 tilePadding: EdgeInsets.zero,
                 shape: const Border(),
                 title: Text(stimulus!.judul.isEmpty ? 'Bacaan' : stimulus!.judul),
