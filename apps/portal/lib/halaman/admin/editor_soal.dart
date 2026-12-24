@@ -359,7 +359,7 @@ class FormulirSoal extends StatelessWidget {
     this.ujianId = '',
     this.bagianBacaan,
     this.bagianTambahan,
-    this.labelPembahasan = 'Pembahasan (dibuka setelah tryout ditutup)',
+    this.labelPembahasan = 'Pembahasan (tampil setelah dirilis)',
     this.unggah,
     this.periksaGambar,
     this.pemilihGambar,

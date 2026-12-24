@@ -15,6 +15,7 @@ import '../../util/waktu.dart';
 import '../../widget/saringan.dart';
 import '../../widget/umum.dart';
 import 'dialog_darurat.dart';
+import 'kartu_pembahasan.dart';
 
 /// Saringan peserta di tabel hasil.
 enum _SaringHasil {
@@ -222,6 +223,14 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                 ),
                 IconButton(tooltip: 'Cara skor dihitung', icon: const Icon(Icons.info_outline), onPressed: _jelaskanSkor),
               ],
+            ),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: SizedBox(width: double.infinity, child: KartuPembahasan(ujian: u, tutup: tutup)),
+              ),
             ),
             const SizedBox(height: 16),
             if (daftar.isEmpty)
