@@ -9,7 +9,7 @@ import { buatKonteksGambar } from "../banksoal/salin/gambar.js";
 import { GALAT_ILUSTRASI, ilustrasiPendaftaranSah } from "./ilustrasi.js";
 import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
 import { hanyaSertifikat, peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
-import { batasiPeringatanTeks, dimensiHilang, pertemuanKosong, slotKosong, strukturProgram } from "./sinkron.js";
+import { batasiPeringatanTeks, dimensiHilang, judulBawaanBerubah, pertemuanKosong, slotKosong, strukturProgram } from "./sinkron.js";
 import { muatProgram, ms, refProgram, wajibBisaDiubah } from "./umum.js";
 
 /**
@@ -168,6 +168,24 @@ async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: Docum
   if (beda.tambah.length > 0 || beda.hapus.length > 0) peringatan.push(PESAN_SINKRON);
 }
 
+/**
+ * Pertemuan yang judulnya masih judul bawaan lama padahal nama fase atau singkatan mapelnya berganti, dengan judul barunya
+ * (kontrak 4.6, A-206). Judul yang pernah diubah admin tidak termasuk. Hanya membaca: penulisannya di pemanggil, sesudah semua
+ * pembacaan transaksi selesai.
+ */
+async function judulIkutNama(
+  tx: Transaction,
+  ref: DocumentReference,
+  lama: DocumentData,
+  baru: DokumenProgram,
+): Promise<{ ref: DocumentReference; judul: string }[]> {
+  if (lama.pertemuanDibuat !== true) return [];
+  const berubah = judulBawaanBerubah(strukturProgram(lama), strukturProgram(baru));
+  if (berubah.length === 0) return [];
+  const snap = await tx.getAll(...berubah.map((j) => ref.collection(KOLEKSI.pertemuan).doc(j.id)));
+  return berubah.flatMap((j, i) => (snap[i].get("judul") === j.lama ? [{ ref: snap[i].ref, judul: j.baru }] : []));
+}
+
 const faseBerbeda = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? []) !== JSON.stringify(b ?? []);
 
 /**
@@ -216,9 +234,12 @@ async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, program
         const periksa = periksaProgram({ lama, perubahan: m.perubahan, jenis: m.jenis, sekarangMs, konfirmasi: m.konfirmasi });
         if (!periksa.ok) throw new HttpsError(periksa.kode, periksa.galat);
         const peringatan = [...periksa.peringatan];
+        let judulBaru: Awaited<ReturnType<typeof judulIkutNama>> = [];
 
         if (KUNCI_STRUKTUR.some((k) => m.perubahan[k] !== undefined)) {
           await jagaStruktur(tx, ref, lama, periksa.dokumenBaru, peringatan);
+          judulBaru = await judulIkutNama(tx, ref, lama, periksa.dokumenBaru);
+          if (judulBaru.length > 0) peringatan.push(`${judulBaru.length} judul pertemuan ikut diperbarui mengikuti nama baru.`);
         }
         if (lama.jenis === "bimbel" && lama.status !== "terbit" && periksa.dokumenBaru.status === "terbit") {
           const kesiapan = await hitungKesiapanProgram(db, programId, periksa.dokumenBaru, sekarangMs);
@@ -226,12 +247,10 @@ async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, program
           if (pertama !== undefined) throw new HttpsError("failed-precondition", `Program belum siap diterbitkan: ${pertama.pesan}`);
         }
 
-        const data: DocumentData = {
-          ...petakanWaktuProgram(periksa.tulis, keStempel),
-          diperbarui: FieldValue.serverTimestamp(),
-          diperbaruiOleh: uid,
-        };
+        const jejak = { diperbarui: FieldValue.serverTimestamp(), diperbaruiOleh: uid };
+        const data: DocumentData = { ...petakanWaktuProgram(periksa.tulis, keStempel), ...jejak };
         tx.update(ref, data);
+        for (const p of judulBaru) tx.update(p.ref, { judul: p.judul, ...jejak });
         return { periksa, peringatan, lama };
       }),
     ),
