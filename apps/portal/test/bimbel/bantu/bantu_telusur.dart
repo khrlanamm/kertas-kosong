@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,6 +158,9 @@ String namaKolomTerbaca(WidgetTester tester, Finder kolom) {
   expect(cocok, hasLength(1), reason: 'kotak kolom $kotak; simpul kolom isian: ${[for (final n in simpul) '"${n.label}" ${kotakSimpul(n)}']}');
   return cocok.single;
 }
+
+/// Paragraf yang digambar untuk widget teks [teks], untuk memeriksa apakah tulisannya terpotong (`didExceedMaxLines`).
+RenderParagraph paragraf(WidgetTester tester, Finder teks) => tester.renderObject<RenderParagraph>(find.descendant(of: teks, matching: find.byType(RichText)));
 
 /// Tutup pesan bawah yang sedang tampil. Pesan galat menetap lebih lama daripada pesan biasa, jadi tes tidak menunggunya habis.
 Future<void> tutupPesan(WidgetTester tester) async {

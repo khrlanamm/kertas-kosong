@@ -194,7 +194,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         if (!didPop) unawaited(_kembali());
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Layar QR absen'), actions: const [MenuAkun()]),
+        appBar: AppBar(title: const Text('QR absen'), actions: const [MenuAkun()]),
         body: badan,
         // Hanya selama ada bonus yang diubah: bilah ini tidak boleh menutupi kartu QR tanpa alasan.
         bottomNavigationBar: berubah == 0 && !_bonus.sibuk

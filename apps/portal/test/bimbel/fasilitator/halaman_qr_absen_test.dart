@@ -5,9 +5,12 @@ import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart' show PeranProgram;
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
+import 'package:portal/widget/lonceng_kabar.dart';
 
+import '../bantu/bantu_telusur.dart' show paragraf;
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_fasilitator.dart';
@@ -33,7 +36,22 @@ LingkunganUji _tertutup({bool jadwal = true, int bukaKe = 0}) {
 String? _dataQr(WidgetTester tester) => tester.widgetList<KodeQr>(find.byType(KodeQr)).firstOrNull?.data;
 
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await muatFontPortal();
+  });
+
+  testWidgets('judul bilah utuh di ponsel 320 px, di sebelah lonceng dan menu akun', (tester) async {
+    temaUji = buatTema();
+    addTearDown(() => temaUji = null);
+    final env = _terbuka();
+    env.repo
+      ..isiKabarUmum(const [])
+      ..isiBacaanKabar(uidFasilitatorContoh, null);
+    await env.pasang(tester, lebar: 320, tinggi: 640);
+    expect(tester.getSize(find.byType(LoncengKabar)).width, greaterThan(0));
+    expect(paragraf(tester, find.descendant(of: find.byType(AppBar), matching: find.textContaining('QR absen'))).didExceedMaxLines, isFalse);
+  });
 
   group('akses', () {
     testWidgets('peserta ditolak dan tidak ada panggilan server', (tester) async {
@@ -442,7 +460,7 @@ void main() {
       await ketuk(tester, find.byType(BackButton));
       expect(find.text('Buang bonus yang belum disimpan?'), findsOneWidget);
       await ketuk(tester, find.text('Batal'));
-      expect(find.text('Layar QR absen'), findsOneWidget);
+      expect(find.text('QR absen'), findsOneWidget);
       await ketuk(tester, find.byType(BackButton));
       await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
       expect(find.text('Detail palsu A_pu_1'), findsOneWidget);

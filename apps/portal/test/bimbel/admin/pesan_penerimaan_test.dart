@@ -4,7 +4,9 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/kabar/pesan_penerimaan.dart';
+import 'package:portal/tema.dart' show buatTema;
 
+import '../bantu/bantu_telusur.dart' show paragraf;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -43,6 +45,20 @@ Future<(FakeFungsiBimbel, FakeRepoBimbel)> _pasang(WidgetTester tester, List<Kab
 }
 
 void main() {
+  setUpAll(muatFontPortal);
+
+  testWidgets('ponsel 320 px: pilihan Pengumuman satu baris dan label isi pesan utuh', (tester) async {
+    temaUji = buatTema();
+    addTearDown(() => temaUji = null);
+    await _pasang(tester, const [], lebar: 320);
+    await tester.tap(find.byKey(const ValueKey('buat-penerimaan-fasilitator')));
+    await tester.pumpAndSettle();
+    final pilihan = paragraf(tester, find.descendant(of: find.byKey(const ValueKey('mode-penerimaan')), matching: find.text('Pengumuman')));
+    expect(pilihan.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(pilihan.size.width + 0.5));
+    final label = find.descendant(of: find.byKey(const ValueKey('isi-penerimaan')), matching: find.textContaining('Isi pesan'));
+    expect(paragraf(tester, label).didExceedMaxLines, isFalse);
+  });
+
   testWidgets('belum ada: Buat pesan penerimaan, pengumuman dengan label tombol, Simpan memanggil penerimaanSimpan', (tester) async {
     final (fungsi, _) = await _pasang(tester, const []);
     expect(find.text('Belum ada pesan penerimaan untuk fasilitator.'), findsOneWidget);

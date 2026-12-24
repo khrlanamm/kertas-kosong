@@ -161,8 +161,7 @@ void main() {
       temaUji = buatTema();
       addTearDown(() => temaUji = null);
       await pasangLangkah(tester, lebar: lebar, tinggi: 844, skala: skala, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
-      final bantuan = tester.renderObject<RenderParagraph>(find.descendant(of: find.text(bantuanMarkdown), matching: find.byType(RichText)));
-      expect(bantuan.didExceedMaxLines, isFalse);
+      expect(paragraf(tester, find.text(bantuanMarkdown)).didExceedMaxLines, isFalse);
     });
   }
 

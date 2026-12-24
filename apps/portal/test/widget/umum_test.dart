@@ -466,6 +466,12 @@ void main() {
     }
   });
 
+  test('teks bantuan kolom tidak dibatasi kurang dari tiga baris bawaan tema: di ponsel sempit akhirnya terpotong', () {
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      expect(RegExp(r'helperMaxLines: [12]\b(?!\d)').hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+    }
+  });
+
   group('lebar dialog', () {
     // 160 huruf, seperti kalimat konfirmasi menerima pendaftar.
     final panjang = List.filled(20, 'delapan').join(' ').padRight(160, 'x');

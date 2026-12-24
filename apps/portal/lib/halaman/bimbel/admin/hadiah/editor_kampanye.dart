@@ -250,7 +250,6 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
           decoration: InputDecoration(
             labelText: 'Judul kampanye',
             helperText: 'Terlihat oleh penerima di riwayat poin. Contoh: Juara Tryout Akbar 1.',
-            helperMaxLines: 2,
             errorText: galat.where((g) => g.startsWith('Judul')).firstOrNull,
             errorMaxLines: 2,
           ),

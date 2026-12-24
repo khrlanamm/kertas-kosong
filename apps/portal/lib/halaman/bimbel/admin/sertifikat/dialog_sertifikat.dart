@@ -286,7 +286,7 @@ class _DialogTempelState extends State<_DialogTempel> {
               onChanged: (_) => _urai(),
               style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
               decoration: const InputDecoration(
-                labelText: 'Nomor atau kode, lalu tautan',
+                labelText: 'Daftar tautan',
                 hintText: '001/KK/UTBK/2027,https://drive.google.com/file/d/.../view',
                 alignLabelWithHint: true,
               ),

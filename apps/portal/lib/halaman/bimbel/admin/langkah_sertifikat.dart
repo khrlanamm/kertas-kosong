@@ -111,7 +111,6 @@ class _LangkahSertifikatState extends ConsumerState<LangkahSertifikat> {
                 helperText: contoh == null
                     ? 'Tulis {n} di tempat nomor urut; portal mengisinya 001, 002, dan seterusnya.'
                     : 'Nomor pertama: $contoh',
-                helperMaxLines: 2,
                 errorText: _dicoba || (_berubah && _templat.text.trim().isNotEmpty) ? _galatTemplat : null,
                 errorMaxLines: 4,
               ),
