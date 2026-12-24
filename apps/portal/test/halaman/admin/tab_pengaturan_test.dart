@@ -35,9 +35,9 @@ final _simpan = find.byKey(const ValueKey('simpan-pengaturan'));
 final _petunjuk = find.widgetWithText(TextField, 'Petunjuk tambahan (opsional)');
 
 /// Tab Pengaturan di layar tinggi, jadi semua isiannya terlihat tanpa menggulir. [ujian] yang diganti sesudahnya sampai ke tab
-/// seperti tryout yang berubah di server.
-Future<RepoTryoutPalsu> _pasang(WidgetTester tester, ValueNotifier<Ujian> ujian, {DateTime? sekarang}) async {
-  final repo = RepoTryoutPalsu(const []);
+/// seperti tryout yang berubah di server. [sesi] null: belum terbaca.
+Future<RepoTryoutPalsu> _pasang(WidgetTester tester, ValueNotifier<Ujian> ujian, {DateTime? sekarang, List<Sesi>? sesi = const []}) async {
+  final repo = RepoTryoutPalsu(const [])..sesi = sesi;
   addTearDown(repo.tutup);
   aturLayar(tester, 1280, 3000);
   await tester.pumpWidget(
@@ -64,21 +64,25 @@ Future<RepoTryoutPalsu> _pasang(WidgetTester tester, ValueNotifier<Ujian> ujian,
 Ujian _ujianLain({
   String judul = 'Tryout Contoh',
   String deskripsi = '',
+  DateTime? buka,
   DateTime? tutup,
   String? programId = 'p1',
   PengaturanUjian pengaturan = const PengaturanUjian(),
   bool terbit = false,
   DateTime? skorDihitung,
+  List<int> durasiMenit = const [],
 }) => Ujian(
   id: 'u1',
   judul: judul,
   deskripsi: deskripsi,
   terbit: terbit,
-  buka: DateTime.utc(2027, 5, 1),
+  buka: buka ?? DateTime.utc(2027, 5, 1),
   tutup: tutup ?? DateTime.utc(2027, 5, 2),
   programId: programId,
   pengaturan: pengaturan,
   skorDihitung: skorDihitung,
+  subtes: [for (final (i, menit) in durasiMenit.indexed) Subtes(id: 's$i', nama: 'Subtes ${i + 1}', durasiDetik: menit * 60)],
+  jumlahSoal: {for (final i in durasiMenit.indexed) 's${i.$1}': 20},
 );
 
 /// Ganti tanggal di baris [baris] ("Dibuka" atau "Ditutup") ke [tanggal] bulan yang sama, dengan jam yang tetap.
@@ -254,6 +258,151 @@ void main() {
     await tester.tap(_simpan);
     await tester.pumpAndSettle();
     expect(find.text('Pengaturan tersimpan.'), findsOneWidget, reason: 'dimajukan, masih di depan: tidak ada yang perlu ditolong');
+  });
+
+  group('Terbitkan memeriksa jadwal', () {
+    Future<void> tekanTerbitkan(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Terbitkan'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('waktu tutup yang sudah lewat ditolak', (tester) async {
+      final repo = await _pasang(tester, ValueNotifier(_ujianLain(durasiMenit: [30])));
+      await tekanTerbitkan(tester);
+      expect(find.text('Belum bisa diterbitkan'), findsOneWidget);
+      expect(find.text('• Waktu tutup sudah lewat. Ubah jadwalnya, lalu simpan.'), findsOneWidget);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, isEmpty);
+    });
+
+    testWidgets('konfirmasinya menyebut siapa yang melihat dan kapan bisa dikerjakan', (tester) async {
+      for (final (programId, sekarang, isi) in [
+        (null, DateTime.utc(2027, 4, 20), 'Peserta akan melihat tryout ini dan bisa mengerjakannya mulai Sabtu, 1 Mei 2027, 07.00 WIB.'),
+        ('p1', DateTime.utc(2027, 5, 1, 1), 'Peserta program ini akan melihat tryout ini dan bisa langsung mengerjakannya sampai Minggu, 2 Mei 2027, 07.00 WIB.'),
+      ]) {
+        final repo = await _pasang(tester, ValueNotifier(_ujianLain(programId: programId, durasiMenit: [30])), sekarang: sekarang);
+        await tekanTerbitkan(tester);
+        expect(find.text(isi), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Terbitkan').last);
+        await tester.pumpAndSettle();
+        expect(repo.pembaruan, [
+          {'status': 'terbit'},
+        ]);
+      }
+    });
+
+    testWidgets('jendela yang lebih pendek dari total durasi diperingatkan, tetapi tetap bisa diterbitkan', (tester) async {
+      final repo = await _pasang(
+        tester,
+        ValueNotifier(_ujianLain(tutup: DateTime.utc(2027, 5, 1, 0, 10), durasiMenit: [30])),
+        sekarang: DateTime.utc(2027, 4, 20),
+      );
+      await tekanTerbitkan(tester);
+      expect(
+        find.textContaining(
+          'Jendela tryout 10 menit lebih pendek dari total durasi subtes 30 menit. Subtes terakhir akan terpotong saat tryout ditutup.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Terbitkan').last);
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, [
+        {'status': 'terbit'},
+      ]);
+    });
+  });
+
+  testWidgets('jadwal membandingkan jendela tryout dengan total durasi subtes, mengikuti yang sedang disunting', (tester) async {
+    const terpotong = 'Subtes terakhir akan terpotong saat tryout ditutup.';
+    final ujian = ValueNotifier(_ujianLain(buka: DateTime.utc(2027, 5, 1, 1), tutup: DateTime.utc(2027, 5, 1, 3), durasiMenit: [90, 105]));
+    await _pasang(tester, ujian);
+    expect(find.text('Total durasi subtes 3 jam 15 menit. Jendela tryout 2 jam. $terpotong'), findsOneWidget);
+    await _pilihTanggal(tester, 'Ditutup', 3);
+    expect(find.text('Total durasi subtes 3 jam 15 menit. Jendela tryout 2 hari 2 jam.'), findsOneWidget);
+    expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
+
+    ujian.value = _ujianLain();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Total durasi subtes'), findsNothing, reason: 'belum ada subtes');
+  });
+
+  group('waktu tutup dimajukan melewati sekarang', () {
+    const judul = 'Tutup tryout sekarang?';
+    final sekarang = DateTime.utc(2027, 5, 5);
+    Ujian buka({bool terbit = true, DateTime? buka}) => _ujianLain(terbit: terbit, buka: buka, tutup: DateTime.utc(2027, 5, 10));
+
+    /// Ganti tanggal tutup ke 4 Mei (07.00 WIB, sehari sebelum [sekarang]) lalu tekan Simpan.
+    Future<void> tutupKemarin(WidgetTester tester) async {
+      await _pilihTanggal(tester, 'Ditutup', 4);
+      await tester.tap(_simpan);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('tryout yang sedang buka: ditanyakan dulu, menyebut jumlah yang sedang mengerjakan', (tester) async {
+      Sesi sesi(String uid, String? aktif) => Sesi(id: 'u1_$uid', uid: uid, ujianId: 'u1', subtesAktif: aktif);
+      for (final (daftar, akhir) in [
+        ([sesi('a', 's0'), sesi('b', 's0'), sesi('c', null)], '2 peserta sedang mengerjakan dan tetap mendapat sisa waktu subtesnya.'),
+        ([sesi('c', null)], 'Tidak ada peserta yang sedang mengerjakan.'),
+      ]) {
+        final repo = await _pasang(tester, ValueNotifier(buka()), sekarang: sekarang, sesi: daftar);
+        await tutupKemarin(tester);
+        expect(find.text(judul), findsOneWidget);
+        expect(find.text('Peserta yang belum mulai tidak bisa mengerjakan lagi. $akhir'), findsOneWidget);
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        expect(repo.pembaruan, isEmpty);
+        expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
+
+        await tester.tap(_simpan);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Tutup sekarang'));
+        await tester.pumpAndSettle();
+        expect(repo.pembaruan, [
+          {'tutup': Timestamp.fromDate(DateTime.utc(2027, 5, 4))},
+        ]);
+      }
+    });
+
+    testWidgets('jumlah peserta belum terbaca: tetap ditanyakan tanpa angka', (tester) async {
+      final repo = await _pasang(tester, ValueNotifier(buka()), sekarang: sekarang, sesi: null);
+      await tutupKemarin(tester);
+      expect(
+        find.text('Peserta yang belum mulai tidak bisa mengerjakan lagi. Peserta yang sedang mengerjakan tetap mendapat sisa waktu subtesnya.'),
+        findsOneWidget,
+      );
+      expect(repo.pembaruan, isEmpty);
+    });
+
+    testWidgets('tidak ditanyakan untuk draf, tryout yang sudah ditutup, dan waktu tutup yang masih di depan', (tester) async {
+      for (final (ujian, kini) in [
+        (buka(terbit: false), sekarang),
+        (buka(), DateTime.utc(2027, 5, 11)),
+        (buka(), DateTime.utc(2027, 5, 3)),
+        (buka(buka: DateTime.utc(2027, 5, 3)), DateTime.utc(2027, 5, 2)),
+      ]) {
+        final repo = await _pasang(tester, ValueNotifier(ujian), sekarang: kini);
+        await tutupKemarin(tester);
+        expect(find.text(judul), findsNothing);
+        expect(repo.pembaruan, hasLength(1));
+      }
+    });
+  });
+
+  testWidgets('status tryout memakai kata peserta', (tester) async {
+    final repo = await _pasang(tester, ValueNotifier(_ujianLain(terbit: true)));
+    expect(find.text('Peserta bisa melihat tryout ini.'), findsOneWidget);
+    for (final (ada, isi) in [
+      (false, 'Tryout akan disembunyikan dari peserta.'),
+      (true, 'Sudah ada peserta yang mengerjakan. Tryout akan disembunyikan dari peserta, dan mereka tidak bisa melanjutkan.'),
+    ]) {
+      repo.pesertaAda = ada;
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Jadikan draf'));
+      await tester.pumpAndSettle();
+      expect(find.text(isi), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+    }
   });
 
   group('metode skor', () {

@@ -46,6 +46,13 @@ String formatDurasi(int detik) {
   return sisa == 0 ? '$jam jam' : '$jam jam ${formatDurasi(sisa)}';
 }
 
+/// Panjang jendela waktu. Mulai 24 jam ditulis dalam hari dan jam ("2 hari 3 jam", menitnya dibuang), selain itu seperti [formatDurasi].
+String formatJendela(Duration d) {
+  if (d.inHours < 24) return formatDurasi(d.inSeconds);
+  final jam = d.inHours.remainder(24);
+  return '${d.inDays} hari${jam == 0 ? '' : ' $jam jam'}';
+}
+
 /// Hitung mundur, contoh "1:05:09" atau "09:59".
 String formatHitungMundur(Duration d) {
   if (d.isNegative) return '00:00';

@@ -51,6 +51,12 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   /// Jam server saat tombol ditekan. `detakProvider` tidak punya nilai di sini, karena tab ini tidak memantaunya.
   DateTime get _sekarang => ref.read(jamServerProvider).sekarang();
 
+  /// Peserta yang sedang mengerjakan tryout yang sedang buka; null bila belum terbaca.
+  int? _mengerjakan;
+
+  /// Waktu buka sampai tutup lebih pendek dari total durasi subtes: peserta yang mulai tepat waktu pun tidak sempat selesai.
+  static bool _terpotong(Ujian u, DateTime buka, DateTime tutup) => tutup.difference(buka).inSeconds < u.totalDetik;
+
   void _pesan(String teks, {bool galat = false, Duration? lama}) =>
       tampilkanPesan(context, teks, galat: galat, lama: lama, diAtas: _kunciBilah.currentContext?.size?.height ?? 0);
 
@@ -153,6 +159,21 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     final u = widget.ujian;
     final sekarang = _sekarang;
     final masihBuka = _tutup.isAfter(sekarang);
+    if (u.terbit && u.sedangBuka(sekarang) && !masihBuka) {
+      final mengerjakan = switch (_mengerjakan) {
+        null => 'Peserta yang sedang mengerjakan tetap mendapat sisa waktu subtesnya.',
+        0 => 'Tidak ada peserta yang sedang mengerjakan.',
+        final n => '$n peserta sedang mengerjakan dan tetap mendapat sisa waktu subtesnya.',
+      };
+      final ya = await konfirmasi(
+        context,
+        judul: 'Tutup tryout sekarang?',
+        isi: 'Peserta yang belum mulai tidak bisa mengerjakan lagi. $mengerjakan',
+        ya: 'Tutup sekarang',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
+    }
     // Rilis pembahasan diatur di tab Hasil. Tryout yang (kembali) terbuka menarik rilisnya: tanpa ini kunci terbuka sendiri begitu
     // waktu tutup yang baru lewat.
     final tarikRilis = u.pengaturan.tampilkanPembahasan && masihBuka;
@@ -191,7 +212,10 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       if (u.subtes.isEmpty) 'Belum ada subtes.',
       for (final s in u.subtes)
         if ((u.jumlahSoal[s.id] ?? 0) == 0) '${s.nama} belum memiliki soal.',
-      if (!u.tutup.isAfter(u.buka)) 'Waktu tutup harus setelah waktu buka.',
+      if (!u.tutup.isAfter(u.buka))
+        'Waktu tutup harus setelah waktu buka.'
+      else if (!u.tutup.isAfter(_sekarang))
+        'Waktu tutup sudah lewat. Ubah jadwalnya, lalu simpan.',
       if (_berubah) 'Simpan perubahan pengaturan terlebih dahulu.',
     ];
   }
@@ -223,9 +247,14 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       final ya = await konfirmasi(
         context,
         judul: 'Terbitkan tryout?',
-        isi:
-            'Siswa akan melihat tryout ini dan bisa mengerjakannya mulai ${formatTanggalJam(u.buka)}.'
-            '${kurang.isEmpty ? '' : '\n\nJumlah soal belum sesuai target: ${kurang.join(', ')}.'}',
+        isi: [
+          '${u.programId == null ? 'Peserta' : 'Peserta program ini'} akan melihat tryout ini dan bisa '
+              '${u.belumDibuka(_sekarang) ? 'mengerjakannya mulai ${formatTanggalJam(u.buka)}' : 'langsung mengerjakannya sampai ${formatTanggalJam(u.tutup)}'}.',
+          if (_terpotong(u, u.buka, u.tutup))
+            'Jendela tryout ${formatJendela(u.tutup.difference(u.buka))} lebih pendek dari total durasi subtes ${formatDurasi(u.totalDetik)}. '
+                'Subtes terakhir akan terpotong saat tryout ditutup.',
+          if (kurang.isNotEmpty) 'Jumlah soal belum sesuai target: ${kurang.join(', ')}.',
+        ].join('\n\n'),
         ya: 'Terbitkan',
       );
       if (!ya) return;
@@ -242,8 +271,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         context,
         judul: 'Jadikan draf?',
         isi: ada
-            ? 'Sudah ada peserta yang mengerjakan. Tryout akan disembunyikan dari siswa dan peserta tidak bisa melanjutkan.'
-            : 'Tryout akan disembunyikan dari siswa.',
+            ? 'Sudah ada peserta yang mengerjakan. Tryout akan disembunyikan dari peserta, dan mereka tidak bisa melanjutkan.'
+            : 'Tryout akan disembunyikan dari peserta.',
         ya: 'Jadikan draf',
         bahaya: ada,
       );
@@ -304,6 +333,10 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     super.build(context);
     final tema = Theme.of(context);
     final u = widget.ujian;
+    // Dipantau sejak sebelum Simpan ditekan, supaya jumlah di pertanyaan "Tutup tryout sekarang?" benar saat itu juga.
+    _mengerjakan = u.terbit && u.sedangBuka(_sekarang)
+        ? ref.watch(sesiUjianProvider(u.id).select((s) => s.value?.where((s) => s.subtesAktif != null).length))
+        : null;
     // Tombol Simpan di bilah bawah yang menempel: terlihat tanpa menggulir, juga di ponsel.
     return Column(
       children: [
@@ -328,6 +361,19 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     );
   }
 
+  /// Total durasi subtes di samping jendela yang sedang diisi, supaya jadwal yang terlalu pendek terlihat sebelum diterbitkan.
+  Widget _jendela(ThemeData tema, Ujian u) {
+    final nada = _terpotong(u, _buka, _tutup) ? Nada.peringatan : null;
+    return ListTile(
+      leading: Icon(nada?.ikonBawaan ?? Icons.timer_outlined, color: nada?.ikon),
+      title: Text(
+        'Total durasi subtes ${formatDurasi(u.totalDetik)}. Jendela tryout ${formatJendela(_tutup.difference(_buka))}.'
+        '${nada == null ? '' : ' Subtes terakhir akan terpotong saat tryout ditutup.'}',
+        style: tema.textTheme.bodyMedium?.copyWith(color: nada?.teks),
+      ),
+    );
+  }
+
   Widget _isi(ThemeData tema, Ujian u) {
     return ListView(
       children: [
@@ -340,7 +386,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                 child: ListTile(
                   leading: Icon(u.terbit ? Icons.public : Icons.edit_document, color: u.terbit ? Warna.benar : Warna.teksRedup),
                   title: Text(u.terbit ? 'Terbit' : 'Draf'),
-                  subtitle: Text(u.terbit ? 'Siswa bisa melihat tryout ini.' : 'Hanya admin yang bisa melihat tryout ini.'),
+                  subtitle: Text(u.terbit ? 'Peserta bisa melihat tryout ini.' : 'Hanya admin yang bisa melihat tryout ini.'),
                   trailing: u.terbit
                       ? OutlinedButton(onPressed: () => _ubahStatus(false), child: const Text('Jadikan draf'))
                       : FilledButton(onPressed: () => _ubahStatus(true), child: const Text('Terbitkan')),
@@ -393,6 +439,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                         _tandai('tutup', () => _tutup = t);
                       },
                     ),
+                    if (u.totalDetik > 0 && _tutup.isAfter(_buka)) ...[const Divider(height: 1), _jendela(tema, u)],
                   ],
                 ),
               ),

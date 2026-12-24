@@ -25,7 +25,9 @@ class RepoTryoutPalsu implements Repo {
   Ujian? ujian;
   List<Ujian> semuaUjian = const [];
   List<Program> program = const [];
-  List<Sesi> sesi = const [];
+
+  /// Sesi peserta; null = server belum menjawab.
+  List<Sesi>? sesi = const [];
 
   /// Akun menurut uid; yang tidak ada di sini dibaca sebagai akun yang sudah dihapus.
   Map<String, Pengguna> pengguna = const {};
@@ -105,7 +107,7 @@ class RepoTryoutPalsu implements Repo {
   Stream<List<Program>> pantauSemuaProgram() => Stream.value(program);
 
   @override
-  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => Stream.value(sesi);
+  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => Stream.fromFuture(sesi == null ? Completer<List<Sesi>>().future : Future.value(sesi));
 
   @override
   Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {

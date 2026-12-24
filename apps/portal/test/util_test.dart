@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/util/csv.dart';
 import 'package:portal/util/peramban.dart';
+import 'package:portal/util/waktu.dart';
 
 void main() {
   test('sel CSV menetralkan rumus Excel dan tetap valid', () {
@@ -41,5 +42,13 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  test('panjang jendela: hari dan jam mulai 24 jam, selain itu jam dan menit', () {
+    expect(formatJendela(const Duration(hours: 51)), '2 hari 3 jam');
+    expect(formatJendela(const Duration(hours: 48, minutes: 30)), '2 hari');
+    expect(formatJendela(const Duration(hours: 24)), '1 hari');
+    expect(formatJendela(const Duration(hours: 23, minutes: 59)), '23 jam 59 menit');
+    expect(formatJendela(const Duration(minutes: 10)), '10 menit');
   });
 }
