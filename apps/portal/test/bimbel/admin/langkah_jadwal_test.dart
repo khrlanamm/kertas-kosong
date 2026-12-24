@@ -1061,19 +1061,27 @@ void main() {
       expect(find.text('Simpan (1 perubahan)'), findsOneWidget);
     });
 
-    testWidgets('peringatan dari server setelah menyimpan ikut ditampilkan', (tester) async {
+    testWidgets('bentrok yang hanya diketahui server tampil setelah menyimpan, dan hilang begitu orang lain membereskannya', (tester) async {
       final fungsi = FakeFungsiBimbel()
         ..atur(
           Kontrak.callableKelolaProgram,
           {
             'diterapkan': 1,
             'peringatan': [
-              {'jenis': 'kelas', 'ids': ['A_lbe_2', 'A_lbi_2']},
+              {'jenis': 'orang', 'ids': ['A_lbe_2', 'B_lbi_2'], 'uid': 'u9'},
             ],
           },
           aksi: Kontrak.aksiKelolaProgramAturJadwal,
         );
-      final s = siapkan(fungsi: fungsi, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
+      List<Pertemuan> daftar({int jamLbi = 9}) => semuaPertemuan(
+        isi: (id) => switch (id) {
+          'A_pu_1' => duaJam(1),
+          'A_lbe_2' => (wib(3, 15, 8), wib(3, 15, 10)),
+          'B_lbi_2' => (wib(3, 15, jamLbi), wib(3, 15, jamLbi + 2)),
+          _ => null,
+        },
+      );
+      final s = siapkan(fungsi: fungsi, daftar: daftar());
       await tampil(tester, s);
       await tester.pumpAndSettle();
       await ketuk(tester, sel('A_pu_1'));
@@ -1083,10 +1091,17 @@ void main() {
       await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
       expect(find.byKey(const Key('judul-peringatan')), findsOneWidget);
       expect(find.textContaining('Jadwal tersimpan (1 pertemuan). Periksa peringatan'), findsOneWidget);
-      await ketuk(tester, find.byKey(const Key('peringatan-kelas|A_lbe_2,A_lbi_2|')));
+      await ketuk(tester, find.byKey(const Key('peringatan-orang|A_lbe_2,B_lbi_2|u9')));
       // Menyorot sel di fase 2: tab berpindah ke Fase 2.
       expect(find.text('Fase 2: 15 Maret 2027 sampai 28 Maret 2027'), findsOneWidget);
       expect(find.descendant(of: sel('A_lbe_2'), matching: find.text('Bentrok')), findsOneWidget);
+      expect(find.text('Fase 2 (2/14, 1 bentrok)'), findsOneWidget);
+
+      s.repo!.isiPertemuan(pid, daftar(jamLbi: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Bentrok'), findsNothing);
+      expect(find.byKey(const Key('judul-peringatan')), findsNothing);
+      expect(find.text('Fase 2 (2/14)'), findsOneWidget);
     });
   });
 
@@ -1451,11 +1466,12 @@ void main() {
         ..atur(Kontrak.callableKelolaPresensi, {
           ...jawaban(wib(3, 5, 9), wib(3, 5, 11)),
           'peringatan': [
-            {'jenis': 'kelas', 'ids': ['A_ppu_1', 'A_pu_1']},
+            {'jenis': 'orang', 'ids': ['A_pu_1', 'B_ppu_1'], 'uid': 'u9'},
           ],
         }, aksi: Kontrak.aksiKelolaPresensiGeserJadwal);
+      List<Pertemuan> daftar((DateTime, DateTime) jadwal) => semuaPertemuan(isi: (id) => id == 'A_pu_1' ? jadwal : (id == 'B_ppu_1' ? duaJam(5, jam: 10) : null));
       final s = siapkan(
-        daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null),
+        daftar: daftar(duaJam(1)),
         fungsi: f,
         pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [const TimeOfDay(hour: 9, minute: 0)]),
       );
@@ -1470,6 +1486,8 @@ void main() {
       await ketuk(tester, find.byKey(const Key('geser-simpan')));
       await ketuk(tester, find.text('Geser lagi'));
       await ketuk(tester, find.text('Tutup'));
+      s.repo!.isiPertemuan(pid, daftar((wib(3, 5, 9), wib(3, 5, 11))));
+      await tester.pumpAndSettle();
       expect(find.text('Jadwal digeser. Periksa peringatan jadwal bertabrakan.'), findsOneWidget);
       expect(find.text('Ada 1 jadwal yang bertabrakan'), findsOneWidget);
     });

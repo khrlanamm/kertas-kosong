@@ -42,7 +42,8 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
   /// Perubahan lokal per id pertemuan.
   final Map<String, UbahanSel> _ubahan = {};
 
-  /// Peringatan dari server setelah penyimpanan terakhir; dibersihkan saat ada perubahan lokal baru.
+  /// Peringatan dari server setelah penyimpanan terakhir; dibersihkan saat ada perubahan lokal baru. Yang tampil hanya yang
+  /// jamnya masih beririsan.
   List<PeringatanBentrok> _peringatanServer = const [];
   Set<String> _sorot = {};
   int? _faseNo;
@@ -329,7 +330,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     final hanyaBaca = _hanyaBaca(p);
     final keadaan = {for (final s in server.keys) s: keadaanSel(s, server[s], _ubahan[s])};
     final jadwal = jadwalEfektif(server, _ubahan);
-    final peringatan = _gabung(peringatanLokal(jadwal, slot), _peringatanServer);
+    final peringatan = _gabung(peringatanLokal(jadwal, slot), masihBentrok(_peringatanServer, jadwal));
     final diLuarFase = idDiLuarFase(jadwal, fases);
     final berubah = _idBerubah(server);
     laporBerubah(berubah.isNotEmpty);

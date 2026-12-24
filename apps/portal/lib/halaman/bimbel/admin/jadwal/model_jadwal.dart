@@ -182,6 +182,16 @@ List<PeringatanBentrok> peringatanLokal(List<JadwalPertemuan> jadwal, List<Slot>
   ];
 }
 
+/// Peringatan dari [server] yang kedua pertemuannya masih beririsan di [jadwal]. Yang lain sudah dibereskan sesudah peringatan
+/// itu dikirim, misalnya digeser orang lain.
+List<PeringatanBentrok> masihBentrok(List<PeringatanBentrok> server, List<JadwalPertemuan> jadwal) {
+  final peta = {for (final j in jadwal) j.pertemuanId: j};
+  return [
+    for (final b in server)
+      if ([for (final id in b.ids) peta[id]] case [final x?, final y?] when jadwalBeririsan(x, y)) b,
+  ];
+}
+
 /// Bentrok yang terjadi bila [usulan] menggantikan jadwal sekarang. [jadwal] memuat semua pertemuan program; bentrok antara
 /// pertemuan yang tidak diusulkan tidak ikut.
 List<PeringatanBentrok> bentrokUsulan(List<JadwalPertemuan> jadwal, List<UsulanJadwal> usulan, List<Slot> slot) {
