@@ -434,6 +434,25 @@ void main() {
       expect(_lokasi(tester), '/daftar/tentor');
     });
 
+    testWidgets('akun tanpa profil: hapus akun terbuka langsung dari gerbang, tautan ke sana juga, dan halaman lain tetap ditahan', (tester) async {
+      final dunia = await _mulai(tester);
+      dunia.siapkan(_peserta, punyaProfil: false);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/lengkapi-profil');
+      final tombol = find.byKey(const ValueKey('gerbang-data-saya'));
+      await tester.ensureVisible(tombol);
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      expect(tester.widget<HalamanDataSaya>(find.byType(HalamanDataSaya)).bagian, 'hapus-akun');
+
+      await _ke(tester, '/data-saya?bagian=hapus-akun');
+      expect(find.byType(HalamanDataSaya), findsOneWidget);
+      expect(find.textContaining('Profil belum dibuat'), findsOneWidget);
+      await _ke(tester, '/profil');
+      expect(_jalur(tester), '/lengkapi-profil');
+    });
+
     testWidgets('verifikasi email: ke terbawa dan dipakai setelah terverifikasi', (tester) async {
       final dunia = await _mulai(tester);
       dunia.repo.isiProgram(idProgramContoh, null);

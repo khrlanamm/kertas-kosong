@@ -113,4 +113,19 @@ void main() {
       expect(h.penanda.ada, isFalse);
     });
   });
+
+  group('jalan ke Data saya', () {
+    testWidgets('belum pernah mengisi profil: tombolnya membuka bagian hapus akun', (tester) async {
+      final h = await _pasang(tester);
+      await _ketuk(tester, find.text('Tidak jadi memakai portal? Hapus akun ini'));
+      expect(h.router.state.uri.toString(), Rute.dataSayaBagian('hapus-akun'));
+    });
+
+    testWidgets('profil sudah ada tetapi belum lengkap: melihat, mengunduh, atau menghapus data', (tester) async {
+      final h = await _pasang(tester, profil: penggunaLengkap(tanpaIsi: true));
+      expect(find.text('Tidak jadi memakai portal? Hapus akun ini'), findsNothing);
+      await _ketuk(tester, find.text('Lihat, unduh, atau hapus data saya'));
+      expect(h.router.state.uri.toString(), Rute.dataSaya);
+    });
+  });
 }
