@@ -1,9 +1,9 @@
 # Rilis: bank soal bernomor dan rilis pembahasan ([ISI: tanggal deploy])
 
 - Isi: A-188 (bank soal sebagai modul bernomor) dan A-186 (admin merilis kunci dan pembahasan) di [program-bimbel.md](program-bimbel.md). A-186 belum punya catatan rilis sendiri dan ikut tayang di sini.
-- Commit: `f6991bd` (A-186), lalu `8efa290`, `c49f04e`, `cc482e0`, dan `06b65d3` (A-188). Commit terakhir yang di-deploy: [ISI: sha]. Tag: [ISI: tag].
+- Commit: `f6991bd` (A-186), lalu `8efa290`, `c49f04e`, `cc482e0`, `06b65d3`, `b236002`, `9f8d0b4`, dan perbaikan Back peramban sesudahnya (A-188). Commit terakhir yang di-deploy: [ISI: sha]. Tag: [ISI: tag].
 - Deploy: hanya `hosting:kertas-kosong-portal` (`VERSI_PORTAL=`[ISI: versi]). `firestore.rules`, `storage.rules`, indeks, fungsi, dan website tidak berubah. `functions/src/bimbel/skema.ts` hanya mendapat `BATAS.limitBankSoal` untuk registri kueri klien; tidak ada fungsi yang memakainya.
-- Tes: unit functions [ISI: jumlah lulus], portal [ISI: jumlah lulus], `flutter analyze` [ISI: hasil], dan `kontrak:dart -- --cek` [ISI: hasil]. Alur admin dan peserta dicoba di peramban layar lebar dengan emulator dan 320 soal contoh.
+- Tes: unit functions 2.895 lulus, portal 4.404 lulus, `flutter analyze` bersih, dan `kontrak:dart -- --cek` sama. Alur admin dan peserta dicoba di Chrome layar lebar, dan alur admin juga di Chrome ukuran ponsel (390 px, sentuh), dengan emulator dan 320 soal contoh.
 - Panduan: [panduan admin](panduan-admin-bimbel.md), bagian 15.
 
 ## Yang berubah
@@ -15,6 +15,7 @@
 5. Tab **Subtes & soal** punya kotak nomor, **Ambil dari bank soal**, dan peringatan untuk tryout yang sudah terbit. Editor soal bisa berpindah soal tanpa kembali ke daftar.
 6. Kunci dan pembahasan tidak lagi terbuka sendiri saat tryout ditutup. Admin menekan **Rilis pembahasan** di tab **Hasil**, dan bisa menariknya lagi. Menyimpan Pengaturan dengan waktu tutup yang belum lewat menarik rilis itu (A-186).
 7. Halaman pembahasan peserta punya kotak nomor bertanda benar, salah, atau tidak dijawab.
+8. Di seluruh portal, dialog dan menu yang terbuka ikut tertutup saat Back peramban ditekan di halaman yang dibuka dari halaman lain. Sebelumnya dialognya bisa tertinggal di atas halaman yang salah.
 
 ## Batas yang diketahui
 
@@ -29,7 +30,7 @@
 - [ ] Buka satu draf, berpindah dengan tombol dan tombol panah, lalu setujui satu draf yang memang sudah layak dengan **Setujui & berikutnya**.
 - [ ] Salin satu soal ke tryout draf, periksa "Dipakai di", lalu hapus soal itu dari tryout. Soalnya kembali tertulis belum dipakai.
 - [ ] Tab **Hasil** tiap tryout yang belum ditutup: status **Kunci dan pembahasan** sesuai keinginan panitia.
-- [ ] Di HP sungguhan: panel nomor, menu **Tindakan lain**, dan halaman pembahasan. Sebelum rilis, tampilan HP hanya diperiksa lewat gambar hasil tes, bukan di peramban HP.
+- [ ] Di HP sungguhan: panel nomor, menu **Tindakan lain**, dan halaman pembahasan. Sebelum rilis, ukuran ponsel hanya dicoba di Chrome komputer; Safari iPhone belum.
 
 ## Bila harus dibatalkan
 

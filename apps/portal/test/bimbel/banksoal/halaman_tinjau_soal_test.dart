@@ -386,6 +386,26 @@ void main() {
       expect(find.byType(KotakNomor), findsNothing);
     });
 
+    testWidgets('dari bank soal: Back sesudah pindah nomor menutup menu milik soal sebelumnya', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final h = await pasangBank(tester, awal: '/admin/bank-soal', admin: true, isi: (r) => r.isiBankSoalSemua(_bernomor()));
+      await ketuk(tester, _nomor('n1'));
+      await tester.tap(find.byTooltip('Soal berikutnya'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Soal berikutnya'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n3');
+      await tester.tap(find.byTooltip('Tindakan lain'));
+      await tester.pumpAndSettle();
+      expect(find.text('Setujui'), findsOneWidget);
+      await riwayat.kembali(h.router);
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n2', reason: '${riwayat.alamat}');
+      expect(find.text('Isi soal n2'), findsOneWidget);
+      expect(find.text('Setujui'), findsNothing);
+      expect(h.tulis.tulisan, isEmpty);
+    });
+
     testWidgets('setujui yang selesai terlambat tidak memindahkan soal lain', (tester) async {
       final tulis = FakeTulisBank()..tahan = Completer<void>();
       final h = await _pasang(tester, 'n1', soal: _bernomor(), tulis: tulis);

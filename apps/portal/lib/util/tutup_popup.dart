@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 /// Mengembalikan pelepas pendengar.
 VoidCallback tutupPopupSaatPindah(GoRouter router) {
   final delegasi = router.routerDelegate;
-  String jalur() => delegasi.currentConfiguration.uri.path;
+  // Alamat halaman teratas. `currentConfiguration.uri` hanya menyebut halaman dasar, jadi halaman yang dibuka dengan push atau
+  // replace (mis. pindah soal di bank soal) tidak terlihat di sana.
+  String jalur() => delegasi.currentConfiguration.isEmpty ? '' : router.state.uri.path;
   var lama = jalur();
   void periksa() {
     final baru = jalur();

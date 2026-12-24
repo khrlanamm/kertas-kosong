@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/util/tutup_popup.dart';
 
+import '../bimbel/rute/bantu_rute.dart' show RiwayatPeramban;
+
 // Back peramban saat dialog terbuka: dialog tidak boleh tertinggal di atas halaman lain dalam kerangka yang sama.
 
 void main() {
@@ -55,6 +57,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kelola materi'), findsNothing);
     expect(find.text('Halaman b'), findsOneWidget);
+  });
+
+  testWidgets('Back dari halaman yang dibuka dengan push menutup dialognya', (tester) async {
+    final riwayat = RiwayatPeramban(tester);
+    final router = await pasang(tester);
+    unawaited(router.push('/b'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Halaman b'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dialog'), findsOneWidget);
+    await riwayat.kembali(router);
+    await tester.pumpAndSettle();
+    expect(find.text('Halaman a'), findsOneWidget);
+    expect(find.text('Dialog'), findsNothing);
   });
 
   testWidgets('perubahan query tidak menutup dialog', (tester) async {

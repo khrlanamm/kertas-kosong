@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -150,4 +151,31 @@ void isiKosongAnggota(FakeRepoBimbel repo, Keanggotaan anggota, {bool slot = tru
     ..isiBilaBelum(KunciRepo.bankSoalSaya(uid), const <SoalBank>[])
     ..isiBilaBelum(KunciRepo.alumni, const <Alumni>[]);
   if (slot) repo.isiBilaBelum(KunciRepo.slot(pid), const <Slot>[]);
+}
+
+/// Riwayat peramban tiruan: mencatat alamat dan state yang dilaporkan go_router, lalu memutarnya kembali saat Back. State itu
+/// penting: halaman yang dibuka dengan push atau replace dipulihkan darinya, bukan dari alamatnya. Buat sebelum memasang router.
+class RiwayatPeramban {
+  RiwayatPeramban(WidgetTester tester) {
+    final pesan = tester.binding.defaultBinaryMessenger;
+    pesan.setMockMethodCallHandler(SystemChannels.navigation, (panggilan) async {
+      if (panggilan.method != 'routeInformationUpdated') return null;
+      final m = panggilan.arguments as Map;
+      final entri = RouteInformation(uri: Uri.parse(m['uri'] as String), state: m['state']);
+      if (m['replace'] == true && _entri.isNotEmpty) _entri.removeLast();
+      _entri.add(entri);
+      return null;
+    });
+    addTearDown(() => pesan.setMockMethodCallHandler(SystemChannels.navigation, null));
+  }
+
+  final List<RouteInformation> _entri = [];
+
+  List<String> get alamat => [for (final e in _entri) e.uri.toString()];
+
+  /// Tekan Back peramban.
+  Future<void> kembali(GoRouter router) {
+    _entri.removeLast();
+    return router.routeInformationProvider.didPushRouteInformation(_entri.last);
+  }
 }
