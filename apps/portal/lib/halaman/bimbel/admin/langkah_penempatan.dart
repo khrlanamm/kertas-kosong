@@ -39,7 +39,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
 
   /// Isian dari "Saran penempatan"; ada selama belum ada perubahan lain (hanya pengisian awal yang bisa dibatalkan).
   List<({String slotId, String peran})>? _isianSaran;
-  int _jumlahSaran = 0;
+  String _pesanSaran = '';
   String? _infoSaran;
 
   bool _sibuk = false;
@@ -110,7 +110,11 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       for (final i in isian) {
         _papan.atur([i.slotId], i.peran, i.uid);
       }
-      _jumlahSaran = hasil.terisi;
+      final perNomor = [
+        for (var n = 1; n <= Kontrak.batasPilihanMapelMaks; n++)
+          if (hasil.perNomor[n] case final jumlah?) '$jumlah ${teksPreferensi(n)}',
+      ].join(', ');
+      _pesanSaran = 'Saran diterapkan di ${hasil.terisi} sel ($perNomor). Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.';
     }, isianSaran: [for (final i in isian) (slotId: i.slotId, peran: i.peran)]);
   }
 
@@ -494,7 +498,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                 Spanduk(
                   key: const ValueKey('spanduk-saran'),
                   ikon: Icons.auto_fix_high,
-                  pesan: 'Saran diterapkan di $_jumlahSaran sel. Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.',
+                  pesan: _pesanSaran,
                   aksi: Wrap(
                     spacing: Jarak.s2,
                     runSpacing: Jarak.s2,

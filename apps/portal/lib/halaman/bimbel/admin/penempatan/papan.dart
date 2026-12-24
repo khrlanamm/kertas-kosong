@@ -166,74 +166,96 @@ int hitungSelKosong(List<SlotPenempatan> slot) {
   return kosongTentor + kosongFasilitator;
 }
 
-/// Hasil saran: slot baru dan berapa sel yang diisi.
-typedef HasilSaran = ({List<SlotPenempatan> slot, int terisi});
+/// Hasil saran: slot baru, jumlah sel yang diisi, dan jumlahnya menurut nomor pilihan orang yang mengisinya.
+typedef HasilSaran = ({List<SlotPenempatan> slot, int terisi, Map<int, int> perNomor});
 
-/// Isi sel kosong dari preferensi mapel kandidat DITERIMA, tanpa menimpa isian yang sudah ada. Hanya kandidat yang memilih
-/// mapel slot itu yang dipakai; sel tanpa kandidat cocok dibiarkan kosong. Tiap orang paling banyak sekali (tentor: satu slot;
-/// fasilitator: satu mapel). Yang paling sulit diisi (kandidat cocok paling sedikit) didahulukan, jadi hasilnya deterministik.
-/// Untuk satu sel, kandidat yang menaruh mapel itu di nomor pilihan lebih kecil didahulukan (pilihan 1 dulu).
+/// Isi sel kosong dari pilihan mapel kandidat DITERIMA, tanpa menimpa isian yang sudah ada: sebanyak mungkin sel terisi, lalu
+/// sebanyak mungkin orang mendapat nomor pilihan terkecil (A-175). Orang yang sudah ditempatkan dan mapel yang bukan
+/// pilihannya tidak dipakai; tiap orang mengisi paling banyak satu sel. Hasilnya tidak bergantung urutan [kandidat].
 HasilSaran saranPenempatan(List<SlotPenempatan> slot, List<KandidatPenempatan> kandidat) {
-  var kerja = [for (final s in slot) s];
+  var hasil = slot;
   var terisi = 0;
+  final perNomor = <int, int>{};
 
-  // Tentor: satu sel per slot kosong.
-  while (true) {
-    String? pilihSlot;
-    List<KandidatPenempatan> pilihKandidat = const [];
-    for (final s in kerja) {
-      if (s.tentor.isNotEmpty) continue;
-      final cocok = kandidatTersedia(kerja, kandidat, (slotId: s.id, peran: Kontrak.peranTentor)).where((k) => cocokPreferensi(k, s.mapel)).toList();
-      if (cocok.isEmpty) continue;
-      if (pilihSlot == null || cocok.length < pilihKandidat.length) {
-        pilihSlot = s.id;
-        pilihKandidat = cocok;
-      }
+  void isi(String peran, List<({String mapel, List<String> slotIds})> sel) {
+    final terpakai = {for (final s in slot) ...isiPeran(s, peran)};
+    final orang = [
+      for (final k in kandidat)
+        if (k.peran == peran && k.status == 'diterima' && !terpakai.contains(k.uid)) k,
+    ]..sort((a, b) {
+        final nama = a.nama.toLowerCase().compareTo(b.nama.toLowerCase());
+        return nama != 0 ? nama : a.uid.compareTo(b.uid);
+      });
+    int? nomor(int o, int s) => nomorPilihan(orang[o], sel[s].mapel);
+    // Pilihan 1, 2, 3 = 0, 1, 3: dua orang di Pilihan 2 lebih baik daripada satu di Pilihan 1 dan satu di Pilihan 3.
+    int? biaya(int o, int s) {
+      final n = nomor(o, s);
+      return n == null ? null : n * (n - 1) ~/ 2;
     }
-    if (pilihSlot == null) break;
-    final s = kerja.firstWhere((x) => x.id == pilihSlot);
-    // Nomor pilihan terkecil untuk mapel slot ini didahulukan, lalu orang yang cocok di paling sedikit slot kosong lain;
-    // seri menurut urutan kandidat (nama).
-    int peminat(KandidatPenempatan k) => kerja.where((x) => x.tentor.isEmpty && x.id != s.id && cocokPreferensi(k, x.mapel)).length;
-    final orang = _terbaik(pilihKandidat, s.mapel, peminat);
-    kerja = aturSel(kerja, peran: Kontrak.peranTentor, slotIds: [pilihSlot], uid: [orang.uid]);
-    terisi++;
+
+    for (final (s, o) in pasangkanTermurah(orang.length, sel.length, biaya).indexed) {
+      if (o == null) continue;
+      hasil = aturSel(hasil, peran: peran, slotIds: sel[s].slotIds, uid: [orang[o].uid]);
+      terisi++;
+      perNomor.update(nomor(o, s)!, (n) => n + 1, ifAbsent: () => 1);
+    }
   }
 
-  // Fasilitator: satu sel per mapel yang semua slotnya tanpa fasilitator.
-  while (true) {
-    String? pilihMapel;
-    List<KandidatPenempatan> pilihKandidat = const [];
-    for (final m in mapelUnik(kerja)) {
-      final slotMapel = kerja.where((s) => s.mapel == m).toList();
-      if (!slotMapel.every((s) => s.fasilitator.isEmpty)) continue;
-      final cocok = kandidatTersedia(kerja, kandidat, (slotId: slotMapel.first.id, peran: Kontrak.peranFasilitator)).where((k) => cocokPreferensi(k, m)).toList();
-      if (cocok.isEmpty) continue;
-      if (pilihMapel == null || cocok.length < pilihKandidat.length) {
-        pilihMapel = m;
-        pilihKandidat = cocok;
-      }
-    }
-    if (pilihMapel == null) break;
-    final m = pilihMapel;
-    bool kosongMapel(String mapel) => kerja.where((s) => s.mapel == mapel).every((s) => s.fasilitator.isEmpty);
-    int peminat(KandidatPenempatan k) => mapelUnik(kerja).where((x) => x != m && kosongMapel(x) && cocokPreferensi(k, x)).length;
-    final orang = _terbaik(pilihKandidat, m, peminat);
-    kerja = aturSel(kerja, peran: Kontrak.peranFasilitator, slotIds: [for (final s in kerja) if (s.mapel == m) s.id], uid: [orang.uid]);
-    terisi++;
-  }
-  return (slot: kerja, terisi: terisi);
+  isi(Kontrak.peranTentor, [
+    for (final s in slot)
+      if (s.tentor.isEmpty) (mapel: s.mapel, slotIds: [s.id]),
+  ]);
+  isi(Kontrak.peranFasilitator, [
+    for (final m in mapelUnik(slot))
+      if (slot.where((s) => s.mapel == m).every((s) => s.fasilitator.isEmpty)) (mapel: m, slotIds: [for (final s in slot) if (s.mapel == m) s.id]),
+  ]);
+  return (slot: hasil, terisi: terisi, perNomor: perNomor);
 }
 
-/// Kandidat terbaik untuk [mapel] dari [calon] (semua memilih mapel itu): nomor pilihan terkecil, lalu [peminat] terkecil.
-/// Seri: yang lebih dulu di [calon].
-KandidatPenempatan _terbaik(List<KandidatPenempatan> calon, String mapel, int Function(KandidatPenempatan) peminat) {
-  int nomor(KandidatPenempatan k) => nomorPilihan(k, mapel) ?? Kontrak.batasPilihanMapelMaks + 1;
-  return calon.reduce((a, b) {
-    final na = nomor(a), nb = nomor(b);
-    if (na != nb) return nb < na ? b : a;
-    return peminat(b) < peminat(a) ? b : a;
-  });
+/// Pasangkan [orang] ke [sel] (keduanya bernomor dari 0) supaya sel terisi sebanyak mungkin, lalu jumlah [biaya] sekecil
+/// mungkin. [biaya] null: orang itu tidak boleh mengisi sel itu. Hasilnya nomor orang tiap sel, atau null bila tetap kosong.
+///
+/// Tiap putaran mengisi satu sel lagi lewat rangkaian termurah: orang yang belum dapat sel mengambil satu sel, penghuninya
+/// pindah ke sel lain, dan seterusnya sampai ke sel kosong.
+List<int?> pasangkanTermurah(int orang, int sel, int? Function(int orang, int sel) biaya) {
+  final selOrang = List<int?>.filled(orang, null);
+  final orangSel = List<int?>.filled(sel, null);
+  while (true) {
+    // Biaya termurah sampai ke tiap sel, dan orang yang mengambilnya di rangkaian itu.
+    final jarak = List<int?>.filled(sel, null);
+    final pengambil = List<int?>.filled(sel, null);
+    final jarakOrang = [for (final s in selOrang) s == null ? 0 : null];
+    for (var berubah = true; berubah;) {
+      berubah = false;
+      for (var o = 0; o < orang; o++) {
+        final awal = jarakOrang[o];
+        if (awal == null) continue;
+        for (var s = 0; s < sel; s++) {
+          final b = biaya(o, s);
+          if (b == null || selOrang[o] == s) continue;
+          final kini = jarak[s];
+          if (kini != null && awal + b >= kini) continue;
+          jarak[s] = awal + b;
+          pengambil[s] = o;
+          berubah = true;
+          final penghuni = orangSel[s];
+          if (penghuni != null) jarakOrang[penghuni] = awal + b - biaya(penghuni, s)!;
+        }
+      }
+    }
+    int? tujuan;
+    for (var s = 0; s < sel; s++) {
+      if (orangSel[s] == null && jarak[s] != null && (tujuan == null || jarak[s]! < jarak[tujuan]!)) tujuan = s;
+    }
+    if (tujuan == null) return orangSel;
+    for (int? s = tujuan; s != null;) {
+      final o = pengambil[s]!;
+      final semula = selOrang[o];
+      selOrang[o] = s;
+      orangSel[s] = o;
+      s = semula;
+    }
+  }
 }
 
 /// Ganti id slot (`A_pk`) di [pesan] dengan sebutan ramah ("kelas A, PK"). [slot] memberi kelas dan mapel tiap id.

@@ -58,9 +58,11 @@ void main() {
       final peta = {for (final s in hasil.slot) s.id: s};
       expect(hasil.terisi, 5);
       expect(peta['A_pu']!.tentor, ['citra']);
-      expect(peta['A_pm']!.tentor, ['budi']);
-      expect(peta['A_pk']!.tentor, ['dedi']);
-      expect(peta['B_pk']!.tentor, isEmpty);
+      // Budi dan Dedi sama-sama mendapat Pilihan 1: PK punya dua kelas.
+      expect(peta['A_pk']!.tentor, ['budi']);
+      expect(peta['B_pk']!.tentor, ['dedi']);
+      expect(peta['A_pm']!.tentor, isEmpty);
+      expect(hasil.perNomor, {1: 5});
       expect(peta['A_pu']!.fasilitator, ['eka']);
       expect(peta['B_pu']!.fasilitator, ['eka']);
       expect(peta['A_pk']!.fasilitator, ['fani']);
@@ -106,6 +108,48 @@ void main() {
       final peta = {for (final s in saranPenempatan(slot, kandidat).slot) s.id: s};
       expect(peta['A_pk']!.tentor, ['budi']);
       expect(peta['A_pu']!.tentor, ['cici']);
+    });
+
+    KandidatPenempatan staf(String uid, String peran, List<String> pilihan) => (uid: uid, nama: uid, peran: peran, status: 'diterima', pilihanMapel: pilihan);
+    Map<String, List<String>> isiTentor(HasilSaran h) => {for (final s in h.slot) if (s.tentor.isNotEmpty) s.id: s.tentor};
+
+    test('saranPenempatan: pilihan 1 yang selnya masih kosong tidak ditukar dengan sel yang sepi peminat', () {
+      final hasil = saranPenempatan(slotPenempatanDari(semuaSlot()), [
+        staf('rangga', 'tentor', ['pm', 'lbe']),
+        staf('dewi', 'tentor', ['pm']),
+        staf('eka', 'fasilitator', ['pm', 'pu']),
+      ]);
+      expect(isiTentor(hasil), {'A_pm': ['dewi'], 'B_pm': ['rangga']});
+      expect({for (final s in hasil.slot) if (s.fasilitator.isNotEmpty) s.id: s.fasilitator}, {'A_pm': ['eka'], 'B_pm': ['eka']});
+      expect(hasil.terisi, 3);
+      expect(hasil.perNomor, {1: 3});
+    });
+
+    test('saranPenempatan mengisi sel sebanyak mungkin walau satu orang mendapat pilihan 2', () {
+      final slot = <SlotPenempatan>[
+        (id: 'A_pk', kelas: 'A', mapel: 'pk', tentor: [], fasilitator: []),
+        (id: 'A_pu', kelas: 'A', mapel: 'pu', tentor: [], fasilitator: []),
+      ];
+      final kandidat = [staf('x', 'tentor', ['pk', 'pu']), staf('y', 'tentor', ['pk'])];
+      final hasil = saranPenempatan(slot, kandidat);
+      expect(isiTentor(hasil), {'A_pk': ['y'], 'A_pu': ['x']});
+      expect(hasil.perNomor, {1: 1, 2: 1});
+    });
+
+    test('saranPenempatan tidak bergantung urutan data, dan tanpa kandidat tidak mengubah apa pun', () {
+      final slot = slotPenempatanDari(semuaSlot());
+      final kandidat = [
+        for (var i = 0; i < 9; i++) staf('t$i', 'tentor', [idMapel[i % 3], idMapel[(i + 2) % 7]]),
+        for (var i = 0; i < 4; i++) staf('f$i', 'fasilitator', [idMapel[i % 2], idMapel[i + 2]]),
+      ];
+      final (maju, mundur) = (saranPenempatan(slot, kandidat), saranPenempatan(slot, [...kandidat.reversed]));
+      expect(maju.terisi, 13);
+      expect(isiTentor(mundur), isiTentor(maju));
+      expect([for (final s in mundur.slot) s.fasilitator], [for (final s in maju.slot) s.fasilitator]);
+
+      final kosong = saranPenempatan(slot, const []);
+      expect((kosong.terisi, kosong.perNomor.length), (0, 0));
+      expect(kosong.slot, slot);
     });
 
     test('PapanPenempatan: perubahan dicatat per peran di tiap slot, dan hilang bila isinya dikembalikan', () {
@@ -375,7 +419,7 @@ void main() {
       await pilihOrang(tester, 'B_pm', 'budi');
       await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
       expect(find.byKey(const ValueKey('spanduk-saran')), findsOneWidget);
-      expect(find.textContaining('Saran diterapkan di 4 sel.'), findsOneWidget);
+      expect(find.textContaining('Saran diterapkan di 4 sel (4 Pilihan 1). Periksa dulu, lalu simpan.'), findsOneWidget);
       expect(find.byKey(const ValueKey('orang-B_pm-budi')), findsOneWidget);
       expect(find.byKey(const ValueKey('orang-A_pm-budi')), findsNothing);
       expect(find.byKey(const ValueKey('orang-A_pu-citra')), findsOneWidget);
@@ -411,7 +455,18 @@ void main() {
       expect(find.text('Batalkan saran'), findsOneWidget);
       await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pu-citra')));
       expect(find.text('Batalkan saran'), findsNothing);
-      expect(find.byKey(const ValueKey('orang-A_pk-dedi')), findsOneWidget);
+      expect(find.byKey(const ValueKey('orang-B_pk-dedi')), findsOneWidget);
+    });
+
+    testWidgets('pesannya menyebut jumlah per nomor pilihan', (tester) async {
+      final pendaftar = [
+        buatStaf('xena', nama: 'Xena Contoh', status: 'diterima', mapel: ['pk', 'pu']),
+        for (final uid in ['yuda', 'zaki']) buatStaf(uid, nama: '$uid Contoh', status: 'diterima', mapel: ['pk']),
+      ];
+      await pasang(tester, _widget, siapkan: isi(pendaftar: pendaftar), tinggi: 3000);
+      await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
+      expect(find.byKey(const ValueKey('orang-A_pu-xena')), findsOneWidget);
+      expect(find.text('Saran diterapkan di 3 sel (2 Pilihan 1, 1 Pilihan 2). Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.'), findsOneWidget);
     });
 
     testWidgets('tanpa kandidat yang cocok: pesan dan tidak ada perubahan', (tester) async {
@@ -700,8 +755,8 @@ void main() {
       expect(find.text('Belum lengkap (7)'), findsOneWidget);
 
       await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
-      expect(find.textContaining('Saran diterapkan di 5 sel.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('orang-A_pm-budi')), findsOneWidget, reason: 'orang di slot lama tetap bisa ditempatkan');
+      expect(find.textContaining('Saran diterapkan di 5 sel (5 Pilihan 1).'), findsOneWidget);
+      expect(find.byKey(const ValueKey('orang-A_pk-budi')), findsOneWidget, reason: 'orang di slot lama tetap bisa ditempatkan');
       expect(diKartu(find.text('Budi Contoh')), findsOneWidget, reason: 'saran tidak menyentuh slot lama');
       expect(find.text('Belum disimpan (5 sel)'), findsOneWidget, reason: 'sama dengan jumlah sel yang diisi saran');
     });
