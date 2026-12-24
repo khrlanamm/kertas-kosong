@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
 import 'latar.dart';
+import 'spanduk.dart';
 
 /// Lebar konten maksimum supaya nyaman dibaca di layar lebar. Tanpa [padding], jarak tepinya mengikuti layar: 16 di ponsel,
 /// 24 di layar lebar.
@@ -350,6 +351,38 @@ class KolomKetikKonfirmasi extends StatelessWidget {
 /// mengikuti kalimat terpanjangnya, di layar besar sampai satu baris sepanjang 160 huruf. Tidak dipasang lewat tema, karena
 /// dialog yang sengaja lebih lebar ikut menyempit.
 const BoxConstraints batasDialog = BoxConstraints(minWidth: 280, maxWidth: 560);
+
+/// Isi AlertDialog yang bergulir, dengan pesan galat yang tetap terlihat tepat di atas tombol. Pakai dengan `scrollable: false`.
+/// Pesannya paling tinggi seperempat ruang isi, selebihnya bergulir sendiri: di ponsel mendatar dengan teks besar satu pesan bisa
+/// lebih tinggi daripada layarnya.
+class IsiDialogBergulir extends StatelessWidget {
+  const IsiDialogBergulir({super.key, required this.lebar, this.galat, required this.child});
+
+  final double lebar;
+  final String? galat;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: lebar,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(flex: 3, child: SingleChildScrollView(child: child)),
+        if (galat != null) ...[
+          const SizedBox(height: Jarak.s3),
+          Flexible(
+            child: SingleChildScrollView(
+              primary: false,
+              child: Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: galat, umumkan: true),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
 
 /// Anak LANGSUNG setiap `Dialog(` dan `Dialog.fullscreen(`: memberi dialog itu nama untuk pembaca layar, dan membuat tiap teks
 /// di dalamnya terbaca sendiri. Tanpa ini teksnya menyatu ke simpul dialog yang tidak bernama, dan mesin web membuangnya.

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/layanan/batas_tulis.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/widget/pertanyaan.dart';
+import 'package:portal/widget/spanduk.dart';
 import 'package:portal/widget/umum.dart';
 
 // Widget dan fungsi bersama di lib/widget/umum.dart yang dipakai hampir semua halaman.
@@ -347,6 +348,63 @@ void main() {
       await _pasang(tester, BlokPertanyaan(label: 'Ceritakan pengalamanmu ' * 6, wajib: true, salah: true, child: const Text('isian')), lebar: 360, skala: 2);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('IsiDialogBergulir', () {
+    const duaKalimat = 'Koneksi terputus, jadi jawabanmu belum terkirim. Periksa internetmu, lalu tekan Kirim jawaban lagi.';
+
+    Future<void> buka(WidgetTester tester, {String? galat, String? judul, double lebar = 390, double tinggi = 844, double skala = 1, int baris = 60}) async {
+      await _pasang(
+        tester,
+        Builder(
+          builder: (c) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: c,
+              builder: (_) => AlertDialog(
+                title: judul == null ? null : Text(judul),
+                content: IsiDialogBergulir(lebar: 560, galat: galat, child: Column(children: [for (var i = 1; i <= baris; i++) Text('Baris $i')])),
+                actions: [TextButton(onPressed: () {}, child: const Text('Kirim'))],
+              ),
+            ),
+            child: const Text('buka'),
+          ),
+        ),
+        lebar: lebar,
+        tinggi: tinggi,
+      );
+      if (skala != 1) await _pasang(tester, tester.widget<Scaffold>(find.byType(Scaffold)).body!, lebar: lebar, tinggi: tinggi, skala: skala);
+      await tester.tap(find.text('buka'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('pesan galat terlihat tepat di atas tombol walau isinya panjang dan masih di atas', (tester) async {
+      await buka(tester, galat: duaKalimat);
+      final pesan = tester.getRect(find.byType(Spanduk));
+      final tombol = tester.getRect(find.text('Kirim'));
+      expect(find.text('Baris 1').hitTestable(), findsOneWidget, reason: 'belum digulir');
+      expect(pesan.bottom, lessThanOrEqualTo(tombol.top));
+      expect(tombol.top - pesan.bottom, lessThan(60));
+      expect(find.text(duaKalimat).hitTestable(), findsOneWidget);
+      expect(find.semantics.byPredicate((n) => n.label == duaKalimat && n.flagsCollection.isLiveRegion), findsOne, reason: 'dibacakan saat muncul');
+
+      await tester.dragUntilVisible(find.text('Baris 60'), find.byType(SingleChildScrollView).first, const Offset(0, -300));
+      expect(tester.getRect(find.byType(Spanduk)), pesan, reason: 'tidak ikut tergulir');
+    });
+
+    testWidgets('tanpa galat: hanya isinya, selebar yang diminta', (tester) async {
+      await buka(tester, lebar: 1280, tinggi: 800, baris: 3);
+      expect(find.byType(Spanduk), findsNothing);
+      expect(tester.getSize(find.byType(IsiDialogBergulir)).width, 560);
+      expect(tester.getSize(find.byType(IsiDialogBergulir)).height, lessThan(100), reason: 'setinggi isinya');
+    });
+
+    for (final judul in [null, 'Survei']) {
+      testWidgets('layar 360 x 380 dengan teks besar${judul == null ? '' : ' dan judul'}: tidak meluap', (tester) async {
+        await buka(tester, galat: duaKalimat, judul: judul, lebar: 360, tinggi: 380, skala: 2);
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(find.text('Kirim')).bottom, lessThan(380));
+      });
+    }
   });
 
   group('lebar dialog', () {
