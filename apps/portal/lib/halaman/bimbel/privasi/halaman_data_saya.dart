@@ -277,7 +277,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   kunci: _kunci['staf'],
                   judul: 'Nama di tim pengajar',
                   ikon: Icons.badge_outlined,
-                  keterangan: 'Nama lengkapmu tampil di daftar tim pengajar kelas yang kamu pegang, dan terlihat oleh semua akun portal.',
+                  keterangan: 'Namamu tampil di daftar tim pengajar kelas yang kamu pegang, dan terlihat oleh semua akun portal. Nama lengkap hanya tampil bila kamu mengizinkannya.',
                   isi: (slot) => IsiTimPengajar(slot: slot, uid: d.uid, program: d.program),
                 ),
               ],

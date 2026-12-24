@@ -745,6 +745,24 @@ describe("anggota slot", () => {
     assert.deepEqual(U.keluarkanDariSlot(d, "tidak-ada").tentorUid, ["t1", "t2", "t3"]);
   });
 
+  test("gantiNamaSlot: nama satu orang di kedua peran; urutan, uid, dan orang lain tetap; null bila tidak ada yang berubah (A-219)", () => {
+    const d = slotData({
+      tentor: [{ uid: "t1", nama: "Budi C." }, { uid: "t2", nama: "Rangga Saputra" }],
+      tentorUid: ["t1", "t2"],
+      fasilitator: [{ uid: "t2", nama: "Rangga S." }, { uid: "f1", nama: "Dewi C." }],
+      fasilitatorUid: ["t2", "f1"],
+    });
+    assert.deepEqual(U.gantiNamaSlot(d, "t2", "Rangga S."), {
+      tentor: [{ uid: "t1", nama: "Budi C." }, { uid: "t2", nama: "Rangga S." }],
+      tentorUid: ["t1", "t2"],
+      fasilitator: [{ uid: "t2", nama: "Rangga S." }, { uid: "f1", nama: "Dewi C." }],
+      fasilitatorUid: ["t2", "f1"],
+    });
+    assert.equal(d.tentor[1].nama, "Rangga Saputra", "masukan tidak diubah");
+    assert.equal(U.gantiNamaSlot(d, "t1", "Budi C."), null, "namanya sudah sama");
+    assert.equal(U.gantiNamaSlot(d, "tidak-ada", "Siapa"), null, "tidak ada di slot ini");
+  });
+
   test("bidangSlot: larik *Uid persis sama dengan uid larik peta; lolos periksaBentukDokumen('slot')", () => {
     const b = U.bidangSlot([{ uid: "t1", nama: "Budi" }, { uid: "t2", nama: "Sari" }], [{ uid: "f1", nama: "Dewi" }]);
     assert.deepEqual(b.tentorUid, ["t1", "t2"]);

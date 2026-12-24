@@ -331,6 +331,18 @@ export function keluarkanDariSlot(slot: DocumentData, uid: string): BidangAnggot
   );
 }
 
+/**
+ * Bidang slot setelah nama `uid` diganti `nama`, atau null bila `uid` tidak ada di slot ini atau namanya sudah sama. Urutan,
+ * `*Uid`, dan anggota lain tetap.
+ */
+export function gantiNamaSlot(slot: DocumentData, uid: string, nama: string): BidangAnggotaSlot | null {
+  const tentor = anggotaSlot(slot, "tentor");
+  const fasilitator = anggotaSlot(slot, "fasilitator");
+  if (![...tentor, ...fasilitator].some((a) => a.uid === uid && a.nama !== nama)) return null;
+  const ganti = (a: AnggotaSlotData): AnggotaSlotData => (a.uid === uid ? { uid, nama } : a);
+  return bidangSlot(tentor.map(ganti), fasilitator.map(ganti));
+}
+
 /** Id mapel sebuah slot: kolom `mapel`, cadangan bagian kedua id `{kelas}_{mapel}`. Kosong bila tidak terbaca. */
 export function mapelSlot(slot: BerkasSlot): string {
   if (typeof slot.data.mapel === "string" && slot.data.mapel !== "") return slot.data.mapel;

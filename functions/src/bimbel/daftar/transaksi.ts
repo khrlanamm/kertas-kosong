@@ -3,6 +3,7 @@ import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../../akses.js";
 import { adaTebakanBerjalan, cerminSeminarTerbuka, sudahHadirSeminar } from "../absen/seminar.js";
 import { jalurFoto } from "../berkasFoto.js";
+import { gantiNamaSlot, koleksiSlot, namaDiSlot } from "../pendaftar/umum.js";
 import { jendelaDaftar, konfigPeran, programAktif, putusanKunci, type KeanggotaanLama } from "../peran.js";
 import { idDokumenAman, KOLEKSI, type JenisProgram, type Peran } from "../skema.js";
 import {
@@ -81,6 +82,8 @@ export interface MasukanDaftarBimbel {
 /**
  * Daftar atau ubah pendaftaran bimbel. Urutan galat: program, periode, isi pendaftaran (`susunPendaftaran`), pendaftar lama
  * (ditolak, peran lain), kuota, kunci. Mengembalikan status pendaftar (kirim ulang tidak mengubah status dan tidak menaikkan penghitung).
+ *
+ * Staf yang sudah diterima: namanya di `slot` yang ia pegang ikut disesuaikan dengan izin `tampilTim` dan nama terbarunya (A-219).
  */
 export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar> {
   const { db, uid, email, programId, peran, susun } = m;
@@ -131,6 +134,11 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
         throw new HttpsError("failed-precondition", galatProgramLain(judul));
       }
 
+      // Nama staf di slot terbaca semua akun portal, jadi izin yang dicabut berlaku saat itu juga, tidak menunggu admin menyimpan
+      // penempatan lagi (A-219). Dibaca sebelum tulisan pertama, di transaksi yang sama, supaya tidak berebut dengan `aturSlot`.
+      const namaStaf = lama?.status === "diterima" && peran !== "peserta" ? namaDiSlot({ data }, uid) : null;
+      const sSlot = namaStaf === null ? null : await tx.get(koleksiSlot(db, programId));
+
       // Semua pemeriksaan lolos: tulis.
       const statusAkhir = lama ? (lama.status === "diterima" ? "diterima" : "menunggu") : statusAwal(peran, konfig.seleksi);
       const dataTulis = { ...data, setuju: { ...data.setuju, pada: Timestamp.fromMillis(sekarangMs) } };
@@ -158,6 +166,13 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
           diperbarui: stempelServer(),
         });
         tx.update(refProg, { [konfig.penghitung]: FieldValue.increment(1) });
+      }
+
+      if (namaStaf !== null) {
+        for (const d of sSlot?.docs ?? []) {
+          const bidang = gantiNamaSlot(d.data(), uid, namaStaf);
+          if (bidang !== null) tx.update(d.ref, { ...bidang, diperbarui: stempelServer() });
+        }
       }
 
       // `sama` tidak menulis keanggotaan. Pengecualian: keanggotaan menunjuk program ini tetapi pendaftarnya belum ada

@@ -1127,6 +1127,56 @@ describe("kirim ulang dan penolakan", () => {
     assert.equal((await bacaProgram(pid)).jumlahPendaftar, 1);
   });
 
+  test("staf diterima: nama di slot langsung mengikuti izin tampil di tim dan nama terbaru saat kirim ulang (A-219)", async () => {
+    const pid = await semaiProgram();
+    const a = await alur.akun("ulang-tampil-tim");
+    await ubahProfil(a.uid, { nama: "Rangga Saputra" });
+    await daftarStaf(a, pid, "tentor");
+    const [lain, fasil] = [{ uid: "tentor-lain", nama: "Orang Lain" }, { uid: "fasil-lain", nama: "Fasil L." }];
+    const slot = (kelas, mapel, tentor) => ({
+      kelas,
+      mapel,
+      tentor,
+      tentorUid: tentor.map((o) => o.uid),
+      fasilitator: [fasil],
+      fasilitatorUid: [fasil.uid],
+      diperbarui: waktu(-HARI),
+    });
+    const saya = { uid: a.uid, nama: "Rangga Saputra" };
+    const awal = { A_pk: slot("A", "pk", [lain, saya]), B_pm: slot("B", "pm", [saya]), A_pm: slot("A", "pm", [lain]) };
+    await alur.seed(async (db) => {
+      await updateDoc(doc(db, `program/${pid}/pendaftar/${a.uid}`), { status: "diterima" });
+      await updateDoc(doc(db, `keanggotaan/${a.uid}`), { status: "diterima", mapel: ["pk", "pm"] });
+      for (const [id, isi] of Object.entries(awal)) await setDoc(doc(db, `program/${pid}/slot/${id}`), isi);
+    });
+    const bacaSlot = async () => Object.fromEntries(await Promise.all(Object.keys(awal).map(async (id) => [id, await alur.baca(`program/${pid}/slot/${id}`)])));
+    const kirim = (tampilTim) => daftarStaf(a, pid, "tentor", { data: dataStaf({ setuju: setuju("tentor", { tampilTim }) }) });
+
+    // Izin dicabut: nama depan dan inisial di semua slotnya, tanpa menunggu admin menyimpan penempatan lagi.
+    assert.deepEqual(await kirim(false), { status: "diterima" });
+    const dicabut = await bacaSlot();
+    for (const id of ["A_pk", "B_pm"]) {
+      const { tentor, diperbarui, ...sisa } = dicabut[id];
+      const { tentor: tentorAwal, diperbarui: lama, ...sisaAwal } = awal[id];
+      assert.deepEqual(tentor, tentorAwal.map((o) => (o.uid === a.uid ? { uid: a.uid, nama: "Rangga S." } : o)), id);
+      assert.deepEqual(sisa, sisaAwal, `${id}: urutan, uid, dan fasilitator tetap`);
+      assert.ok(ms(diperbarui) > ms(lama), id);
+    }
+    assert.equal(ms(dicabut.A_pm.diperbarui), ms(awal.A_pm.diperbarui), "slot orang lain tidak ditulis");
+
+    // Kirim ulang tanpa perubahan nama tidak menulis slot.
+    await kirim(false);
+    const tetap = await bacaSlot();
+    for (const id of Object.keys(awal)) assert.equal(ms(tetap[id].diperbarui), ms(dicabut[id].diperbarui), id);
+
+    // Izin diberikan lagi, dan nama di profil sudah diperbaiki: nama lengkap yang baru.
+    await ubahProfil(a.uid, { nama: "Rangga Putra Saputra" });
+    await kirim(true);
+    const lagi = await bacaSlot();
+    assert.deepEqual(lagi.A_pk.tentor, [lain, { uid: a.uid, nama: "Rangga Putra Saputra" }]);
+    assert.deepEqual(lagi.B_pm.tentor, [{ uid: a.uid, nama: "Rangga Putra Saputra" }]);
+  });
+
   test("ditolak bersifat lengket per program; foto kiriman tidak ditulis; bebas di program lain", async () => {
     const pid = await semaiProgram();
     const lain = await semaiProgram();
