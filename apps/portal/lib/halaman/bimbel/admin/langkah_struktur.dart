@@ -138,14 +138,17 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   // Kelas
 
   void _tambahKelas() {
-    final id = _kelasBaru.text.trim();
+    final teks = _kelasBaru.text.trim();
+    // "a" yang diketik tanpa Shift berarti kelas A. Id yang lebih panjang disimpan seperti diketik.
+    final id = teks.length == 1 ? teks.toUpperCase() : teks;
+    final kembar = _kelas.where((k) => k.toLowerCase() == id.toLowerCase()).firstOrNull;
     String? galat;
     if (_kelas.length >= Kontrak.batasKelasMaks) {
       galat = 'Kelas paling banyak ${Kontrak.batasKelasMaks}.';
     } else if (!_polaKelas.hasMatch(id)) {
       galat = 'Id kelas 1 sampai ${Kontrak.batasIdKelasMaks} huruf atau angka, tanpa spasi dan garis bawah.';
-    } else if (_kelas.contains(id)) {
-      galat = 'Kelas $id sudah ada.';
+    } else if (kembar != null) {
+      galat = 'Kelas $kembar sudah ada.';
     }
     if (galat != null) {
       setState(() => _galatKelasBaru = galat);

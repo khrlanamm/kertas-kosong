@@ -70,6 +70,23 @@ void main() {
     expect(tester.widget<TextField>(_kolom('Id kelas baru')).enabled, isFalse);
   });
 
+  testWidgets('tambah kelas: satu huruf dibesarkan, dan yang kembar dikenali tanpa membedakan huruf besar dan kecil', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf(timpa: {'kelas': ['A', 'ipa']}))));
+    await isi(tester, _kolom('Id kelas baru'), 'a');
+    await ketuk(tester, _tambahKelas);
+    expect(find.text('Kelas A sudah ada.'), findsOneWidget);
+    await isi(tester, _kolom('Id kelas baru'), 'IPA');
+    await ketuk(tester, _tambahKelas);
+    expect(find.text('Kelas ipa sudah ada.'), findsOneWidget, reason: 'pesannya menyebut nama yang tersimpan');
+    expect(find.text('2 kelas x 7 mapel x 3 fase = 42 pertemuan'), findsOneWidget);
+    await isi(tester, _kolom('Id kelas baru'), 'c');
+    await ketuk(tester, _tambahKelas);
+    expect(find.text('Kelas C'), findsOneWidget);
+    await isi(tester, _kolom('Id kelas baru'), 'ips');
+    await ketuk(tester, _tambahKelas);
+    expect(find.text('Kelas ips'), findsOneWidget, reason: 'lebih dari satu huruf disimpan seperti diketik');
+  });
+
   testWidgets('hapus kelas memperbarui ringkasan dan menandai perubahan', (tester) async {
     await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     await ketuk(tester, find.byTooltip('Hapus kelas B'));
