@@ -122,16 +122,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('simpan-pengaturan')));
       await tester.pumpAndSettle();
-      return repo.pembaruan.single['pengaturan']! as Map<String, Object?>;
+      return repo.pembaruan.single;
     }
 
-    testWidgets('sudah ditutup: rilis dipertahankan', (tester) async {
-      expect((await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 5, 3)))['tampilkanPembahasan'], isTrue);
-      expect((await simpan(tester, dirilis: false, sekarang: DateTime.utc(2027, 5, 3)))['tampilkanPembahasan'], isFalse);
+    testWidgets('sudah ditutup: keadaan rilis tidak ikut ditulis', (tester) async {
+      expect(await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 5, 3)), {'judul': 'Judul baru'});
+      expect(await simpan(tester, dirilis: false, sekarang: DateTime.utc(2027, 5, 3)), {'judul': 'Judul baru'});
     });
 
     testWidgets('belum ditutup: rilis ditarik dengan pesan', (tester) async {
-      expect((await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 4, 1)))['tampilkanPembahasan'], isFalse);
+      expect(await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 4, 1)), {'judul': 'Judul baru', 'pengaturan.tampilkanPembahasan': false});
       expect(find.text('Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.'), findsOneWidget);
     });
   });

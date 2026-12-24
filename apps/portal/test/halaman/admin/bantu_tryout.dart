@@ -31,6 +31,9 @@ class RepoTryoutPalsu implements Repo {
   /// Galat yang dilempar [perbaruiUjian] (null = berhasil).
   Object? galatPerbarui;
 
+  /// Bila diisi, [perbaruiUjian] menunggu ini dulu: tulisan yang belum dijawab server.
+  Future<void>? jawabanPerbarui;
+
   final List<Soal> disimpan = [];
   final List<Map<String, Object?>> pembaruan = [];
   final List<String> dihapus = [];
@@ -71,6 +74,7 @@ class RepoTryoutPalsu implements Repo {
   Future<void> perbaruiUjian(String id, Map<String, dynamic> data) async {
     if (galatPerbarui != null) throw galatPerbarui!;
     pembaruan.add(data);
+    await jawabanPerbarui;
   }
 
   /// Tryout yang dibuat lewat [buatUjian].

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/aliran_dokumen.dart' show samaIsi;
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
@@ -25,6 +26,9 @@ class TabPengaturan extends ConsumerStatefulWidget {
 
 /// Tetap hidup saat tab lain dibuka (keep-alive), jadi suntingan yang belum disimpan tidak hilang. Suntingan dilaporkan ke
 /// [PenandaSuntingan] dengan lingkup rute editor tryout, supaya `onExit` rute itu bertanya sebelum membuangnya.
+///
+/// Isian yang tidak sedang disunting mengikuti tryout di server, dan Simpan hanya menulis kolom yang disunting. Tanpa itu halaman
+/// yang lama terbuka mengembalikan perubahan admin lain, misalnya waktu tutup yang baru saja diperpanjang (A-220).
 class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKeepAliveClientMixin {
   late final _judul = TextEditingController(text: widget.ujian.judul);
   late final _deskripsi = TextEditingController(text: widget.ujian.deskripsi);
@@ -33,7 +37,10 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   late PengaturanUjian _atur = widget.ujian.pengaturan;
   late String? _programId = widget.ujian.programId;
   bool _sibuk = false;
-  bool _berubah = false;
+
+  /// Kolom [_isian] yang disunting di sini dan belum tersimpan. Baru dilepas setelah server menerima simpanannya: aliran Firestore
+  /// memancarkan tulisan lokal lebih dulu lalu kembali ke isi lama bila ditolak, dan suntingannya tidak boleh ikut hilang.
+  final Set<String> _diubah = {};
   late final PenandaSuntingan _penanda;
 
   /// Bilah Simpan di dasar tab. Pesan dari tab ini tampil di atasnya, jadi tombolnya tetap bisa ditekan.
@@ -59,17 +66,54 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     super.dispose();
   }
 
-  /// Catat [berubah] dan laporkan ke penjaga rute. Lingkupnya `matchedLocation` rute editor tryout, jadi editor soal (rute
-  /// anak) tidak ikut bertanya atas suntingan di sini.
-  void _aturBerubah(bool berubah) {
-    _berubah = berubah;
-    _penanda.atur(this, berubah, lingkup: Rute.adminUjianDetail(widget.ujian.id));
+  @override
+  void didUpdateWidget(TabPengaturan lama) {
+    super.didUpdateWidget(lama);
+    final u = widget.ujian;
+    bool ikut(String kolom) => !_diubah.contains(kolom);
+    void samakan(TextEditingController kolom, String teks) {
+      if (kolom.text.trim() != teks.trim()) kolom.value = TextEditingValue(text: teks, selection: TextSelection.collapsed(offset: teks.length));
+    }
+
+    if (ikut('judul')) samakan(_judul, u.judul);
+    if (ikut('deskripsi')) samakan(_deskripsi, u.deskripsi);
+    if (ikut('buka')) _buka = u.buka;
+    if (ikut('tutup')) _tutup = u.tutup;
+    if (ikut('programId')) _programId = u.programId;
+    final disunting = _atur.keMap();
+    _atur = PengaturanUjian.dariMap({
+      for (final MapEntry(:key, :value) in u.pengaturan.keMap().entries) key: ikut('pengaturan.$key') ? value : disunting[key],
+    });
   }
 
-  /// Jalankan [ubah] (boleh kosong) dan tandai ada perubahan.
-  void _tandai([VoidCallback? ubah]) => setState(() {
+  bool get _berubah => _diubah.isNotEmpty;
+
+  Json get _isian => _kolom(_judul.text.trim(), _deskripsi.text.trim(), _buka, _tutup, _programId, _atur);
+
+  /// Isian tab ini sebagai kolom dokumen tryout. Tiap pengaturan berdiri sendiri (`pengaturan.acakSoal`), jadi dua admin hanya
+  /// bertabrakan bila mengubah isian yang sama. Rilis pembahasan tidak termasuk: diatur di tab Hasil.
+  static Json _kolom(String judul, String deskripsi, DateTime buka, DateTime tutup, String? programId, PengaturanUjian atur) => {
+    'judul': judul,
+    'deskripsi': deskripsi,
+    'buka': Timestamp.fromDate(buka),
+    'tutup': Timestamp.fromDate(tutup),
+    'programId': programId,
+    for (final MapEntry(:key, :value) in atur.keMap().entries)
+      if (key != 'tampilkanPembahasan') 'pengaturan.$key': value,
+  };
+
+  /// Laporkan [_berubah] ke penjaga rute. Lingkupnya `matchedLocation` rute editor tryout, jadi editor soal (rute anak) tidak
+  /// ikut bertanya atas suntingan di sini.
+  void _laporkan() => _penanda.atur(this, _berubah, lingkup: Rute.adminUjianDetail(widget.ujian.id));
+
+  /// Jalankan [ubah] (boleh kosong) dan tandai [kolom] disunting, kecuali isinya kembali sama dengan yang tersimpan.
+  void _tandai(String kolom, [VoidCallback? ubah]) => setState(() {
     ubah?.call();
-    _aturBerubah(true);
+    final u = widget.ujian;
+    final tersimpan = _kolom(u.judul, u.deskripsi, u.buka, u.tutup, u.programId, u.pengaturan);
+    assert(tersimpan.containsKey(kolom), kolom);
+    samaIsi(_isian[kolom], tersimpan[kolom]) ? _diubah.remove(kolom) : _diubah.add(kolom);
+    _laporkan();
   });
 
   Future<DateTime?> _pilihWaktu(DateTime awal) async {
@@ -103,22 +147,21 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     }
     // Rilis pembahasan diatur di tab Hasil. Tryout yang (kembali) terbuka menarik rilisnya: tanpa ini kunci terbuka sendiri begitu
     // waktu tutup yang baru lewat.
-    final dirilis = widget.ujian.pengaturan.tampilkanPembahasan;
     final sekarang = ref.read(detakProvider).value ?? DateTime.now();
-    final tetapDirilis = dirilis && !_tutup.isAfter(sekarang);
+    final tarikRilis = widget.ujian.pengaturan.tampilkanPembahasan && _tutup.isAfter(sekarang);
+    final isian = _isian;
+    final kiriman = {for (final kolom in _diubah) kolom: isian[kolom]};
     setState(() => _sibuk = true);
     try {
-      await ref.read(repoProvider).perbaruiUjian(widget.ujian.id, {
-        'judul': _judul.text.trim(),
-        'deskripsi': _deskripsi.text.trim(),
-        'buka': Timestamp.fromDate(_buka),
-        'tutup': Timestamp.fromDate(_tutup),
-        'pengaturan': _atur.salin(tampilkanPembahasan: tetapDirilis).keMap(),
-        'programId': _programId,
-      });
+      await ref.read(repoProvider).perbaruiUjian(widget.ujian.id, {...kiriman, if (tarikRilis) 'pengaturan.tampilkanPembahasan': false});
       if (mounted) {
-        setState(() => _aturBerubah(false));
-        _pesan(dirilis && !tetapDirilis ? 'Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.' : 'Pengaturan tersimpan.');
+        setState(() {
+          // Yang disunting lagi selagi menyimpan tetap belum tersimpan.
+          final kini = _isian;
+          _diubah.removeWhere((kolom) => kiriman.containsKey(kolom) && samaIsi(kini[kolom], kiriman[kolom]));
+          _laporkan();
+        });
+        _pesan(tarikRilis ? 'Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.' : 'Pengaturan tersimpan.');
       }
     } catch (e) {
       if (mounted) _pesan('Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
@@ -289,7 +332,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
               TextField(
                 controller: _judul,
                 decoration: const InputDecoration(labelText: 'Judul'),
-                onChanged: (_) => _tandai(),
+                onChanged: (_) => _tandai('judul'),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -301,7 +344,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                   helperText: 'Mendukung Markdown',
                   alignLabelWithHint: true,
                 ),
-                onChanged: (_) => _tandai(),
+                onChanged: (_) => _tandai('deskripsi'),
               ),
               const SizedBox(height: 20),
               Text('Jadwal (WIB)', style: tema.textTheme.titleMedium),
@@ -317,7 +360,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                       onTap: () async {
                         final t = await _pilihWaktu(_buka);
                         if (t == null) return;
-                        _tandai(() => _buka = t);
+                        _tandai('buka', () => _buka = t);
                       },
                     ),
                     const Divider(height: 1),
@@ -329,7 +372,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                       onTap: () async {
                         final t = await _pilihWaktu(_tutup);
                         if (t == null) return;
-                        _tandai(() => _tutup = t);
+                        _tandai('tutup', () => _tutup = t);
                       },
                     ),
                   ],
@@ -351,19 +394,19 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                       title: const Text('Acak urutan soal'),
                       subtitle: const Text('Setiap peserta mendapat urutan berbeda. Soal satu bacaan tetap berdampingan.'),
                       value: _atur.acakSoal,
-                      onChanged: (v) => _tandai(() => _atur = _atur.salin(acakSoal: v)),
+                      onChanged: (v) => _tandai('pengaturan.acakSoal', () => _atur = _atur.salin(acakSoal: v)),
                     ),
                     SwitchListTile(
                       title: const Text('Acak urutan pilihan jawaban'),
                       subtitle: const Text('Untuk pilihan ganda dan pilihan ganda kompleks.'),
                       value: _atur.acakOpsi,
-                      onChanged: (v) => _tandai(() => _atur = _atur.salin(acakOpsi: v)),
+                      onChanged: (v) => _tandai('pengaturan.acakOpsi', () => _atur = _atur.salin(acakOpsi: v)),
                     ),
                     SwitchListTile(
                       title: const Text('Urutan subtes bebas'),
                       subtitle: const Text('Matikan agar subtes dikerjakan berurutan seperti UTBK.'),
                       value: _atur.urutanBebas,
-                      onChanged: (v) => _tandai(() => _atur = _atur.salin(urutanBebas: v)),
+                      onChanged: (v) => _tandai('pengaturan.urutanBebas', () => _atur = _atur.salin(urutanBebas: v)),
                     ),
                     SwitchListTile(
                       title: const Text('Tampilkan jumlah benar segera'),
@@ -373,7 +416,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                         'Selama tryout berjalan, admin juga belum melihatnya.',
                       ),
                       value: _atur.hasilSegera,
-                      onChanged: (v) => _tandai(() => _atur = _atur.salin(hasilSegera: v)),
+                      onChanged: (v) => _tandai('pengaturan.tampilkanHasil', () => _atur = _atur.salin(hasilSegera: v)),
                     ),
                     const ListTile(
                       title: Text('Kunci dan pembahasan'),
@@ -389,7 +432,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                 child: RadioGroup<MetodeSkor>(
                   groupValue: _atur.metodeSkor,
                   onChanged: (v) {
-                    if (v != null && v != _atur.metodeSkor) _tandai(() => _atur = _atur.salin(metodeSkor: v));
+                    if (v != null && v != _atur.metodeSkor) _tandai('pengaturan.metodeSkor', () => _atur = _atur.salin(metodeSkor: v));
                   },
                   child: Column(
                     children: [
@@ -419,7 +462,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
               const SizedBox(height: 8),
               _PilihProgram(
                 nilai: _programId,
-                onUbah: (v) => _tandai(() => _programId = v),
+                onUbah: (v) => _tandai('programId', () => _programId = v),
               ),
               const SizedBox(height: 20),
               Text('Pengawasan', style: tema.textTheme.titleMedium),
@@ -434,14 +477,14 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                         'soal ditutup saat peserta meninggalkan halaman, dan setiap pelanggaran dicatat.',
                       ),
                       value: _atur.pengawasan,
-                      onChanged: (v) => _tandai(() => _atur = _atur.salin(pengawasan: v)),
+                      onChanged: (v) => _tandai('pengaturan.pengawasan', () => _atur = _atur.salin(pengawasan: v)),
                     ),
                     if (_atur.pengawasan) ...[
                       SwitchListTile(
                         title: const Text('Wajib layar penuh'),
                         subtitle: const Text('Peserta diminta masuk layar penuh. Keluar dari layar penuh dicatat sebagai pelanggaran.'),
                         value: _atur.layarPenuh,
-                        onChanged: (v) => _tandai(() => _atur = _atur.salin(layarPenuh: v)),
+                        onChanged: (v) => _tandai('pengaturan.pengawasan', () => _atur = _atur.salin(layarPenuh: v)),
                       ),
                       LayoutBuilder(
                         builder: (context, batas) {
@@ -457,7 +500,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
                               DropdownMenuItem(value: 5, child: Text('5 pelanggaran')),
                               DropdownMenuItem(value: 10, child: Text('10 pelanggaran')),
                             ],
-                            onChanged: (v) => _tandai(() => _atur = _atur.salin(batasPelanggaran: v ?? 0)),
+                            onChanged: (v) => _tandai('pengaturan.pengawasan', () => _atur = _atur.salin(batasPelanggaran: v ?? 0)),
                           );
                           // Di ponsel pilihan turun ke bawah keterangan: sebagai trailing ia memakan seluruh lebar baris
                           // saat teks diperbesar.

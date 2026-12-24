@@ -114,7 +114,9 @@ void main() {
     expect(_penanda(tester).adaDi('$_editor/soal/s1'), isFalse, reason: 'lingkup tanda = rute editor tryout');
     await tester.tap(_simpan);
     await tester.pumpAndSettle();
-    expect(repo.pembaruan.single['judul'], 'Tryout Diubah');
+    expect(repo.pembaruan, [
+      {'judul': 'Tryout Diubah'},
+    ]);
     expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
     expect(_penanda(tester).ada, isFalse);
   });
@@ -180,6 +182,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('daftar program'), findsOneWidget);
     expect(find.byType(HalamanEditorUjian), findsNothing);
+    expect(_penanda(tester).ada, isFalse);
+  });
+
+  testWidgets('langsung ke tryout lain yang sudah pernah dibuka: suntingan yang dibuang tidak terbawa ke sana', (tester) async {
+    final repo = await _pasang(tester);
+    repo.ujian = ujianContoh(id: 'u2');
+    await _ke(tester, '/admin/ujian/u2');
+    await _ubahJudul(tester);
+    await _ke(tester, _editor);
+    await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+    await tester.pumpAndSettle();
+    expect(_router.state.uri.path, _editor);
+    expect(_kolomJudul(tester).controller!.text, 'Tryout Contoh');
+    expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
     expect(_penanda(tester).ada, isFalse);
   });
 
