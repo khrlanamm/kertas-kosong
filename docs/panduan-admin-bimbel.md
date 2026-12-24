@@ -582,6 +582,15 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 - `kode` pada tahap `kirim`: `unavailable` atau `deadline-exceeded` berarti koneksi. Pada tahap `pilih`: `format` berarti bukan JPEG, PNG, atau WebP; `terlalu-besar` berarti di atas 20 MB.
 - `tundaMs`: jeda dari kegagalan sampai laporannya terkirim, dalam milidetik. Kurangkan dari `timestamp` untuk waktu kejadiannya.
 
+### Koneksi lambat atau putus
+
+| Pesan | Arti dan tindakan |
+|---|---|
+| Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung. | Halaman belum termuat sesudah 10 detik. Periksa Wi-Fi atau data seluler. Halaman tidak perlu dimuat ulang. |
+| Server belum menjawab. Masih menunggu... | Jawaban server lebih lama dari 15 detik. Tunggu sampai pesan itu hilang; jangan menutup tab. |
+| Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi. | Portal berhenti menunggu. Server mungkin sudah mengerjakannya, jadi lihat dulu hasilnya di layar sebelum mengulang. |
+| Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
+
 ### Lain-lain
 
 - "Data sudah diubah orang lain. Muat ulang.": tekan **Muat ulang** di editor.
