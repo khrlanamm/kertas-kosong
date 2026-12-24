@@ -57,7 +57,8 @@ import 'util/tutup_popup.dart';
 import 'widget/umum.dart';
 
 /// Router portal. Keputusan pengalihan ada di `tentukanRedirect` (fungsi murni); di sini keadaan provider hanya diubah menjadi
-/// masukannya. Router disegarkan setiap login, profil, verifikasi email, atau konteks keanggotaan berubah.
+/// masukannya. Router disegarkan hanya bila perubahan login, profil, verifikasi email, atau konteks keanggotaan membuat gerbang
+/// memindahkan halaman yang sedang terbuka.
 ///
 /// Peta rute (jalur tanpa shell tampil layar penuh; pembangun jalurnya ada di `Rute`):
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
@@ -71,62 +72,69 @@ import 'widget/umum.dart';
 /// - `AdminShell`: `/admin/program`, `/admin/ujian`, `/admin/bank-soal`, `/admin/pengguna`, `/admin/alumni`, `/admin/kabar`
 ///   beserta anaknya.
 final ruteProvider = Provider<GoRouter>((ref) {
-  final segarkan = ValueNotifier(0);
-  ref
-    ..listen(authProvider, (_, _) => segarkan.value++)
-    ..listen(penggunaProvider, (_, _) => segarkan.value++)
-    ..listen(verifikasiEmailProvider, (_, _) => segarkan.value++)
-    ..listen(konteksSayaProvider, (_, _) => segarkan.value++);
+  /// Ke mana gerbang mengalihkan [lokasi] menurut keadaan provider saat ini; null bila boleh tetap di sana.
+  String? putuskan(Uri lokasi) {
+    final auth = ref.read(authProvider);
+    final statusAuth = auth.isLoading
+        ? StatusAuth.memuat
+        : auth.value == null
+        ? StatusAuth.belumMasuk
+        : StatusAuth.masuk;
+
+    final pengguna = ref.read(penggunaProvider);
+    final statusProfil = pengguna.isLoading
+        ? StatusProfil.memuat
+        : pengguna.hasError && !pengguna.hasValue
+        ? StatusProfil.gagal
+        : pengguna.value == null
+        ? StatusProfil.tidakAda
+        : StatusProfil.ada(admin: pengguna.value!.admin, lengkap: periksaProfil(pengguna.value!.isiProfil, ref.read(jamServerProvider).sekarang()).isEmpty);
+
+    final konteks = ref.read(konteksSayaProvider);
+    // Galat dibaca "ada": beranda menampilkan galatnya dengan tombol "Coba lagi" (lihat StatusKonteks).
+    final statusKonteks = konteks.isLoading
+        ? StatusKonteks.memuat
+        : !konteks.hasError && konteks.value == null
+        ? StatusKonteks.tidakAda
+        : StatusKonteks.ada;
+
+    final akun = statusAuth == StatusAuth.masuk ? ref.read(layananAuthProvider).pengguna : null;
+
+    // Sesudah tombol Keluar, halaman masuk tidak membawa tujuan (lihat LayananAuth.baruKeluar).
+    final baruKeluar = statusAuth == StatusAuth.belumMasuk && ref.read(layananAuthProvider).baruKeluar;
+
+    return tentukanRedirect(
+      lokasi: lokasi,
+      auth: statusAuth,
+      perluVerifikasiEmail: akun != null && perluVerifikasiEmail(akun),
+      profil: statusProfil,
+      konteks: statusKonteks,
+      ingatTujuan: !baruKeluar,
+    );
+  }
 
   final router = GoRouter(
     initialLocation: Rute.akar,
-    refreshListenable: segarkan,
-    redirect: (context, state) {
-      final auth = ref.read(authProvider);
-      final statusAuth = auth.isLoading
-          ? StatusAuth.memuat
-          : auth.value == null
-          ? StatusAuth.belumMasuk
-          : StatusAuth.masuk;
-
-      final pengguna = ref.read(penggunaProvider);
-      final statusProfil = pengguna.isLoading
-          ? StatusProfil.memuat
-          : pengguna.hasError && !pengguna.hasValue
-          ? StatusProfil.gagal
-          : pengguna.value == null
-          ? StatusProfil.tidakAda
-          : StatusProfil.ada(admin: pengguna.value!.admin, lengkap: periksaProfil(pengguna.value!.isiProfil, ref.read(jamServerProvider).sekarang()).isEmpty);
-
-      final konteks = ref.read(konteksSayaProvider);
-      // Galat dibaca "ada": beranda menampilkan galatnya dengan tombol "Coba lagi" (lihat StatusKonteks).
-      final statusKonteks = konteks.isLoading
-          ? StatusKonteks.memuat
-          : !konteks.hasError && konteks.value == null
-          ? StatusKonteks.tidakAda
-          : StatusKonteks.ada;
-
-      final akun = statusAuth == StatusAuth.masuk ? ref.read(layananAuthProvider).pengguna : null;
-
-      // Sesudah tombol Keluar, halaman masuk tidak membawa tujuan (lihat LayananAuth.baruKeluar).
-      final baruKeluar = statusAuth == StatusAuth.belumMasuk && ref.read(layananAuthProvider).baruKeluar;
-
-      return tentukanRedirect(
-        lokasi: state.uri,
-        auth: statusAuth,
-        perluVerifikasiEmail: akun != null && perluVerifikasiEmail(akun),
-        profil: statusProfil,
-        konteks: statusKonteks,
-        ingatTujuan: !baruKeluar,
-      );
-    },
+    redirect: (context, state) => putuskan(state.uri),
     routes: tabelRute(),
     errorBuilder: (context, state) => const _HalamanTidakDitemukan(),
   );
-  // Urutan: router dilepas dari notifier dulu, baru notifier dibuang.
+
+  // Tanpa `refreshListenable`: setiap kali disegarkan, go_router membuat ulang entri halaman hasil push lalu memanggil onExit-nya
+  // seolah halaman itu ditinggalkan. Dokumen program, keanggotaan, dan profil sering berubah tanpa memindahkan siapa pun, jadi
+  // router disegarkan hanya bila gerbang menolak halaman dasarnya (sebelum halaman pertama ada, alamatnya kosong dan dibaca
+  // sebagai `/`, yang selalu dialihkan).
+  void periksaGerbang() {
+    if (putuskan(router.routerDelegate.currentConfiguration.uri) != null) router.refresh();
+  }
+
+  ref
+    ..listen(authProvider, (_, _) => periksaGerbang())
+    ..listen(penggunaProvider, (_, _) => periksaGerbang())
+    ..listen(verifikasiEmailProvider, (_, _) => periksaGerbang())
+    ..listen(konteksSayaProvider, (_, _) => periksaGerbang());
   ref.onDispose(tutupPopupSaatPindah(router));
   ref.onDispose(router.dispose);
-  ref.onDispose(segarkan.dispose);
   return router;
 });
 

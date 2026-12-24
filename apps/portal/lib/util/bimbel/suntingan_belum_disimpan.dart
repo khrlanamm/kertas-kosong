@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,6 +70,8 @@ final pengerjaanBerjalanProvider = Provider<PenandaSuntingan>((ref) => PenandaSu
 /// Pengalihan gerbang tidak ditahan: bila pengalihan tingkat atas router sendiri menolak alamat editor ini (keluar akun,
 /// email belum terverifikasi, profil atau keanggotaan hilang), pengguna memang tidak boleh lagi di sini, jadi keluar tanpa
 /// dialog. Tombol kembali editor sudah bertanya sendiri dan melepas tandanya sebelum bernavigasi, jadi tidak ada dialog ganda.
+///
+/// Halaman yang tetap terbuka di tujuan juga tidak bertanya ([_tetapTerbuka]).
 Future<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) => _tanya(
   context,
   state,
@@ -101,9 +104,31 @@ Future<bool> _tanya(
   if (!penanda.adaDi(state.matchedLocation)) return true;
   final router = GoRouter.maybeOf(context);
   if (router != null) {
+    if (_tetapTerbuka(router, state)) return true;
     final tujuan = await router.configuration.topRedirect(context, state);
     if (tujuan != null) return true;
     if (!context.mounted) return true;
   }
   return penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true));
 }
+
+/// Halaman [state] tetap terbuka di tujuan navigasi yang sedang diproses, jadi suntingannya tidak hilang.
+///
+/// Back dan Forward peramban membawa daftar halaman dari riwayat. go_router membuat ulang entri setiap halaman hasil `push` dari
+/// daftar itu, sehingga Profil yang masih terbuka di bawah Kabar ikut dianggap ditinggalkan dan `onExit`-nya dipanggil.
+bool _tetapTerbuka(GoRouter router, GoRouterState state) {
+  final tujuan = _halamanPush(router.routeInformationProvider.value.state);
+  // Saat halaman ini ditutup dengan `pop`, provider masih memegang daftar yang sekarang, termasuk halaman ini sendiri. Itu bukan
+  // tujuan, jadi tetap harus bertanya.
+  final kini = _halamanPush(router.routeInformationParser.restoreRouteInformation(router.routerDelegate.currentConfiguration)?.state);
+  // Alamat ikut dibandingkan: `replace` (pindah soal di bank soal) memakai kunci halaman yang sama untuk alamat yang berbeda.
+  return !listEquals(tujuan, kini) && tujuan.contains((state.pageKey.value, state.uri.toString()));
+}
+
+/// Kunci dan alamat halaman hasil `push` di keadaan rute yang ditulis go_router ke riwayat peramban (`RouteMatchListCodec`).
+/// Kosong bila keadaannya bukan peta itu: `go()`, `push()`, dan alamat yang diketik.
+List<(String, String)> _halamanPush(Object? keadaan) => [
+  if (keadaan case {'imperativeMatches': final List<Object?> daftar})
+    for (final halaman in daftar)
+      if (halaman case {'pageKey': final String kunci, 'location': final String alamat}) (kunci, alamat),
+];
