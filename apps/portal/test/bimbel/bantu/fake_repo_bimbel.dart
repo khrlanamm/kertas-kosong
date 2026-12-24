@@ -169,7 +169,7 @@ class FakeRepoBimbel implements RepoBimbel {
 
   void isiKeanggotaan(String uid, Keanggotaan? k) => isi(KunciRepo.keanggotaan(uid), k);
   void isiProgramTerbit(List<ProgramBimbel> daftar) => isi(KunciRepo.programTerbit, daftar);
-  void isiProgramAdmin(List<ProgramBimbel> daftar) => isi(KunciRepo.programAdmin, daftar);
+  void isiProgramAdmin(List<ProgramBimbel> daftar) => isi(KunciRepo.programAdmin, urutProgram(daftar));
   void isiProgram(String pid, ProgramBimbel? p) => isi(KunciRepo.program(pid), p);
   void isiPendaftarProgram(String pid, List<PendaftarProgram> daftar) => isi(KunciRepo.pendaftarProgram(pid), daftar);
   void isiPendaftarSaya(String pid, String uid, PendaftarProgram? p) => isi(KunciRepo.pendaftarSaya(pid, uid), p);

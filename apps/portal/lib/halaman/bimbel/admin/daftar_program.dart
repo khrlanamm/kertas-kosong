@@ -80,10 +80,8 @@ class _HalamanDaftarProgramState extends ConsumerState<HalamanDaftarProgram> {
         ],
       );
     }
-    final nol = DateTime.fromMillisecondsSinceEpoch(0);
-    final urut = [...daftar]..sort((a, b) => (b.dibuat ?? nol).compareTo(a.dibuat ?? nol));
     final cocok = [
-      for (final p in urut)
+      for (final p in daftar)
         if (cocokCari([p.judul, p.tempat, p.waktuAcara], _cari.text)) p,
     ];
     // Hitungan berfaset: chip status dihitung di dalam jenis terpilih, chip jenis di dalam status terpilih.

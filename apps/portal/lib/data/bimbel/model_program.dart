@@ -649,6 +649,20 @@ class ProgramBimbel {
   };
 }
 
+/// Urutan program di layar admin: terbaru dulu menurut `dibuat`, tanpa tanggal paling bawah, lalu id supaya stabil.
+List<ProgramBimbel> urutProgram(List<ProgramBimbel> daftar) {
+  final hasil = [...daftar];
+  hasil.sort((a, b) {
+    final c = (b.dibuat?.millisecondsSinceEpoch ?? 0).compareTo(a.dibuat?.millisecondsSinceEpoch ?? 0);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  });
+  return hasil;
+}
+
+/// Judul program di pilihan admin, ditambah statusnya bila tidak terbit ("Bimbel 2027 (draf)"). Programnya bisa berjudul sama,
+/// mis. hasil Salin.
+String judulDenganStatus(ProgramBimbel p) => p.terbit ? p.judul : '${p.judul} (${p.status.label.toLowerCase()})';
+
 /// Keterangan centang **Aktifkan Konsultasi Jurusan** di editor program, menurut jenisnya (A-179).
 String teksKonsultasiProgram({required bool bimbel}) => bimbel
     ? 'Anggota yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.'
