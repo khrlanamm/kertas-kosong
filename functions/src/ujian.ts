@@ -57,6 +57,8 @@ export interface Pengerjaan {
   selesai: boolean;
   uji?: boolean;
   pelanggaran?: number;
+  /** Jumlah pelanggaran saat admin membuka ulang subtes ini. Hitungan menuju batas dimulai lagi dari nol (A-220). */
+  pelanggaranAwal?: number;
   jejak?: string[];
 }
 
@@ -197,6 +199,13 @@ export async function bacaUjian(ujianId: string): Promise<Ujian> {
   return snap.data() as Ujian;
 }
 
+/** Catatan pelanggaran sudah mencapai batas yang membuat subtes dikumpulkan otomatis. */
+function mencapaiBatasPelanggaran(ujian: Ujian, kerja: Pengerjaan): boolean {
+  const p = ujian.pengaturan?.pengawasan;
+  const batas = p?.batasPelanggaran ?? 0;
+  return p?.aktif !== false && batas > 0 && (kerja.pelanggaran ?? 0) - (kerja.pelanggaranAwal ?? 0) >= batas;
+}
+
 /**
  * Mulai (atau lanjutkan) satu subtes. Mengembalikan soal tanpa kunci, batas waktu dari server,
  * dan jawaban yang sudah tersimpan.
@@ -249,10 +258,12 @@ export const mulaiSubtes = onCall(async (req) => {
     if (snapKerja.exists) {
       const kerja = snapKerja.data() as Pengerjaan;
       if (kerja.selesai) return "sudahSelesai" as const;
-      if (kerja.batas.toMillis() + TENGGANG_MS > sekarang.toMillis()) return "lanjut" as const;
+      const habis = kerja.batas.toMillis() + TENGGANG_MS <= sekarang.toMillis();
+      // Browser mengumpulkan sendiri saat batas pelanggaran tercapai. Yang kirimannya tidak sampai ditutup di sini (A-220).
+      if (!habis && !mencapaiBatasPelanggaran(ujian, kerja)) return "lanjut" as const;
       const soal = bacaSoal(await tx.get(soalSubtes(ujianId, subtesId)));
       tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
-      return "waktuHabis" as const;
+      return habis ? ("waktuHabis" as const) : ("batasPelanggaran" as const);
     }
 
     // Waktu tutup hanya menolak subtes yang baru dimulai. Subtes yang sudah berjalan saat waktu tutup dimajukan dilanjutkan
@@ -331,6 +342,8 @@ export const mulaiSubtes = onCall(async (req) => {
 
   if (status === "sudahSelesai") throw new HttpsError("failed-precondition", "Subtes ini sudah selesai dikerjakan.");
   if (status === "waktuHabis") return { status, sekarang: Date.now() };
+  // Statusnya sama dengan waktu habis, supaya portal versi lama juga menutup halamannya.
+  if (status === "batasPelanggaran") return { status: "waktuHabis", sebab: "pelanggaran", sekarang: Date.now() };
 
   const [snapKerja, snapSoal, snapStimulus] = await Promise.all([
     refKerja.get(),
@@ -359,6 +372,7 @@ export const mulaiSubtes = onCall(async (req) => {
     jawaban: kerja.jawaban ?? {},
     ragu: kerja.ragu ?? {},
     pelanggaran: kerja.pelanggaran ?? 0,
+    pelanggaranAwal: kerja.pelanggaranAwal ?? 0,
     pengawasan: {
       aktif: ujian.pengaturan?.pengawasan?.aktif !== false,
       batasPelanggaran: ujian.pengaturan?.pengawasan?.batasPelanggaran ?? 0,
@@ -454,7 +468,8 @@ export const pembahasan = onCall(async (req) => {
  * Admin: bantu peserta yang mengalami kendala saat tryout berjalan.
  *
  * - `tambahWaktu`: tambah waktu subtes yang sedang berjalan.
- * - `bukaUlang`: buka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada.
+ * - `bukaUlang`: buka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada, dan hitungan pelanggaran menuju batas
+ *   dimulai lagi dari nol.
  * - `ulangAwal`: hapus pengerjaan, peserta mengulang subtes dengan soal dan waktu baru.
  *
  * Batas waktu tidak pernah melewati waktu tutup tryout, jadi `menit` di keluaran dan di riwayat adalah yang benar-benar diberikan.
@@ -534,7 +549,12 @@ export const aturPengerjaan = onCall(async (req) => {
     }
     const baru = Math.min(sekarang + menit * 60_000, tutup);
     const diberikan = menitDiberikan(sekarang, baru);
-    tx.update(refKerja, { selesai: false, batas: Timestamp.fromMillis(baru), ditutup: FieldValue.delete() });
+    tx.update(refKerja, {
+      selesai: false,
+      batas: Timestamp.fromMillis(baru),
+      ditutup: FieldValue.delete(),
+      pelanggaranAwal: kerja.pelanggaran ?? 0,
+    });
     tx.update(refSesiUjian, {
       ...ringkasanSesi(hasil, sesi.pelanggaranSubtes ?? {}),
       ...sesiTerbuka,

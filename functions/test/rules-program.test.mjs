@@ -193,6 +193,8 @@ test("catatan pelanggaran hanya bisa bertambah", async () => {
   await assertFails(updateDoc(ref, { pelanggaran: 0 }));
   await assertFails(updateDoc(ref, { jejak: [] }));
   await assertFails(updateDoc(ref, { pelanggaran: "nol" }));
+  // Titik awal hitungan menuju batas hanya ditulis server saat subtes dibuka ulang (A-220).
+  await assertFails(updateDoc(ref, { pelanggaranAwal: 1 }));
 });
 
 test("profil boleh menyimpan data pendaftaran sesuai jenjang; kolom lama dan kolom asing ditolak", async () => {

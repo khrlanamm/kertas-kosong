@@ -17,6 +17,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaTinggalkanPengerjaan;
+import 'package:portal/util/pengawas.dart' show Pengawas;
 
 // Halaman tryout siswa: galat ramah dengan Coba lagi, subtes tanpa soal yang punya jalan kembali, Kumpulkan dari daftar soal,
 // dan penanda gagal simpan yang ringkas di ponsel.
@@ -85,6 +86,9 @@ class _Repo implements Repo {
   Future<void> simpanRagu(String ujianId, String uid, String subtesId, String soalId, bool ragu) async {}
 
   @override
+  Future<void> catatPelanggaran(String ujianId, String uid, String subtesId, String jenis) async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -103,6 +107,20 @@ DataPengerjaan _data({int jumlahSoal = 3, Duration sisa = const Duration(hours: 
   ragu: const {},
   pengawasan: false,
 );
+
+/// Jawaban `mulaiSubtes` untuk subtes yang diawasi, seperti dikirim server; [lain] menimpa kolom tingkat atas.
+DataPengerjaan _diawasi({required int pelanggaran, int batas = 3, Map<String, Object?> lain = const {}}) => DataPengerjaan.dariMap({
+  'status': 'lanjut',
+  'sekarang': DateTime.now().millisecondsSinceEpoch,
+  'batas': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
+  'subtes': {'nama': 'Penalaran Umum'},
+  'soal': [
+    {'id': 's1', 'tipe': 'pg', 'teks': 'Soal nomor 1', 'opsi': [{'id': 'a', 'teks': 'Pilihan A'}]},
+  ],
+  'pelanggaran': pelanggaran,
+  'pengawasan': {'aktif': true, 'batasPelanggaran': batas, 'layarPenuh': false},
+  ...lain,
+});
 
 final _ujian = Ujian(
   id: 'u1',
@@ -490,6 +508,55 @@ void main() {
       await tester.tap(find.text('Pilihan A'));
       await tester.pumpAndSettle();
       expect(find.text('Gagal menyimpan. Coba lagi'), findsOneWidget);
+    });
+  });
+
+  group('batas pelanggaran', () {
+    const terkumpul = 'Subtes dikumpulkan otomatis karena catatan pelanggaran mencapai batas.';
+
+    Future<void> kejadian(WidgetTester tester) async {
+      Pengawas.terakhir!.onPelanggaran('salin');
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('subtes yang dibuka ulang: hitungannya mulai lagi dari nol, satu kejadian tidak mengumpulkan', (tester) async {
+      final fungsi = _Fungsi(_diawasi(pelanggaran: 3, lain: {'pelanggaranAwal': 3}));
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: fungsi);
+      expect(find.byTooltip('Catatan pengawasan: 0 dari batas 3'), findsOneWidget);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, isEmpty);
+      expect(find.byTooltip('Catatan pengawasan: 1 dari batas 3'), findsOneWidget);
+      expect(find.text('Tercatat: Mencoba menyalin (1 dari 3, subtes dikumpulkan otomatis jika mencapai batas).'), findsOneWidget);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, isEmpty);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, ['pu']);
+      expect(find.textContaining(terkumpul), findsOneWidget);
+    });
+
+    testWidgets('belum pernah dibuka ulang: hitungan yang lama dilanjutkan', (tester) async {
+      final fungsi = _Fungsi(_diawasi(pelanggaran: 2));
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: fungsi);
+      expect(find.byTooltip('Catatan pengawasan: 2 dari batas 3'), findsOneWidget);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, ['pu']);
+    });
+
+    testWidgets('tanpa batas: semua catatan tetap disebut', (tester) async {
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: _Fungsi(_diawasi(pelanggaran: 5, batas: 0, lain: {'pelanggaranAwal': 5})));
+      expect(find.byTooltip('Catatan pengawasan: 5'), findsOneWidget);
+    });
+
+    testWidgets('ditutup server saat dilanjutkan: sebabnya disebut', (tester) async {
+      for (final (lain, pesan) in [
+        ({'status': 'waktuHabis', 'sebab': 'pelanggaran'}, terkumpul),
+        ({'status': 'waktuHabis'}, 'Waktu subtes ini sudah habis. Jawaban yang tersimpan sudah dikumpulkan.'),
+      ]) {
+        final router = await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: _Fungsi(_diawasi(pelanggaran: 3, lain: lain)));
+        expect(router.state.uri.path, '/ujian/u1');
+        expect(find.text(pesan), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
   });
 

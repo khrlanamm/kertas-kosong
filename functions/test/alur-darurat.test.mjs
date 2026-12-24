@@ -180,3 +180,35 @@ test("waktu yang terpotong waktu tutup dilaporkan dan dicatat sebanyak yang bena
   assert.equal(await menitTerakhir(), 4);
   assert.deepEqual(await atur({ ...data, aksi: "ulangAwal" }), { batas: null, menit: 0 });
 });
+
+test("batas pelanggaran juga menutup subtes yang dilanjutkan, dan buka ulang menghitungnya lagi dari nol (A-220)", async () => {
+  await semai("awas", { pengawasan: { aktif: true, batasPelanggaran: 3 } });
+  const data = { ujianId: "awas", subtesId: "pu" };
+  const ref = doc(siswa.db, `sesi/awas_${uidSiswa}/pengerjaan/pu`);
+  const lanjut = () => siswa.panggil("mulaiSubtes", data);
+
+  assert.equal((await lanjut()).pelanggaranAwal, 0);
+  await updateDoc(ref, { pelanggaran: 2 });
+  assert.equal((await lanjut()).status, "lanjut");
+  await updateDoc(ref, { pelanggaran: 3 });
+  const tertutup = await lanjut();
+  assert.equal(tertutup.status, "waktuHabis");
+  assert.equal(tertutup.sebab, "pelanggaran");
+  assert.equal((await getDoc(ref)).data().selesai, true);
+  assert.equal((await getDoc(doc(siswa.db, `sesi/awas_${uidSiswa}`))).data().pelanggaran, 3);
+
+  await atur({ ...data, aksi: "bukaUlang", menit: 10 });
+  const dibuka = await lanjut();
+  assert.equal(dibuka.status, "lanjut");
+  assert.equal(dibuka.pelanggaran, 3, "jumlah yang dilihat admin tidak berkurang");
+  assert.equal(dibuka.pelanggaranAwal, 3);
+  await updateDoc(ref, { pelanggaran: 5 });
+  assert.equal((await lanjut()).status, "lanjut");
+  await updateDoc(ref, { pelanggaran: 6 });
+  assert.equal((await lanjut()).sebab, "pelanggaran");
+
+  await atur({ ...data, aksi: "bukaUlang", menit: 10 });
+  await updateDoc(ref, { pelanggaran: 20 });
+  await seed((db) => updateDoc(doc(db, "ujian/awas"), { "pengaturan.pengawasan.aktif": false }));
+  assert.equal((await lanjut()).status, "lanjut", "pengawasan yang dimatikan tidak menutup subtes");
+});
