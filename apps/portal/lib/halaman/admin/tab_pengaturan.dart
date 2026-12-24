@@ -80,6 +80,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       firstDate: DateTime(2024),
       lastDate: DateTime(2035),
       helpText: 'Pilih tanggal',
+      builder: pembungkusTanggal,
     );
     if (tanggal == null || !mounted) return null;
     final jam = await showTimePicker(

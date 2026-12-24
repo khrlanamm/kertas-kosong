@@ -199,7 +199,14 @@ Future<String?> pilihTanggalWib(BuildContext context, {String? awal, String? min
   var mulai = tersimpan ?? DateTime(wib.year, wib.month, wib.day);
   if (mulai.isBefore(batasBawah)) mulai = batasBawah;
   if (mulai.isAfter(batasAtas)) mulai = batasAtas;
-  final hasil = await showDatePicker(context: context, initialDate: mulai, firstDate: batasBawah, lastDate: batasAtas, helpText: bantuan);
+  final hasil = await showDatePicker(
+    context: context,
+    initialDate: mulai,
+    firstDate: batasBawah,
+    lastDate: batasAtas,
+    helpText: bantuan,
+    builder: pembungkusTanggal,
+  );
   return hasil == null ? null : teksTanggalWib(hasil);
 }
 
@@ -212,6 +219,7 @@ Future<DateTime?> pilihWaktuWib(BuildContext context, DateTime? awal) async {
     firstDate: DateTime(2024),
     lastDate: DateTime(2035, 12, 31),
     helpText: 'Pilih tanggal',
+    builder: pembungkusTanggal,
   );
   if (tanggal == null || !context.mounted) return null;
   final jam = await showTimePicker(

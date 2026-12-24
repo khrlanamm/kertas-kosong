@@ -413,6 +413,10 @@ class KolomKetikKonfirmasi extends StatelessWidget {
 /// dialog yang sengaja lebih lebar ikut menyempit.
 const BoxConstraints batasDialog = BoxConstraints(minWidth: 280, maxWidth: 560);
 
+/// `builder` setiap `showDatePicker`: angka tanggalnya terpotong bila teks diperbesar lebih dari kira-kira 1,35 kali, karena lebar
+/// selnya mengikuti layar.
+Widget pembungkusTanggal(BuildContext context, Widget? child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!);
+
 /// Isi AlertDialog yang bergulir, dengan pesan galat yang tetap terlihat tepat di atas tombol. Pakai dengan `scrollable: false`.
 /// Pesannya paling tinggi seperempat ruang isi, selebihnya bergulir sendiri: di ponsel mendatar dengan teks besar satu pesan bisa
 /// lebih tinggi daripada layarnya.
