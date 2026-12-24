@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_program.dart' show PeranProgram;
+import 'package:portal/rute.dart' show tabelRute;
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/util/judul_tab.dart';
@@ -76,6 +77,24 @@ void main() {
         expect(judul, nama == null ? namaPortal : _judul(nama), reason: alamat);
         expect(judul, isNot(contains(_id)), reason: alamat);
       }
+    });
+
+    test('tiap rute punya nama, kecuali yang hanya mengalihkan', () {
+      Iterable<String> alamat(List<RouteBase> daftar, String induk) sync* {
+        for (final rute in daftar) {
+          final jalur = rute is! GoRoute
+              ? induk
+              : rute.path.startsWith('/')
+              ? rute.path
+              : '$induk/${rute.path}';
+          if (rute is GoRoute) yield jalur.replaceAll(RegExp(r':\w+'), _id);
+          yield* alamat(rute.routes, jalur);
+        }
+      }
+
+      final semua = alamat(tabelRute(), '').toSet();
+      expect(semua, contains('/pertemuan/$_id/$_id/qr'));
+      expect(semua.where((a) => judulTab(Uri.parse(a)) == namaPortal), unorderedEquals([Rute.akar, Rute.memuat, '/admin']));
     });
 
     test('tiap langkah editor program menyebut labelnya', () {
