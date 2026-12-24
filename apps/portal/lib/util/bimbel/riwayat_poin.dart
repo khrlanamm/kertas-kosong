@@ -5,11 +5,13 @@ import '../../data/bimbel/model_presensi.dart';
 // plus ringkasan per sumber dan per mapel. Semua fungsi murni. Jumlah semua entri sama dengan `skor.poin` selama skor
 // konsisten dengan sumbernya (rumus `poin = Σ poinDasar + bonus + abstrak + hadiah + koreksi`).
 
-/// Judul pertemuan sudah menyebut fase dan kelasnya ("LBE Fase 1 Kelas A"), jadi keduanya tidak perlu ditulis lagi.
-bool judulMemuatTempat(String judul, {required int? fase, required String? kelas}) {
+/// Judul pertemuan sudah menyebut fase dan kelasnya ("LBE Fase 1 Kelas A", atau "LBE Pendalaman Kelas A" bila [namaFase]
+/// "Pendalaman"), jadi keduanya tidak perlu ditulis lagi.
+bool judulMemuatTempat(String judul, {required int? fase, required String? kelas, String? namaFase}) {
   if (fase == null || kelas == null || kelas.isEmpty) return false;
-  final j = judul.toLowerCase();
-  return RegExp('\\bfase $fase\\b').hasMatch(j) && RegExp('\\bkelas ${RegExp.escape(kelas.toLowerCase())}\\b').hasMatch(j);
+  // Nama fase bisa berakhir tanda baca, jadi batas katanya bukan \b.
+  bool memuat(String kata) => RegExp('(^|\\W)${RegExp.escape(kata.toLowerCase())}(\\W|\$)').hasMatch(judul.toLowerCase());
+  return (memuat('fase $fase') || (namaFase != null && namaFase.isNotEmpty && memuat(namaFase))) && memuat('kelas $kelas');
 }
 
 /// Asal satu entri poin.

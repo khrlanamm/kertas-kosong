@@ -113,4 +113,14 @@ void main() {
     expect(judulMemuatTempat('Silogisme', fase: 1, kelas: 'A'), isFalse);
     expect(judulMemuatTempat('Fase 1', fase: 1, kelas: null), isFalse);
   });
+
+  test('judul bawaan dengan nama fase buatan admin juga memuat tempatnya', () {
+    expect(judulMemuatTempat('PU Pendalaman Kelas A', fase: 2, namaFase: 'Pendalaman', kelas: 'A'), isTrue);
+    expect(judulMemuatTempat('PU Tahap 2 (Drill) Kelas A', fase: 2, namaFase: 'Tahap 2 (Drill)', kelas: 'A'), isTrue);
+    expect(judulMemuatTempat('PU Fase 2 Kelas A', fase: 2, namaFase: 'Pendalaman', kelas: 'A'), isTrue, reason: 'judul lama masih menyebut nomornya');
+    expect(judulMemuatTempat('PU Pendalaman Kelas A', fase: 3, namaFase: 'Simulasi', kelas: 'A'), isFalse);
+    expect(judulMemuatTempat('PU Pendalaman Kelas A', fase: 2, namaFase: 'Dalam', kelas: 'A'), isFalse, reason: 'hanya sebagian kata');
+    expect(judulMemuatTempat('PU Pendalaman Kelas AB', fase: 2, namaFase: 'Pendalaman', kelas: 'A'), isFalse);
+    expect(judulMemuatTempat('Silogisme Kelas A', fase: 2, namaFase: '', kelas: 'A'), isFalse);
+  });
 }

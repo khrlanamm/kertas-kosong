@@ -107,7 +107,9 @@ class _IsiPertemuanBerikutnya extends StatelessWidget {
         TeksStabilo(program.namaMapel(p.mapel), style: tema.headlineSmall),
         const SizedBox(height: Jarak.s1),
         Text(
-          judulMemuatTempat(p.judul, fase: p.fase, kelas: p.kelas) ? p.judul : 'Fase ${p.fase}${p.judul.isEmpty ? '' : ': ${p.judul}'} · Kelas ${p.kelas}',
+          judulMemuatTempat(p.judul, fase: p.fase, namaFase: program.faseNomor(p.fase)?.nama, kelas: p.kelas)
+              ? p.judul
+              : 'Fase ${p.fase}${p.judul.isEmpty ? '' : ': ${p.judul}'} · Kelas ${p.kelas}',
           style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
         const SizedBox(height: Jarak.s3),
         Row(
