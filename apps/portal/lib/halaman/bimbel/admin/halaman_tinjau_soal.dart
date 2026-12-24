@@ -63,6 +63,12 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   late FilterBank _filter = widget.filter;
   late final PenandaSuntingan _penanda;
 
+  /// Bertambah tiap kali soal yang dibuka berganti. Tulisan yang baru selesai sesudah itu tidak boleh menyentuh soal yang baru.
+  int _giliran = 0;
+
+  /// Penerima tombol panah keyboard.
+  final _fokus = FocusNode(debugLabel: 'pindah soal');
+
   /// Bilah tombol di dasar halaman. Pesan tampil di atasnya: menyetujui banyak soal berturut-turut tidak perlu menunggu pesan
   /// hilang dulu.
   final _kunciBilah = GlobalKey();
@@ -97,14 +103,17 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     _buangNanti(_kontrol);
     _kontrol = null;
     _sibuk = false;
+    _giliran++;
     _mapel = widget.mapel;
     _siapkan();
+    _fokusNanti();
   }
 
   @override
   void dispose() {
     _penanda.lepas(this);
     _kontrol?.dispose();
+    _fokus.dispose();
     super.dispose();
   }
 
@@ -148,7 +157,14 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     _penanda.lepas(this);
     _buangNanti(_kontrol);
     setState(() => _kontrol = null);
+    _fokusNanti();
   }
+
+  /// Kembalikan fokus ke halaman supaya tombol panah jalan lagi. Fokus yang masih ada di dalamnya (mis. tombol "Berikutnya")
+  /// tidak diganggu.
+  void _fokusNanti() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && !_fokus.hasFocus) _fokus.requestFocus();
+  });
 
   /// Dibuang setelah bingkai berikutnya supaya formulir yang masih terpasang tidak memakai pengendali yang sudah dibuang.
   void _buangNanti(KontrolBank? k) {
@@ -173,8 +189,11 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 
   /// Panel nomor sebagai lembar bawah (layar yang tidak cukup lebar untuk panel samping, dan selama mengubah isi).
   Future<void> _bukaPanel() async {
+    if (_sibuk) return;
     final id = await showModalBottomSheet<String>(
       context: context,
+      // Navigator akar ditutup otomatis saat Back peramban mengganti soal (tutupPopupSaatPindah).
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -215,19 +234,23 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     _akhiriUbah();
   }
 
-  /// Jalankan satu tindakan tulis dengan penanganan sibuk dan galat; mengembalikan true bila berhasil. [pergi]: halaman ini
-  /// ditutup setelahnya.
+  /// Jalankan satu tindakan tulis dengan penanganan sibuk dan galat. True bila berhasil dan soal yang sama masih terbuka: Back
+  /// peramban bisa mengganti soal selagi menunggu, dan pemanggil tidak boleh menutup atau memindahkan soal yang lain. [pergi]:
+  /// halaman ini ditutup setelahnya.
   Future<bool> _jalankan(Future<void> Function() kerja, String sukses, String gagal, {bool pergi = false}) async {
+    if (_sibuk) return false;
+    final giliran = _giliran;
     setState(() => _sibuk = true);
     try {
       await kerja();
-      if (!mounted) return true;
-      setState(() => _sibuk = false);
-      _pesan(sukses, pergi: pergi);
-      return true;
+      if (!mounted) return false;
+      final masih = giliran == _giliran;
+      if (masih) setState(() => _sibuk = false);
+      _pesan(sukses, pergi: pergi && masih);
+      return masih;
     } catch (e) {
       if (!mounted) return false;
-      setState(() => _sibuk = false);
+      if (giliran == _giliran) setState(() => _sibuk = false);
       _pesan('$gagal: ${GalatBimbel.dari(e).pesan}', galat: true);
       return false;
     }
@@ -437,6 +460,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
               if (sesudah != null) const SingleActivator(LogicalKeyboardKey.arrowRight): () => _pindah(sesudah.id),
             },
       child: Focus(
+        focusNode: _fokus,
         autofocus: true,
         child: LayoutBuilder(
           builder: (context, c) {
@@ -583,6 +607,8 @@ class _Isi extends StatelessWidget {
           PopupMenuButton<VoidCallback>(
             tooltip: 'Tindakan lain',
             enabled: !sibuk,
+            // Seperti lembar nomor: ikut tertutup saat Back peramban mengganti soal, supaya keputusan tidak jatuh ke soal lain.
+            useRootNavigator: true,
             onSelected: (tekan) => tekan(),
             itemBuilder: (_) => [for (final a in lain) PopupMenuItem(value: a.tekan, child: Text(a.teks))],
           ),

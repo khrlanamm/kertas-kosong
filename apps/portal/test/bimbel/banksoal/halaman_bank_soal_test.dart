@@ -263,6 +263,21 @@ void main() {
     });
   });
 
+  testWidgets('ponsel: letak gulir halaman tidak tertukar dengan letak gulir chip filter', (tester) async {
+    final h = await _pasang(tester, lebar: 390, tinggi: 500);
+    ScrollPosition gulir(String kunci) =>
+        tester.state<ScrollableState>(find.descendant(of: find.byKey(PageStorageKey(kunci)), matching: find.byType(Scrollable)).first).position;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -120));
+    await tester.pumpAndSettle();
+    h.router.go('/admin/bank-soal?mapel=pk');
+    await tester.pumpAndSettle();
+    h.router.go('/admin/bank-soal');
+    await tester.pumpAndSettle();
+    expect(gulir('bank-modul').pixels, greaterThan(50));
+    expect(gulir('chip-status').pixels, 0);
+    expect(gulir('chip-pakai').pixels, 0);
+  });
+
   group('salin ke tryout', () {
     testWidgets('hanya soal disetujui yang bisa dicentang; pilihan tetap saat pindah mapel', (tester) async {
       await _pasang(tester, mapel: 'pk');
@@ -298,6 +313,37 @@ void main() {
       h.repo.isiBankSoalSemua([for (final s in _soal) if (s.id == 'k2') _b('k2', StatusBank.diajukan, 'Soal tentang statistika', 2) else s]);
       await tester.pumpAndSettle();
       expect(find.text('1 soal dipilih'), findsOneWidget);
+      h.repo.isiBankSoalSemua(_soal);
+      await tester.pumpAndSettle();
+      expect(find.text('1 soal dipilih'), findsOneWidget, reason: 'tidak tercentang lagi sendiri');
+    });
+
+    testWidgets('gagal di tengah: mencoba lagi hanya mengirim sisanya, dan hasilnya dijumlahkan', (tester) async {
+      final banyak = [for (var i = 0; i < 120; i++) _b('p$i', StatusBank.disetujui, 'Soal nomor $i', i)];
+      var ke = 0;
+      final fungsi = FakeFungsiBimbel()
+        ..aturDengan(Kontrak.callableKelolaBankSoal, (data) {
+          ke++;
+          if (ke == 2) throw const GalatBimbel(kode: 'unavailable', pesan: 'Koneksi terputus.');
+          return {'disalin': (data['soalIds'] as List).length, 'dilewati': <Object>[]};
+        }, aksi: Kontrak.aksiKelolaBankSoalSalinKeTryout);
+      final h = await _pasang(tester, mapel: 'pk', soal: banyak, fungsi: fungsi);
+      await tester.tap(find.text('Pilih yang disetujui (120)'));
+      await tester.pumpAndSettle();
+      await _bukaSalin(tester);
+      await _pilihTryout(tester);
+      await _jalankanSalin(tester);
+      expect(find.textContaining('100 soal sudah disalin, sisanya belum.'), findsOneWidget);
+      expect(find.textContaining('menjadi 20 '), findsOneWidget, reason: 'tinggal 20 soal');
+      // Satu soal sisa batal disetujui: dilewati, bukan menggagalkan seluruh kiriman.
+      h.repo.isiBankSoalSemua([for (final s in banyak) if (s.id == 'p119') _b('p119', StatusBank.diajukan, 'Soal nomor 119', 119) else s]);
+      await tester.pumpAndSettle();
+      await _jalankanSalin(tester);
+      final p = fungsi.panggilanUntuk(Kontrak.callableKelolaBankSoal, aksi: Kontrak.aksiKelolaBankSoalSalinKeTryout);
+      expect([for (final x in p) (x.data['soalIds'] as List).length], [100, 20, 19]);
+      expect(find.text('119 soal disalin ke Tryout UTBK 1.'), findsOneWidget);
+      expect(find.text('1 soal dilewati'), findsOneWidget);
+      expect(find.text('Soal ini sudah tidak berstatus disetujui.'), findsOneWidget);
     });
 
     testWidgets('beberapa mapel: subtes terisi otomatis, satu panggilan per subtes, hasil dijumlahkan', (tester) async {

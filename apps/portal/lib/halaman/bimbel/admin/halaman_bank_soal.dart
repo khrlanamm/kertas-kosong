@@ -239,7 +239,17 @@ class _HalamanBankSoalAdminState extends ConsumerState<HalamanBankSoalAdmin> {
     final program = ref.watch(programAdminProvider).value ?? const <ProgramBimbel>[];
     final data = ref.watch(susunanBankProvider);
     final mapel = widget.mapel;
-    // Soal yang statusnya berubah atau terhapus sesudah dicentang tidak ikut disalin.
+    // Soal yang statusnya berubah atau terhapus sesudah dicentang keluar dari pilihan, dan tidak tercentang lagi sendiri bila
+    // kelak disetujui kembali.
+    ref.listen(susunanBankProvider, (_, baru) {
+      final semua = baru.value?.semua;
+      if (semua == null || _terpilih.isEmpty) return;
+      final layak = {
+        for (final s in semua)
+          if (s.jenis == JenisSoal.disetujui) s.id,
+      };
+      if (!layak.containsAll(_terpilih)) setState(() => _terpilih.retainAll(layak));
+    });
     final dipilih = [
       for (final s in data.value?.semua ?? const <SoalBernomor>[])
         if (_terpilih.contains(s.id) && s.jenis == JenisSoal.disetujui) s,

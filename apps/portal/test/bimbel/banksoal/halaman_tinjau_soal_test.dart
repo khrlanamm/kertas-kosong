@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/model.dart' show Soal, Subtes, TipeSoal, Ujian;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/bilah_nomor.dart';
 import 'package:portal/widget/editor_konten.dart';
 import 'package:portal/widget/kotak_nomor.dart';
 
@@ -365,6 +368,93 @@ void main() {
     });
   });
 
+  group('soal berganti selagi menunggu', () {
+    testWidgets('Back peramban menutup menu Tindakan lain dan lembar nomor', (tester) async {
+      final h = await _pasang(tester, 'm1', soal: _bernomor(), lebar: 390, tinggi: 844);
+      await tester.tap(find.byTooltip('Tindakan lain'));
+      await tester.pumpAndSettle();
+      expect(find.text('Minta revisi'), findsOneWidget);
+      await h.peramban('/admin/bank-soal/n1');
+      await tester.pumpAndSettle();
+      expect(find.text('Isi soal n1'), findsOneWidget);
+      expect(find.text('Minta revisi'), findsNothing, reason: 'menu milik m1 tidak boleh tertinggal di atas n1');
+      await tester.tap(find.byKey(const ValueKey('buka-panel-nomor')));
+      await tester.pumpAndSettle();
+      expect(find.byType(KotakNomor), findsNWidgets(4));
+      await h.peramban('/admin/bank-soal/n2');
+      await tester.pumpAndSettle();
+      expect(find.byType(KotakNomor), findsNothing);
+    });
+
+    testWidgets('setujui yang selesai terlambat tidak memindahkan soal lain', (tester) async {
+      final tulis = FakeTulisBank()..tahan = Completer<void>();
+      final h = await _pasang(tester, 'n1', soal: _bernomor(), tulis: tulis);
+      await tester.tap(tombolBank('Setujui & berikutnya'));
+      await tester.pump();
+      await h.peramban('/admin/bank-soal/m2');
+      await tester.pumpAndSettle();
+      tulis.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(tulis.tulisan.single.id, 'n1');
+      expect(find.text('Soal disetujui.'), findsOneWidget);
+      expect(h.lokasi, '/admin/bank-soal/m2');
+    });
+
+    testWidgets('simpan yang selesai terlambat tidak membuang suntingan soal lain', (tester) async {
+      final tulis = FakeTulisBank()..tahan = Completer<void>();
+      final h = await _pasang(tester, 'n2', soal: _bernomor(), tulis: tulis);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      await isiKolom(tester, 'Pertanyaan', 'Versi baru n2');
+      await tester.tap(tombolBank('Simpan perubahan'));
+      await tester.pump();
+      unawaited(h.peramban('/admin/bank-soal/m2'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Buang'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Isi soal m2'), findsOneWidget);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      await isiKolom(tester, 'Pertanyaan', 'Sedang ditulis');
+      tulis.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(tulis.tulisan.single.id, 'n2');
+      expect(find.text('Sedang ditulis'), findsWidgets);
+      expect(tombolBank('Simpan perubahan'), findsOneWidget);
+    });
+
+    testWidgets('dua ketukan beruntun hanya menulis sekali', (tester) async {
+      // Bingkai belum digambar ulang di antara dua ketukan, jadi tombolnya masih tampak aktif.
+      final tulis = FakeTulisBank()..tahan = Completer<void>();
+      await _pasang(tester, 'n1', soal: _bernomor(), tulis: tulis);
+      await tester.tap(tombolBank('Setujui'));
+      await tester.tap(tombolBank('Setujui'));
+      tulis.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(tulis.tulisan, hasLength(1));
+    });
+  });
+
+  testWidgets('panah keyboard jalan lagi sesudah selesai mengubah isi', (tester) async {
+    final h = await _pasang(tester, 'n1', soal: _bernomor());
+    await tester.tap(tombolBank('Ubah isi'));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.widgetWithText(TextField, 'Pertanyaan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(tombolBank('Batal'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(h.lokasi, '/admin/bank-soal/n2');
+  });
+
+  testWidgets('teks 200% di layar sedang: bilah nomor tetap ringkas', (tester) async {
+    await _pasang(tester, 'n1?status=draf&pakai=belum', soal: _bernomor(), lebar: 760, tinggi: 400, skala: 2.0);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(BilahNomor)).height, lessThan(150));
+  });
+
   group('ponsel', () {
     testWidgets('panel nomor dibuka lewat tombol; pilih nomor menutup panel dan pindah', (tester) async {
       final h = await _pasang(tester, 'n1', soal: _bernomor(), lebar: 390, tinggi: 844);
@@ -454,6 +544,9 @@ void main() {
       );
       expect(find.text('Dipakai di 1 tryout'), findsOneWidget);
       expect(find.text('Tryout Satu'), findsNothing);
+      // Catatan lama tanpa satu pun tryout yang masih memuatnya: titik di kotak nomor dijelaskan.
+      await _pasang(tester, 'n1', soal: soal, ujian: [u('u1', 'Tryout Satu')], soalUjian: {'u1': [isi('lain')]});
+      expect(find.text('Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya.'), findsOneWidget);
     });
 
     testWidgets('belum dipakai; asal impor ditulis', (tester) async {

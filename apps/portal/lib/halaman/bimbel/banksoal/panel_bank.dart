@@ -133,8 +133,9 @@ class ChipFilterBank extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SingleChildScrollView(scrollDirection: Axis.horizontal, child: status),
-                SingleChildScrollView(scrollDirection: Axis.horizontal, child: pakai),
+                // Kunci sendiri: tanpa ini letak gulirnya tertukar dengan letak gulir halaman.
+                SingleChildScrollView(key: const PageStorageKey('chip-status'), scrollDirection: Axis.horizontal, child: status),
+                SingleChildScrollView(key: const PageStorageKey('chip-pakai'), scrollDirection: Axis.horizontal, child: pakai),
               ],
             ),
     );

@@ -35,16 +35,24 @@ class BagianPemakaian extends ConsumerWidget {
     final ujian = {for (final u in ref.watch(semuaUjianProvider).value ?? const <Ujian>[]) u.id: u};
     final sekarang = ref.watch(sekarangMenitProvider);
     final baris = <({PemakaianBank p, Ujian ujian, String letak})>[];
+    var dikeluarkan = false;
     for (final p in soal.dipakai) {
       final u = ujian[p.ujianId];
       if (u == null) continue;
       final isi = ref.watch(soalProvider(p.ujianId));
       final letak = isi.hasValue ? letakDiTryout(u, isi.value!, p.soalId) : null;
-      if (isi.hasValue && letak == null) continue;
+      if (isi.hasValue && letak == null) {
+        dikeluarkan = true;
+        continue;
+      }
       baris.add((p: p, ujian: u, letak: letak == null ? '' : '${letak.subtes} nomor ${letak.nomor}'));
     }
     if (baris.isEmpty) {
-      return Text('Belum dipakai di tryout mana pun.', style: tema.textTheme.bodySmall);
+      // Catatan lama yang tertinggal tetap menjadi titik di kotak nomor; jelaskan supaya tidak tampak bertentangan.
+      return Text(
+        dikeluarkan ? 'Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya.' : 'Belum dipakai di tryout mana pun.',
+        style: tema.textTheme.bodySmall,
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

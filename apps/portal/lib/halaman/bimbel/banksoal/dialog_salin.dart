@@ -57,6 +57,11 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
   final Map<String, String> _subtes = {};
   bool _sibuk = false;
   String? _galat;
+
+  /// Kiriman yang sudah berhasil ke tryout [_ujianId]. Mencoba lagi setelah gagal di tengah hanya mengirim sisanya.
+  int _disalin = 0;
+  final List<ButirDilewati> _dilewati = [];
+  final Set<String> _terkirim = {};
   HasilSalinKeTryout? _hasil;
   String _judulTujuan = '';
 
@@ -77,7 +82,7 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
   /// Soal yang belum ada di tryout [u]; sisanya dilewati server. Hanya dipanggil dari `build`.
   Iterable<SoalBernomor> _belumAda(Ujian u, List<SoalBernomor> soal) {
     final isi = ref.watch(bankDiTryoutProvider(u.id));
-    return soal.where((s) => !s.adaDi(u.id, isi));
+    return soal.where((s) => !_terkirim.contains(s.id) && !s.adaDi(u.id, isi));
   }
 
   Future<void> _salin(Ujian u) async {
@@ -85,32 +90,39 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
       _sibuk = true;
       _galat = null;
     });
-    var disalin = 0;
-    final dilewati = <ButirDilewati>[];
+    // Status bisa berubah sesudah soal dipilih, dan server menolak satu kiriman penuh karena satu soal yang belum disetujui.
+    final layak = {
+      for (final s in ref.read(susunanBankProvider).value?.semua ?? widget.soal)
+        if (s.jenis == JenisSoal.disetujui) s.id,
+    };
+    final batal = <ButirDilewati>[];
     try {
       for (final MapEntry(key: mapel, value: soal) in _perMapel.entries) {
         final subtes = _subtesMapel(u, mapel);
         if (subtes == null || subtes == _lewati) continue;
-        final id = [for (final s in soal) s.id];
+        final id = <String>[];
+        for (final s in soal) {
+          if (_terkirim.contains(s.id)) continue;
+          layak.contains(s.id) ? id.add(s.id) : batal.add(ButirDilewati(id: s.id, alasan: 'Soal ini sudah tidak berstatus disetujui.'));
+        }
         for (var i = 0; i < id.length; i += salinMaksButir) {
-          final hasil = await ref
-              .read(fungsiBimbelProvider)
-              .salinKeTryout(ujianId: u.id, subtesId: subtes, soalIds: id.skip(i).take(salinMaksButir).toList());
-          disalin += hasil.disalin;
-          dilewati.addAll(hasil.dilewati);
+          final kirim = id.skip(i).take(salinMaksButir).toList();
+          final hasil = await ref.read(fungsiBimbelProvider).salinKeTryout(ujianId: u.id, subtesId: subtes, soalIds: kirim);
+          _terkirim.addAll(kirim);
+          _disalin += hasil.disalin;
+          _dilewati.addAll(hasil.dilewati);
         }
       }
       if (!mounted) return;
       setState(() {
-        _hasil = HasilSalinKeTryout(disalin: disalin, dilewati: dilewati);
+        _hasil = HasilSalinKeTryout(disalin: _disalin, dilewati: [..._dilewati, ...batal]);
         _judulTujuan = u.judul;
         _sibuk = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        // Soal yang sudah tersalin dilewati server, jadi mencoba lagi aman.
-        _galat = '${disalin > 0 ? '$disalin soal sudah disalin, sisanya belum. ' : ''}${GalatBimbel.dari(e).pesan}';
+        _galat = '${_disalin > 0 ? '$_disalin soal sudah disalin, sisanya belum. ' : ''}${GalatBimbel.dari(e).pesan}';
         _sibuk = false;
       });
     }
@@ -198,6 +210,7 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
     final hasil = _hasil;
     if (hasil != null) return _tampilHasil(context, hasil);
     ref.watch(programAdminProvider);
+    ref.watch(susunanBankProvider);
 
     final sekarang = ref.watch(sekarangMenitProvider);
     final ujian = ref.watch(semuaUjianProvider);
@@ -245,6 +258,10 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
                               : (v) => setState(() {
                                   _ujianId = v;
                                   _subtes.clear();
+                                  _galat = null;
+                                  _disalin = 0;
+                                  _dilewati.clear();
+                                  _terkirim.clear();
                                 }),
                         ),
                 ),

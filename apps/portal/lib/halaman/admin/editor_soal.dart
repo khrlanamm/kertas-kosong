@@ -261,6 +261,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   Future<void> _bukaNomor(List<Soal> soal, String judul) async {
     final s = await showModalBottomSheet<Soal>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,

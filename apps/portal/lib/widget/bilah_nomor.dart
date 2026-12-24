@@ -35,7 +35,8 @@ class BilahNomor extends StatelessWidget {
       shape: const Border(bottom: BorderSide(color: Warna.garis)),
       child: LayoutBuilder(
         builder: (context, c) {
-          final lega = c.maxWidth >= 640;
+          // Teks besar butuh ruang lebih: batasnya ikut membesar supaya letak soal tidak terhimpit tombol berlabel.
+          final lega = c.maxWidth >= 640 * MediaQuery.textScalerOf(context).scale(14) / 14;
           final rata = lega ? TextAlign.start : TextAlign.center;
           final teks = Column(
             crossAxisAlignment: lega ? CrossAxisAlignment.start : CrossAxisAlignment.center,

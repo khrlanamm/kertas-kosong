@@ -440,7 +440,7 @@ Bank soal memuat paling banyak 1000 soal yang terakhir diubah. Bila batas itu te
 
 Halaman **Tinjau soal** menunjukkan soal seperti yang dilihat peserta, ditambah kunci dan pembahasannya. Di atasnya ada status, mapel, penulis, asal soal bila soal itu diimpor dari tryout tahun lalu (misalnya "Tryout 1 tahun lalu, nomor 5"), dan pemakaiannya.
 
-Bagian "Dipakai di" menyebut setiap tryout yang memakai soal ini, beserta subtes, nomor, dan status tryoutnya. Ketuk satu baris untuk membuka soal itu di editor tryout. Bila belum ada, tertulis "Belum dipakai di tryout mana pun."
+Bagian "Dipakai di" menyebut setiap tryout yang memakai soal ini, beserta subtes, nomor, dan status tryoutnya. Ketuk satu baris untuk membuka soal itu di editor tryout. Bila belum ada, tertulis "Belum dipakai di tryout mana pun." Soal yang dikeluarkan dari tryout sebelum fitur ini ada bisa tetap bertitik; halamannya menulis "Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya."
 
 Berpindah soal:
 
@@ -465,7 +465,7 @@ Tryout harus sudah dibuat di menu **Tryout**.
 1. Di **Bank soal**, ketuk nama mapel atau **Daftar** pada kartunya. Daftar soal mapel itu tampil urut nomor.
 2. Centang soal yang sudah disetujui, atau tekan **Pilih yang disetujui** untuk mencentang semua yang sedang tampil sesudah filter dan pencarian. Filter **Belum dipakai** membantu menghindari soal yang pernah keluar. Centang tetap ada saat membuka mapel lain, jadi soal dari beberapa mapel bisa disalin sekaligus. **Kosongkan** menghapus semua centang.
 3. Tekan **Salin ke tryout**, lalu pilih **Tryout tujuan**. **Subtes tujuan** tiap mapel terisi sendiri bila tryout punya subtes yang sama; ganti bila perlu, atau pilih **Jangan salin mapel ini**. Jendela itu menunjukkan isi subtes sebelum dan sesudah disalin terhadap targetnya, dan memperingatkan bila soal pernah dipakai di tryout lain atau tryoutnya sudah terbit.
-4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati. Soal yang sudah ada di tryout itu juga dilewati, jadi mengulang salinan aman.
+4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati. Soal yang sudah ada di tryout itu juga dilewati. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
 
 Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout, dan sebaliknya.
 

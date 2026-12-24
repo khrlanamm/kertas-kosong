@@ -19,6 +19,7 @@ import 'package:portal/halaman/bimbel/banksoal/penyedia_bank.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_bank.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
+import 'package:portal/util/tutup_popup.dart';
 import 'package:portal/widget/editor_konten.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -162,6 +163,9 @@ class HasilPasang {
   final FakeTulisBank tulis;
 
   String get lokasi => router.state.uri.toString();
+
+  /// Back atau Forward peramban menuju [alamat].
+  Future<void> peramban(String alamat) => router.routeInformationProvider.didPushRouteInformation(RouteInformation(uri: Uri.parse(alamat)));
 }
 
 GoRouter routerBank({required String awal}) => GoRouter(
@@ -171,18 +175,24 @@ GoRouter routerBank({required String awal}) => GoRouter(
     // Editor di luar cangkang, daftar di dalam cangkang (di tes: Scaffold sederhana), seperti lib/rute.dart.
     GoRoute(path: '/soal-saya/:soalId', builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!)),
     GoRoute(path: '/soal-saya', builder: (context, state) => const Scaffold(body: HalamanSoalSaya())),
-    GoRoute(
-      path: '/admin/bank-soal',
-      builder: (context, state) => HalamanBankSoalAdmin(mapel: state.uri.queryParameters['mapel']),
+    // Navigator bersarang seperti kerangka admin: popup yang dibuka di sini tidak ikut tertutup kecuali memakai navigator akar.
+    ShellRoute(
+      builder: (context, state, child) => child,
       routes: [
         GoRoute(
-          path: ':soalId',
-          onExit: tanyaBuangSuntingan,
-          builder: (context, state) => HalamanTinjauSoal(
-            soalId: state.pathParameters['soalId']!,
-            mapel: state.uri.queryParameters['mapel'],
-            filter: FilterBank.dariQuery(state.uri.queryParameters),
-          ),
+          path: '/admin/bank-soal',
+          builder: (context, state) => HalamanBankSoalAdmin(mapel: state.uri.queryParameters['mapel']),
+          routes: [
+            GoRoute(
+              path: ':soalId',
+              onExit: tanyaBuangSuntingan,
+              builder: (context, state) => HalamanTinjauSoal(
+                soalId: state.pathParameters['soalId']!,
+                mapel: state.uri.queryParameters['mapel'],
+                filter: FilterBank.dariQuery(state.uri.queryParameters),
+              ),
+            ),
+          ],
         ),
       ],
     ),
@@ -228,6 +238,7 @@ Future<HasilPasang> pasangBank(
   final f = fungsi ?? FakeFungsiBimbel();
   final t = tulis ?? FakeTulisBank();
   final router = routerBank(awal: awal);
+  addTearDown(tutupPopupSaatPindah(router));
   final List<Override> override = [
     ...overrideBimbel(repo: r, fungsi: f, uid: uid, sekarang: waktu ?? waktuAktif),
     penggunaPalsu(penggunaContoh(admin: admin, uid: uid, nama: anggota?.nama ?? 'Admin Contoh')),
