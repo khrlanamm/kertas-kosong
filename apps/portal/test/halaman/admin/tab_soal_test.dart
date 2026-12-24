@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/tab_soal.dart';
+import 'package:portal/widget/kotak_nomor.dart';
 
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
@@ -11,10 +13,12 @@ import 'bantu_tryout.dart';
 // Tab "Subtes & soal" tryout: di ponsel, subtes tampil sebagai strip chip (jumlah soal/target, ikon bila target belum
 // terpenuhi) dan daftar lengkap dibuka lewat "Kelola subtes", supaya soal langsung terlihat. Layar lebar tetap dua kolom.
 
-final _ujian = Ujian(
+final _ujian = _buatUjian();
+
+Ujian _buatUjian({bool terbit = false}) => Ujian(
   id: 'u1',
   judul: 'Tryout Contoh',
-  terbit: false,
+  terbit: terbit,
   buka: DateTime.utc(2027, 5, 1),
   tutup: DateTime.utc(2027, 5, 2),
   subtes: const [
@@ -24,7 +28,7 @@ final _ujian = Ujian(
   jumlahSoal: const {'pu': 1, 'pk': 1},
 );
 
-Soal _soal(String id, String subtes, String teks) => Soal(
+Soal _soal(String id, String subtes, String teks, {String pembahasan = ''}) => Soal(
   id: id,
   subtesId: subtes,
   urutan: 1,
@@ -32,6 +36,7 @@ Soal _soal(String id, String subtes, String teks) => Soal(
   teks: teks,
   opsi: const [Opsi('a', '3'), Opsi('b', '4')],
   kunciPg: 'b',
+  pembahasan: pembahasan,
 );
 
 class _RepoGagal extends RepoTryoutPalsu {
@@ -43,16 +48,26 @@ class _RepoGagal extends RepoTryoutPalsu {
   Stream<List<Soal>> pantauSoal(String ujianId) => gagal ? Stream.error(Exception('permission-denied')) : super.pantauSoal(ujianId);
 }
 
-Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, double lebar = 390, double tinggi = 844, double skala = 1.0}) async {
+/// Router terakhir yang dipasang [_pasang].
+late GoRouter _router;
+
+Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, double lebar = 390, double tinggi = 844, double skala = 1.0}) async {
   aturLayar(tester, lebar, tinggi);
   final r = repo ?? RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal penalaran umum'), _soal('s-pk', 'pk', 'Soal kuantitatif')], ujian: _ujian);
   addTearDown(r.tutup);
+  _router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => Scaffold(body: TabSoal(ujian: ujian ?? _ujian))),
+      GoRoute(path: '/admin/ujian/:id/soal/:soal', builder: (context, state) => Scaffold(body: Text('editor ${state.pathParameters['soal']}'))),
+    ],
+  );
+  addTearDown(_router.dispose);
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
       retry: (_, _) => null,
       overrides: [repoProvider.overrideWithValue(r)],
-      child: MaterialApp(builder: skalaBuilder(skala), home: Scaffold(body: TabSoal(ujian: _ujian))),
+      child: MaterialApp.router(builder: skalaBuilder(skala), routerConfig: _router),
     ),
   );
   await tester.pumpAndSettle();
@@ -113,6 +128,42 @@ void main() {
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Soal penalaran umum'), findsOneWidget);
+  });
+
+  testWidgets('kotak nomor: tanpa pembahasan dan asal bank ditandai; ketuk membuka editor soal', (tester) async {
+    final semantik = tester.ensureSemantics();
+    final repo = RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal satu'), _soal('b-x', 'pu', 'Soal dua', pembahasan: 'Ada.'), _soal('s-pk', 'pk', 'Lain')], ujian: _ujian);
+    await _pasang(tester, repo: repo);
+    expect(find.byType(KotakNomor), findsNWidgets(2), reason: 'hanya soal subtes terpilih');
+    expect(find.bySemanticsLabel('Soal 1, tanpa pembahasan'), findsOneWidget);
+    expect(find.bySemanticsLabel('Soal 2, ada pembahasan, dari bank soal'), findsOneWidget);
+    expect(find.text('Dari bank soal'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nomor-b-x')));
+    await tester.pumpAndSettle();
+    expect(find.text('editor b-x'), findsOneWidget);
+    semantik.dispose();
+  });
+
+  testWidgets('tryout terbit: peringatan di atas daftar dan di konfirmasi hapus; draf tidak', (tester) async {
+    Future<void> bukaHapus() async {
+      await tester.ensureVisible(find.byTooltip('Aksi soal').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Aksi soal').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+    }
+
+    final terbit = _buatUjian(terbit: true);
+    await _pasang(tester, ujian: terbit, repo: RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal satu')], ujian: terbit), lebar: 1280, tinggi: 800);
+    expect(find.text('Tryout ini sudah terbit'), findsOneWidget);
+    await bukaHapus();
+    expect(find.textContaining('Tryout ini sudah terbit. Soal hilang dari layar peserta'), findsOneWidget);
+
+    await _pasang(tester, lebar: 1280, tinggi: 800);
+    expect(find.text('Tryout ini sudah terbit'), findsNothing);
+    await bukaHapus();
+    expect(find.text('Soal ini akan dihapus permanen.'), findsOneWidget);
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {

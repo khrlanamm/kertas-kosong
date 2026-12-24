@@ -126,6 +126,23 @@ class Repo {
   Future<void> hapusSoal(String ujianId, String soalId) async {
     await batasiTulis(_soal(ujianId).doc(soalId).delete());
     await sinkronJumlahSoal(ujianId);
+    await _cabutPemakaian(ujianId, soalId);
+  }
+
+  /// Soal `b-{id}` disalin dari bank soal, yang mencatat tryout pemakainya di `dipakaiDi`. Cabut catatannya saat soal dihapus
+  /// dari tryout (A-188). Soal sudah terhapus di titik ini, jadi kegagalan di sini tidak dilaporkan sebagai gagal hapus: butir
+  /// banknya mungkin sudah tidak ada, dan halaman bank soal menyembunyikan catatan yang soalnya tidak ditemukan.
+  Future<void> _cabutPemakaian(String ujianId, String soalId) async {
+    if (!soalId.startsWith('b-')) return;
+    try {
+      await batasiTulis(
+        _db.collection('bank_soal').doc(soalId.substring(2)).update({
+          'dipakaiDi': FieldValue.arrayRemove([
+            {'ujianId': ujianId, 'soalId': soalId},
+          ]),
+        }),
+      );
+    } catch (_) {}
   }
 
   /// Simpan urutan baru (1, 2, 3, ...) untuk daftar soal satu subtes.

@@ -9,8 +9,12 @@ import '../../tema.dart';
 import '../../util/template.dart';
 import '../../util/waktu.dart';
 import '../../util/teks_soal.dart';
+import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
+import '../../rute_bimbel/rute_path.dart';
+import '../bimbel/banksoal/dialog_ambil.dart';
 import 'dialog_stimulus.dart';
+import 'kisi_soal_tryout.dart';
 
 /// Kelola subtes, soal, dan bacaan satu tryout. Layar lebar (>= 1100): daftar subtes di kiri, soal di kanan. Layar sempit:
 /// strip chip subtes di atas (jumlah soal/target, ikon bila target belum terpenuhi) dan tombol "Kelola subtes" yang membuka
@@ -133,7 +137,7 @@ class _TabSoalState extends ConsumerState<TabSoal> {
         }
         final subtes = _u.subtes.firstWhere((s) => s.id == terpilih);
         return _DaftarSoal(
-          ujianId: _u.id,
+          ujian: _u,
           subtes: subtes,
           soal: semua.where((s) => s.subtesId == terpilih).toList(),
           stimulus: stimulus.where((s) => s.subtesId == terpilih).toList(),
@@ -340,12 +344,14 @@ class _KartuSubtes extends StatelessWidget {
 }
 
 class _DaftarSoal extends ConsumerWidget {
-  const _DaftarSoal({required this.ujianId, required this.subtes, required this.soal, required this.stimulus});
+  const _DaftarSoal({required this.ujian, required this.subtes, required this.soal, required this.stimulus});
 
-  final String ujianId;
+  final Ujian ujian;
   final Subtes subtes;
   final List<Soal> soal;
   final List<Stimulus> stimulus;
+
+  String get ujianId => ujian.id;
 
   Future<void> _pindah(BuildContext context, WidgetRef ref, int i, int arah) async {
     final j = i + arah;
@@ -367,7 +373,16 @@ class _DaftarSoal extends ConsumerWidget {
   }
 
   Future<void> _hapus(BuildContext context, WidgetRef ref, Soal s, int nomor) async {
-    final ya = await konfirmasi(context, judul: 'Hapus soal $nomor?', isi: 'Soal ini akan dihapus permanen.', ya: 'Hapus', bahaya: true);
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus soal $nomor?',
+      isi: ujian.terbit
+          ? 'Tryout ini sudah terbit. Soal hilang dari layar peserta dan tidak ikut dinilai, termasuk bagi yang sudah menjawabnya. '
+                'Soal ini akan dihapus permanen.'
+          : 'Soal ini akan dihapus permanen.',
+      ya: 'Hapus',
+      bahaya: true,
+    );
     if (!ya || !context.mounted) return;
     final repo = ref.read(repoProvider);
     await _coba(context, () async {
@@ -411,12 +426,30 @@ class _DaftarSoal extends ConsumerWidget {
               label: const Text('Tambah soal'),
             ),
             OutlinedButton.icon(
+              onPressed: () => bukaAmbilBank(context, ujian: ujian, subtes: subtes),
+              icon: const Icon(Icons.library_add_outlined),
+              label: const Text('Ambil dari bank soal'),
+            ),
+            OutlinedButton.icon(
               onPressed: () => bukaDialogStimulus(context, ref, ujianId: ujianId, subtesId: subtes.id),
               icon: const Icon(Icons.article_outlined),
               label: const Text('Tambah bacaan'),
             ),
           ],
         ),
+        if (ujian.terbit) ...[
+          const SizedBox(height: 16),
+          const Spanduk(
+            nada: Nada.peringatan,
+            judul: 'Tryout ini sudah terbit',
+            pesan: 'Perubahan soal langsung berlaku. Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, '
+                'tetapi tetap dihitung di nilainya. Soal yang dihapus tidak ikut dinilai.',
+          ),
+        ],
+        if (soal.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          KisiSoalTryout(soal: soal, padaPilih: (s) => context.go(Rute.adminUjianSoal(ujianId, s.id))),
+        ],
         if (stimulus.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text('Bacaan / stimulus', style: tema.textTheme.titleSmall),
@@ -451,7 +484,7 @@ class _DaftarSoal extends ConsumerWidget {
           const Kosong(
             ikon: Icons.quiz_outlined,
             judul: 'Belum ada soal',
-            pesan: 'Tekan "Tambah soal" untuk mulai menyusun soal subtes ini.',
+            pesan: 'Tekan "Tambah soal" untuk menulis soal, atau "Ambil dari bank soal" untuk memakai soal yang sudah disetujui.',
           ),
         for (var i = 0; i < soal.length; i++)
           Card(

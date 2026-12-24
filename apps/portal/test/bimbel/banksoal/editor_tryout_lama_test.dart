@@ -78,6 +78,8 @@ Soal _soalIsian() => const Soal(
 /// Router terakhir yang dipasang [_pasang].
 late GoRouter _router;
 
+String get _lokasi => _router.state.uri.toString();
+
 /// Bentuk rute sama dengan aplikasi: editor soal anak rute editor tryout, keduanya dijaga `onExit`.
 Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal, double lebar = 1280, double tinggi = 800, double skala = 1.0, String? subtes = 'pk'}) async {
   final repo = _RepoLama(soal ?? [_soalPg(), _soalBs(), _soalIsian()]);
@@ -93,7 +95,12 @@ Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal,
           GoRoute(
             path: 'soal/:soal',
             onExit: tanyaBuangSuntingan,
-            builder: (context, state) => HalamanEditorSoal(ujianId: state.pathParameters['id']!, soalId: state.pathParameters['soal']!, subtesId: state.uri.queryParameters['subtes']),
+            builder: (context, state) => HalamanEditorSoal(
+              key: ValueKey(state.uri.toString()),
+              ujianId: state.pathParameters['id']!,
+              soalId: state.pathParameters['soal']!,
+              subtesId: state.uri.queryParameters['subtes'],
+            ),
           ),
         ],
       ),
@@ -195,6 +202,52 @@ void main() {
       await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
       expect(repo.disimpan.single.tipe, TipeSoal.pgk);
       expect(repo.disimpan.single.kunciPgk, ['a', 'b']);
+    });
+
+    testWidgets('pindah nomor: letak, Berikutnya, panel nomor, dan soal terakhir', (tester) async {
+      final repo = await _pasang(tester, 's1');
+      expect(find.text('Pengetahuan Kuantitatif, nomor 1 dari 3'), findsOneWidget);
+      await _ketuk(tester, find.text('Berikutnya'));
+      expect(_lokasi, '/admin/ujian/u1/soal/s2');
+      expect(find.text('Pengetahuan Kuantitatif, nomor 2 dari 3'), findsOneWidget);
+      expect(find.text('Nilai pernyataan berikut.'), findsWidgets);
+      await _ketuk(tester, find.byKey(const ValueKey('buka-panel-nomor')));
+      await _ketuk(tester, find.byKey(const ValueKey('nomor-s3')));
+      expect(_lokasi, '/admin/ujian/u1/soal/s3');
+      expect(find.text('Simpan & berikutnya'), findsNothing, reason: 'soal terakhir');
+      expect(repo.disimpan, isEmpty);
+    });
+
+    testWidgets('pindah nomor dengan perubahan ditanyakan sekali', (tester) async {
+      final repo = await _pasang(tester, 's1');
+      await _isi(tester, 'Pertanyaan', 'Diubah');
+      await _ketuk(tester, find.text('Berikutnya'));
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await _ketuk(tester, find.text('Batal'));
+      expect(_lokasi, startsWith('/admin/ujian/u1/soal/s1'));
+      await _ketuk(tester, find.text('Berikutnya'));
+      await _ketuk(tester, find.text('Buang'));
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(_lokasi, '/admin/ujian/u1/soal/s2');
+      expect(repo.disimpan, isEmpty);
+    });
+
+    testWidgets('Simpan & berikutnya menyimpan lalu membuka soal berikutnya; di ponsel tombolnya di akhir formulir', (tester) async {
+      for (final (l, t) in [(1280.0, 800.0), (390.0, 844.0)]) {
+        final repo = await _pasang(tester, 's1', lebar: l, tinggi: t);
+        await _isi(tester, 'Pertanyaan', 'Diubah');
+        final tombol = find.text('Simpan & berikutnya');
+        if (l < 600) await tester.scrollUntilVisible(tombol, 300, scrollable: find.byType(Scrollable).first);
+        await _ketuk(tester, tombol);
+        expect(repo.disimpan.single.teks, 'Diubah');
+        expect(_lokasi, '/admin/ujian/u1/soal/s2', reason: '$l');
+      }
+    });
+
+    testWidgets('soal baru tidak punya bilah nomor', (tester) async {
+      await _pasang(tester, 'baru');
+      expect(find.text('Berikutnya'), findsNothing);
+      expect(find.byKey(const ValueKey('buka-panel-nomor')), findsNothing);
     });
 
     testWidgets('kembali dengan perubahan meminta konfirmasi', (tester) async {
