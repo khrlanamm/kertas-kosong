@@ -106,15 +106,26 @@ class ItemHadiah {
   Map<String, Object?> keMap() => {'uid': uid, 'poin': poin, 'catatan': catatan};
 }
 
-/// Satu slot pada `kelolaPendaftar.aturSlot`: daftar uid tentor dan fasilitator (daftar kosong mengosongkan tim).
+/// Satu slot pada `kelolaPendaftar.aturSlot`: uid tentor dan fasilitator. Daftar kosong mengosongkan peran itu; null = tidak
+/// diubah.
 class ItemSlot {
-  const ItemSlot({required this.slotId, this.tentor = const [], this.fasilitator = const []});
+  const ItemSlot({required this.slotId, this.tentor, this.fasilitator, this.dasar});
 
   final String slotId;
-  final List<String> tentor;
-  final List<String> fasilitator;
+  final List<String>? tentor;
+  final List<String>? fasilitator;
 
-  Map<String, Object?> keMap() => {'slotId': slotId, 'tentor': tentor, 'fasilitator': fasilitator};
+  /// Isi lama peran yang dikirim, seperti yang dilihat admin saat mulai mengubahnya. Server menolak bila orang lain sudah
+  /// mengubahnya sejak itu (A-208).
+  final ({List<String>? tentor, List<String>? fasilitator})? dasar;
+
+  static Map<String, Object?> _peran(List<String>? tentor, List<String>? fasilitator) => {'tentor': ?tentor, 'fasilitator': ?fasilitator};
+
+  Map<String, Object?> keMap() => {
+    'slotId': slotId,
+    ..._peran(tentor, fasilitator),
+    if (dasar case final d?) 'dasar': _peran(d.tentor, d.fasilitator),
+  };
 }
 
 /// Satu nilai bonus pada `kelolaPresensi.bonus`. Nilai MUTLAK (0..bonusMaks), bukan selisih.

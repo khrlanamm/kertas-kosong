@@ -86,14 +86,15 @@ export function rencanaDokumen(struktur: Struktur): RencanaDokumen {
 }
 
 /**
- * Pertemuan yang ada di struktur lama dan baru tetapi judul bawaannya berganti, karena nama fase atau singkatan mapelnya
- * diubah. Kosong bila tidak ada nama yang berubah.
+ * Pertemuan di struktur baru yang judul bawaannya berbeda dari struktur lama, karena nama fase atau singkatan mapelnya diubah.
+ * `lama` null: pertemuannya baru masuk struktur. Dokumennya bisa saja masih ada dengan judul dari struktur sebelumnya, yaitu
+ * bila fase atau mapelnya dihapus lalu ditambah lagi sebelum diselaraskan.
  */
-export function judulBawaanBerubah(lama: Struktur, baru: Struktur): { id: string; lama: string; baru: string }[] {
+export function judulBawaanBerubah(lama: Struktur, baru: Struktur): { id: string; lama: string | null; baru: string }[] {
   const judulLama = new Map(rencanaDokumen(lama).pertemuan.map((p) => [p.id, p.judul]));
   return rencanaDokumen(baru).pertemuan.flatMap((p) => {
-    const semula = judulLama.get(p.id);
-    return semula === undefined || semula === p.judul ? [] : [{ id: p.id, lama: semula, baru: p.judul }];
+    const semula = judulLama.get(p.id) ?? null;
+    return semula === p.judul ? [] : [{ id: p.id, lama: semula, baru: p.judul }];
   });
 }
 

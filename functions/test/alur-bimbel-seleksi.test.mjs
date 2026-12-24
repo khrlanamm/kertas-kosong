@@ -362,7 +362,8 @@ test("validasi masukan: bentuk tak sah, duplikat, dan batas jumlah ditolak inval
     ["aturSlot 41 slot", { aksi: "aturSlot", programId: P, slot: slotKosong(41) }],
     ["aturSlot uid tak aman", { aksi: "aturSlot", programId: P, slot: [{ slotId: "A_pu", tentor: ["../x"], fasilitator: [] }] }],
     ["aturSlot tentor bukan larik", { aksi: "aturSlot", programId: P, slot: [{ slotId: "A_pu", tentor: "vt1", fasilitator: [] }] }],
-    ["aturSlot tanpa fasilitator", { aksi: "aturSlot", programId: P, slot: [{ slotId: "A_pu", tentor: [] }] }],
+    ["aturSlot tanpa tentor dan fasilitator", { aksi: "aturSlot", programId: P, slot: [{ slotId: "A_pu", dasar: { tentor: [] } }] }],
+    ["aturSlot dasar bukan larik", { aksi: "aturSlot", programId: P, slot: [{ slotId: "A_pu", tentor: [], dasar: { tentor: "vt1" } }] }],
   ];
   for (const [nama, m] of tidakSah) {
     const g = await galatDari(admin.panggil("kelolaPendaftar", m));
@@ -1388,8 +1389,9 @@ test("aturSlot: slot kelas atau mapel yang sudah tidak ada di struktur hanya bol
   }
 
   // Orangnya dikeluarkan satu per satu, lalu slotnya kosong.
-  await aturSlot(P, [{ slotId: "B_pu", tentor: ["at2"], fasilitator: [] }]);
-  assert.deepEqual((await alur.baca(`program/${P}/slot/B_pu`)).tentorUid, ["at2"]);
+  await aturSlot(P, [{ slotId: "B_pu", tentor: ["at2"], dasar: { tentor: ["at1", "at2"] } }]);
+  const satu = await alur.baca(`program/${P}/slot/B_pu`);
+  assert.deepEqual([satu.tentorUid, satu.fasilitatorUid], [["at2"], ["af1"]]);
   assert.deepEqual((await alur.baca("keanggotaan/at1")).mapel, []);
   const kosong = await aturSlot(P, [{ slotId: "B_pu", tentor: [], fasilitator: [] }, { slotId: "A_pk", tentor: [], fasilitator: [] }]);
   assert.deepEqual(kosong, { diperbarui: 2, peringatan: [] }, "slot yang memang harus kosong tidak disebut belum punya tentor");
@@ -1399,6 +1401,60 @@ test("aturSlot: slot kelas atau mapel yang sudah tidak ada di struktur hanya bol
   // Slot di dalam struktur tetap bisa diisi.
   await aturSlot(P, [{ slotId: "A_pu", tentor: ["at1"], fasilitator: ["af1"] }]);
   assert.deepEqual((await alur.baca("keanggotaan/at1")).mapel, ["pu"]);
+});
+
+test("aturSlot: hanya peran yang dikirim yang berubah; orang di peran lain dan aksesnya tetap (A-208)", async () => {
+  const P = "sel-slot-peran";
+  await semai(P, { pendaftar: PESERTA_SLOT, slot: { A_pu: { fasilitator: ["af1"] }, B_pu: { fasilitator: ["af1"] }, A_pk: { fasilitator: ["af1"] } } });
+  const r = await aturSlot(P, [{ slotId: "A_pu", tentor: ["at1"], dasar: { tentor: [] } }]);
+  keluaranSah("aturSlot", r);
+  assert.deepEqual(r, { diperbarui: 1, peringatan: ["Nama af1 memegang 2 mapel (pk, pu); biasanya satu fasilitator untuk satu mapel."] });
+  let k = await keadaan(P);
+  assert.deepEqual(k.slot.A_pu.tentor, [{ uid: "at1", nama: "Budi Santoso" }]);
+  assert.deepEqual(k.slot.A_pu.fasilitator, [{ uid: "af1", nama: "Nama af1" }], "apa adanya, termasuk namanya");
+  assert.deepEqual(k.keanggotaan.af1.mapel, ["pk", "pu"]);
+  periksaKonsistensi(k, P);
+
+  // Sebaliknya: mengosongkan fasilitator tidak menyentuh tentornya.
+  await aturSlot(P, [{ slotId: "A_pu", fasilitator: [], dasar: { fasilitator: ["af1"] } }, { slotId: "B_pu", fasilitator: [], dasar: { fasilitator: ["af1"] } }]);
+  k = await keadaan(P);
+  assert.deepEqual([k.slot.A_pu.tentorUid, k.slot.A_pu.fasilitatorUid, k.slot.B_pu.fasilitatorUid], [["at1"], [], []]);
+  assert.deepEqual([k.keanggotaan.at1.mapel, k.keanggotaan.af1.mapel], [["pu"], ["pk"]]);
+  periksaKonsistensi(k, P);
+});
+
+test("aturSlot: isi yang sudah diubah orang lain sejak dilihat admin ditolak tanpa tulisan (A-208)", async () => {
+  const P = "sel-slot-dasar";
+  await semai(P, { pendaftar: PESERTA_SLOT, slot: { A_pu: { tentor: ["at1"], fasilitator: ["af1"] } } });
+  const awal = await keadaan(P);
+  for (const [nama, slot] of [
+    ["mengisi", { slotId: "A_pu", tentor: ["at2"], dasar: { tentor: [] } }],
+    ["mengosongkan", { slotId: "A_pu", tentor: [], dasar: { tentor: ["at2"] } }],
+    ["satu dari dua peran", { slotId: "A_pu", tentor: ["at2"], fasilitator: ["af2"], dasar: { tentor: ["at1"], fasilitator: [] } }],
+  ]) {
+    const g = await galatDari(aturSlot(P, [{ slotId: "A_pk", tentor: ["at2"], dasar: { tentor: [] } }, slot]));
+    assert.equal(g?.code, "failed-precondition", nama);
+    assert.equal(g.message, "Penempatan PU kelas A baru diubah orang lain. Periksa lagi, lalu simpan ulang.", nama);
+    assert.deepEqual(await keadaan(P), awal, `${nama}: tidak ada yang berubah (semua-atau-tidak)`);
+  }
+
+  const dua = [{ slotId: "A_pu", tentor: ["at1", "at2"], dasar: { tentor: ["at1"] } }];
+  await aturSlot(P, dua);
+  await aturSlot(P, dua); // kirim ulang sesudah koneksi putus: isinya sudah tersimpan
+  await aturSlot(P, [{ slotId: "A_pu", tentor: [], dasar: { tentor: ["at2", "at1"] } }]); // urutan orang diabaikan
+  const k = await keadaan(P);
+  assert.deepEqual([k.slot.A_pu.tentorUid, k.slot.A_pu.fasilitatorUid], [[], ["af1"]]);
+  periksaKonsistensi(k, P);
+});
+
+test("aturSlot: orang yang masih tercatat di peran lain slot itu ditolak sebagai duplikat (A-208)", async () => {
+  const P = "sel-slot-lintas-peran";
+  await semai(P, { pendaftar: PESERTA_SLOT, slot: { A_pu: { fasilitator: ["at1"] } } });
+  const awal = await keadaan(P);
+  const g = await galatDari(aturSlot(P, [{ slotId: "A_pu", tentor: ["at1"], dasar: { tentor: [] } }]));
+  assert.equal(g?.code, "invalid-argument");
+  assert.equal(g.message, "Daftar memuat duplikat.");
+  assert.deepEqual(await keadaan(P), awal);
 });
 
 test("aturSlot: staf yang slot lamanya rusak, dan keanggotaan program lain tidak disentuh", async () => {

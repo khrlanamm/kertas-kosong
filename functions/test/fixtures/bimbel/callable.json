@@ -512,6 +512,51 @@
       }
     },
     {
+      "nama": "atur slot dengan dasar: tentor saja, fasilitator saja, dan mengosongkan keduanya",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": [
+          {
+            "slotId": "A_pu",
+            "tentor": [
+              "uid-tentor-1"
+            ],
+            "dasar": {
+              "tentor": []
+            }
+          },
+          {
+            "slotId": "B_pu",
+            "fasilitator": [
+              "uid-fasil-1"
+            ],
+            "dasar": {
+              "fasilitator": [
+                "uid-fasil-2"
+              ]
+            }
+          },
+          {
+            "slotId": "A_pk",
+            "tentor": [],
+            "fasilitator": [],
+            "dasar": {
+              "tentor": [
+                "uid-tentor-1",
+                "uid-tentor-2"
+              ],
+              "fasilitator": [
+                "uid-fasil-1"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
       "nama": "buka absen",
       "callable": "kelolaPresensi",
       "arah": "masukan",
@@ -5097,6 +5142,44 @@
             "slotId": "A_pu",
             "tentor": [],
             "fasilitator": []
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturSlot: dasar tentor bukan larik",
+      "galat": "dasar.tentor",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": [
+          {
+            "slotId": "A_pu",
+            "tentor": [],
+            "dasar": {
+              "tentor": "u1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama": "aturSlot: dasar berkunci tak dikenal",
+      "galat": "dasar.mapel",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "aturSlot",
+        "programId": "prog-uji-2027",
+        "slot": [
+          {
+            "slotId": "A_pu",
+            "tentor": [],
+            "dasar": {
+              "mapel": "pu"
+            }
           }
         ]
       }

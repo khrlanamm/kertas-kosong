@@ -103,8 +103,16 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
   'kelolaPendaftar.bagiKelas': (f, d) => f.bagiKelas(d['programId'] as String),
   'kelolaPendaftar.hapus': (f, d) => f.hapusPendaftar(d['programId'] as String, d['uid'] as String),
   'kelolaPendaftar.aturSlot': (f, d) => f.aturSlot(d['programId'] as String, [
-    for (final s in d['slot'] as List)
-      ItemSlot(slotId: (s as Map)['slotId'] as String, tentor: daftarString(s['tentor']), fasilitator: daftarString(s['fasilitator'])),
+    for (final s in (d['slot'] as List).cast<Map<Object?, Object?>>())
+      ItemSlot(
+        slotId: s['slotId']! as String,
+        tentor: _uidSlot(s, 'tentor'),
+        fasilitator: _uidSlot(s, 'fasilitator'),
+        dasar: switch (s['dasar']) {
+          final Map<Object?, Object?> x => (tentor: _uidSlot(x, 'tentor'), fasilitator: _uidSlot(x, 'fasilitator')),
+          _ => null,
+        },
+      ),
   ]),
   'kelolaPresensi.buka': (f, d) => f.bukaAbsen(d['programId'] as String, d['pertemuanId'] as String, rotasi: d['rotasi'] as bool?),
   'kelolaPresensi.tutup': (f, d) => f.tutupAbsen(d['programId'] as String, d['pertemuanId'] as String),
@@ -645,6 +653,9 @@ WaktuJadwal? _waktuJadwal(Map<Object?, Object?> p) {
   DateTime? jam(Object? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms as int);
   return p.containsKey('mulaiMs') ? (mulai: jam(p['mulaiMs']), selesai: jam(p['selesaiMs'])) : null;
 }
+
+/// Uid satu peran pada satu slot `aturSlot` (atau `dasar`-nya); null bila tidak dikirim.
+List<String>? _uidSlot(Map<Object?, Object?> s, String peran) => s.containsKey(peran) ? daftarString(s[peran]) : null;
 
 /// Argumen sembarang untuk memanggil metode saat yang diuji adalah keluarannya.
 final Map<String, Future<Object?> Function(FungsiBimbel f)> dispatcherSembarang = {

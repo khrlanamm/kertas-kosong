@@ -180,8 +180,9 @@ async function jagaStruktur(tx: Transaction, ref: DocumentReference, lama: Docum
 
 /**
  * Pertemuan yang judulnya masih judul bawaan lama padahal nama fase atau singkatan mapelnya berganti, dengan judul barunya
- * (kontrak 4.6, A-206). Judul yang pernah diubah admin tidak termasuk. Hanya membaca: penulisannya di pemanggil, sesudah semua
- * pembacaan transaksi selesai.
+ * (kontrak 4.6, A-206). Judul yang pernah diubah admin tidak termasuk. Dokumen sisa yang pertemuannya masuk struktur lagi
+ * termasuk selama pertemuannya kosong: tanpa itu ia memakai nama yang sudah dihapus. Hanya membaca: penulisannya di pemanggil,
+ * sesudah semua pembacaan transaksi selesai.
  */
 async function judulIkutNama(
   tx: Transaction,
@@ -193,7 +194,11 @@ async function judulIkutNama(
   const berubah = judulBawaanBerubah(strukturProgram(lama), strukturProgram(baru));
   if (berubah.length === 0) return [];
   const snap = await tx.getAll(...berubah.map((j) => ref.collection(KOLEKSI.pertemuan).doc(j.id)));
-  return berubah.flatMap((j, i) => (snap[i].get("judul") === j.lama ? [{ ref: snap[i].ref, judul: j.baru }] : []));
+  const calon = berubah
+    .map((j, i) => ({ ...j, dok: snap[i] }))
+    .filter(({ dok, lama, baru }) => dok.exists && (lama === null ? dok.get("judul") !== baru : dok.get("judul") === lama));
+  const kosong = await petaKosong(tx, ref, calon.filter((c) => c.lama === null).map((c) => c.id));
+  return calon.filter((c) => c.lama !== null || kosong.get(c.id) === true).map((c) => ({ ref: c.dok.ref, judul: c.baru }));
 }
 
 const faseBerbeda = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? []) !== JSON.stringify(b ?? []);

@@ -191,6 +191,7 @@ class BarisEntriPoin extends StatelessWidget {
       JenisPoin.koreksi => e.judul.isEmpty ? 'Koreksi poin' : e.judul,
     };
     final tempat = [if (e.fase != null) 'Fase ${e.fase}', if (e.kelas != null && e.kelas!.isNotEmpty) 'Kelas ${e.kelas}'].join(' · ');
+    final namaFase = e.fase == null ? null : program.faseNomor(e.fase!)?.nama;
     return Padding(
       key: ValueKey('entri-${e.jenis.name}-${e.id}'),
       padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
@@ -219,7 +220,8 @@ class BarisEntriPoin extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 if (e.judulPertemuan != null) Text(e.judulPertemuan!, style: tema.bodySmall),
-                if (tempat.isNotEmpty && !judulMemuatTempat(e.judulPertemuan ?? '', fase: e.fase, kelas: e.kelas)) Text(tempat, style: tema.bodySmall),
+                if (tempat.isNotEmpty && !judulMemuatTempat(e.judulPertemuan ?? '', fase: e.fase, namaFase: namaFase, kelas: e.kelas))
+                  Text(tempat, style: tema.bodySmall),
                 if (e.jenis == JenisPoin.hadir) Text(e.poinBonus > 0 ? '${e.poinDasar} dasar + ${e.poinBonus} bonus' : '${e.poinDasar} dasar', style: tema.bodySmall),
                 if (e.catatan.isNotEmpty) Text(e.catatan, style: tema.bodySmall),
                 if (e.waktu != null) Text(formatTanggalSingkat(e.waktu!), style: tema.bodySmall),

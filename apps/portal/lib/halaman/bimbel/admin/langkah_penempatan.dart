@@ -34,14 +34,16 @@ class LangkahPenempatan extends ConsumerStatefulWidget {
 }
 
 class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with LaporBerubah<LangkahPenempatan> {
-  /// Isi yang sedang diedit dan isi yang dianggap tersimpan di server, per id slot.
-  Map<String, SlotPenempatan> _lokal = {};
-  Map<String, SlotPenempatan> _dasar = {};
+  final PapanPenempatan _papan = PapanPenempatan();
   List<Slot>? _slotTerakhir;
 
-  /// Isi sebelum "Saran penempatan"; ada selama belum ada perubahan lain (hanya pengisian awal yang bisa dibatalkan).
-  Map<String, SlotPenempatan>? _sebelumSaran;
-  int _jumlahSaran = 0;
+  /// Nama semua orang yang pernah tampil di langkah ini. Pendaftar yang ditolak tidak ikut dibaca (A-84), padahal ia bisa masih
+  /// ada di isian yang belum disimpan.
+  final Map<String, String> _namaDikenal = {};
+
+  /// Isian dari "Saran penempatan"; ada selama belum ada perubahan lain (hanya pengisian awal yang bisa dibatalkan).
+  List<({String slotId, String peran})>? _isianSaran;
+  String _pesanSaran = '';
   String? _infoSaran;
 
   bool _sibuk = false;
@@ -51,24 +53,13 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
   /// Saringan baris matriks (satu baris per mapel): `semua`, `kosong` (ada sel belum diisi), atau `diubah` (belum disimpan).
   String _saring = 'semua';
 
-  /// Gabungkan slot dari server: slot yang belum diubah admin mengikuti server, yang sudah diubah dipertahankan.
-  void _sinkron(List<Slot> slot) {
-    final baru = {for (final s in slotPenempatanDari(slot)) s.id: s};
-    final lokalBaru = <String, SlotPenempatan>{};
-    for (final e in baru.entries) {
-      final lama = _dasar[e.key];
-      final lok = _lokal[e.key];
-      lokalBaru[e.key] = (lama != null && lok != null && !samaSlot(lok, lama)) ? lok : e.value;
-    }
-    _dasar = baru;
-    _lokal = lokalBaru;
-  }
+  String _nama(String uid) => _namaDikenal[uid] ?? orangTidakTerdaftar;
 
-  /// Terapkan isi [baru]; slot yang tidak disebut tetap.
-  void _terapkan(List<SlotPenempatan> baru) {
+  /// Jalankan [ubah] pada papan. Catatan tentang isian sebelumnya tidak berlaku lagi.
+  void _ubah(VoidCallback ubah, {List<({String slotId, String peran})>? isianSaran}) {
     setState(() {
-      _lokal = {..._lokal, for (final s in baru) s.id: s};
-      _sebelumSaran = null;
+      ubah();
+      _isianSaran = isianSaran;
       _infoSaran = null;
       _hasilSimpan = null;
       _galat = null;
@@ -80,77 +71,87 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     if (router != null) router.go(Rute.adminProgramEditor(widget.programId, langkah: 'struktur'));
   }
 
+  /// [sebutan] sel di judul pemilih, mis. "tentor kelas A, Penalaran Umum".
   Future<void> _pilih(
     ProgramBimbel p,
     SelMatriks sel,
     String mapelId,
-    String judul,
+    String sebutan,
     List<SlotPenempatan> urut,
     List<KandidatPenempatan> kandidat,
     List<PendaftarProgram> pendaftar,
   ) async {
     if (sel.slotIds.isEmpty) return;
-    final tersedia = kandidatTersedia(urut, kandidat, (slotId: sel.slotIds.first, peran: sel.jenis));
-    final calon = [for (final k in tersedia) if (!sel.uid.contains(k.uid)) k];
+    final dasar = _papan.dasar; // Isi server bisa berganti selagi pemilih terbuka.
+    final target = (slotId: sel.slotIds.first, peran: sel.jenis);
+    // Fasilitator yang baru memegang sebagian kelas mapelnya boleh dipilih lagi untuk semua kelasnya.
+    final sudahDiSel = !sel.seragam && sel.uid.length == 1 ? const <String>[] : sel.uid;
+    final calon = [for (final k in kandidatTersedia(urut, kandidat, target)) if (!sudahDiSel.contains(k.uid)) k];
     final menunggu = pendaftar.where((d) => d.peran.nilai == sel.jenis && d.status == StatusPendaftar.menunggu).length;
-    final peranLabel = PeranProgram.dari(sel.jenis).label;
+    final peran = PeranProgram.dari(sel.jenis).label.toLowerCase();
+    final adaDiterima = kandidat.any((k) => k.peran == sel.jenis && k.status == 'diterima');
     final uid = await pilihOrangPenempatan(
       context,
-      judul: sel.uid.length > 1 ? 'Tambah $peranLabel untuk $judul' : 'Pilih $peranLabel untuk $judul',
+      judul: '${sel.uid.length > 1 ? 'Tambah' : 'Pilih'} $sebutan',
       mapelId: mapelId,
       program: p,
       kandidat: calon,
-      peranLabel: peranLabel,
+      sudahDitempatkan: kandidatSudahDitempatkan(urut, kandidat, target),
+      pesanKosong: adaDiterima ? 'Semua $peran yang diterima sudah ditempatkan.' : 'Belum ada $peran yang diterima. Terima pendaftarnya di langkah Pendaftar.',
       jumlahMenunggu: menunggu,
     );
     if (uid == null || !mounted) return;
-    final baru = sel.uid.length <= 1 ? [uid] : [...sel.uid, uid];
-    _terapkan(aturSel(urut, peran: sel.jenis, slotIds: sel.slotIds, uid: baru));
+    _ubah(() => _papan.atur(sel.slotIds, sel.jenis, sel.uid.length <= 1 ? [uid] : [...sel.uid, uid], dasar: dasar));
   }
 
-  void _hapus(List<SlotPenempatan> urut, SelMatriks sel, String uid) {
-    _terapkan(aturSel(urut, peran: sel.jenis, slotIds: sel.slotIds, uid: [for (final u in sel.uid) if (u != uid) u]));
-  }
+  void _hapus(SelMatriks sel, String uid) => _ubah(() => _papan.atur(sel.slotIds, sel.jenis, [for (final u in sel.uid) if (u != uid) u]));
 
   void _saran(List<SlotPenempatan> urut, List<KandidatPenempatan> kandidat) {
     final hasil = saranPenempatan(urut, kandidat);
     if (hasil.terisi == 0) {
-      setState(() => _infoSaran = 'Belum ada saran: tidak ada kandidat diterima yang cocok dengan sel yang masih kosong.');
+      setState(() => _infoSaran = 'Belum ada saran: tidak ada orang yang belum ditempatkan dan memilih mapel sel yang masih kosong.');
       return;
     }
-    final sebelum = Map<String, SlotPenempatan>.of(_lokal);
-    setState(() {
-      _lokal = {..._lokal, for (final s in hasil.slot) s.id: s};
-      _sebelumSaran = sebelum;
-      _jumlahSaran = hasil.terisi;
-      _infoSaran = null;
-      _hasilSimpan = null;
-      _galat = null;
-    });
+    final isian = [
+      for (final (i, s) in hasil.slot.indexed)
+        for (final peran in peranStaf)
+          if (!samaIsi(isiPeran(s, peran), isiPeran(urut[i], peran))) (slotId: s.id, peran: peran, uid: isiPeran(s, peran)),
+    ];
+    _ubah(() {
+      for (final i in isian) {
+        _papan.atur([i.slotId], i.peran, i.uid);
+      }
+      final perNomor = [
+        for (var n = 1; n <= Kontrak.batasPilihanMapelMaks; n++)
+          if (hasil.perNomor[n] case final jumlah?) '$jumlah ${teksPreferensi(n)}',
+      ].join(', ');
+      _pesanSaran = 'Saran diterapkan di ${hasil.terisi} sel ($perNomor). Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.';
+    }, isianSaran: [for (final i in isian) (slotId: i.slotId, peran: i.peran)]);
   }
 
-  void _batalkanSaran() {
-    final sebelum = _sebelumSaran;
-    if (sebelum == null) return;
-    setState(() {
-      _lokal = sebelum;
-      _sebelumSaran = null;
-    });
+  /// Kosongkan lagi yang diisi saran, kecuali yang sementara itu sudah tersimpan di server.
+  void _batalkanSaran() => _ubah(() {
+    for (final i in _isianSaran!) {
+      if (_papan.berubah(i.slotId, i.peran)) _papan.atur([i.slotId], i.peran, const []);
+    }
+  });
+
+  Future<void> _buang(int jumlah) async {
+    final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: '$jumlah sel penempatan yang belum disimpan akan dibuang.', ya: 'Buang', bahaya: true);
+    if (ya && mounted) _ubah(_papan.buang);
   }
 
-  void _buang() {
-    setState(() {
-      _lokal = Map.of(_dasar);
-      _sebelumSaran = null;
-      _infoSaran = null;
-      _galat = null;
-      _hasilSimpan = null;
-    });
-  }
-
-  Future<void> _simpan(List<String> berubah) async {
-    final peta = _lokal;
-    final item = [for (final id in berubah) ItemSlot(slotId: id, tentor: peta[id]!.tentor, fasilitator: peta[id]!.fasilitator)];
+  Future<void> _simpan(List<String> slotIds) async {
+    List<String>? yangBerubah(Map<String, SlotPenempatan> papan, String id, String peran) => _papan.berubah(id, peran) ? isiPeran(papan[id]!, peran) : null;
+    final item = [
+      for (final id in slotIds)
+        ItemSlot(
+          slotId: id,
+          tentor: yangBerubah(_papan.isi, id, Kontrak.peranTentor),
+          fasilitator: yangBerubah(_papan.isi, id, Kontrak.peranFasilitator),
+          dasar: (tentor: yangBerubah(_papan.dasar, id, Kontrak.peranTentor), fasilitator: yangBerubah(_papan.dasar, id, Kontrak.peranFasilitator)),
+        ),
+    ];
     setState(() {
       _sibuk = true;
       _galat = null;
@@ -160,12 +161,12 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       final hasil = await ref.read(fungsiBimbelProvider).aturSlot(widget.programId, item);
       if (!mounted) return;
       setState(() {
-        _dasar = {..._dasar, for (final id in berubah) id: peta[id]!};
+        _papan.tersimpan(slotIds);
         _hasilSimpan = hasil;
-        _sebelumSaran = null;
+        _isianSaran = null;
         _infoSaran = null;
       });
-      tampilkanPesan(context, 'Penempatan disimpan: ${hasil.diperbarui} slot diperbarui.');
+      tampilkanPesan(context, 'Penempatan disimpan.');
     } catch (e) {
       if (!mounted) return;
       final pesan = GalatBimbel.dari(e).pesan;
@@ -203,14 +204,33 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     ],
   );
 
-  /// Baris mapel yang masih punya sel kosong (slot ada, belum ada orang).
-  static bool _kosong(BarisMatriks b) => b.sel.any((s) => s.slotIds.isNotEmpty && s.uid.isEmpty);
+  /// Sel yang semua slotnya sudah punya orang.
+  bool _terisi(SelMatriks s) => s.slotIds.isNotEmpty && s.slotIds.every((id) => isiPeran(_papan.isi[id]!, s.jenis).isNotEmpty);
+
+  /// Baris mapel yang masih punya sel belum terisi. Sel tanpa slot tidak dihitung.
+  bool _kosong(BarisMatriks b) => b.sel.any((s) => s.slotIds.isNotEmpty && !_terisi(s));
 
   /// Baris mapel yang punya sel belum disimpan.
-  static bool _diubah(BarisMatriks b, Set<String> berubahIds) => b.sel.any((s) => s.slotIds.any(berubahIds.contains));
+  bool _diubah(BarisMatriks b) => b.sel.any(_papan.selBerubah);
 
-  Widget _hitungan(HasilPenempatan hasil, int targetTentor, int targetFasilitator) {
-    Widget chip(String teks, bool lengkap) {
+  /// Isi sel [s] yang juga diubah orang lain. [bolehTetap] false: isian admin tidak bisa dipertahankan (slot di luar struktur
+  /// hanya menerima pengosongan).
+  BentrokSel? _bentrok(SelMatriks s, {bool bolehTetap = true}) {
+    if (!_papan.selBentrok(s)) return null;
+    final isi = _papan.isiServer(s);
+    return (
+      pesan: isi.isEmpty ? 'Dikosongkan orang lain.' : 'Diubah orang lain menjadi ${isi.map(_nama).join(', ')}.',
+      padaTerbaru: () => _ubah(() => _papan.pakaiServer(s.slotIds, s.jenis)),
+      padaIsianku: bolehTetap ? () => _ubah(() => _papan.tetapPakaiIsian(s.slotIds, s.jenis)) : null,
+    );
+  }
+
+  /// Yang dihitung sel yang terisi, bukan orang: satu orang boleh memegang beberapa sel (A-65).
+  Widget _hitungan(List<BarisMatriks> baris) {
+    Widget chip(String label, String peran) {
+      final sel = [for (final b in baris) for (final s in b.sel) if (s.jenis == peran && s.slotIds.isNotEmpty) s];
+      final terisi = sel.where(_terisi).length;
+      final lengkap = terisi == sel.length;
       final nada = lengkap ? Nada.sukses : Nada.peringatan;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s2),
@@ -220,7 +240,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
           children: [
             Icon(lengkap ? Icons.check_circle_outline : Icons.pending_outlined, size: 18, color: nada.ikon),
             const SizedBox(width: Jarak.s2),
-            Flexible(child: Text(teks, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: nada.teks, fontWeight: FontWeight.w700))),
+            Flexible(child: Text('$label $terisi/${sel.length}', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: nada.teks, fontWeight: FontWeight.w700))),
           ],
         ),
       );
@@ -230,8 +250,8 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       spacing: Jarak.s2,
       runSpacing: Jarak.s2,
       children: [
-        chip('Tentor ${hasil.hitungTentor}/$targetTentor', hasil.hitungTentor == targetTentor),
-        chip('Fasilitator ${hasil.hitungFasilitator}/$targetFasilitator', hasil.hitungFasilitator == targetFasilitator),
+        chip('Tentor', Kontrak.peranTentor),
+        chip('Fasilitator', Kontrak.peranFasilitator),
       ],
     );
   }
@@ -243,8 +263,6 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     List<SlotPenempatan> urut,
     List<KandidatPenempatan> kandidat,
     List<PendaftarProgram> pendaftar,
-    Map<String, String> nama,
-    Set<String> berubahIds,
     bool aktif,
   ) {
     final mapel = baris.mapel;
@@ -259,20 +277,21 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
         kunci: tentor ? '${s.kelas}_$mapel' : 'fasilitator_$mapel',
         judul: judul,
         adaSlot: s.slotIds.isNotEmpty,
-        berubah: s.slotIds.any(berubahIds.contains),
+        berubah: _papan.selBerubah(s),
+        bentrok: _bentrok(s),
         aktif: aktif && s.slotIds.isNotEmpty,
         tidakSeragam: !tentor && !s.seragam,
         orang: [
           for (final uid in s.uid)
             (
               uid: uid,
-              nama: nama[uid] ?? uid,
+              nama: _nama(uid),
               cocok: peta[uid] == null || peta[uid]!.status != 'diterima' ? null : cocokPreferensi(peta[uid]!, mapel),
               nomor: peta[uid] == null ? null : nomorPilihan(peta[uid]!, mapel),
             ),
         ],
-        padaPilih: () => _pilih(p, s, mapel, '$judul, $namaMapel', urut, kandidat, pendaftar),
-        padaHapus: (uid) => _hapus(urut, s, uid),
+        padaPilih: () => _pilih(p, s, mapel, tentor ? 'tentor kelas ${s.kelas}, $namaMapel' : 'fasilitator $namaMapel', urut, kandidat, pendaftar),
+        padaHapus: (uid) => _hapus(s, uid),
       );
     }
 
@@ -312,18 +331,22 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     );
   }
 
+  static List<SelMatriks> _selLuar(SlotPenempatan s) => [
+    for (final peran in peranStaf) (jenis: peran, kelas: s.kelas, slotIds: [s.id], uid: isiPeran(s, peran), seragam: true),
+  ];
+
   /// Slot yang kelas atau mapelnya sudah dihapus dari struktur tetapi masih berisi orang (A-206). Orangnya hanya bisa
   /// dikeluarkan; server menolak orang baru di slot ini.
-  Widget _kartuLuar(ProgramBimbel p, SlotPenempatan s, Map<String, String> nama, bool aktif) {
-    final semula = _dasar[s.id]!;
-    Widget sel(String judul, String peran, List<String> uid, List<String> uidSemula) => SelPenempatan(
-      kunci: 'luar-${s.id}-$peran',
-      judul: judul,
+  Widget _kartuLuar(ProgramBimbel p, SlotPenempatan s, bool aktif) {
+    Widget sel(SelMatriks x) => SelPenempatan(
+      kunci: 'luar-${s.id}-${x.jenis}',
+      judul: x.jenis == Kontrak.peranTentor ? 'Tentor kelas ${s.kelas}' : 'Fasilitator',
       adaSlot: true,
-      berubah: !samaIsi(uid, uidSemula),
+      berubah: _papan.selBerubah(x),
+      bentrok: _bentrok(x, bolehTetap: false),
       aktif: aktif,
-      orang: [for (final u in uid) (uid: u, nama: nama[u] ?? u, cocok: null, nomor: null)],
-      padaHapus: (u) => _terapkan(aturSel([s], peran: peran, slotIds: [s.id], uid: [for (final x in uid) if (x != u) x])),
+      orang: [for (final u in x.uid) (uid: u, nama: _nama(u), cocok: null, nomor: null)],
+      padaHapus: (u) => _hapus(x, u),
     );
     return Card(
       key: ValueKey('slot-luar-${s.id}'),
@@ -343,11 +366,8 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                 Expanded(child: Text('Tidak ada lagi di struktur${programBacaSaja(p) ? '.' : ', keluarkan orangnya.'}')),
               ],
             ),
-            for (final (judul, peran, uid, uidSemula) in [
-              ('Tentor kelas ${s.kelas}', Kontrak.peranTentor, s.tentor, semula.tentor),
-              ('Fasilitator', Kontrak.peranFasilitator, s.fasilitator, semula.fasilitator),
-            ])
-              if (uidSemula.isNotEmpty) ...[const SizedBox(height: Jarak.s2), sel(judul, peran, uid, uidSemula)],
+            for (final x in _selLuar(s))
+              if (isiPeran(_papan.dasar[s.id]!, x.jenis).isNotEmpty) ...[const SizedBox(height: Jarak.s2), sel(x)],
           ],
         ),
       ),
@@ -383,7 +403,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
 
   Widget _isi(ProgramBimbel p, List<Slot> slot, List<PendaftarProgram> pendaftar) {
     if (!identical(slot, _slotTerakhir)) {
-      _sinkron(slot);
+      _papan.sinkron(slot);
       _slotTerakhir = slot;
     }
 
@@ -393,31 +413,35 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     final urut = [
       for (final m in mapelUrut)
         for (final k in kelasUrut)
-          ?_lokal.values.where((s) => s.kelas == k && s.mapel == m).firstOrNull,
+          ?_papan.isi.values.where((s) => s.kelas == k && s.mapel == m).firstOrNull,
     ];
     // Slot di luar struktur (belum diselaraskan) tidak ikut matriks, target, dan saran; tampil hanya bila tersimpan berisi orang.
     bool berisi(SlotPenempatan? s) => s != null && (s.tentor.isNotEmpty || s.fasilitator.isNotEmpty);
     final luar = [
-      for (final s in _lokal.values)
-        if (!(kelasUrut.contains(s.kelas) && mapelUrut.contains(s.mapel)) && berisi(_dasar[s.id])) s,
+      for (final s in _papan.isi.values)
+        if (!(kelasUrut.contains(s.kelas) && mapelUrut.contains(s.mapel)) && berisi(_papan.dasar[s.id])) s,
     ];
-    final kandidat = kandidatDari(pendaftar, slot);
-    final nama = {for (final k in kandidat) k.uid: k.nama};
+    final kandidat = kandidatDari(pendaftar, slot, lokal: _papan.isi.values, namaDikenal: _namaDikenal);
+    _namaDikenal.addAll({for (final k in kandidat) if (k.nama != orangTidakTerdaftar) k.uid: k.nama});
     final bacaSaja = programBacaSaja(p);
-    final targetTentor = urut.length;
-    final targetFasilitator = mapelUnik(urut).length;
-    final hasil = periksaPenempatan(slot: urut, kandidat: kandidat, targetTentor: targetTentor, targetFasilitator: targetFasilitator);
-    final berubah = slotBerubah([...urut, ...luar], _dasar);
-    laporBerubah(berubah.isNotEmpty);
-    final berubahIds = berubah.toSet();
+    final hasil = periksaPenempatan(slot: urut, kandidat: kandidat);
     final adaKeras = hasil.peringatan.any((x) => !x.lunak);
     final aktif = !bacaSaja && !_sibuk;
     final matriksBaris = matriks(urut, kelasUrut: kelasUrut, mapelUrut: mapelUrut);
+    // Yang dihitung di layar adalah sel yang terlihat: satu sel fasilitator mewakili semua kelas mapelnya.
+    final semuaSel = [for (final b in matriksBaris) ...b.sel, for (final s in luar) ..._selLuar(s)];
+    final jumlahBerubah = semuaSel.where(_papan.selBerubah).length;
+    final jumlahBentrok = semuaSel.where(_papan.selBentrok).length;
+    final slotBerubah = [
+      for (final s in [...urut, ...luar])
+        if (peranStaf.any((peran) => _papan.berubah(s.id, peran))) s.id,
+    ];
+    laporBerubah(jumlahBerubah > 0);
     final bisaSaran = aktif && hitungSelKosong(urut) > 0;
-    String ramah(String pesan) => pesanRamah(pesan, [..._lokal.values], p);
+    String ramah(String pesan) => pesanRamah(pesan, [..._papan.isi.values], p);
     final barisTampil = [
       for (final b in matriksBaris)
-        if (_saring == 'semua' || (_saring == 'kosong' && _kosong(b)) || (_saring == 'diubah' && _diubah(b, berubahIds))) b,
+        if (_saring == 'semua' || (_saring == 'kosong' && _kosong(b)) || (_saring == 'diubah' && _diubah(b))) b,
     ];
 
     return ListView(
@@ -436,7 +460,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                 const Spanduk(ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Penempatan hanya bisa dibaca.'),
                 const SizedBox(height: Jarak.s4),
               ],
-              _hitungan(hasil, targetTentor, targetFasilitator),
+              _hitungan(matriksBaris),
               const SizedBox(height: Jarak.s4),
               PanelPeringatanPenempatan(peringatan: hasil.peringatan, ramah: ramah),
               const SizedBox(height: Jarak.s4),
@@ -452,20 +476,21 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                       icon: const Icon(Icons.auto_fix_high),
                       label: const Text('Saran penempatan'),
                     ),
-                    if (berubah.isNotEmpty) OutlinedButton.icon(onPressed: aktif ? _buang : null, icon: const Icon(Icons.undo), label: const Text('Buang perubahan')),
+                    if (jumlahBerubah > 0)
+                      OutlinedButton.icon(onPressed: aktif ? () => _buang(jumlahBerubah) : null, icon: const Icon(Icons.undo), label: const Text('Buang perubahan')),
                     FilledButton.icon(
                       key: const ValueKey('tombol-simpan'),
-                      onPressed: aktif && berubah.isNotEmpty && !adaKeras ? () => _simpan(berubah) : null,
+                      onPressed: aktif && jumlahBerubah > 0 && jumlahBentrok == 0 && !adaKeras ? () => _simpan(slotBerubah) : null,
                       icon: _sibuk ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_outlined),
                       label: Text(_sibuk ? 'Menyimpan' : 'Simpan penempatan'),
                     ),
-                    if (berubah.isNotEmpty)
+                    if (jumlahBerubah > 0)
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.edit_note, size: 20, color: Warna.raguTeks),
                           const SizedBox(width: Jarak.s1),
-                          Flexible(child: Text('Belum disimpan (${berubah.length} slot)', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w700))),
+                          Flexible(child: Text('Belum disimpan ($jumlahBerubah sel)', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w700))),
                         ],
                       ),
                   ],
@@ -475,19 +500,27 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                   padding: const EdgeInsets.only(top: Jarak.s2),
                   child: Text('Simpan dinonaktifkan sampai peringatan yang harus diperbaiki selesai.', style: Theme.of(context).textTheme.bodySmall),
                 ),
-              if (_sebelumSaran != null) ...[
+              if (jumlahBentrok > 0 && !bacaSaja)
+                Padding(
+                  padding: const EdgeInsets.only(top: Jarak.s2),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text('Simpan menunggu: $jumlahBentrok sel juga diubah orang lain. Pilih dulu isinya di sel yang bertanda.', style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                ),
+              if (_isianSaran != null) ...[
                 const SizedBox(height: Jarak.s3),
                 Spanduk(
                   key: const ValueKey('spanduk-saran'),
                   ikon: Icons.auto_fix_high,
-                  pesan: 'Saran diterapkan di $_jumlahSaran sel. Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.',
+                  pesan: _pesanSaran,
                   aksi: Wrap(
                     spacing: Jarak.s2,
                     runSpacing: Jarak.s2,
                     children: [
                       OutlinedButton.icon(onPressed: aktif ? _batalkanSaran : null, icon: const Icon(Icons.undo), label: const Text('Batalkan saran')),
                       // Menutup catatan tidak membuang saran yang sudah diterapkan; hanya Batalkan saran yang tidak bisa lagi.
-                      TextButton(key: const ValueKey('tutup-saran'), onPressed: () => setState(() => _sebelumSaran = null), child: const Text('Tutup')),
+                      TextButton(key: const ValueKey('tutup-saran'), onPressed: () => setState(() => _isianSaran = null), child: const Text('Tutup')),
                     ],
                   ),
                 ),
@@ -514,7 +547,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                     ikon: Icons.check_circle_outline,
                     nada: Nada.sukses,
                     pesan: [
-                      'Tersimpan: ${_hasilSimpan!.diperbarui} slot diperbarui.',
+                      'Tersimpan.',
                       if (_hasilSimpan!.peringatan.isNotEmpty) 'Catatan dari server:',
                       for (final w in _hasilSimpan!.peringatan) '• ${ramah(w)}',
                     ].join('\n'),
@@ -523,13 +556,13 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                 ),
               ],
               const SizedBox(height: Jarak.s4),
-              for (final s in luar) _kartuLuar(p, s, nama, aktif),
+              for (final s in luar) _kartuLuar(p, s, aktif),
               ChipSaring<String>(
                 awalanKunci: 'saring-penempatan',
                 pilihan: [
                   PilihanSaring('semua', 'Semua mapel', jumlah: matriksBaris.length),
                   PilihanSaring('kosong', 'Belum lengkap', jumlah: matriksBaris.where(_kosong).length),
-                  PilihanSaring('diubah', 'Diubah', jumlah: matriksBaris.where((b) => _diubah(b, berubahIds)).length),
+                  PilihanSaring('diubah', 'Diubah', jumlah: matriksBaris.where(_diubah).length),
                 ],
                 terpilih: _saring,
                 padaPilih: (v) => setState(() => _saring = v),
@@ -543,7 +576,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
             ],
           ),
         ),
-        for (final b in barisTampil) _kolom(_baris(p, b, kelasUrut, urut, kandidat, pendaftar, nama, berubahIds, aktif)),
+        for (final b in barisTampil) _kolom(_baris(p, b, kelasUrut, urut, kandidat, pendaftar, aktif)),
       ],
     );
   }

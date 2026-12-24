@@ -699,6 +699,99 @@ void main() {
       expect(diSel('Belum disimpan'), findsOneWidget);
     });
 
+    testWidgets('jam yang baru dipilih di sel yang bertanda ikut dibawa Tetap pakai isianku', (tester) async {
+      final fungsi = fungsiSimpan();
+      final s = siapkan(
+        fungsi: fungsi,
+        daftar: dengan(duaJam(5)),
+        pemilih: pemilihPalsu(jam: [for (final j in [10, 12, 14, 16]) TimeOfDay(hour: j, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      Future<void> pilihJam() async {
+        await ketuk(tester, sel('A_pu_1'));
+        await ketuk(tester, find.text('Jam mulai (WIB)'));
+        await ketuk(tester, find.text('Jam selesai (WIB)'));
+      }
+
+      await pilihJam();
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      await pilihJam();
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Tetap pakai isianku'));
+      expect(diSel('14.00-16.00 WIB'), findsOneWidget);
+      expect(find.textContaining('Diubah orang lain'), findsNothing);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'mulaiMs': wib(3, 5, 14).millisecondsSinceEpoch,
+          'selesaiMs': wib(3, 5, 16).millisecondsSinceEpoch,
+          'judul': 'Latihan soal',
+          'dasar': {'mulaiMs': wib(3, 11, 19).millisecondsSinceEpoch, 'selesaiMs': wib(3, 11, 21).millisecondsSinceEpoch, 'judul': ''},
+        },
+      ]);
+    });
+
+    testWidgets('judul yang baru diketik di sel yang bertanda tetap ada sesudah Pakai yang terbaru', (tester) async {
+      final fungsi = fungsiSimpan();
+      final s = await ubahJam(tester, fungsi: fungsi, awal: duaJam(5));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Pakai yang terbaru'));
+      expect(diSel('19.00-21.00 WIB'), findsOneWidget);
+      expect(diSel('Latihan soal'), findsOneWidget);
+      expect(diSel('Belum disimpan'), findsOneWidget);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'judul': 'Latihan soal',
+          'dasar': {'judul': ''},
+        },
+      ]);
+    });
+
+    testWidgets('jam yang belum lengkap atau salah menahan tombol yang akan memakainya', (tester) async {
+      bool aktif(String teks) => tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, teks)).onPressed != null;
+      final s = siapkan(
+        daftar: dengan(null),
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [for (final j in [10, 12, 9]) TimeOfDay(hour: j, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiPertemuan(pid, dengan(null, judul: 'Logika'));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      expect([aktif('Pakai yang terbaru'), aktif('Tetap pakai isianku')], [true, true]);
+      await ketuk(tester, find.text('Tanggal'));
+      expect(find.textContaining('Lengkapi tanggal, jam mulai, dan jam selesai'), findsOneWidget);
+      expect([aktif('Pakai yang terbaru'), aktif('Tetap pakai isianku')], [false, false]);
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      await ketuk(tester, find.text('Jam selesai (WIB)'));
+      await ketuk(tester, find.text('Pakai yang terbaru'));
+      expect(diSel('10.00-12.00 WIB'), findsOneWidget);
+      expect(diSel('Logika'), findsOneWidget);
+
+      // Jamnya sendiri yang bentrok: Pakai yang terbaru tidak memakai jam di kolom, jadi tetap bisa ditekan.
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19), judul: 'Logika'));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Jam selesai (WIB)'));
+      expect(find.byKey(const Key('galat-sel')), findsOneWidget);
+      expect([aktif('Pakai yang terbaru'), aktif('Tetap pakai isianku')], [true, false]);
+      await ketuk(tester, find.text('Pakai yang terbaru'));
+      expect(diSel('19.00-21.00 WIB'), findsOneWidget);
+      expect(find.text('Belum disimpan'), findsNothing);
+    });
+
     testWidgets('di sel yang bertanda, mengganti judul saja tidak memutuskan jamnya; mengganti jam memutuskan', (tester) async {
       final fungsi = fungsiSimpan();
       final s = siapkan(
@@ -968,19 +1061,27 @@ void main() {
       expect(find.text('Simpan (1 perubahan)'), findsOneWidget);
     });
 
-    testWidgets('peringatan dari server setelah menyimpan ikut ditampilkan', (tester) async {
+    testWidgets('bentrok yang hanya diketahui server tampil setelah menyimpan, dan hilang begitu orang lain membereskannya', (tester) async {
       final fungsi = FakeFungsiBimbel()
         ..atur(
           Kontrak.callableKelolaProgram,
           {
             'diterapkan': 1,
             'peringatan': [
-              {'jenis': 'kelas', 'ids': ['A_lbe_2', 'A_lbi_2']},
+              {'jenis': 'orang', 'ids': ['A_lbe_2', 'B_lbi_2'], 'uid': 'u9'},
             ],
           },
           aksi: Kontrak.aksiKelolaProgramAturJadwal,
         );
-      final s = siapkan(fungsi: fungsi, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
+      List<Pertemuan> daftar({int jamLbi = 9}) => semuaPertemuan(
+        isi: (id) => switch (id) {
+          'A_pu_1' => duaJam(1),
+          'A_lbe_2' => (wib(3, 15, 8), wib(3, 15, 10)),
+          'B_lbi_2' => (wib(3, 15, jamLbi), wib(3, 15, jamLbi + 2)),
+          _ => null,
+        },
+      );
+      final s = siapkan(fungsi: fungsi, daftar: daftar());
       await tampil(tester, s);
       await tester.pumpAndSettle();
       await ketuk(tester, sel('A_pu_1'));
@@ -990,10 +1091,17 @@ void main() {
       await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
       expect(find.byKey(const Key('judul-peringatan')), findsOneWidget);
       expect(find.textContaining('Jadwal tersimpan (1 pertemuan). Periksa peringatan'), findsOneWidget);
-      await ketuk(tester, find.byKey(const Key('peringatan-kelas|A_lbe_2,A_lbi_2|')));
+      await ketuk(tester, find.byKey(const Key('peringatan-orang|A_lbe_2,B_lbi_2|u9')));
       // Menyorot sel di fase 2: tab berpindah ke Fase 2.
       expect(find.text('Fase 2: 15 Maret 2027 sampai 28 Maret 2027'), findsOneWidget);
       expect(find.descendant(of: sel('A_lbe_2'), matching: find.text('Bentrok')), findsOneWidget);
+      expect(find.text('Fase 2 (2/14, 1 bentrok)'), findsOneWidget);
+
+      s.repo!.isiPertemuan(pid, daftar(jamLbi: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Bentrok'), findsNothing);
+      expect(find.byKey(const Key('judul-peringatan')), findsNothing);
+      expect(find.text('Fase 2 (2/14)'), findsOneWidget);
     });
   });
 
@@ -1373,11 +1481,12 @@ void main() {
         ..atur(Kontrak.callableKelolaPresensi, {
           ...jawaban(wib(3, 5, 9), wib(3, 5, 11)),
           'peringatan': [
-            {'jenis': 'kelas', 'ids': ['A_ppu_1', 'A_pu_1']},
+            {'jenis': 'orang', 'ids': ['A_pu_1', 'B_ppu_1'], 'uid': 'u9'},
           ],
         }, aksi: Kontrak.aksiKelolaPresensiGeserJadwal);
+      List<Pertemuan> daftar((DateTime, DateTime) jadwal) => semuaPertemuan(isi: (id) => id == 'A_pu_1' ? jadwal : (id == 'B_ppu_1' ? duaJam(5, jam: 10) : null));
       final s = siapkan(
-        daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null),
+        daftar: daftar(duaJam(1)),
         fungsi: f,
         pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [const TimeOfDay(hour: 9, minute: 0)]),
       );
@@ -1392,6 +1501,8 @@ void main() {
       await ketuk(tester, find.byKey(const Key('geser-simpan')));
       await ketuk(tester, find.text('Geser lagi'));
       await ketuk(tester, find.text('Tutup'));
+      s.repo!.isiPertemuan(pid, daftar((wib(3, 5, 9), wib(3, 5, 11))));
+      await tester.pumpAndSettle();
       expect(find.text('Jadwal digeser. Periksa peringatan jadwal bertabrakan.'), findsOneWidget);
       expect(find.text('Ada 1 jadwal yang bertabrakan'), findsOneWidget);
     });

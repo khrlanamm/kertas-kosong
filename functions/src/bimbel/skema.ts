@@ -1527,10 +1527,15 @@ export interface MasukanPendaftarHapus {
   programId: string;
   uid: string;
 }
-export interface MasukanSlot {
+/** Uid orang di satu slot menurut peran. Peran yang tidak dikirim tidak diubah. */
+export interface IsiSlot {
+  tentor?: string[];
+  fasilitator?: string[];
+}
+export interface MasukanSlot extends IsiSlot {
   slotId: string;
-  tentor: string[];
-  fasilitator: string[];
+  /** Isi lama peran yang dikirim, seperti yang dilihat admin saat mulai mengubahnya (A-208). */
+  dasar?: IsiSlot;
 }
 export interface MasukanPendaftarAturSlot {
   aksi: "aturSlot";
@@ -3518,6 +3523,8 @@ const kolomItemJadwal = {
   judul: opsi(teks(0, BATAS.judulPertemuanMaks)),
 };
 const spekItemJadwal = objek({ id: tId, ...kolomItemJadwal, dasar: opsi(objek(kolomItemJadwal)) });
+const isiSlot = { tentor: opsi(larik(tId, 0, 50, true)), fasilitator: opsi(larik(tId, 0, 50, true)) };
+const spekMasukanSlot = objek({ slotId: tId, ...isiSlot, dasar: opsi(objek(isiSlot)) });
 const spekPeringatanTeks = larik(teks(0, 500), 0, 200);
 /** Peringatan bentrok jadwal (`aturJadwal`, `geserJadwal`): tidak pernah memblokir. */
 const spekPeringatanBentrok = larik(objek({ jenis: pilihan(ENUM.jenisBentrok), ids: larik(tId, 2, 2), uid: opsi(tId) }), 0, 1000);
@@ -3753,12 +3760,7 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
     masukan: objek({
       aksi: aksiLiteral("aturSlot"),
       programId: tPid,
-      slot: larik(
-        objek({ slotId: tId, tentor: larik(tId, 0, 50, true), fasilitator: larik(tId, 0, 50, true) }),
-        BATAS.aturSlotMin,
-        BATAS.aturSlotMaks,
-        "slotId",
-      ),
+      slot: larik(spekMasukanSlot, BATAS.aturSlotMin, BATAS.aturSlotMaks, "slotId"),
     }),
     keluaran: objek({ diperbarui: nol, peringatan: spekPeringatanTeks }),
   },

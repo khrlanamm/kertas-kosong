@@ -87,6 +87,9 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   /// Simpan pernah ditolak: pesan galat ikut tampil di kolomnya sampai struktur tersimpan.
   bool _dicoba = false;
 
+  /// Fase tersimpan sudah dihapus di layar tetapi penghapusannya belum disimpan.
+  bool _faseDihapus = false;
+
   /// Kunci tiap kolom menurut [_Galat.kunci], untuk menggulir ke kolom pertama yang salah saat Simpan ditolak.
   final Map<String, GlobalKey> _kunciKolom = {};
 
@@ -201,7 +204,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   }
 
   void _padaSingkatan(_EditMapel m) {
-    if (!m.idManual) m.id.text = idMapelDari(m.singkatan.text.isEmpty ? m.nama.text : m.singkatan.text);
+    if (!m.idManual && !m.idTerkunci) m.id.text = idMapelDari(m.singkatan.text.isEmpty ? m.nama.text : m.singkatan.text);
     _tandai();
   }
 
@@ -210,6 +213,11 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   void _tambahFase() {
     if (_fase.length >= Kontrak.batasFaseMaks) return;
+    // Fase baru akan memakai nomor fase yang dihapus beserta isinya, dan server mengiranya fase lama yang ganti nama.
+    if (_p.pertemuanDibuat && _faseDihapus) {
+      tampilkanPesan(context, 'Simpan dulu penghapusan fase, baru tambah fase baru.', galat: true);
+      return;
+    }
     var mulai = '';
     var selesai = '';
     if (_fase.isNotEmpty && Fase.tanggal(_fase.last.selesai) != null) {
@@ -231,6 +239,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       return;
     }
     setState(() {
+      _faseDihapus = _faseDihapus || _fase[i].tersimpan;
       _buang([_fase.removeAt(i).dispose]);
       // Nama bawaan mengikuti nomor barunya; nama buatan admin tidak disentuh.
       for (var j = i; j < _fase.length; j++) {
@@ -354,6 +363,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       if (hasil == null) {
         _berubah = false;
         _dicoba = false;
+        _faseDihapus = false;
         _hasilBuat = null;
         for (final m in _mapel) {
           m.idTerkunci = true;
@@ -422,7 +432,8 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
         helperText: bantuan,
         counterText: '',
         errorText: teksKelebihan(controller.text, maks) ?? galat[kunci],
-        errorMaxLines: 3,
+        // Kolom Singkatan dan Id sempit: pesannya butuh banyak baris, dan angka batasnya ada di ujung.
+        errorMaxLines: 10,
       ),
       onChanged: (_) => padaUbah(),
     ),
