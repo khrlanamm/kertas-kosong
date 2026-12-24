@@ -12,6 +12,7 @@ import '../../util/profil.dart' show labelJenjang;
 import '../../util/versi_portal.dart';
 import '../../widget/bilah_atas.dart';
 import '../../widget/form_profil.dart';
+import '../../widget/keluar_akun.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 
@@ -152,7 +153,7 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                     ),
                     const SizedBox(height: Jarak.s4),
                     OutlinedButton.icon(
-                      onPressed: () => ref.read(layananAuthProvider).keluar(),
+                      onPressed: () => keluarAkun(context, ref),
                       icon: const Icon(Icons.logout),
                       label: const Text('Keluar'),
                     ),

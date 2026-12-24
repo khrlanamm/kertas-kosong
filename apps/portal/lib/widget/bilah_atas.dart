@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/providers.dart';
 import '../rute_bimbel/rute_path.dart';
 import '../tema.dart';
+import 'keluar_akun.dart';
 import 'lonceng_kabar.dart';
 
 /// Tombol ikon **Ke beranda** untuk `AppBar.leading` halaman tanpa cangkang, hanya bila tidak ada halaman sebelumnya untuk
@@ -44,7 +45,7 @@ class MenuAkun extends ConsumerWidget {
           case 'admin':
             context.go(Rute.adminProgram);
           case 'keluar':
-            await ref.read(layananAuthProvider).keluar();
+            await keluarAkun(context, ref);
         }
       },
       itemBuilder: (context) => [

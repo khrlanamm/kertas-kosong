@@ -115,7 +115,7 @@ class FormProfil extends ConsumerStatefulWidget {
   final VoidCallback? onTersimpan;
 
   /// Dipanggil saat isian mulai berbeda dari yang tersimpan (true) atau kembali sama, termasuk sesudah tersimpan (false).
-  /// Halaman Profil memakainya untuk meminta konfirmasi sebelum perubahan yang belum disimpan terbuang.
+  /// Halaman Profil dan Lengkapi profil memakainya untuk meminta konfirmasi sebelum perubahan yang belum disimpan terbuang.
   final ValueChanged<bool>? onBerubah;
 
   @override
