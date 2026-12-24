@@ -46,6 +46,7 @@ class KonteksLangkah {
     required this.simpan,
     required this.padaBerubah,
     required this.padaTulisSendiri,
+    this.padaPertemuanSelaras,
     this.bagian,
     this.peringatanBagian = const {},
   });
@@ -62,6 +63,10 @@ class KonteksLangkah {
   /// Untuk aksi di luar [simpan] yang membuat server memperbarui dokumen program: `true` sebelum memanggil (versi
   /// berikutnya milik admin ini sendiri), `false` bila aksinya gagal.
   final ValueChanged<bool> padaTulisSendiri;
+
+  /// Dipanggil langkah Struktur sesudah pertemuan berhasil diselaraskan: catatan server yang menyuruh menyelaraskan tidak
+  /// berlaku lagi.
+  final VoidCallback? padaPertemuanSelaras;
 
   /// Bagian langkah yang diminta dibuka (lihat [PermintaanBagian]); null bila tidak ada.
   final PermintaanBagian? bagian;
@@ -571,6 +576,13 @@ class PenandaSimpan extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Pesan untuk isian yang melewati [maks] karakter (dihitung sesudah dipangkas, seperti saat disimpan), atau null. Dipakai
+/// sebagai `errorText` kolom pendek dengan `MaxLengthEnforcement.none`: teks yang ditempel tidak dipotong diam-diam.
+String? teksKelebihan(String teks, int maks) {
+  final lebih = teks.trim().length - maks;
+  return lebih > 0 ? 'Kelebihan $lebih karakter. Paling banyak $maks.' : null;
 }
 
 /// Kolom angka bulat (digit saja) dengan label dan keterangan galat.

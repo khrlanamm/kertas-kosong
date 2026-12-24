@@ -17,8 +17,8 @@ class SelPenempatan extends StatelessWidget {
     required this.adaSlot,
     required this.berubah,
     required this.aktif,
-    required this.padaPilih,
     required this.padaHapus,
+    this.padaPilih,
     this.tidakSeragam = false,
     this.kunci = '',
   });
@@ -31,7 +31,9 @@ class SelPenempatan extends StatelessWidget {
   final bool adaSlot;
   final bool berubah;
   final bool aktif;
-  final VoidCallback padaPilih;
+
+  /// Null: sel hanya bisa dikosongkan, tidak menerima orang baru.
+  final VoidCallback? padaPilih;
   final void Function(String uid) padaHapus;
 
   /// Slot-slot sel fasilitator ini punya fasilitator berbeda.
@@ -60,7 +62,7 @@ class SelPenempatan extends StatelessWidget {
           if (!adaSlot)
             Text('Slot untuk sel ini belum ada.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup))
           else ...[
-            if (orang.isEmpty) Text('Belum diisi', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: Warna.teksRedup)),
+            if (orang.isEmpty) Text(padaPilih == null ? 'Kosong' : 'Belum diisi', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: Warna.teksRedup)),
             for (final o in orang)
               Row(
                 key: ValueKey('orang-$kunci-${o.uid}'),
@@ -120,7 +122,7 @@ class SelPenempatan extends StatelessWidget {
                   ],
                 ),
               ),
-            if (aktif) ...[
+            if (aktif && padaPilih != null) ...[
               const SizedBox(height: Jarak.s2),
               // excludeSemantics membuang aksi tap milik tombol, jadi aksinya dipasang lagi lewat onTap.
               Semantics(

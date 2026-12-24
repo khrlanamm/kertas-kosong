@@ -331,6 +331,12 @@ export function keluarkanDariSlot(slot: DocumentData, uid: string): BidangAnggot
   );
 }
 
+/** Kelas sebuah slot: kolom `kelas`, cadangan bagian pertama id `{kelas}_{mapel}`. */
+export function kelasSlot(slot: BerkasSlot): string {
+  if (typeof slot.data.kelas === "string" && slot.data.kelas !== "") return slot.data.kelas;
+  return slot.id.split("_")[0] ?? "";
+}
+
 /** Id mapel sebuah slot: kolom `mapel`, cadangan bagian kedua id `{kelas}_{mapel}`. Kosong bila tidak terbaca. */
 export function mapelSlot(slot: BerkasSlot): string {
   if (typeof slot.data.mapel === "string" && slot.data.mapel !== "") return slot.data.mapel;

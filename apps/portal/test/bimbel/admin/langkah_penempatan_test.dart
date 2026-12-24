@@ -513,6 +513,69 @@ void main() {
     });
   });
 
+  group('slot di luar struktur (belum diselaraskan)', () {
+    // Kelas C dan mapel "kimia" sudah dihapus dari struktur. Hanya C_pu yang masih berisi orang.
+    List<Slot> slotLama() => [
+      ...semuaSlot(),
+      buatSlot('C', 'pu', tentor: [('budi', 'Budi Contoh')], fasilitator: [('eka', 'Eka Fasil')]),
+      buatSlot('C', 'pk'),
+      buatSlot('A', 'kimia'),
+    ];
+    final kartu = find.byKey(const ValueKey('slot-luar-C_pu'));
+    Finder diKartu(Finder f) => find.descendant(of: kartu, matching: f);
+
+    testWidgets('yang berisi orang tampil bertanda; tidak masuk matriks, target, dan saran', (tester) async {
+      await pasang(tester, _widget, siapkan: isi(slot: slotLama()), tinggi: 3000);
+      expect(diKartu(find.text('Kelas C, Penalaran Umum')), findsOneWidget);
+      expect(diKartu(find.text('Tidak ada lagi di struktur, keluarkan orangnya.')), findsOneWidget);
+      expect(diKartu(find.text('Budi Contoh')), findsOneWidget);
+      expect(diKartu(find.text('Eka Fasil')), findsOneWidget);
+      expect(diKartu(find.byType(OutlinedButton)), findsNothing, reason: 'tidak bisa diisi orang baru');
+      expect(find.textContaining('Tidak ada lagi di struktur'), findsOneWidget, reason: 'slot kosong di luar struktur tidak tampil');
+      expect(find.textContaining('kimia'), findsNothing);
+      expect(find.text('Tentor kelas C'), findsOneWidget, reason: 'matriks hanya memuat kelas di struktur');
+
+      expect(find.text('Tentor 0/14'), findsOneWidget);
+      expect(find.text('Fasilitator 0/7'), findsOneWidget);
+      expect(find.text('Semua mapel (7)'), findsOneWidget);
+      expect(find.text('Belum lengkap (7)'), findsOneWidget);
+
+      await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
+      expect(find.textContaining('Saran diterapkan di 5 sel.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('orang-A_pm-budi')), findsOneWidget, reason: 'orang di slot lama tetap bisa ditempatkan');
+      expect(diKartu(find.text('Budi Contoh')), findsOneWidget, reason: 'saran tidak menyentuh slot lama');
+      // A_pu, B_pu, A_pk, B_pk, dan A_pm; bukan C_pu.
+      expect(find.text('Belum disimpan (5 slot)'), findsOneWidget);
+    });
+
+    testWidgets('orangnya dikeluarkan lalu disimpan: slotnya hilang dari layar', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isi(slot: slotLama()), tinggi: 3000);
+      p.fungsi.atur(Kontrak.callableKelolaPendaftar, {'diperbarui': 2, 'peringatan': []}, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+      await ketukDi(tester, diKartu(find.byTooltip('Hapus Budi Contoh dari Tentor kelas C')));
+      await ketukDi(tester, diKartu(find.byTooltip('Hapus Eka Fasil dari Fasilitator')));
+      expect(diKartu(find.text('Belum disimpan')), findsNWidgets(2));
+      await pilihOrang(tester, 'A_pk', 'dedi');
+      expect(find.text('Belum disimpan (2 slot)'), findsOneWidget, reason: 'mengisi sel lain tidak mengembalikan slot lama');
+      await ketukDi(tester, find.text('Simpan penempatan'));
+      expect(aturSlot(p.fungsi).data['slot'], [
+        {'slotId': 'A_pk', 'tentor': ['dedi'], 'fasilitator': <String>[]},
+        {'slotId': 'C_pu', 'tentor': <String>[], 'fasilitator': <String>[]},
+      ]);
+      expect(kartu, findsNothing);
+      expect(find.byKey(const ValueKey('orang-A_pk-dedi')), findsOneWidget);
+    });
+
+    for (final (lebar, tinggi) in ukuranLayar) {
+      for (final skala in skalaTeks) {
+        testWidgets('tanpa overflow ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
+          await pasang(tester, _widget, siapkan: isi(slot: slotLama()), lebar: lebar, tinggi: tinggi, skala: skala);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll(['Kelas C, Penalaran Umum', 'Tidak ada lagi di struktur, keluarkan orangnya.', 'Budi Contoh', 'Eka Fasil', 'Penalaran Matematika']));
+        });
+      }
+    }
+  });
+
   group('hanya baca', () {
     testWidgets('program selesai: isi tampil tetapi tidak bisa diubah', (tester) async {
       final d = penempatanPenuh();

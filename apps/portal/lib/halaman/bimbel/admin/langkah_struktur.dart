@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,12 +9,16 @@ import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilBuatPertemuan;
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart' show geserTanggal;
 import '../../../widget/kartu_bagian.dart';
+import '../../../widget/pertanyaan.dart' show GalatPertanyaan;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
+/// Satu galat isian. [kunci] menunjuk kolomnya (mis. `mapel.1.nama`); kosong untuk galat seluruh struktur.
+typedef _Galat = ({String kunci, String pesan});
+
 class _EditMapel {
-  _EditMapel({String id = '', String nama = '', String singkatan = ''})
+  _EditMapel({String id = '', String nama = '', String singkatan = '', this.idTerkunci = false})
     : id = TextEditingController(text: id),
       nama = TextEditingController(text: nama),
       singkatan = TextEditingController(text: singkatan),
@@ -26,6 +31,9 @@ class _EditMapel {
   /// Id sudah diisi atau diubah tangan: berhenti mengikuti singkatan.
   bool idManual;
 
+  /// Id sudah tersimpan di program dan dipakai slot, pertemuan, dan pilihan mapel pendaftar: tidak bisa diubah lagi.
+  bool idTerkunci;
+
   void dispose() {
     id.dispose();
     nama.dispose();
@@ -34,11 +42,14 @@ class _EditMapel {
 }
 
 class _EditFase {
-  _EditFase({String nama = '', this.mulai = '', this.selesai = ''}) : nama = TextEditingController(text: nama);
+  _EditFase({String nama = '', this.mulai = '', this.selesai = '', this.tersimpan = false}) : nama = TextEditingController(text: nama);
 
   final TextEditingController nama;
   String mulai;
   String selesai;
+
+  /// Sudah tersimpan di program dengan nomor urutnya, jadi jadwal, materi, dan absen bisa menempel pada nomor itu.
+  bool tersimpan;
 
   void dispose() => nama.dispose();
 }
@@ -73,6 +84,12 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   bool _membuat = false;
   HasilBuatPertemuan? _hasilBuat;
 
+  /// Simpan pernah ditolak: pesan galat ikut tampil di kolomnya sampai struktur tersimpan.
+  bool _dicoba = false;
+
+  /// Kunci tiap kolom menurut [_Galat.kunci], untuk menggulir ke kolom pertama yang salah saat Simpan ditolak.
+  final Map<String, GlobalKey> _kunciKolom = {};
+
   ProgramBimbel get _p => widget.konteks.program;
   bool get _aktif => !widget.konteks.bacaSaja && !_sibuk && !_membuat;
 
@@ -80,9 +97,12 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   void initState() {
     super.initState();
     _kelas = [..._p.kelas];
-    _mapel = [for (final m in _p.mapel) _EditMapel(id: m.id, nama: m.nama, singkatan: m.singkatan)];
-    _fase = [for (final f in _p.fase) _EditFase(nama: f.nama, mulai: f.mulai, selesai: f.selesai)];
+    _mapel = [for (final m in _p.mapel) _editMapel(m)];
+    _fase = [for (final f in _p.fase) _EditFase(nama: f.nama, mulai: f.mulai, selesai: f.selesai, tersimpan: true)];
   }
+
+  _EditMapel _editMapel(Mapel m) =>
+      _EditMapel(id: m.id, nama: m.nama, singkatan: m.singkatan, idTerkunci: _p.mapel.any((x) => x.id == m.id));
 
   @override
   void dispose() {
@@ -118,14 +138,17 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   // Kelas
 
   void _tambahKelas() {
-    final id = _kelasBaru.text.trim();
+    final teks = _kelasBaru.text.trim();
+    // "a" yang diketik tanpa Shift berarti kelas A. Id yang lebih panjang disimpan seperti diketik.
+    final id = teks.length == 1 ? teks.toUpperCase() : teks;
+    final kembar = _kelas.where((k) => k.toLowerCase() == id.toLowerCase()).firstOrNull;
     String? galat;
     if (_kelas.length >= Kontrak.batasKelasMaks) {
       galat = 'Kelas paling banyak ${Kontrak.batasKelasMaks}.';
     } else if (!_polaKelas.hasMatch(id)) {
       galat = 'Id kelas 1 sampai ${Kontrak.batasIdKelasMaks} huruf atau angka, tanpa spasi dan garis bawah.';
-    } else if (_kelas.contains(id)) {
-      galat = 'Kelas $id sudah ada.';
+    } else if (kembar != null) {
+      galat = 'Kelas $kembar sudah ada.';
     }
     if (galat != null) {
       setState(() => _galatKelasBaru = galat);
@@ -161,7 +184,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       _buang([for (final m in _mapel) m.dispose]);
       _mapel
         ..clear()
-        ..addAll([for (final m in Mapel.bawaan) _EditMapel(id: m.id, nama: m.nama, singkatan: m.singkatan)]);
+        ..addAll([for (final m in Mapel.bawaan) _editMapel(m)]);
     });
     _tandai();
   }
@@ -198,7 +221,22 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   }
 
   void _hapusFase(int i) {
-    setState(() => _buang([_fase.removeAt(i).dispose]));
+    // Baris sesudahnya mengambil alih nomor fase yang dihapus beserta jadwal, materi, dan absennya.
+    if (_p.pertemuanDibuat && _fase[i].tersimpan && i < _fase.length - 1) {
+      tampilkanPesan(
+        context,
+        'Fase ${i + 1} belum bisa dihapus. Jadwal, materi, dan absen tersimpan menurut nomor fase, jadi hapus mulai dari fase terakhir.',
+        galat: true,
+      );
+      return;
+    }
+    setState(() {
+      _buang([_fase.removeAt(i).dispose]);
+      // Nama bawaan mengikuti nomor barunya; nama buatan admin tidak disentuh.
+      for (var j = i; j < _fase.length; j++) {
+        if (_fase[j].nama.text == 'Fase ${j + 2}') _fase[j].nama.text = 'Fase ${j + 1}';
+      }
+    });
     _tandai();
   }
 
@@ -223,51 +261,86 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   int get _jumlahPertemuan => _kelas.length * _mapel.length * _fase.length;
 
   /// Semua galat lokal, dengan kalimat yang mengikuti pemeriksaan server (docs/program-bimbel.md bagian 3).
-  List<String> _galat() {
-    final g = <String>[];
-    if (_kelas.length > Kontrak.batasKelasMaks) g.add('Kelas paling banyak ${Kontrak.batasKelasMaks}.');
-    if (_mapel.length > Kontrak.batasMapelMaks) g.add('Mapel paling banyak ${Kontrak.batasMapelMaks}.');
-    if (_fase.length > Kontrak.batasFaseMaks) g.add('Fase paling banyak ${Kontrak.batasFaseMaks}.');
+  List<_Galat> _galat() {
+    final g = <_Galat>[];
+    void umum(String pesan) => g.add((kunci: '', pesan: pesan));
+    void mapel(int n, String kolom, String pesan) => g.add((kunci: 'mapel.$n.$kolom', pesan: 'Mapel $n: $pesan'));
+    void fase(int n, String kolom, String pesan) => g.add((kunci: 'fase.$n.$kolom', pesan: 'Fase $n: $pesan'));
+    if (_kelas.length > Kontrak.batasKelasMaks) umum('Kelas paling banyak ${Kontrak.batasKelasMaks}.');
+    if (_mapel.length > Kontrak.batasMapelMaks) umum('Mapel paling banyak ${Kontrak.batasMapelMaks}.');
+    if (_fase.length > Kontrak.batasFaseMaks) umum('Fase paling banyak ${Kontrak.batasFaseMaks}.');
     final idDipakai = <String>{};
     for (var i = 0; i < _mapel.length; i++) {
       final m = _mapel[i];
       final n = i + 1;
       final id = m.id.text.trim();
       final nama = m.nama.text.trim();
-      if (nama.isEmpty || nama.length > Kontrak.batasMapelNamaMaks) g.add('Mapel $n: nama wajib diisi, paling banyak ${Kontrak.batasMapelNamaMaks} karakter.');
-      if (m.singkatan.text.trim().length > Kontrak.batasMapelSingkatanMaks) g.add('Mapel $n: singkatan paling banyak ${Kontrak.batasMapelSingkatanMaks} karakter.');
+      final singkatan = m.singkatan.text.trim();
+      if (nama.isEmpty || nama.length > Kontrak.batasMapelNamaMaks) mapel(n, 'nama', 'nama wajib diisi, paling banyak ${Kontrak.batasMapelNamaMaks} karakter.');
+      if (singkatan.isEmpty || singkatan.length > Kontrak.batasMapelSingkatanMaks) {
+        mapel(n, 'singkatan', 'singkatan wajib diisi, paling banyak ${Kontrak.batasMapelSingkatanMaks} karakter.');
+      }
       if (!_polaMapel.hasMatch(id)) {
-        g.add('Mapel $n: id 1 sampai ${Kontrak.batasIdMapelMaks} huruf kecil atau angka, tanpa spasi.');
+        mapel(n, 'id', 'id 1 sampai ${Kontrak.batasIdMapelMaks} huruf kecil atau angka, tanpa spasi.');
       } else if (!idDipakai.add(id)) {
-        g.add('Mapel $n: id $id dipakai dua kali.');
+        mapel(n, 'id', 'id $id dipakai dua kali.');
       }
     }
+    final namaDipakai = <String, int>{};
     String? akhirSebelumnya;
     for (var i = 0; i < _fase.length; i++) {
       final f = _fase[i];
       final n = i + 1;
-      if (f.nama.text.trim().length > Kontrak.batasFaseNamaMaks) g.add('Fase $n: nama paling banyak ${Kontrak.batasFaseNamaMaks} karakter.');
+      final nama = f.nama.text.trim();
+      if (nama.isEmpty || nama.length > Kontrak.batasFaseNamaMaks) {
+        fase(n, 'nama', 'nama wajib diisi, paling banyak ${Kontrak.batasFaseNamaMaks} karakter.');
+      } else {
+        // Nama fase adalah satu-satunya label di pilihan fase langkah Jadwal dan di judul bawaan pertemuan.
+        final m = namaDipakai.putIfAbsent(nama.toLowerCase(), () => n);
+        if (m != n) fase(n, 'nama', 'nama sama dengan fase $m.');
+      }
       final a = Fase.tanggal(f.mulai);
       final b = Fase.tanggal(f.selesai);
       if (a == null || b == null) {
-        g.add('Fase $n: pilih tanggal mulai dan tanggal selesai.');
+        fase(n, 'tanggal', 'pilih tanggal mulai dan tanggal selesai.');
         akhirSebelumnya = null;
         continue;
       }
-      if (b.isBefore(a)) g.add('Fase $n: tanggal mulai harus sebelum atau sama dengan tanggal selesai.');
-      if (akhirSebelumnya != null && f.mulai.compareTo(akhirSebelumnya) <= 0) g.add('Fase $n: tidak boleh tumpang tindih dengan fase sebelumnya.');
+      if (b.isBefore(a)) fase(n, 'tanggal', 'tanggal mulai harus sebelum atau sama dengan tanggal selesai.');
+      if (akhirSebelumnya != null && f.mulai.compareTo(akhirSebelumnya) <= 0) fase(n, 'tanggal', 'tidak boleh tumpang tindih dengan fase sebelumnya.');
       akhirSebelumnya = f.selesai;
     }
     if (_jumlahPertemuan > Kontrak.batasPertemuanProgramMaks) {
-      g.add('Struktur terlalu besar: kelas x mapel x fase paling banyak ${Kontrak.batasPertemuanProgramMaks} pertemuan.');
+      umum('Struktur terlalu besar: kelas x mapel x fase paling banyak ${Kontrak.batasPertemuanProgramMaks} pertemuan.');
     }
     return g;
+  }
+
+  /// Galat pertama tiap kolom, tanpa awalan "Mapel 1: " karena letak kolomnya sudah jelas.
+  Map<String, String> _galatKolom(List<_Galat> galat) {
+    final hasil = <String, String>{};
+    for (final g in galat) {
+      if (g.kunci.isEmpty) continue;
+      final pesan = g.pesan.substring(g.pesan.indexOf(': ') + 2);
+      hasil.putIfAbsent(g.kunci, () => '${pesan[0].toUpperCase()}${pesan.substring(1)}');
+    }
+    return hasil;
+  }
+
+  /// Gulir ke kolom [kunci] sesudah pesan galatnya tergambar.
+  void _gulirKe(String kunci) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _kunciKolom[kunci]?.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.3, duration: const Duration(milliseconds: 250));
+    });
   }
 
   Future<void> _simpan() async {
     final galat = _galat();
     if (galat.isNotEmpty) {
-      tampilkanPesan(context, galat.first, galat: true);
+      tampilkanPesan(context, galat.first.pesan, galat: true);
+      setState(() => _dicoba = true);
+      _gulirKe(galat.first.kunci);
       return;
     }
     setState(() => _sibuk = true);
@@ -281,7 +354,17 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     if (!mounted) return;
     setState(() {
       _sibuk = false;
-      if (hasil == null) _berubah = false;
+      if (hasil == null) {
+        _berubah = false;
+        _dicoba = false;
+        _hasilBuat = null;
+        for (final m in _mapel) {
+          m.idTerkunci = true;
+        }
+        for (final f in _fase) {
+          f.tersimpan = true;
+        }
+      }
     });
     if (hasil == null) widget.konteks.padaBerubah(false);
   }
@@ -299,6 +382,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       _membuat = false;
       if (hasil != null) _hasilBuat = hasil;
     });
+    if (hasil != null) widget.konteks.padaPertemuanSelaras?.call();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -307,11 +391,45 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   /// Kotak satu butir (mapel, fase) di dalam kartu.
   static final BoxDecoration _kotakButir = BoxDecoration(color: Warna.tinta50, border: Border.all(color: Warna.garis), borderRadius: Sudut.rSedang);
 
-  /// Lebar kotak butir (dibagi skala teks) mulai dari mana mapel dan fase tampil satu baris per butir.
-  static const double _lebarSebaris = 600;
+  /// Lebar kotak butir (dibagi skala teks) mulai dari mana fase tampil satu baris per butir.
+  static const double _lebarSebarisFase = 600;
 
-  /// Mapel dan fase satu baris per butir bila kotaknya cukup lebar untuk teks sebesar ini: tujuh mapel muat di satu layar.
-  bool _sebaris(BoxConstraints c) => c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= _lebarSebaris;
+  /// Sama untuk mapel. Di bawah lebar ini nama mapel bawaan terpanjang terpotong di kolomnya.
+  static const double _lebarSebarisMapel = 716;
+
+  /// Satu baris per butir bila kotaknya cukup lebar untuk teks sebesar ini: tujuh mapel muat di satu layar.
+  bool _sebaris(BoxConstraints c, double minimal) => c.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= minimal;
+
+  /// Beri [isi] kunci kolomnya, tujuan gulir [_gulirKe].
+  Widget _berkunci(String kunci, Widget isi) => KeyedSubtree(key: _kunciKolom.putIfAbsent(kunci, GlobalKey.new), child: isi);
+
+  /// Kolom isian pendek. Teks yang melewati [maks] tidak dipotong, melainkan ditandai; galat dari [galat] ditulis di bawahnya.
+  Widget _isian(
+    String kunci,
+    TextEditingController controller, {
+    required String label,
+    required int maks,
+    required Map<String, String> galat,
+    required VoidCallback padaUbah,
+    bool aktif = true,
+    String? bantuan,
+  }) => _berkunci(
+    kunci,
+    TextField(
+      controller: controller,
+      enabled: _aktif && aktif,
+      maxLength: maks,
+      maxLengthEnforcement: MaxLengthEnforcement.none,
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: bantuan,
+        counterText: '',
+        errorText: teksKelebihan(controller.text, maks) ?? galat[kunci],
+        errorMaxLines: 3,
+      ),
+      onChanged: (_) => padaUbah(),
+    ),
+  );
 
   /// Label butir di kiri baris (layout sebaris), sejajar dengan kolom isian.
   Widget _labelSebaris(String teks) => SizedBox(
@@ -351,6 +469,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
           controller: _kelasBaru,
           enabled: _aktif && _kelas.length < Kontrak.batasKelasMaks,
           maxLength: Kontrak.batasIdKelasMaks,
+          maxLengthEnforcement: MaxLengthEnforcement.none,
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(labelText: 'Id kelas baru', hintText: 'A', errorText: _galatKelasBaru, errorMaxLines: 3, counterText: ''),
           onSubmitted: (_) => _tambahKelas(),
@@ -364,10 +483,12 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     ),
   );
 
-  Widget _kartuMapel() => KartuBagian(
+  Widget _kartuMapel(Map<String, String> galat) => KartuBagian(
     judul: 'Mata pelajaran',
     ikon: Icons.menu_book_outlined,
-    keterangan: 'Mapel yang diajarkan di setiap kelas. Paling banyak ${Kontrak.batasMapelMaks} mapel.',
+    keterangan:
+        'Mapel yang diajarkan di setiap kelas. Paling banyak ${Kontrak.batasMapelMaks} mapel.'
+        '${!widget.konteks.bacaSaja && _mapel.any((m) => m.idTerkunci) ? ' Id mapel yang sudah disimpan tidak bisa diubah. Ubah nama atau singkatannya saja.' : ''}',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -378,7 +499,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
         const SizedBox(height: Jarak.s3),
         if (_mapel.isEmpty) Padding(padding: const EdgeInsets.only(bottom: Jarak.s3), child: Text('Belum ada mapel.', style: TextStyle(color: Warna.teksRedup))),
         for (var i = 0; i < _mapel.length; i++) ...[
-          _barisMapel(i),
+          _barisMapel(i, galat),
           const SizedBox(height: Jarak.s3),
         ],
         Align(
@@ -389,28 +510,34 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     ),
   );
 
-  Widget _barisMapel(int i) {
+  Widget _barisMapel(int i, Map<String, String> galat) {
     final m = _mapel[i];
-    final nama = TextField(
-      controller: m.nama,
-      enabled: _aktif,
-      maxLength: Kontrak.batasMapelNamaMaks,
-      decoration: InputDecoration(labelText: 'Nama mapel ${i + 1}', counterText: ''),
-      onChanged: (_) => _padaSingkatan(m),
+    final n = i + 1;
+    final nama = _isian(
+      'mapel.$n.nama',
+      m.nama,
+      label: 'Nama mapel $n',
+      maks: Kontrak.batasMapelNamaMaks,
+      galat: galat,
+      padaUbah: () => _padaSingkatan(m),
     );
-    final singkatan = TextField(
-      controller: m.singkatan,
-      enabled: _aktif,
-      maxLength: Kontrak.batasMapelSingkatanMaks,
-      decoration: InputDecoration(labelText: 'Singkatan ${i + 1}', counterText: ''),
-      onChanged: (_) => _padaSingkatan(m),
+    final singkatan = _isian(
+      'mapel.$n.singkatan',
+      m.singkatan,
+      label: 'Singkatan $n',
+      maks: Kontrak.batasMapelSingkatanMaks,
+      galat: galat,
+      padaUbah: () => _padaSingkatan(m),
     );
-    final id = TextField(
-      controller: m.id,
-      enabled: _aktif,
-      maxLength: Kontrak.batasIdMapelMaks,
-      decoration: InputDecoration(labelText: 'Id ${i + 1}', helperText: 'huruf kecil', counterText: ''),
-      onChanged: (_) {
+    final id = _isian(
+      'mapel.$n.id',
+      m.id,
+      label: 'Id $n',
+      maks: Kontrak.batasIdMapelMaks,
+      galat: galat,
+      aktif: !m.idTerkunci,
+      bantuan: m.idTerkunci ? 'tetap' : 'huruf kecil',
+      padaUbah: () {
         m.idManual = true;
         _tandai();
       },
@@ -420,16 +547,16 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
       decoration: _kotakButir,
       child: LayoutBuilder(
-        builder: (context, c) => _sebaris(c)
+        builder: (context, c) => _sebaris(c, _lebarSebarisMapel)
             ? Padding(
                 padding: const EdgeInsets.only(top: Jarak.s2),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _labelSebaris('Mapel ${i + 1}'),
-                    Expanded(flex: 4, child: nama),
+                    Expanded(flex: 7, child: nama),
                     const SizedBox(width: Jarak.s3),
-                    Expanded(flex: 2, child: singkatan),
+                    Expanded(flex: 3, child: singkatan),
                     const SizedBox(width: Jarak.s3),
                     Expanded(flex: 2, child: id),
                     Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: hapus),
@@ -471,7 +598,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     ],
   );
 
-  Widget _kartuFase() => KartuBagian(
+  Widget _kartuFase(Map<String, String> galat) => KartuBagian(
     judul: 'Fase',
     ikon: Icons.date_range_outlined,
     keterangan: 'Setiap fase adalah rentang tanggal untuk satu sesi semua mapel. Fase harus berurutan dan tidak boleh tumpang tindih. Paling banyak ${Kontrak.batasFaseMaks} fase.',
@@ -480,7 +607,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       children: [
         if (_fase.isEmpty) Padding(padding: const EdgeInsets.only(bottom: Jarak.s3), child: Text('Belum ada fase.', style: TextStyle(color: Warna.teksRedup))),
         for (var i = 0; i < _fase.length; i++) ...[
-          _barisFase(i),
+          _barisFase(i, galat),
           const SizedBox(height: Jarak.s3),
         ],
         Align(
@@ -491,29 +618,33 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     ),
   );
 
-  Widget _barisFase(int i) {
+  Widget _barisFase(int i, Map<String, String> galat) {
     final f = _fase[i];
-    final nama = TextField(
-      controller: f.nama,
-      enabled: _aktif,
-      maxLength: Kontrak.batasFaseNamaMaks,
-      decoration: InputDecoration(labelText: 'Nama fase ${i + 1}', counterText: ''),
-      onChanged: (_) => _tandai(),
-    );
-    final tanggal = Wrap(
-      spacing: Jarak.s2,
-      runSpacing: Jarak.s2,
-      children: [
-        TombolTanggal(label: 'Mulai', nilai: f.mulai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: true)),
-        TombolTanggal(label: 'Selesai', nilai: f.selesai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: false)),
-      ],
+    final n = i + 1;
+    final nama = _isian('fase.$n.nama', f.nama, label: 'Nama fase $n', maks: Kontrak.batasFaseNamaMaks, galat: galat, padaUbah: _tandai);
+    final tanggal = _berkunci(
+      'fase.$n.tanggal',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
+            children: [
+              TombolTanggal(label: 'Mulai', nilai: f.mulai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: true)),
+              TombolTanggal(label: 'Selesai', nilai: f.selesai, aktif: _aktif, padaPilih: () => _pilihTanggal(f, mulai: false)),
+            ],
+          ),
+          GalatPertanyaan(galat['fase.$n.tanggal']),
+        ],
+      ),
     );
     final hapus = IconButton(tooltip: 'Hapus fase ${i + 1}', onPressed: _aktif ? () => _hapusFase(i) : null, icon: const Icon(Icons.delete_outline));
     return Container(
       padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s1, Jarak.s1, Jarak.s3),
       decoration: _kotakButir,
       child: LayoutBuilder(
-        builder: (context, c) => _sebaris(c)
+        builder: (context, c) => _sebaris(c, _lebarSebarisFase)
             ? Padding(
                 padding: const EdgeInsets.only(top: Jarak.s2),
                 child: Row(
@@ -584,8 +715,11 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
           if (h != null) ...[
             const SizedBox(height: Jarak.s3),
             Spanduk(
-              nada: Nada.sukses,
-              pesan: '${h.dibuat} pertemuan dibuat, ${h.ada} sudah ada.${h.peringatan.isEmpty ? '' : '\n${h.peringatan.join('\n')}'}',
+              nada: h.peringatan.isEmpty ? Nada.sukses : Nada.peringatan,
+              pesan: [
+                '${h.dibuat} pertemuan dibuat, ${h.ada} sudah ada${h.dihapus > 0 ? ', ${h.dihapus} dihapus' : ''}.',
+                ...h.peringatan,
+              ].join('\n'),
             ),
           ],
         ],
@@ -595,21 +729,22 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
 
   @override
   Widget build(BuildContext context) {
-    final galat = _berubah ? _galat() : const <String>[];
+    final galat = _berubah ? _galat() : const <_Galat>[];
+    final kolom = _dicoba ? _galatKolom(galat) : const <String, String>{};
     final terlalu = _jumlahPertemuan > Kontrak.batasPertemuanProgramMaks;
     return ListView(
       children: [
         Lebar(
-          maks: 760,
+          maks: 900,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const KepalaLangkah(),
               _kartuKelas(),
               const SizedBox(height: Jarak.s4),
-              _kartuMapel(),
+              _kartuMapel(kolom),
               const SizedBox(height: Jarak.s4),
-              _kartuFase(),
+              _kartuFase(kolom),
               const SizedBox(height: Jarak.s4),
               Semantics(
                 liveRegion: true,
@@ -631,7 +766,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
               ),
               if (galat.isNotEmpty) ...[
                 const SizedBox(height: Jarak.s3),
-                DaftarGalat(galat, maks: 5),
+                _berkunci('', DaftarGalat([for (final g in galat) g.pesan], maks: 5)),
               ],
               const SizedBox(height: Jarak.s4),
               BarisSimpan(berubah: _berubah, sibuk: _sibuk, bacaSaja: widget.konteks.bacaSaja, padaSimpan: _simpan),

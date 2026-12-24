@@ -5,6 +5,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftaran.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show PermintaanBagian;
+import 'package:portal/tema.dart' show Warna;
 
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
@@ -182,6 +183,24 @@ void main() {
     expect(find.textContaining('Kuota wajib diisi'), findsNothing);
     await ketuk(tester, _simpan);
     expect(r2.panggilan.single.perubahan['kuota'], 0);
+  });
+
+  testWidgets('kuota dan tanggal yang salah ditandai di kolomnya, bukan hanya di daftar galat di dasar kartu', (tester) async {
+    final kuota = _kolom('Kuota peserta (1 sampai 300)');
+    String? galatKuota() => tester.widget<TextField>(kuota).decoration!.errorText;
+    final waktu = find.text('Isi tanggal buka dan tanggal tutup sekaligus.');
+    await _pasang(tester, programUbah());
+    expect(galatKuota(), isNull);
+    await isi(tester, kuota, '0');
+    expect(galatKuota(), 'Kuota harus 1 sampai 300.');
+    await ketuk(tester, find.byTooltip('Kosongkan Tutup').first);
+    expect(waktu, findsOneWidget);
+    expect(tester.widget<Text>(waktu).style!.color, Warna.salah);
+    expect(tester.getTopLeft(waktu).dy, lessThan(tester.getTopLeft(kuota).dy), reason: 'di bawah tombol Buka dan Tutup');
+    await isi(tester, kuota, '150');
+    expect(galatKuota(), isNull);
+    await ketuk(tester, find.byTooltip('Kosongkan Buka').first);
+    expect(waktu, findsNothing);
   });
 
   testWidgets('tutup harus setelah buka, dan buka-tutup harus terisi sekaligus', (tester) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
@@ -231,7 +232,13 @@ class KartuTanya extends StatelessWidget {
                     minLines: 1,
                     maxLines: 3,
                     maxLength: Kontrak.batasKabarLabelMaks,
-                    decoration: InputDecoration(labelText: 'Pertanyaan $peran $nomor', counterText: ''),
+                    maxLengthEnforcement: MaxLengthEnforcement.none,
+                    decoration: InputDecoration(
+                      labelText: 'Pertanyaan $peran $nomor',
+                      counterText: '',
+                      errorText: teksKelebihan(q.label.text, Kontrak.batasKabarLabelMaks),
+                      errorMaxLines: 3,
+                    ),
                     onChanged: (_) => padaUbah(),
                   ),
                   const SizedBox(height: Jarak.s2),
@@ -339,7 +346,13 @@ class KartuTanya extends StatelessWidget {
                     controller: q.opsi[k].label,
                     enabled: aktif,
                     maxLength: Kontrak.batasKabarOpsiLabelMaks,
-                    decoration: InputDecoration(labelText: 'Opsi ${k + 1} pertanyaan $nomor', counterText: ''),
+                    maxLengthEnforcement: MaxLengthEnforcement.none,
+                    decoration: InputDecoration(
+                      labelText: 'Opsi ${k + 1} pertanyaan $nomor',
+                      counterText: '',
+                      errorText: teksKelebihan(q.opsi[k].label.text, Kontrak.batasKabarOpsiLabelMaks),
+                      errorMaxLines: 3,
+                    ),
                     onChanged: (_) => padaUbah(),
                   ),
                 ),

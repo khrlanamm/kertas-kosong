@@ -948,6 +948,7 @@
       "data": {
         "dibuat": 42,
         "ada": 0,
+        "dihapus": 0,
         "peringatan": []
       }
     },
