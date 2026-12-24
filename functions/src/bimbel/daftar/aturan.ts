@@ -29,7 +29,7 @@ export const GALAT_FOTO_AKUN_BELUM = "Foto profil belum ada. Unggah di halaman P
 /** Kontrak 8.9 (A-141): penyimpanan foto ke Storage gagal. */
 export const GALAT_FOTO_SIMPAN = "Foto profil gagal disimpan. Coba lagi.";
 /** Kontrak 8.1 (A-164): jenjang di profil tidak ada di daftar jenjang peran itu. */
-export const GALAT_JENJANG = "Jenjang di profilmu tidak diterima untuk pendaftaran ini.";
+export const GALAT_JENJANG = "Status pendidikan di profilmu tidak diterima untuk pendaftaran ini.";
 
 export const galatPeranLain = (peranLama: Peran): string => `Kamu sudah mendaftar sebagai ${peranLama} di program ini.`;
 export const galatProgramLain = (judul: string): string => `Kamu masih terdaftar di program lain: ${judul}.`;

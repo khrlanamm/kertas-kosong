@@ -450,7 +450,7 @@ describe("periksaProgram: jenjang per peran (A-164)", () => {
   };
 
   test("pesan persis kontrak", () => {
-    assert.equal(pesanJenjangKosong("tentor"), "Pilih jenjang yang boleh mendaftar sebagai tentor sebelum program diterbitkan.");
+    assert.equal(pesanJenjangKosong("tentor"), "Centang status yang boleh mendaftar sebagai tentor sebelum program diterbitkan.");
   });
 
   test("draf boleh kosong; menerbitkan butuh jenjang peserta dan staf yang berjendela", () => {

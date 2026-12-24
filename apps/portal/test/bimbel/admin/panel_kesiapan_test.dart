@@ -259,7 +259,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Siap terbit'), findsNothing);
       expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
-      expect(find.textContaining('Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan.'), findsOneWidget);
+      expect(find.textContaining('Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan.'), findsOneWidget);
       await tester.tap(find.text('Buka tab Peserta'));
       final tombol = find.text('Buka Pendaftaran');
       await tester.ensureVisible(tombol);

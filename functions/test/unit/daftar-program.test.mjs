@@ -190,7 +190,7 @@ describe("foto profil dan jenjang: pesan galat persis kontrak (A-142, A-164)", (
   test("teks tetap", () => {
     assert.equal(A.GALAT_FOTO_AKUN_BELUM, "Foto profil belum ada. Unggah di halaman Profil lebih dulu.");
     assert.equal(A.GALAT_FOTO_SIMPAN, "Foto profil gagal disimpan. Coba lagi.");
-    assert.equal(A.GALAT_JENJANG, "Jenjang di profilmu tidak diterima untuk pendaftaran ini.");
+    assert.equal(A.GALAT_JENJANG, "Status pendidikan di profilmu tidak diterima untuk pendaftaran ini.");
   });
 });
 

@@ -127,7 +127,7 @@ describe("syarat profil dan jenjang", () => {
   test("daftar jenjang kosong menutup pendaftaran; jenjang lain ditolak", () => {
     assert.equal(A.galatJenjang([], "sma", "tentor"), "Pendaftaran tentor belum dibuka.");
     assert.equal(A.galatJenjang([], "sma", null), "Pendaftaran belum dibuka.");
-    assert.equal(A.galatJenjang(["s1", "s2"], "sma", "peserta"), "Jenjang di profilmu tidak diterima untuk pendaftaran ini.");
+    assert.equal(A.galatJenjang(["s1", "s2"], "sma", "peserta"), "Status pendidikan di profilmu tidak diterima untuk pendaftaran ini.");
     assert.equal(A.galatJenjang(["s1"], undefined, "peserta"), A.GALAT_JENJANG);
     assert.equal(A.galatJenjang(["sma"], "sma", "peserta"), null);
   });

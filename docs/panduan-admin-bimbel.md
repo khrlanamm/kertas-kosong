@@ -93,7 +93,7 @@ Setiap tab peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel ya
 
 - Peran tanpa satu pun centang berarti pendaftarannya tertutup bagi pendaftar baru.
 - Peserta wajib punya centang sebelum program diterbitkan, juga di seminar. Tentor dan fasilitator wajib bila **Buka** dan **Tutup** perannya sudah diisi.
-- Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
+- Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
 - Syarat hanya diperiksa untuk pendaftar baru. Mengubah centang tidak membatalkan pendaftaran yang sudah masuk.
 
 ### 4.2 Pertanyaan pendaftaran
@@ -557,7 +557,7 @@ Tombol **Buka Google Meet** punya keterangan di bawahnya:
 - Program sudah melewati tanggal berakhir: pendaftaran ditutup walau jendela peran masih terbuka.
 - Pendaftar masih terdaftar di program lain: "Kamu masih terdaftar di program lain: <judul>." Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya.
 - Pendaftar sudah pernah ditolak di program ini: "Pendaftaranmu di program ini tidak diterima." Lihat bagian 6.
-- Status di profil pendaftar tidak termasuk yang diterima ("Jenjang di profilmu tidak diterima untuk pendaftaran ini."), atau belum ada status yang dicentang di tab perannya (pendaftar melihat "belum dibuka"). Periksa **Status yang boleh mendaftar** (bagian 4.1), atau minta pendaftar memperbaiki statusnya di **Profil**.
+- Status di profil pendaftar tidak termasuk yang diterima ("Status pendidikan di profilmu tidak diterima untuk pendaftaran ini."), atau belum ada status yang dicentang di tab perannya (pendaftar melihat "belum dibuka"). Periksa **Status yang boleh mendaftar** (bagian 4.1), atau minta pendaftar memperbaiki statusnya di **Profil**.
 - Profil belum lengkap ("Lengkapi profil terlebih dahulu."), Foto Profil belum ada ("Foto profil belum ada. Unggah di halaman Profil lebih dulu."), atau persetujuan kebijakan privasi terbaru belum dicentang. Minta pendaftar membuka **Profil**, melengkapinya, lalu mengirim ulang.
 
 ### Kuota penuh

@@ -164,7 +164,7 @@ TampilanKesiapan terjemahkanKesiapan(HasilKesiapan hasil) {
 }
 
 /// Pesan server bila program terbit disimpan tanpa jenjang untuk [peran] (`peserta`, `tentor`, atau `fasilitator`).
-String pesanJenjangKosong(String peran) => 'Pilih jenjang yang boleh mendaftar sebagai $peran sebelum program diterbitkan.';
+String pesanJenjangKosong(String peran) => 'Centang status yang boleh mendaftar sebagai $peran sebelum program diterbitkan.';
 
 /// [tampilan] ditambah butir penghalang yang diperiksa portal sendiri: `kesiapan` tidak memuat jenjang, padahal server
 /// menolak menerbitkan dan menyimpan program tanpanya. [peran] = peran yang belum memilih jenjang.

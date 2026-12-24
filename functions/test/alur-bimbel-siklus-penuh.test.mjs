@@ -347,7 +347,7 @@ test("1. admin: simpan (struktur bawaan), buatPertemuan (42), aturJadwal, kesiap
   assert.equal(k0.tahap, "terbit");
   assert.deepEqual(kode(k0.blokir), ["pertemuanBelumDibuat"]);
   const tanpaJenjang = { status: "terbit", kuota: 50 };
-  await harusGagal(kelolaProgram(admin, "simpan", { perubahan: tanpaJenjang }), "invalid-argument", "Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan.", "terbit tanpa jenjang");
+  await harusGagal(kelolaProgram(admin, "simpan", { perubahan: tanpaJenjang }), "invalid-argument", "Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan.", "terbit tanpa jenjang");
   const berjenjang = { ...tanpaJenjang, pendaftaran: { ...draf.pendaftaran, peserta: { ...draf.pendaftaran.peserta, jenjang: ["sma"] } } };
   await harusGagal(kelolaProgram(admin, "simpan", { perubahan: berjenjang }), "failed-precondition", /^Program belum siap diterbitkan: /, "terbit sebelum pertemuan dibuat");
   await harusGagal(kelolaProgram(p[0], "buatPertemuan"), "permission-denied", "Hanya admin yang boleh melakukan ini.", "buatPertemuan oleh bukan admin");
@@ -423,7 +423,7 @@ test("2. pendaftaran: 7 peserta (satu di bawah 18 dengan izin orang tua), 2 tent
   const anak = p[INDEKS_ANAK];
   await harusGagal(daftar(anak, pid, dataPeserta()), "invalid-argument", "Persetujuan orang tua atau wali wajib untuk pendaftar di bawah 18 tahun.", "tanpa izin");
   await harusGagal(daftar(tanpaFoto, pid, dataPeserta()), "failed-precondition", "Foto profil belum ada. Unggah di halaman Profil lebih dulu.", "tanpa foto");
-  await harusGagal(daftar(tentorA, pid, dataPeserta()), "failed-precondition", "Jenjang di profilmu tidak diterima untuk pendaftaran ini.", "jenjang tidak diterima");
+  await harusGagal(daftar(tentorA, pid, dataPeserta()), "failed-precondition", "Status pendidikan di profilmu tidak diterima untuk pendaftaran ini.", "jenjang tidak diterima");
   for (const akun of [belum, anak, tanpaFoto, tentorA]) {
     assert.equal(await baca(P(`pendaftar/${akun.uid}`)), undefined);
     assert.equal(await baca(`keanggotaan/${akun.uid}`), undefined);

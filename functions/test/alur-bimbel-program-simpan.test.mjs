@@ -25,7 +25,7 @@ const PROGRAM_LENGKAP = "bimbel lengkap 7 mapel 2 kelas 3 fase";
 const SEMINAR_LAMA = "seminar lama dengan kuota besar";
 const MAPEL = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"];
 const PESAN_KUOTA = "Kuota peserta harus bilangan bulat 1 sampai 300.";
-const pesanJenjang = (peran) => `Pilih jenjang yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
+const pesanJenjang = (peran) => `Centang status yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
 const SURAT_MOTIVASI = {
   id: "motivasi",
   label: "Surat motivasi",

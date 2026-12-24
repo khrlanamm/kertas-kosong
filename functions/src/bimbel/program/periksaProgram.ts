@@ -67,7 +67,7 @@ export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau
 export const PESAN_KUOTA = `Kuota peserta harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
 /** A-164: pendaftaran peran tanpa jenjang selalu tertutup, jadi program tidak boleh terbit seperti itu. */
 export const pesanJenjangKosong = (peran: string): string =>
-  `Pilih jenjang yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
+  `Centang status yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
 export const PESAN_SERTIFIKAT_BENTUK = "Pengaturan sertifikat tidak sah.";
 export const PESAN_SERTIFIKAT_TEMPLAT = `Templat nomor sertifikat harus memuat tepat satu {n} (nomor urut), paling panjang ${BATAS.sertifikatTemplatMaks} karakter, dan hanya huruf, angka, spasi, atau . / _ ( ) -.`;
 

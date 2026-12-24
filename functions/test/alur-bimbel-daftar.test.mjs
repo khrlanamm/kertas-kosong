@@ -523,7 +523,7 @@ describe("tentor dan fasilitator", () => {
 // Syarat profil dan jenjang (A-163, A-164)
 
 const GALAT_PROFIL = "Lengkapi profil terlebih dahulu.";
-const GALAT_JENJANG = "Jenjang di profilmu tidak diterima untuk pendaftaran ini.";
+const GALAT_JENJANG = "Status pendidikan di profilmu tidak diterima untuk pendaftaran ini.";
 
 describe("syarat profil dan jenjang", () => {
   test("profil yang belum lengkap ditolak untuk semua peran dan seminar, tanpa jejak", async () => {

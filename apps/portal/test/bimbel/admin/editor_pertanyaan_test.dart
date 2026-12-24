@@ -102,14 +102,14 @@ void main() {
     testWidgets('program terbit: peran yang dibuka tanpa status ditolak dengan pesan server', (tester) async {
       final r = await _pasang(tester, _tanpaJenjang());
       await ketuk(tester, _jenjang('peserta', 'sma'));
-      expect(find.text('• Pilih jenjang yang boleh mendaftar sebagai peserta sebelum program diterbitkan.'), findsNothing);
+      expect(find.text('• Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan.'), findsNothing);
       expect(find.byKey(const ValueKey('lencana-galat-tentor')), findsOneWidget);
       expect(find.byKey(const ValueKey('lencana-galat-fasilitator')), findsOneWidget);
       expect(find.byKey(const ValueKey('lencana-galat-peserta')), findsNothing);
       await ketuk(tester, _simpan);
       expect(r.panggilan, isEmpty);
       // Simpan ditolak: tab tentor (peran pertama yang bergalat) dibuka dengan daftar galatnya.
-      expect(find.text('• Pilih jenjang yang boleh mendaftar sebagai tentor sebelum program diterbitkan.'), findsOneWidget);
+      expect(find.text('• Centang status yang boleh mendaftar sebagai tentor sebelum program diterbitkan.'), findsOneWidget);
     });
 
     testWidgets('seminar: hanya peserta yang dipilih; staf dikirim apa adanya', (tester) async {
