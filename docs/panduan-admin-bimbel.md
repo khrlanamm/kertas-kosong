@@ -231,6 +231,8 @@ Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang baru
 
 Geser jadwal memindahkan satu pertemuan yang sudah berjadwal sambil mencatat alasannya. Peserta, tentor, dan fasilitator lalu melihat tanda **Jadwal digeser** di kartu dan jadwal pertemuan itu, lengkap dengan jadwal semula dan alasannya. Tanda hilang sendiri bila jadwalnya diubah lagi tanpa geser, misalnya lewat **Simpan** di langkah **Jadwal**.
 
+Tiap geser mengirim kabar ke lonceng kelas itu. Karena kabarnya menyebut jam yang baru, pertemuan yang pernah digeser mendapat kabar lagi tiap kali jamnya berubah, juga lewat **Simpan** biasa (tanpa alasan) dan saat jadwalnya dikosongkan. Mengubah pertemuan yang belum pernah digeser tidak mengirim kabar, jadi menyusun jadwal awal tidak memenuhi lonceng siapa pun.
+
 Alasan dan jadwal semula bisa dibaca semua akun portal yang sudah terverifikasi, termasuk peserta. Jangan menulis data pribadi atau tautan rapat; tautan Meet atau Zoom ditolak.
 
 Fasilitator menggeser dari **Beranda fasilitator**:
@@ -242,7 +244,7 @@ Fasilitator menggeser dari **Beranda fasilitator**:
 
 Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absennya sudah pernah dibuka, fasilitator diminta menghubungi panitia.
 
-Admin menggeser dari langkah **Jadwal**: ketuk sel yang sudah berjadwal dan belum diubah di layar, lalu tekan **Geser dengan alasan**. Isiannya sama, tetapi admin boleh memilih waktu yang sudah lewat (misalnya untuk mencatat jam kelas yang sebenarnya) dan boleh menggeser pertemuan yang sudah punya absen. Untuk pertemuan seperti itu layar mengingatkan bahwa absennya sudah ada; absen yang sudah masuk tidak berubah. Bila riwayatnya sudah 20, geser admin membuang geser yang paling lama.
+Admin menggeser dari langkah **Jadwal**: ketuk sel yang sudah berjadwal dan belum diubah di layar, lalu tekan **Geser dengan alasan**. Isiannya sama, tetapi admin boleh memilih waktu yang sudah lewat (misalnya untuk mencatat jam kelas yang sebenarnya; bila jam lama dan jam barunya sudah lewat, kelasnya tidak mendapat kabar) dan boleh menggeser pertemuan yang sudah punya absen. Untuk pertemuan seperti itu layar mengingatkan bahwa absennya sudah ada; absen yang sudah masuk tidak berubah. Bila riwayatnya sudah 20, geser admin membuang geser yang paling lama.
 
 Geser langsung tersimpan; tidak perlu menekan **Simpan**. Program yang sudah selesai tidak bisa digeser. Salinan program (bagian 13) membawa jadwal pertemuan tetapi tidak membawa riwayat geser.
 
@@ -678,7 +680,7 @@ Melihat hasil: buka kabarnya lalu pilih tab **Hasil** (berisi jumlah jawaban). T
 
 Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup formulirnya. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi. **Hapus** hanya bisa dipakai untuk kabar yang belum punya jawaban; kabar yang sudah dijawab cukup ditarik.
 
-Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
+Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Begitu juga mengubah jam pertemuan yang pernah digeser lewat **Simpan** di langkah **Jadwal**. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
 
 Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan 100 kabar umum terbaru. Hasil formulir dan unduhan berkas hanya untuk admin. Anggota melihat jawaban formulirnya sendiri, beserta tombol unduh berkasnya, di **Data saya**.
 

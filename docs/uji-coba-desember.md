@@ -417,8 +417,8 @@ Hasil yang diharapkan:
 - Langkah 4: berturut-turut "Alasan minimal 5 karakter.", "Alasan tidak boleh memuat tautan rapat.", "Jadwal baru harus setelah sekarang.", "Waktu di luar rentang <nama fase>.", dan tombol simpan tetap mati untuk jadwal yang sama.
 - Kartu pertemuan dari S6 (absen pernah dibuka) tidak menampilkan **Geser jadwal**.
 - Langkah 5: dialog menampilkan "Jadwal baru bertabrakan" dengan kalimat bentrok; jadwal tetap tersimpan.
-- Langkah 6: admin boleh memilih waktu yang sudah lewat; dialog hasil mengingatkan bahwa pertemuan sudah punya absen, dan absen peserta tidak berubah di **Pemantauan**.
-- Langkah 7: tanda **Jadwal digeser** pada pertemuan itu hilang karena jadwalnya diubah tanpa geser.
+- Langkah 6: admin boleh memilih waktu yang sudah lewat; dialog hasil mengingatkan bahwa pertemuan sudah punya absen, dan absen peserta tidak berubah di **Pemantauan**. Bila jam lama dan jam barunya sudah lewat, lonceng kelas itu tidak mendapat kabar baru.
+- Langkah 7: tanda **Jadwal digeser** pada pertemuan itu hilang karena jadwalnya diubah tanpa geser, dan lonceng kelas itu mendapat kabar dengan jam yang baru.
 
 Centang:
 
@@ -427,7 +427,7 @@ Centang:
 - [ ] Tombol tidak ada untuk pertemuan yang absennya pernah dibuka
 - [ ] Peringatan bentrok tampil dan tidak memblokir
 - [ ] Admin menggeser pertemuan berabsen dengan peringatan
-- [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**
+- [ ] Tanda hilang setelah jadwal diubah lewat **Simpan**, dan kabarnya menyebut jam yang baru
 
 ### S14. Kabar, lonceng, dan popup formulir
 

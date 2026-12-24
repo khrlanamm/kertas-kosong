@@ -3,6 +3,9 @@ import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, idDokumen, wajibAdmin, wajibMasuk } from "../../akses.js";
 import { wajibDasarCocok } from "../dasar.js";
 import { absenTerbuka } from "../jadwal.js";
+import { tulisKabarJadwal } from "../kabar/jadwal.js";
+import type { MasukanKabarJadwal } from "../kabar/murni.js";
+import { perluKabarJadwal, teksKabarGeser } from "../presensi/geserJadwalMurni.js";
 import {
   KOLEKSI,
   periksaMasukan,
@@ -53,7 +56,8 @@ function dasarCocok(item: ItemJadwal, lama: DocumentData): boolean {
 /**
  * `kelolaProgram.aturJadwal` (kontrak 8.3, A-28, admin): isi atau kosongkan jam pertemuan, atau ubah judulnya. Yang tidak
  * dikirim tidak diubah, dan kolom yang sudah diubah orang lain sejak admin mulai mengisinya ditolak (`dasar`, A-207).
- * Semua item diperiksa dulu; satu galat menghentikan seluruhnya (tanpa penerapan sebagian). Sesudah menulis, peringatan
+ * Semua item diperiksa dulu; satu galat menghentikan seluruhnya (tanpa penerapan sebagian). Pertemuan yang pernah digeser
+ * mendapat kabar otomatis lagi bila jamnya berubah, di transaksi yang sama (A-136). Sesudah menulis, peringatan
  * bentrok dihitung atas semua pertemuan terjadwal program dan tidak pernah memblokir: bila pembacaannya gagal, jadwal yang
  * sudah tersimpan tetap dilaporkan berhasil dengan daftar peringatan kosong (galatnya dicatat tanpa data pribadi).
  */
@@ -80,6 +84,7 @@ export async function aturJadwal(req: CallableRequest): Promise<unknown> {
       const snaps = await tx.getAll(...refs);
 
       const pembaruan: { ref: DocumentReference; data: DocumentData }[] = [];
+      const kabar: MasukanKabarJadwal[] = [];
       daftar.forEach((item, i) => {
         const urai = uraiIdPertemuan(item.id);
         const fase = urai === null ? undefined : struktur.fase.find((f) => f.no === urai.fase);
@@ -100,12 +105,19 @@ export async function aturJadwal(req: CallableRequest): Promise<unknown> {
           }
           data.mulai = item.mulaiMs === null ? null : Timestamp.fromMillis(item.mulaiMs);
           data.selesai = item.selesaiMs === null ? null : Timestamp.fromMillis(item.selesaiMs);
+          // Pertemuan yang pernah digeser sudah punya kabar yang menyebut jamnya (A-136), jadi tiap perubahan jamnya dikabarkan lagi.
+          const jam = { mulaiLamaMs: ms(lama.mulai), selesaiLamaMs: ms(lama.selesai), mulaiMs: item.mulaiMs, selesaiMs: item.selesaiMs };
+          if (Array.isArray(lama.riwayatJadwal) && lama.riwayatJadwal.length > 0 && perluKabarJadwal({ ...jam, sekarangMs })) {
+            const judulPertemuan = item.judul ?? (typeof lama.judul === "string" ? lama.judul : "");
+            kabar.push({ pertemuanId: item.id, ...teksKabarGeser({ ...nama, ...jam, judulPertemuan, alasan: null }), sekarangMs });
+          }
         }
         if (item.judul !== undefined) data.judul = item.judul;
         wajibDasarCocok(dasarCocok(item, lama), `Jadwal ${nama.singkatanMapel} kelas ${nama.kelas} ${nama.namaFase}`);
         pembaruan.push({ ref: refs[i], data });
       });
       for (const p of pembaruan) tx.update(p.ref, p.data);
+      for (const k of kabar) tulisKabarJadwal(tx, db, programId, k);
     }),
   );
 

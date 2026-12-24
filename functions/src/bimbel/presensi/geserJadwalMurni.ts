@@ -148,8 +148,25 @@ export function amankanMarkdown(teks: string): string {
   return teks.replace(/\s+/g, " ").replace(/[\\`*_\]!<>#|~{}$]/g, (c) => `\\${c}`);
 }
 
+/** Jam lama dan jam baru satu pertemuan. Null keduanya (lama atau baru) = tanpa jadwal. */
+export interface PerubahanJam {
+  mulaiLamaMs: number | null;
+  selesaiLamaMs: number | null;
+  mulaiMs: number | null;
+  selesaiMs: number | null;
+}
+
+/**
+ * Perlukah kelasnya dikabari (A-207): jamnya berubah, dan jam lama atau jam barunya belum selesai. Bila keduanya sudah lewat,
+ * admin hanya membetulkan catatan.
+ */
+export function perluKabarJadwal(m: PerubahanJam & { sekarangMs: number }): boolean {
+  if (m.mulaiMs === m.mulaiLamaMs && m.selesaiMs === m.selesaiLamaMs) return false;
+  return [m.selesaiLamaMs, m.selesaiMs].some((selesai) => selesai !== null && selesai > m.sekarangMs);
+}
+
 /** Masukan [teksKabarGeser]; nama-nama pertemuan dari `namaPertemuan` (program/sinkron.ts). */
-export interface MasukanTeksKabarGeser {
+export interface MasukanTeksKabarGeser extends PerubahanJam {
   namaMapel: string;
   singkatanMapel: string;
   kelas: string;
@@ -157,11 +174,8 @@ export interface MasukanTeksKabarGeser {
   judulPertemuan: string;
   /** Judul pertemuan bawaan; judul yang sama dengan ini tidak disebut lagi di isi. */
   judulBawaan: string;
-  mulaiLamaMs: number;
-  selesaiLamaMs: number;
-  mulaiMs: number;
-  selesaiMs: number;
-  alasan: string;
+  /** Null: jamnya diubah admin lewat Simpan biasa (`aturJadwal`), tanpa alasan. */
+  alasan: string | null;
 }
 
 /** "Jadwal {singkatan} {nama fase} Kelas {k} {akhiran}". Bila lebih dari batas judul kabar, yang dipotong nama fasenya. */
@@ -176,18 +190,25 @@ function judulKabar(m: MasukanTeksKabarGeser, akhiran: string): string {
 /**
  * Judul dan isi kabar otomatis untuk pertemuan yang digeser (A-134, A-136, A-207). Judulnya menyebut pertemuan seperti di jadwal
  * dan waktu barunya, jadi fase dan tanggalnya sudah terbaca di lonceng. Isinya menyebut pertemuan, waktu lama, waktu baru, dan
- * alasan (alasan sudah terbaca semua akun sah di `riwayatJadwal`).
+ * alasan (alasan sudah terbaca semua akun sah di `riwayatJadwal`). Jadwal yang dikosongkan dikabarkan "menunggu waktu baru".
  */
 export function teksKabarGeser(m: MasukanTeksKabarGeser): { judul: string; isi: string } {
+  const fase = m.namaFase.trim();
+  const semula = m.mulaiLamaMs === null || m.selesaiLamaMs === null ? null : teksRentangWib(m.mulaiLamaMs, m.selesaiLamaMs);
+  if (m.mulaiMs === null || m.selesaiMs === null) {
+    return {
+      judul: judulKabar(m, "menunggu waktu baru"),
+      isi: `Pertemuan ${m.namaMapel.trim()} kelas ${m.kelas}, ${fase} tidak jadi${semula === null ? "" : ` pada ${semula}`}. Waktu barunya belum ditentukan.`,
+    };
+  }
   const judul = m.judulPertemuan.trim();
   const khusus = judul === "" || judul === m.judulBawaan ? "" : ` Judul pertemuan: ${amankanMarkdown(judul)}.`;
   const isi = [
-    `Jadwal ${m.namaMapel.trim() || "Pertemuan"} kelas ${m.kelas}, ${m.namaFase.trim()} dipindah.${khusus}`,
+    `Jadwal ${m.namaMapel.trim() || "Pertemuan"} kelas ${m.kelas}, ${fase} dipindah.${khusus}`,
     "",
-    `- Semula: ${teksRentangWib(m.mulaiLamaMs, m.selesaiLamaMs)}`,
+    ...(semula === null ? [] : [`- Semula: ${semula}`]),
     `- Menjadi: **${teksRentangWib(m.mulaiMs, m.selesaiMs)}**`,
-    "",
-    `Alasan: ${amankanMarkdown(m.alasan)}`,
+    ...(m.alasan === null ? [] : ["", `Alasan: ${amankanMarkdown(m.alasan)}`]),
   ].join("\n");
   return { judul: judulKabar(m, `digeser ke ${waktuWib(new Date(m.mulaiMs + WIB_MS))} WIB`), isi };
 }

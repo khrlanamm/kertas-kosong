@@ -1173,6 +1173,7 @@ describe("aturJadwal: jam pertemuan di dalam rentang fase", () => {
     assert.equal(r.diterapkan, 100);
     sah("aturJadwal", r);
     assert.deepEqual(r.peringatan, [], "tanpa irisan: tiap kelas berjam beda, mapel berhari beda");
+    assert.deepEqual(await bacaDok(id, "kabar"), [], "menyusun jadwal yang belum pernah digeser tidak mengirim kabar");
     const pertemuan = await bacaDok(id, "pertemuan");
     assert.equal(pertemuan.filter((p) => p.mulai !== null && p.selesai !== null).length, 100);
     assert.ok(pertemuan.every((p) => periksaBentukDokumen("pertemuan", tanpaId(p), p.id).length === 0));
