@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5,10 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart' show BerkasJawaban, IsianKabar;
+import 'package:portal/data/bimbel/model_presensi.dart' show Skor;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show MemuatBagian;
+import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/kartu_bagian.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -19,6 +25,7 @@ import '../bantu/bantu_telusur.dart';
 
 const String _teksGagal = 'Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.';
 final String _judulProgram = programContoh().judul;
+final _galatJaringan = FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
 
 void _isiSemua(FakeRepoBimbel repo) {
   isiLengkap(repo);
@@ -46,6 +53,9 @@ Future<void> _tekan(WidgetTester tester, Finder f) async {
   await tester.tap(f.first);
   await tester.pumpAndSettle();
 }
+
+/// Tanda memuat di dalam bagian berjudul [judul].
+Finder _memuatDi(String judul) => find.descendant(of: find.byWidgetPredicate((w) => w is KartuBagian && w.judul == judul), matching: find.byType(MemuatBagian));
 
 bool _aktif(WidgetTester tester, Finder f) => tester.widget<ButtonStyleButton>(f.first).onPressed != null;
 
@@ -202,6 +212,60 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('Coba lagi: bagian yang gagal menampilkan tanda memuat lalu isinya, bagian lain tidak berkedip', (tester) async {
+      var dibaca = 0;
+      final jawaban = Completer<Skor?>();
+      await pasangDataSaya(
+        tester,
+        isi: isiLengkap,
+        tambahan: [
+          skorProgramSayaProvider.overrideWith((ref, k) => ++dibaca == 1 ? Stream.error(_galatJaringan) : Stream.fromFuture(jawaban.future)),
+        ],
+      );
+      expect(find.text(_teksGagal), findsOneWidget);
+      await tester.ensureVisible(find.text('Coba lagi'));
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(_teksGagal), findsNothing);
+      expect(_memuatDi('Poin dan peringkat'), findsOneWidget);
+      expect(find.byType(MemuatBagian), findsOneWidget, reason: 'bagian lain tetap menampilkan isinya');
+
+      jawaban.complete(skorSaya());
+      await tester.pumpAndSettle();
+      expect(find.byType(MemuatBagian), findsNothing);
+      expect(find.text('42'), findsOneWidget);
+    });
+
+    testWidgets('Coba lagi: pendaftaran di program lain yang gagal juga menampilkan tanda memuat lalu isinya', (tester) async {
+      var dibaca = 0;
+      final jawaban = Completer<PendaftarProgram?>();
+      await pasangDataSaya(
+        tester,
+        isi: _isiSemua,
+        pendaftaranLama: [pendaftarLama('seminar-1'), pendaftarLama(idProgramContoh)],
+        tambahan: [
+          pendaftarProgramSayaProvider.overrideWith((ref, k) {
+            if (k.pid != 'seminar-1') return Stream.value(pendaftarPeserta());
+            return ++dibaca == 1 ? Stream.error(_galatJaringan) : Stream.fromFuture(jawaban.future);
+          }),
+        ],
+      );
+      expect(find.text(_teksGagal), findsOneWidget);
+      await tester.ensureVisible(find.text('Coba lagi'));
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(_teksGagal), findsNothing);
+      expect(_memuatDi('Pendaftaran di program lain'), findsOneWidget);
+      expect(find.byType(MemuatBagian), findsOneWidget, reason: 'bagian lain tetap menampilkan isinya');
+
+      jawaban.complete(pendaftarPeserta(pid: 'seminar-1', status: StatusPendaftar.menunggu, foto: ''));
+      await tester.pumpAndSettle();
+      expect(find.byType(MemuatBagian), findsNothing);
+      expect(find.text(_teksGagal), findsNothing);
+    });
+
     testWidgets('peringkat gagal dimuat: poin tetap tampil', (tester) async {
       await pasangDataSaya(
         tester,
@@ -268,7 +332,7 @@ void main() {
   group('foto profil', () {
     testWidgets('dimuat hanya saat tombol ditekan lewat ambilFoto aksi akun, lalu tampil dan bisa disembunyikan', (tester) async {
       final h = await pasangDataSaya(tester, isi: isiLengkap);
-      expect(find.text('Foto Profil'), findsOneWidget);
+      expect(find.text('Foto profil'), findsOneWidget);
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto), isEmpty);
       await _tekan(tester, find.text('Tampilkan foto profil'));
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkun).single.data, {'aksi': Kontrak.aksiAmbilFotoAkun});
@@ -621,7 +685,7 @@ void main() {
   });
 
   group('daftar lompat', () {
-    testWidgets('chip di atas membawa ke bagian yang dipilih', (tester) async {
+    testWidgets('tombol di atas membawa ke bagian yang dipilih', (tester) async {
       await _pasangLengkap(tester);
       final lompat = find.byKey(const ValueKey('data-saya-lompat'));
       expect(lompat, findsOneWidget);
@@ -636,7 +700,7 @@ void main() {
       expect(find.text('Hapus akun saya'), findsWidgets);
     });
 
-    testWidgets('hanya bagian yang tampil yang punya chip', (tester) async {
+    testWidgets('hanya bagian yang tampil yang punya tombol', (tester) async {
       await _pasangLengkap(tester);
       expect(find.byKey(const ValueKey('lompat-poin')), findsOneWidget);
       expect(find.byKey(const ValueKey('lompat-staf')), findsNothing);
@@ -644,7 +708,7 @@ void main() {
       expect(tester.getTopLeft(find.text('Sertifikat')).dy, inInclusiveRange(0, 844 - 48));
     });
 
-    testWidgets('chip memenuhi sasaran sentuh 48 dp', (tester) async {
+    testWidgets('tombol memenuhi sasaran sentuh 48 dp', (tester) async {
       await _pasangLengkap(tester);
       for (final id in ['profil', 'keanggotaan', 'tryout', 'kelola']) {
         expect(tester.getSize(find.byKey(ValueKey('lompat-$id'))).height, greaterThanOrEqualTo(48), reason: id);

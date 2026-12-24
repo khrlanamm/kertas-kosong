@@ -110,6 +110,21 @@ void main() {
       }
     });
 
+    test('urutProgram: terbaru dulu, tanpa tanggal paling bawah, lalu id; daftar asalnya tidak diubah', () {
+      ProgramBimbel p(String id, [DateTime? dibuat]) => ProgramBimbel(id: id, judul: 'Bimbel', dibuat: dibuat);
+      final asal = [p('a', DateTime.utc(2026)), p('d'), p('c'), p('z', DateTime.utc(2027)), p('b', DateTime.utc(2026))];
+      expect(urutProgram(asal).map((x) => x.id), ['z', 'a', 'b', 'c', 'd']);
+      expect(asal.map((x) => x.id), ['a', 'd', 'c', 'z', 'b']);
+    });
+
+    test('judulDenganStatus: program terbit cukup judulnya, selain itu ditambah statusnya', () {
+      String judul(StatusProgram s) => judulDenganStatus(ProgramBimbel(id: 'p', judul: 'Bimbel 2027', status: s));
+      expect(judul(StatusProgram.terbit), 'Bimbel 2027');
+      expect(judul(StatusProgram.draf), 'Bimbel 2027 (draf)');
+      expect(judul(StatusProgram.selesai), 'Bimbel 2027 (selesai)');
+      expect(judul(StatusProgram.dihapus), 'Bimbel 2027 (sedang dihapus)');
+    });
+
     test('semua fixture tidak sah tetap terbaca tanpa melempar', () {
       for (final berkas in ['program', 'pendaftar', 'pertemuan', 'slot', 'keanggotaan', 'absen', 'skor', 'abstrak', 'koreksi', 'kampanye', 'hadiah', 'materi', 'meet', 'bank-soal']) {
         expect(tidakSah(berkas), isNotEmpty, reason: berkas);

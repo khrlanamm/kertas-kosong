@@ -457,6 +457,18 @@ void main() {
       expect(router.state.uri.path, '/beranda');
     });
 
+    testWidgets('menu akun: Profil terbuka di atas halaman ini, dan Kembali pulang ke sini', (tester) async {
+      final router = await _buka(tester, _kasus[0]);
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(PopupMenuItem<String>), matching: find.text('Profil')));
+      await tester.pumpAndSettle();
+      expect(find.text('halaman profil'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('isi /beranda'), findsOneWidget);
+    });
+
     testWidgets('menu akun: Profil dan Data saya; hanya admin melihat Panel admin', (tester) async {
       await _buka(tester, _kasus[0]);
       await tester.tap(find.byTooltip('Akun'));

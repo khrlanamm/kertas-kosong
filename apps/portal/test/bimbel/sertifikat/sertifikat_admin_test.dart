@@ -19,6 +19,7 @@ import 'package:portal/util/bimbel/sertifikat.dart';
 import 'package:portal/widget/umum.dart' show LabelKolom;
 
 import '../admin/bantu_langkah.dart';
+import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -177,6 +178,14 @@ void main() {
         'sertifikat': {'templatNomor': '{n}/KK/UTBK/2027', 'terbuka': true},
       });
       expect(h.perekam.perubahanBerganti, [true, false]);
+    });
+
+    testWidgets('kolom Templat nomor dibacakan terpisah dari keterangan kartunya', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, _program());
+      expect(namaKolomTerbaca(tester, _kolom('Templat nomor')), startsWith('Templat nomor'));
+      expect(find.semantics.byLabel(RegExp(r'^Nomor sertifikat dibuat dari templat\.')), findsOne);
+      semantik.dispose();
     });
 
     testWidgets('program selesai tetap bisa mengatur sertifikat; program dihapus hanya baca; draf belum bisa menyiapkan', (tester) async {

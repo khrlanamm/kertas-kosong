@@ -16,6 +16,7 @@ import {
   POIN_RENTANG,
   batasBerakhirMinimalMs,
   geserTanggal,
+  pertemuanDalamFase,
   type Fase,
   type JenisProgram,
   type Mapel,
@@ -89,6 +90,8 @@ export interface MasukanKesiapan {
   slot: KesiapanSlot[];
   pertemuan: KesiapanPertemuan[];
   jumlah: KesiapanJumlah;
+  /** Jumlah jadwal yang bertabrakan (`bangunBentrok`). Tidak diisi = tidak diperiksa. */
+  jumlahBentrok?: number;
 }
 
 /** Pendaftar `menunggu` di atas ambang ini dianggap menumpuk (kontrak tidak menyebut angka; A-12). */
@@ -199,6 +202,23 @@ export function gerbangBukaPendaftaran(m: MasukanKesiapan): ButirKesiapan[] {
   return hasil;
 }
 
+/**
+ * Id pertemuan terjadwal yang jatuh di luar tanggal fasenya, untuk semua fase (A-207): mengubah tanggal fase tidak mengubah
+ * jadwal, dan `simpan` hanya memberi tahu sekali. Pertemuan yang fasenya sudah tidak ada dilewati. Struktur yang belum sah sudah
+ * menjadi blokir, dan tanggalnya belum tentu bisa dihitung.
+ */
+function idLuarFase(m: MasukanKesiapan): string[] {
+  const { data } = periksaStrukturPerBagian({ kelas: m.program.kelas, mapel: m.program.mapel, fase: m.program.fase });
+  if (data === null) return [];
+  const fase = new Map(data.fase.map((f) => [f.no, f]));
+  return m.pertemuan
+    .filter((x) => {
+      const f = fase.get(x.fase);
+      return f !== undefined && x.mulaiMs !== null && x.selesaiMs !== null && !pertemuanDalamFase(f, x.mulaiMs, x.selesaiMs);
+    })
+    .map((x) => x.id);
+}
+
 /** Gerbang `mulaiKelas`: peringatan sebelum kelas berjalan. */
 export function gerbangMulaiKelas(m: MasukanKesiapan): ButirKesiapan[] {
   if (m.program.jenis !== "bimbel") return [];
@@ -222,6 +242,18 @@ export function gerbangMulaiKelas(m: MasukanKesiapan): ButirKesiapan[] {
       butir("pertemuanBelumBerjadwal", `${belumJadwal.length} pertemuan fase 1 belum berjadwal: ${ringkasId(belumJadwal)}.`, "jadwal"),
     );
   }
+  const luarFase = idLuarFase(m);
+  if (luarFase.length > 0) {
+    hasil.push(
+      butir(
+        "pertemuanLuarFase",
+        `${luarFase.length} pertemuan terjadwal di luar tanggal fasenya: ${ringkasId(luarFase)}. Atur ulang di langkah Jadwal.`,
+        "jadwal",
+      ),
+    );
+  }
+  const bentrok = m.jumlahBentrok ?? 0;
+  if (bentrok > 0) hasil.push(butir("jadwalBentrok", `${bentrok} jadwal bertabrakan. Periksa di langkah Jadwal.`, "jadwal"));
   const tanpaMeet = faseSatu.filter((x) => !x.adaMeet).map((x) => x.id);
   if (tanpaMeet.length > 0) {
     hasil.push(butir("pertemuanTanpaMeet", `${tanpaMeet.length} pertemuan fase 1 belum punya tautan Meet: ${ringkasId(tanpaMeet)}.`, "jadwal"));

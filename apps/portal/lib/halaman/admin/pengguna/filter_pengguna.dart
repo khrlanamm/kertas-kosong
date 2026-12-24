@@ -46,7 +46,7 @@ class BarisFilterPengguna extends StatelessWidget {
 
     String? labelProgram() {
       if (f.belumMendaftar) return 'Belum mendaftar program';
-      if (f.programId != null) return 'Program: ${programTerpilih?.judul ?? '(program tidak ditemukan)'}';
+      if (f.programId != null) return 'Program: ${programTerpilih == null ? '(program tidak ditemukan)' : judulDenganStatus(programTerpilih)}';
       return switch (f.jenis) {
         JenisProgram.bimbel => 'Program: Semua bimbel',
         JenisProgram.seminar => 'Program: Semua seminar',
@@ -101,7 +101,14 @@ class BarisFilterPengguna extends StatelessWidget {
                 () => padaUbah(f.denganJenis(jenis)),
               ),
               for (final p in daftar)
-                _ItemFilter('filter-program-${p.id}', p.judul, n(f.denganProgram(p)), f.programId == p.id, () => padaUbah(f.denganProgram(p)), menjorok: true),
+                _ItemFilter(
+                  'filter-program-${p.id}',
+                  judulDenganStatus(p),
+                  n(f.denganProgram(p)),
+                  f.programId == p.id,
+                  () => padaUbah(f.denganProgram(p)),
+                  menjorok: true,
+                ),
             ],
           ],
         ),
@@ -156,10 +163,10 @@ class BarisFilterPengguna extends StatelessWidget {
         ),
         _ChipFilter(
           kunci: 'foto',
-          label: 'Foto Profil',
+          label: 'Foto profil',
           aktif: switch (f.adaFoto) {
-            true => 'Foto Profil: ada',
-            false => 'Foto Profil: belum ada',
+            true => 'Foto profil: ada',
+            false => 'Foto profil: belum ada',
             null => null,
           },
           padaHapus: () => padaUbah(f.denganAdaFoto(null)),
@@ -258,7 +265,8 @@ class _ItemFilter extends StatelessWidget {
     child: ConstrainedBox(
       // Ikon centang, jumlah, dan bantalan menu memakan sekitar 160; sisanya untuk label supaya jumlah tetap terlihat di ponsel.
       constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width - 160).clamp(120, 320)),
-      child: Text(label, overflow: TextOverflow.ellipsis, style: terpilih ? const TextStyle(fontWeight: FontWeight.w600) : null),
+      // Dua baris: judul program berakhiran status ("(draf)"), dan di ponsel ujung itu yang terpotong bila hanya satu baris.
+      child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: terpilih ? const TextStyle(fontWeight: FontWeight.w600) : null),
     ),
   );
 }

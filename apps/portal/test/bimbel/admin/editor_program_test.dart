@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_kelas.dart' show Pertemuan;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_jadwal.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
@@ -13,6 +14,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_struktur.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/util/bimbel/jadwal_grid.dart' show idPertemuan;
 import 'package:portal/widget/bilah_aksi.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -228,19 +230,60 @@ void main() {
       expect(_simpan, findsOneWidget);
     });
 
-    testWidgets('tanpa bilah di langkah Jadwal (simpan sendiri) dan di program selesai', (tester) async {
-      await _buka(tester, programUbah(), tab: 'jadwal');
-      expect(find.byType(LangkahJadwal), findsOneWidget);
+    testWidgets('tanpa bilah di langkah yang menyimpan sendiri dan di program selesai', (tester) async {
+      await _buka(tester, programUbah(), tab: 'penempatan');
+      expect(find.byType(LangkahPenempatan), findsOneWidget);
       expect(tombol, findsNothing);
       await ketuk(tester, _langkah('poin'));
       expect(tombol, findsOneWidget);
-      await ketuk(tester, _langkah('jadwal'));
+      await ketuk(tester, _langkah('penempatan'));
       expect(tombol, findsNothing, reason: 'bilah dilepas saat langkahnya ditutup');
 
-      await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), tab: 'poin');
-      expect(tombol, findsNothing);
-      expect(find.text('Tersimpan'), findsNothing);
+      for (final tab in ['poin', 'jadwal']) {
+        await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), tab: tab);
+        expect(tombol, findsNothing, reason: tab);
+        expect(find.text('Tersimpan'), findsNothing, reason: tab);
+      }
     });
+
+    for (final (lebar, tinggi) in const [(390.0, 844.0), (1440.0, 900.0)]) {
+      testWidgets('Jadwal: sesudah baris terakhir diubah, Simpan terlihat dan aktif tanpa menggulir ($lebar x $tinggi) (A-207)', (tester) async {
+        final program = programUbah();
+        final id = idPertemuan(program.kelas.last, program.mapel.last.id, 1);
+        final repo = _repo(program)
+          ..isiPertemuan(program.id, [
+            for (final k in program.kelas)
+              for (final m in program.mapel)
+                for (final f in program.fase) Pertemuan(id: idPertemuan(k, m.id, f.no), kelas: k, mapel: m.id, fase: f.no),
+          ]);
+        final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'diterapkan': 1, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaProgramAturJadwal);
+        await _buka(tester, program, tab: 'jadwal', repo: repo, fungsi: fungsi, lebar: lebar, tinggi: tinggi);
+        expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
+        expect(find.byKey(const Key('simpan-jadwal')), findsNothing, reason: 'satu tombol Simpan saja');
+
+        await ketuk(tester, find.byKey(Key('sel-$id')));
+        await isi(tester, _kolom('Judul pertemuan (opsional)'), 'Latihan akhir fase');
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Terapkan'));
+        expect(tombol.hitTestable(), findsOneWidget);
+        expect(tester.getRect(tombol).bottom, lessThanOrEqualTo(tinggi));
+        expect(find.text('1 perubahan belum disimpan'), findsOneWidget);
+        await tester.tap(tombol);
+        await tester.pumpAndSettle();
+        expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal).single.data['pertemuan'], [
+          {
+            'id': id,
+            'judul': 'Latihan akhir fase',
+            'dasar': {'judul': ''},
+          },
+        ]);
+        expect(find.text('Tersimpan'), findsOneWidget);
+        expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
+
+        await _keLangkah(tester, 'pemantauan');
+        expect(find.byType(LangkahPemantauan), findsOneWidget);
+        expect(tombol, findsNothing, reason: 'bilah dilepas saat langkahnya ditutup');
+      });
+    }
   });
 
   testWidgets('konflik token: pesan server, tombol Muat ulang, dan konfirmasi sebelum membuang perubahan', (tester) async {
@@ -562,6 +605,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pindah langkah?'), findsNothing);
     expect(_kolom('Judul'), findsOneWidget);
+  });
+
+  testWidgets('kembali ke alamat tanpa tab: langkah Info lagi, dan perubahan yang belum disimpan ditanyakan dulu', (tester) async {
+    const tanpaTab = '/admin/program/$idProgramContoh';
+    final h = await _buka(tester, programUbah());
+    await ketuk(tester, _langkah('struktur'));
+    expect(_kolom('Judul'), findsNothing);
+    h.router.go(tanpaTab);
+    await tester.pumpAndSettle();
+    expect(find.text('Pindah langkah?'), findsNothing);
+    expect(_kolom('Judul'), findsOneWidget);
+
+    await ketuk(tester, _langkah('struktur'));
+    await isi(tester, _kolom('Nama mapel 1'), 'Penalaran');
+    h.router.go(tanpaTab);
+    await tester.pumpAndSettle();
+    expect(find.text('Pindah langkah?'), findsOneWidget);
+    await ketuk(tester, find.text('Batal'));
+    expect(h.router.state.uri.queryParameters['tab'], 'struktur');
+    expect(tester.widget<TextField>(_kolom('Nama mapel 1')).controller!.text, 'Penalaran');
+
+    h.router.go(tanpaTab);
+    await tester.pumpAndSettle();
+    await ketuk(tester, find.text('Buang dan pindah'));
+    expect(_kolom('Judul'), findsOneWidget);
+    expect(find.text('Belum disimpan'), findsNothing);
   });
 
   testWidgets('lihat sebagai siswa membuka halaman program', (tester) async {

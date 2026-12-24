@@ -1409,11 +1409,16 @@ export interface MasukanProgramBuatPertemuan {
   aksi: "buatPertemuan";
   programId: string;
 }
-export interface ItemJadwal {
-  id: string;
-  mulaiMs: number | null;
-  selesaiMs: number | null;
+/** Kolom yang bisa diubah di satu pertemuan. Yang tidak dikirim tidak diubah; `mulaiMs` dan `selesaiMs` selalu berdua. */
+export interface KolomItemJadwal {
+  mulaiMs?: number | null;
+  selesaiMs?: number | null;
   judul?: string;
+}
+export interface ItemJadwal extends KolomItemJadwal {
+  id: string;
+  /** Nilai lama kolom yang dikirim, seperti yang dilihat admin saat mulai mengubahnya (A-207). */
+  dasar?: KolomItemJadwal;
 }
 export interface MasukanProgramAturJadwal {
   aksi: "aturJadwal";
@@ -3507,12 +3512,12 @@ export function periksaBentukDokumen(nama: NamaDokumen, data: unknown, id?: stri
 // --- masukan dan keluaran callable ---
 
 const tPid = tId;
-const spekItemJadwal = objek({
-  id: tId,
-  mulaiMs: atauNull(ms),
-  selesaiMs: atauNull(ms),
+const kolomItemJadwal = {
+  mulaiMs: opsi(atauNull(ms)),
+  selesaiMs: opsi(atauNull(ms)),
   judul: opsi(teks(0, BATAS.judulPertemuanMaks)),
-});
+};
+const spekItemJadwal = objek({ id: tId, ...kolomItemJadwal, dasar: opsi(objek(kolomItemJadwal)) });
 const spekPeringatanTeks = larik(teks(0, 500), 0, 200);
 /** Peringatan bentrok jadwal (`aturJadwal`, `geserJadwal`): tidak pernah memblokir. */
 const spekPeringatanBentrok = larik(objek({ jenis: pilihan(ENUM.jenisBentrok), ids: larik(tId, 2, 2), uid: opsi(tId) }), 0, 1000);

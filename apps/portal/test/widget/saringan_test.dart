@@ -4,6 +4,8 @@ import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/saringan.dart';
 import 'package:portal/widget/tab_bagian.dart';
 
+import '../bimbel/bantu/bantu_telusur.dart';
+
 Widget _bungkus(Widget anak) => MaterialApp(home: Scaffold(body: anak));
 
 void main() {
@@ -38,6 +40,30 @@ void main() {
     expect(c.text, isEmpty);
     expect(ubah, 2);
     expect(find.byTooltip('Hapus pencarian'), findsNothing);
+  });
+
+  testWidgets('KolomCari terbaca dengan namanya saja, dan kotaknya tidak menutupi filter di bawahnya', (tester) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantik = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _bungkus(
+        Card(
+          child: Column(
+            children: [
+              KolomCari(controller: TextEditingController(), label: 'Cari judul tryout', padaUbah: () {}),
+              ChipSaring<String>(pilihan: const [PilihanSaring('semua', 'Semua'), PilihanSaring('draf', 'Draf')], terpilih: 'semua', padaPilih: (_) {}),
+              const RingkasanSaring(tampil: 62, total: 62, satuan: 'tryout'),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(namaKolomTerbaca(tester, find.byType(TextField)), 'Cari judul tryout');
+    final ringkasan = find.semantics.byLabel('Menampilkan 62 dari 62 tryout.').evaluate().single;
+    expect(kotakSimpul(ringkasan), tester.getRect(find.byType(RingkasanSaring)));
+    semantik.dispose();
   });
 
   testWidgets('RingkasanSaring dan KosongSaring', (tester) async {

@@ -566,71 +566,78 @@ class _DialogSubtesState extends State<_DialogSubtes> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.subtes == null ? 'Tambah subtes' : 'Ubah subtes'),
-    content: SizedBox(
-      width: 440,
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _nama,
-              decoration: const InputDecoration(labelText: 'Nama subtes'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Wajib diisi.' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _singkatan,
-              decoration: const InputDecoration(labelText: 'Singkatan (opsional)', hintText: 'Contoh: PU'),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              // Galat di bawah salah satu kolom tidak menggeser kolom yang lain.
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _durasi,
-                    decoration: const InputDecoration(labelText: 'Durasi (menit)', hintText: 'Contoh: 42,5'),
-                    validator: (v) => detikDariMenit(v ?? '') == null ? 'Isi 1 sampai 240 menit, misalnya 42,5.' : null,
-                  ),
+  Widget build(BuildContext context) {
+    final durasi = TextFormField(
+      controller: _durasi,
+      decoration: const InputDecoration(labelText: 'Durasi (menit)', hintText: 'Contoh: 42,5'),
+      validator: (v) => detikDariMenit(v ?? '') == null ? 'Isi 1 sampai 240 menit, misalnya 42,5.' : null,
+    );
+    final target = TextFormField(
+      controller: _target,
+      keyboardType: TextInputType.number,
+      decoration: const InputDecoration(labelText: 'Target jumlah soal'),
+      validator: (v) => _jumlah(v ?? '') == null ? 'Isi angka 0 sampai 200.' : null,
+    );
+    return AlertDialog(
+      scrollable: true,
+      title: Text(widget.subtes == null ? 'Tambah subtes' : 'Ubah subtes'),
+      content: SizedBox(
+        width: 440,
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nama,
+                decoration: const InputDecoration(labelText: 'Nama subtes'),
+                validator: (v) => (v ?? '').trim().isEmpty ? 'Wajib diisi.' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _singkatan,
+                decoration: const InputDecoration(labelText: 'Singkatan (opsional)', hintText: 'Contoh: PU'),
+              ),
+              const SizedBox(height: 12),
+              // Bersebelahan di layar sempit atau dengan teks besar, nama kedua kolomnya terpotong.
+              if (MediaQuery.sizeOf(context).width < 360 * MediaQuery.textScalerOf(context).scale(1)) ...[
+                durasi,
+                const SizedBox(height: 12),
+                target,
+              ] else
+                Row(
+                  // Galat di bawah salah satu kolom tidak menggeser kolom yang lain.
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: durasi),
+                    const SizedBox(width: 12),
+                    Expanded(child: target),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _target,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Target jumlah soal'),
-                    validator: (v) => _jumlah(v ?? '') == null ? 'Isi angka 0 sampai 200.' : null,
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-      FilledButton(
-        onPressed: () {
-          if (!_form.currentState!.validate()) return;
-          final lama = widget.subtes;
-          Navigator.pop(
-            context,
-            Subtes(
-              id: lama?.id ?? idAcak('s'),
-              nama: _nama.text.trim(),
-              singkatan: _singkatan.text.trim(),
-              durasiDetik: detikDariMenit(_durasi.text)!,
-              targetSoal: _jumlah(_target.text)!,
-            ),
-          );
-        },
-        child: const Text('Simpan'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            final lama = widget.subtes;
+            Navigator.pop(
+              context,
+              Subtes(
+                id: lama?.id ?? idAcak('s'),
+                nama: _nama.text.trim(),
+                singkatan: _singkatan.text.trim(),
+                durasiDetik: detikDariMenit(_durasi.text)!,
+                targetSoal: _jumlah(_target.text)!,
+              ),
+            );
+          },
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
+  }
 }

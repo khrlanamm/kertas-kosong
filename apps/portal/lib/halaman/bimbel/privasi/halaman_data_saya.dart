@@ -75,15 +75,10 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
         const SizedBox(height: Jarak.s2),
         Wrap(
           spacing: Jarak.s2,
-          runSpacing: Jarak.s1,
+          runSpacing: Jarak.s2,
           children: [
             for (final (id, label) in bagian)
-              ActionChip(
-                key: ValueKey('lompat-$id'),
-                label: Text(label),
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                onPressed: () => _lompat(id),
-              ),
+              OutlinedButton(key: ValueKey('lompat-$id'), onPressed: () => _lompat(id), child: Text(label)),
           ],
         ),
       ],
@@ -120,7 +115,8 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
     }
   }
 
-  /// Satu bagian dengan keadaan memuat, galat, dan data sendiri.
+  /// Satu bagian dengan keadaan memuat, galat, dan data sendiri. Sesudah "Coba lagi", bagian yang gagal menampilkan tanda memuat
+  /// dan bagian yang sudah berisi tetap menampilkan isinya.
   Widget _bagian<T>(DataSaya d, AsyncValue<T> nilai, {required String judul, required IconData ikon, String? keterangan, Key? kunci, required Widget Function(T) isi}) {
     return KartuBagian(
       key: kunci,
@@ -128,6 +124,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
       ikon: ikon,
       keterangan: keterangan,
       child: nilai.when(
+        skipLoadingOnRefresh: !nilai.hasError,
         loading: () => const MemuatBagian(),
         error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
         data: isi,
@@ -214,7 +211,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
               jarak,
               _bagian<Object?>(d, d.pengguna, kunci: _kunci['profil'], judul: 'Profil', ikon: Icons.person_outline, keterangan: 'Data akunmu. Ubah lewat halaman Profil.', isi: (p) => IsiProfil(d.pengguna.value)),
               jarak,
-              const KartuBagian(judul: 'Foto Profil', ikon: Icons.portrait_outlined, child: FotoAkunSaya()),
+              const KartuBagian(judul: 'Foto profil', ikon: Icons.portrait_outlined, child: FotoAkunSaya()),
               jarak,
               _bagian<Object?>(
                 d,
@@ -366,6 +363,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
   }
 
   Widget _fotoIsi(DataSaya d, String pid) => d.pendaftar.when(
+    skipLoadingOnRefresh: !d.pendaftar.hasError,
     loading: () => const MemuatBagian(),
     error: (e, st) => PesanGalat('Bagian ini belum bisa dimuat. Periksa koneksi lalu coba lagi.', ulangi: () => muatUlangDataSaya(ref, d)),
     data: (p) => FotoSaya(programId: pid, ada: p != null && p.fotoPath.isNotEmpty),

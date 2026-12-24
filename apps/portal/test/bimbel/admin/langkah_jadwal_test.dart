@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -28,15 +29,19 @@ const pid = idProgramContoh;
 /// 2027-03-01 adalah hari Senin; jam WIB.
 DateTime wib(int bulan, int hari, int jam, [int menit = 0]) => dariWib(DateTime.utc(2027, bulan, hari), TimeOfDay(hour: jam, minute: menit));
 
-Pertemuan pertemuan(String kelas, String mapel, int fase, {DateTime? mulai, DateTime? selesai, String judul = ''}) => Pertemuan(
-  id: idPertemuan(kelas, mapel, fase),
-  kelas: kelas,
-  mapel: mapel,
-  fase: fase,
-  mulai: mulai,
-  selesai: selesai,
-  judul: judul,
-);
+Pertemuan pertemuan(String kelas, String mapel, int fase, {DateTime? mulai, DateTime? selesai, String judul = '', int bukaKe = 0, bool absenDibuka = false, List<GeserJadwal> riwayat = const []}) =>
+    Pertemuan(
+      id: idPertemuan(kelas, mapel, fase),
+      kelas: kelas,
+      mapel: mapel,
+      fase: fase,
+      mulai: mulai,
+      selesai: selesai,
+      judul: judul,
+      bukaKe: bukaKe,
+      absenDibuka: absenDibuka,
+      riwayatJadwal: riwayat,
+    );
 
 const mapelId = ['pu', 'ppu', 'pbm', 'pk', 'lbi', 'lbe', 'pm'];
 
@@ -48,7 +53,12 @@ List<Pertemuan> semuaPertemuan({(DateTime, DateTime)? Function(String id)? isi, 
         pertemuan(k, m, f, mulai: isi?.call(idPertemuan(k, m, f))?.$1, selesai: isi?.call(idPertemuan(k, m, f))?.$2, judul: judul[idPertemuan(k, m, f)] ?? ''),
 ];
 
-ProgramBimbel program({StatusProgram status = StatusProgram.terbit, bool pertemuanDibuat = true, JenisProgram jenis = JenisProgram.bimbel}) =>
+ProgramBimbel program({
+  StatusProgram status = StatusProgram.terbit,
+  bool pertemuanDibuat = true,
+  JenisProgram jenis = JenisProgram.bimbel,
+  String mulaiFase1 = '2027-03-01',
+}) =>
     ProgramBimbel(
       id: pid,
       jenis: jenis,
@@ -57,10 +67,10 @@ ProgramBimbel program({StatusProgram status = StatusProgram.terbit, bool pertemu
       pertemuanDibuat: pertemuanDibuat,
       kelas: const ['A', 'B'],
       mapel: [for (final m in mapelId) Mapel(id: m, nama: 'Mapel ${m.toUpperCase()}', singkatan: m.toUpperCase())],
-      fase: const [
-        Fase(no: 1, nama: 'Fase 1', mulai: '2027-03-01', selesai: '2027-03-14'),
-        Fase(no: 2, nama: 'Fase 2', mulai: '2027-03-15', selesai: '2027-03-28'),
-        Fase(no: 3, nama: 'Fase 3', mulai: '2027-03-29', selesai: '2027-04-11'),
+      fase: [
+        Fase(no: 1, nama: 'Fase 1', mulai: mulaiFase1, selesai: '2027-03-14'),
+        const Fase(no: 2, nama: 'Fase 2', mulai: '2027-03-15', selesai: '2027-03-28'),
+        const Fase(no: 3, nama: 'Fase 3', mulai: '2027-03-29', selesai: '2027-04-11'),
       ],
     );
 
@@ -144,6 +154,19 @@ Future<void> ketuk(WidgetTester tester, Finder f) async {
 }
 
 Finder sel(String id) => find.byKey(Key('sel-$id'));
+
+/// Label [teks] di sel [id].
+Finder labelSel(String id, String teks) => find.descendant(of: sel(id), matching: find.text(teks));
+
+/// Item yang dikirim panggilan `aturJadwal` terakhir.
+List<Object?> itemTerkirim(FakeFungsiBimbel f) =>
+    f.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal).last.data['pertemuan']! as List<Object?>;
+
+/// Slot Mapel PU kelas A dan B dengan fasilitator yang sama.
+final slotSefasilitator = [
+  for (final k in ['A', 'B'])
+    Slot(id: '${k}_pu', kelas: k, mapel: 'pu', fasilitator: const [Orang(uid: 'f1', nama: 'Bu Rina')], fasilitatorUid: const ['f1']),
+];
 
 /// Satu jadwal dua jam dari jam 8 pada tanggal [hari] Maret.
 (DateTime, DateTime) duaJam(int hari, {int jam = 8}) => (wib(3, hari, jam), wib(3, hari, jam + 2));
@@ -334,6 +357,65 @@ void main() {
       expect(find.text('Durasi pertemuan harus 15 menit sampai 6 jam.'), findsOneWidget);
     });
 
+    testWidgets('jam selesai mengikuti jam mulai dengan lama yang sama, sampai dipilih sendiri (A-207)', (tester) async {
+      final s = siapkan(
+        daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? (wib(3, 1, 19), wib(3, 1, 21)) : null),
+        pemilih: pemilihPalsu(jam: [for (final j in [10, 13, 9, 8]) TimeOfDay(hour: j, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      Finder selesai(String nilai) => find.descendant(of: find.widgetWithText(OutlinedButton, 'Jam selesai (WIB)'), matching: find.text(nilai));
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      expect(selesai('12.00'), findsOneWidget);
+      expect(find.byKey(const Key('galat-sel')), findsNothing);
+      await ketuk(tester, find.text('Jam selesai (WIB)'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      expect(selesai('13.00'), findsOneWidget, reason: 'sudah dipilih sendiri');
+      await ketuk(tester, find.text('Batal'));
+      // Sel yang belum berjadwal tidak punya lama yang bisa diikuti.
+      await ketuk(tester, sel('B_pu_1'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      expect(selesai('Pilih'), findsOneWidget);
+    });
+
+    testWidgets('Kosongkan pada pertemuan yang absennya pernah dibuka bertanya dulu (A-207)', (tester) async {
+      for (final (bukaKe, absenDibuka) in [(2, false), (0, true)]) {
+        final s = siapkan(
+          daftar: [pertemuan('A', 'pu', 1, mulai: wib(3, 1, 8), selesai: wib(3, 1, 10), bukaKe: bukaKe, absenDibuka: absenDibuka)],
+        );
+        await tampil(tester, s);
+        await tester.pumpAndSettle();
+        Future<void> kosongkan(String jawab) async {
+          await ketuk(tester, sel('A_pu_1'));
+          await ketuk(tester, find.text('Kosongkan'));
+          expect(find.text('Kosongkan jadwal?'), findsOneWidget);
+          expect(
+            find.text(
+              'Absen pertemuan ini pernah dibuka. Selama jadwalnya kosong, daftar hadir, bonus, dan abstraknya tidak bisa diubah. '
+              'Poin yang sudah diberikan tidak berubah.',
+            ),
+            findsOneWidget,
+          );
+          await ketuk(tester, find.text(jawab));
+          expect(find.text('Kosongkan jadwal?'), findsNothing);
+        }
+
+        await kosongkan('Batal');
+        expect(find.descendant(of: sel('A_pu_1'), matching: find.text('08.00-10.00 WIB')), findsOneWidget);
+        expect(find.text('Belum disimpan'), findsNothing);
+        await kosongkan('Kosongkan');
+        expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Belum dijadwalkan')), findsOneWidget);
+        // Sel yang sudah kosong di layar tidak ditanya lagi.
+        await ketuk(tester, sel('A_pu_1'));
+        await tester.enterText(find.byType(TextField), 'Latihan soal');
+        await ketuk(tester, find.text('Terapkan'));
+        expect(find.text('Kosongkan jadwal?'), findsNothing);
+        expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Latihan soal')), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('Kosongkan mengirim mulai dan selesai null', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'diterapkan': 1}, aksi: Kontrak.aksiKelolaProgramAturJadwal);
       final s = siapkan(fungsi: fungsi, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
@@ -345,13 +427,17 @@ void main() {
       expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Belum disimpan')), findsOneWidget);
       expect(find.text('0 dari 42 pertemuan sudah berjadwal.'), findsOneWidget);
       await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
-      final item = (fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal).single.data['pertemuan'] as List).single as Map;
-      expect(item['id'], 'A_pu_1');
-      expect(item['mulaiMs'], isNull);
-      expect(item['selesaiMs'], isNull);
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'mulaiMs': null,
+          'selesaiMs': null,
+          'dasar': {'mulaiMs': wib(3, 1, 8).millisecondsSinceEpoch, 'selesaiMs': wib(3, 1, 10).millisecondsSinceEpoch},
+        },
+      ]);
     });
 
-    testWidgets('mengubah judul saja mengirim judul tanpa mengubah waktu', (tester) async {
+    testWidgets('mengubah judul saja mengirim judul tanpa waktu', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'diterapkan': 1}, aksi: Kontrak.aksiKelolaProgramAturJadwal);
       final s = siapkan(fungsi: fungsi, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
       await tampil(tester, s);
@@ -361,9 +447,13 @@ void main() {
       await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
       await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
-      final item = (fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal).single.data['pertemuan'] as List).single as Map;
-      expect(item['judul'], 'Latihan soal');
-      expect(item['mulaiMs'], wib(3, 1, 8).millisecondsSinceEpoch);
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'judul': 'Latihan soal',
+          'dasar': {'judul': ''},
+        },
+      ]);
     });
 
     testWidgets('galat server saat menyimpan: pesan tampil dan perubahan tetap ada', (tester) async {
@@ -421,6 +511,294 @@ void main() {
     });
   });
 
+  group('jadwal yang diubah orang lain selagi disunting (A-207)', () {
+    FakeFungsiBimbel fungsiSimpan() => FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'diterapkan': 1}, aksi: Kontrak.aksiKelolaProgramAturJadwal);
+    List<Pertemuan> dengan((DateTime, DateTime)? jadwal, {String judul = ''}) =>
+        semuaPertemuan(isi: (id) => id == 'A_pu_1' ? jadwal : null, judul: {'A_pu_1': judul});
+    Finder diSel(String teks) => find.descendant(of: sel('A_pu_1'), matching: find.text(teks));
+
+    /// Ubah A_pu_1 di layar menjadi 10.00-12.00 (tanggal tetap 5 Maret, atau 5 Maret bila tadinya kosong), tanpa menyimpan.
+    Future<Suasana> ubahJam(WidgetTester tester, {FakeFungsiBimbel? fungsi, (DateTime, DateTime)? awal}) async {
+      final s = siapkan(
+        fungsi: fungsi,
+        daftar: dengan(awal),
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [const TimeOfDay(hour: 10, minute: 0), const TimeOfDay(hour: 12, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      final isian = find.byType(TombolIsian);
+      for (var i = 0; i < 3; i++) {
+        await ketuk(tester, isian.at(i));
+      }
+      await ketuk(tester, find.text('Terapkan'));
+      expect(diSel('10.00-12.00 WIB'), findsOneWidget);
+      expect(diSel('Belum disimpan'), findsOneWidget);
+      return s;
+    }
+
+    testWidgets('Terapkan tanpa perubahan tidak menandai sel, dan Geser dengan alasan tetap ada', (tester) async {
+      final s = siapkan(daftar: dengan(duaJam(5)));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      expect(diSel('19.00-21.00 WIB'), findsOneWidget, reason: 'sel mengikuti jadwal yang digeser orang lain');
+      expect(find.text('Belum disimpan'), findsNothing);
+      await ketuk(tester, sel('A_pu_1'));
+      expect(find.byKey(const Key('geser-dengan-alasan')), findsOneWidget);
+    });
+
+    testWidgets('digeser selagi judulnya diubah: jam baru tampil dan hanya judul yang dikirim', (tester) async {
+      final fungsi = fungsiSimpan();
+      final s = siapkan(fungsi: fungsi, daftar: dengan(duaJam(5), judul: 'Pengantar'));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19), judul: 'Pengantar'));
+      await tester.pumpAndSettle();
+      expect(diSel('Kam, 11 Mar 2027'), findsOneWidget);
+      expect(diSel('19.00-21.00 WIB'), findsOneWidget);
+      expect(diSel('Latihan soal'), findsOneWidget);
+      expect(find.textContaining('diubah orang lain'), findsNothing);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'judul': 'Latihan soal',
+          'dasar': {'judul': 'Pengantar'},
+        },
+      ]);
+    });
+
+    testWidgets('judul diganti orang lain selagi jamnya diisi: judul baru tampil dan hanya jam yang dikirim', (tester) async {
+      // Judul bawaan ikut berganti saat admin lain mengganti nama fase di langkah Struktur (A-206).
+      List<Pertemuan> berjudul(String fase) => semuaPertemuan(judul: {'A_pu_1': 'PU $fase Kelas A', 'A_ppu_1': 'PPU $fase Kelas A'});
+      final fungsi = fungsiSimpan();
+      final s = siapkan(
+        fungsi: fungsi,
+        daftar: berjudul('Fase 1'),
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [const TimeOfDay(hour: 10, minute: 0), const TimeOfDay(hour: 12, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Terapkan'));
+      await ketuk(tester, sel('A_pu_1'));
+      for (var i = 0; i < 3; i++) {
+        await ketuk(tester, find.byType(TombolIsian).at(i));
+      }
+      await ketuk(tester, find.text('Terapkan'));
+
+      s.repo!.isiPertemuan(pid, berjudul('Pendalaman'));
+      await tester.pumpAndSettle();
+      expect(diSel('PU Pendalaman Kelas A'), findsOneWidget);
+      expect(labelSel('A_ppu_1', 'PPU Pendalaman Kelas A'), findsOneWidget);
+      expect(find.textContaining('diubah orang lain'), findsNothing);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), hasLength(14));
+      for (final item in itemTerkirim(fungsi).cast<Map<Object?, Object?>>()) {
+        expect(item.keys, unorderedEquals(['id', 'mulaiMs', 'selesaiMs', 'dasar']), reason: '${item['id']}');
+        expect(item['dasar'], {'mulaiMs': null, 'selesaiMs': null}, reason: '${item['id']}');
+      }
+    });
+
+    testWidgets('jam yang sama diubah orang lain: sel bertanda dan Simpan ditahan', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final s = await ubahJam(tester, fungsi: fungsi, awal: duaJam(5));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      expect(diSel('Diubah orang lain menjadi Kam 11 Mar 19.00-21.00'), findsOneWidget);
+      expect(diSel('10.00-12.00 WIB'), findsOneWidget, reason: 'isian admin tidak dibuang');
+      // Sel bentrok ada di Fase 1; Simpan membukanya walau yang tampil Fase 2.
+      await ketuk(tester, find.byKey(const Key('fase-2')));
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(find.text('1 sel baru diubah orang lain. Pilih dulu isinya.'), findsOneWidget);
+      expect(sel('A_pu_1'), findsOneWidget);
+      expect(fungsi.panggilan, isEmpty);
+    });
+
+    testWidgets('Pakai yang terbaru membuang isian jam sel itu', (tester) async {
+      final s = await ubahJam(tester, awal: duaJam(5));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      expect(find.descendant(of: find.byType(Dialog), matching: find.text('Diubah orang lain menjadi Kam 11 Mar 19.00-21.00')), findsOneWidget);
+      await ketuk(tester, find.text('Pakai yang terbaru'));
+      expect(find.byType(Dialog), findsNothing);
+      expect(diSel('19.00-21.00 WIB'), findsOneWidget);
+      expect(find.text('Belum disimpan'), findsNothing);
+      expect(find.textContaining('diubah orang lain'), findsNothing);
+    });
+
+    testWidgets('Tetap pakai isianku melepas tahanan dan mengirim jadwal terbaru sebagai dasar', (tester) async {
+      final fungsi = fungsiSimpan();
+      final s = await ubahJam(tester, fungsi: fungsi, awal: duaJam(5));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Tetap pakai isianku'));
+      expect(diSel('10.00-12.00 WIB'), findsOneWidget);
+      expect(diSel('Belum disimpan'), findsOneWidget);
+      expect(find.textContaining('Diubah orang lain'), findsNothing);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'mulaiMs': wib(3, 5, 10).millisecondsSinceEpoch,
+          'selesaiMs': wib(3, 5, 12).millisecondsSinceEpoch,
+          'dasar': {'mulaiMs': wib(3, 11, 19).millisecondsSinceEpoch, 'selesaiMs': wib(3, 11, 21).millisecondsSinceEpoch},
+        },
+      ]);
+    });
+
+    testWidgets('sel kosong yang diisi orang lain selagi disunting bertanda', (tester) async {
+      final s = await ubahJam(tester);
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      expect(diSel('Diubah orang lain menjadi Kam 11 Mar 19.00-21.00'), findsOneWidget);
+      // Diisi sama persis dengan isian admin: tidak ada lagi yang perlu disimpan.
+      s.repo!.isiPertemuan(pid, dengan((wib(3, 5, 10), wib(3, 5, 12))));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Diubah orang lain'), findsNothing);
+      expect(find.text('Belum disimpan'), findsNothing);
+    });
+
+    testWidgets('jadwal yang dikosongkan dan judul yang diganti orang lain disebut apa adanya', (tester) async {
+      final s = await ubahJam(tester, awal: duaJam(5));
+      s.repo!.isiPertemuan(pid, dengan(null));
+      await tester.pumpAndSettle();
+      expect(diSel('Jadwalnya dikosongkan orang lain'), findsOneWidget);
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Pakai yang terbaru'));
+      expect(diSel('Belum dijadwalkan'), findsOneWidget);
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiPertemuan(pid, dengan(null, judul: 'Logika'));
+      await tester.pumpAndSettle();
+      expect(diSel('Judul diubah orang lain menjadi "Logika"'), findsOneWidget);
+    });
+
+    testWidgets('bentrok jam tidak membuang judul yang diubah di sel yang sama', (tester) async {
+      final s = await ubahJam(tester, awal: duaJam(5));
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Pakai yang terbaru'));
+      expect(diSel('19.00-21.00 WIB'), findsOneWidget);
+      expect(diSel('Latihan soal'), findsOneWidget);
+      expect(diSel('Belum disimpan'), findsOneWidget);
+    });
+
+    testWidgets('di sel yang bertanda, mengganti judul saja tidak memutuskan jamnya; mengganti jam memutuskan', (tester) async {
+      final fungsi = fungsiSimpan();
+      final s = siapkan(
+        fungsi: fungsi,
+        daftar: dengan(duaJam(5)),
+        pemilih: pemilihPalsu(jam: [for (final j in [10, 12, 14, 16]) TimeOfDay(hour: j, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      Future<void> isiJam() async {
+        await ketuk(tester, sel('A_pu_1'));
+        await ketuk(tester, find.text('Jam mulai (WIB)'));
+        await ketuk(tester, find.text('Jam selesai (WIB)'));
+        await ketuk(tester, find.text('Terapkan'));
+      }
+
+      await isiJam();
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Terapkan'));
+      expect(diSel('Diubah orang lain menjadi Kam 11 Mar 19.00-21.00'), findsOneWidget);
+      await isiJam();
+      expect(find.textContaining('Diubah orang lain'), findsNothing);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'mulaiMs': wib(3, 5, 14).millisecondsSinceEpoch,
+          'selesaiMs': wib(3, 5, 16).millisecondsSinceEpoch,
+          'judul': 'Latihan soal',
+          'dasar': {'mulaiMs': wib(3, 11, 19).millisecondsSinceEpoch, 'selesaiMs': wib(3, 11, 21).millisecondsSinceEpoch, 'judul': ''},
+        },
+      ]);
+    });
+
+    testWidgets('mengubah lagi sel yang baru tersimpan tidak dianggap bentrok dengan simpanan sendiri', (tester) async {
+      final fungsi = fungsiSimpan();
+      final s = siapkan(
+        fungsi: fungsi,
+        daftar: dengan(duaJam(5)),
+        pemilih: pemilihPalsu(jam: [for (final j in [10, 12, 14, 16]) TimeOfDay(hour: j, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        if (i == 1) {
+          // Simpanan pertama sudah diterima server, tetapi datanya belum sampai lagi ke layar ini.
+          await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+        }
+        await ketuk(tester, sel('A_pu_1'));
+        await ketuk(tester, find.text('Jam mulai (WIB)'));
+        await ketuk(tester, find.text('Jam selesai (WIB)'));
+        await ketuk(tester, find.text('Terapkan'));
+      }
+      s.repo!.isiPertemuan(pid, dengan((wib(3, 5, 10), wib(3, 5, 12))));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Diubah orang lain'), findsNothing);
+      expect(diSel('14.00-16.00 WIB'), findsOneWidget);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), [
+        {
+          'id': 'A_pu_1',
+          'mulaiMs': wib(3, 5, 14).millisecondsSinceEpoch,
+          'selesaiMs': wib(3, 5, 16).millisecondsSinceEpoch,
+          'dasar': {'mulaiMs': wib(3, 5, 10).millisecondsSinceEpoch, 'selesaiMs': wib(3, 5, 12).millisecondsSinceEpoch},
+        },
+      ]);
+    });
+
+    testWidgets('sesudah tersimpan, sel mengikuti server walau orang lain langsung mengubahnya lagi', (tester) async {
+      final s = await ubahJam(tester, fungsi: fungsiSimpan(), awal: duaJam(5));
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(diSel('10.00-12.00 WIB'), findsOneWidget);
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      expect(diSel('19.00-21.00 WIB'), findsOneWidget);
+      expect(find.text('Belum disimpan'), findsNothing);
+    });
+
+    testWidgets('tidak overflow di ponsel dengan teks besar', (tester) async {
+      final s = siapkan(
+        daftar: dengan(duaJam(5)),
+        pemilih: pemilihPalsu(jam: [const TimeOfDay(hour: 9, minute: 0)]),
+      );
+      await tampil(tester, s, lebar: 360, tinggi: 640, skala: 2);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiPertemuan(pid, dengan(duaJam(11, jam: 19)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await ketuk(tester, sel('A_pu_1'));
+      expect(find.text('Pakai yang terbaru'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('lapor perubahan ke editor program', () {
     testWidgets('ada perubahan: true sekali; dibuang: false', (tester) async {
       final lapor = <bool>[];
@@ -462,10 +840,82 @@ void main() {
       expect(find.byKey(const Key('judul-peringatan')), findsOneWidget);
       expect(find.text('Ada 1 jadwal yang bertabrakan'), findsOneWidget);
       expect(find.textContaining('Kelas yang sama punya dua pertemuan bersamaan'), findsOneWidget);
-      expect(find.text('Bentrok'), findsNothing);
+      expect(find.text('Bentrok'), findsNWidgets(2), reason: 'kedua selnya bertanda sebelum peringatannya ditekan');
       await ketuk(tester, find.byKey(const Key('peringatan-kelas|A_ppu_1,A_pu_1|')));
       expect(find.descendant(of: sel('A_pu_1'), matching: find.text('Bentrok')), findsOneWidget);
       expect(find.descendant(of: sel('A_ppu_1'), matching: find.text('Bentrok')), findsOneWidget);
+    });
+
+    testWidgets('sel yang bertabrakan selalu berlabel Bentrok dan jumlahnya ada di tombol fase, sampai salah satunya dipindah (A-207)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final s = siapkan(
+        daftar: semuaPertemuan(
+          isi: (id) => switch (id) {
+            'A_pu_1' => duaJam(1),
+            'A_ppu_1' => duaJam(1, jam: 9),
+            'B_pu_1' => duaJam(2),
+            'A_pu_2' || 'A_ppu_2' || 'A_pbm_2' => (wib(3, 15, 8), wib(3, 15, 10)),
+            _ => null,
+          },
+        ),
+        pemilih: pemilihPalsu(jam: [const TimeOfDay(hour: 13, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(labelSel('A_pu_1', 'Bentrok'), findsOneWidget);
+      expect(labelSel('A_ppu_1', 'Bentrok'), findsOneWidget);
+      expect(labelSel('B_pu_1', 'Bentrok'), findsNothing);
+      expect(find.semantics.byLabel(RegExp('^Kelas A, Mapel PPU, Fase 1.*bentrok dengan jadwal lain')), findsOne);
+      expect(find.text('Fase 1 (3/14, 1 bentrok)'), findsOneWidget);
+      expect(find.text('Fase 2 (3/14, 3 bentrok)'), findsOneWidget);
+      expect(find.text('Fase 3 (0/14)'), findsOneWidget);
+
+      await ketuk(tester, sel('A_ppu_1'));
+      await ketuk(tester, find.widgetWithText(TombolIsian, 'Jam mulai (WIB)'));
+      await ketuk(tester, find.text('Terapkan'));
+      expect(labelSel('A_ppu_1', '13.00-15.00 WIB'), findsOneWidget);
+      expect(find.text('Bentrok'), findsNothing);
+      expect(find.text('Fase 1 (3/14)'), findsOneWidget);
+      semantik.dispose();
+    });
+
+    testWidgets('fase yang tanggalnya dimajukan: sel yang tertinggal berlabel Di luar fase dan jumlahnya ada di tombol fase (A-207)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final s = siapkan(daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : (id == 'B_pu_1' ? duaJam(2) : (id == 'A_ppu_1' ? duaJam(3) : null))));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Di luar fase'), findsNothing);
+      s.repo!.isiProgram(pid, program(mulaiFase1: '2027-03-03'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fase 1: 3 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
+      expect(labelSel('A_pu_1', 'Di luar fase'), findsOneWidget);
+      expect(labelSel('B_pu_1', 'Di luar fase'), findsOneWidget);
+      expect(labelSel('A_ppu_1', 'Di luar fase'), findsNothing);
+      expect(find.semantics.byLabel(RegExp('^Kelas A, Mapel PU, Fase 1.*di luar fase')), findsOne);
+      expect(find.text('Fase 1 (3/14, 2 di luar fase)'), findsOneWidget);
+      semantik.dispose();
+    });
+
+    testWidgets('sel yang ditahan saat Simpan karena di luar fase tidak disebut Bentrok (A-207)', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      final s = siapkan(
+        fungsi: fungsi,
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 2)], jam: [const TimeOfDay(hour: 8, minute: 0), const TimeOfDay(hour: 10, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      for (final isian in ['Tanggal', 'Jam mulai (WIB)', 'Jam selesai (WIB)']) {
+        await ketuk(tester, find.widgetWithText(TombolIsian, isian));
+      }
+      await ketuk(tester, find.text('Terapkan'));
+      s.repo!.isiProgram(pid, program(mulaiFase1: '2027-03-03'));
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(find.text('Kelas A, Mapel PU, Fase 1: Waktu di luar rentang Fase 1.'), findsOneWidget);
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal), isEmpty);
+      expect(labelSel('A_pu_1', 'Di luar fase'), findsOneWidget);
+      expect(find.text('Bentrok'), findsNothing);
     });
 
     testWidgets('daftar bentrok panjang: tiga baris dulu, Lihat semua membuka sisanya', (tester) async {
@@ -568,6 +1018,15 @@ void main() {
       expect(find.text('14 dari 42 pertemuan sudah berjadwal.'), findsOneWidget);
       expect(find.text('Fase 1 (14/14)'), findsOneWidget);
       expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramAturJadwal), isEmpty);
+      fungsi.atur(Kontrak.callableKelolaProgram, {'diterapkan': 14}, aksi: Kontrak.aksiKelolaProgramAturJadwal);
+      await ketuk(tester, find.byKey(const Key('simpan-jadwal')));
+      expect(itemTerkirim(fungsi), hasLength(14));
+      expect(itemTerkirim(fungsi).first, {
+        'id': 'A_pu_1',
+        'mulaiMs': wib(3, 1, 8).millisecondsSinceEpoch,
+        'selesaiMs': wib(3, 1, 10).millisecondsSinceEpoch,
+        'dasar': {'mulaiMs': null, 'selesaiMs': null},
+      }, reason: 'sel yang tadinya kosong berdasar kosong');
     });
 
     testWidgets('berurutan: hari libur dilewati dan sel keluar rentang dilaporkan, tidak diisi', (tester) async {
@@ -586,6 +1045,21 @@ void main() {
       expect(find.text('14 pertemuan akan diisi.'), findsOneWidget);
       // PPU (mapel kedua) dilewati hari libur 2 Mar: jatuh 3 Mar.
       expect(find.textContaining('Kelas A, Mapel PPU, Fase 1: Rab, 3 Mar 2027'), findsOneWidget);
+    });
+
+    testWidgets('berurutan: tombol hapus tiap hari libur menyebut tanggalnya', (tester) async {
+      final s = siapkan(
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 2), DateTime.utc(2027, 3, 12)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Tambah hari libur'));
+      await ketuk(tester, find.text('Tambah hari libur'));
+      expect(find.text('Selasa, 2 Maret 2027'), findsOneWidget);
+      await ketuk(tester, find.byTooltip('Hapus hari libur Selasa, 2 Maret 2027'));
+      expect(find.text('Selasa, 2 Maret 2027'), findsNothing);
+      expect(find.text('Jumat, 12 Maret 2027'), findsOneWidget);
     });
 
     testWidgets('berurutan: tanggal awal terlalu akhir menghasilkan sel yang dilaporkan di luar rentang', (tester) async {
@@ -616,6 +1090,30 @@ void main() {
       expect(find.byKey(const Key('galat-isian')), findsOneWidget);
       expect(find.text('Durasi harus 15 menit sampai 6 jam (15 sampai 360 menit).'), findsOneWidget);
       expect(find.byKey(const Key('ringkasan-pratinjau')), findsNothing);
+    });
+
+    testWidgets('berurutan: jam mulai yang membuat kelas terakhir lewat tengah malam ditolak sampai dimajukan (A-207)', (tester) async {
+      final s = siapkan(
+        pemilih: pemilihPalsu(jam: [const TimeOfDay(hour: 22, minute: 30), const TimeOfDay(hour: 19, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.byType(TombolIsian).at(1));
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(
+        tester.widget<Text>(find.byKey(const Key('galat-isian'))).data,
+        '2 kelas x 120 menit mulai 22.30 selesai lewat tengah malam. Majukan jam mulai atau kurangi durasinya.',
+      );
+      expect(find.byKey(const Key('ringkasan-pratinjau')), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Terapkan')).onPressed, isNull);
+
+      await ketuk(tester, find.byType(TombolIsian).at(1));
+      expect(find.byKey(const Key('galat-isian')), findsNothing);
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.text('14 pertemuan akan diisi.'), findsOneWidget);
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 21.00-23.00 WIB'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Terapkan')).onPressed, isNotNull);
     });
 
     testWidgets('salin dari fase lain bergeser 14 hari dan menampilkan pratinjau', (tester) async {
@@ -658,7 +1156,7 @@ void main() {
       await ketuk(tester, find.text('Samakan kelas'));
       await ketuk(tester, find.text('Lihat pratinjau'));
       expect(find.text('2 pertemuan akan diisi.'), findsOneWidget);
-      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 08.00-10.00 WIB'), findsOneWidget);
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 10.00-12.00 WIB'), findsOneWidget);
       await ketuk(tester, find.widgetWithText(FilledButton, 'Terapkan'));
       expect(find.text('Simpan (2 perubahan)'), findsOneWidget);
       expect(find.descendant(of: sel('B_ppu_1'), matching: find.text('Sel, 2 Mar 2027')), findsOneWidget);
@@ -670,11 +1168,100 @@ void main() {
       await tester.pumpAndSettle();
       await ketuk(tester, find.byKey(const Key('isian-cepat')));
       await ketuk(tester, find.text('Samakan kelas'));
-      await tester.enterText(find.widgetWithText(TextField, '0'), '120');
+      await tester.enterText(find.widgetWithText(TextField, '120'), '180');
       await tester.pumpAndSettle();
       await ketuk(tester, find.text('Lihat pratinjau'));
       expect(find.text('1 pertemuan akan diisi (1 menggantikan jadwal yang ada).'), findsOneWidget);
-      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 10.00-12.00 WIB'), findsOneWidget);
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 11.00-13.00 WIB'), findsOneWidget);
+    });
+
+    testWidgets('samakan kelas: selisih bawaannya lama satu pertemuan, jadi fasilitator kedua kelas tidak bentrok (A-207)', (tester) async {
+      final s = siapkan(slot: slotSefasilitator, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? (wib(3, 1, 8), wib(3, 1, 9, 30)) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      expect(
+        find.text('Bawaan: lama satu pertemuan, supaya fasilitator yang memegang kedua kelas tidak bentrok. 0 = jam sama.'),
+        findsOneWidget,
+      );
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.textContaining('Kelas B, Mapel PU, Fase 1: Sen, 1 Mar 2027, 09.30-11.00 WIB'), findsOneWidget);
+      expect(find.textContaining('bertabrakan bila diterapkan'), findsNothing);
+    });
+
+    testWidgets('samakan kelas: selisih dihitung ulang saat kelas sumber diganti, kecuali angkanya sudah diketik (A-207)', (tester) async {
+      final s = siapkan(
+        daftar: semuaPertemuan(
+          isi: (id) => switch (id) {
+            // Pertemuan pertama kelas A menurut waktunya, bukan urutan mapelnya.
+            'A_pu_1' => duaJam(3),
+            'A_ppu_1' => (wib(3, 1, 8), wib(3, 1, 9, 30)),
+            'B_pu_1' => (wib(3, 1, 13), wib(3, 1, 14)),
+            _ => null,
+          },
+        ),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      Future<void> pilihSumber(String kelas) async {
+        await ketuk(tester, find.byType(DropdownButtonFormField<String>));
+        await tester.tap(find.text('Kelas $kelas').last);
+        await tester.pumpAndSettle();
+      }
+
+      String selisih() => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+      expect(selisih(), '90');
+      await pilihSumber('B');
+      expect(selisih(), '60');
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.pumpAndSettle();
+      await pilihSumber('A');
+      expect(selisih(), '0');
+    });
+
+    testWidgets('samakan kelas: kelas sumber yang belum berjadwal berselisih 0 (A-207)', (tester) async {
+      final s = siapkan();
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '0');
+    });
+
+    testWidgets('samakan kelas: jam yang sama untuk fasilitator yang sama disebut di pratinjau, Terapkan tetap bisa (A-207)', (tester) async {
+      final s = siapkan(slot: slotSefasilitator, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' || id == 'A_ppu_1' ? duaJam(id == 'A_pu_1' ? 1 : 2) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Samakan kelas'));
+      await tester.enterText(find.byType(TextField), '0');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.text('Ada 1 jadwal yang bertabrakan bila diterapkan.'), findsOneWidget);
+      expect(
+        find.text('Bu Rina bertugas di Kelas A, Mapel PU, Fase 1 dan Kelas B, Mapel PU, Fase 1 pada waktu yang sama.'),
+        findsOneWidget,
+      );
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Terapkan'));
+      expect(find.text('Simpan (2 perubahan)'), findsOneWidget);
+    });
+
+    testWidgets('pratinjau menyebut semua bentrok usulannya dengan paling banyak tiga baris, bukan bentrok lain (A-207)', (tester) async {
+      // Empat mapel kelas A di fase 1 pada jam yang sama: 6 pasangan. Salinannya di fase 2 juga 6, dan hanya itu yang disebut.
+      final s = siapkan(daftar: semuaPertemuan(isi: (id) => const ['A_pu_1', 'A_ppu_1', 'A_pbm_1', 'A_pk_1'].contains(id) ? duaJam(1) : null));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('fase-2')));
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Salin dari fase lain'));
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      expect(find.text('Ada 6 jadwal yang bertabrakan bila diterapkan.'), findsOneWidget);
+      Finder baris(String teks) => find.descendant(of: find.byType(Dialog), matching: find.textContaining(teks));
+      expect(baris('Kelas yang sama punya dua pertemuan bersamaan'), findsNWidgets(3));
+      expect(baris('Kelas A, Mapel PU, Fase 1'), findsNothing);
     });
 
     testWidgets('batal pada isian cepat tidak mengubah apa pun', (tester) async {
@@ -781,6 +1368,34 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
     });
 
+    testWidgets('bentrok hasil geser tetap sampai ke layar ini lewat Geser lagi lalu Tutup (A-207)', (tester) async {
+      final f = FakeFungsiBimbel()
+        ..atur(Kontrak.callableKelolaPresensi, {
+          ...jawaban(wib(3, 5, 9), wib(3, 5, 11)),
+          'peringatan': [
+            {'jenis': 'kelas', 'ids': ['A_ppu_1', 'A_pu_1']},
+          ],
+        }, aksi: Kontrak.aksiKelolaPresensiGeserJadwal);
+      final s = siapkan(
+        daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null),
+        fungsi: f,
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 5)], jam: [const TimeOfDay(hour: 9, minute: 0)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.byKey(const Key('geser-dengan-alasan')));
+      await ketuk(tester, find.text('Tanggal baru'));
+      await ketuk(tester, find.text('Jam mulai (WIB)'));
+      await tester.enterText(find.byKey(const Key('geser-alasan')), 'Narasumber berhalangan.');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('geser-simpan')));
+      await ketuk(tester, find.text('Geser lagi'));
+      await ketuk(tester, find.text('Tutup'));
+      expect(find.text('Jadwal digeser. Periksa peringatan jadwal bertabrakan.'), findsOneWidget);
+      expect(find.text('Ada 1 jadwal yang bertabrakan'), findsOneWidget);
+    });
+
     testWidgets('tidak ditawarkan untuk sel kosong atau sel yang sudah diubah di layar', (tester) async {
       final s = siapkan(
         daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(3) : null),
@@ -801,6 +1416,107 @@ void main() {
     });
   });
 
+  group('tanda dan riwayat geser (A-207)', () {
+    // Fasilitator menggeser dari Jumat 5 ke Kamis 11 Maret, lalu admin ke Jumat 12 Maret.
+    final riwayat = [
+      GeserJadwal(
+        mulaiLama: wib(3, 5, 8),
+        selesaiLama: wib(3, 5, 10),
+        mulaiBaru: wib(3, 11, 19),
+        selesaiBaru: wib(3, 11, 21),
+        alasan: 'Tentor sakit.',
+        olehPeran: Kontrak.olehPeranFasilitator,
+        pada: wib(3, 1, 9),
+      ),
+      GeserJadwal(
+        mulaiLama: wib(3, 11, 19),
+        selesaiLama: wib(3, 11, 21),
+        mulaiBaru: wib(3, 12, 19),
+        selesaiBaru: wib(3, 12, 21),
+        alasan: 'Ruang dipakai acara lain.',
+        olehPeran: Kontrak.olehPeranAdmin,
+        pada: wib(3, 2, 9, 30),
+      ),
+    ];
+    List<Pertemuan> digeser((DateTime, DateTime) jadwal) => [
+      pertemuan('A', 'pu', 1, mulai: jadwal.$1, selesai: jadwal.$2, riwayat: riwayat),
+      pertemuan('B', 'pu', 1, mulai: wib(3, 2, 8), selesai: wib(3, 2, 10)),
+    ];
+    Finder diSel(String teks) => find.descendant(of: sel('A_pu_1'), matching: find.text(teks));
+
+    testWidgets('sel yang digeser bertanda, dan editornya memuat riwayat, terbaru dulu', (tester) async {
+      final s = siapkan(daftar: digeser(duaJam(12, jam: 19)));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Digeser'), findsOneWidget);
+      expect(diSel('Digeser'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Kelas A, Mapel PU, Fase 1.*jadwalnya pernah digeser')), findsOneWidget);
+
+      await ketuk(tester, sel('A_pu_1'));
+      expect(find.textContaining('Tentor sakit.'), findsNothing, reason: 'tertutup sampai dibuka');
+      await ketuk(tester, find.text('Riwayat geser (2)'));
+      final teks = [
+        for (final t in tester.widgetList<Text>(find.descendant(of: find.byKey(const Key('riwayat-geser')), matching: find.byType(Text)))) t.data!.replaceAll('\u00a0', ' '),
+      ];
+      expect(teks, [
+        'Riwayat geser (2)',
+        '2 Mar 2027, 09.30 WIB · Admin',
+        '11 Mar 2027, 19.00 sampai 21.00 WIB menjadi 12 Mar 2027, 19.00 sampai 21.00 WIB',
+        'Alasan: Ruang dipakai acara lain.',
+        '1 Mar 2027, 09.00 WIB · Fasilitator',
+        '5 Mar 2027, 08.00 sampai 10.00 WIB menjadi 11 Mar 2027, 19.00 sampai 21.00 WIB',
+        'Alasan: Tentor sakit.',
+      ]);
+      await ketuk(tester, find.text('Batal'));
+      // Pertemuan yang belum pernah digeser: tanpa riwayat.
+      await ketuk(tester, sel('B_pu_1'));
+      expect(find.textContaining('Riwayat geser'), findsNothing);
+    });
+
+    testWidgets('jadwal yang diubah lagi tanpa geser: tanda hilang, riwayat tetap ada', (tester) async {
+      final s = siapkan(daftar: digeser(duaJam(10)));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(find.text('Digeser'), findsNothing);
+      await ketuk(tester, sel('A_pu_1'));
+      expect(find.text('Riwayat geser (2)'), findsOneWidget);
+    });
+
+    testWidgets('tanda hilang selama jam sel itu diubah di layar, dan tetap ada bila hanya judulnya', (tester) async {
+      final s = siapkan(
+        daftar: digeser(duaJam(12, jam: 19)),
+        pemilih: pemilihPalsu(tanggal: [DateTime.utc(2027, 3, 10)]),
+      );
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('A_pu_1'));
+      await tester.enterText(find.byType(TextField), 'Latihan soal');
+      await ketuk(tester, find.text('Terapkan'));
+      expect(diSel('Belum disimpan'), findsOneWidget);
+      expect(diSel('Digeser'), findsOneWidget);
+      await ketuk(tester, sel('A_pu_1'));
+      await ketuk(tester, find.text('Tanggal'));
+      await ketuk(tester, find.text('Terapkan'));
+      expect(diSel('Rab, 10 Mar 2027'), findsOneWidget);
+      expect(diSel('Digeser'), findsNothing);
+    });
+
+    testWidgets('editor menerangkan kapan memakai geser dan kapan Simpan memberi kabar', (tester) async {
+      final s = siapkan(daftar: digeser(duaJam(12, jam: 19)));
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, sel('B_pu_1'));
+      expect(
+        find.text(
+          'Kalau peserta sudah melihat jadwal ini, pakai "Geser dengan alasan": jadwal baru langsung tersimpan, dan peserta serta '
+          'pengajar mendapat kabar beserta alasannya. "Terapkan" lalu "Simpan" tidak memberi tahu siapa pun, kecuali pertemuan ini '
+          'sudah pernah digeser.',
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('empat ukuran dan dua skala teks', () {
     const ukuran = [(360.0, 640.0), (390.0, 844.0), (768.0, 1024.0), (1280.0, 800.0)];
     for (final (lebar, tinggi) in ukuran) {
@@ -818,11 +1534,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.byKey(const Key('ringkasan-jadwal')), findsOneWidget);
+          // Label tombol fase terbaca utuh, tidak dipotong.
+          final labelFase = tester.renderObject<RenderParagraph>(find.text('Fase 1 (3/14, 1 bentrok)'));
+          expect(labelFase.didExceedMaxLines, isFalse);
+          expect(labelFase.softWrap || labelFase.getMaxIntrinsicWidth(double.infinity) <= labelFase.size.width, isTrue);
 // Telusuri seluruh grid bertahap: ringkasan, peringatan tabrakan, baris mapel pertama sampai terakhir.
 final h = await telusuriSemua(tester);
 expect(h.teks, containsAll([
   '3 dari 42 pertemuan sudah berjadwal.',
-  'Fase 1 (3/14)',
+  'Fase 1 (3/14, 1 bentrok)',
   'Isian cepat',
   'Ada 1 jadwal yang bertabrakan',
   'Pertemuan pembuka dengan judul yang cukup panjang untuk menguji pembungkusan teks',
@@ -834,7 +1554,7 @@ expect(h.teks, containsAll([
         });
 
         testWidgets('dialog editor sel dan isian cepat, ${lebar.toInt()}x${tinggi.toInt()}, skala $skala', (tester) async {
-          final s = siapkan(daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
+          final s = siapkan(slot: slotSefasilitator, daftar: semuaPertemuan(isi: (id) => id == 'A_pu_1' ? duaJam(1) : null));
           await tampil(tester, s, lebar: lebar, tinggi: tinggi, skala: skala);
           await tester.pumpAndSettle();
           await ketuk(tester, sel('A_pu_1'));
@@ -845,6 +1565,13 @@ expect(h.teks, containsAll([
           await ketuk(tester, find.byKey(const Key('isian-cepat')));
           await ketuk(tester, find.text('Lihat pratinjau'));
           expect(find.byKey(const Key('ringkasan-pratinjau')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await ketuk(tester, find.text('Samakan kelas'));
+          await tester.ensureVisible(find.byType(TextField));
+          await tester.enterText(find.byType(TextField), '0');
+          await tester.pumpAndSettle();
+          await ketuk(tester, find.text('Lihat pratinjau'));
+          expect(find.text('Ada 1 jadwal yang bertabrakan bila diterapkan.'), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
 

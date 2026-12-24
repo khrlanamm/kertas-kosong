@@ -315,10 +315,20 @@ test("fasilitator menggeser: mulai, selesai, diperbarui, diperbaruiOleh, dan sat
     assert.equal(k.popup, false);
     assert.equal(k.status, "terbit");
     assert.deepEqual(k.sasaran, { peran: [], kelas: ["A"] });
-    assert.match(k.judul, /kelas A digeser$/);
+    assert.match(k.judul, /^Jadwal PU Fase 1 Kelas A digeser ke .+ WIB$/);
     assert.ok(!JSON.stringify(k).includes(fasil.uid), "kabar tidak memuat uid pelaku");
   }
   assert.ok(kabar.some((k) => k.isi.includes("Alasan: Bentrok dengan ujian sekolah.")), "isi memuat alasan");
+  // Pertemuan disebut satu kali; judul yang diubah admin ikut disebut, judul bawaan tidak.
+  assert.ok(
+    kabar.every((k) => k.isi.startsWith("Jadwal Penalaran Umum kelas A, Fase 1 dipindah. Judul pertemuan: Pertemuan A\\_pu\\_1.\n")),
+    kabar.map((k) => k.isi).join("\n---\n"),
+  );
+  const P3 = "pr-geser-judul-bawaan";
+  await semai(P3, { pertemuan: { A_pu_1: { judul: "PU Fase 1 Kelas A" } } });
+  await geser(fasil, P3);
+  const [kabarBawaan] = await alur.bacaKoleksi(`program/${P3}/kabar`);
+  assert.ok(kabarBawaan.isi.startsWith("Jadwal Penalaran Umum kelas A, Fase 1 dipindah.\n"), kabarBawaan.isi);
 });
 
 test("fasilitator: belum terjadwal, absen pernah dibuka atau terbuka, sudah ada absen, dan pertemuan tidak ada ditolak", async () => {
@@ -425,6 +435,82 @@ test("admin: riwayat yang sudah 20 membuang entri tertua dan tetap 20", async ()
   assert.equal(p.riwayatJadwal[19].alasan, "Narasumber berhalangan.");
   assert.equal(p.riwayatJadwal[19].olehPeran, "admin");
   assert.deepEqual(S.periksaBentukDokumen("pertemuan", p, "A_pu_1"), []);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Kabar: jadwal yang diubah lagi lewat Simpan biasa, dan jam yang sudah lewat (A-207)
+// ---------------------------------------------------------------------------------------------
+
+/** Kabar program [pid], urut dari yang tertua (id memuat milidetik penulisannya). */
+const bacaKabar = async (pid) => (await alur.bacaKoleksi(`program/${pid}/kabar`)).sort((a, b) => Number(a.id.split("-").at(-1)) - Number(b.id.split("-").at(-1)));
+
+test("pertemuan yang pernah digeser lalu diubah lewat Simpan biasa mendapat kabar baru dengan jam terbarunya", async () => {
+  const P = "pr-geser-simpan";
+  await semai(P, { pertemuan: { A_pu_1: { judul: "PU Fase 1 Kelas A" }, A_pk_1: { judul: "PK Fase 1 Kelas A" } } });
+  const atur = (id, mulaiMs, selesaiMs, ubah = {}) =>
+    admin.panggil("kelolaProgram", { aksi: "aturJadwal", programId: P, pertemuan: [{ id, mulaiMs, selesaiMs, ...ubah }] });
+  const jumlah = async (n, nama) => assert.equal((await bacaKabar(P)).length, n, nama);
+
+  await atur("A_pu_1", AWAL.mulai + JAM, AWAL.selesai + JAM);
+  await jumlah(0, "belum pernah digeser: tanpa kabar");
+  await geser(fasil, P);
+  await jumlah(1, "geser menulis kabar");
+
+  const h5 = jamWib(geserHari(HARI_INI, 5), 19);
+  await atur("A_pu_1", h5, h5 + 2 * JAM);
+  await jumlah(2, "Simpan biasa menulis kabar kedua");
+  const kedua = (await bacaKabar(P))[1];
+  const { id: idKabar, ...isiKabar } = kedua;
+  assert.deepEqual(S.periksaBentukDokumen("kabar", isiKabar, idKabar), [], "bentuk kabar sah");
+  assert.deepEqual([kedua.sumber, kedua.rujukan, kedua.popup, kedua.sasaran], ["jadwal", "A_pu_1", false, { peran: [], kelas: ["A"] }]);
+  assert.match(kedua.judul, /^Jadwal PU Fase 1 Kelas A digeser ke .+, 19\.00 WIB$/);
+  assert.match(kedua.isi, /^Jadwal Penalaran Umum kelas A, Fase 1 dipindah\.\n\n- Semula: .+, 13\.00 sampai 15\.00 WIB\n- Menjadi: \*\*.+, 19\.00 sampai 21\.00 WIB\*\*$/);
+  assert.equal((await bacaPertemuan(P)).riwayatJadwal.length, 1, "riwayat hanya untuk geser dengan alasan");
+
+  await atur("A_pu_1", h5 + JAM, h5 + 3 * JAM, { judul: "Latihan soal" });
+  await jumlah(3, "jam lain lagi: kabar ketiga");
+  await atur("A_pu_1", h5 + JAM, h5 + 3 * JAM);
+  await admin.panggil("kelolaProgram", { aksi: "aturJadwal", programId: P, pertemuan: [{ id: "A_pu_1", judul: "Judul lain" }] });
+  await atur("A_pk_1", h5, h5 + 2 * JAM);
+  await jumlah(3, "jam yang sama, judul saja, dan pertemuan yang belum pernah digeser: tanpa kabar");
+
+  await atur("A_pu_1", null, null);
+  await jumlah(4, "dikosongkan: kabar");
+  const kosong = (await bacaKabar(P))[3];
+  assert.equal(kosong.judul, "Jadwal PU Fase 1 Kelas A menunggu waktu baru");
+  assert.match(kosong.isi, /^Pertemuan Penalaran Umum kelas A, Fase 1 tidak jadi pada .+, 20\.00 sampai 22\.00 WIB\. Waktu barunya belum ditentukan\.$/);
+  await atur("A_pu_1", h5, h5 + 2 * JAM);
+  await jumlah(5, "diisi lagi: kabar");
+  const terisi = (await bacaKabar(P))[4];
+  assert.match(terisi.judul, /digeser ke .+, 19\.00 WIB$/);
+  assert.ok(!terisi.isi.includes("Semula"), terisi.isi);
+
+  const kemarin = jamWib(geserHari(HARI_INI, -1), 8);
+  await atur("A_pu_1", kemarin, kemarin + 2 * JAM);
+  await jumlah(6, "jam lamanya masih di depan: peserta tetap diberi tahu");
+  await atur("A_pu_1", kemarin + JAM, kemarin + 3 * JAM);
+  await atur("A_pu_1", null, null);
+  await jumlah(6, "semua jamnya sudah lewat: tanpa kabar");
+});
+
+test("admin membetulkan jam kelas yang sudah lewat: riwayat bertambah tanpa kabar; selama salah satu jamnya di depan, kabar tetap ditulis", async () => {
+  const P = "pr-geser-lewat";
+  const kemarin = geserHari(HARI_INI, -1);
+  const lewat = { mulai: jamWib(kemarin, 8), selesai: jamWib(kemarin, 10) };
+  const depan = { mulai: jamWib(geserHari(HARI_INI, 1), 8), selesai: jamWib(geserHari(HARI_INI, 1), 10) };
+  await semai(P, { pertemuan: { A_pu_1: { jadwal: lewat }, B_pu_1: { jadwal: depan }, A_pk_1: { jadwal: lewat } } });
+  const rujukan = async () => (await bacaKabar(P)).map((k) => k.rujukan);
+
+  keluaranSah(await geser(admin, P, { mulaiMs: jamWib(kemarin, 13), selesaiMs: jamWib(kemarin, 15), alasan: "Mencatat jam kelas yang sebenarnya." }));
+  const p = await bacaPertemuan(P);
+  assert.equal(ms(p.mulai), jamWib(kemarin, 13), "jadwal tersimpan");
+  assert.equal(p.riwayatJadwal.length, 1, "riwayat tetap ditulis");
+  assert.deepEqual(await rujukan(), [], "kemarin ke kemarin: tanpa kabar");
+
+  await geser(admin, P, { pertemuanId: "B_pu_1", mulaiMs: Date.now() - 3 * JAM, selesaiMs: Date.now() - JAM, alasan: "Kelasnya sudah dimajukan tadi." });
+  assert.deepEqual(await rujukan(), ["B_pu_1"], "besok ke jam yang baru lewat: peserta masih menunggu jam yang lama");
+  await geser(admin, P, { pertemuanId: "A_pk_1", mulaiMs: depan.mulai + 4 * JAM, selesaiMs: depan.selesai + 4 * JAM, alasan: "Kelas kemarin diulang besok." });
+  assert.deepEqual(await rujukan(), ["B_pu_1", "A_pk_1"], "kemarin ke besok");
 });
 
 // ---------------------------------------------------------------------------------------------

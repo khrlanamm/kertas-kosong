@@ -16,9 +16,13 @@ import 'package:portal/halaman/admin/daftar_pengguna.dart';
 import 'package:portal/halaman/admin/pengguna/penyedia_pengguna.dart';
 import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import 'package:portal/layanan/repo.dart';
+import 'package:portal/tema.dart' show buatTema;
 
 import '../../bimbel/admin/pendaftar/bantu_seleksi.dart' show pngKecilBase64;
+import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
 import '../../bimbel/bantu/fake_fungsi_bimbel.dart';
+import '../../bimbel/bantu/fake_repo_bimbel.dart';
+import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal, temaUji;
 import '../../bimbel/rute/bantu_rute.dart';
 
 // Daftar pengguna admin: cari, chip peran berhitungan, ringkasan "Menampilkan X dari Y pengguna." yang mengikuti filter,
@@ -64,8 +68,8 @@ final _tiga = [
 ];
 
 final _program = [
-  ProgramBimbel(id: 'b1', jenis: JenisProgram.bimbel, judul: 'Bimbel UTBK 2027'),
-  ProgramBimbel(id: 'sem', jenis: JenisProgram.seminar, judul: 'Seminar Ayo Kuliah'),
+  ProgramBimbel(id: 'b1', jenis: JenisProgram.bimbel, judul: 'Bimbel UTBK 2027', status: StatusProgram.terbit),
+  ProgramBimbel(id: 'sem', jenis: JenisProgram.seminar, judul: 'Seminar Ayo Kuliah', status: StatusProgram.terbit),
 ];
 
 final _pendaftaran = [
@@ -90,7 +94,15 @@ Map<String, Object?> _jawabFoto(Map<String, Object?> data) => {
   ],
 };
 
-Future<_Pasang> _pasang(WidgetTester tester, {List<Override> sumber = const [], double lebar = 1280, double tinggi = 800, double skala = 1.0}) async {
+/// [repoProgram]: daftar program dibaca lewat repo palsu ini, seperti di portal. Bawaannya [_program] apa adanya.
+Future<_Pasang> _pasang(
+  WidgetTester tester, {
+  List<Override> sumber = const [],
+  FakeRepoBimbel? repoProgram,
+  double lebar = 1280,
+  double tinggi = 800,
+  double skala = 1.0,
+}) async {
   final repo = _RepoPeran();
   final fungsi = FakeFungsiBimbel()..aturDengan(Kontrak.callableAmbilFoto, _jawabFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
   final unduhan = <(String, Uint8List)>[];
@@ -104,13 +116,13 @@ Future<_Pasang> _pasang(WidgetTester tester, {List<Override> sumber = const [], 
         penggunaPalsu(null),
         authProvider.overrideWith((ref) => Stream.value(null)),
         fungsiBimbelProvider.overrideWithValue(fungsi),
-        programAdminProvider.overrideWith((ref) => Stream.value(_program)),
+        programAdminProvider.overrideWith((ref) => repoProgram?.pantauProgramAdmin() ?? Stream.value(_program)),
         semuaPendaftaranAdminProvider.overrideWith((ref) async => _pendaftaran),
         pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => unduhan.add((nama, data))),
         if (sumber.isEmpty) semuaPenggunaProvider.overrideWith((ref) => Stream.value(_tiga)),
         ...sumber,
       ],
-      child: MaterialApp(builder: skalaBuilder(skala), home: const HalamanDaftarPengguna()),
+      child: MaterialApp(theme: temaUji, builder: skalaBuilder(skala), home: const HalamanDaftarPengguna()),
     ),
   );
   await tester.pumpAndSettle();
@@ -143,7 +155,38 @@ Future<void> _cari(WidgetTester tester, String teks) async {
 }
 
 void main() {
-  setUpAll(() => initializeDateFormatting('id_ID'));
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID');
+    await muatFontPortal();
+  });
+
+  testWidgets('menu Program: terbaru dulu, dan status selain terbit disebut supaya judul yang sama bisa dibedakan', (tester) async {
+    ProgramBimbel bimbel(String id, String judul, StatusProgram status, int tahun) =>
+        ProgramBimbel(id: id, jenis: JenisProgram.bimbel, judul: judul, status: status, dibuat: DateTime.utc(tahun));
+    final repoProgram = FakeRepoBimbel()
+      ..isiProgramAdmin([
+        bimbel('a-lama', 'Bimbel Ayo Kuliah 2025', StatusProgram.selesai, 2025),
+        bimbel('b-terbit', 'Bimbel Ayo Kuliah 2027', StatusProgram.terbit, 2026),
+        bimbel('c-draf', 'Bimbel Ayo Kuliah 2027', StatusProgram.draf, 2027),
+      ]);
+    addTearDown(repoProgram.tutup);
+    temaUji = buatTema();
+    addTearDown(() => temaUji = null);
+    await _pasang(tester, repoProgram: repoProgram, lebar: 360, tinggi: 740);
+    await _buka(tester, 'program');
+    Finder label(String id) => find.descendant(of: find.byKey(ValueKey('filter-program-$id')), matching: find.byType(Text)).first;
+    expect(tester.widget<Text>(label('c-draf')).data, 'Bimbel Ayo Kuliah 2027 (draf)');
+    expect(tester.widget<Text>(label('b-terbit')).data, 'Bimbel Ayo Kuliah 2027');
+    expect(tester.widget<Text>(label('a-lama')).data, 'Bimbel Ayo Kuliah 2025 (selesai)');
+    final y = [for (final id in ['c-draf', 'b-terbit', 'a-lama']) tester.getTopLeft(label(id)).dy];
+    expect(y, orderedEquals([...y]..sort()));
+    for (final id in ['c-draf', 'a-lama']) {
+      expect(paragraf(tester, label(id)).didExceedMaxLines, isFalse, reason: 'status di ujung judul terpotong di ponsel');
+    }
+    await tester.tap(label('c-draf'));
+    await tester.pumpAndSettle();
+    expect(_label(tester, 'program'), 'Program: Bimbel Ayo Kuliah 2027 (draf)');
+  });
 
   testWidgets('satu baris filter; menu peran akun berhitungan; ringkasan mengikuti filter', (tester) async {
     await _pasang(tester);
@@ -243,7 +286,7 @@ void main() {
     final panggil = p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
     expect(panggil.length, 1);
     expect(panggil.single.data['uids'], ['s2']);
-    expect(find.bySemanticsLabel('Foto Profil Citra Siswa'), findsOneWidget);
+    expect(find.bySemanticsLabel('Foto profil Citra Siswa'), findsOneWidget);
     expect(find.text('Bimbel UTBK 2027 · Fasilitator · Diterima'), findsOneWidget);
     expect(find.text('Seminar Ayo Kuliah · Seminar · Diterima'), findsOneWidget);
     expect(find.text('Bimbel UTBK 2027 · Peserta · Menunggu verifikasi'), findsOneWidget);
@@ -301,7 +344,7 @@ void main() {
   testWidgets('filter akun: pendidikan, jenis kelamin, foto', (tester) async {
     await _pasang(tester);
     await _pilih(tester, 'foto', 'filter-foto-ada');
-    expect(_label(tester, 'foto'), 'Foto Profil: ada');
+    expect(_label(tester, 'foto'), 'Foto profil: ada');
     expect(find.text('Citra Siswa'), findsOneWidget);
     expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
     await _pilih(tester, 'jenjang', 'filter-jenjang-sma');
@@ -315,7 +358,7 @@ void main() {
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('Pendaftaran (2)'), findsOneWidget);
     expect(find.text('SMA Contoh 1'), findsWidgets);
-    expect(find.text('Belum ada Foto Profil'), findsOneWidget);
+    expect(find.text('Belum ada foto profil'), findsOneWidget);
     await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);

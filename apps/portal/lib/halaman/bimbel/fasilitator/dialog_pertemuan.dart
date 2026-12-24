@@ -82,7 +82,7 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
                 labelText: 'Tautan Meet',
                 hintText: 'https://meet.google.com/abc-defg-hij',
                 helperText: 'Boleh Google Meet (meet.google.com) atau Zoom (zoom.us).',
-                helperMaxLines: 2,
+                helperMaxLines: 4,
                 errorText: galat,
                 errorMaxLines: 3,
               ),

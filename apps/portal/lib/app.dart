@@ -10,6 +10,7 @@ import 'layanan/bimbel/lapor_foto.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
+import 'util/judul_tab.dart' show namaPortal;
 import 'util/siap.dart';
 import 'widget/penanda_lambat.dart';
 import 'widget/penjaga_akun.dart';
@@ -85,7 +86,8 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       if (uid != null) unawaited(ref.read(pelaporFotoProvider).kirimTertunda());
     });
     return MaterialApp.router(
-      title: 'Portal Bimbel Ayo Kuliah',
+      // Judul sebelum halaman pertama tampil; selanjutnya `ikutiJudulTab` (rute.dart) menyebut halamannya.
+      title: namaPortal,
       debugShowCheckedModeBanner: false,
       theme: buatTema(),
       routerConfig: router,

@@ -195,7 +195,6 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
                 decoration: InputDecoration(
                   labelText: 'Poin untuk tiap yang dipilih',
                   helperText: '1 sampai ${Kontrak.batasHadiahPoinMaks}. Bisa diubah per orang setelah ini.',
-                  helperMaxLines: 2,
                   errorText: galatNilai,
                 ),
                 onChanged: (_) => setState(() {}),

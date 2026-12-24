@@ -108,10 +108,9 @@ String _gerbang(String halaman, String? tujuan) =>
 /// Tentukan ke mana [lokasi] harus dialihkan, atau null bila boleh tetap di sana.
 ///
 /// Urutan: `/cbt` ke `/`; `/v` (verifikasi sertifikat) selalu boleh; tunggu login dan profil (dan konteks untuk non-admin); belum masuk ke `/masuk`; email belum
-/// terverifikasi ke `/verifikasi-email`; profil belum ada ke `/lengkapi-profil`; non-admin dengan profil belum lengkap juga
-/// ditahan di `/lengkapi-profil` (hanya `/data-saya` yang tetap terbuka); keluar dari halaman gerbang ke tujuan asli
-/// (`ke`) bila layak; `/` ke beranda menurut peran, dan `/beranda` admin ke panel admin; lalu pembatasan rute admin dan rute
-/// khusus anggota.
+/// terverifikasi ke `/verifikasi-email`; profil belum ada, atau belum lengkap untuk non-admin, ke `/lengkapi-profil` (hanya
+/// `/data-saya` yang tetap terbuka); keluar dari halaman gerbang ke tujuan asli (`ke`) bila layak; `/` ke beranda menurut
+/// peran, dan `/beranda` admin ke panel admin; lalu pembatasan rute admin dan rute khusus anggota.
 ///
 /// [ingatTujuan] false (sesudah tombol Keluar) membuat halaman masuk tidak membawa `ke`: akun berikutnya tidak boleh dibawa
 /// ke halaman terakhir akun sebelumnya.
@@ -144,13 +143,10 @@ String? tentukanRedirect({
 
   if (perluVerifikasiEmail) return di == '/verifikasi-email' ? null : _gerbang('/verifikasi-email', tujuan);
 
-  if (profil.jenis == JenisProfil.tidakAda) return di == '/lengkapi-profil' ? null : _gerbang('/lengkapi-profil', tujuan);
-
+  // Profil wajib ada dan lengkap untuk memakai portal (A-161). Data saya tetap terbuka: melihat data dan menghapus akun tidak
+  // boleh bersyarat mengisi data baru (A-193).
   final admin = profil.admin;
-
-  // Profil wajib lengkap untuk memakai portal (A-161). Data saya tetap terbuka: melihat dan menghapus data tidak boleh
-  // bersyarat mengisi data baru.
-  if (!admin && !profil.lengkap) {
+  if (profil.jenis == JenisProfil.tidakAda || (!admin && !profil.lengkap)) {
     if (di == '/lengkapi-profil' || di == '/data-saya') return null;
     return _gerbang('/lengkapi-profil', tujuan);
   }

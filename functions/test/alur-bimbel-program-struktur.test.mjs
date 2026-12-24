@@ -25,6 +25,7 @@ const MAPEL = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"];
 
 let alur;
 let admin;
+let adminLain;
 let biasa;
 let belumVerifikasi;
 let tamu;
@@ -37,6 +38,7 @@ before(async () => {
   dbAdmin = firestoreAdmin(appAdmin);
   alur = await siapkanAlur();
   admin = await alur.akun("struktur-admin", { admin: true });
+  adminLain = await alur.akun("struktur-admin-lain", { admin: true });
   biasa = await alur.akun("struktur-biasa");
   belumVerifikasi = await alur.akun("struktur-belum", { terverifikasi: false });
   tamu = buatKlien(PROYEK, "struktur-tamu", aplikasiTamu);
@@ -825,6 +827,118 @@ describe("aturJadwal: jam pertemuan di dalam rentang fase", () => {
     assert.equal((await alur.baca(`program/${id}/pertemuan/A_pu_1`)).mulai, null);
   });
 
+  test("jam dan judul dikirim terpisah: judul saja tidak menyentuh jam yang sudah digeser orang lain, jam saja tidak menyentuh judul (A-207)", async () => {
+    const id = await programSiap("aj-kolom");
+    const jalur = `program/${id}/pertemuan/A_pu_1`;
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1, T1 + 2 * JAM)] });
+    // Fasilitator menggeser pertemuan ini selagi admin mengubah judulnya.
+    await aksi(adminLain, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1 + 24 * JAM, T1 + 26 * JAM)] });
+    let r = await aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ id: "A_pu_1", judul: "Latihan soal", dasar: { judul: "PU Fase 1 Kelas A" } }] });
+    assert.deepEqual(r, { diterapkan: 1, peringatan: [] });
+    let p = await alur.baca(jalur);
+    assert.equal(p.judul, "Latihan soal");
+    assert.equal(p.mulai.toMillis(), T1 + 24 * JAM, "jam hasil geser tetap");
+    assert.equal(p.selesai.toMillis(), T1 + 26 * JAM);
+    assert.equal(p.diperbaruiOleh, admin.uid);
+
+    r = await aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ ...item("A_pu_1", T1, T1 + 2 * JAM), dasar: { mulaiMs: T1 + 24 * JAM, selesaiMs: T1 + 26 * JAM } }] });
+    assert.equal(r.diterapkan, 1, "dasar yang cocok diterima");
+    p = await alur.baca(jalur);
+    assert.equal(p.mulai.toMillis(), T1);
+    assert.equal(p.judul, "Latihan soal", "judul tetap");
+    // Tanpa dasar (portal yang masih terbuka dari rilis lama): judul saja juga tidak menyentuh jam.
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ id: "A_pu_1", judul: "" }] });
+    p = await alur.baca(jalur);
+    assert.deepEqual([p.judul, p.mulai.toMillis()], ["", T1]);
+    // Judul tersimpan yang kosong dibaca "".
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ id: "A_pu_1", judul: "Pengantar", dasar: { judul: "" } }] });
+    assert.equal((await alur.baca(jalur)).judul, "Pengantar");
+  });
+
+  test("dasar yang sudah berubah ditolak tanpa satu pun tulisan; kirim ulang yang sudah tersimpan diterima (A-207)", async () => {
+    const id = await programSiap("aj-dasar");
+    const kosong = { mulaiMs: null, selesaiMs: null };
+    const masukan = { programId: id, pertemuan: [{ ...item("A_ppu_1", T1, T1 + 2 * JAM), dasar: kosong }] };
+    assert.equal((await aksi(admin, "aturJadwal", masukan)).diterapkan, 1, "sel yang tadinya kosong berdasar kosong");
+    assert.equal((await aksi(admin, "aturJadwal", masukan)).diterapkan, 1, "kirim ulang sesudah koneksi putus: isinya sudah sama");
+
+    // Admin lain berangkat dari sel kosong yang sama: isian pertama tidak tertimpa, dan item lain di simpanan itu ikut batal.
+    const lain = { ...item("A_ppu_1", T1 + 48 * JAM, T1 + 50 * JAM), dasar: kosong };
+    const g = await galat(aksi(adminLain, "aturJadwal", { programId: id, pertemuan: [item("A_pbm_1", T1 + 72 * JAM, T1 + 74 * JAM), lain] }));
+    assert.equal(g?.code, "failed-precondition");
+    assert.equal(g.message, "Jadwal PPU kelas A Fase 1 baru diubah orang lain. Periksa lagi, lalu simpan ulang.");
+    assert.deepEqual(g.details, { alasan: "berubah" });
+    assert.equal((await alur.baca(`program/${id}/pertemuan/A_ppu_1`)).mulai.toMillis(), T1, "isi tetap milik yang pertama");
+    assert.equal((await alur.baca(`program/${id}/pertemuan/A_pbm_1`)).mulai, null, "tanpa penerapan sebagian");
+    // Hanya jam selesainya yang sudah berubah.
+    const selesaiLama = await galat(
+      aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ ...item("A_ppu_1", T1 + JAM, T1 + 3 * JAM), dasar: { mulaiMs: T1, selesaiMs: T1 + JAM } }] }),
+    );
+    assert.deepEqual(selesaiLama?.details, { alasan: "berubah" });
+
+    // Judul diperiksa dengan cara yang sama, dan kolom yang tidak dikirim tidak ikut diperiksa.
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ id: "A_ppu_1", judul: "Latihan soal", dasar: { judul: "PPU Fase 1 Kelas A" } }] });
+    const judul = await galat(aksi(adminLain, "aturJadwal", { programId: id, pertemuan: [{ id: "A_ppu_1", judul: "Kuis", dasar: { judul: "PPU Fase 1 Kelas A" } }] }));
+    assert.equal(judul?.code, "failed-precondition");
+    assert.deepEqual(judul.details, { alasan: "berubah" });
+    assert.equal((await alur.baca(`program/${id}/pertemuan/A_ppu_1`)).judul, "Latihan soal");
+    assert.equal((await aksi(adminLain, "aturJadwal", { programId: id, pertemuan: [{ ...lain, dasar: { mulaiMs: T1, selesaiMs: T1 + 2 * JAM } }] })).diterapkan, 1);
+  });
+
+  test("dua admin menyimpan sel yang sama serentak dari dasar yang sama: tepat satu yang tersimpan (A-207)", async () => {
+    const id = await programSiap("aj-dua-admin");
+    const kirim = (pelaku, mulai) =>
+      aksi(pelaku, "aturJadwal", { programId: id, pertemuan: [{ ...item("A_ppu_2", mulai, mulai + 2 * JAM), dasar: { mulaiMs: null, selesaiMs: null } }] });
+    const jam = [wib("2027-03-16", 16), wib("2027-03-18", 16)];
+    const hasil = await Promise.all([admin, adminLain].map(async (a, i) => ({ jam: jam[i], galat: await galat(kirim(a, jam[i])) })));
+    const berhasil = hasil.filter((h) => h.galat === null);
+    assert.equal(berhasil.length, 1, JSON.stringify(hasil));
+    assert.ok(["failed-precondition", "aborted"].includes(hasil.find((h) => h.galat !== null).galat.code));
+    assert.equal((await alur.baca(`program/${id}/pertemuan/A_ppu_2`)).mulai.toMillis(), berhasil[0].jam);
+  });
+
+  test("hanya satu dari dua waktu, atau tanpa jam dan judul, ditolak invalid-argument (A-207)", async () => {
+    const id = await programSiap("aj-tanpa-isi");
+    const T2 = T1 + 2 * JAM;
+    for (const [nama, butir, pesan] of [
+      ["tanpa selesai", { id: "A_pu_1", mulaiMs: T1 }, "Jam mulai dan jam selesai harus dikirim bersama."],
+      ["tanpa mulai", { id: "A_pu_1", selesaiMs: T2, judul: "Judul" }, "Jam mulai dan jam selesai harus dikirim bersama."],
+      ["dasar separuh", { ...item("A_pu_1", T1, T2), dasar: { mulaiMs: null } }, "Jam mulai dan jam selesai harus dikirim bersama."],
+      ["hanya id", { id: "A_pu_1" }, "Tidak ada yang diubah."],
+      ["hanya dasar", { id: "A_pu_1", dasar: { judul: "" } }, "Tidak ada yang diubah."],
+    ]) {
+      const g = await galat(aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_ppu_1", T1, T2), butir] }));
+      assert.equal(g?.code, "invalid-argument", nama);
+      assert.equal(g.message, pesan, nama);
+    }
+    assert.equal((await alur.baca(`program/${id}/pertemuan/A_ppu_1`)).mulai, null);
+  });
+
+  test("mengosongkan jadwal ditolak selama absennya terbuka; mengubah jamnya, dan mengosongkan sesudah absen ditutup, tetap boleh (A-207)", async () => {
+    const id = await programSiap("aj-absen-terbuka");
+    const jalur = `program/${id}/pertemuan/A_pu_1`;
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1, T1 + 2 * JAM)] });
+    const absen = (absenDibuka, sampaiMs) => tulis(jalur, { absenDibuka, absenSampai: Timestamp.fromMillis(sampaiMs), bukaKe: 1 });
+    const kosongkan = () => aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_ppu_1", T1 + 3 * JAM, T1 + 5 * JAM), item("A_pu_1", null, null)] });
+
+    await absen(true, Date.now() + JAM);
+    const g = await galat(kosongkan());
+    assert.equal(g?.code, "failed-precondition");
+    assert.equal(g.message, "Absen Penalaran Umum kelas A Fase 1 sedang dibuka. Tutup absennya dulu sebelum mengosongkan jadwalnya.");
+    assert.equal((await alur.baca(jalur)).mulai.toMillis(), T1, "jadwalnya tetap");
+    assert.equal((await alur.baca(`program/${id}/pertemuan/A_ppu_1`)).mulai, null, "item lain di simpanan itu ikut batal");
+    assert.equal((await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1 + JAM, T1 + 3 * JAM)] })).diterapkan, 1, "mengubah jam tetap boleh");
+    assert.equal((await aksi(admin, "aturJadwal", { programId: id, pertemuan: [{ id: "A_pu_1", judul: "Pengantar" }] })).diterapkan, 1, "judul saja tetap boleh");
+
+    // Lewat batas waktunya berarti sudah tertutup walau `absenDibuka` masih true.
+    await absen(true, Date.now() - MENIT);
+    assert.equal((await kosongkan()).diterapkan, 2);
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_1", T1, T1 + 2 * JAM)] });
+    await absen(false, Date.now() + JAM);
+    assert.equal((await kosongkan()).diterapkan, 2);
+    assert.equal((await alur.baca(jalur)).mulai, null);
+  });
+
   test("id ganda ditolak sebelum menulis apa pun", async () => {
     const id = await programSiap("aj-ganda");
     const g = await galat(
@@ -1059,6 +1173,7 @@ describe("aturJadwal: jam pertemuan di dalam rentang fase", () => {
     assert.equal(r.diterapkan, 100);
     sah("aturJadwal", r);
     assert.deepEqual(r.peringatan, [], "tanpa irisan: tiap kelas berjam beda, mapel berhari beda");
+    assert.deepEqual(await bacaDok(id, "kabar"), [], "menyusun jadwal yang belum pernah digeser tidak mengirim kabar");
     const pertemuan = await bacaDok(id, "pertemuan");
     assert.equal(pertemuan.filter((p) => p.mulai !== null && p.selesai !== null).length, 100);
     assert.ok(pertemuan.every((p) => periksaBentukDokumen("pertemuan", tanpaId(p), p.id).length === 0));
@@ -1133,6 +1248,34 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
     }
     r = await aksi(admin, "kesiapan", { programId: id });
     assert.deepEqual(r, { tahap: "mulaiKelas", blokir: [], peringatan: [] });
+  });
+
+  test("jadwal yang bertabrakan dan yang keluar dari fasenya disebut sampai dibereskan, tanpa memblokir (A-207)", async () => {
+    const id = await programSiap("ks-luar-fase");
+    for (const s of ["A_pu", "B_pu"]) await tulis(`program/${id}/slot/${s}`, { fasilitator: [{ uid: "uid-fasil-pu", nama: "Fasilitator Contoh" }], fasilitatorUid: ["uid-fasil-pu"] });
+    await aksi(admin, "aturJadwal", {
+      programId: id,
+      pertemuan: [item("A_pu_2", wib("2027-03-15", 8), wib("2027-03-15", 10)), item("B_pu_2", wib("2027-03-15", 9), wib("2027-03-15", 11))],
+    });
+    const butirJadwal = async () => {
+      const r = await aksi(admin, "kesiapan", { programId: id });
+      sah("kesiapan", r);
+      assert.deepEqual(r.blokir, []);
+      return r.peringatan.filter((b) => ["pertemuanLuarFase", "jadwalBentrok"].includes(b.kode));
+    };
+    const bentrok = { kode: "jadwalBentrok", pesan: "1 jadwal bertabrakan. Periksa di langkah Jadwal.", langkah: "jadwal" };
+    assert.deepEqual(await butirJadwal(), [bentrok]);
+
+    // Fase 2 baru mulai 17 Maret: `simpan` hanya memberi tahu sekali, kesiapan mengingatkan terus.
+    const fase = (await alur.baca(`program/${id}`)).fase.map((f) => (f.no === 2 ? { ...f, mulai: "2027-03-17" } : f));
+    await aksi(admin, "simpan", { programId: id, perubahan: { fase } });
+    const luar = { kode: "pertemuanLuarFase", pesan: "2 pertemuan terjadwal di luar tanggal fasenya: A_pu_2, B_pu_2. Atur ulang di langkah Jadwal.", langkah: "jadwal" };
+    assert.deepEqual(await butirJadwal(), [luar, bentrok]);
+
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("B_pu_2", wib("2027-03-17", 8), wib("2027-03-17", 10))] });
+    assert.deepEqual(await butirJadwal(), [{ ...luar, pesan: "1 pertemuan terjadwal di luar tanggal fasenya: A_pu_2. Atur ulang di langkah Jadwal." }]);
+    await aksi(admin, "aturJadwal", { programId: id, pertemuan: [item("A_pu_2", wib("2027-03-17", 10), wib("2027-03-17", 12))] });
+    assert.deepEqual(await butirJadwal(), []);
   });
 
   test("pendaftar: peserta diterima tanpa kelas dan pendaftar menunggu menumpuk (lebih dari 10, semua peran) menjadi peringatan", async () => {

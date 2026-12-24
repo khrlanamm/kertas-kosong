@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
@@ -13,9 +15,14 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/auth/masuk.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
 import 'package:portal/halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
+import 'package:portal/halaman/siswa/pengerjaan.dart';
+import 'package:portal/halaman/siswa/profil.dart';
 import 'package:portal/layanan/auth.dart';
 import 'package:portal/layanan/bimbel/tulis_bank.dart';
+import 'package:portal/layanan/fungsi.dart';
+import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute.dart';
+import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 
 import 'admin/bantu_langkah.dart' show fungsiEditor;
@@ -47,14 +54,71 @@ class _LayananAuthPalsu implements LayananAuth {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Firestore memberi tahu pendengarnya begitu tulisan tercatat di perangkat, lalu sekali lagi sesudah server menjawab. Cuplikan
+/// kedua bisa datang tepat sesudah `simpanProfil` selesai.
+class _RepoPalsu implements Repo {
+  _RepoPalsu(this._dunia);
+
+  final _Dunia _dunia;
+  final List<Pengguna> disimpan = [];
+
+  @override
+  Future<void> simpanProfil(Pengguna p, {required bool baru}) async {
+    disimpan.add(p);
+    void cuplikan() => _dunia.ubahProfil(Pengguna.dariMap(p.uid, {...p.keSimpan(), 'email': p.email, 'adaFoto': true}));
+    cuplikan();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    Timer.run(cuplikan);
+  }
+
+  @override
+  Stream<DateTime?> pantauBatas(String ujianId, String uid, String subtesId) => const Stream.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Satu subtes berisi satu soal, masih satu jam.
+class _FungsiTryout implements LayananFungsi {
+  @override
+  Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async => DataPengerjaan(
+    status: 'baru',
+    sekarang: DateTime.now(),
+    batas: DateTime.now().add(const Duration(hours: 1)),
+    namaSubtes: 'Penalaran Umum',
+    soal: const [
+      SoalPeserta(id: 's1', tipe: TipeSoal.pg, teks: 'Soal nomor 1', opsi: [Opsi('A', 'Ya'), Opsi('B', 'Tidak')]),
+    ],
+    stimulus: const {},
+    jawaban: const {},
+    ragu: const {},
+    pengawasan: false,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Dunia {
   final FakeRepoBimbel repo = FakeRepoBimbel()..isiProgramTerbit(const []);
   // Editor program memanggil `kesiapan` saat dibuka; fungsi palsu ketat menolak callable yang belum diprogram.
   final FakeFungsiBimbel fungsi = fungsiEditor();
   final FakeTulisBank tulis = FakeTulisBank();
+  late final _RepoPalsu repoLama = _RepoPalsu(this);
   final StreamController<User?> _auth = StreamController<User?>.broadcast();
+  final StreamController<Pengguna?> _profil = StreamController<Pengguna?>.broadcast();
   User? akun;
   Pengguna? profil;
+
+  Stream<Pengguna?> pantauProfil() async* {
+    yield profil;
+    yield* _profil.stream;
+  }
+
+  void ubahProfil(Pengguna p) {
+    profil = p;
+    _profil.add(p);
+  }
 
   void keluar() {
     akun = null;
@@ -72,10 +136,11 @@ Keanggotaan _tentor() => Keanggotaan(
 );
 
 /// Pasang aplikasi dengan `ruteProvider` sebagai tentor (bawaan) atau admin, lalu buka [awal].
-Future<_Dunia> _mulai(WidgetTester tester, {bool admin = false, String? awal}) async {
+Future<_Dunia> _mulai(WidgetTester tester, {bool admin = false, String? awal, List<Override> tambahan = const []}) async {
   final dunia = _Dunia();
   addTearDown(dunia.repo.tutup);
   addTearDown(dunia._auth.close);
+  addTearDown(dunia._profil.close);
   final uid = admin ? uidAdminContoh : uidTentorContoh;
   dunia
     ..akun = UserPalsu(uid)
@@ -109,10 +174,12 @@ Future<_Dunia> _mulai(WidgetTester tester, {bool admin = false, String? awal}) a
         }),
         penggunaProvider.overrideWith((ref) {
           final u = ref.watch(authProvider).value;
-          return Stream<Pengguna?>.value(u == null ? null : dunia.profil);
+          return u == null ? Stream<Pengguna?>.value(null) : dunia.pantauProfil();
         }),
         layananAuthProvider.overrideWithValue(_LayananAuthPalsu(dunia)),
+        repoProvider.overrideWithValue(dunia.repoLama),
         tulisBankProvider.overrideWithValue(dunia.tulis),
+        ...tambahan,
       ],
       child: Consumer(builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(ruteProvider))),
     ),
@@ -140,6 +207,30 @@ Future<void> _backPeramban(WidgetTester tester, String lokasi) async {
   await _router(tester).routeInformationProvider.didPushRouteInformation(RouteInformation(uri: Uri.parse(lokasi)));
   await tester.pumpAndSettle();
 }
+
+/// Buka [lokasi] di atas halaman yang sedang tampil, seperti `context.push` di menu akun dan daftar.
+Future<void> _dorong(WidgetTester tester, String lokasi) async {
+  unawaited(_router(tester).push(lokasi));
+  await tester.pumpAndSettle();
+}
+
+/// Entri riwayat peramban halaman yang sedang tampil. `state`-nya memuat halaman hasil push, jadi [_keEntri] meniru Back dan
+/// Forward lebih tepat daripada [_backPeramban], yang hanya membawa alamat.
+RouteInformation _entri(WidgetTester tester) => _router(tester).routeInformationProvider.value;
+
+Future<void> _keEntri(WidgetTester tester, RouteInformation entri) async {
+  await _router(tester).routeInformationProvider.didPushRouteInformation(entri);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _ubahInstagram(WidgetTester tester, String isi) async {
+  final kolom = find.byKey(const ValueKey('profil-instagram'));
+  await tester.ensureVisible(kolom);
+  await tester.enterText(kolom, isi);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _simpanProfil(WidgetTester tester) => ketuk(tester, find.byKey(const ValueKey('tombol-simpan-profil')));
 
 Future<void> _ubahSoal(WidgetTester tester, [String teks = 'Berapakah 3 + 4?']) async {
   await isiKolom(tester, 'Pertanyaan', teks);
@@ -334,6 +425,166 @@ void main() {
       expect(_router(tester).state.uri.path, '/masuk');
       expect(find.byType(HalamanMasuk), findsOneWidget);
       expect(find.text(_judulDialog), findsNothing);
+    });
+  });
+
+  // Entri halaman yang dibuka dengan `go()` selalu sama, tetapi entri halaman hasil `push` dibuat ulang go_router setiap router
+  // disegarkan dan setiap Back atau Forward peramban. Dulu `onExit`-nya ikut dipanggil walau halamannya tidak ke mana-mana.
+  group('halaman hasil push', () {
+    /// Editor soal di atas Soal saya, seperti tombol "Soal baru", dengan suntingan yang belum disimpan.
+    Future<_Dunia> bukaEditor(WidgetTester tester) async {
+      final dunia = await _mulai(tester, awal: '/soal-saya');
+      await _dorong(tester, _editorBaru);
+      await _ubahSoal(tester);
+      expect(_adaTanda(tester), isTrue);
+      return dunia;
+    }
+
+    void editorUtuh(WidgetTester tester) {
+      expect(find.text(_judulDialog), findsNothing);
+      expect(_lokasi(tester), _editorBaru);
+      expect(find.byType(HalamanEditorSoalSaya), findsOneWidget);
+      expect(find.text('Berapakah 3 + 4?'), findsWidgets, reason: 'isi editor tidak hilang');
+      expect(_adaTanda(tester), isTrue);
+    }
+
+    testWidgets('dokumen program, keanggotaan, atau profil berubah: editor tidak terganggu', (tester) async {
+      final dunia = await bukaEditor(tester);
+      dunia.repo.isiProgram(idProgramContoh, programContohKonsultasi());
+      await tester.pumpAndSettle();
+      editorUtuh(tester);
+      dunia.repo.isiKeanggotaan(uidTentorContoh, _tentor());
+      await tester.pumpAndSettle();
+      editorUtuh(tester);
+      dunia.ubahProfil(penggunaContoh(uid: uidTentorContoh, nama: 'Budi Contoh Baru'));
+      await tester.pumpAndSettle();
+      editorUtuh(tester);
+    });
+
+    testWidgets('dokumen program berubah di tengah subtes: tidak ada "Tinggalkan pengerjaan?"; Back peramban tetap bertanya', (tester) async {
+      const judul = 'Tinggalkan pengerjaan?';
+      const lokasi = '/ujian/u1/kerjakan/pu';
+      final dunia = await _mulai(
+        tester,
+        awal: '/soal-saya',
+        tambahan: [
+          fungsiProvider.overrideWithValue(_FungsiTryout()),
+          ujianProvider.overrideWith((ref, id) => Stream<Ujian?>.value(null)),
+        ],
+      );
+      final sebelum = _entri(tester);
+      await _dorong(tester, lokasi);
+      expect(find.byType(HalamanPengerjaan), findsOneWidget);
+      expect(_wadah(tester).read(pengerjaanBerjalanProvider).ada, isTrue);
+
+      dunia.repo.isiProgram(idProgramContoh, programContohKonsultasi());
+      await tester.pumpAndSettle();
+      expect(find.text(judul), findsNothing);
+      expect(_lokasi(tester), lokasi);
+
+      await _keEntri(tester, sebelum);
+      expect(find.text(judul), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      expect(_lokasi(tester), lokasi);
+    });
+
+    testWidgets('Back dan Forward peramban di antara halaman yang tetap terbuka: tanpa dialog; meninggalkannya tetap bertanya', (tester) async {
+      await _mulai(tester, awal: '/soal-saya');
+      final diDaftar = _entri(tester);
+      await _dorong(tester, _editorBaru);
+      await _ubahSoal(tester);
+      final diEditor = _entri(tester);
+      await _dorong(tester, '/sertifikat');
+      final diSertifikat = _entri(tester);
+
+      await _keEntri(tester, diEditor);
+      editorUtuh(tester);
+
+      await _keEntri(tester, diSertifikat);
+      expect(find.text(_judulDialog), findsNothing);
+      expect(_lokasi(tester), '/sertifikat');
+
+      await _keEntri(tester, diEditor);
+      editorUtuh(tester);
+
+      await _keEntri(tester, diDaftar);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      editorUtuh(tester);
+    });
+
+    testWidgets('dua langkah Back sekaligus dari halaman di atasnya: editor yang ikut tertutup tetap bertanya', (tester) async {
+      await _mulai(tester, awal: '/soal-saya');
+      final diDaftar = _entri(tester);
+      await _dorong(tester, _editorBaru);
+      await _ubahSoal(tester);
+      await _dorong(tester, '/sertifikat');
+
+      await _keEntri(tester, diDaftar);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Buang');
+      expect(_lokasi(tester), '/soal-saya');
+      expect(_adaTanda(tester), isFalse);
+    });
+
+    testWidgets('pop() dari kode tetap bertanya: riwayat peramban masih memuat halaman yang ditutup', (tester) async {
+      await bukaEditor(tester);
+      _router(tester).pop();
+      await tester.pumpAndSettle();
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      editorUtuh(tester);
+
+      _router(tester).pop();
+      await tester.pumpAndSettle();
+      await _jawab(tester, 'Buang');
+      expect(_lokasi(tester), '/soal-saya');
+    });
+
+    testWidgets('gerbang menutup halaman dasarnya: halaman di atasnya tetap bertanya', (tester) async {
+      final dunia = await _mulai(tester, awal: '/soal-saya');
+      dunia.fungsi.atur(Kontrak.callableAmbilFoto, const {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun);
+      await _dorong(tester, Rute.profil);
+      await _ubahInstagram(tester, 'akun.baru');
+      // Dikeluarkan dari program: /soal-saya di bawah Profil tidak boleh dibuka lagi, jadi Profil ikut tertutup.
+      dunia.repo.isiKeanggotaan(uidTentorContoh, null);
+      await tester.pumpAndSettle();
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Buang');
+      expect(_lokasi(tester), Rute.daftar);
+    });
+
+    group('Profil', () {
+      Future<_Dunia> bukaProfil(WidgetTester tester, String lokasi) async {
+        final dunia = await _mulai(tester, awal: '/soal-saya');
+        dunia.fungsi.atur(Kontrak.callableAmbilFoto, const {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun);
+        await _dorong(tester, lokasi);
+        return dunia;
+      }
+
+      testWidgets('Simpan perubahan dari menu akun: "Profil tersimpan." saja, tanpa "Buang perubahan?"', (tester) async {
+        final dunia = await bukaProfil(tester, Rute.profil);
+        await _ubahInstagram(tester, 'akun.baru');
+        expect(_adaTanda(tester), isTrue);
+        await _simpanProfil(tester);
+        expect(dunia.repoLama.disimpan.single.instagram, 'akun.baru');
+        expect(find.text('Profil tersimpan.'), findsOneWidget);
+        expect(find.text(_judulDialog), findsNothing);
+        expect(_lokasi(tester), Rute.profil);
+        expect(_adaTanda(tester), isFalse);
+      });
+
+      testWidgets('dibuka dari formulir: sesudah disimpan kembali ke formulir dan tidak muncul lagi, dengan atau tanpa perubahan', (tester) async {
+        for (final isi in ['akun.baru', null]) {
+          final dunia = await bukaProfil(tester, Rute.profilKe('/soal-saya'));
+          if (isi != null) await _ubahInstagram(tester, isi);
+          await _simpanProfil(tester);
+          expect(dunia.repoLama.disimpan, hasLength(1), reason: '$isi');
+          expect(find.text(_judulDialog), findsNothing, reason: '$isi');
+          expect(find.byType(HalamanProfil), findsNothing, reason: '$isi');
+          expect(_lokasi(tester), '/soal-saya', reason: '$isi');
+        }
+      });
     });
   });
 

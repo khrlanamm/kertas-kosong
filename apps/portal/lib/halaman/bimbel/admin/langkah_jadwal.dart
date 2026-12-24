@@ -19,7 +19,7 @@ import 'jadwal/grid_fase.dart';
 import 'jadwal/isian_cepat.dart';
 import 'jadwal/model_jadwal.dart';
 import 'jadwal/pindah_langkah.dart';
-import 'widget_program.dart' show KepalaLangkah, LaporBerubah;
+import 'widget_program.dart' show BarisSimpan, KepalaLangkah, LaporBerubah, WadahBilahSimpan;
 
 /// Batas item per panggilan `aturJadwal` (kontrak bagian 8.3).
 const int _batasSekali = 100;
@@ -53,25 +53,30 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
 
   Map<String, Pertemuan> _peta(List<Pertemuan> daftar) => {for (final p in daftar) p.id: p};
 
-  /// Buang perubahan yang sudah sama dengan data server (sudah tersimpan atau dikembalikan ke semula).
+  /// Buang perubahan yang sudah sama dengan data server, dan perubahan terkirim yang isi servernya sudah berganti (menjadi
+  /// isian itu, atau diubah orang lain lagi sesudahnya).
   void _pangkas(Map<String, Pertemuan> server) {
     _ubahan.removeWhere((id, u) {
       final p = server[id];
       if (p == null) return true;
-      final sama = samaWaktu(u.mulai, p.mulai) && samaWaktu(u.selesai, p.selesai) && u.judul == p.judul;
-      return sama;
+      return u.tersimpan ? u.waktuBasi(p) || u.judulBasi(p) : !keadaanSel(id, p, u).berubah;
     });
   }
 
   bool _hanyaBaca(ProgramBimbel p) => p.status == StatusProgram.selesai || p.status == StatusProgram.dihapus;
 
-  void _setUbahan(String id, DateTime? mulai, DateTime? selesai, String judul) {
-    _ubahan[id] = (mulai: mulai, selesai: selesai, judul: judul, tersimpan: false);
+  void _setUbahan(String id, UbahanSel? ubahan) {
+    if (ubahan == null) {
+      _ubahan.remove(id);
+    } else {
+      _ubahan[id] = ubahan;
+    }
   }
 
   Future<void> _ubahSel(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server, String id) async {
-    final keadaan = keadaanSel(id, server[id], _ubahan[id]);
-    final asli = server[id];
+    final asli = server[id]!;
+    final lama = _ubahan[id];
+    final keadaan = keadaanSel(id, asli, lama);
     final hasil = await tampilkanEditorSel(
       context,
       judulDialog: namaSel(program, id),
@@ -79,15 +84,30 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
       rentangFase: teksRentangFase(fase),
       sel: keadaan,
       // Geser dengan alasan hanya untuk jadwal yang sudah tersimpan dan belum diubah di layar ini.
-      bolehGeser: asli != null && asli.terjadwal && asli.selesai != null && _ubahan[id] == null,
+      bolehGeser: asli.terjadwal && asli.selesai != null && lama == null,
+      riwayat: asli.riwayatJadwal,
     );
     if (hasil == null || !mounted) return;
-    if (hasil.geser) {
-      if (asli != null) await _geser(program, asli);
-      return;
+    if (hasil.aksi == AksiSel.geser) return _geser(program, asli);
+    final dikosongkan = hasil.aksi == AksiSel.terapkan && hasil.mulai == null && keadaan.mulai != null;
+    if (dikosongkan && asli.terjadwal && (asli.bukaKe > 0 || asli.absenDibuka)) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Kosongkan jadwal?',
+        isi:
+            'Absen pertemuan ini pernah dibuka. Selama jadwalnya kosong, daftar hadir, bonus, dan abstraknya tidak bisa diubah. '
+            'Poin yang sudah diberikan tidak berubah.',
+        ya: 'Kosongkan',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
     }
     setState(() {
-      _setUbahan(id, hasil.mulai, hasil.selesai, hasil.judul);
+      _setUbahan(id, switch (hasil.aksi) {
+        AksiSel.pakaiTerbaru => pakaiYangTerbaru(lama!, asli),
+        AksiSel.tetapIsian => tetapPakaiIsian(lama!, asli),
+        _ => terapkanIsian(asli, lama, mulai: hasil.mulai, selesai: hasil.selesai, judul: hasil.judul),
+      });
       _peringatanServer = const [];
     });
   }
@@ -99,7 +119,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     tampilkanPesan(context, hasil.peringatan.isEmpty ? 'Jadwal digeser.' : 'Jadwal digeser. Periksa peringatan jadwal bertabrakan.');
   }
 
-  Future<void> _isianCepat(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server) async {
+  Future<void> _isianCepat(ProgramBimbel program, Fase fase, Map<String, Pertemuan> server, List<Slot> slot) async {
     final jadwal = jadwalEfektif(server, {for (final e in _ubahan.entries) e.key: e.value});
     final usulan = await tampilkanIsianCepat(
       context,
@@ -107,12 +127,15 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
       fase: faseJadwal(fase),
       jadwal: jadwal,
       idAda: server.keys.toSet(),
+      slot: slot,
     );
     if (usulan == null || usulan.isEmpty || !mounted) return;
     setState(() {
       for (final u in usulan) {
-        final judul = keadaanSel(u.pertemuanId, server[u.pertemuanId], _ubahan[u.pertemuanId]).judul;
-        _setUbahan(u.pertemuanId, u.mulai, u.selesai, judul);
+        final id = u.pertemuanId;
+        final asli = server[id]!;
+        final lama = _ubahan[id];
+        _setUbahan(id, terapkanIsian(asli, lama, mulai: u.mulai, selesai: u.selesai, judul: keadaanSel(id, asli, lama).judul));
       }
       _peringatanServer = const [];
     });
@@ -127,13 +150,18 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
   Future<void> _simpan(ProgramBimbel program, Map<String, Pertemuan> server) async {
     final ids = _idBerubah(server);
     if (ids.isEmpty || _menyimpan) return;
+    final bentrok = [for (final id in ids) if (keadaanSel(id, server[id], _ubahan[id]).bentrok.isNotEmpty) id];
+    if (bentrok.isNotEmpty) {
+      tampilkanPesan(context, '${bentrok.length} sel baru diubah orang lain. Pilih dulu isinya.', galat: true);
+      _sorotSel(bentrok);
+      return;
+    }
     final item = <ItemJadwal>[];
     for (final id in ids) {
       final u = _ubahan[id]!;
-      final p = server[id]!;
       final mulai = u.mulai;
       final selesai = u.selesai;
-      if (mulai != null && selesai != null) {
+      if (u.waktuDiubah && mulai != null && selesai != null) {
         final u2 = uraiPertemuan(id);
         final fase = u2 == null ? null : program.faseNomor(u2.fase);
         final galat = fase == null ? null : periksaWaktu(faseJadwal(fase), mulai, selesai);
@@ -143,7 +171,17 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
           return;
         }
       }
-      item.add(ItemJadwal(id: id, mulai: mulai, selesai: selesai, judul: u.judul == p.judul ? null : u.judul));
+      item.add(
+        ItemJadwal(
+          id: id,
+          waktu: u.waktuDiubah ? (mulai: mulai, selesai: selesai) : null,
+          judul: u.judulDiubah ? u.judul : null,
+          dasar: (
+            waktu: u.waktuDiubah ? (mulai: u.dasarMulai, selesai: u.dasarSelesai) : null,
+            judul: u.judulDiubah ? u.dasarJudul : null,
+          ),
+        ),
+      );
     }
     setState(() => _menyimpan = true);
     final fungsi = ref.read(fungsiBimbelProvider);
@@ -157,7 +195,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         peringatan.addAll(hasil.peringatan);
         for (final it in potong) {
           final u = _ubahan[it.id];
-          if (u != null) _ubahan[it.id] = (mulai: u.mulai, selesai: u.selesai, judul: u.judul, tersimpan: true);
+          if (u != null) _ubahan[it.id] = u.terkirim;
         }
       }
     } catch (e) {
@@ -194,15 +232,15 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     });
   }
 
-  void _sorotBentrok(PeringatanBentrok b) {
-    final ids = b.ids.toSet();
-    final u = b.ids.isEmpty ? null : uraiPertemuan(b.ids.first);
+  /// Sorot sel [ids], buka fase sel pertamanya, dan gulir ke sana.
+  void _sorotSel(List<String> ids) {
+    final u = ids.isEmpty ? null : uraiPertemuan(ids.first);
     setState(() {
-      _sorot = ids;
+      _sorot = ids.toSet();
       if (u != null) _faseNo = u.fase;
     });
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      for (final id in b.ids) {
+      for (final id in ids) {
         final ctx = _kunci[id]?.currentContext;
         if (ctx != null && ctx.mounted) {
           tunjukkanDiLayar(ctx, posisi: 0.3);
@@ -233,11 +271,8 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     final id = widget.programId;
     ref.listen(pertemuanProgramProvider(id), (_, baru) {
       final data = baru.value;
-      if (data == null) return;
-      final peta = _peta(data);
-      if (_ubahan.entries.any((e) => e.value.tersimpan || peta[e.key] == null)) {
-        setState(() => _pangkas(peta));
-      }
+      if (data == null || _ubahan.isEmpty) return;
+      setState(() => _pangkas(_peta(data)));
     });
     final program = ref.watch(programBimbelProvider(id));
     final pertemuan = ref.watch(pertemuanProgramProvider(id));
@@ -294,9 +329,13 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
     final keadaan = {for (final s in server.keys) s: keadaanSel(s, server[s], _ubahan[s])};
     final jadwal = jadwalEfektif(server, _ubahan);
     final peringatan = _gabung(peringatanLokal(jadwal, slot), _peringatanServer);
+    final diLuarFase = idDiLuarFase(jadwal, fases);
     final berubah = _idBerubah(server);
     laporBerubah(berubah.isNotEmpty);
     final papanSorot = _sorot.where(server.containsKey).toSet();
+    // Di dalam editor program, Simpan ada di bilah yang menempel di bawah seperti langkah lain, jadi tetap terlihat saat tabelnya
+    // digulir (A-207).
+    final dalamEditor = WadahBilahSimpan.maybeOf(context) != null;
 
     final isi = <Widget>[
       _Ringkasan(
@@ -304,6 +343,8 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         fases: fases,
         fase: fase,
         jadwal: jadwal,
+        peringatan: peringatan,
+        diLuarFase: diLuarFase,
         padaFase: (no) => setState(() => _faseNo = no),
       ),
       const SizedBox(height: Jarak.s3),
@@ -313,9 +354,10 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         _BarisAksi(
           jumlahBerubah: berubah.length,
           menyimpan: _menyimpan,
+          tombolSimpan: !dalamEditor,
           padaSimpan: () => _simpan(p, server),
           padaBuang: () => _buang(berubah.length),
-          padaIsianCepat: () => _isianCepat(p, fase, server),
+          padaIsianCepat: () => _isianCepat(p, fase, server, slot),
         ),
       if (!hanyaBaca) const SizedBox(height: Jarak.s3),
       if (slotAsync.hasError) ...[
@@ -329,7 +371,7 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         DaftarPeringatan(
           peringatan: peringatan,
           teks: (b) => teksBentrok(b, p, slot),
-          padaTekan: _sorotBentrok,
+          padaTekan: (b) => _sorotSel(b.ids),
           sorot: papanSorot,
         ),
         const SizedBox(height: Jarak.s3),
@@ -345,9 +387,12 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
         fase: fase,
         keadaan: keadaan,
         sorot: papanSorot,
+        bertabrakan: {for (final b in peringatan) ...b.ids},
+        diLuarFase: diLuarFase,
         kunciSel: _kunciSel,
         padaSel: (hanyaBaca || _menyimpan) ? null : (sel) => _ubahSel(p, fase, server, sel),
       ),
+      if (dalamEditor) BarisSimpan(berubah: berubah.isNotEmpty, sibuk: _menyimpan, bacaSaja: hanyaBaca, padaSimpan: () => _simpan(p, server)),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: isi);
   }
@@ -361,18 +406,37 @@ class _LangkahJadwalState extends ConsumerState<LangkahJadwal> with LaporBerubah
   }
 }
 
-/// Ringkasan kelengkapan dan pemilih fase.
+/// Ringkasan kelengkapan dan pemilih fase. Tombol fase menyebut jumlah bentrok dan jadwal di luar fasenya, supaya fase yang
+/// sedang tidak dibuka tetap terlihat bermasalah.
 class _Ringkasan extends StatelessWidget {
-  const _Ringkasan({required this.program, required this.fases, required this.fase, required this.jadwal, required this.padaFase});
+  const _Ringkasan({
+    required this.program,
+    required this.fases,
+    required this.fase,
+    required this.jadwal,
+    required this.peringatan,
+    required this.diLuarFase,
+    required this.padaFase,
+  });
 
   final ProgramBimbel program;
   final List<Fase> fases;
   final Fase fase;
   final List<JadwalPertemuan> jadwal;
+  final List<PeringatanBentrok> peringatan;
+  final Set<String> diLuarFase;
   final void Function(int no) padaFase;
 
-  KelengkapanJadwal _hitung(int no) =>
-      ringkasanKelengkapan([for (final j in jadwal) if (uraiPertemuan(j.pertemuanId)?.fase == no) j]);
+  static bool _diFase(String id, int no) => uraiPertemuan(id)?.fase == no;
+
+  KelengkapanJadwal _hitung(int no) => ringkasanKelengkapan([for (final j in jadwal) if (_diFase(j.pertemuanId, no)) j]);
+
+  /// ", 3 bentrok, 2 di luar fase"; kosong bila fase [no] beres.
+  String _masalah(int no) {
+    final bentrok = peringatan.where((b) => b.ids.any((id) => _diFase(id, no))).length;
+    final luar = diLuarFase.where((id) => _diFase(id, no)).length;
+    return '${bentrok > 0 ? ', $bentrok bentrok' : ''}${luar > 0 ? ', $luar di luar fase' : ''}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -414,12 +478,14 @@ class _Ringkasan extends StatelessWidget {
                   Builder(
                     builder: (context) {
                       final k = _hitung(f.no);
+                      final masalah = _masalah(f.no);
                       return ChoiceChip(
                         key: Key('fase-${f.no}'),
                         selected: f.no == fase.no,
                         onSelected: (_) => padaFase(f.no),
-                        label: Text('${f.nama} (${k.terisi}/${k.total})'),
-                        tooltip: 'Buka ${f.nama}: ${k.terisi} dari ${k.total} berjadwal',
+                        // Turun baris di ponsel dengan teks besar: bawaan chip memotong labelnya.
+                        label: Text('${f.nama} (${k.terisi}/${k.total}$masalah)', softWrap: true, maxLines: 5),
+                        tooltip: 'Buka ${f.nama}: ${k.terisi} dari ${k.total} berjadwal$masalah',
                       );
                     },
                   ),
@@ -436,6 +502,7 @@ class _BarisAksi extends StatelessWidget {
   const _BarisAksi({
     required this.jumlahBerubah,
     required this.menyimpan,
+    required this.tombolSimpan,
     required this.padaSimpan,
     required this.padaBuang,
     required this.padaIsianCepat,
@@ -443,6 +510,9 @@ class _BarisAksi extends StatelessWidget {
 
   final int jumlahBerubah;
   final bool menyimpan;
+
+  /// False di dalam editor program: tombolnya ada di bilah bawah, dan jumlah perubahannya disebut di label.
+  final bool tombolSimpan;
   final VoidCallback padaSimpan;
   final VoidCallback padaBuang;
   final VoidCallback padaIsianCepat;
@@ -456,15 +526,16 @@ class _BarisAksi extends StatelessWidget {
       runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        FilledButton.icon(
-          key: const Key('simpan-jadwal'),
-          style: FilledButton.styleFrom(minimumSize: minimal),
-          onPressed: (ada && !menyimpan) ? padaSimpan : null,
-          icon: menyimpan
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.save_outlined),
-          label: Text(menyimpan ? 'Menyimpan...' : (ada ? 'Simpan ($jumlahBerubah perubahan)' : 'Simpan')),
-        ),
+        if (tombolSimpan)
+          FilledButton.icon(
+            key: const Key('simpan-jadwal'),
+            style: FilledButton.styleFrom(minimumSize: minimal),
+            onPressed: (ada && !menyimpan) ? padaSimpan : null,
+            icon: menyimpan
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.save_outlined),
+            label: Text(menyimpan ? 'Menyimpan...' : (ada ? 'Simpan ($jumlahBerubah perubahan)' : 'Simpan')),
+          ),
         OutlinedButton.icon(
           key: const Key('isian-cepat'),
           style: OutlinedButton.styleFrom(minimumSize: minimal),
@@ -479,8 +550,7 @@ class _BarisAksi extends StatelessWidget {
             onPressed: menyimpan ? null : padaBuang,
             child: const Text('Buang perubahan'),
           ),
-        if (ada)
-          const Label('Belum disimpan', nada: Nada.peringatan),
+        if (ada) Label(tombolSimpan ? 'Belum disimpan' : '$jumlahBerubah perubahan belum disimpan', nada: Nada.peringatan),
       ],
     );
   }

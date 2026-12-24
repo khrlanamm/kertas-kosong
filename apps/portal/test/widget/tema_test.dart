@@ -122,6 +122,53 @@ void main() {
     }
   });
 
+  group('penanda fokus papan ketik', () {
+    tearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
+
+    final kendali = <String, Widget Function(FocusNode)>{
+      'FilledButton': (f) => FilledButton(focusNode: f, onPressed: () {}, child: const Text('Kirim')),
+      'ElevatedButton': (f) => ElevatedButton(focusNode: f, onPressed: () {}, child: const Text('Kirim')),
+      'OutlinedButton': (f) => OutlinedButton(focusNode: f, onPressed: () {}, child: const Text('Kirim')),
+      'TextButton': (f) => TextButton(focusNode: f, onPressed: () {}, child: const Text('Kirim')),
+      'IconButton': (f) => IconButton(focusNode: f, onPressed: () {}, tooltip: 'Tutup', icon: const Icon(Icons.close)),
+      'ChoiceChip': (f) => ChoiceChip(focusNode: f, selected: false, onSelected: (_) {}, label: const Text('Semua')),
+    };
+
+    /// Garis tepi kendali [w] sebelum dan sesudah mendapat fokus.
+    Future<(BorderSide, BorderSide)> garis(WidgetTester tester, Widget Function(FocusNode) w) async {
+      final fokus = FocusNode();
+      addTearDown(fokus.dispose);
+      await tester.pumpWidget(MaterialApp(theme: buatTema(), home: Scaffold(body: Center(child: KeyedSubtree(key: const Key('kendali'), child: w(fokus))))));
+      BorderSide baca() {
+        final bahan = tester.widget<Material>(find.descendant(of: find.byKey(const Key('kendali')), matching: find.byType(Material)).first);
+        return (bahan.shape! as OutlinedBorder).side;
+      }
+
+      final biasa = baca();
+      fokus.requestFocus();
+      await tester.pumpAndSettle();
+      expect(fokus.hasPrimaryFocus, isTrue);
+      return (biasa, baca());
+    }
+
+    for (final e in kendali.entries) {
+      testWidgets('${e.key}: garis tebal di luar tepinya saat difokus lewat papan ketik', (tester) async {
+        FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+        final (biasa, fokus) = await garis(tester, e.value);
+        expect(biasa.width, lessThan(2), reason: 'garis biasanya tidak berubah');
+        expect(fokus.width, 3);
+        expect(fokus.color, Warna.tinta950);
+        expect(fokus.strokeAlign, BorderSide.strokeAlignOutside, reason: 'terlihat di atas latar halaman, bukan di atas warna tombolnya');
+      });
+
+      testWidgets('${e.key}: tanpa garis tebal di layar sentuh', (tester) async {
+        FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
+        final (biasa, fokus) = await garis(tester, e.value);
+        expect(fokus, biasa);
+      });
+    }
+  });
+
   test('teks tiap nada berkontras minimal 4,5:1 di atas latarnya', () {
     double luminans(Color c) => c.computeLuminance();
     double kontras(Color a, Color b) {

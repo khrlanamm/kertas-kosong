@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Material, ScaffoldMessenger, ScaffoldMessengerState, SnackBar;
@@ -137,6 +139,28 @@ Future<void> gulirKeAwal(WidgetTester tester, {Finder? gulir, double bagian = 0.
 
 /// Kotak pesan bawah (SnackBar) yang terlihat, tanpa jarak di sekelilingnya.
 Rect kotakPesan(WidgetTester tester) => tester.getRect(find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first);
+
+/// Kotak simpul semantik di layar, sasaran ketukan pembaca layar dan kontrol suara. Untuk tes dengan devicePixelRatio 1.
+Rect kotakSimpul(SemanticsNode simpul) {
+  var kotak = simpul.rect;
+  for (SemanticsNode? n = simpul; n != null; n = n.parent) {
+    if (n.transform != null) kotak = MatrixUtils.transformRect(n.transform!, kotak);
+  }
+  return kotak;
+}
+
+/// Nama kolom isian [kolom] seperti dibacakan pembaca layar. Gagal bila tidak ada simpul yang kotaknya sama dengan kotak
+/// kolomnya: kolom itu menyatu dengan teks di sekitarnya.
+String namaKolomTerbaca(WidgetTester tester, Finder kolom) {
+  final kotak = tester.getRect(kolom);
+  final simpul = find.semantics.byPredicate((n) => n.flagsCollection.isTextField).evaluate();
+  final cocok = [for (final n in simpul) if (rectMoreOrLessEquals(kotak).matches(kotakSimpul(n), {})) n.label];
+  expect(cocok, hasLength(1), reason: 'kotak kolom $kotak; simpul kolom isian: ${[for (final n in simpul) '"${n.label}" ${kotakSimpul(n)}']}');
+  return cocok.single;
+}
+
+/// Paragraf yang digambar untuk widget teks [teks], untuk memeriksa apakah tulisannya terpotong (`didExceedMaxLines`).
+RenderParagraph paragraf(WidgetTester tester, Finder teks) => tester.renderObject<RenderParagraph>(find.descendant(of: teks, matching: find.byType(RichText)));
 
 /// Tutup pesan bawah yang sedang tampil. Pesan galat menetap lebih lama daripada pesan biasa, jadi tes tidak menunggunya habis.
 Future<void> tutupPesan(WidgetTester tester) async {

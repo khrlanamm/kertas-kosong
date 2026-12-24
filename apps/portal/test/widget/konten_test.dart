@@ -295,6 +295,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // Alasan di kabar geser jadwal diamankan server (`amankanMarkdown`, functions/src/bimbel/presensi/geserJadwalMurni.ts). Tanda
+    // "(" dan "[" sengaja tidak diberi garis miring terbalik di sana, karena bentuk itu berarti rumus di sini.
+    testWidgets('kurung di alasan geser jadwal tampil sebagai teks, bukan rumus', (tester) async {
+      final rumus = find.byWidgetPredicate((w) => '${w.runtimeType}' == 'Math');
+      await tester.pumpWidget(
+        _bungkus(const Konten(r'Alasan: Tentor sakit (demam tinggi), bentrok [ujian\] dan biaya US\$ 5 atau US\$ 10', bucket: _bucket)),
+      );
+      await tester.pump();
+      expect(rumus, findsNothing);
+      expect(
+        find.textContaining(r'Alasan: Tentor sakit (demam tinggi), bentrok [ujian] dan biaya US$ 5 atau US$ 10', findRichText: true),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(_bungkus(const Konten(r'Alasan: Tentor sakit \(demam tinggi\)', bucket: _bucket)));
+      await tester.pump();
+      expect(rumus, findsWidgets, reason: 'bentuk yang tidak boleh dikirim server');
+    });
+
     for (final (lebar, tinggi) in const [(360.0, 640.0), (390.0, 844.0), (768.0, 1024.0), (1280.0, 800.0)]) {
       for (final skala in const [1.0, 2.0]) {
         testWidgets('tanpa overflow pada ${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {

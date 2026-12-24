@@ -18,7 +18,7 @@ import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
 import 'bimbel/foto_akun.dart';
-import 'umum.dart' show LabelKolom, tampilkanPesanDi, tunjukkanDiLayar;
+import 'umum.dart' show LabelKolom, pembungkusTanggal, tampilkanPesanDi, tunjukkanDiLayar;
 import 'pilih_negara.dart';
 
 /// Teks persetujuan penyimpanan data di formulir profil.
@@ -115,7 +115,7 @@ class FormProfil extends ConsumerStatefulWidget {
   final VoidCallback? onTersimpan;
 
   /// Dipanggil saat isian mulai berbeda dari yang tersimpan (true) atau kembali sama, termasuk sesudah tersimpan (false).
-  /// Halaman Profil memakainya untuk meminta konfirmasi sebelum perubahan yang belum disimpan terbuang.
+  /// Halaman Profil dan Lengkapi profil memakainya untuk meminta konfirmasi sebelum perubahan yang belum disimpan terbuang.
   final ValueChanged<bool>? onBerubah;
 
   @override
@@ -508,6 +508,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       lastDate: batasAkhir,
       initialEntryMode: DatePickerEntryMode.input,
       helpText: 'Tanggal lahir',
+      builder: pembungkusTanggal,
     );
     if (t != null && mounted) setState(() => _tanggalLahir = DateFormat('yyyy-MM-dd').format(t));
   }

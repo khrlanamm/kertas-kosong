@@ -473,6 +473,8 @@ function periksaLabelTebal(teks, sumber) {
 
 /** Kata lama yang tidak boleh kembali ke teks layar; padanannya ada di docs/portal.md bagian 13. */
 const ISTILAH_LAMA = /\b(absensi(nya)?|presensi|scan|peramban|log ?in|link|saringan)\b/i;
+/** Ejaan dan nama lama di layar portal yang peka huruf besar: "foto profil" dan "Unduh CSV" adalah bentuk bakunya. */
+const EJAAN_LAMA = /\bFoto Profil\b|\bEkspor (CSV|kehadiran)\b|\bMarkdown\b/;
 /** Pesan server: teks inventaris privasi di skema.ts memang menulis "peramban" dan "login", jadi hanya satu kata ini. */
 const ISTILAH_LAMA_SERVER = /\babsensi/i;
 /** Dokumen aktif. Kata lain di atas boleh ada di sana karena dokumen juga membahas kode. */
@@ -683,7 +685,7 @@ describe("istilah baku", () => {
   test("teks layar portal tidak memakai kata lama", () => {
     const berkas = berkasSumber("apps/portal/lib", ".dart");
     assert.ok(berkas.length >= 150, `hanya ${berkas.length} berkas Dart terbaca`);
-    assert.deepEqual(berkas.flatMap((b) => periksaIstilah(b.teks).map((g) => `${b.jalur}:${g}`)), []);
+    assert.deepEqual(berkas.flatMap((b) => [...periksaIstilah(b.teks), ...periksaIstilah(b.teks, EJAAN_LAMA)].map((g) => `${b.jalur}:${g}`)), []);
   });
 
   test("pesan server tidak memakai kata lama", () => {
@@ -719,7 +721,7 @@ describe("istilah baku", () => {
     const { kepala, isi } = uraiTabel(TEKS.portal, /istilah baku/i);
     assert.deepEqual(kepala, ["Hal", "Pakai", "Jangan pakai"]);
     const jangan = isi.map((b) => b[2]).join(" ");
-    for (const kata of ["absensi", "presensi", "scan", "peramban", "login", "link", "saringan"]) assert.ok(jangan.includes(`"${kata}"`), `tabel istilah tidak menyebut "${kata}"`);
+    for (const kata of ["absensi", "presensi", "scan", "peramban", "login", "link", "saringan", "Foto Profil", "Ekspor CSV", "Markdown"]) assert.ok(jangan.includes(`"${kata}"`), `tabel istilah tidak menyebut "${kata}"`);
   });
 });
 
@@ -1055,6 +1057,8 @@ describe("tes meta: pemeriksa menolak klaim yang salah", () => {
     assert.equal(periksaIstilah("'${switch (x) { 1 => 'scan', _ => 'pindai' }} kode'").length, 1);
     assert.deepEqual(periksaIstilah("'${absensi ? 'Buka' : 'Tutup'} absen ${saringan.length}'"), [], 'nama variabel di dalam interpolasi bukan teks layar');
     assert.equal(periksaIstilah('"Absensi ditutup."', ISTILAH_LAMA_SERVER).length, 1);
+    assert.equal(periksaIstilah("[Text('Foto Profil'), Text('Ekspor CSV pertemuan'), Text('Mendukung Markdown')]", EJAAN_LAMA).length, 3);
+    assert.deepEqual(periksaIstilah("[Text('Foto profil'), Text('Unduh CSV'), Text('Ekspor (12)')]", EJAAN_LAMA), []);
     assert.equal(periksaKata("Tekan Buka absen.\nDaftar absensinya.\nSaringan kelas.", ISTILAH_LAMA_DOKUMEN).length, 2);
     assert.equal(tanpaBagian("## 1. A\nx\n## 2. Istilah baku\ny\n## 3. C\nz", /istilah baku/i), "## 1. A\nx\n## 3. C\nz");
     assert.throws(() => tanpaBagian("## 1. A\nx", /istilah baku/i), /tidak ditemukan/);

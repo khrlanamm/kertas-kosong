@@ -88,6 +88,32 @@ void main() {
     });
   });
 
+  test('diLuarFase: tepat di kedua batas masih di dalam, 1 ms sebelum atau sesudahnya di luar (A-207)', () {
+    final f = fase(1, '2027-01-04', '2027-01-10');
+    final (awal, akhir) = (wib('2027-01-04', 0), wib('2027-01-11', 0));
+    const satuMs = Duration(milliseconds: 1);
+    const satuJam = Duration(hours: 1);
+    expect(diLuarFase(f, awal, awal.add(satuJam)), isFalse);
+    expect(diLuarFase(f, akhir.subtract(satuJam), akhir), isFalse);
+    expect(diLuarFase(f, awal.subtract(satuMs), awal.add(satuJam)), isTrue);
+    expect(diLuarFase(f, akhir.subtract(satuJam), akhir.add(satuMs)), isTrue);
+  });
+
+  test('selesaiMengikuti: lama pertemuan tetap saat jam mulainya dipindah (A-207)', () {
+    const duaJam = Duration(hours: 2);
+    ({TimeOfDay jam, bool hariBerikut}) jam(int j, [int m = 0]) => (jam: TimeOfDay(hour: j, minute: m), hariBerikut: false);
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 10, minute: 0), lama: duaJam), jam(12));
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 19, minute: 0), lama: duaJam), jam(21), reason: 'semula 22.00 sampai 00.00');
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 0, minute: 0), lama: duaJam), jam(2));
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 8, minute: 45), lama: const Duration(minutes: 100)), jam(10, 25));
+    expect(
+      selesaiMengikuti(mulai: const TimeOfDay(hour: 22, minute: 0), lama: duaJam),
+      (jam: const TimeOfDay(hour: 0, minute: 0), hariBerikut: true),
+      reason: 'selesai tepat tengah malam',
+    );
+    expect(selesaiMengikuti(mulai: const TimeOfDay(hour: 23, minute: 0), lama: duaJam), isNull, reason: 'melewati tengah malam');
+  });
+
   group('usulanBerurutan', () {
     const jam = TimeOfDay(hour: 19, minute: 0);
 
@@ -153,28 +179,31 @@ void main() {
       expect(h.diLuarRentang.map((u) => u.pertemuanId), ['A_pk_1']);
     });
 
-    test('kelas kedua yang melewati tengah malam di hari terakhir keluar rentang', () {
-      final h = usulanBerurutan(
-        fase: fase(1, '2027-01-04', '2027-01-04'),
-        mapelUrut: ['pu'],
-        kelasUrut: ['A', 'B'],
+    test('semua kelas selesai di hari yang sama; tepat 24.00 masih boleh, lewat tengah malam ditolak (A-207)', () {
+      HasilUsulan buat(TimeOfDay jamMulai, List<String> kelas, {int durasi = 90}) => usulanBerurutan(
+        fase: fase(1, '2027-01-04', '2027-01-10'),
+        mapelUrut: ['pu', 'pk'],
+        kelasUrut: kelas,
         tanggalAwal: '2027-01-04',
-        jamMulai: const TimeOfDay(hour: 22, minute: 30),
-        durasiMenit: 60,
+        jamMulai: jamMulai,
+        durasiMenit: durasi,
+        hariLibur: ['2027-01-05'],
       );
-      expect(h.usulan.map((u) => u.pertemuanId), ['A_pu_1']);
-      expect(h.diLuarRentang.map((u) => u.pertemuanId), ['B_pu_1']);
-      // Selesai tepat 00:00 hari berikutnya masih sah.
-      final pas = usulanBerurutan(
-        fase: fase(1, '2027-01-04', '2027-01-04'),
-        mapelUrut: ['pu'],
-        kelasUrut: ['A'],
-        tanggalAwal: '2027-01-04',
-        jamMulai: const TimeOfDay(hour: 23, minute: 0),
-        durasiMenit: 60,
-      );
+      Matcher ditolak(String pesan) => throwsA(isA<FormatException>().having((e) => e.message, 'message', pesan));
+
+      final pas = buat(const TimeOfDay(hour: 21, minute: 0), ['A', 'B']);
       expect(pas.diLuarRentang, isEmpty);
-      expect(pas.usulan.single.selesai, wib('2027-01-05', 0));
+      expect(pas.usulan.map((u) => u.pertemuanId), ['A_pu_1', 'B_pu_1', 'A_pk_1', 'B_pk_1']);
+      expect(pas.usulan[1].selesai, wib('2027-01-05', 0));
+      expect(
+        () => buat(const TimeOfDay(hour: 21, minute: 0), ['A', 'B', 'C']),
+        ditolak('3 kelas x 90 menit mulai 21.00 selesai lewat tengah malam. Majukan jam mulai atau kurangi durasinya.'),
+      );
+      // Tanpa pemeriksaan ini kelas B jatuh 00.30 pada 5 Januari, yang ditandai libur.
+      expect(
+        () => buat(const TimeOfDay(hour: 22, minute: 30), ['A', 'B'], durasi: 120),
+        ditolak('2 kelas x 120 menit mulai 22.30 selesai lewat tengah malam. Majukan jam mulai atau kurangi durasinya.'),
+      );
     });
 
     test('tanggal awal sebelum fase ditandai di luar rentang', () {
@@ -197,7 +226,7 @@ void main() {
             mapelUrut: ['pu'],
             kelasUrut: ['A'],
             tanggalAwal: tanggal,
-            jamMulai: jam,
+            jamMulai: const TimeOfDay(hour: 8, minute: 0),
             durasiMenit: durasi,
           );
       expect(() => buat(14), throwsArgumentError);

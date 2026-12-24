@@ -113,6 +113,7 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
         final terbuka = ref.watch(kesiapanTerbukaProvider(id)) ?? t.adaBlokir;
         return _Panel(
           tampilan: t,
+          sudahTerbit: program.terbit,
           terbuka: terbuka,
           memuatUlang: kesiapan.isLoading,
           padaLipat: () => ref.read(kesiapanTerbukaProvider(id).notifier).atur(!terbuka),
@@ -157,6 +158,7 @@ class _KartuKecil extends StatelessWidget {
 class _Panel extends StatelessWidget {
   const _Panel({
     required this.tampilan,
+    required this.sudahTerbit,
     required this.terbuka,
     required this.memuatUlang,
     required this.padaLipat,
@@ -167,6 +169,9 @@ class _Panel extends StatelessWidget {
   });
 
   final TampilanKesiapan tampilan;
+
+  /// Program sudah terbit: statusnya tidak menyebut "siap terbit", supaya tidak dikira belum tayang.
+  final bool sudahTerbit;
   final bool terbuka;
   final bool memuatUlang;
   final VoidCallback padaLipat;
@@ -180,10 +185,10 @@ class _Panel extends StatelessWidget {
     final tema = Theme.of(context).textTheme;
     final t = tampilan;
     final (ikon, nada, status) = t.siap
-        ? (Icons.check_circle, Nada.sukses, 'Siap terbit')
+        ? (Icons.check_circle, Nada.sukses, sudahTerbit ? 'Tidak ada masalah' : 'Siap terbit')
         : t.adaBlokir
         ? (Icons.block, Nada.bahaya, 'Ada yang perlu diperbaiki')
-        : (Icons.warning_amber_rounded, Nada.peringatan, 'Siap terbit, ada peringatan');
+        : (Icons.warning_amber_rounded, Nada.peringatan, sudahTerbit ? 'Ada peringatan' : 'Siap terbit, ada peringatan');
     final hitungan = <String>[
       if (t.jumlahBlokir > 0) '${t.jumlahBlokir} penghalang',
       if (t.jumlahPeringatan > 0) '${t.jumlahPeringatan} peringatan',
@@ -291,8 +296,11 @@ class _Panel extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
                         child: t.siap
-                            ? const Text('Semua pemeriksaan sudah terpenuhi. Program siap diterbitkan.', key: Key('kesiapan-siap'))
-                            : Text('Tahap berikutnya: ${t.judulTahap}', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+                            ? Text('Semua pemeriksaan sudah terpenuhi.${sudahTerbit ? '' : ' Program siap diterbitkan.'}', key: const Key('kesiapan-siap'))
+                            : Text(
+                                sudahTerbit && t.adaBlokir ? 'Program sudah terbit.' : 'Tahap berikutnya: ${t.judulTahap}',
+                                style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+                              ),
                       ),
                     ),
                     TextButton.icon(

@@ -55,6 +55,24 @@ export function judulPertemuan(singkatanMapel: string, namaFase: string, kelas: 
   return `${singkatanMapel} ${namaFase} Kelas ${kelas}`;
 }
 
+/** Nama-nama satu pertemuan, untuk kabar otomatis dan pesan galat. */
+export interface NamaPertemuan {
+  kelas: string;
+  namaMapel: string;
+  singkatanMapel: string;
+  namaFase: string;
+  judulBawaan: string;
+}
+
+/** Nama-nama pertemuan [pertemuanId] dari struktur program. Mapel atau fase di luar struktur memakai id dan nomornya. */
+export function namaPertemuan(struktur: Struktur, pertemuanId: string): NamaPertemuan {
+  const [kelas, idMapel, nomor] = pertemuanId.split("_");
+  const mapel = struktur.mapel.find((m) => m.id === idMapel);
+  const singkatanMapel = mapel?.singkatan ?? idMapel;
+  const namaFase = struktur.fase.find((f) => f.no === Number(nomor))?.nama ?? `Fase ${nomor}`;
+  return { kelas, namaMapel: mapel?.nama ?? idMapel, singkatanMapel, namaFase, judulBawaan: judulPertemuan(singkatanMapel, namaFase, kelas) };
+}
+
 /** Slot dan pertemuan yang harus ada untuk struktur ini, terurut kelas x mapel x fase. Slot unik per kelas x mapel. */
 export function rencanaDokumen(struktur: Struktur): RencanaDokumen {
   const mapel = new Map(struktur.mapel.map((m) => [m.id, m]));

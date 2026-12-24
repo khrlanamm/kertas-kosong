@@ -8,9 +8,12 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/halaman_qr_seminar.dart';
 import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/bimbel/kode_qr.dart';
+import 'package:portal/widget/lonceng_kabar.dart';
 
 import '../bantu/bantu_seminar.dart';
+import '../bantu/bantu_telusur.dart' show paragraf;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -80,7 +83,22 @@ String? _dataQr(WidgetTester tester) => tester.widgetList<KodeQr>(find.byType(Ko
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
 
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await muatFontPortal();
+  });
+
+  testWidgets('judul bilah utuh di ponsel 320 px, di sebelah lonceng dan menu akun', (tester) async {
+    temaUji = buatTema();
+    addTearDown(() => temaUji = null);
+    final env = _Env();
+    env.repo
+      ..isiKabarUmum(const [])
+      ..isiBacaanKabar(uidAdminContoh, null);
+    await env.pasang(tester, lebar: 320, tinggi: 640);
+    expect(tester.getSize(find.byType(LoncengKabar)).width, greaterThan(0));
+    expect(paragraf(tester, find.descendant(of: find.byType(AppBar), matching: find.textContaining('QR seminar'))).didExceedMaxLines, isFalse);
+  });
 
   group('akses', () {
     testWidgets('bukan admin: ditolak tanpa panggilan server dan tanpa wake lock', (tester) async {

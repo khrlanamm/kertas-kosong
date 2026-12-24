@@ -134,7 +134,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
       appBar: AppBar(
         // Dibuka langsung lewat tautan atau markah: tanpa riwayat, tombol kembali membawa ke langkah Absen di editor.
         leading: context.canPop() ? null : BackButton(onPressed: () => context.go(Rute.adminProgramEditor(pid, langkah: 'absen'))),
-        title: const Text('Layar QR seminar'),
+        title: const Text('QR seminar'),
         actions: const [MenuAkun()],
       ),
       body: badan,

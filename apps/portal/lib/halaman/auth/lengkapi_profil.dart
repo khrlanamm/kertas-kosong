@@ -6,7 +6,9 @@ import '../../data/providers.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../rute_bimbel/tujuan_daftar.dart';
 import '../../tema.dart';
+import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../widget/form_profil.dart';
+import '../../widget/keluar_akun.dart';
 import '../../widget/umum.dart';
 import 'kerangka_gerbang.dart';
 import 'langkah_daftar.dart';
@@ -26,6 +28,19 @@ class HalamanLengkapiProfil extends ConsumerStatefulWidget {
 class _HalamanLengkapiProfilState extends ConsumerState<HalamanLengkapiProfil> {
   /// Sudah punya dokumen profil saat halaman dibuka. Dicatat sekali supaya judul tidak berubah di tengah penyimpanan.
   bool? _sudahPunya;
+  late final PenandaSuntingan _penanda;
+
+  @override
+  void initState() {
+    super.initState();
+    _penanda = ref.read(suntinganBelumDisimpanProvider);
+  }
+
+  @override
+  void dispose() {
+    _penanda.lepas(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +56,7 @@ class _HalamanLengkapiProfilState extends ConsumerState<HalamanLengkapiProfil> {
         title: const Text('Lengkapi profil'),
         actions: [
           TextButton(
-            onPressed: () {
-              final auth = ref.read(layananAuthProvider);
-              tujuan == null ? auth.keluar() : auth.keluarTetapKeTujuan();
-            },
+            onPressed: () => keluarAkun(context, ref, tetapKeTujuan: tujuan != null),
             child: const Text('Keluar'),
           ),
         ],
@@ -74,17 +86,16 @@ class _HalamanLengkapiProfilState extends ConsumerState<HalamanLengkapiProfil> {
                     namaAwal: user.displayName ?? '',
                     tombol: 'Simpan dan lanjutkan',
                     validasiAwal: punya,
+                    onBerubah: (berubah) => _penanda.atur(this, berubah, lingkup: Rute.lengkapiProfil),
                   ),
-                  if (punya) ...[
-                    const SizedBox(height: Jarak.s4),
-                    // Data yang sudah tersimpan tetap bisa dilihat, diunduh, dan dihapus selama profil belum lengkap.
-                    TextButton.icon(
-                      key: const ValueKey('gerbang-data-saya'),
-                      onPressed: () => context.push(Rute.dataSaya),
-                      icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-                      label: const Text('Lihat, unduh, atau hapus data saya'),
-                    ),
-                  ],
+                  const SizedBox(height: Jarak.s4),
+                  // Tanpa mengisi apa pun lagi, data yang sudah tersimpan bisa dilihat dan diunduh, dan akunnya bisa dihapus.
+                  TextButton.icon(
+                    key: const ValueKey('gerbang-data-saya'),
+                    onPressed: () => context.push(punya ? Rute.dataSaya : Rute.dataSayaBagian('hapus-akun')),
+                    icon: Icon(punya ? Icons.privacy_tip_outlined : Icons.delete_outline, size: 18),
+                    label: Text(punya ? 'Lihat, unduh, atau hapus data saya' : 'Tidak jadi memakai portal? Hapus akun ini', textAlign: TextAlign.center),
+                  ),
                 ],
               ),
             ),

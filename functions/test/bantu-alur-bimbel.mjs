@@ -31,7 +31,7 @@ export async function galatDari(janji) {
     await janji;
     return null;
   } catch (e) {
-    return { code: String(e.code ?? "").replace(/^functions\//, ""), message: String(e.message ?? "") };
+    return { code: String(e.code ?? "").replace(/^functions\//, ""), message: String(e.message ?? ""), ...(e.details === undefined ? {} : { details: e.details }) };
   }
 }
 

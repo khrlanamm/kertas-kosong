@@ -213,12 +213,19 @@ void main() {
 
   group('lengkapi profil', () {
     test('profil belum ada: ke /lengkapi-profil dengan tujuan terbawa', () {
-      for (final lokasi in _lokasiPenting.where((l) => l != '/')) {
+      for (final lokasi in _lokasiPenting.where((l) => l != '/' && l != '/data-saya')) {
         final hasil = _r(lokasi, profil: StatusProfil.tidakAda);
         expect(_jalur(hasil), '/lengkapi-profil', reason: lokasi);
         expect(_ke(hasil), lokasi, reason: lokasi);
       }
       expect(_r('/', profil: StatusProfil.tidakAda), '/lengkapi-profil');
+    });
+
+    test('profil belum ada: Data saya tetap terbuka, juga langsung ke hapus akun, sesudah email terverifikasi', () {
+      expect(_r('/data-saya', profil: StatusProfil.tidakAda), isNull);
+      expect(_r('/data-saya?bagian=hapus-akun', profil: StatusProfil.tidakAda, konteks: StatusKonteks.memuat), isNull);
+      expect(_jalur(_r('/data-saya', verifikasi: true, profil: StatusProfil.tidakAda)), '/verifikasi-email');
+      expect(_jalur(_r('/data-saya', auth: StatusAuth.belumMasuk)), '/masuk');
     });
 
     test('di /lengkapi-profil tetap di sana; dari /masuk dan /verifikasi-email diteruskan', () {

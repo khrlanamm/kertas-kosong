@@ -78,7 +78,7 @@ class RepoTryoutPalsu implements Repo {
     await jawabanPerbarui;
   }
 
-  /// Daftar subtes yang disimpan lewat [simpanSubtes].
+  /// Daftar subtes tiap panggilan [simpanSubtes].
   final List<List<Subtes>> subtesDisimpan = [];
 
   @override

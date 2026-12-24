@@ -416,7 +416,7 @@ describe("orangPerSlot dan bangunBentrok (kontrak 8.3)", () => {
   });
 });
 
-/** Dokumen pendukung kesiapan dari struktur: slot dan pertemuan hasil rencana. */
+/** Dokumen pendukung kesiapan dari struktur: slot dan pertemuan hasil rencana. Jadwalnya di dalam fase 1 dan tidak bertabrakan. */
 function dokumenLengkap(program, { staf = true, jadwalFase1 = true, meet = true } = {}) {
   const rencana = rencanaDokumen(strukturDari(program));
   const slotDocs = rencana.slot.map((s) => ({
@@ -424,7 +424,7 @@ function dokumenLengkap(program, { staf = true, jadwalFase1 = true, meet = true 
     data: { kelas: s.kelas, mapel: s.mapel, tentor: [], fasilitator: [], tentorUid: staf ? ["t"] : [], fasilitatorUid: staf ? ["f"] : [] },
   }));
   const pertemuanDocs = rencana.pertemuan.map((p, i) => {
-    const mulai = Date.UTC(2027, 2, 1, 2, 0, 0) + i * 24 * JAM;
+    const mulai = Date.UTC(2027, 2, 1, 2, 0, 0) + i * 2 * JAM;
     const terjadwal = jadwalFase1 && p.fase === 1;
     return {
       id: p.id,
@@ -672,6 +672,26 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     const h = hitung(program, d);
     assert.deepEqual(kode(h.peringatan), ["pertemuanBelumBerjadwal"]);
     assert.match(h.peringatan[0].pesan, /^1 pertemuan fase 1 belum berjadwal: A_pu_1\.$/);
+  });
+
+  test("jadwal yang bertabrakan dihitung dari semua fase di struktur sekarang, kelas dan mapelnya dari id (A-207)", () => {
+    const program = fixtureProgram(PROGRAM_LENGKAP);
+    const d = dokumenLengkap(program);
+    // `hitungKesiapanProgram` hanya membaca kolom ini dari pertemuan.
+    d.pertemuanDocs = d.pertemuanDocs.map(({ id, data: { fase, mulai, selesai } }) => ({ id, data: { fase, mulai, selesai } }));
+    const bersamaan = { mulai: stempel("2027-03-16T01:00:00Z"), selesai: stempel("2027-03-16T03:00:00Z") };
+    for (const id of ["A_pu_2", "B_pu_2"]) Object.assign(d.pertemuanDocs.find((p) => p.id === id).data, bersamaan);
+    const h = hitung(program, d);
+    assert.deepEqual(h.blokir, []);
+    assert.deepEqual(h.peringatan, [
+      { kode: "jadwalBentrok", pesan: "2 jadwal bertabrakan. Periksa di langkah Jadwal.", langkah: "jadwal" },
+    ], "tentor dan fasilitator kedua kelas orang yang sama");
+    assert.deepEqual(periksaKeluaran("kelolaProgram", h, "kesiapan"), []);
+
+    // Kelas C sudah dihapus dari struktur tetapi dokumennya belum diselaraskan: bentroknya tidak disebut.
+    d.slotDocs.push({ id: "C_pu", data: { tentorUid: ["t"], fasilitatorUid: ["f"] } });
+    d.pertemuanDocs.push({ id: "C_pu_2", data: { fase: 2, ...bersamaan } });
+    assert.equal(hitung(program, d).peringatan[0].pesan, "2 jadwal bertabrakan. Periksa di langkah Jadwal.");
   });
 
   test("Meet hanya untuk sebagian pertemuan fase 1: sisanya dilaporkan", () => {
