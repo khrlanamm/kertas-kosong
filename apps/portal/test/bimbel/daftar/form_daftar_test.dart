@@ -435,6 +435,14 @@ void main() {
     });
   });
 
+  testWidgets('program draf: formulirnya belum bisa dibuka, bukan "sudah ditutup" (A-199)', (tester) async {
+    await pasangForm(tester, program: programDaftar(timpa: {'status': 'draf'}));
+    expect(find.text('Program masih draf'), findsOneWidget);
+    expect(find.textContaining('buat program uji'), findsOneWidget);
+    expect(find.textContaining('sudah ditutup'), findsNothing);
+    expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
+  });
+
   group('syarat jenjang', () {
     testWidgets('jenjang tidak diterima: alasan dan tombol ke Profil, tanpa formulir', (tester) async {
       final p = await pasangForm(tester, pengguna: penggunaLengkap(jenjang: _s1));

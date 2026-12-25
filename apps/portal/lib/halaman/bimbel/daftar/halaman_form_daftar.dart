@@ -416,6 +416,13 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       );
     }
     if (saya != null && !_seminar && saya.peran != peran) return _peranLain(saya, sekarang);
+    if (p.status == StatusProgram.draf) {
+      return blok(
+        'Program masih draf',
+        'Formulir ini baru bisa dibuka setelah program diterbitkan. Untuk mencobanya lebih dulu, buat program uji.',
+        aksi: [keProgram],
+      );
+    }
     if (!(p.terbit && p.aktif(sekarang))) {
       return blok('Pendaftaran sudah ditutup', 'Program ini sudah tidak membuka pendaftaran.', aksi: [keProgram]);
     }
