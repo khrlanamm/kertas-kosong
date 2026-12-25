@@ -65,7 +65,7 @@ Buka langkah **Info** dulu:
 Lalu buka langkah **Struktur**:
 
 1. Kelas: tampil sebagai "Kelas A" dan "Kelas B". Ketik **Id kelas baru** (huruf atau angka, tanpa spasi) lalu tekan **Tambah kelas**. Paling banyak 4 kelas.
-2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel. Id yang sudah disimpan tidak bisa diubah lagi. Bila Id salah ketik, hapus mapelnya lalu tambah lagi sebelum pendaftaran dibuka.
+2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel. Id yang sudah disimpan tidak bisa diubah lagi. Bila Id salah ketik, hapus mapelnya lalu tambah lagi sebelum pendaftaran dibuka. Tentor atau fasilitator yang pernah memilih mapel yang dihapus melihat pemberitahuan di formulirnya saat menekan **Ubah data**, dan pilihan itu sudah dilepas.
 3. Fase: tekan **Tambah fase**, beri nama, lalu pilih tanggal **Mulai** dan **Selesai**. Pemilih tanggal tidak membolehkan **Selesai** sebelum **Mulai**; untuk memundurkan fase melewati tanggal selesainya, ubah **Selesai** dulu. Fase harus berurutan dan tidak boleh tumpang tindih. Fase baru otomatis diisi untuk sepekan, mulai sehari setelah fase sebelumnya selesai. Paling banyak 12 fase.
 4. Periksa ringkasan di bawahnya, misalnya "2 kelas x 7 mapel x 3 fase = 42 pertemuan". Batasnya 100 pertemuan.
 5. Tekan **Simpan**. Bila ada isian yang salah, kolomnya ditandai merah dan layar digulir ke kolom pertama yang salah.
@@ -199,7 +199,7 @@ Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**
 
 Aturan yang perlu diingat:
 
-- Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu.
+- Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu. Yang sudah terdaftar tetap bisa mengubah atau membatalkan pendaftarannya.
 - Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Pesan statusnya menyebut aturan ini dan memintanya menghubungi panitia bila merasa ada kekeliruan. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan. Untuk tentor, soal bank yang masih draf atau perlu revisi ikut terhapus.
 - Pendaftar yang salah memilih peran memperbaikinya sendiri; panitia tidak punya tombol ganti peran. Selama menunggu ia menekan **Batalkan pendaftaran** di halaman program; sesudah diterima ia memakai **Keluar dari program** di **Data saya**, yang menghapus semua datanya di program itu. Setelah itu ia mendaftar lagi dengan peran yang benar, selama pendaftaran peran itu masih dibuka.
 - Portal tidak mengirim email atau WhatsApp. Pendaftar melihat status dan catatan di halaman program atau berandanya, jadi kabari mereka lewat kanal lain bila perlu.
@@ -326,7 +326,7 @@ Di hari acara:
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
 9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya). Berkas ini tidak memuat nomor WhatsApp, username Instagram, alamat, atau tanggal lahir; data lengkap ada di CSV langkah **Pendaftar**.
 
-Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
+Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Bila koneksinya putus saat mengirim dan layarnya menulis "Kamu sudah terdaftar di seminar ini.", pendaftarannya sudah tersimpan: mereka tinggal menekan **Absen sekarang**. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
 Selama absen dibuka, peserta yang sudah salah memasukkan kode belum bisa membatalkan atau menghapus pendaftarannya. Tombolnya bekerja lagi setelah absen ditutup atau kodenya diputar ulang.
 
@@ -596,14 +596,14 @@ Tombol **Buka Google Meet** punya keterangan di bawahnya:
 - Program masih Draf: peserta melihat "Program tidak ditemukan." Terbitkan di langkah **Lanjutan**.
 - Periksa **Buka** dan **Tutup** untuk perannya di langkah **Pendaftaran** (waktu WIB). Pendaftaran tentor dan fasilitator tertutup selama kedua waktunya kosong. Pesannya "Pendaftaran peserta belum dibuka." atau "Pendaftaran peserta sudah ditutup.", dengan nama peran yang sesuai.
 - Program sudah melewati tanggal berakhir: pendaftaran ditutup walau jendela peran masih terbuka.
-- Pendaftar masih terdaftar di program lain: "Kamu masih terdaftar di program lain: <judul>." Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya.
+- Pendaftar masih terdaftar di bimbel lain yang berjalan: formulirnya diganti pesan "Kamu masih terdaftar di <judul>" dengan tombol **Buka Data saya**. Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya. Pendaftaran seminar tidak dihitung.
 - Pendaftar sudah pernah ditolak di program ini: "Pendaftaranmu di program ini tidak diterima." Lihat bagian 6.
 - Status di profil pendaftar tidak termasuk yang diterima ("Status pendidikan di profilmu tidak diterima untuk pendaftaran ini."), atau belum ada status yang dicentang di tab perannya (pendaftar melihat "belum dibuka"). Periksa **Status yang boleh mendaftar** (bagian 4.1), atau minta pendaftar memperbaiki statusnya di **Profil**.
 - Profil belum lengkap ("Lengkapi profil terlebih dahulu."), Foto Profil belum ada ("Foto profil belum ada. Unggah di halaman Profil lebih dulu."), atau persetujuan kebijakan privasi terbaru belum dicentang. Minta pendaftar membuka **Profil**, melengkapinya, lalu mengirim ulang.
 
 ### Kuota penuh
 
-Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang menunggu dan yang diterima. Naikkan kuota di langkah **Pendaftaran** lalu **Simpan**, atau tolak pendaftar yang tidak jadi. Program dengan seleksi **Otomatis** berhenti menerima otomatis saat kuota habis. Saat menerima kembali pendaftar yang pernah ditolak, sistem menolak dengan "Kuota penuh; naikkan kuota dulu." bila kuota habis.
+Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Yang sudah terdaftar tetap bisa memakai **Ubah data** dan **Batalkan pendaftaran**. Kuota menghitung yang menunggu dan yang diterima. Naikkan kuota di langkah **Pendaftaran** lalu **Simpan**, atau tolak pendaftar yang tidak jadi. Program dengan seleksi **Otomatis** berhenti menerima otomatis saat kuota habis. Saat menerima kembali pendaftar yang pernah ditolak, sistem menolak dengan "Kuota penuh; naikkan kuota dulu." bila kuota habis.
 
 ### Foto Profil gagal diunggah
 

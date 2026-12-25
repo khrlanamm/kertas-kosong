@@ -274,7 +274,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 1. Pengguna melengkapi profil dan foto profil sekali, lalu memilih program (`/daftar`, `/daftar/<peran>`, atau `/program/<id>`).
 2. Formulir berisi pertanyaan program (pilihan, teks, unggahan PDF atau gambar), pilihan mapel untuk staf, dan persetujuan (termasuk izin orang tua untuk yang di bawah 18). Data akun tidak diisi atau dikirim dari formulir.
-3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, kelengkapan profil dan foto, jenjang yang diterima (pendaftar baru), persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), jawaban, dan kuota. Salinan foto (bimbel) dan berkas jawaban ditulis ke `foto/{pid}/{uid}/` oleh server sebelum transaksi; bila gagal, hanya berkas yang ditulis panggilan itu yang dihapus, dan berkas lama yang diganti baru dihapus setelah transaksi berhasil.
+3. Fungsi `daftarProgram` memeriksa program terbit, jendela pendaftaran peran, kelengkapan profil dan foto, jenjang yang diterima (pendaftar baru), persetujuan (versi harus sama persis dengan `VERSI_KEBIJAKAN`), jawaban, dan kuota (pendaftar baru). Salinan foto (bimbel) dan berkas jawaban ditulis ke `foto/{pid}/{uid}/` oleh server sebelum transaksi; bila gagal, hanya berkas yang ditulis panggilan itu yang dihapus, dan berkas lama yang diganti baru dihapus setelah transaksi berhasil.
 4. Satu transaksi membaca ulang profil dan program, lalu menulis `pendaftar` (salinan profil dan jawaban), kunci `keanggotaan` (keputusan buat, timpa, sama, atau tolak), dan penghitung.
 5. Admin memutuskan lewat `kelolaPendaftar` (`putuskan`, `bagiKelas`), lalu menempatkan staf (`aturSlot`). Beranda anggota membaca `keanggotaan`.
 
