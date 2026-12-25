@@ -222,7 +222,7 @@ Langkah dan hasil:
 | Uji | Langkah | Hasil yang diharapkan |
 |---|---|---|
 | Kamera ponsel, sudah login | Peserta memindai QR dengan kamera bawaan ponsel | Halaman absen terbuka dan langsung mengirim: "Absen berhasil", poin bertambah sebanyak poin hadir, dan peringkat tampil. Memindai lagi menghasilkan "Kamu sudah absen". |
-| Belum login | Buka tautan QR di peramban baru tanpa sesi login | Diarahkan ke halaman masuk. Setelah masuk, kembali ke halaman absen dan absen terkirim otomatis. |
+| Belum login | Buka tautan QR di peramban baru tanpa sesi login | Diarahkan ke halaman masuk dengan kalimat "Masuk untuk absen.", bukan di mode membuat akun. Setelah masuk, kembali ke halaman absen dan absen terkirim otomatis. |
 | Browser dalam aplikasi | Kirim tautan absen ke diri sendiri lewat Instagram atau WhatsApp, lalu buka di dalam aplikasi | Muncul peringatan "Buka di Chrome atau Safari bila gagal masuk". Setelah tautan disalin dan dibuka di Chrome atau Safari, absen berhasil. |
 | Kode 6 digit | Peserta membuka tombol **Absen** di berandanya (atau `/absen`), memilih pertemuan, dan mengetik kode dengan spasi atau strip | Absen berhasil. |
 | Kode kedaluwarsa | Simpan tangkapan layar kode, tunggu lebih dari 2 menit, lalu pindai atau ketik | "Kode tidak valid atau sudah kedaluwarsa." |
@@ -519,15 +519,20 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Chrome Android: masuk dengan Google, memindai QR dengan kamera dan Google Lens, memilih foto dari galeri dan kamera, mengunduh materi
 - [ ] Safari iOS: masuk dengan Google, memindai QR dari aplikasi Kamera, memilih foto dari pustaka foto (termasuk foto HEIC), absen
 - [ ] Layar kecil (sekitar 360 x 640): semua tombol terjangkau, tidak ada teks terpotong, QR tetap terpindai
-- [ ] Teks sistem diperbesar (200 persen): formulir pendaftaran dan layar absen tetap bisa dipakai
+- [ ] Teks sistem diperbesar (200 persen): formulir pendaftaran dan layar absen tetap bisa dipakai, label menu bawah satu baris, dan nama program di bilah atas terbaca sampai tahunnya
+- [ ] Ponsel besar yang diputar mendatar: menu di sisi kiri bisa digulir sampai butir terakhir
 - [ ] Mode hemat data (Data Saver di Chrome atau Low Data Mode di iOS): halaman dan foto tetap termuat
 - [ ] Peramban dalam aplikasi (Instagram, TikTok, WhatsApp): peringatan tampil dan jalan keluarnya jelas
 - [ ] Jaringan putus saat absen: layar mencoba kirim ulang sampai 3 kali dengan pesan "Koneksi terganggu. Mencoba lagi (1 dari 3)."
+- [ ] Masuk dengan email di Chrome Android dan Safari iOS: browser menawarkan menyimpan kata sandi, lalu mengisi email dan kata sandinya sekaligus pada masuk berikutnya
+- [ ] Daftar akun baru dengan email, buka tautan verifikasinya, lalu kembali ke tab portal: halamannya lanjut sendiri
+- [ ] Buka portal pertama kali di jaringan lambat, lalu putuskan jaringan saat "Mengunduh portal": dalam beberapa menit tampil tombol **Muat ulang**, dan menekannya sesudah tersambung membuka portal
 - [ ] Mode pesawat, lalu buka halaman yang belum pernah dibuka: sesudah 10 detik tampil "Belum tersambung ke server."; sesudah mode pesawat dimatikan, halaman lanjut sendiri
 - [ ] Buka tautan program dari WhatsApp, lalu tekan Kembali sekali: portal tertutup, tidak singgah di halaman memuat atau halaman masuk
 - [ ] Chrome Android: dari Beranda buka layar QR, buka **Mode layar bersama**, lalu tekan Kembali dua kali tanpa menyentuh layar di antaranya. Kembali kedua seharusnya membuka Beranda. Bila tabnya tertutup, catat: Chrome melompati halaman portal
 - [ ] Laptop: ubah satu isian di editor program tanpa menyimpan, lalu muat ulang tab: browser bertanya dulu. Sesudah **Simpan**, muat ulang tidak bertanya
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
+- [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 
 ## 4. Uji beban
