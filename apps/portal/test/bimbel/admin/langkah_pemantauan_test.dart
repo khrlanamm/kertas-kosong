@@ -452,12 +452,17 @@ void main() {
   });
 
   group('reset kunci percobaan', () {
-    testWidgets('tanpa uid: mereset semua peserta setelah konfirmasi', (tester) async {
+    testWidgets('setelah konfirmasi, semua peserta di pertemuan itu direset; tidak ada isian ID (A-215)', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'direset': 3}, aksi: Kontrak.aksiKelolaPresensiResetCoba);
       await _pasang(tester, repo: _repo(), fungsi: fungsi);
       await _buka(tester, 'A_pu_1');
       await ketuk(tester, find.text('Reset kunci percobaan'));
-      expect(find.text('Reset kunci'), findsOneWidget);
+      expect(find.text('Reset kunci percobaan?'), findsOneWidget);
+      expect(
+        find.text('Kelas A · Penalaran Umum · Fase 1. Semua peserta yang terkunci karena terlalu banyak salah memasukkan kode bisa langsung mencoba lagi.'),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNothing);
       expect(fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiResetCoba), isEmpty, reason: 'belum dikirim sebelum konfirmasi');
       await ketuk(tester, find.text('Reset kunci'));
       final p = fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiResetCoba).single;
@@ -465,20 +470,7 @@ void main() {
       expect(p.data['pertemuanId'], 'A_pu_1');
       expect(p.data.containsKey('uid'), isFalse, reason: 'kunci opsional kosong dihilangkan');
       expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPresensi}.${Kontrak.aksiKelolaPresensiResetCoba}'], reason: 'hanya reset kunci; tidak ada tutup, hapus hadir, atau callable lain');
-      expect(find.text('3 kunci percobaan direset.'), findsOneWidget);
-    });
-
-    testWidgets('dengan uid peserta: uid dikirim', (tester) async {
-      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'direset': 1}, aksi: Kontrak.aksiKelolaPresensiResetCoba);
-      await _pasang(tester, repo: _repo(), fungsi: fungsi);
-      await _buka(tester, 'A_ppu_1');
-      await ketuk(tester, find.text('Reset kunci percobaan'));
-      await isi(tester, find.widgetWithText(TextField, 'ID peserta (boleh kosong)'), '  uid-peserta-2 ');
-      await ketuk(tester, find.text('Reset kunci'));
-      final p = fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiResetCoba).single;
-      expect(p.data['pertemuanId'], 'A_ppu_1');
-      expect(p.data['uid'], 'uid-peserta-2');
-      expect(find.text('1 kunci percobaan direset.'), findsOneWidget);
+      expect(find.text('Kunci percobaan direset. Peserta yang terkunci bisa mencoba lagi.'), findsOneWidget);
     });
 
     testWidgets('tidak ada yang direset: pesan jelas', (tester) async {

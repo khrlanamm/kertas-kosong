@@ -15,7 +15,6 @@ import '../../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
 import '../../../../widget/umum.dart';
 import '../widget_program.dart' show cobaAksi;
 import 'baris_pertemuan.dart';
-import 'dialog_reset.dart';
 import 'hitungan.dart';
 import 'penyedia.dart';
 
@@ -213,14 +212,20 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
 
   Future<void> _reset(Pertemuan p) async {
     if (_sibuk) return;
-    final uid = await tampilkanDialogReset(context, namaPertemuan: namaBaris(widget.program, p));
-    if (uid == null || !mounted) return;
+    final ya = await konfirmasi(
+      context,
+      judul: 'Reset kunci percobaan?',
+      isi: '${namaBaris(widget.program, p)}. Semua peserta yang terkunci karena terlalu banyak salah memasukkan kode bisa langsung mencoba lagi.',
+      ya: 'Reset kunci',
+    );
+    if (!ya || !mounted) return;
     setState(() => _sibuk = true);
-    final n = await cobaAksi(context, () => ref.read(fungsiBimbelProvider).resetCoba(_pid, p.id, uid: uid.isEmpty ? null : uid));
+    final n = await cobaAksi(context, () => ref.read(fungsiBimbelProvider).resetCoba(_pid, p.id));
     if (!mounted) return;
     setState(() => _sibuk = false);
     if (n != null) {
-      tampilkanPesan(context, n == 0 ? 'Tidak ada kunci percobaan yang perlu direset.' : '$n kunci percobaan direset.');
+      // Tanpa jumlah: server juga menghitung peserta yang salah memasukkan kode tetapi belum terkunci.
+      tampilkanPesan(context, n == 0 ? 'Tidak ada kunci percobaan yang perlu direset.' : 'Kunci percobaan direset. Peserta yang terkunci bisa mencoba lagi.');
     }
   }
 
