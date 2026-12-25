@@ -23,6 +23,16 @@ import 'penyedia_fasilitator.dart';
 /// Pesan galat bonus, sama dengan pesan server (kontrak 8.6).
 String pesanBonusSalah(int maks) => 'Bonus harus bilangan bulat 0 sampai $maks.';
 
+/// Mengapa fasilitator belum atau tidak lagi bisa mengubah kehadiran [p] (hadir manual, bonus, hapus hadir; jendela kontrak, juga
+/// ditegakkan server); null bila bisa. Admin tidak dibatasi.
+String? alasanKehadiranTertahan(ProgramBimbel program, Pertemuan p, DateTime sekarang, {required bool admin}) {
+  final mulai = p.mulai;
+  if (admin || mulai == null || p.selesai == null || p.dalamJendelaManual(sekarang, program.poin.abstrakHari)) return null;
+  return sekarang.isBefore(mulai)
+      ? 'Hadir manual, bonus, dan hapus hadir bisa dipakai mulai ${formatTanggalSingkat(mulai)}.'
+      : 'Batas waktu mengubah kehadiran pertemuan ini sudah lewat. Hubungi panitia bila masih ada yang perlu diperbaiki.';
+}
+
 /// Bonus dari [teks] bila bilangan bulat 0..[maks], selain itu null.
 int? uraiBonus(String teks, int maks) {
   final n = int.tryParse(teks.trim());
@@ -62,13 +72,17 @@ class PengendaliBonus extends ChangeNotifier {
 /// per baris, pencarian nama, tambah hadir manual, dan hapus hadir. Hanya untuk fasilitator slot dan admin; jangan dibagikan
 /// lewat Meet. Dengan [pengendali], tombol Simpan bonus tidak tampil di sini tetapi di bilah bawah halaman induk.
 class DaftarHadir extends ConsumerStatefulWidget {
-  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false, this.pengendali});
+  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false, this.tertahan, this.pengendali});
 
   final ProgramBimbel program;
   final Pertemuan pertemuan;
 
   /// Program selesai: hanya tampil, tanpa aksi.
   final bool bacaSaja;
+
+  /// Mengapa kehadiran sedang tidak bisa diubah ([alasanKehadiranTertahan]): tombol dan kolomnya mati, dan kalimat ini tampil di
+  /// bawah tombolnya. Null bila bisa.
+  final String? tertahan;
 
   final PengendaliBonus? pengendali;
 
@@ -249,7 +263,8 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     final lintas = daftar.where((a) => a.lintasKelas).length;
     final berubah = _berubah(daftar);
     final sibuk = _menyimpan || _uidDihapus != null;
-    final simpan = widget.bacaSaja || sibuk || berubah.isEmpty ? null : () => _simpanBonus(daftar);
+    final tertahan = widget.tertahan;
+    final simpan = widget.bacaSaja || tertahan != null || sibuk || berubah.isEmpty ? null : () => _simpanBonus(daftar);
     final pengendali = widget.pengendali;
     if (pengendali != null) {
       // Setelah bingkai: halaman induk membangun ulang bilah bawahnya, dan itu tidak boleh terjadi di tengah build ini.
@@ -281,7 +296,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
             runSpacing: Jarak.s2,
             children: [
               OutlinedButton.icon(
-                onPressed: sibuk ? null : _tambah,
+                onPressed: sibuk || tertahan != null ? null : _tambah,
                 icon: const Icon(Icons.person_add_alt_1_outlined),
                 label: const Text('Tambah hadir manual'),
               ),
@@ -290,7 +305,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
           ),
         if (!widget.bacaSaja) ...[
           const SizedBox(height: Jarak.s2),
-          Text('Bonus per peserta: 0 sampai $_bonusMaks poin.', style: tema.textTheme.bodySmall),
+          Text(tertahan ?? 'Bonus per peserta: 0 sampai $_bonusMaks poin.', style: tema.textTheme.bodySmall),
         ],
         if (_galatBonus != null) ...[
           const SizedBox(height: Jarak.s2),
@@ -319,7 +334,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
                 bonusMaks: _bonusMaks,
                 teksAwal: _teksBonus[a.uid],
                 bacaSaja: widget.bacaSaja,
-                sibuk: sibuk,
+                sibuk: sibuk || tertahan != null,
                 menghapus: _uidDihapus == a.uid,
                 padaUbah: (teks) => setState(() {
                   _teksBonus[a.uid] = teks;

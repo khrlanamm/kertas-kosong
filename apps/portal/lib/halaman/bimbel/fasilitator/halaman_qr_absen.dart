@@ -29,6 +29,27 @@ import 'sumber_absen.dart';
 /// Lebar mulai dari mana layar QR memakai dua kolom.
 const double lebarDuaKolomQr = 900;
 
+/// Yang boleh dilakukan menurut jam server: `berakhir` = programnya sudah berakhir; `buka` dan `kehadiran` = mengapa membuka absen atau
+/// mengubah kehadiran sedang tertahan, null bila boleh.
+typedef _BatasWaktu = ({bool berakhir, String? buka, String? kehadiran});
+
+/// Mengapa fasilitator belum atau tidak lagi bisa membuka absen [p] (jendela kontrak, juga ditegakkan server); null bila bisa.
+/// Admin tidak dibatasi.
+String? alasanTertahan(ProgramBimbel program, Pertemuan p, DateTime sekarang, {required bool admin}) {
+  final (mulai, selesai) = (p.mulai, p.selesai);
+  if (admin || mulai == null || selesai == null || p.dalamJendelaBukaAbsen(sekarang)) return null;
+  final awal = mulai.subtract(const Duration(minutes: Kontrak.batasBukaAbsenSebelumMenit));
+  if (sekarang.isBefore(awal)) return 'Absen bisa dibuka mulai ${formatTanggalSingkat(awal)}.';
+  if (!p.dalamJendelaManual(sekarang, program.poin.abstrakHari)) {
+    return 'Batas waktu membuka absen dan mencatat hadir pertemuan ini sudah lewat. Hubungi panitia bila ada yang perlu dibetulkan.';
+  }
+  // Program yang berakhir lebih dulu menutup hadir manual juga.
+  final batas = selesai.add(Duration(days: program.poin.abstrakHari));
+  final akhir = program.berakhir;
+  return 'Batas waktu membuka absen sudah lewat. Peserta yang belum tercatat masih bisa kamu tambahkan lewat "Tambah hadir manual" '
+      'sampai ${formatTanggalSingkat(akhir != null && akhir.isBefore(batas) ? akhir : batas)}.';
+}
+
 /// Layar QR absen untuk fasilitator slot dan admin (rencana induk bagian 9): buka dan tutup absen, QR besar dan kode 6 digit
 /// yang berputar menurut jam server tanpa memanggil server tiap detik, mode layar bersama (hanya QR dan kode), serta daftar
 /// hadir langsung dengan bonus, hadir manual, dan tinjau abstrak.
@@ -62,6 +83,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
 
   // Keadaan terakhir yang dihitung build, dibaca oleh pemeriksa per detik.
   Pertemuan? _pertemuan;
+  ProgramBimbel? _program;
   bool _diizinkan = false;
 
   @override
@@ -72,6 +94,18 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
 
   @override
   bool get kendaliDiizinkan => _diizinkan;
+
+  _BatasWaktu _batasWaktu(ProgramBimbel program, Pertemuan p, DateTime sekarang, {required bool admin}) => (
+    berakhir: program.sudahBerakhir(sekarang),
+    buka: alasanTertahan(program, p, sekarang, admin: admin),
+    kehadiran: alasanKehadiranTertahan(program, p, sekarang, admin: admin),
+  );
+
+  @override
+  Object? penandaLayar(DateTime sekarang) => switch ((_program, _pertemuan)) {
+    (final program?, final p?) => _batasWaktu(program, p, sekarang, admin: ref.read(penggunaProvider).value?.admin ?? false),
+    _ => null,
+  };
 
   @override
   void initState() {
@@ -181,6 +215,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
           _diizinkan = false;
         } else {
           _pertemuan = p;
+          _program = pr;
           _diizinkan = true;
           badan = _badanUtama(context, pr, p);
         }
@@ -237,8 +272,12 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   }
 
   Widget _badanUtama(BuildContext context, ProgramBimbel program, Pertemuan p) {
-    final keadaan = keadaanSekarang(CerminAbsen.pertemuan(p));
-    final berakhir = program.sudahBerakhir(sekarangServer);
+    final tercatat = keadaanSekarang(CerminAbsen.pertemuan(p));
+    final admin = ref.watch(penggunaProvider).value?.admin ?? false;
+    final batas = _batasWaktu(program, p, sekarangServer, admin: admin);
+    final berakhir = batas.berakhir;
+    // Server menolak absen begitu program berakhir, juga bila pertemuannya masih tercatat terbuka.
+    final keadaan = (terbuka: tercatat.terbuka && !berakhir, bukaKe: tercatat.bukaKe);
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -252,7 +291,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             : lebar
             ? (box.maxHeight - (_bersama ? 390 : 300)).clamp(240.0, 480.0)
             : (box.maxWidth - 2 * Jarak.s4 - ruangKartu).clamp(180.0, 300.0);
-        final kode = _bagianKode(context, program, p, keadaan, berakhir, ukuranQr, mendatar: mendatar);
+        final kode = _bagianKode(context, p, keadaan, batas, ukuranQr, mendatar: mendatar);
 
         if (_bersama) {
           return Stack(
@@ -293,12 +332,13 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
           );
         }
 
-        final kontrol = _kontrol(context, program, p, keadaan, berakhir);
+        final kontrol = _kontrol(context, p, keadaan, batas, admin: admin);
         final daftar = p.terjadwal
             ? [
-                DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir, pengendali: _bonus),
+                DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir, tertahan: batas.kehadiran, pengendali: _bonus),
                 const SizedBox(height: Jarak.s8),
-                DaftarAbstrak(program: program, pertemuan: p, catatanDitulis: _catatanAbstrak, padaCatatan: _lapor, bacaSaja: berakhir),
+                // Admin masih boleh meninjau abstrak sesudah program berakhir (A-210).
+                DaftarAbstrak(program: program, pertemuan: p, catatanDitulis: _catatanAbstrak, padaCatatan: _lapor, bacaSaja: berakhir && !admin),
               ]
             : const <Widget>[];
 
@@ -379,7 +419,14 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     );
   }
 
-  Widget _bagianKode(BuildContext context, ProgramBimbel program, Pertemuan p, ({bool terbuka, int bukaKe}) keadaan, bool berakhir, double ukuranQr, {bool mendatar = false}) {
+  Widget _bagianKode(
+    BuildContext context,
+    Pertemuan p,
+    ({bool terbuka, int bukaKe}) keadaan,
+    _BatasWaktu batas,
+    double ukuranQr, {
+    bool mendatar = false,
+  }) {
     if (!p.terjadwal) {
       return _kartuPesan(
         ukuranQr,
@@ -389,33 +436,22 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       );
     }
     if (!keadaan.terbuka) {
-      final pernah = keadaan.bukaKe > 0;
+      // Sesudah program berakhir absennya tidak akan dibuka lagi, juga yang belum pernah.
+      final pernah = keadaan.bukaKe > 0 || batas.berakhir;
       return _kartuPesan(
         ukuranQr,
         pernah ? Icons.lock_clock_outlined : Icons.qr_code_2,
         pernah ? 'Absen ditutup' : 'Absen belum dibuka',
-        berakhir
+        batas.berakhir
             ? 'Program sudah berakhir.'
             : _bersama
             ? 'Kode QR tidak tampil.'
-            : _alasanBelumBisaBuka(p) != null
+            : batas.buka != null
             ? 'QR dan kode tampil di sini selama absen dibuka.'
             : 'Tekan "${pernah ? 'Buka absen lagi' : 'Buka absen'}" untuk menampilkan QR dan kode.',
       );
     }
     return kartuKodeTerbuka(keadaan, ukuranQr, mendatar: mendatar);
-  }
-
-  /// Mengapa fasilitator belum atau tidak lagi bisa membuka absen (jendela kontrak, juga ditegakkan server); null bila bisa.
-  /// Admin tidak dibatasi.
-  String? _alasanBelumBisaBuka(Pertemuan p) {
-    if (ref.watch(penggunaProvider).value?.admin ?? false) return null;
-    final mulai = p.mulai;
-    if (mulai == null || p.dalamJendelaBukaAbsen(sekarangServer)) return null;
-    final awal = mulai.subtract(const Duration(minutes: Kontrak.batasBukaAbsenSebelumMenit));
-    return sekarangServer.isBefore(awal)
-        ? 'Absen bisa dibuka mulai ${formatTanggalSingkat(awal)}.'
-        : 'Batas waktu membuka absen pertemuan ini sudah lewat. Hubungi panitia bila kehadirannya masih perlu dicatat.';
   }
 
   /// Pengganti kartu QR saat kode tidak tampil, selebar kartu QR supaya tata letaknya tidak melompat.
@@ -424,13 +460,13 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     child: Kosong(ikon: ikon, judul: judul, pesan: pesan),
   );
 
-  Widget _kontrol(BuildContext context, ProgramBimbel program, Pertemuan p, ({bool terbuka, int bukaKe}) keadaan, bool berakhir) {
+  Widget _kontrol(BuildContext context, Pertemuan p, ({bool terbuka, int bukaKe}) keadaan, _BatasWaktu batas, {required bool admin}) {
     final tema = Theme.of(context);
     if (!p.terjadwal) return const SizedBox.shrink();
     final sampai = sampaiTampil(CerminAbsen.pertemuan(p), keadaan);
-    final tertahan = _alasanBelumBisaBuka(p);
+    final (:berakhir, buka: tertahan, kehadiran: _) = batas;
     final kabar = berakhir
-        ? 'Program sudah berakhir. Layar ini hanya untuk dilihat.'
+        ? 'Program sudah berakhir. ${admin ? 'Yang masih bisa hanya meninjau abstrak.' : 'Layar ini hanya untuk dilihat.'}'
         : keadaan.terbuka
         ? 'Absen terbuka${sampai == null ? '' : ' sampai ${formatJam(sampai)}'}.'
         : keadaan.bukaKe > 0

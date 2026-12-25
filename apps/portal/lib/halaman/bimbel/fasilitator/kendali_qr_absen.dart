@@ -33,7 +33,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   String? galatAksi;
   AbsenLokal? _lokal;
 
-  bool? _terbukaTerakhir;
+  Object? _penandaTerakhir;
 
   SumberAbsen get sumberAbsen;
 
@@ -42,6 +42,11 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// Akses layar sudah terbukti; sebelum itu tidak ada kode yang diambil.
   bool get kendaliDiizinkan;
+
+  /// Hal lain di layar yang ditentukan jam (tombol yang baru boleh ditekan mulai pukul tertentu, program yang berakhir), sebagai
+  /// nilai yang bisa dibandingkan: layar dibangun ulang begitu nilainya berganti. Dipanggil juga dari detak, jadi memakai
+  /// `ref.read`, bukan `ref.watch`.
+  Object? penandaLayar(DateTime sekarang) => null;
 
   DateTime get sekarangServer => ref.read(jamServerProvider).sekarang();
 
@@ -56,10 +61,14 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     return (terbuka: terbuka, bukaKe: k.bukaKe);
   }
 
+  /// Semua yang tampil dan ditentukan jam.
+  Object _penanda(bool terbuka, DateTime sekarang) => (terbuka, penandaLayar(sekarang));
+
   /// Keadaan untuk dibangun sekarang; dicatat supaya [saatDetak] tahu kapan tampilan harus berpindah sendiri.
   ({bool terbuka, int bukaKe}) keadaanSekarang(CerminAbsen c) {
-    final k = keadaan(c, sekarangServer);
-    _terbukaTerakhir = k.terbuka;
+    final sekarang = sekarangServer;
+    final k = keadaan(c, sekarang);
+    _penandaTerakhir = _penanda(k.terbuka, sekarang);
     return k;
   }
 
@@ -69,8 +78,9 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void saatDetak() {
     final c = cerminAbsen;
     if (!mounted || !kendaliDiizinkan || c == null) return;
-    // Absen yang kedaluwarsa tidak mengubah dokumen apa pun: tampilan harus berpindah sendiri.
-    if (keadaan(c, sekarangServer).terbuka != _terbukaTerakhir) setState(() {});
+    // Jam yang lewat tidak mengubah dokumen apa pun: tampilan harus berpindah sendiri.
+    final sekarang = sekarangServer;
+    if (_penanda(keadaan(c, sekarang).terbuka, sekarang) != _penandaTerakhir) setState(() {});
     periksaKode();
   }
 
