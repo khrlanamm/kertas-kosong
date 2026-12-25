@@ -113,6 +113,7 @@ test("jawaban hanya bisa disimpan selama waktu subtes berjalan", async () => {
   await assertFails(updateDoc(ref, { "jawaban.soal-lain": "a" }));
   await assertFails(updateDoc(ref, { batas: Timestamp.fromMillis(Date.now() + 3_600_000) }));
   await assertFails(updateDoc(ref, { selesai: true }));
+  await assertFails(updateDoc(ref, { aturanIsian: 2 }));
   await assertFails(updateDoc(doc(siswa(), "sesi/u1_siswa1/pengerjaan/ppu"), { "jawaban.s3": "a" }));
 
   const lain = env.authenticatedContext("siswa2", { email: "siswa2@contoh.id" }).firestore();

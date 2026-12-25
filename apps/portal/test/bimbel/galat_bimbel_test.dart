@@ -94,7 +94,7 @@ void main() {
         'Kamu masih terdaftar di program lain: Bimbel UTBK.',
         'Persetujuan orang tua atau wali wajib untuk peserta di bawah 18 tahun.',
         'Data sudah diubah orang lain. Muat ulang.',
-        'Tanggal berakhir harus minimal 2027-04-26.',
+        'Tanggal berakhir harus minimal 26 April 2027.',
         'Terlalu banyak percobaan. Coba lagi dalam 3 menit.',
         'Kuota penuh; naikkan kuota dulu.',
         'Hanya admin atau pemilik yang boleh melihat foto.',

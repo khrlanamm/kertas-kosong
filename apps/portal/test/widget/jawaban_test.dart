@@ -45,6 +45,27 @@ void main() {
     semantik.dispose();
   });
 
+  testWidgets('isian angka yang belum terbaca diberi tahu dengan warna salah (A-221)', (tester) async {
+    await _pasang(tester, InputJawaban(soal: const SoalPeserta(id: 'i1', tipe: TipeSoal.isian, teks: 'Berapa?', isianAngka: true), jawaban: null, onUbah: (_) {}));
+    expect(find.text('Contoh: 12, 2,5, 3/4, atau 3 1/2'), findsOneWidget);
+    Future<Color?> warna(String isi, String keterangan) async {
+      await tester.enterText(find.byType(TextField), isi);
+      await tester.pump();
+      return tester.widget<Text>(find.textContaining(keterangan)).style?.color;
+    }
+
+    expect(await warna('dua', 'Belum terbaca sebagai angka. Tulis angkanya saja'), Warna.salah);
+    expect(await warna('1.250', 'Terbaca sebagai 1250 atau 1,25.'), isNot(Warna.salah));
+    expect(await warna('3 1/2', 'Terbaca sebagai 3,5.'), isNot(Warna.salah));
+  });
+
+  testWidgets('isian kata: papan ketik tidak mengganti jawaban, dan tidak ada keterangan angka (A-221)', (tester) async {
+    await _pasang(tester, InputJawaban(soal: const SoalPeserta(id: 'i2', tipe: TipeSoal.isian, teks: 'Apa?'), jawaban: 'dua', onUbah: (_) {}));
+    final kolom = tester.widget<TextField>(find.byType(TextField));
+    expect((kolom.autocorrect, kolom.enableSuggestions), (false, false));
+    expect(find.textContaining('terbaca'), findsNothing);
+  });
+
   test('rumus satu simbol selalu digambar dengan dua goresan', () {
     expect(Konten.rumusSelaluTampil('x'), startsWith('x'));
     expect(Konten.rumusSelaluTampil('x'), contains(r'\rule'));

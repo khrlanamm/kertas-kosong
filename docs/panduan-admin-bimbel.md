@@ -59,7 +59,7 @@ Buka langkah **Info** dulu:
 
 - **Judul** dan **Deskripsi dan syarat**. Deskripsi boleh memakai teks tebal, daftar, dan tautan; cara menulisnya ada di bawah kolom. Tekan **Pratinjau** untuk melihat hasilnya dan **Tulis** untuk kembali.
 - **Nama di papan peringkat**: **Singkat (Siti A.)** atau **Lengkap**. Mengganti pilihan ini setelah ada skor memerlukan **Hitung ulang peringkat** (bagian 10.2). Tetapkan pilihan ini sebelum pendaftaran dibuka, karena formulir menunjukkan cara nama akan tampil saat pendaftar menyetujui kebijakan. Jangan ganti sesudah pendaftaran dibuka. Bila terpaksa, umumkan dulu di grup WhatsApp program, karena portal tidak mengirim pemberitahuan.
-- **Program berakhir**: tanggal program tidak lagi aktif. Paling cepat sama dengan akhir fase terakhir ditambah masa abstrak (paling sedikit 7 hari). Tekan **Pakai bawaan** untuk tanggal paling cepat itu. Setelah tanggal ini peserta tidak bisa lagi absen atau mendaftar.
+- **Program berakhir**: tanggal program tidak lagi aktif. Paling cepat sama dengan akhir fase terakhir ditambah masa abstrak (paling sedikit 7 hari). Tekan **Pakai bawaan** untuk tanggal paling cepat itu. Selama kamu memakai tanggal bawaan, tanggalnya ikut berubah saat fase atau **Masa abstrak (hari)** diganti, dan tanggal barunya disebut sesudah **Simpan**. Tanggal yang kamu pilih sendiri tidak ikut berubah; periksa lagi bila fasenya berganti. Setelah tanggal ini peserta tidak bisa lagi absen atau mendaftar.
 
 Lalu buka langkah **Struktur**:
 
@@ -70,7 +70,7 @@ Lalu buka langkah **Struktur**:
 5. Tekan **Simpan**. Bila ada isian yang salah, kolomnya ditandai merah dan layar digulir ke kolom pertama yang salah.
 6. Pada kartu Pertemuan, tekan **Buat pertemuan**. Sistem membuat satu pertemuan untuk setiap kombinasi kelas, mapel, dan fase, juga 14 slot untuk penempatan. Tombol harus ditekan setelah struktur disimpan; sebelum itu tombolnya mati.
 
-Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir. Tekan **Simpan** dulu sesudah menghapusnya, baru **Tambah fase** lagi. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
+Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir dan benar-benar hilang saat kamu menekan **Simpan**. Sebelum itu, atau bila **Simpan** ditolak, tombol **Kembalikan fase** mengembalikan fase itu beserta isinya; **Tambah fase** menunggu salah satunya. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
 
 ## 4. Pendaftaran: tiga peran
 
@@ -81,7 +81,7 @@ Tab yang isiannya masih salah diberi lencana merah berisi jumlah galatnya. Tab y
 | Isian | Keterangan |
 |---|---|
 | **Buka** dan **Tutup** | Waktu dalam WIB. Isi keduanya atau kosongkan keduanya. Tutup harus setelah buka. Pendaftaran tentor dan fasilitator tertutup selama kedua waktunya kosong. Pendaftaran selesai tepat pada waktu Tutup. |
-| Kuota | Bilangan 1 sampai 300. Yang dihitung adalah pendaftar yang menunggu ditambah yang diterima. Kuota peserta wajib terisi sebelum program bimbel diterbitkan. Seminar: kosong atau 0 berarti tanpa batas. |
+| Kuota | Bilangan 1 sampai 300. Yang dihitung adalah pendaftar yang menunggu ditambah yang diterima; jumlahnya tertulis di bawah kolom, misalnya "Sudah terpakai 5." Di bimbel, kuota peserta wajib terisi sebelum program diterbitkan, begitu juga kuota tentor dan fasilitator yang **Buka** dan **Tutup**-nya sudah diisi. Kuota boleh diturunkan di bawah jumlah yang sudah mendaftar: pendaftarannya tertutup sampai kuota dinaikkan, dan catatan sesudah **Simpan** mengingatkannya. Seminar: kosong atau 0 berarti tanpa batas. |
 | **Seleksi manual** atau **Otomatis** | Hanya untuk peserta. Manual: panitia menerima atau menolak satu per satu. Otomatis: langsung diterima selama kuota masih ada. Tentor dan fasilitator selalu diseleksi manual. |
 | Info untuk pendaftar | Teks Markdown yang tampil di halaman program untuk peran itu. |
 | Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda tentor, fasilitator, dan peserta sesudah diterima. |
@@ -149,17 +149,17 @@ Selain data profil, formulir berisi pilihan mapel dan pengalaman (tentor dan fas
 
 Panel **Kesiapan program** di atas editor memeriksa program bimbel dan menunjukkan apa yang masih kurang. Kepalanya selalu terlihat: status, jumlah butir, dan ringkasan per langkah. Ketuk kepala untuk membuka atau melipat panel. Panel terlipat di awal, kecuali ada yang menghalangi terbit; pilihan buka atau lipat diingat selama sesi.
 
-Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Untuk program yang sudah terbit, statusnya **Tidak ada masalah**, **Ada peringatan**, atau **Ada yang perlu diperbaiki**. Butir dikelompokkan per langkah; kelompok yang menghalangi terbit ada di atas, dan kelompok langkah yang sedang dibuka diberi label "Sedang dibuka". Tiap kelompok punya tombol **Buka** dengan nama langkahnya, misalnya "Buka Struktur". Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran). Butir yang menyangkut satu peran punya tombol seperti **Buka tab Tentor**, yang membuka langkah Pendaftaran langsung di tab peran itu. Di bawah daftar tertulis tahap berikutnya. Tekan **Segarkan** untuk memeriksa ulang.
+Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Untuk program yang sudah terbit, statusnya **Tidak ada masalah**, **Ada peringatan**, atau **Ada yang perlu diperbaiki**. Butir dikelompokkan per langkah; kelompok yang menghalangi terbit ada di atas, dan kelompok langkah yang sedang dibuka diberi label "Sedang dibuka". Tiap kelompok punya tombol **Buka** dengan nama langkahnya, misalnya "Buka Struktur". Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran). Butir yang menyangkut satu peran punya tombol seperti **Buka tab Tentor**, yang membuka langkah Pendaftaran langsung di tab peran itu. Di bawah daftar tertulis tahap berikutnya. Panel memeriksa ulang sendiri setiap kali program, jadwal, penempatan, atau pendaftar kamu ubah, dan saat panel dibuka. Tekan **Segarkan** bila yang berubah dikerjakan orang lain, misalnya fasilitator baru memasang tautan Meet.
 
-Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1). Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
+Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1); kuota peserta belum diisi, atau kuota tentor atau fasilitator belum diisi padahal **Buka** dan **Tutup**-nya sudah.
 
-Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; pertemuan yang jadwalnya di luar tanggal fasenya; jadwal yang bertabrakan; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
+Yang hanya peringatan: tanggal buka atau tutup sebuah peran belum diisi (kuota tentor atau fasilitator yang kosong ikut disebut); panduan sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; pertemuan yang jadwalnya di luar tanggal fasenya; jadwal yang bertabrakan; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan. Untuk draf, panel juga mengingatkan bila tanggal berakhir, semua fase, atau tanggal tutup pendaftaran sebuah peran sudah lewat. Biasanya itu salah pilih tahun.
 
 Untuk menerbitkan:
 
 1. Buka langkah **Lanjutan**.
-2. Pada kartu Status program, tekan **Terbitkan** lalu **Terbitkan** lagi di jendela konfirmasi.
-3. Bila ditolak, jendela "Program belum bisa diterbitkan" menjelaskan apa yang harus dibereskan dulu.
+2. Pada kartu Status program, tekan **Terbitkan** lalu **Terbitkan** lagi di jendela konfirmasi. Bila ada tanggal yang sudah lewat, jendela itu menyebutnya, juga untuk seminar.
+3. Bila ditolak, jendela "Program belum bisa diterbitkan" memuat semua yang harus dibereskan. Tombolnya, misalnya "Buka Pendaftaran", membuka langkah yang perlu dibereskan lebih dulu; **Mengerti** hanya menutup jendela.
 
 Program terbit tampil di portal bagi semua akun yang sudah memverifikasi email, dan pendaftaran mengikuti tanggal buka dan tutup tiap peran. **Kembalikan ke draf** hanya bisa selama belum ada pendaftar (untuk bimbel).
 
@@ -228,7 +228,7 @@ Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya
 
 Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** dan selisih bawaan **Samakan kelas** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Sel yang bertabrakan bertanda **Bentrok**, dan tombol fase menyebut jumlahnya, misalnya "Fase 2 (14/14, 3 bentrok)". Ketuk satu baris peringatan untuk menyorot dan membuka selnya.
 
-Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis. Sampai kamu atur ulang, selnya bertanda **Di luar fase**, tombol fase menyebut jumlahnya, dan panel **Kesiapan program** mengingatkannya.
+Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan". Jadwal tidak diubah otomatis. Sampai kamu atur ulang, selnya bertanda **Di luar fase**, tombol fase menyebut jumlahnya, dan panel **Kesiapan program** mengingatkannya.
 
 ### 8.1 Geser jadwal dengan alasan
 
@@ -413,6 +413,8 @@ Cara yang tersedia di portal sekarang:
 
 > Penghapusan otomatis: fungsi `retensi` menghapus data peserta bimbel dan data pendaftar seminar setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi dan bank soal tetap; nama tentor dan fasilitator di penempatan ikut dihapus). Fungsi yang sama menghapus tautan Meet begitu program bimbel berakhir. Bila kamu memperpanjang program sesudah tanggal berakhirnya lewat, minta fasilitator memasang lagi tautan Meet untuk pertemuan berikutnya. Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
+Program yang data pesertanya sudah dihapus menjadi arsip: tidak menerima pendaftar lagi, dan yang masih bisa diubah hanya statusnya menjadi selesai (syarat untuk **Hapus program**) dan pengaturan sertifikatnya. Untuk angkatan berikutnya pakai **Salin** (bagian 13); untuk seminar, buat program baru.
+
 ## 13. Menyalin program ke tahun berikutnya
 
 1. Di menu **Program**, buka menu titik tiga pada kartu program lalu pilih **Salin**; atau di langkah **Lanjutan** tekan **Salin program**.
@@ -437,6 +439,13 @@ Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersi
 Tentor menulis soal di menu **Soal saya** (**Soal baru**), menyimpannya sebagai **Simpan draf**, lalu **Ajukan**. Soal yang sudah diajukan tidak bisa diubah sampai admin selesai memeriksanya. Tentor hanya menulis untuk mapel slotnya dan hanya melihat soal buatannya sendiri.
 
 Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pilih **Mapel soal** (tidak bisa diubah setelah disimpan; sudah terisi bila tombolnya ditekan dari daftar satu mapel), isi soalnya, lalu tekan **Simpan draf** atau **Simpan dan setujui**. Soal buatan admin tidak terikat program dan tidak perlu diajukan. Draf boleh setengah jadi; buka draf itu untuk **Ubah isi**, **Setujui**, atau **Hapus soal**. Soal yang disetujui harus lengkap.
+
+Soal diperiksa dengan cara yang sama saat diajukan, disetujui, dan disimpan di editor tryout:
+
+- Pilihan atau pernyataan yang kosong ditolak, dan pesannya menyebut letaknya, misalnya "Pilihan E masih kosong. Isi, atau hapus pilihan itu." Soal baru selalu punya lima pilihan, jadi hapus yang tidak dipakai.
+- Dua pilihan yang isinya sama ditolak, misalnya "Pilihan A dan C isinya sama. Ubah salah satunya." Peserta yang memilih kembaran kunci akan dinilai salah. Huruf besar dibedakan, jadi soal ejaan tetap bisa dibuat.
+- Kunci isian angka harus jelas artinya. "1.250" ditolak karena bisa berarti 1250 atau 1,25: tulis ribuan tanpa titik, atau desimal dengan koma. Di bawah kolom kunci tertulis bagaimana tiap baris terbaca. Cara portal membaca jawaban peserta ada di [portal.md](portal.md) bagian 6.
+- **Toleransi** harus berupa angka 0 atau lebih, juga di draf. Isi 0 atau kosongkan bila jawabannya harus persis.
 
 ### 15.1 Melihat semua soal
 
@@ -465,7 +474,7 @@ Berpindah soal:
 
 Memutuskan:
 
-- **Setujui**. Soal yang belum lengkap tidak bisa disetujui.
+- **Setujui**. Soal yang belum lolos pemeriksaan di atas tidak bisa disetujui.
 - **Setujui & berikutnya**, untuk soal yang diajukan dan draf buatan admin: menyetujui soal ini lalu langsung membuka soal berikutnya yang masih menunggu keputusan dan cocok dengan filter, juga di mapel lain. Dari soal terakhir, urutannya kembali ke soal pertama yang masih menunggu. Bila tidak ada lagi, halaman kembali ke bank soal dengan pesan "Soal disetujui. Tidak ada lagi soal yang menunggu."
 - **Minta revisi**, untuk soal yang diajukan atau sudah disetujui: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
 - **Ubah isi**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar, lalu menekan **Simpan perubahan**. Untuk draf buatan admin tombolnya **Simpan draf** dan **Simpan dan setujui**. Di layar lebar, formulir dan pratinjau tampil berdampingan.
@@ -480,7 +489,7 @@ Tryout harus sudah dibuat di menu **Tryout**.
 1. Di **Bank soal**, ketuk nama mapel atau **Daftar** pada kartunya. Daftar soal mapel itu tampil urut nomor.
 2. Centang soal yang sudah disetujui, atau tekan **Pilih yang disetujui** untuk mencentang semua yang sedang tampil sesudah filter dan pencarian. Filter **Belum dipakai** membantu menghindari soal yang pernah keluar. Centang tetap ada saat membuka mapel lain, jadi soal dari beberapa mapel bisa disalin sekaligus. **Kosongkan** menghapus semua centang.
 3. Tekan **Salin ke tryout**, lalu pilih **Tryout tujuan**. **Subtes tujuan** tiap mapel terisi sendiri bila tryout punya subtes yang sama; ganti bila perlu, atau pilih **Jangan salin mapel ini**. Jendela itu menunjukkan isi subtes sebelum dan sesudah disalin terhadap targetnya, dan memperingatkan bila soal pernah dipakai di tryout lain atau tryoutnya sudah terbit.
-4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati. Soal yang sudah ada di tryout itu juga dilewati. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
+4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati. Soal yang sudah ada di tryout itu juga dilewati, begitu pula soal isian angka lama yang kuncinya tidak terbaca atau bisa berarti dua angka, misalnya "1.250"; perbaiki kuncinya di bank soal, lalu salin lagi. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
 
 Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout, dan sebaliknya.
 

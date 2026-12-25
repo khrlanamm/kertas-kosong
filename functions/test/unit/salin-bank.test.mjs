@@ -377,10 +377,13 @@ describe("validasiButir: ditolak dengan alasan", () => {
     }
   });
 
-  test("isian numerik tanpa satu pun angka sah ditolak, isian teks boleh", () => {
-    assert.equal(alasan(isian({ kunci: { jawaban: ["empat", "n/a"], numerik: true } })), P.ALASAN.kunciIsianAngka);
+  test("isian numerik: setiap kunci harus angka dengan tepat satu arti (A-221), isian teks boleh", () => {
+    for (const jawaban of [["empat", "n/a"], ["empat", "1/2"], ["1.250"], ["1250", "1.250"], ["1,250.5"], ["12 50"]]) {
+      assert.equal(alasan(isian({ kunci: { jawaban, numerik: true } })), P.ALASAN.kunciIsianAngka, jawaban.join(" | "));
+    }
     assert.equal(P.validasiButir(isian({ kunci: { jawaban: ["empat"], numerik: false } })).ok, true);
-    assert.equal(P.validasiButir(isian({ kunci: { jawaban: ["empat", "1/2"], numerik: true } })).ok, true);
+    assert.equal(P.validasiButir(isian({ kunci: { jawaban: ["1.250"], numerik: false } })).ok, true);
+    assert.equal(P.validasiButir(isian({ kunci: { jawaban: ["1250", "1.250,0", "3 1/2", "\u22123"], numerik: true } })).ok, true);
   });
 
   test("bacaan: bukan objek atau salah satu kolom bukan teks ditolak; kosong semua berarti tanpa bacaan", () => {
@@ -453,7 +456,7 @@ describe("petakanSoal: bentuk sama dengan Soal.keMap() editor tryout", () => {
 });
 
 describe("soal salinan dinilai benar oleh penilaian.ts", () => {
-  const nilai = (data, jawaban) => N.jawabanBenar(petakan(data), jawaban);
+  const nilai = (data, jawaban) => N.jawabanBenar(petakan(data), jawaban, N.ATURAN_ISIAN);
 
   test("pg", () => {
     assert.equal(nilai(pg(), "B"), true);

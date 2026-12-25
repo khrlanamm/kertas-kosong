@@ -869,6 +869,21 @@ describe("program berakhir menutup pendaftaran (A-72)", () => {
     await harapGalat(daftarPeserta(a, belum), "failed-precondition", "Pendaftaran peserta belum dibuka.", "belum dibuka didahulukan atas berakhir");
   });
 
+  test("program yang data pesertanya sudah dihapus ditolak seperti program berakhir, seminar juga: tanpa jejak (A-209)", async () => {
+    const dataDihapus = waktu(-HARI);
+    const pid = await semaiProgram({ dataDihapus });
+    const seminar = await semaiSeminar({ dataDihapus });
+    for (const [peran, daftar] of PERAN) {
+      const a = await alur.akun(`arsip-${peran}`);
+      await harapGalat(daftar(a, pid), "failed-precondition", `Pendaftaran ${peran} sudah ditutup.`, peran);
+      await tidakAdaJejak(pid, a.uid);
+    }
+    const s = await alur.akun("arsip-seminar");
+    await harapGalat(daftarSeminar(s, seminar), "failed-precondition", "Pendaftaran sudah ditutup.", "seminar");
+    assert.equal(await bacaPendaftar(seminar, s.uid), undefined);
+    assert.equal((await bacaProgram(seminar)).jumlahPendaftar, 0);
+  });
+
   test("program yang belum berakhir (berakhir di masa depan atau kosong) tetap menerima pendaftaran", async () => {
     const depan = await semaiProgram({ berakhir: waktu(MENIT) });
     const kosong = await semaiProgram({ berakhir: null });
@@ -2182,6 +2197,22 @@ describe("transaksi memeriksa ulang keadaan terbaru", () => {
     assert.equal(await bacaAnggota(a.uid), undefined);
     const program = await bacaProgram(pid);
     assert.deepEqual([program.jumlahPendaftar, program.jumlahTentor, program.jumlahFasilitator], [0, 0, 0]);
+  });
+
+  test("data peserta yang dihapus sesudah pemeriksaan awal: transaksi menolak pendaftar baru, seminar juga (A-209)", async () => {
+    const dataDihapus = waktu(-MENIT);
+    const pid = await semaiProgram({ dataDihapus });
+    const seminar = await semaiSeminar({ dataDihapus });
+    const a = await alur.akun("langsung-arsip");
+    await harapGalat(langsung({ uid: a.uid, programId: pid }), "failed-precondition", "Pendaftaran peserta sudah ditutup.");
+    const susun = (keadaan) =>
+      susunPendaftaran({ programId: seminar, uid: a.uid, jenis: "seminar", peran: "peserta", data: dataSeminar(), isian: {}, berkas: {}, jalur: () => "" }, keadaan);
+    await harapGalat(
+      T.daftarSeminar({ db: firestoreAdmin(appAdmin), uid: a.uid, email: "langsung@contoh.id", programId: seminar, susun }),
+      "failed-precondition",
+      "Pendaftaran sudah ditutup.",
+    );
+    for (const id of [pid, seminar]) assert.equal(await bacaPendaftar(id, a.uid), undefined);
   });
 
   test("pendaftar lama di program yang berakhir: transaksi menolak kirim ulang tanpa menulis", async () => {

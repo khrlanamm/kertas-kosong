@@ -9,13 +9,13 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
-import '../../../util/bimbel/kesiapan_ui.dart' show tambahButirJenjang;
+import '../../../util/bimbel/sebutan_id.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
-import 'jadwal/kesiapan_provider.dart' show kesiapanProgramProvider;
+import 'jadwal/kesiapan_provider.dart' show kesiapanLengkap, kesiapanProgramProvider;
 import 'jadwal/pindah_langkah.dart';
 import 'langkah_absen_seminar.dart';
 import 'langkah_info.dart';
@@ -356,7 +356,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     final t = ref.watch(kesiapanProgramProvider(p.id)).value;
     if (t == null) return const {};
     final hitung = <String, int>{};
-    for (final b in tambahButirJenjang(t, [for (final r in p.peranTanpaJenjang) r.nilai]).tombol) {
+    for (final b in kesiapanLengkap(ref, p, t).tombol) {
       final g = b.bagian;
       if (g != null) hitung[g] = (hitung[g] ?? 0) + 1;
     }
@@ -619,7 +619,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         const SizedBox(height: Jarak.s3),
         Spanduk(
           nada: Nada.peringatan,
-          pesan: 'Tersimpan, dengan catatan dari server:\n${_peringatan.map((e) => '• $e').join('\n')}',
+          pesan: 'Tersimpan, dengan catatan:\n${_peringatan.map((e) => '• ${pesanRamah(e, p)}').join('\n')}',
           aksi: TextButton(onPressed: () => setState(() => _peringatan = const []), child: const Text('Tutup catatan')),
         ),
       ],

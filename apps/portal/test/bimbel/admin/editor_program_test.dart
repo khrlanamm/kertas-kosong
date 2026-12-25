@@ -392,18 +392,19 @@ void main() {
 
   testWidgets('peringatan server ditampilkan dan bisa ditutup', (tester) async {
     final fungsi = FakeFungsiBimbel()
-      ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'peringatan': ['Pertemuan 3 jatuh di luar rentang fase baru.']}, aksi: Kontrak.aksiKelolaProgramSimpan);
+      ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'peringatan': ['Pertemuan 3 jatuh di luar rentang fase baru.', '1 pertemuan terjadwal di luar rentang fase yang baru: A_pu_1.']}, aksi: Kontrak.aksiKelolaProgramSimpan);
     await _buka(tester, programUbah(), tab: 'poin', fungsi: fungsi);
     await isi(tester, _kolom('Poin hadir'), '30');
     await ketuk(tester, _simpan);
-    expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
+    expect(find.textContaining('Tersimpan, dengan catatan:'), findsOneWidget);
     expect(find.textContaining('Pertemuan 3 jatuh di luar rentang fase baru.'), findsOneWidget);
+    expect(find.textContaining('1 pertemuan terjadwal di luar rentang fase yang baru: PU kelas A Fase 1.'), findsOneWidget);
     await ketuk(tester, find.text('Tutup catatan'));
-    expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsNothing);
+    expect(find.textContaining('Tersimpan, dengan catatan:'), findsNothing);
   });
 
   testWidgets('catatan "Struktur berubah" hilang sesudah Selaraskan pertemuan berhasil; catatan lain tetap, dan bila gagal tidak ada yang hilang', (tester) async {
-    const sinkron = 'Struktur berubah setelah pertemuan dibuat. Jalankan buat atau sinkron pertemuan agar slot dan pertemuan mengikuti struktur baru.';
+    const sinkron = 'Struktur berubah setelah pertemuan dibuat. Tekan Selaraskan pertemuan supaya slot dan pertemuan mengikuti struktur baru.';
     const lain = 'Pertemuan 3 jatuh di luar rentang fase baru.';
     final fungsi = FakeFungsiBimbel()
       ..atur(Kontrak.callableKelolaProgram, {'programId': idProgramContoh, 'peringatan': [sinkron, lain]}, aksi: Kontrak.aksiKelolaProgramSimpan)
@@ -549,6 +550,21 @@ void main() {
     expect(router.state.uri.queryParameters.containsKey('bagian'), isFalse);
     expect(_kolom('Judul'), findsOneWidget);
     expect(find.byKey(const Key('sedang-dibuka-info')), findsOneWidget);
+  });
+
+  testWidgets('draf yang pendaftarannya sudah tutup: peringatan di panel dan lencana di tab perannya', (tester) async {
+    final p = programDraf();
+    Future<void> buka(DateTime sekarang) =>
+        pasangAdmin(tester, repo: _repo(p), fungsi: fungsiEditor(), lokasi: '/admin/program/${p.id}?tab=pendaftaran', lebar: 1280, tinggi: 1000, sekarang: sekarang);
+    final lencana = find.byKey(const ValueKey('lencana-kesiapan-tentor'));
+    await buka(DateTime.utc(2027, 2, 20));
+    expect(lencana, findsNothing);
+    await buka(DateTime.utc(2027, 2, 21));
+    expect(lencana, findsOneWidget);
+    await ketuk(tester, find.byKey(const Key('lipat-kesiapan')));
+    expect(find.textContaining('Pendaftaran tentor sudah ditutup sejak 20 Februari 2027.', findRichText: true), findsOneWidget);
+    await ketuk(tester, find.text('Buka tab Tentor'));
+    expect(find.text('Pendaftaran Tentor'), findsOneWidget);
   });
 
   testWidgets('Hadiah: kampanye baru yang sudah diisi menahan pindah langkah; yang masih kosong tidak', (tester) async {

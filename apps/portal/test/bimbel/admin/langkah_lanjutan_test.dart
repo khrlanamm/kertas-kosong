@@ -13,6 +13,7 @@ import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
+Finder dalamDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
 bool _aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(_tombol(teks)).onPressed != null;
 final _akhirProgram = DateTime.utc(2027, 6, 1);
 final _sebelumAkhir = DateTime.utc(2027, 3, 20);
@@ -91,6 +92,25 @@ void main() {
     expect(r.panggilan.single.perubahan, {'status': 'terbit'});
     expect(r.panggilan.single.diam, isTrue);
     expect(find.text('Program diterbitkan.'), findsOneWidget);
+  });
+
+  testWidgets('tanggal yang sudah lewat disebut di konfirmasi Terbitkan, dan program tetap bisa diterbitkan', (tester) async {
+    final r = await _pasang(tester, programDraf(), sekarang: DateTime.utc(2027, 5));
+    await ketuk(tester, _tombol('Terbitkan'));
+    expect(dalamDialog('Program sudah berakhir sejak 26 April 2027, jadi tidak ada yang bisa mendaftar atau absen. Periksa tahunnya.'), findsOneWidget);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Terbitkan').last);
+    expect(r.panggilan.single.perubahan, {'status': 'terbit'});
+  });
+
+  testWidgets('konfirmasi Terbitkan seminar menyebut pendaftaran yang sudah tutup; sebelum tutup tidak', (tester) async {
+    final seminar = programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'status': 'draf'});
+    await _pasang(tester, seminar, sekarang: DateTime.utc(2027, 2, 21));
+    await ketuk(tester, _tombol('Terbitkan'));
+    expect(dalamDialog('Pendaftaran peserta sudah ditutup sejak 20 Februari 2027.'), findsOneWidget);
+    await _pasang(tester, seminar, sekarang: DateTime.utc(2027, 2, 20));
+    await ketuk(tester, _tombol('Terbitkan'));
+    expect(find.text('Terbitkan program?'), findsOneWidget);
+    expect(dalamDialog('sudah ditutup'), findsNothing);
   });
 
   testWidgets('terbit ditolak: dialog menampilkan pesan server dan blokir dari kesiapan', (tester) async {

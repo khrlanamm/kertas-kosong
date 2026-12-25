@@ -116,7 +116,7 @@ export async function bacaMatriks(db: Firestore, ujianId: string, ujian: Pick<Uj
       const jawaban = k.jawaban ?? {};
       pola[s.id] = s.soal
         .map((x) =>
-          !disajikan.has(x.id) ? POLA.tidakDisajikan : jawabanBenar(x, jawaban[x.id]) ? POLA.benar : jawabanKosong(jawaban[x.id]) ? POLA.kosong : POLA.salah,
+          !disajikan.has(x.id) ? POLA.tidakDisajikan : jawabanBenar(x, jawaban[x.id], k.aturanIsian) ? POLA.benar : jawabanKosong(jawaban[x.id]) ? POLA.kosong : POLA.salah,
         )
         .join("");
     }
@@ -237,7 +237,7 @@ async function hitungBobot(db: Firestore, ujianId: string, ujian: Ujian) {
       if (!kerja) return [];
       const { isi } = kerja;
       ditutup.push(kerja.ref);
-      return [{ p, pelanggaran: isi.pelanggaran ?? 0, hasil: nilaiSubtes(soalSubtesIni.filter((s) => isi.soalIds.includes(s.id)), isi.jawaban ?? {}) }];
+      return [{ p, pelanggaran: isi.pelanggaran ?? 0, hasil: nilaiSubtes(soalSubtesIni.filter((s) => isi.soalIds.includes(s.id)), isi.jawaban ?? {}, isi.aturanIsian) }];
     });
     const { skor } = skorBerbobot(ikut.map((x) => x.hasil.rincian), ids);
     ikut.forEach(({ p, pelanggaran, hasil }, i) => {

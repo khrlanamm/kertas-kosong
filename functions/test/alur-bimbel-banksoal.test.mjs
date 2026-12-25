@@ -335,7 +335,7 @@ test("butir yang tidak lolos validasi dilewati, sisanya disalin", async () => {
     { id: "va-kunci", alasan: "Kunci harus salah satu pilihan jawaban." },
     { id: "va-opsi", alasan: "Pilihan jawaban belum lengkap." },
     { id: "va-bs", alasan: "Kunci harus benar atau salah untuk setiap pernyataan." },
-    { id: "va-angka", alasan: "Kunci isian angka harus memuat angka yang sah." },
+    { id: "va-angka", alasan: "Kunci isian angka harus angka yang jelas, tanpa titik ribuan." },
     { id: "va-pgk", alasan: "Kunci harus berupa daftar pilihan jawaban tanpa duplikat." },
   ]);
 

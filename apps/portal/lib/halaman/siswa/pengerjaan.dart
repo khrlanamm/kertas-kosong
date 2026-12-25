@@ -9,8 +9,10 @@ import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/fungsi.dart';
 import '../../tema.dart';
+import '../../util/angka_isian.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/pengawas.dart';
+import '../../util/sebut.dart';
 import '../../util/waktu.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/konten.dart';
@@ -322,6 +324,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     if (!otomatis) {
       final kosong = data.soal.where((s) => !_terisi(s)).length;
       final ragu = data.soal.where((s) => _ragu[s.id] ?? false).length;
+      final takTerbaca = [
+        for (final (i, s) in data.soal.indexed)
+          if (_jawaban[s.id] case final String isi when s.isianAngka && bukanAngka(isi)) '${i + 1}',
+      ];
       final ya = await konfirmasi(
         context,
         judul: 'Kumpulkan ${data.namaSubtes}?',
@@ -329,6 +335,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
           'Terjawab: ${data.soal.length - kosong} dari ${data.soal.length} soal.',
           if (kosong > 0) 'Belum dijawab: $kosong soal.',
           if (ragu > 0) 'Ditandai ragu-ragu: $ragu soal.',
+          if (takTerbaca.isNotEmpty) 'Belum terbaca sebagai angka: soal nomor ${sebutDaftar(takTerbaca)}. Jawaban itu akan dinilai salah.',
           'Setelah dikumpulkan, jawaban subtes ini tidak bisa diubah lagi.',
         ].join('\n'),
         ya: 'Kumpulkan',

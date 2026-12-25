@@ -62,10 +62,11 @@ export function galatJendelaSeminar(jendela: JendelaDaftar, absenTerbuka: boolea
 }
 
 /**
- * Pesan untuk program bimbel yang sudah berakhir (A-72): pendaftaran ditutup walau jendela perannya masih terbuka.
- * Dipakai pengendali (sebelum foto ditulis) dan transaksi (pemeriksaan ulang), jadi keduanya selalu sama.
+ * Pesan untuk program bimbel yang sudah berakhir (A-72) dan program yang data pesertanya sudah dihapus (A-209, seminar juga:
+ * `peran` null): pendaftaran ditutup walau jendelanya masih terbuka. Dipakai pengendali (sebelum foto ditulis) dan transaksi
+ * (pemeriksaan ulang), jadi keduanya selalu sama.
  */
-export function galatProgramBerakhir(peran: Peran): string {
+export function galatProgramBerakhir(peran: Peran | null): string {
   return galatJendela("tutup", peran) ?? GALAT_PROGRAM_TIDAK_AKTIF;
 }
 

@@ -7,12 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/admin/panel_kesiapan.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/providers_pendaftar.dart';
 
 import '../../bantu/fake_fungsi_bimbel.dart';
 import '../../bantu/fake_repo_bimbel.dart';
 import '../../bantu/fixture_bimbel.dart';
-import '../bantu_langkah.dart' show aturLayar, programUbah;
+import '../bantu_langkah.dart' show aturLayar, kesiapanSiap, programUbah;
 
 // Pembantu bersama tes langkah Pendaftar dan Penempatan: data pendaftar dan slot contoh, perekam unduhan, dan pemasang layar.
 
@@ -149,6 +150,19 @@ void programPutuskan(FakeFungsiBimbel fungsi, {Map<String, String> gagal = const
     };
   }, aksi: Kontrak.aksiKelolaPendaftarPutuskan);
 }
+
+/// Fungsi palsu yang juga menjawab `kesiapan`, untuk langkah yang dipasang lewat [denganPanelKesiapan].
+FakeFungsiBimbel fungsiKesiapan() => FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, kesiapanSiap(), aksi: Kontrak.aksiKelolaProgramKesiapan);
+
+/// [langkah] di bawah panel kesiapan, seperti di editor.
+Widget denganPanelKesiapan(Widget langkah) => Column(
+  children: [
+    PanelKesiapan(programId: pid, padaLangkah: (l, {bagian}) {}),
+    Expanded(child: langkah),
+  ],
+);
+
+int panggilanKesiapan(FakeFungsiBimbel f) => f.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramKesiapan).length;
 
 class Pemasangan {
   Pemasangan({required this.repo, required this.fungsi, required this.router, required this.unduh});

@@ -9,11 +9,13 @@ import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
+import '../../../../util/bimbel/sebutan_id.dart';
 import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../../util/waktu.dart';
 import '../../../../widget/bimbel/berkas_pendaftaran.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
+import '../jadwal/kesiapan_provider.dart' show penyegarKesiapan;
 import '../widget_program.dart' show programBacaSaja;
 import 'bagian_detail.dart';
 import 'chip_status.dart';
@@ -94,7 +96,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
     });
   }
 
-  Future<void> _putuskan(PendaftarProgram d, KeputusanPendaftar k, String aksi, {bool lanjut = false}) async {
+  Future<void> _putuskan(PendaftarProgram d, ProgramBimbel p, KeputusanPendaftar k, String aksi, {bool lanjut = false}) async {
     setState(() {
       _sibuk = true;
       _info = null;
@@ -106,14 +108,16 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
         return;
       }
       if (!mounted) return;
+      final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
       final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, [k]);
       final r = ringkasKeputusan(aksi, hasil, [d.uid], (_) => d.nama);
+      if (r.galat.isEmpty) segarkanKesiapan();
       if (!mounted) return;
       if (r.galat.isNotEmpty) {
-        _kabar(r.galat.first.pesan, galat: true);
+        _kabar(pesanRamah(r.galat.first.pesan, p), galat: true);
         return;
       }
-      final catatan = r.peringatan.isEmpty ? '' : ' Catatan dari server: ${r.peringatan.first.pesan}';
+      final catatan = r.peringatan.isEmpty ? '' : ' Catatan: ${pesanRamah(r.peringatan.first.pesan, p)}';
       _kabar('$aksi: ${d.nama} berhasil.$catatan');
       if (lanjut) _lanjutKe(d.uid);
     } catch (e) {
@@ -140,10 +144,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
   Future<void> _terima(PendaftarProgram d, ProgramBimbel p, {bool lanjut = false}) {
     final pilih = d.peran == PeranProgram.peserta && p.bimbel ? (_uidKelas == d.uid ? _kelasPilihan : d.kelas) : null;
     final k = KeputusanPendaftar(uid: d.uid, status: StatusPendaftar.diterima, kelas: pilih, kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta);
-    return _putuskan(d, k, 'Terima', lanjut: lanjut);
+    return _putuskan(d, p, k, 'Terima', lanjut: lanjut);
   }
 
-  Future<void> _tolak(PendaftarProgram d) async {
+  Future<void> _tolak(PendaftarProgram d, ProgramBimbel p) async {
     final ya = await konfirmasi(
       context,
       judul: 'Tolak ${d.nama}?',
@@ -154,10 +158,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       bahaya: true,
     );
     if (!ya || !mounted) return;
-    await _putuskan(d, KeputusanPendaftar.tolak(d.uid), 'Tolak');
+    await _putuskan(d, p, KeputusanPendaftar.tolak(d.uid), 'Tolak');
   }
 
-  Future<void> _kembalikan(PendaftarProgram d) async {
+  Future<void> _kembalikan(PendaftarProgram d, ProgramBimbel p) async {
     if (d.status == StatusPendaftar.diterima) {
       final ya = await konfirmasi(
         context,
@@ -170,7 +174,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       );
       if (!ya || !mounted) return;
     }
-    await _putuskan(d, KeputusanPendaftar.menunggu(d.uid), 'Kembalikan ke menunggu');
+    await _putuskan(d, p, KeputusanPendaftar.menunggu(d.uid), 'Kembalikan ke menunggu');
   }
 
   Future<void> _hapus(PendaftarProgram d) async {
@@ -184,8 +188,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       _sibuk = true;
       _info = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       await ref.read(fungsiBimbelProvider).hapusPendaftar(widget.programId, d.uid);
+      segarkanKesiapan();
       if (!mounted) return;
       final pesan = ScaffoldMessenger.of(context);
       tutupIsian();
@@ -218,10 +224,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       if (d.status == StatusPendaftar.menunggu)
         FilledButton.tonalIcon(onPressed: aktif ? () => _terima(d, p, lanjut: true) : null, icon: const Icon(Icons.skip_next), label: const Text('Terima & berikutnya')),
       if (d.status != StatusPendaftar.menunggu)
-        OutlinedButton.icon(onPressed: aktif ? () => _kembalikan(d) : null, icon: const Icon(Icons.undo), label: const Text('Kembalikan ke menunggu')),
+        OutlinedButton.icon(onPressed: aktif ? () => _kembalikan(d, p) : null, icon: const Icon(Icons.undo), label: const Text('Kembalikan ke menunggu')),
       if (d.status != StatusPendaftar.ditolak)
         OutlinedButton.icon(
-          onPressed: aktif ? () => _tolak(d) : null,
+          onPressed: aktif ? () => _tolak(d, p) : null,
           style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
           icon: const Icon(Icons.close),
           label: const Text('Tolak'),

@@ -79,8 +79,8 @@ class TombolPerbaiki {
   String get label => 'Perbaiki: ${labelLangkah(langkah)}';
 
   /// Bagian di dalam [langkah] yang perlu dibuka: peran untuk butir langkah Pendaftaran, dibaca dari akhiran kode server
-  /// (`waktuDaftarTentor`, `panduanFasilitator`, `kuotaPeserta`) atau kode jenjang portal (`jenjang_tentor`). Null untuk
-  /// langkah lain dan kode tanpa peran.
+  /// (`waktuDaftarTentor`, `panduanFasilitator`, `kuotaPeserta`) atau kode portal (`jenjang_tentor`, `pendaftaranTutup_tentor`).
+  /// Null untuk langkah lain dan kode tanpa peran.
   String? get bagian {
     if (langkah != 'pendaftaran') return null;
     final k = kode.toLowerCase();
@@ -167,9 +167,10 @@ TampilanKesiapan terjemahkanKesiapan(HasilKesiapan hasil) {
 String pesanJenjangKosong(String peran) => 'Centang status yang boleh mendaftar sebagai $peran sebelum program diterbitkan.';
 
 /// [tampilan] ditambah butir penghalang yang diperiksa portal sendiri: `kesiapan` tidak memuat jenjang, padahal server
-/// menolak menerbitkan dan menyimpan program tanpanya. [peran] = peran yang belum memilih jenjang.
-TampilanKesiapan tambahButirJenjang(TampilanKesiapan tampilan, List<String> peran) {
-  if (peran.isEmpty) return tampilan;
+/// menolak menerbitkan dan menyimpan program tanpanya. [peran] = peran yang belum memilih jenjang. [peringatan] = butir lain
+/// yang diperiksa portal sendiri dan tidak menghalangi.
+TampilanKesiapan tambahButirJenjang(TampilanKesiapan tampilan, List<String> peran, {List<ButirKesiapan> peringatan = const []}) {
+  if (peran.isEmpty && peringatan.isEmpty) return tampilan;
   ButirKesiapan butir(TombolPerbaiki t) => (kode: t.kode, pesan: t.pesan, langkah: t.langkah);
   return terjemahkanKesiapan((
     tahap: tampilan.tahap,
@@ -179,6 +180,7 @@ TampilanKesiapan tambahButirJenjang(TampilanKesiapan tampilan, List<String> pera
         if (t.blokir) butir(t),
     ],
     peringatan: [
+      ...peringatan,
       for (final t in tampilan.tombol)
         if (!t.blokir) butir(t),
     ],

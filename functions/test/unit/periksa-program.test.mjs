@@ -259,7 +259,7 @@ describe("periksaProgram: buat program baru", () => {
   test("berakhir yang dikirim bersama fase dipakai apa adanya dan tetap diperiksa", () => {
     const lebih = BATAS_BERAKHIR + 3 * MS_HARI;
     assert.equal(harusOk(buat("bimbel", { judul: "J", fase: FASE_3, berakhir: lebih })).dokumenBaru.berakhir, lebih);
-    harusGagal(buat("bimbel", { judul: "J", fase: FASE_3, berakhir: BATAS_BERAKHIR - 1 }), "Tanggal berakhir harus minimal 2027-04-25.");
+    harusGagal(buat("bimbel", { judul: "J", fase: FASE_3, berakhir: BATAS_BERAKHIR - 1 }), "Tanggal berakhir harus minimal 25 April 2027.");
     assert.equal(harusOk(buat("bimbel", { judul: "J", fase: FASE_3, berakhir: null })).dokumenBaru.berakhir, null);
   });
 
@@ -349,6 +349,29 @@ describe("periksaProgram: ubah program yang ada", () => {
     harusGagal(periksa(lamaBimbel({ status: "dihapus" }), { deskripsi: "x" }), "Program sedang dihapus.", "failed-precondition");
     harusGagal(periksa(lamaSeminar({ status: "selesai" }), { tempat: "x" }), "Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
     harusGagal(periksa(lamaBimbel({ status: "selesai" }), { status: "draf" }), "Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
+  });
+
+  test("program yang data pesertanya sudah dihapus menjadi arsip: hanya status selesai dan sertifikat yang diterima (A-209)", () => {
+    const arsip = { status: "terbit", dataDihapus: stempel("2029-05-01T00:00:00Z") };
+    const sertifikat = { templatNomor: "{n}/K3/2027", terbuka: true };
+    const lama = lamaBimbel({ ...arsip, pertemuanDibuat: true, fase: [{ no: 1, nama: "Fase 1", mulai: "2026-01-01", selesai: "2026-01-07" }], berakhir: stempel("2026-02-01T00:00:00Z") });
+    for (const perubahan of [
+      { berakhir: BATAS_BERAKHIR },
+      { tutup: BATAS_BERAKHIR },
+      { fase: FASE_3 },
+      { pendaftaran: pendaftaranMs() },
+      { status: "draf" },
+      { status: "selesai", judul: "Angkatan baru" },
+    ]) {
+      harusGagal(periksa(lama, perubahan), "Data peserta program ini sudah dihapus. Salin program untuk angkatan baru.", "failed-precondition");
+    }
+    assert.deepEqual(harusOk(periksa(lama, { sertifikat })).tulis, { sertifikat });
+    assert.equal(harusOk(periksa(lama, { status: "selesai" }, { konfirmasi: lama.judul })).dokumenBaru.status, "selesai");
+
+    // Seminar tidak punya Salin program.
+    const seminar = lamaSeminar(arsip);
+    harusGagal(periksa(seminar, { tutup: BATAS_BERAKHIR }), "Data pendaftar seminar ini sudah dihapus. Buat program baru untuk acara berikutnya.", "failed-precondition");
+    harusOk(periksa(seminar, { status: "selesai" }, { konfirmasi: seminar.judul }));
   });
 
   test("jenis tidak bisa diubah: parameter jenis beda, atau jenis di dalam perubahan", () => {
@@ -788,8 +811,8 @@ describe("periksaProgram: kuota di bawah jumlah pendaftar yang sudah ada (A-209)
 describe("periksaProgram: batas berakhir (A-11, A-50)", () => {
   test("tepat di batas diterima; satu milidetik kurang ditolak dengan tanggal WIB", () => {
     harusOk(periksa(lamaBimbel(), { berakhir: BATAS_BERAKHIR }));
-    harusGagal(periksa(lamaBimbel(), { berakhir: BATAS_BERAKHIR - 1 }), "Tanggal berakhir harus minimal 2027-04-25.");
-    harusGagal(periksa(lamaBimbel(), { berakhir: Date.parse("2027-03-01T00:00:00Z") }), "Tanggal berakhir harus minimal 2027-04-25.");
+    harusGagal(periksa(lamaBimbel(), { berakhir: BATAS_BERAKHIR - 1 }), "Tanggal berakhir harus minimal 25 April 2027.");
+    harusGagal(periksa(lamaBimbel(), { berakhir: Date.parse("2027-03-01T00:00:00Z") }), "Tanggal berakhir harus minimal 25 April 2027.");
   });
 
   test("batas = akhir fase terakhir (23:59 WIB) + max(7, abstrakHari) hari", () => {
@@ -800,15 +823,15 @@ describe("periksaProgram: batas berakhir (A-11, A-50)", () => {
   test("abstrakHari 30 menggeser batas; abstrakHari 3 tetap memakai 7 hari", () => {
     const lama = lamaBimbel({ berakhir: stempel("2027-05-11T16:59:00Z"), poin: { ...POIN_BAWAAN, abstrakHari: 30 } });
     harusOk(periksa(lama, { deskripsi: "x" }));
-    harusGagal(periksa(lama, { berakhir: Date.parse("2027-05-11T16:58:59Z") }), "Tanggal berakhir harus minimal 2027-05-11.");
+    harusGagal(periksa(lama, { berakhir: Date.parse("2027-05-11T16:58:59Z") }), "Tanggal berakhir harus minimal 11 Mei 2027.");
     const tujuh = Date.parse("2027-04-18T16:59:00Z");
     harusOk(periksa(lamaBimbel({ berakhir: stempel("2027-04-18T16:59:00Z") }), { poin: { ...POIN_BAWAAN, abstrakHari: 3 } }));
-    harusGagal(periksa(lamaBimbel(), { berakhir: tujuh - 1, poin: { ...POIN_BAWAAN, abstrakHari: 3 } }), "Tanggal berakhir harus minimal 2027-04-18.");
+    harusGagal(periksa(lamaBimbel(), { berakhir: tujuh - 1, poin: { ...POIN_BAWAAN, abstrakHari: 3 } }), "Tanggal berakhir harus minimal 18 April 2027.");
     harusOk(periksa(lamaBimbel(), { berakhir: tujuh, poin: { ...POIN_BAWAAN, abstrakHari: 3 } }));
   });
 
-  test("menaikkan abstrakHari tanpa berakhir baru ditolak bila berakhir lama di bawah batas baru", () => {
-    harusGagal(periksa(lamaBimbel(), { poin: { ...POIN_BAWAAN, abstrakHari: 30 } }), "Tanggal berakhir harus minimal 2027-05-11.");
+  test("menaikkan abstrakHari tanpa berakhir baru: tanggal buatan admin yang jadi terlalu awal ditolak, dan pesannya menunjuk langkah Info", () => {
+    harusGagal(periksa(lamaBimbel(), { poin: { ...POIN_BAWAAN, abstrakHari: 30 } }), "Tanggal berakhir harus minimal 11 Mei 2027. Ubah dulu di langkah Info.");
   });
 
   test("berakhir null sah; tanpa fase tidak diperiksa", () => {
@@ -817,21 +840,21 @@ describe("periksaProgram: batas berakhir (A-11, A-50)", () => {
   });
 
   test("berakhir yang tersimpan di bawah batas ikut ditolak saat ubah kolom lain", () => {
-    harusGagal(periksa(lamaBimbel({ berakhir: stempel("2027-04-01T00:00:00Z") }), { deskripsi: "x" }), "Tanggal berakhir harus minimal 2027-04-25.");
+    harusGagal(periksa(lamaBimbel({ berakhir: stempel("2027-04-01T00:00:00Z") }), { deskripsi: "x" }), "Tanggal berakhir harus minimal 25 April 2027. Ubah dulu di langkah Info.");
   });
 });
 
 describe("periksaProgram: perubahan fase menyentuh berakhir (A-11, A-64)", () => {
   const faseDengan = (selesai3) => FASE_3.map((f, i) => (i === 2 ? { ...f, selesai: selesai3 } : { ...f }));
 
-  test("berakhir sama dengan bawaan lama: dihitung ulang tanpa peringatan", () => {
+  test("berakhir sama dengan bawaan lama: dihitung ulang, dan admin diberi tahu tanggal barunya", () => {
     const lama = lamaBimbel({ berakhir: stempel("2027-04-25T16:59:00Z") });
     const h = harusOk(periksa(lama, { fase: faseDengan("2027-04-18") }));
     const baru = batasBerakhirMinimalMs("2027-04-18", 14);
     assert.equal(baru, Date.parse("2027-05-02T16:59:00Z"));
     assert.equal(h.dokumenBaru.berakhir, baru);
     assert.equal(h.tulis.berakhir, baru);
-    assert.deepEqual(h.peringatan, []);
+    assert.deepEqual(h.peringatan, ["Tanggal berakhir ikut berubah menjadi 2 Mei 2027."]);
   });
 
   test("fase dimajukan: berakhir bawaan ikut maju", () => {
@@ -851,11 +874,11 @@ describe("periksaProgram: perubahan fase menyentuh berakhir (A-11, A-64)", () =>
     const h = harusOk(periksa(lamaBimbel(), { fase: faseDengan("2027-04-04") }));
     assert.equal(h.dokumenBaru.berakhir, Date.parse("2027-04-26T00:00:00Z"));
     assert.equal("berakhir" in h.tulis, false);
-    assert.deepEqual(h.peringatan, ["Tanggal fase berubah, tetapi tanggal berakhir tetap 2027-04-26. Periksa kembali."]);
+    assert.deepEqual(h.peringatan, ["Tanggal fase berubah, tetapi tanggal berakhir tetap 26 April 2027. Periksa kembali."]);
   });
 
   test("berakhir diubah admin tetapi fase dimundurkan melewati batas: ditolak, bukan peringatan", () => {
-    harusGagal(periksa(lamaBimbel(), { fase: faseDengan("2027-04-30") }), "Tanggal berakhir harus minimal 2027-05-14.");
+    harusGagal(periksa(lamaBimbel(), { fase: faseDengan("2027-04-30") }), "Tanggal berakhir harus minimal 14 Mei 2027. Ubah dulu di langkah Info.");
   });
 
   test("berakhir baru dikirim bersama fase: dipakai dan tidak dihitung ulang", () => {
@@ -864,7 +887,7 @@ describe("periksaProgram: perubahan fase menyentuh berakhir (A-11, A-64)", () =>
     const h = harusOk(periksa(lama, { fase: faseDengan("2027-04-18"), berakhir: eksplisit }));
     assert.equal(h.dokumenBaru.berakhir, eksplisit);
     assert.deepEqual(h.peringatan, []);
-    harusGagal(periksa(lama, { fase: faseDengan("2027-04-18"), berakhir: Date.parse("2027-04-30T00:00:00Z") }), "Tanggal berakhir harus minimal 2027-05-02.");
+    harusGagal(periksa(lama, { fase: faseDengan("2027-04-18"), berakhir: Date.parse("2027-04-30T00:00:00Z") }), "Tanggal berakhir harus minimal 2 Mei 2027.");
   });
 
   test("fase pertama kali diisi: berakhir kosong terisi bawaan", () => {
@@ -872,6 +895,7 @@ describe("periksaProgram: perubahan fase menyentuh berakhir (A-11, A-64)", () =>
     const h = harusOk(periksa(lama, { fase: FASE_3 }));
     assert.equal(h.dokumenBaru.berakhir, BATAS_BERAKHIR);
     assert.equal(h.tulis.berakhir, BATAS_BERAKHIR);
+    assert.deepEqual(h.peringatan, [], "diisi pertama kali, bukan berubah");
   });
 
   test("fase dikosongkan: berakhir bawaan ikut kosong; berakhir buatan admin dipertahankan tanpa peringatan galat", () => {
@@ -894,10 +918,36 @@ describe("periksaProgram: perubahan fase menyentuh berakhir (A-11, A-64)", () =>
     assert.deepEqual(sama.peringatan, []);
   });
 
-  test("perubahan tanpa kunci fase tidak menghitung ulang berakhir", () => {
+  test("perubahan tanpa kunci fase dan poin tidak menghitung ulang berakhir", () => {
     const lama = lamaBimbel({ berakhir: stempel("2027-04-25T16:59:00Z") });
     const h = harusOk(periksa(lama, { deskripsi: "x" }));
     assert.equal("berakhir" in h.tulis, false);
+  });
+
+  describe("masa abstrak menyentuh berakhir (A-209)", () => {
+    const poin = (abstrakHari) => ({ ...POIN_BAWAAN, abstrakHari });
+    const berakhirBawaan = (hari) => ({ toMillis: () => batasBerakhirMinimalMs("2027-04-11", hari) });
+
+    test("berakhir bawaan ikut mundur saat dinaikkan dan ikut maju saat diturunkan, dengan peringatan", () => {
+      for (const [dari, ke, tanggal] of [[14, 30, "11 Mei 2027"], [30, 14, "25 April 2027"]]) {
+        const h = harusOk(periksa(lamaBimbel({ poin: poin(dari), berakhir: berakhirBawaan(dari) }), { poin: poin(ke) }));
+        assert.equal(h.dokumenBaru.berakhir, batasBerakhirMinimalMs("2027-04-11", ke));
+        assert.equal(h.tulis.berakhir, h.dokumenBaru.berakhir);
+        assert.deepEqual(h.peringatan, [`Tanggal berakhir ikut berubah menjadi ${tanggal}.`]);
+      }
+    });
+
+    test("berakhir buatan admin yang masih cukup dibiarkan tanpa peringatan", () => {
+      const h = harusOk(periksa(lamaBimbel({ berakhir: stempel("2027-06-30T00:00:00Z") }), { poin: poin(30) }));
+      assert.deepEqual([Object.keys(h.tulis), h.peringatan], [["poin"], []]);
+    });
+
+    test("poin lain yang diubah, atau masa abstrak yang batasnya tetap 7 hari, tidak menyentuh berakhir", () => {
+      const lain = harusOk(periksa(lamaBimbel({ berakhir: berakhirBawaan(14) }), { poin: { ...POIN_BAWAAN, hadir: 12 } }));
+      assert.deepEqual([Object.keys(lain.tulis), lain.peringatan], [["poin"], []]);
+      const tujuh = harusOk(periksa(lamaBimbel({ poin: poin(3), berakhir: berakhirBawaan(3) }), { poin: poin(7) }));
+      assert.deepEqual([Object.keys(tujuh.tulis), tujuh.peringatan], [["poin"], []]);
+    });
   });
 });
 

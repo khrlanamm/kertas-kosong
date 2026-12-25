@@ -7,6 +7,7 @@ import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../util/angka_isian.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/template.dart';
 import '../../widget/bilah_nomor.dart';
@@ -83,8 +84,22 @@ class KontrolSoal extends ChangeNotifier {
     kunciBs.addAll(s.kunciBs);
     isian.text = s.kunciIsian.jawaban.join('\n');
     isianAngka = s.tipe == TipeSoal.isian ? s.kunciIsian.numerik : true;
-    toleransi.text = s.kunciIsian.toleransi == 0 ? '0' : s.kunciIsian.toleransi.toString().replaceAll('.', ',');
+    toleransi.text = tulisAngkaRingkas(s.kunciIsian.toleransi);
   }
+
+  /// Isi kolom Toleransi (kosong berarti 0), atau null bila tidak terbaca, bermakna ganda, atau negatif.
+  double? get _nilaiToleransi {
+    if (toleransi.text.trim().isEmpty) return 0;
+    return switch (bacaAngkaIsian(toleransi.text)) {
+      [final x] when x >= 0 => x,
+      _ => null,
+    };
+  }
+
+  /// Pesan bila kolom Toleransi tampil dan isinya tidak bisa dipakai. Wajib diperiksa sebelum menyimpan: [bentuk] hanya membawa
+  /// angka, jadi `Soal.periksa` tidak bisa membedakan toleransi 0 dari yang gagal dibaca.
+  String? get galatToleransi =>
+      tipe == TipeSoal.isian && isianAngka && _nilaiToleransi == null ? 'Toleransi harus berupa angka 0 atau lebih.' : null;
 
   /// Tandai berubah dan beri tahu pendengar (dipanggil setiap kali isian berubah, supaya pratinjau ikut diperbarui).
   void tandai() {
@@ -118,7 +133,7 @@ class KontrolSoal extends ChangeNotifier {
     kunciIsian: KunciIsian(
       jawaban: isian.text.split('\n').map((j) => j.trim()).where((j) => j.isNotEmpty).toList(),
       numerik: isianAngka,
-      toleransi: double.tryParse(toleransi.text.trim().replaceAll(',', '.'))?.abs() ?? 0,
+      toleransi: _nilaiToleransi ?? 0,
     ),
     pembahasan: pembahasan.text.trim(),
   );
@@ -202,7 +217,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   /// Simpan soal. [lanjut] membuka soal baru berikutnya, [keSoal] membuka soal itu; selain itu kembali ke daftar soal.
   Future<void> _simpan({bool lanjut = false, String? keSoal}) async {
     final soal = _bentukSoal();
-    final masalah = soal.periksa();
+    final masalah = soal.periksa() ?? _kontrol.galatToleransi;
     if (masalah != null) {
       tampilkanPesan(context, masalah, galat: true);
       return;
@@ -511,6 +526,15 @@ class FormulirSoal extends StatelessWidget {
     TipeSoal.isian => 'Jawaban singkat berupa angka, kata, atau frasa, biasanya di PK dan Penalaran Matematika.',
   };
 
+  /// Cara server membaca tiap baris kunci angka, supaya salah tulis terlihat sebelum disimpan.
+  String? _bacaanKunci(String teks) {
+    final baris = [
+      for (final j in teks.split('\n'))
+        if (j.trim().isNotEmpty) bukanAngka(j) ? '"${j.trim()}" bukan angka' : tulisBacaan(j),
+    ];
+    return baris.isEmpty ? null : 'Terbaca sebagai: ${baris.join('; ')}';
+  }
+
   /// Satu baris pernyataan tabel benar/salah. Di layar sempit kunci dan tombol hapus turun ke baris di bawah kolom teks,
   /// supaya kolom teks tidak terjepit.
   Widget _barisPernyataan(KontrolSoal k, int i) {
@@ -696,7 +720,9 @@ class FormulirSoal extends StatelessWidget {
               labelText: 'Jawaban yang diterima (satu per baris)',
               hintText: k.isianAngka ? '12\n12,0' : 'fotosintesis\nfoto sintesis',
               alignLabelWithHint: true,
-              helperText: k.isianAngka ? null : 'Tidak membedakan huruf besar/kecil dan spasi berlebih.',
+              helperText: k.isianAngka
+                  ? _bacaanKunci(k.isian.text)
+                  : 'Tidak membedakan huruf besar atau kecil, spasi berlebih, bentuk petik, dan titik di akhir.',
             ),
             onChanged: (_) => k.tandai(),
           ),
@@ -706,7 +732,7 @@ class FormulirSoal extends StatelessWidget {
               width: 220,
               child: TextField(
                 controller: k.toleransi,
-                decoration: const InputDecoration(labelText: 'Toleransi (±)', helperText: 'Isi 0 jika harus persis.'),
+                decoration: InputDecoration(labelText: 'Toleransi (±)', helperText: 'Isi 0 jika harus persis.', errorText: k.galatToleransi),
                 onChanged: (_) => k.tandai(),
               ),
             ),

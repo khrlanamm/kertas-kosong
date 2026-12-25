@@ -1,7 +1,7 @@
 import { getFirestore, Timestamp, FieldValue, type Transaction, type DocumentReference } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { idDokumen, wajibTerverifikasi } from "./akses.js";
-import { acakDaftar, acakSoal, nilaiSubtes, type Soal } from "./penilaian.js";
+import { acakDaftar, acakSoal, ATURAN_ISIAN, jawabanBenar, nilaiSubtes, type Soal } from "./penilaian.js";
 import { instansi } from "./profil.js";
 
 const db = () => getFirestore();
@@ -59,6 +59,8 @@ export interface Pengerjaan {
   pelanggaran?: number;
   /** Jumlah pelanggaran saat admin membuka ulang subtes ini. Hitungan menuju batas dimulai lagi dari nol (A-220). */
   pelanggaranAwal?: number;
+  /** Cara membaca jawaban isian, lihat `ATURAN_ISIAN`. Kosong pada pengerjaan sebelum A-221. */
+  aturanIsian?: number;
   jejak?: string[];
 }
 
@@ -163,7 +165,7 @@ function tutupPengerjaan(
   ujian: Ujian,
 ) {
   const terpakai = soal.filter((s) => kerja.soalIds.includes(s.id));
-  const hasil = nilaiSubtes(terpakai, kerja.jawaban ?? {});
+  const hasil = nilaiSubtes(terpakai, kerja.jawaban ?? {}, kerja.aturanIsian);
   tx.update(refKerja, { selesai: true, ditutup: FieldValue.serverTimestamp() });
 
   const subtesSelesai = Array.from(new Set([...(sesi.subtesSelesai ?? []), kerja.subtesId]));
@@ -333,6 +335,7 @@ export const mulaiSubtes = onCall(async (req) => {
       ragu: {},
       selesai: false,
       uji: admin,
+      aturanIsian: ATURAN_ISIAN,
     };
     tx.set(refKerja, kerjaBaru);
     // Tryout yang dibuka lagi sesudah skornya dihitung: rata-rata lama menghitung subtes ini tidak dikerjakan (A-220).
@@ -446,6 +449,7 @@ export const pembahasan = onCall(async (req) => {
 
   const jawaban: Record<string, unknown> = {};
   for (const k of kerja) Object.assign(jawaban, k.jawaban ?? {});
+  const aturanIsian = new Map(kerja.map((k) => [k.subtesId, k.aturanIsian]));
 
   const semuaSoal = bacaSoal(snapSoal);
   const urutanSubtes = new Map(ujian.subtes.map((s, i) => [s.id, i]));
@@ -458,7 +462,7 @@ export const pembahasan = onCall(async (req) => {
       kunci: s.kunci,
       pembahasan: s.pembahasan ?? "",
       jawaban: jawaban[s.id] ?? null,
-      benar: nilaiSubtes([s], jawaban).benar === 1,
+      benar: jawabanBenar(s, jawaban[s.id], aturanIsian.get(s.subtesId)),
     })),
     stimulus: Object.fromEntries(snapStimulus.docs.map((d) => [d.id, { judul: d.get("judul") ?? "", teks: d.get("teks") ?? "" }])),
   };
@@ -493,8 +497,8 @@ async function hapusTryout(ujianId: string): Promise<{ dihapus: boolean }> {
  * Admin: bantu peserta yang mengalami kendala saat tryout berjalan.
  *
  * - `tambahWaktu`: tambah waktu subtes yang sedang berjalan.
- * - `bukaUlang`: buka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada, dan hitungan pelanggaran menuju batas
- *   dimulai lagi dari nol.
+ * - `bukaUlang`: buka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada, hitungan pelanggaran menuju batas
+ *   dimulai lagi dari nol, dan isiannya dinilai dengan aturan terbaru.
  * - `ulangAwal`: hapus pengerjaan, peserta mengulang subtes dengan soal dan waktu baru.
  *
  * Batas waktu tidak pernah melewati waktu tutup tryout, jadi `menit` di keluaran dan di riwayat adalah yang benar-benar diberikan.
@@ -583,6 +587,7 @@ export const aturPengerjaan = onCall({ timeoutSeconds: 300 }, async (req) => {
       batas: Timestamp.fromMillis(baru),
       ditutup: FieldValue.delete(),
       pelanggaranAwal: kerja.pelanggaran ?? 0,
+      aturanIsian: ATURAN_ISIAN,
     });
     tx.update(refSesiUjian, {
       ...ringkasanSesi(hasil, sesi.pelanggaranSubtes ?? {}),

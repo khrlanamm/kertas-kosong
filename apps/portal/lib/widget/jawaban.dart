@@ -325,6 +325,7 @@ class _IsianState extends State<_Isian> {
   @override
   Widget build(BuildContext context) {
     final kunci = widget.kunci is Map ? KunciIsian.dariMap(widget.kunci) : null;
+    final angka = widget.soal.isianAngka;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -336,16 +337,18 @@ class _IsianState extends State<_Isian> {
             maxLength: 100,
             // Bukan papan angka: di iPhone papan angka tidak punya minus dan garis miring, jadi "-3" dan "3/4" tidak bisa diketik.
             keyboardType: TextInputType.text,
-            autocorrect: !widget.soal.isianAngka,
-            enableSuggestions: !widget.soal.isianAngka,
+            // Istilah dan nama yang sudah benar jangan sampai diganti papan ketik tanpa disadari.
+            autocorrect: false,
+            enableSuggestions: false,
             decoration: InputDecoration(
               labelText: 'Jawaban',
-              hintText: widget.soal.isianAngka ? 'Contoh: 12, 2,5, atau 3/4' : 'Ketik jawaban singkat',
+              hintText: angka ? 'Contoh: 12, 2,5, 3/4, atau 3 1/2' : 'Ketik jawaban singkat',
               counterText: '',
-              helperText: widget.soal.isianAngka && widget.onUbah != null ? keteranganAngka(_c.text) : null,
+              helperText: angka && widget.onUbah != null ? keteranganAngka(_c.text) : null,
+              helperStyle: angka && bukanAngka(_c.text) ? const TextStyle(color: Warna.salah) : null,
             ),
             onChanged: (v) {
-              if (widget.soal.isianAngka) setState(() {});
+              if (angka) setState(() {});
               widget.onUbah?.call(v.trim().isEmpty ? null : v);
             },
           ),

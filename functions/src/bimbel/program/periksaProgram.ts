@@ -17,7 +17,8 @@ import {
   type JenisProgram,
   type MasukanPertanyaanPendaftaran,
 } from "../skema.js";
-import { konfigPeran, type ProgramPeran } from "../peran.js";
+import { konfigPeran, programArsip, type ProgramPeran } from "../peran.js";
+import { tanggalPanjang } from "../sertifikat/murni.js";
 import { periksaStruktur } from "../struktur.js";
 import { WAKTU_MAKS_MS, nilaiAwalProgram, type DokumenProgram } from "./bawaan.js";
 
@@ -64,6 +65,8 @@ export type HasilPeriksaProgram =
 
 export const PESAN_TUTUP_SETELAH_BUKA = "Tutup harus setelah buka.";
 export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.";
+export const PESAN_ARSIP_BIMBEL = "Data peserta program ini sudah dihapus. Salin program untuk angkatan baru.";
+export const PESAN_ARSIP_SEMINAR = "Data pendaftar seminar ini sudah dihapus. Buat program baru untuk acara berikutnya.";
 export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
 export const pesanKuota = (peran: string): string => `Kuota ${peran} harus bilangan bulat ${BATAS.kuotaMin} sampai ${BATAS.kuotaMaks}.`;
 export const PESAN_KUOTA = pesanKuota("peserta");
@@ -248,8 +251,9 @@ const punyaPendaftar = (d: Readonly<DokumenProgram>): boolean =>
  * struktur lewat `periksaStruktur`, rentang poin, kuota, batas `berakhir`, bentuk dokumen), terakhir transisi status yang
  * tidak butuh database (selesai, kembali ke draf). Gerbang kesiapan saat terbit dijalankan pengendali.
  *
- * Perubahan `fase` tanpa `berakhir` baru: `berakhir` dihitung ulang bila belum diatur atau masih sama dengan nilai
- * bawaan lama; selain itu `berakhir` dibiarkan dan keluar peringatan. Kuota 0 pada bimbel disimpan sebagai null.
+ * Perubahan `fase` atau masa abstrak (`poin`) tanpa `berakhir` baru: `berakhir` dihitung ulang bila belum diatur atau masih sama
+ * dengan nilai bawaan lama, dan tanggal barunya masuk peringatan (A-209); selain itu `berakhir` dibiarkan, dengan peringatan bila
+ * fasenya berubah. Kuota 0 pada bimbel disimpan sebagai null.
  */
 export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   const { lama, sekarangMs } = m;
@@ -263,15 +267,20 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     if (!(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k)) return gagal(`Kolom ${k} tidak bisa dikirim.`);
   }
 
-  // 2. keadaan lama: selesai final (kecuali pengaturan sertifikat, A-150), dihapus sementara
+  // 2. keadaan lama: selesai final (kecuali pengaturan sertifikat, A-150), dihapus sementara. Program yang data pesertanya sudah
+  // dihapus tinggal arsip (A-209): selain pengaturan sertifikat, hanya boleh ditandai selesai, yang menjadi syarat menghapusnya.
   if (lama !== null) {
     if (lama.status === "dihapus") return gagal("Program sedang dihapus.", "failed-precondition");
-    if (lama.status === "selesai") {
-      if (!hanyaSertifikat(perubahan)) return gagal("Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
+    const arsip = programArsip(lama);
+    if ((lama.status === "selesai" || arsip) && hanyaSertifikat(perubahan)) {
       const galatSertifikat = periksaPengaturanSertifikat(perubahan.sertifikat);
       if (galatSertifikat !== null) return gagal(galatSertifikat);
       const tulis: DokumenProgram = { sertifikat: perubahan.sertifikat };
       return { ok: true, dokumenBaru: { ...petakanWaktuProgram(lama, keMs), ...tulis, diperbarui: sekarangMs }, tulis, peringatan: [], perluHitungUlang: false };
+    }
+    if (lama.status === "selesai") return gagal("Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
+    if (arsip && (perubahan.status !== "selesai" || Object.keys(perubahan).length > 1)) {
+      return gagal(lama.jenis === "seminar" ? PESAN_ARSIP_SEMINAR : PESAN_ARSIP_BIMBEL, "failed-precondition");
     }
   }
 
@@ -333,9 +342,9 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     if (terapan.kuota !== undefined) terapan.kuota = null;
   }
 
-  // 8. `berakhir` mengikuti fase
+  // 8. `berakhir` mengikuti fase dan masa abstrak
   const peringatan: string[] = [];
-  if (terapan.fase !== undefined && terapan.berakhir === undefined) {
+  if ((terapan.fase !== undefined || terapan.poin !== undefined) && terapan.berakhir === undefined) {
     const bawaanLama = berakhirBawaanMs(dasar.fase, dasar.poin);
     const bawaanBaru = berakhirBawaanMs(gabung.fase, gabung.poin);
     if (bawaanBaru !== bawaanLama) {
@@ -343,8 +352,11 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
       if (berakhirLama === null || berakhirLama === bawaanLama) {
         gabung.berakhir = bawaanBaru;
         terapan.berakhir = bawaanBaru;
-      } else {
-        peringatan.push(`Tanggal fase berubah, tetapi tanggal berakhir tetap ${tanggalWibDariMs(berakhirLama)}. Periksa kembali.`);
+        if (berakhirLama !== null && bawaanBaru !== null) {
+          peringatan.push(`Tanggal berakhir ikut berubah menjadi ${tanggalPanjang(tanggalWibDariMs(bawaanBaru))}.`);
+        }
+      } else if (terapan.fase !== undefined) {
+        peringatan.push(`Tanggal fase berubah, tetapi tanggal berakhir tetap ${tanggalPanjang(tanggalWibDariMs(berakhirLama))}. Periksa kembali.`);
       }
     }
   }
@@ -424,7 +436,9 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   if (typeof gabung.berakhir === "number" && akhirFase !== null) {
     const abstrakHari = abstrakHariDari(gabung.poin);
     if (gabung.berakhir < batasBerakhirMinimalMs(akhirFase, abstrakHari)) {
-      return gagal(`Tanggal berakhir harus minimal ${geserTanggal(akhirFase, Math.max(BATAS.berakhirMinHari, abstrakHari))}.`);
+      const minimal = tanggalPanjang(geserTanggal(akhirFase, Math.max(BATAS.berakhirMinHari, abstrakHari)));
+      // Tidak ikut dikirim: yang disimpan fase atau masa abstrak, dan layarnya tidak punya kolom tanggal berakhir.
+      return gagal(`Tanggal berakhir harus minimal ${minimal}.${perubahan.berakhir === undefined ? " Ubah dulu di langkah Info." : ""}`);
     }
   }
 

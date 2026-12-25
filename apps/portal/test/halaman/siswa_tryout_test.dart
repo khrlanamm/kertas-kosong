@@ -110,18 +110,18 @@ class _Repo implements Repo {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-DataPengerjaan _data({int jumlahSoal = 3, Duration sisa = const Duration(hours: 1), bool isian = false}) => DataPengerjaan(
+DataPengerjaan _data({int jumlahSoal = 3, Duration sisa = const Duration(hours: 1), bool isian = false, List<SoalPeserta>? soal, Map<String, Object?> jawaban = const {}}) => DataPengerjaan(
   status: 'baru',
   sekarang: DateTime.now(),
   batas: DateTime.now().add(sisa),
   namaSubtes: 'Penalaran Umum',
-  soal: [
+  soal: soal ?? [
     if (isian) const SoalPeserta(id: 'isi', tipe: TipeSoal.isian, teks: 'Soal isian', isianAngka: true),
     for (var i = 1; i <= jumlahSoal; i++)
       SoalPeserta(id: 's$i', tipe: TipeSoal.pg, teks: 'Soal nomor $i', opsi: [for (final k in ['A', 'B']) Opsi(k, 'Pilihan $k')]),
   ],
   stimulus: const {},
-  jawaban: const {},
+  jawaban: jawaban,
   ragu: const {},
   pengawasan: false,
 );
@@ -561,6 +561,25 @@ void main() {
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
       expect(fungsi.dikumpulkan, isEmpty);
+    });
+
+    testWidgets('Kumpulkan menyebut nomor isian angka yang belum terbaca, bukan isian kata, dan tidak menahannya (A-221)', (tester) async {
+      SoalPeserta isian(String id, {bool angka = true}) => SoalPeserta(id: id, tipe: TipeSoal.isian, teks: 'Soal $id', isianAngka: angka);
+      final soal = [isian('kata', angka: false), isian('dua'), isian('ribuan'), isian('kosong'), isian('satuan'), isian('pecahan')];
+      final fungsi = _Fungsi(_data(soal: soal, jawaban: const {'kata': 'dua', 'dua': 'dua', 'ribuan': '1.250', 'satuan': '5 cm', 'pecahan': '3 1/2'}));
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: fungsi, lebar: 1280);
+      await tester.tap(find.byKey(const ValueKey('kumpulkan-dari-daftar')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Belum terbaca sebagai angka: soal nomor 2 dan 5. Jawaban itu akan dinilai salah.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Kumpulkan').last);
+      await tester.pumpAndSettle();
+      expect(fungsi.dikumpulkan, ['pu']);
+
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: _Fungsi(_data(soal: soal, jawaban: const {'kata': 'dua', 'dua': '2'})), lebar: 1280);
+      await tester.tap(find.byKey(const ValueKey('kumpulkan-dari-daftar')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Terjawab: 2 dari 6 soal.'), findsOneWidget);
+      expect(find.textContaining('Belum terbaca'), findsNothing);
     });
 
     testWidgets('ponsel: gagal simpan berupa ikon bertooltip, bukan tombol teks panjang; ketuk mencoba lagi', (tester) async {

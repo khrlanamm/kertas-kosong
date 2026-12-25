@@ -44,6 +44,10 @@ ProgramBimbel programDraf({Map<String, Object?> timpa = const {}}) => programUba
 
 ProgramBimbel programSeminar() => programUbah(nama: 'seminar lama dengan kuota besar');
 
+/// Jam bawaan [pasangAdmin]: masa pendaftaran program contoh, sebelum fase pertamanya. Editor draf memperingatkan tanggal yang
+/// sudah lewat, jadi hasil tesnya tidak boleh bergantung pada tanggal komputer.
+final DateTime sekarangAdmin = DateTime.utc(2027, 1, 10, 3);
+
 Timestamp ts(DateTime t) => Timestamp.fromDate(t);
 
 /// Jawaban `kesiapan` tanpa penghalang dan peringatan.
@@ -99,6 +103,7 @@ Future<GoRouter> pasangAdmin(
   double skala = 1.0,
   bool tunggu = true,
   bool shell = false,
+  DateTime? sekarang,
 }) async {
   aturLayar(tester, lebar, tinggi);
   final router = routerAdmin(lokasi: lokasi, shell: shell);
@@ -108,7 +113,7 @@ Future<GoRouter> pasangAdmin(
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
-      overrides: overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh),
+      overrides: overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang ?? sekarangAdmin),
       child: MaterialApp.router(
         theme: temaUji,
         routerConfig: router,

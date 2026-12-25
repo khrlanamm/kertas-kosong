@@ -129,12 +129,12 @@ void main() {
   testWidgets('berakhir sebelum batas minimal ditolak; Pakai bawaan memulihkannya', (tester) async {
     final program = programDraf(timpa: {'berakhir': ts(DateTime.utc(2027, 3, 1))});
     final r = await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(program)));
-    expect(find.text('• Tanggal berakhir harus minimal 2027-04-25.'), findsOneWidget);
+    expect(find.text('• Tanggal berakhir harus minimal 25 April 2027.'), findsOneWidget);
     await isi(tester, _kolom('Judul'), 'Judul lain');
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
     await ketuk(tester, find.text('Pakai bawaan'));
-    expect(find.text('• Tanggal berakhir harus minimal 2027-04-25.'), findsNothing);
+    expect(find.text('• Tanggal berakhir harus minimal 25 April 2027.'), findsNothing);
     await ketuk(tester, _simpan);
     expect(r.panggilan.single.perubahan['berakhir'], program.fase.last.akhir!.add(const Duration(days: 14)).millisecondsSinceEpoch);
   });

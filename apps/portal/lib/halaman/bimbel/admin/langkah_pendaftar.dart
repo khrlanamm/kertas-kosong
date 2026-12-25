@@ -9,10 +9,12 @@ import '../../../data/model.dart' show StatusPendaftar;
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/sebutan_id.dart';
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'jadwal/kesiapan_provider.dart' show penyegarKesiapan;
 import 'pendaftar/baris_pendaftar.dart';
 import 'pendaftar/chip_status.dart';
 import 'pendaftar/panel_detail.dart';
@@ -121,9 +123,11 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       _hasil = null;
       _kabar = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, keputusan);
       final r = ringkasKeputusan(aksi, hasil, [for (final k in keputusan) k.uid], (u) => _nama(semua, u));
+      if (r.berhasil > 0) segarkanKesiapan();
       if (!mounted) return;
       setState(() {
         _hasil = r;
@@ -226,8 +230,10 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       _hasil = null;
       _kabar = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       final dibagi = await ref.read(fungsiBimbelProvider).bagiKelas(widget.programId);
+      segarkanKesiapan();
       if (!mounted) return;
       final pesan = dibagi == 0 ? 'Tidak ada peserta yang perlu dibagi.' : '$dibagi peserta dibagi ke kelas.';
       setState(() {
@@ -366,7 +372,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
   }
 
-  Widget _spandukHasil() {
+  Widget _spandukHasil(ProgramBimbel p) {
     final r = _hasil;
     if (r == null && _kabar == null) return const SizedBox.shrink();
     final tutup = TextButton(
@@ -385,9 +391,9 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     const batas = 20;
     final baris = <String>[
       r.kalimat,
-      for (final g in r.galat.take(batas)) '• ${g.nama}: ${g.pesan}',
+      for (final g in r.galat.take(batas)) '• ${g.nama}: ${pesanRamah(g.pesan, p)}',
       if (r.galat.length > batas) '… dan ${r.galat.length - batas} lainnya.',
-      for (final g in r.peringatan.take(batas)) '• Catatan untuk ${g.nama}: ${g.pesan}',
+      for (final g in r.peringatan.take(batas)) '• Catatan untuk ${g.nama}: ${pesanRamah(g.pesan, p)}',
     ];
     return Semantics(
       liveRegion: true,
@@ -524,7 +530,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
               ],
             ),
           ),
-        _spandukHasil(),
+        _spandukHasil(p),
         _pilihSemuaBaris(daftar, bacaSaja),
         const SizedBox(height: Jarak.s2),
         Text('Menampilkan ${daftar.length} dari ${peranIni.length} pendaftar.', style: Theme.of(context).textTheme.bodySmall),
