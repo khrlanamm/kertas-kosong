@@ -458,6 +458,37 @@ void main() {
       expect(_diDialog('Belum ada poin yang tercatat.'), findsOneWidget);
     });
 
+    testWidgets('data contoh di program uji: poin awalnya tidak punya catatan, jadi dikatakan dan jumlahnya tidak ditulis (A-217)', (tester) async {
+      const catatan = 'Poin awal data contoh tidak punya catatan. Yang tampil di sini hanya yang ditambahkan sesudahnya.';
+      Future<void> buka(int poin, {List<Absen> absen = const [], List<Koreksi> koreksi = const []}) async {
+        final skor = Skor.dariMap(uid, {'nama': 'Budi S.', 'kelas': 'A', 'poin': poin, 'hadir': 19, 'bonus': 15, 'uji': true});
+        final repo = _repo(skor: [skor], pendaftar: _pendaftar())
+          ..isiPertemuan(_pid, const [])
+          ..isiAbsenSaya(_pid, uid, absen)
+          ..isiAbstrakSaya(_pid, uid, const [])
+          ..isiHadiahSaya(_pid, uid, const [])
+          ..isiKoreksiSaya(_pid, uid, koreksi);
+        await _pasang(tester, repo: repo, tinggi: 2400);
+        await ketuk(tester, riwayat(uid));
+      }
+
+      await buka(205);
+      expect(_diDialog(catatan), findsOneWidget);
+      expect(_diDialog('Belum ada poin yang tercatat.'), findsNothing);
+
+      await buka(210, koreksi: [Koreksi(id: 'k1', uid: uid, delta: 5, alasan: 'Mencoba koreksi', olehUid: uidAdminContoh, waktu: DateTime.utc(2027, 3, 4))]);
+      expect(_diDialog(catatan), findsOneWidget);
+      expect(entri('koreksi-k1', 'Oleh kamu'), findsOneWidget);
+      for (final teks in ['Total', '0 kali hadir']) {
+        expect(_diDialog(teks), findsNothing, reason: 'papannya menulis 210 poin dan 19 kali hadir');
+      }
+
+      // Admin yang mencoba absen sendiri: semua poinnya punya catatan, jadi tampil seperti biasa.
+      await buka(15, absen: [absenUji('A_pu_1', uid, bonus: 5)]);
+      expect(_diDialog(catatan), findsNothing);
+      expect(_diDialog('Total'), findsOneWidget);
+    });
+
     testWidgets('gagal dimuat: pesan dan Coba lagi', (tester) async {
       final repo = _RepoKoreksiGagalDulu()
         ..isiProgram(_pid, programUbah())
