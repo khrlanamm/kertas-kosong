@@ -471,6 +471,15 @@ Jika gambar soal tidak tampil, portal memuatnya lewat elemen `<img>` sebagai cad
 
 Halaman **Profil** menampilkan **Versi portal**, nilai `VERSI_PORTAL` yang dibaca saat build (`--dart-define=VERSI_PORTAL=<tanggal-atau-sha>`). Bila tertulis "dev", build tidak membawa versi. Penguji memakainya untuk memastikan build yang tayang. Build produksi dibuat `apps/portal/tool/build-produksi.sh` (hook `predeploy` situs portal), yang mengisi versinya dengan tanggal dan sha pendek (lihat [rilis-bimbel.md](rilis-bimbel.md)).
 
+### Pemeriksaan hasil kompilasi
+
+`flutter test` berjalan di Dart VM, jadi tidak melihat cacat yang baru muncul saat Dart dikompilasi menjadi JavaScript. Satu cacat dart2js (Dart 3.13.3) pernah membuat pindai QR absen seminar selalu ditolak: variabel lokal yang dipakai closure, diisi di dalam `try`, `catch`, atau `finally`, lalu dibaca sesudahnya, bisa terbaca dengan isi yang salah. Dua pemeriksaan menjaganya:
+
+- `apps/portal/tool/build-produksi.sh` memindai `main.dart.js` dengan `apps/portal/tool/periksa-kompilasi.mjs`. Bila polanya ditemukan, atau bentuk keluaran dart2js tidak dikenali lagi, build gagal dan deploy batal. Pemindai memakai paket `typescript` milik `functions`, jadi dependensi `functions` harus terpasang, juga di worktree yang dipakai untuk deploy.
+- `npm test` di `functions` menolak pola itu di kode Dart portal (`functions/test/unit/periksa-kompilasi.test.mjs`).
+
+Untuk pengembang: kembalikan hasilnya dari fungsi pembantu, atau tangani galat di dalam `catch` lalu `return`. Temuan pemindai yang sudah dicoba di browser dan ternyata tidak salah didaftarkan di `PENGECUALIAN` di berkasnya, dengan alasannya.
+
 ### Header hosting
 
 `firebase.json` memberi semua rute portal `Cache-Control: no-cache` dan header keamanan, termasuk `Permissions-Policy` yang menolak kamera, mikrofon, dan lokasi di dalam portal. CSP masih `Content-Security-Policy-Report-Only`, jadi pelanggaran hanya tercatat di konsol browser. Uji di emulator mencatat satu skrip inline yang belum dikenali sumbernya. Temukan sumbernya, izinkan lewat hash jika memang diperlukan, dan periksa alur masuk Google, tryout, unggah gambar, dan absen di produksi sebelum mengganti nama header menjadi `Content-Security-Policy`. Website menyajikan HTML dengan cache satu jam, jadi peramban yang baru berkunjung bisa menampilkan versi lama sampai dimuat ulang paksa.

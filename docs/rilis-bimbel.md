@@ -139,7 +139,7 @@ Rules baru memblokir tulis langsung admin dari klien ke `program`, `pendaftar` (
 firebase deploy --only firestore:rules,storage,hosting:kertas-kosong-portal
 ```
 
-`firebase deploy` menjalankan `predeploy` situs portal, yaitu `apps/portal/tool/build-produksi.sh`. Skrip itu menolak `produksi.json` yang menyalakan `PAKAI_EMULATOR`, menghapus `apps/portal/build/web`, lalu membangun portal dengan `VERSI_PORTAL` berisi tanggal dan sha pendek. Pastikan log deploy memuat keluaran `flutter build` dan baris "Portal produksi siap"; bila tidak ada, portal yang terunggah bukan build baru. Jangan menulis perintah predeploy yang memuat `=` langsung di `firebase.json`: Firebase CLI melewatinya tanpa galat, dan pada 3 Desember 2026 build emulator lama dari `build/web` ikut terunggah sehingga portal produksi tersambung ke emulator.
+`firebase deploy` menjalankan `predeploy` situs portal, yaitu `apps/portal/tool/build-produksi.sh`. Skrip itu menolak `produksi.json` yang menyalakan `PAKAI_EMULATOR`, menghapus `apps/portal/build/web`, membangun portal dengan `VERSI_PORTAL` berisi tanggal dan sha pendek, lalu memindai hasilnya ([portal.md](portal.md) bagian 10; butuh `npm install` di `functions`). Pastikan log deploy memuat keluaran `flutter build` dan baris "Portal produksi siap"; bila tidak ada, portal yang terunggah bukan build baru. Jangan menulis perintah predeploy yang memuat `=` langsung di `firebase.json`: Firebase CLI melewatinya tanpa galat, dan pada 3 Desember 2026 build emulator lama dari `build/web` ikut terunggah sehingga portal produksi tersambung ke emulator.
 
 ### Langkah 4: verifikasi
 
