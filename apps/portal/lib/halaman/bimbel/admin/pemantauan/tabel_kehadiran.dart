@@ -49,17 +49,20 @@ Future<T> _bacaSekali<T>(Stream<T> aliran, Duration batas) {
 /// Berapa kegagalan beruntun yang menghentikan "Muat hitungan" (biasanya izin atau jaringan; tidak perlu menunggu 42 kali).
 const int _gagalBeruntunMaks = 3;
 
-/// Tabel kehadiran per pertemuan. Hitungan dibaca SATU KALI per pertemuan (bukan stream), berurutan, baik saat barisnya
-/// dibuka maupun lewat "Muat hitungan" untuk semua pertemuan yang tampil.
+/// Tabel kehadiran per pertemuan, yang berlangsung dan hari ini di atas ([urutkanPemantauan]). Hitungan dibaca SATU KALI per
+/// pertemuan (bukan stream), berurutan, baik saat barisnya dibuka maupun lewat "Muat hitungan" untuk semua pertemuan yang tampil.
 ///
 /// Saringan fase dimulai di fase yang mencakup hari ini (tanggal WIB dari [sekarang], jam server) bila fase itu punya
 /// pertemuan; selain itu semua fase. Pilihan admin sesudahnya tidak ditimpa.
 class TabelKehadiran extends ConsumerStatefulWidget {
-  const TabelKehadiran({super.key, required this.program, required this.pertemuan, required this.sekarang});
+  const TabelKehadiran({super.key, required this.program, required this.pertemuan, required this.sekarang, required this.adaMeet});
 
   final ProgramBimbel program;
   final List<Pertemuan> pertemuan;
   final DateTime sekarang;
+
+  /// Id pertemuan yang tautan Meet-nya terisi; null bila belum terbaca atau programnya sudah berakhir.
+  final Set<String>? adaMeet;
 
   @override
   ConsumerState<TabelKehadiran> createState() => _TabelKehadiranState();
@@ -70,6 +73,9 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
   late int? _fase = _faseAwal();
   String? _kelas;
   String? _mapel;
+
+  /// Hanya yang belum lengkap ([kurangPertemuan]).
+  bool _hanyaKurang = false;
 
   /// "Muat hitungan", ekspor, atau reset sedang berjalan.
   bool _sibuk = false;
@@ -83,10 +89,17 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     return no != null && widget.pertemuan.any((p) => p.fase == no) ? no : null;
   }
 
-  List<Pertemuan> get _tampil => [
+  /// Yang cocok dengan filter fase, kelas, dan mapel.
+  List<Pertemuan> get _tersaring => [
     for (final p in widget.pertemuan)
       if ((_fase == null || p.fase == _fase) && (_kelas == null || p.kelas == _kelas) && (_mapel == null || p.mapel == _mapel)) p,
   ];
+
+  List<String> _kurang(Pertemuan p) =>
+      kurangPertemuan(p, adaMeet: widget.adaMeet, sekarang: widget.sekarang, rekamanDiturunkan: widget.program.rekamanDiturunkan != null);
+
+  List<Pertemuan> get _tampil =>
+      urutkanPemantauan([for (final p in _tersaring) if (!_hanyaKurang || _kurang(p).isNotEmpty) p], widget.program, widget.sekarang);
 
   // ---------------------------------------------------------------------------------------------
   // Memuat hitungan
@@ -153,7 +166,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
 
   Future<void> _eksporPertemuan() async {
     if (_sibuk) return;
-    final daftar = _tampil;
+    final daftar = urutkanWaktu(_tampil, widget.program);
     setState(() => _sibuk = true);
     final lengkap = await _pastikanTermuat(daftar);
     if (!mounted) return;
@@ -171,7 +184,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
 
   Future<void> _eksporKehadiran() async {
     if (_sibuk) return;
-    final daftar = _tampil;
+    final daftar = urutkanWaktu(_tampil, widget.program);
     setState(() => _sibuk = true);
     final lengkap = await _pastikanTermuat(daftar);
     if (!mounted) return;
@@ -242,7 +255,8 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     final fase = {for (final p in widget.pertemuan) p.fase}.toList()..sort();
     final hariIni = widget.program.faseBerjalan(widget.sekarang)?.no;
     final kelas = {for (final p in widget.pertemuan) p.kelas}.toList()..sort();
-    final mapel = {for (final p in widget.pertemuan) p.mapel}.toList()..sort();
+    final adaMapel = {for (final p in widget.pertemuan) p.mapel};
+    final mapel = {for (final m in widget.program.mapel) if (adaMapel.contains(m.id)) m.id, ...adaMapel};
     return BarisFilter(
       anak: [
         DropdownButtonFormField<int?>(
@@ -290,6 +304,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
   @override
   Widget build(BuildContext context) {
     final tampil = _tampil;
+    final jumlahKurang = _tersaring.where((p) => _kurang(p).isNotEmpty).length;
     final maju = _maju;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,7 +314,16 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
         Text('Buka satu baris untuk melihat hitungannya, atau muat semuanya sekaligus.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
         const SizedBox(height: Jarak.s3),
         _saring(),
-        const SizedBox(height: Jarak.s3),
+        const SizedBox(height: Jarak.s2),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilterChip(
+            label: Text('Belum lengkap ($jumlahKurang)'),
+            selected: _hanyaKurang,
+            onSelected: (v) => setState(() => _hanyaKurang = v),
+          ),
+        ),
+        const SizedBox(height: Jarak.s2),
         Wrap(
           spacing: Jarak.s2,
           runSpacing: Jarak.s2,
@@ -337,7 +361,11 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
         ],
         const SizedBox(height: Jarak.s3),
         if (tampil.isEmpty)
-          const Kosong(ikon: Icons.filter_alt_off, judul: 'Tidak ada pertemuan yang cocok', pesan: 'Ubah filter fase, kelas, atau mapel.')
+          Kosong(
+            ikon: Icons.filter_alt_off,
+            judul: 'Tidak ada pertemuan yang cocok',
+            pesan: _hanyaKurang ? 'Matikan filter Belum lengkap, atau ubah filter fase, kelas, atau mapel.' : 'Ubah filter fase, kelas, atau mapel.',
+          )
         else
           for (final p in tampil)
             BarisPertemuan(
@@ -345,6 +373,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
               program: widget.program,
               pertemuan: p,
               sekarang: widget.sekarang,
+              kurang: _kurang(p),
               muatan: _data[p.id],
               sibuk: _sibuk,
               padaBuka: () => _bukaBaris(p),

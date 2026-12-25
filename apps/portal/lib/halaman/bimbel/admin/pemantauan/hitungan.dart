@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart' show DateUtils;
+
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_kelas.dart';
 import '../../../../data/bimbel/model_presensi.dart';
@@ -5,8 +7,9 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../util/bimbel/peringkat.dart' show labelKelas, labelNama;
 import '../../../../util/csv.dart';
 import '../../../../util/waktu.dart';
+import '../../../../widget/bimbel/bersama/komponen_umum.dart' show StatusTampil, pertemuanSelesai, statusTampil;
 
-// Hitungan kehadiran per pertemuan dan isi dua berkas CSV pemantauan. Semua fungsi murni.
+// Hitungan kehadiran per pertemuan, urutan dan kelengkapan barisnya, dan isi dua berkas CSV pemantauan. Semua fungsi murni.
 
 /// Hitungan satu pertemuan dari dokumen `absen`. [terpotong]: daftar sepanjang batas baca (300), jadi jumlah sebenarnya
 /// bisa lebih banyak.
@@ -28,6 +31,48 @@ String teksJumlah(int jumlah, {bool terpotong = false}) => terpotong ? '$jumlah+
 
 /// Pertemuan pernah dibuka absennya (sekarang terbuka atau sudah pernah dibuka).
 bool absenPernahDibuka(Pertemuan p) => p.absenDibuka || p.bukaKe > 0;
+
+/// [p] mulai pada tanggal yang sama dengan [sekarang] menurut WIB.
+bool mulaiHariIni(Pertemuan p, DateTime sekarang) => p.mulai != null && DateUtils.isSameDay(keWib(p.mulai!), keWib(sekarang));
+
+/// Urut menurut angka-angka [kunci], lalu mapel menurut urutan [program], lalu kelas.
+List<Pertemuan> _urutkan(List<Pertemuan> daftar, ProgramBimbel program, List<int> Function(Pertemuan p) kunci) {
+  final mapel = {for (final (i, m) in program.mapel.indexed) m.id: i};
+  final angka = {for (final p in daftar) p.id: [...kunci(p), mapel[p.mapel] ?? mapel.length]};
+  return [...daftar]..sort((a, b) {
+    for (final (i, x) in angka[a.id]!.indexed) {
+      final c = x.compareTo(angka[b.id]![i]);
+      if (c != 0) return c;
+    }
+    return a.kelas.compareTo(b.kelas);
+  });
+}
+
+/// Urutan baris Pemantauan: yang sedang berlangsung atau absennya terbuka, sisanya yang mulai hari ini menurut jam, yang akan datang
+/// dari yang terdekat, yang sudah lewat dari yang terbaru, lalu yang belum dijadwalkan menurut fase (A-215).
+List<Pertemuan> urutkanPemantauan(List<Pertemuan> daftar, ProgramBimbel program, DateTime sekarang) => _urutkan(daftar, program, (p) {
+  final mulai = p.mulai?.millisecondsSinceEpoch ?? 0;
+  return switch (statusTampil(p, sekarang)) {
+    StatusTampil.belumDijadwalkan => [4, p.fase],
+    StatusTampil.berlangsung || StatusTampil.absenTerbuka => [0, mulai],
+    _ when mulaiHariIni(p, sekarang) => [1, mulai],
+    StatusTampil.terjadwal => [2, mulai],
+    StatusTampil.selesai => [3, -mulai],
+  };
+});
+
+/// Urutan di berkas CSV: menurut waktu mulai, yang belum dijadwalkan di bawah menurut fase. Tidak bergantung pada jam mengunduh.
+List<Pertemuan> urutkanWaktu(List<Pertemuan> daftar, ProgramBimbel program) =>
+    _urutkan(daftar, program, (p) => p.terjadwal ? [0, p.mulai!.millisecondsSinceEpoch] : [1, p.fase]);
+
+/// Yang belum ada di [p], supaya panitia tahu siapa yang perlu diingatkan. Meet hanya dibutuhkan sampai kelasnya selesai; rekaman dan
+/// absen baru ditagih sesudahnya. [adaMeet]: id pertemuan yang tautan Meet-nya terisi, null bila belum terbaca atau tidak dibutuhkan
+/// lagi. [rekamanDiturunkan]: rekaman program ini sudah dihapus otomatis, jadi tidak ditagih.
+List<String> kurangPertemuan(Pertemuan p, {required Set<String>? adaMeet, required DateTime sekarang, bool rekamanDiturunkan = false}) {
+  if (!p.terjadwal) return const [];
+  if (!pertemuanSelesai(p, sekarang)) return [if (adaMeet != null && !adaMeet.contains(p.id)) 'Meet belum ada'];
+  return [if (!p.adaRekaman && !rekamanDiturunkan) 'Rekaman belum ada', if (!absenPernahDibuka(p)) 'Absen belum pernah dibuka'];
+}
 
 /// Judul baris, mis. "Kelas A · Penalaran Umum · Fase 1".
 String namaBaris(ProgramBimbel program, Pertemuan p) => 'Kelas ${p.kelas} · ${program.namaMapel(p.mapel)} · Fase ${p.fase}';

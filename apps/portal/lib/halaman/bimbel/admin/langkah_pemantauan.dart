@@ -47,6 +47,7 @@ class LangkahPemantauan extends ConsumerWidget {
               );
             }
             final sekarang = ref.read(jamServerProvider).sekarang();
+            final berakhir = p.sudahBerakhir(sekarang);
             return bungkus(
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,9 +55,14 @@ class LangkahPemantauan extends ConsumerWidget {
                   const KepalaLangkah(),
                   Semantics(header: true, child: Text('Kesiapan operasional', style: Theme.of(context).textTheme.titleMedium)),
                   const SizedBox(height: Jarak.s3),
-                  RingkasanKesiapan(pertemuan: daftar, meet: meet, sekarang: sekarang, berakhir: p.sudahBerakhir(sekarang)),
+                  RingkasanKesiapan(pertemuan: daftar, meet: meet, sekarang: sekarang, berakhir: berakhir),
                   const SizedBox(height: Jarak.s6),
-                  TabelKehadiran(program: p, pertemuan: daftar, sekarang: sekarang),
+                  TabelKehadiran(
+                    program: p,
+                    pertemuan: daftar,
+                    sekarang: sekarang,
+                    adaMeet: meet == null || berakhir ? null : {for (final m in meet) if (m.ada) m.id},
+                  ),
                 ],
               ),
             );

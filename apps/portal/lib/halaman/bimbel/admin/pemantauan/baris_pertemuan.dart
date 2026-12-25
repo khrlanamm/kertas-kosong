@@ -5,6 +5,7 @@ import '../../../../data/bimbel/model_presensi.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../tema.dart';
 import '../../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
+import '../../../../widget/bimbel/bersama/komponen_umum.dart' show LabelStatusPertemuan, statusTampil;
 import '../../../../widget/umum.dart';
 import 'hitungan.dart';
 import 'ringkasan.dart';
@@ -38,6 +39,7 @@ class BarisPertemuan extends StatelessWidget {
     required this.program,
     required this.pertemuan,
     required this.sekarang,
+    required this.kurang,
     required this.muatan,
     required this.sibuk,
     required this.padaBuka,
@@ -50,6 +52,9 @@ class BarisPertemuan extends StatelessWidget {
   final ProgramBimbel program;
   final Pertemuan pertemuan;
   final DateTime sekarang;
+
+  /// Yang belum ada di pertemuan ini ([kurangPertemuan]).
+  final List<String> kurang;
   final MuatanHitungan? muatan;
 
   /// Ada aksi lain yang sedang berjalan: semua tombol aksi dinonaktifkan.
@@ -72,8 +77,6 @@ class BarisPertemuan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = pertemuan.status(sekarang);
-    final terbuka = status == StatusPertemuan.absenTerbuka;
     final tema = Theme.of(context).textTheme;
     return Card(
       margin: const EdgeInsets.only(bottom: Jarak.s2),
@@ -95,11 +98,15 @@ class BarisPertemuan extends StatelessWidget {
               runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (terbuka) Label(status.label, nada: Nada.sukses) else Label(status.label, warna: Warna.tintaTua),
-                if (terbuka) Icon(Icons.qr_code_2, size: 18, color: Nada.sukses.ikon, semanticLabel: 'Absen sedang terbuka'),
+                LabelStatusPertemuan(statusTampil(pertemuan, sekarang)),
+                if (mulaiHariIni(pertemuan, sekarang)) const Label('Hari ini', nada: Nada.info),
                 Text(_ringkas(), style: tema.bodySmall),
               ],
             ),
+            if (kurang.isNotEmpty) ...[
+              const SizedBox(height: Jarak.s1),
+              Text('${kurang.join('. ')}.', style: tema.bodySmall?.copyWith(color: Nada.peringatan.teks)),
+            ],
           ],
         ),
         childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),

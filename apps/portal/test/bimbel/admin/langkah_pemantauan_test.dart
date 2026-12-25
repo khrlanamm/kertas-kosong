@@ -190,17 +190,21 @@ void main() {
   });
 
   group('tabel kehadiran', () {
-    testWidgets('baris mengikuti urutan dari repo (sudah diurut repo asli); belum ada hitungan dimuat', (tester) async {
-      await _pasang(tester, repo: _repo());
+    testWidgets('yang berlangsung dan hari ini di atas, yang belum dijadwalkan di bawah (A-215); belum ada hitungan dimuat', (tester) async {
+      await _pasang(tester, repo: _repo(pertemuan: _daftar().reversed.toList()));
       final judul = [for (final t in tester.widgetList<ListTile>(find.byType(ListTile))) (t.title as Text).data];
       expect(judul, [
         'Kelas A · Penalaran Umum · Fase 1',
         'Kelas A · Pengetahuan dan Pemahaman Umum · Fase 1',
         'Kelas B · Penalaran Umum · Fase 1',
-        'Kelas B · Pengetahuan dan Pemahaman Umum · Fase 1',
         'Kelas A · Penalaran Umum · Fase 2',
+        'Kelas B · Pengetahuan dan Pemahaman Umum · Fase 1',
         'Kelas B · Penalaran Umum · Fase 2',
       ]);
+      expect(find.text('Hari ini'), findsNWidgets(3));
+      for (final (id, status) in [('A_pu_1', 'Sedang berlangsung'), ('A_ppu_1', 'Absen terbuka'), ('B_pu_1', 'Terjadwal')]) {
+        expect(find.descendant(of: _baris(id), matching: find.text(status)), findsOneWidget);
+      }
       expect(find.text('Hitungan belum dimuat'), findsNWidgets(6));
       expect(find.text('Belum dijadwalkan'), findsNWidgets(4), reason: 'teks jadwal dan label status, dua pertemuan');
     });
@@ -303,6 +307,47 @@ void main() {
       await pilih('saring-fase-null', 'Fase 2');
       expect(find.byType(BarisPertemuan), findsOneWidget);
       expect(find.text('Kelas B · Penalaran Umum · Fase 2'), findsOneWidget);
+    });
+
+    testWidgets('pilihan Mapel memakai urutan mapel program, bukan abjad kodenya (A-215)', (tester) async {
+      await _pasang(tester, repo: _repo(pertemuan: [for (final m in ['lbe', 'ppu', 'pu']) _pt('A', m, 1)]));
+      final pilihan = tester.widget<DropdownButton<String?>>(find.descendant(of: find.byKey(const ValueKey('saring-mapel-null')), matching: find.byType(DropdownButton<String?>)));
+      expect([for (final i in pilihan.items!) i.value], [null, 'pu', 'ppu', 'lbe']);
+    });
+
+    group('yang belum lengkap (A-215)', () {
+      Finder diBaris(String id, String teks) => find.descendant(of: _baris(id), matching: find.text(teks));
+      // 3 Maret 2027 12.00 WIB: semua fase 1 sudah selesai, fase 2 belum mulai.
+      final lusa = _sekarang.add(const Duration(days: 2));
+
+      testWidgets('ditulis di barisnya, dan filternya menghitung yang tampil', (tester) async {
+        await _pasang(tester, repo: _repo(), sekarang: lusa);
+        expect(diBaris('A_pu_1', 'Rekaman belum ada. Absen belum pernah dibuka.'), findsNothing, reason: 'sudah lengkap');
+        expect(diBaris('A_ppu_1', 'Rekaman belum ada.'), findsOneWidget);
+        expect(diBaris('B_pu_1', 'Rekaman belum ada.'), findsOneWidget);
+        expect(diBaris('A_pu_2', 'Meet belum ada.'), findsOneWidget);
+
+        await ketuk(tester, find.text('Belum lengkap (3)'));
+        expect(find.byType(BarisPertemuan), findsNWidgets(3));
+        expect(_baris('A_pu_1'), findsNothing);
+        expect(_baris('B_ppu_1'), findsNothing, reason: 'belum dijadwalkan sudah tertulis di statusnya');
+
+        await ketuk(tester, find.byKey(const ValueKey('saring-kelas-null')));
+        await tester.tap(find.text('Kelas B').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Belum lengkap (1)'), findsOneWidget, reason: 'jumlahnya mengikuti filter lain');
+        expect(find.byType(BarisPertemuan), findsOneWidget);
+        await ketuk(tester, find.text('Belum lengkap (1)'));
+        expect(find.byType(BarisPertemuan), findsNWidgets(3));
+      });
+
+      testWidgets('tautan Meet belum terbaca, atau program sudah berakhir: Meet tidak disebut kurang', (tester) async {
+        final repo = _repo();
+        repo.gagal(KunciRepo.meet(_pid), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+        await _pasang(tester, repo: repo, sekarang: lusa);
+        expect(find.textContaining('Meet belum ada'), findsNothing);
+        expect(find.text('Belum lengkap (2)'), findsOneWidget);
+      });
     });
 
     group('fase awal', () {
@@ -431,7 +476,19 @@ void main() {
       expect(baris[1], endsWith(';Ya;3;1;1'));
       expect(baris[2], contains(';Absen terbuka;Ya;1;0;0'));
       expect(baris[3], endsWith(';Ya;0;0;0'));
-      expect(baris[4], contains(';Belum dijadwalkan;Tidak;0;0;0'));
+      expect(baris[4], contains(';Terjadwal;Tidak;0;0;0'));
+      expect(baris[5], contains(';Belum dijadwalkan;Tidak;0;0;0'));
+    });
+
+    testWidgets('kedua berkas diurut menurut waktu mulai, tidak bergantung pada jam mengunduh (A-215)', (tester) async {
+      final unduh = _Unduhan();
+      await _pasang(tester, repo: _repo(pertemuan: _daftar().reversed.toList()), unduhan: unduh, sekarang: _sekarang.add(const Duration(days: 2)));
+      await ketuk(tester, _tombol('Unduh CSV pertemuan'));
+      await ketuk(tester, _tombol('Unduh CSV kehadiran'));
+      List<String> kunci(int i) => [for (final b in unduh.baris(i).skip(1)) b.split(';').take(3).join(' ')];
+      const ppu = 'Pengetahuan dan Pemahaman Umum';
+      expect(kunci(0), ['A Penalaran Umum 1', 'A $ppu 1', 'B Penalaran Umum 1', 'A Penalaran Umum 2', 'B $ppu 1', 'B Penalaran Umum 2']);
+      expect(kunci(1), ['A Penalaran Umum 1', 'A Penalaran Umum 1', 'A Penalaran Umum 1', 'A $ppu 1']);
     });
 
     testWidgets('CSV pertemuan mengikuti saringan dan memuat yang belum terbaca lebih dulu', (tester) async {
