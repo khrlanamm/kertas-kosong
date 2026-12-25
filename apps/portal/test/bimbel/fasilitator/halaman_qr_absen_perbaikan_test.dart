@@ -886,6 +886,20 @@ void main() {
       expect(tester.getRect(find.ancestor(of: find.text(putus), matching: find.byType(Spanduk))).bottom, lessThan(650));
     });
 
+    for (final (lebar, tinggi) in const [(390.0, 844.0), (360.0, 640.0)]) {
+      testWidgets('ponsel ${lebar.toInt()}x${tinggi.toInt()}: tandanya ada di atas QR, karena kartu kendalinya di bawah layar', (tester) async {
+        const tanda = 'Kode baru belum bisa diambil';
+        final env = _terbuka();
+        await env.pasang(tester, lebar: lebar, tinggi: tinggi);
+        expect(find.text(tanda), findsNothing);
+        env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+        await env.maju(tester, const Duration(minutes: 3));
+        expect(tester.getRect(find.text(tanda)).bottom, lessThan(tester.getRect(find.byType(KodeQr)).top));
+        expect(find.text(putus), findsOneWidget, reason: 'penjelasan dan Coba lagi tetap di kartu kendali');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('mode layar bersama ikut memberi tahu, di dalam kartu kode', (tester) async {
       final env = _terbuka();
       await env.pasang(tester, lebar: 844, tinggi: 390);

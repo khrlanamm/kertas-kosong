@@ -388,6 +388,11 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             children: [
               _kepala(context, program, p),
               const SizedBox(height: Jarak.s4),
+              // Penjelasannya ada di kartu kendali, yang di ponsel jatuh di bawah layar. Pembaca layar cukup mendengar yang di sana.
+              if (peringatanKode(keadaan) != null) ...[
+                const ExcludeSemantics(child: Center(child: Label('Kode baru belum bisa diambil', nada: Nada.peringatan, ikon: Icons.warning_amber_outlined))),
+                const SizedBox(height: Jarak.s2),
+              ],
               Center(child: kode),
               const SizedBox(height: Jarak.s4),
               kontrol,
