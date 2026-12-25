@@ -30,7 +30,7 @@ Istilah yang dipakai:
 | Slot | Pasangan kelas dan mapel yang punya tentor dan fasilitator. Rencana awal: 14 slot. |
 | Peran | Peserta, tentor, atau fasilitator, hanya berlaku di dalam satu program. Admin adalah peran akun, bukan peran program. |
 
-Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**.
+Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**. Hak admin baru berlaku setelah email akun itu terverifikasi.
 
 Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Di ponsel, bilah bawah memuat empat menu pertama dan **Lainnya**; **Alumni** dan **Kabar** ada di dalam **Lainnya**. Di dalam sebuah program, bilah itu tidak tampil di ponsel; tekan tanda panah kembali untuk membuka menu lagi. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
 
@@ -168,8 +168,10 @@ Program terbit tampil di portal bagi semua akun yang sudah memverifikasi email, 
 
 Buka langkah **Pendaftar**.
 
-1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu.
-2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, tidak diterima, dan pemakaian kuota. Gunakan pencarian dan filter **Status**, **Kelas**, dan **Urutan**.
+1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu yang menunggu atau diterima.
+2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, dan pemakaian kuota. Angkanya sama di semua filter dan tidak menghitung yang ditolak. Gunakan pencarian dan filter **Status**, **Kelas**, dan **Urutan**.
+   - Yang ditolak tidak ada di daftar utama. Untuk melihat jumlah dan orangnya, pilih filter Status "Tidak diterima".
+   - Pencarian mencocokkan tiap kata pada nama, email, dan sekolah atau kampus, jadi "dodi sma contoh" menemukan Dodi dari SMA Contoh. Yang dipakai adalah nama saat mendaftar; yang sudah ganti nama bisa dicari di menu **Pengguna**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
    - Foto (bimbel dan seminar). Tidak langsung dimuat; tekan **Tampilkan foto**. Yang tampil adalah Foto Profil terbaru pendaftar, jadi foto yang diganti setelah mendaftar langsung terlihat. Pendaftaran bimbel juga menyimpan foto saat mendaftar; tekan **Lihat foto saat mendaftar** untuk membandingkannya. Setelah tampil, **Unduh foto** menyimpan berkasnya (persegi 1080 x 1080 untuk foto yang diunggah sejak 10 Desember 2026).
    - Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta juga izin orang tua atau walinya. Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto pendaftar.
@@ -179,19 +181,26 @@ Buka langkah **Pendaftar**.
    - Jawaban unggahan menampilkan nama berkas; tekan **Lihat berkas** untuk membukanya. Gambar dipratinjau, PDF diunduh dulu.
 4. Putuskan dengan tombol di panel:
    - **Terima**, atau **Terima & berikutnya** untuk menerima lalu pindah ke pendaftar yang masih menunggu berikutnya.
-   - **Tolak**. Pendaftar yang sudah diterima akan keluar dari kelas, peringkat, atau slot.
+   - **Tolak**. Pendaftar yang sudah diterima akan keluar dari kelas, peringkat, atau slot; peserta seminar tidak bisa lagi absen. Keputusannya masih bisa diubah: pilih filter Status "Tidak diterima", lalu buka orangnya.
    - **Kembalikan ke menunggu**.
    - Untuk peserta, pilih **Kelas bimbel** lalu tekan **Simpan kelas** bila kelas diubah pada peserta yang sudah diterima.
+   - Untuk seminar, panel ini menampilkan jam hadir peserta yang sudah absen. Menolak atau mengembalikannya ke menunggu tidak menghapus catatan hadirnya; bila ingin dihapus, lakukan dulu di langkah **Absen**.
+   - Bila admin lain baru mengubah status orang itu, keputusanmu tidak dijalankan dan pesannya menyebut status barunya. Periksa lagi, lalu ulangi.
 5. Isi catatan bila perlu:
    - **Catatan untuk pendaftar** terlihat oleh pendaftar di halaman programnya.
    - **Catatan internal** hanya terlihat oleh admin (untuk hasil wawancara atau penilaian).
+   - Bila admin lain menyimpan catatan yang sama selagi kamu mengetik, isi barunya tampil di atas kotak. Pilih **Pakai yang terbaru**, **Tetap pakai isianku**, atau **Gabungkan**; sebelum dipilih, catatan dan keputusanmu belum bisa dikirim.
 
-Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**, lalu tekan **Terima**, **Tolak**, atau **Tentukan kelas**. Paling banyak 300 pendaftar sekali proses. Hasilnya dirinci per orang, dan yang gagal tetap terpilih supaya bisa dicoba lagi. **Bagi kelas otomatis** membagi peserta diterima yang belum berkelas secara seimbang menurut urutan mendaftar; kelas tiap peserta tetap bisa diubah sesudahnya. **Unduh CSV** mengunduh daftar yang sedang tampil: semua data profil (termasuk nomor WhatsApp, alamat, dan tanggal lahir), persetujuan, catatan untuk pendaftar, dan satu kolom per pertanyaan. Foto dan isi berkas tidak ikut; untuk unggahan hanya nama berkasnya. Berkas ini memuat data pribadi: simpan di tempat yang hanya bisa dibuka panitia, jangan kirim ke grup, dan hapus bila sudah tidak dipakai. Nomor WhatsApp ditulis berkelompok empat angka supaya nol di depan tidak hilang di Excel atau Sheets. Isian yang diawali `=`, `+`, `-`, atau `@` diberi tanda petik di depan supaya tidak dijalankan sebagai rumus.
+Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**, lalu tekan **Terima**, **Tolak**, atau **Tentukan kelas**. Paling banyak 300 pendaftar sekali proses. Mengganti pencarian, filter **Status**, atau filter **Kelas** mengosongkan pilihan. Dialognya menyebut berapa yang dilewati dan, untuk **Tolak**, siapa yang sudah diterima dan akan dikeluarkan. Hasilnya dirinci per orang, dan yang gagal tetap terpilih supaya bisa dicoba lagi.
+
+**Tentukan kelas** menampilkan jumlah peserta tiap kelas. Peserta yang sudah punya kelas lain akan pindah, dan portal menanyakannya dulu karena pembagian lamanya tidak bisa dikembalikan otomatis. Untuk mengisi yang belum punya kelas saja, pilih dulu filter **Kelas**: Belum dibagi. **Bagi kelas otomatis** membagi peserta diterima yang belum berkelas, atau yang kelasnya sudah dihapus dari program, secara seimbang menurut urutan mendaftar; kelas tiap peserta tetap bisa diubah sesudahnya.
+
+**Unduh CSV** mengunduh daftar yang sedang tampil, dengan data saat mendaftar. Untuk nama dan nomor WhatsApp terbaru, buka menu **Pengguna**, filter **Program** dan **Peran di program**, lalu tekan **Ekspor**. Isi berkas CSV pendaftar: semua data profil (termasuk nomor WhatsApp, alamat, dan tanggal lahir), persetujuan, catatan untuk pendaftar, dan satu kolom per pertanyaan. Foto dan isi berkas tidak ikut; untuk unggahan hanya nama berkasnya. Berkas ini memuat data pribadi: simpan di tempat yang hanya bisa dibuka panitia, jangan kirim ke grup, dan hapus bila sudah tidak dipakai. Nomor WhatsApp, dan jawaban teks yang seluruhnya angka (misalnya NISN atau nomor orang tua), ditulis berkelompok empat angka supaya nol di depan tidak hilang di Excel atau Sheets. Isian yang diawali `=`, `+`, `-`, atau `@` diberi tanda petik di depan supaya tidak dijalankan sebagai rumus.
 
 Aturan yang perlu diingat:
 
 - Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu.
-- Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Pesan statusnya menyebut aturan ini dan memintanya menghubungi panitia bila merasa ada kekeliruan. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan.
+- Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Pesan statusnya menyebut aturan ini dan memintanya menghubungi panitia bila merasa ada kekeliruan. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan. Untuk tentor, soal bank yang masih draf atau perlu revisi ikut terhapus.
 - Pendaftar yang salah memilih peran memperbaikinya sendiri; panitia tidak punya tombol ganti peran. Selama menunggu ia menekan **Batalkan pendaftaran** di halaman program; sesudah diterima ia memakai **Keluar dari program** di **Data saya**, yang menghapus semua datanya di program itu. Setelah itu ia mendaftar lagi dengan peran yang benar, selama pendaftaran peran itu masih dibuka.
 - Portal tidak mengirim email atau WhatsApp. Pendaftar melihat status dan catatan di halaman program atau berandanya, jadi kabari mereka lewat kanal lain bila perlu.
 
@@ -262,7 +271,7 @@ Fasilitator mengerjakan sebagian besar langkah ini dari **Beranda fasilitator**.
 
 ### 9.1 Sebelum kelas: tautan Meet
 
-Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh peserta, tentor, dan fasilitator yang sudah diterima di program itu, dan admin. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai.
+Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai.
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
@@ -410,7 +419,7 @@ Masa simpan data peserta (foto, data pendaftaran dan jawaban berikut berkasnya, 
 
 Cara yang tersedia di portal sekarang:
 
-- Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin.
+- Per orang: buka panel detail di langkah **Pendaftar**, tekan **Hapus pendaftar**, ketik HAPUS, lalu tekan **Hapus data**. Seluruh data orang itu di program tersebut terhapus, termasuk foto, absen, dan poin. Untuk tentor, soal bank yang masih draf atau perlu revisi ikut terhapus.
 - Peserta bisa sendiri membersihkan datanya lewat **Data saya**: **Unduh data saya**, **Keluar dari program** (ketik judul program), **Hapus pendaftaran ini** untuk seminar dan pendaftaran lain dengan status apa pun (ketik HAPUS), atau **Hapus akun saya** (ketik HAPUS). Yang menghapus pendaftaran seminarnya ikut kehilangan catatan hadir dan sertifikatnya.
 - Yang tetap ada setelah itu: profil akun orang itu beserta data yang diisinya di Profil (nomor WhatsApp, username Instagram, jenis kelamin, alamat, tanggal lahir, pendidikan, minat) dan Foto Profil, sampai akunnya dihapus; rekaman kelas (lihat bagian 11.2), materi dan catatan tentor tanpa nama penulis, soal bank soal yang sudah diajukan atau disetujui tanpa nama penulis, dan jejak tindakan pengurus berupa kode akun (bukan nama) yang tidak bisa lagi ditautkan ke orangnya.
 
@@ -707,7 +716,7 @@ Anggota mengisi formulir dari popup atau dari tombol **Isi formulir** di halaman
 
 Sesudah formulir dijawab, jenis kabar, waktu mulai, syarat sertifikat, dan pertanyaan lama terkunci. Teks pertanyaan, keterangan, dan label opsi masih bisa diubah. Pertanyaan baru hanya bisa ditambahkan di akhir dan tidak boleh wajib. Sasaran hanya bisa diperluas. Mengubah kabar yang sudah terbit meminta konfirmasi karena perubahannya langsung terlihat anggota.
 
-Melihat hasil: buka kabarnya lalu pilih tab **Hasil** (berisi jumlah jawaban). Tab **Isian** kembali ke formulir tanpa membuang perubahan yang belum disimpan. **Ringkasan pilihan** di atas tabel menghitung jawaban per opsi (jumlah dan persen) untuk setiap pertanyaan pilihan tunggal, dan untuk pertanyaan skala 1-5 juga rata-ratanya, misalnya "Rata-rata 4,3 dari 5 (27 jawaban)". Pilihan ganda, teks, dan berkas hanya tampil di tabel. Tabel menampilkan jawaban per anggota beserta peran, kelas, dan waktu kirim. **Lihat berkas** membuka berkas jawaban, **Unduh CSV** mengunduh tabelnya (tanpa berkas), dan **Belum mengisi** mendaftar anggota sasaran yang belum menjawab. Bila jawaban sangat banyak, layar memberi tahu bahwa hanya sebagian yang dimuat, dan ringkasan juga hanya menghitung jawaban yang dimuat.
+Melihat hasil: buka kabarnya lalu pilih tab **Hasil** (berisi jumlah jawaban). Tab **Isian** kembali ke formulir tanpa membuang perubahan yang belum disimpan. **Ringkasan pilihan** di atas tabel menghitung jawaban per opsi (jumlah dan persen) untuk setiap pertanyaan pilihan tunggal, dan untuk pertanyaan skala 1-5 juga rata-ratanya, misalnya "Rata-rata 4,3 dari 5 (27 jawaban)". Pilihan ganda, teks, dan berkas hanya tampil di tabel. Tabel menampilkan jawaban per anggota beserta peran, kelas, dan waktu kirim. **Lihat berkas** membuka berkas jawaban, **Unduh CSV** mengunduh tabelnya (tanpa berkas; jawaban yang seluruhnya angka ditulis berkelompok empat supaya utuh di Excel), dan **Belum mengisi** mendaftar anggota sasaran yang belum menjawab. Bila jawaban sangat banyak, layar memberi tahu bahwa hanya sebagian yang dimuat, dan ringkasan juga hanya menghitung jawaban yang dimuat.
 
 Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup formulirnya. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi. **Hapus** hanya bisa dipakai untuk kabar yang belum punya jawaban; kabar yang sudah dijawab cukup ditarik.
 

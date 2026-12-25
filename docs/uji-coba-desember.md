@@ -121,7 +121,7 @@ Langkah:
 1. Akun dengan profil lengkap membuka formulir pendaftaran peserta. Data diri dan Foto Profil tampil terkunci di bagian **Data dari profil**. Tekan **Ubah di profil**, ubah alamat, tekan **Simpan perubahan**: portal kembali ke formulir dan alamat baru tampil.
 2. Setelah terkirim, buka **Ubah data**: berkas tersimpan bisa dilihat, dan menyimpan tanpa memilih berkas baru berhasil.
 3. Admin membuka panel detail pendaftar di langkah **Pendaftar**: profil sesuai statusnya, dan tiap unggahan terbuka lewat **Lihat berkas**.
-4. Admin menekan **Unduh CSV** dan membuka berkasnya di Google Sheets: ada nomor WhatsApp (nol di depan tidak hilang), alamat, tanggal lahir, dan satu kolom per pertanyaan; isian yang diawali `=` tampil sebagai teks.
+4. Admin menekan **Unduh CSV** dan membuka berkasnya di Google Sheets: ada nomor WhatsApp saat mendaftar dan jawaban angka panjang seperti NISN (nol di depan tidak hilang), alamat, tanggal lahir, dan satu kolom per pertanyaan; isian yang diawali `=` tampil sebagai teks.
 5. Ganti Foto Profil di halaman **Profil**: pilih foto ponsel tegak, geser dan perbesar di dialog **Potong foto**, tekan **Pakai foto**, lalu simpan. Admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan, melihat foto baru yang persegi dan tidak miring, lalu menekan **Unduh foto**: berkasnya JPEG 1080 x 1080.
 6. Admin mengubah centang status peserta menjadi hanya **Gap Year**: pendaftar lama tetap terdaftar, akun SMA baru ditolak.
 7. Admin menyalin program (S12): salinan membawa centang status, pertanyaan, dan gambar penjelasnya.
@@ -291,7 +291,7 @@ Hasil yang diharapkan:
 - Materi tampil di perpustakaan dan halaman pertemuan semua akun yang sudah masuk, dengan nama tentor penulisnya.
 - Tentor hanya bisa mengubah dan menghapus materinya sendiri, dan hanya pada slotnya.
 - Kembali di browser atau ponsel selagi menulis catatan memunculkan "Buang perubahan?"; **Batal** mempertahankan tulisannya. Tanpa tulisan, Kembali dari **Kelola materi** membuka `/beranda` lagi.
-- Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
+- Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan materi ke Meet atau Zoom rapat ditolak ("Tautan rapat (Meet atau Zoom) tidak bisa dijadikan materi."); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
 
 Centang:
 

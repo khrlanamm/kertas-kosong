@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { initializeApp, deleteApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
-import { connectFirestoreEmulator, deleteField, doc, getDoc, getFirestore, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { connectFirestoreEmulator, deleteField, doc, getDoc, getFirestore, serverTimestamp, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
@@ -38,6 +38,8 @@ async function daftar(k, email, nama) {
     kelas: "XII",
     kota: "Gresik",
     setujuData: true,
+    dibuat: serverTimestamp(),
+    diperbarui: serverTimestamp(),
   });
   return user.uid;
 }

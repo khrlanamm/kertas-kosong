@@ -48,6 +48,11 @@ void main() {
       expect(saringHadirSeminar(pendaftarSeminarContoh(), saringan: SaringanHadir.belum, cari: 'citra').utama.single.uid, 'u-citra');
       expect(saringHadirSeminar(pendaftarSeminarContoh(), saringan: SaringanHadir.belum, cari: 'smk').menunggu.single.uid, 'u-eka');
       expect(saringHadirSeminar(pendaftarSeminarContoh(), saringan: SaringanHadir.sudah, cari: 'u-ani@').utama.single.uid, 'u-ani');
+      expect(
+        saringHadirSeminar(pendaftarSeminarContoh(), saringan: SaringanHadir.belum, cari: 'negeri  citra').utama.single.uid,
+        'u-citra',
+        reason: 'nama dan sekolah boleh digabung (A-212)',
+      );
       final tidak = saringHadirSeminar(pendaftarSeminarContoh(), saringan: SaringanHadir.belum, cari: 'zzz');
       expect(tidak.utama, isEmpty);
       expect(tidak.menunggu, isEmpty);

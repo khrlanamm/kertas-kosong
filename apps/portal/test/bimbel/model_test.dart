@@ -9,7 +9,7 @@ import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show JenisProgram, StatusPendaftar, TipeSoal;
+import 'package:portal/data/model.dart' show JenisProgram, Pengguna, StatusPendaftar, TipeSoal;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Fixture bersama dengan tes TypeScript: functions/test/fixtures/bimbel/*.json (dijalankan dari apps/portal).
@@ -1136,6 +1136,18 @@ void main() {
       'semua kolom null': {for (final k in _semuaKolom) k: null},
       'semua kolom larik': {for (final k in _semuaKolom) k: [1, 'a', null, <String, dynamic>{}]},
       'semua kolom peta': {for (final k in _semuaKolom) k: {'a': 1, 'b': null}},
+      // Butir larik dan peta kunci berkolom salah tipe: daftar admin membaca semua dokumen sekaligus, jadi satu dokumen yang
+      // melempar menggagalkan seluruh daftarnya (A-222).
+      'semua kolom larik peta': {
+        for (final k in _semuaKolom)
+          k: [
+            {'id': 1, 'teks': 2, 'kampus': 3, 'jurusan': 4},
+          ],
+      },
+      'isian rusak': {
+        'tipe': 'isian',
+        'kunci': {'jawaban': 5, 'numerik': 'x', 'toleransi': 'x'},
+      },
     };
 
     final pembaca = <String, Object? Function(String, Object?)>{
@@ -1153,6 +1165,7 @@ void main() {
       'Hadiah': Hadiah.dariMap,
       'Abstrak': Abstrak.dariMap,
       'SoalBank': SoalBank.dariMap,
+      'Pengguna': (id, v) => Pengguna.dariMap(id, v is Map<String, dynamic> ? v : const {}),
     };
 
     for (final p in pembaca.entries) {
@@ -1178,6 +1191,42 @@ void main() {
         expect(() => StimulusBank.dariMap(m), returnsNormally);
         expect(() => AlasanAbsen.dari(m), returnsNormally);
       }
+    });
+
+    test('butir yang salah tipe dibaca kosong, sisanya tetap terbaca (A-222)', () {
+      final p = Pengguna.dariMap('u1', {
+        'nama': 'Siti Aminah',
+        'minat': [
+          {'kampus': 1},
+          'x',
+          null,
+          {'kampus': 'Universitas Airlangga', 'jurusan': 'Hukum'},
+        ],
+      });
+      expect(p.nama, 'Siti Aminah');
+      expect([for (final m in p.minat) (m.kampus, m.jurusan)], [('', ''), ('', ''), ('', ''), ('Universitas Airlangga', 'Hukum')]);
+
+      final pg = SoalBank.dariMap('s1', {
+        'mapel': 'pu',
+        'teks': 'Pilih satu.',
+        'opsi': [
+          {'id': 1, 'teks': 2},
+          {'id': 'b', 'teks': 'Dua'},
+        ],
+      });
+      expect(pg.soal.teks, 'Pilih satu.');
+      expect([for (final o in pg.soal.opsi) (o.id, o.teks)], [('', ''), ('b', 'Dua')]);
+
+      final isian = SoalBank.dariMap('s2', {
+        'tipe': 'isian',
+        'kunci': {
+          'jawaban': ['1'],
+          'numerik': true,
+          'toleransi': '0,1',
+        },
+      });
+      expect(isian.soal.kunciIsian.jawaban, ['1']);
+      expect(isian.soal.kunciIsian.toleransi, 0);
     });
 
     test('dokumen kosong menghasilkan nilai bawaan, bukan waktu sekarang', () {

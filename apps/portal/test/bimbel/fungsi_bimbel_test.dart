@@ -98,6 +98,10 @@ final Map<String, Future<Object?> Function(FungsiBimbel f, Map<String, dynamic> 
         status: StatusPendaftar.dari(k['status']),
         kelas: k['kelas'] as String?,
         kosongkanKelas: k.containsKey('kelas') && k['kelas'] == null,
+        dariStatus: switch (k['dasar']) {
+          final Map<Object?, Object?> x => StatusPendaftar.dari(x['status']),
+          _ => null,
+        },
       ),
   ]),
   'kelolaPendaftar.bagiKelas': (f, d) => f.bagiKelas(d['programId'] as String),
@@ -1037,6 +1041,31 @@ void main() {
       expect(const KeputusanPendaftar.terima('u').keMap(), {'uid': 'u', 'status': 'diterima'});
       expect(const KeputusanPendaftar.tolak('u').keMap(), {'uid': 'u', 'status': 'ditolak'});
       expect(const KeputusanPendaftar.menunggu('u').keMap(), {'uid': 'u', 'status': 'menunggu', 'kelas': null});
+    });
+
+    test('KeputusanPendaftar: status yang dilihat admin dikirim sebagai dasar (A-212)', () {
+      expect(const KeputusanPendaftar.terima('u', kelas: 'A', dariStatus: StatusPendaftar.diterima).keMap(), {
+        'uid': 'u',
+        'status': 'diterima',
+        'kelas': 'A',
+        'dasar': {'status': 'diterima'},
+      });
+      expect(const KeputusanPendaftar.tolak('u', dariStatus: StatusPendaftar.menunggu).keMap(), {
+        'uid': 'u',
+        'status': 'ditolak',
+        'dasar': {'status': 'menunggu'},
+      });
+      expect(const KeputusanPendaftar.menunggu('u', dariStatus: StatusPendaftar.ditolak).keMap(), {
+        'uid': 'u',
+        'status': 'menunggu',
+        'kelas': null,
+        'dasar': {'status': 'ditolak'},
+      });
+      expect(const KeputusanPendaftar(uid: 'u', status: StatusPendaftar.diterima, dariStatus: StatusPendaftar.menunggu).keMap(), {
+        'uid': 'u',
+        'status': 'diterima',
+        'dasar': {'status': 'menunggu'},
+      });
     });
 
     test('ItemJadwal mengirim hanya kolom yang diisi, memakai milidetik, dan mengosongkan jadwal dengan null', () {

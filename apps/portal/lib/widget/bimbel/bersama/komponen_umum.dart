@@ -20,14 +20,16 @@ const double sasaranSentuh = 48;
 ///
 /// [rapat]: di ponsel (lebar di bawah 600) dua filter sebaris walau tiap kolom di bawah lebar minimum, supaya empat filter
 /// pendek (kelompok, mapel, kelas, fase) tidak memakan separuh layar. Teks diperbesar tetap bertumpuk.
+///
+/// [lebarMin]: lebar terkecil satu kolom. Naikkan bila nilai filternya panjang, supaya terbaca utuh.
 class BarisFilter extends StatelessWidget {
-  const BarisFilter({super.key, required this.anak, this.rapat = false});
+  const BarisFilter({super.key, required this.anak, this.rapat = false, this.lebarMin = 220});
 
   final List<Widget> anak;
   final bool rapat;
+  final double lebarMin;
 
   static const double _jarak = 12;
-  static const double _lebarMin = 220;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -35,7 +37,7 @@ class BarisFilter extends StatelessWidget {
       final maks = c.maxWidth.isFinite ? c.maxWidth : 600.0;
       final teksBesar = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
       final duaDiPonsel = rapat && maks < 600 && maks >= 300 && !teksBesar && anak.length > 1;
-      var kolom = duaDiPonsel ? 2 : ((maks + _jarak) / (_lebarMin + _jarak)).floor().clamp(1, anak.isEmpty ? 1 : anak.length).toInt();
+      var kolom = duaDiPonsel ? 2 : ((maks + _jarak) / (lebarMin + _jarak)).floor().clamp(1, anak.isEmpty ? 1 : anak.length).toInt();
       // Jangan sisakan satu filter sendirian di baris terakhir: 4 filter tampil 2 + 2, bukan 3 + 1.
       if (kolom > 2 && anak.length % kolom == 1) kolom--;
       final lebar = (maks - _jarak * (kolom - 1)) / kolom;

@@ -468,6 +468,32 @@
       }
     },
     {
+      "nama": "putuskan dengan dasar: status yang dilihat admin",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "uid-peserta-1",
+            "status": "diterima",
+            "kelas": "B",
+            "dasar": {
+              "status": "diterima"
+            }
+          },
+          {
+            "uid": "uid-peserta-2",
+            "status": "ditolak",
+            "dasar": {
+              "status": "menunggu"
+            }
+          }
+        ]
+      }
+    },
+    {
       "nama": "bagi kelas",
       "callable": "kelolaPendaftar",
       "arah": "masukan",
@@ -3628,6 +3654,45 @@
           {
             "uid": "u1",
             "status": "dihapus"
+          }
+        ]
+      }
+    },
+    {
+      "nama": "putuskan: dasar berstatus tak dikenal",
+      "galat": "dasar.status",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "u1",
+            "status": "diterima",
+            "dasar": {
+              "status": "dihapus"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama": "putuskan: dasar berkunci tak dikenal",
+      "galat": "dasar.kelas",
+      "callable": "kelolaPendaftar",
+      "arah": "masukan",
+      "data": {
+        "aksi": "putuskan",
+        "programId": "prog-uji-2027",
+        "keputusan": [
+          {
+            "uid": "u1",
+            "status": "diterima",
+            "dasar": {
+              "status": "diterima",
+              "kelas": "A"
+            }
           }
         ]
       }

@@ -12,7 +12,7 @@ import '../../../../tema.dart';
 import '../../../../util/waktu.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
-import '../pendaftar/saring.dart' show sekolahAtauKampus;
+import '../pendaftar/saring.dart' show pesanPendaftarTerpotong, sekolahAtauKampus;
 import 'hitungan_hadir_seminar.dart';
 
 /// Hadir seminar boleh dicatat atau dihapus: program terbit atau selesai (kontrak `hadirSeminar`), dan datanya belum dihapus.
@@ -22,7 +22,7 @@ bool bolehUbahHadirSeminar(ProgramBimbel p) => (p.terbit || p.status == StatusPr
 /// sisa yang belum hadir, rincian cara hadir, dan jumlah yang masih menunggu; lalu saringan **Belum hadir** dan **Sudah
 /// hadir**, pencarian nama, dan tombol **Tandai hadir** atau **Hapus hadir** per baris.
 ///
-/// Semua angka dan baris datang langsung dari aliran pendaftar aktif (paling banyak 900), jadi berubah tanpa muat ulang.
+/// Semua angka dan baris datang langsung dari aliran pendaftar aktif (paling banyak 3000), jadi berubah tanpa muat ulang.
 /// Memuat nama dan sekolah pendaftar: jangan ditampilkan di proyektor. [kepala] tampil di atas statistik dan ikut tergulir
 /// bersama daftar; barisnya dibangun malas, jadi panel ini adalah daerah gulir itu sendiri.
 class PanelHadirSeminar extends ConsumerStatefulWidget {
@@ -146,7 +146,7 @@ class _PanelHadirSeminarState extends ConsumerState<PanelHadirSeminar> {
             key: const ValueKey('terpotong-hadir'),
             ikon: Icons.warning_amber_rounded,
             nada: Nada.peringatan,
-            pesan: 'Hanya ${Kontrak.kueriPendaftarAktif.limit} pendaftar pertama yang dibaca. Hitungan dan daftar ini bisa kurang dari yang sebenarnya.',
+            pesan: pesanPendaftarTerpotong,
           ),
           const SizedBox(height: Jarak.s3),
         ],

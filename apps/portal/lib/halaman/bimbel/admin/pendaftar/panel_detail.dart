@@ -96,15 +96,23 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
     });
   }
 
-  Future<void> _putuskan(PendaftarProgram d, ProgramBimbel p, KeputusanPendaftar k, String aksi, {bool lanjut = false}) async {
+  Future<void> _putuskan(PendaftarProgram d, ProgramBimbel p, KeputusanPendaftar k, String aksi, {bool lanjut = false, String? berhasil}) async {
     setState(() {
       _sibuk = true;
       _info = null;
     });
     try {
       // Alasan yang sudah diketik ikut tersimpan lebih dulu: setelah ditolak, pendaftar pindah daftar dan kotaknya dibangun ulang.
-      if (!await _catatanPendaftar.simpanBilaPerlu() || !await _catatanTim.simpanBilaPerlu()) {
-        _kabar('Catatan belum bisa disimpan, jadi keputusan belum dikirim. Coba lagi.', galat: true);
+      // Bentrok dengan catatan admin lain diperiksa lebih dulu, supaya tidak ada satu pun yang terkirim sebelum dipilih.
+      String? bentrok() => _catatanPendaftar.judulBentrok ?? _catatanTim.judulBentrok;
+      if (bentrok() != null || !await _catatanPendaftar.simpanBilaPerlu() || !await _catatanTim.simpanBilaPerlu()) {
+        final judul = bentrok();
+        _kabar(
+          judul != null
+              ? '$judul baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'
+              : 'Catatan belum bisa disimpan, jadi keputusan belum dikirim. Coba lagi.',
+          galat: true,
+        );
         return;
       }
       if (!mounted) return;
@@ -118,7 +126,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
         return;
       }
       final catatan = r.peringatan.isEmpty ? '' : ' Catatan: ${pesanRamah(r.peringatan.first.pesan, p)}';
-      _kabar('$aksi: ${d.nama} berhasil.$catatan');
+      _kabar('${berhasil ?? '$aksi: ${d.nama} berhasil.'}$catatan');
       if (lanjut) _lanjutKe(d.uid);
     } catch (e) {
       _kabar(GalatBimbel.dari(e).pesan, galat: true);
@@ -143,22 +151,44 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
 
   Future<void> _terima(PendaftarProgram d, ProgramBimbel p, {bool lanjut = false}) {
     final pilih = d.peran == PeranProgram.peserta && p.bimbel ? (_uidKelas == d.uid ? _kelasPilihan : d.kelas) : null;
-    final k = KeputusanPendaftar(uid: d.uid, status: StatusPendaftar.diterima, kelas: pilih, kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta);
+    final k = KeputusanPendaftar(
+      uid: d.uid,
+      status: StatusPendaftar.diterima,
+      kelas: pilih,
+      kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta,
+      dariStatus: d.status,
+    );
     return _putuskan(d, p, k, 'Terima', lanjut: lanjut);
   }
 
+  /// Untuk dialog Tolak dan Kembalikan: kehadiran seminar yang sudah tercatat tidak ikut terhapus (A-115). Langkah Absen hanya
+  /// memuat yang diterima, jadi jalan menghapusnya disebut hanya selama ia masih diterima.
+  String? _kalimatHadir(PendaftarProgram d) {
+    if (d.hadir == null) return null;
+    const tersimpan = 'Ia sudah tercatat hadir. Catatan hadirnya tetap tersimpan';
+    return d.status == StatusPendaftar.diterima ? '$tersimpan; bila ingin dihapus, lakukan dulu di langkah Absen sebelum melanjutkan.' : '$tersimpan.';
+  }
+
   Future<void> _tolak(PendaftarProgram d, ProgramBimbel p) async {
+    final akibat = d.status != StatusPendaftar.diterima
+        ? '${d.nama} akan ditandai tidak diterima.'
+        : '${d.nama} ${p.bimbel ? 'akan dikeluarkan dari ${d.peran == PeranProgram.peserta ? 'kelas dan peringkat' : 'slot penempatan'}' : 'tidak bisa lagi absen'} '
+              'dan melihat status "tidak diterima" saat membuka portal (portal tidak mengirim email).';
     final ya = await konfirmasi(
       context,
       judul: 'Tolak ${d.nama}?',
-      isi: d.status == StatusPendaftar.diterima
-          ? '${d.nama} akan dikeluarkan dari ${d.peran == PeranProgram.peserta ? 'kelas dan peringkat' : 'slot penempatan'} dan melihat status "tidak diterima" saat membuka portal (portal tidak mengirim email).'
-          : '${d.nama} akan ditandai tidak diterima. Keputusan ini masih bisa diubah lagi nanti.',
+      isi: [akibat, ?_kalimatHadir(d), penutupDialogTolak].join('\n\n'),
       ya: 'Tolak',
       bahaya: true,
     );
     if (!ya || !mounted) return;
-    await _putuskan(d, p, KeputusanPendaftar.tolak(d.uid), 'Tolak');
+    await _putuskan(
+      d,
+      p,
+      KeputusanPendaftar.tolak(d.uid, dariStatus: d.status),
+      'Tolak',
+      berhasil: '${d.nama} ditandai tidak diterima. Untuk melihatnya lagi, $petunjukFilterDitolak.',
+    );
   }
 
   Future<void> _kembalikan(PendaftarProgram d, ProgramBimbel p) async {
@@ -166,22 +196,32 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       final ya = await konfirmasi(
         context,
         judul: 'Kembalikan ke menunggu?',
-        isi: d.peran == PeranProgram.peserta
-            ? '${d.nama} kehilangan kelas dan aksesnya sampai diterima lagi.'
-            : '${d.nama} dikeluarkan dari slot penempatan sampai diterima lagi.',
+        isi: [
+          !p.bimbel
+              ? '${d.nama} tidak bisa absen sampai diterima lagi.'
+              : d.peran == PeranProgram.peserta
+              ? '${d.nama} kehilangan kelas dan aksesnya sampai diterima lagi.'
+              : '${d.nama} dikeluarkan dari slot penempatan sampai diterima lagi.',
+          ?_kalimatHadir(d),
+        ].join('\n\n'),
         ya: 'Kembalikan',
         bahaya: true,
       );
       if (!ya || !mounted) return;
     }
-    await _putuskan(d, p, KeputusanPendaftar.menunggu(d.uid), 'Kembalikan ke menunggu');
+    await _putuskan(d, p, KeputusanPendaftar.menunggu(d.uid, dariStatus: d.status), 'Kembalikan ke menunggu');
   }
 
-  Future<void> _hapus(PendaftarProgram d) async {
+  Future<void> _hapus(PendaftarProgram d, ProgramBimbel p) async {
+    final soal = d.peran == PeranProgram.tentor
+        ? 'Soalnya di bank soal yang masih draf atau perlu revisi ikut terhapus. Soal yang sudah diajukan atau disetujui dan materinya tetap ada tanpa namanya. '
+        : '';
     final ya = await konfirmasiHapusPendaftar(
       context,
       judul: 'Hapus data ${d.nama}?',
-      isi: 'Semua data ${d.nama} di program ini dihapus permanen: pendaftaran, foto, keanggotaan, absen, poin, dan sertifikat. Ini tidak bisa dibatalkan.',
+      isi: p.bimbel
+          ? 'Semua data ${d.nama} di program ini dihapus permanen: pendaftaran, foto, keanggotaan, absen, poin, dan sertifikat. ${soal}Ini tidak bisa dibatalkan.'
+          : 'Semua data ${d.nama} di seminar ini dihapus permanen: pendaftaran beserta berkasnya, catatan hadir, jawaban formulir, dan sertifikat. Ini tidak bisa dibatalkan.',
     );
     if (!ya || !mounted) return;
     setState(() {
@@ -417,6 +457,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                         ChipStatusPendaftar(d.status),
                         Label(d.peran.label, warna: Warna.tintaTua),
                         if (d.kelas != null) Label('Kelas ${d.kelas}', warna: Warna.tintaTua),
+                        if (d.hadir case final h?) Label('Hadir ${formatJam(h.waktu)}', nada: Nada.sukses),
                         if (d.dibuat != null) Text('Mendaftar ${formatTanggalSingkat(d.dibuat!)}', style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),
@@ -456,7 +497,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
-                        onPressed: dihapus || _sibuk ? null : () => _hapus(d),
+                        onPressed: dihapus || _sibuk ? null : () => _hapus(d, program),
                         style: TextButton.styleFrom(foregroundColor: Warna.salah),
                         icon: const Icon(Icons.delete_outline),
                         label: const Text('Hapus pendaftar'),

@@ -85,11 +85,12 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     final program = tampil.program;
     final sekarang = ref.watch(sekarangMenitProvider);
 
-    final meet = tampil.bolehMeet ? ref.watch(meetProgramProvider(program.id)) : const AsyncData<List<Meet>>([]);
+    final bolehMeet = tampil.bolehMeetPada(sekarang);
+    final meet = bolehMeet ? ref.watch(meetProgramProvider(program.id)) : const AsyncData<List<Meet>>([]);
     final petaMeet = {for (final m in meet.value ?? const <Meet>[]) m.id: m};
     // Galat dibedakan dari kosong: daftar Meet yang gagal dimuat bukan "tautan belum diisi", dan slot yang gagal dimuat bukan
     // "bukan kelas yang kamu ampu". Keduanya diberi tahu dengan "Coba lagi" yang membuka langganan baru ke sumbernya.
-    final meetGagal = tampil.bolehMeet && meet.hasError;
+    final meetGagal = bolehMeet && meet.hasError;
     final slotAsync = tampil.staf ? ref.watch(slotProgramProvider(program.id)) : null;
     final slotGagal = slotAsync?.hasError ?? false;
     final slot = slotAsync?.value ?? const <Slot>[];
@@ -97,7 +98,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
       for (final s in slot)
         if (s.memuat(tampil.uid)) s.id,
     };
-    // Baris jadwal menampilkan tombol Meet bila `bolehMeet`; selama daftar Meet gagal dimuat tombolnya disembunyikan.
+    // Baris jadwal menampilkan tombol Meet bila `bolehMeetPada`; selama daftar Meet gagal dimuat tombolnya disembunyikan.
     final tampilBaris = meetGagal ? tampil.denganMeetGagalDimuat() : tampil;
 
     final nomorFase = {for (final p in daftar) p.fase}.toList()..sort();

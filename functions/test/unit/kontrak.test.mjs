@@ -123,6 +123,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     assert.equal(B.limitDaftar300, 300);
     assert.equal(B.limitDaftar100, 100);
     assert.equal(B.putuskanMaks, 300);
+    assert.equal(B.pendaftarAktifMaks, 3000);
     assert.equal(B.aturJadwalMaks, 100);
     assert.equal(B.mapelNamaMaks, 100);
     assert.equal(B.mapelSingkatanMaks, 12);
@@ -474,6 +475,20 @@ describe("(b) fixture callable", () => {
     assert.ok(S.periksaMasukan("kelolaProgram", dgnProto).some((g) => g.includes("kunci tidak dikenal")));
   });
 
+  test("larik, peta, dan objek yang terlalu besar menghasilkan satu galat, bukan satu per butir (A-222)", () => {
+    const satu = (callable, data, galat) => {
+      const hasil = S.periksaMasukan(callable, data);
+      assert.equal(hasil.length, 1, `${callable}: ${hasil.length} galat, mulai dari: ${hasil.slice(0, 3).join(" | ")}`);
+      assert.equal(hasil[0], galat);
+    };
+    satu("ambilFoto", { aksi: "akunAdmin", uids: Array(1_000_000).fill(0) }, "masukan.uids: jumlah harus 1..10");
+    satu("ambilFoto", { aksi: "akunAdmin", uids: [] }, "masukan.uids: jumlah harus 1..10");
+    const banyak = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`asing${i}`, 1]));
+    satu("ambilFoto", { aksi: "akunAdmin", uids: ["u1"], ...banyak(1000) }, "masukan.asing0: kunci tidak dikenal");
+    satu("daftarProgram", { programId: "p1", data: {}, isian: banyak(1000) }, `masukan.isian: paling banyak ${S.BATAS.pendaftaranPertanyaanMaks} butir`);
+    satu("kelolaProgram", { aksi: "simpan", programId: "p1", perubahan: banyak(1000) }, "masukan.perubahan.asing0: kunci tidak dikenal");
+  });
+
   test("callable tidak menerima jam dari klien", () => {
     for (const k of Object.keys(S.SKEMA_CALLABLE)) {
       const [nama, a] = k.split(".");
@@ -734,14 +749,16 @@ describe("(e) indeks Firestore dan registri query klien", () => {
     }
     assert.deepEqual(aktif.filter, ["status in"]);
     assert.deepEqual(ditolak.filter, ["status =="]);
-    // Aktif = menunggu + diterima = hitungan kuota: paling banyak kuota maksimum per peran, tiga peran.
-    assert.equal(aktif.limit, 3 * S.BATAS.kuotaMaks);
+    // Aktif = menunggu + diterima = hitungan kuota. Bimbel paling banyak tiga peran x kuota maksimum; seminar tidak punya batas
+    // kuota, jadi batasnya sendiri dan jauh di atas itu (A-212).
+    assert.equal(aktif.limit, S.BATAS.pendaftarAktifMaks);
+    assert.ok(aktif.limit >= 3 * S.BATAS.kuotaMaks, "semua pendaftar aktif bimbel selalu terbaca");
     assert.equal(ditolak.limit, S.BATAS.limitDaftar300);
     // Status yang dibaca kueri aktif = status yang dihitung kuota = status keanggotaan (semua status pendaftar selain ditolak).
     const dihitungKuota = S.ENUM.statusPendaftar.filter((s) => s !== "ditolak");
     assert.deepEqual(dihitungKuota, S.ENUM.statusKeanggotaan);
     const dart = readFileSync(join(folderPortal, "data/bimbel/kontrak.dart"), "utf8");
-    assert.match(dart, /static const KueriKlien kueriPendaftarAktif = \(id: r'pendaftarAktif', .*limit: 900, indeks: r''\);/);
+    assert.match(dart, /static const KueriKlien kueriPendaftarAktif = \(id: r'pendaftarAktif', .*limit: 3000, indeks: r''\);/);
     assert.match(dart, /static const KueriKlien kueriPendaftarDitolak = \(id: r'pendaftarDitolak', .*limit: 300, indeks: r''\);/);
     assert.doesNotMatch(dart, /kueriPendaftarProgram/);
   });

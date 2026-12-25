@@ -368,6 +368,21 @@ void main() {
       expect(find.text(labelLintasKelas), findsNothing);
     });
 
+    testWidgets('program selesai: Meet tidak dimuat dan tidak ada galat (A-222)', (tester) async {
+      for (final program in [programUji(status: StatusProgram.selesai), programUji(berakhir: DateTime.utc(2027, 3, 15, 5))]) {
+        final l = await _pasang(
+          tester,
+          pertemuanId: 'A_pu_2',
+          program: program,
+          sekarang: sekarang,
+          tambahan: (r) => r.gagal(KunciRepo.meetPertemuan(idProgramContoh, 'A_pu_2'), FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
+        );
+        expect(l.repo.meetDibaca, isEmpty);
+        expect(find.text('Sesi PU A fase 2'), findsOneWidget);
+        expect(find.textContaining('Meet'), findsNothing);
+      }
+    });
+
     testWidgets('admin mendapat Meet dan tombol layar QR', (tester) async {
       await _pasang(tester, pertemuanId: 'A_pu_2', admin: true, meet: meet, sekarang: sekarang);
       expect(find.text('Buka Google Meet'), findsOneWidget);

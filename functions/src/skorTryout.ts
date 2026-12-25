@@ -8,7 +8,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { FieldValue, getFirestore, Timestamp, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { idDokumen } from "./akses.js";
+import { idDokumen, wajibTerverifikasi } from "./akses.js";
 import { olahTryout, POLA, type Olahan, type PesertaOlahan, type SubtesMasuk } from "./olahSkor.js";
 import { jawabanBenar, jawabanKosong, nilaiSubtes, skorBerbobot, skorRataSesi, type Soal } from "./penilaian.js";
 import { bacaSoal, bacaUjian, ringkasanSesi, TENGGANG_MS, wajibAdmin, wajibMasuk, type HasilSesi, type Pengerjaan, type Sesi, type Ujian } from "./ujian.js";
@@ -434,6 +434,7 @@ export async function sapuOlahan(db: Firestore, ujianId: string): Promise<void> 
 /** Admin: hitung, periksa, dan terbitkan skor tryout. Lihat kepala berkas untuk beda kedua metode. */
 export const hitungSkor = onCall({ timeoutSeconds: 300, memory: "512MiB" }, async (req) => {
   const uid = wajibMasuk(req);
+  wajibTerverifikasi(req);
   const namaAdmin = (await wajibAdmin(uid)).nama ?? "";
   const ujianId = idDokumen(req.data?.ujianId, "ujianId");
   const aksi = (req.data?.aksi ?? "hitung") as AksiSkor;

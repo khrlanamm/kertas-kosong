@@ -600,7 +600,7 @@ describe("bangunMasukanKesiapan: slot, pertemuan, pendaftar", () => {
   test("jumlah pendaftar: menunggu dari semua peran; tanpa kelas hanya peserta diterima", () => {
     const d = (id, status, peran, kelas) => ({ id, data: { status, peran, kelas } });
     const { jumlah } = bangunMasukanKesiapan(
-      { jenis: "bimbel" },
+      { jenis: "bimbel", kelas: ["A"] },
       [],
       [],
       [],
@@ -620,6 +620,18 @@ describe("bangunMasukanKesiapan: slot, pertemuan, pendaftar", () => {
       ],
     );
     assert.deepEqual(jumlah, { menunggu: 4, diterima: 6, ditolak: 1, pesertaDiterimaTanpaKelas: 3 });
+  });
+
+  test("peserta diterima yang kelasnya sudah tidak ada di program dihitung tanpa kelas (A-212)", () => {
+    const d = (id, status, peran, kelas) => ({ id, data: { status, peran, kelas } });
+    const { jumlah } = bangunMasukanKesiapan(
+      { jenis: "bimbel", kelas: ["A"] },
+      [],
+      [],
+      [],
+      [d("p1", "diterima", "peserta", "A"), d("p2", "diterima", "peserta", "B"), d("p3", "diterima", undefined, "B"), d("p4", "menunggu", "peserta", "B"), d("p5", "diterima", "tentor", "B")],
+    );
+    assert.deepEqual(jumlah, { menunggu: 1, diterima: 4, ditolak: 0, pesertaDiterimaTanpaKelas: 2 });
   });
 });
 

@@ -501,6 +501,26 @@ void main() {
       expect(namaCsvHasilKabar('Formulir SNBP 2027!'), 'hasil-Formulir-SNBP-2027.csv');
     });
 
+    test('CSV hasil: jawaban teks berupa angka panjang ditulis berkelompok; pilihan, berkas, dan tabel di layar tetap (A-212)', () {
+      const f = FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(id: 'wa', jenis: JenisPertanyaan.teks, label: 'Nomor WhatsApp orang tua'),
+          PertanyaanKabar(id: 'nilai', jenis: JenisPertanyaan.teks, label: 'Nilai'),
+          PertanyaanKabar(id: 'catatan', jenis: JenisPertanyaan.teks, label: 'Catatan'),
+          PertanyaanKabar(id: 'gelombang', jenis: JenisPertanyaan.pilihan, label: 'Gelombang', opsi: [OpsiKabar(id: 'g1', label: '20270401')]),
+        ],
+      );
+      const isian = {
+        'wa': IsianKabar.teks('081234567890'),
+        'nilai': IsianKabar.teks('85'),
+        'catatan': IsianKabar.teks('08 dan catatan'),
+        'gelombang': IsianKabar.pilihan(['g1']),
+      };
+      const h = HasilKabar(jumlahJawaban: 1, jawaban: [JawabanHasilKabar(uid: 'u1', nama: 'Siti Aminah', isian: isian)]);
+      expect(barisCsvHasilKabar(f, h)[1].skip(5), ['0812 3456 7890', '85', '08 dan catatan', '20270401']);
+      expect(teksIsianKabar(f.pertanyaan.first, isian['wa']), '081234567890');
+    });
+
     test('peringkat tryout: hanya yang berskor, nama singkat, skor dua desimal, paling banyak N', () {
       final sesi = [
         const Sesi(id: 's1', uid: 'u1', ujianId: 't', nama: 'Siti Aminah', skorRata: 650.5),

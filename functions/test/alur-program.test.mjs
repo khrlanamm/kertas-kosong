@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { initializeApp, deleteApp } from "firebase/app";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
-import { arrayUnion, connectFirestoreEmulator, deleteField, doc, getDoc, getFirestore, increment, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { arrayUnion, connectFirestoreEmulator, deleteField, doc, getDoc, getFirestore, increment, serverTimestamp, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { BYTE_FOTO, daftarAkun } from "./bantu.mjs";
@@ -98,9 +98,9 @@ test("seminar: langsung diterima dari profil, dan kuota dijaga", async () => {
 
   await assert.rejects(b.panggil("daftarProgram", { programId: "sem", data: dataSeminar() }), /Kuota/);
   await assert.rejects(a.panggil("daftarProgram", { programId: "lama", data: dataSeminar(izin) }), /sudah ditutup/);
-  await updateDoc(doc(a.db, `pengguna/${uidA}`), { alamat: "" });
+  await updateDoc(doc(a.db, `pengguna/${uidA}`), { alamat: "", diperbarui: serverTimestamp() });
   await assert.rejects(a.panggil("daftarProgram", { programId: "sem", data: dataSeminar(izin) }), /Lengkapi profil/);
-  await updateDoc(doc(a.db, `pengguna/${uidA}`), { alamat: profil.alamat });
+  await updateDoc(doc(a.db, `pengguna/${uidA}`), { alamat: profil.alamat, diperbarui: serverTimestamp() });
 
   // Seminar tidak menyalin foto dan tidak membuat keanggotaan.
   assert.equal(pendaftar.fotoPath, undefined);

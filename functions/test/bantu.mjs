@@ -1,7 +1,7 @@
 // Bantuan bersama untuk tes alur di emulator.
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
-import { connectFirestoreEmulator, doc, getFirestore, setDoc } from "firebase/firestore";
+import { connectFirestoreEmulator, doc, getFirestore, serverTimestamp, setDoc } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { profilLengkap } from "./bantu-profil.mjs";
 
@@ -46,7 +46,7 @@ export const FOTO = { tipe: "image/jpeg", base64: BYTE_FOTO.toString("base64") }
 export async function daftarAkun(project, klien, email, { terverifikasi = true, jenjang = "sma", profil = {}, foto = true } = {}) {
   const { user } = await createUserWithEmailAndPassword(klien.auth, email, "rahasia123");
   if (terverifikasi) await tandaiTerverifikasi(project, user);
-  await setDoc(doc(klien.db, `pengguna/${user.uid}`), { ...profilLengkap(jenjang, profil), email: user.email, peran: "siswa" });
+  await setDoc(doc(klien.db, `pengguna/${user.uid}`), { ...profilLengkap(jenjang, profil), email: user.email, peran: "siswa", dibuat: serverTimestamp(), diperbarui: serverTimestamp() });
   if (foto && terverifikasi) await unggahFoto(klien, foto === true ? FOTO : foto);
   return user.uid;
 }

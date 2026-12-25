@@ -23,6 +23,7 @@ import {
   type KeluaranPendaftarPutuskan,
   type KeputusanPendaftar,
   type MasukanPendaftarPutuskan,
+  type StatusPendaftar,
 } from "../skema.js";
 import {
   adaDiSlot,
@@ -49,6 +50,9 @@ import {
  * seminar (tetap di dokumen pendaftar). Kehadirannya tidak dihapus; admin memutuskan sendiri lewat aksi hapus hadir.
  */
 export const PERINGATAN_PUNYA_ABSEN = "Orang ini punya absen.";
+
+/** Status pendaftar seperti yang tertulis di layar admin. */
+const SEBUTAN_STATUS: Record<StatusPendaftar, string> = { menunggu: "menunggu", diterima: "diterima", ditolak: "tidak diterima" };
 
 /** Transaksi per uid yang berjalan serentak (kontrak bagian 8.5). */
 const KONKURENSI = 10;
@@ -115,6 +119,14 @@ export async function proses(
   const pend = snapPend.data() ?? {};
   const peran = bimbel ? peranDari(pend) : "peserta";
   const statusLama = statusDari(pend);
+  // Keputusan yang dibuat dari status yang sudah berubah tidak membatalkan keputusan admin lain (A-212). Yang tersimpannya sudah
+  // sama dengan yang diminta diteruskan: dua admin memutuskan hal yang sama, atau kirim ulang sesudah koneksi putus.
+  if (k.dasar !== undefined && k.dasar.status !== statusLama && k.status !== statusLama) {
+    throw new HttpsError(
+      "failed-precondition",
+      `Status orang ini baru diubah admin lain menjadi ${SEBUTAN_STATUS[statusLama]}. Periksa lagi, lalu ulangi.`,
+    );
+  }
   const hasilRencana = rencanaPutusan({
     jenis: bimbel ? "bimbel" : "seminar",
     peran,

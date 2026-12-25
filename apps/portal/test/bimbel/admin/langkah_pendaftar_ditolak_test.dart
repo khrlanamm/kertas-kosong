@@ -17,7 +17,7 @@ import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart' show aturLayar;
 import 'pendaftar/bantu_seleksi.dart';
 
-// Temuan 23: daftar pendaftar admin dibaca dua kueri. Pendaftar aktif (menunggu dan diterima, paling banyak 900) membentuk
+// Temuan 23: daftar pendaftar admin dibaca dua kueri. Pendaftar aktif (menunggu dan diterima, paling banyak 3000) membentuk
 // daftar utama dan dihitung kuota; pendaftar ditolak (paling banyak 300) hanya dimuat saat saringan "Tidak diterima" dibuka.
 // Hasil sebanyak batas diberi spanduk karena sisanya tidak terbaca. Sebelumnya satu kueri tanpa filter memotong 900 dokumen
 // pertama menurut id (acak) dan ikut menghitung yang ditolak, sehingga pendaftar menunggu bisa hilang tanpa kabar.
@@ -121,6 +121,26 @@ void main() {
       expect(find.textContaining('tidak diterima'), findsNothing);
     });
 
+    testWidgets('angka di tab, ringkasan, dan kuota sama di semua filter; petunjuk menyebut di mana yang ditolak dilihat (A-212)', (tester) async {
+      await _pasang(tester, ditolak: [_ditolak('x1', nama: 'Tono Ditolak', menit: 5), _ditolak('x2', nama: 'Umi Ditolak', menit: 6)]);
+      final petunjuk = find.text('Pendaftar yang ditolak tidak dihitung di sini. Untuk melihatnya, pilih filter Status "Tidak diterima".');
+      void angkaTetap(String saat) {
+        for (final teks in ['Peserta (2)', 'Tentor (0)', '2 pendaftar', '1 menunggu', '1 diterima', 'Kuota 2/200']) {
+          expect(find.text(teks), findsOneWidget, reason: '$saat: $teks');
+        }
+      }
+
+      angkaTetap('awal');
+      expect(petunjuk, findsOneWidget);
+      await _pilihStatus(tester, 'Tidak diterima');
+      angkaTetap('filter Tidak diterima');
+      expect(find.text('2 tidak diterima'), findsOneWidget);
+      expect(petunjuk, findsNothing);
+      await _pilihStatus(tester, 'Menunggu');
+      angkaTetap('filter Menunggu');
+      expect(petunjuk, findsOneWidget);
+    });
+
     testWidgets('memuat daftar ditolak: tampil indikator, bukan "tidak ada"', (tester) async {
       await _pasang(tester);
       await _pilihStatusTanpaTunggu(tester, 'Tidak diterima');
@@ -162,16 +182,21 @@ void main() {
   group('spanduk terpotong', () {
     List<PendaftarProgram> banyak(int n, {String status = 'menunggu'}) => [for (var i = 0; i < n; i++) buatPeserta('u$i', nama: 'Peserta $i', status: status, menit: i % 50)];
 
-    testWidgets('pendaftar aktif sebanyak batas: "Hanya 900 pendaftar pertama yang dibaca"', (tester) async {
-      await _pasang(tester, aktif: banyak(Kontrak.kueriPendaftarAktif.limit));
+    testWidgets('3000 pendaftar aktif: spanduk menyebut bahwa yang tidak tampil bukan yang terakhir mendaftar (A-212)', (tester) async {
+      await _pasang(tester, aktif: banyak(3000));
       expect(find.byKey(const ValueKey('terpotong-aktif')), findsOneWidget);
-      expect(find.textContaining('Hanya 900 pendaftar pertama yang dibaca'), findsOneWidget);
+      expect(
+        find.text('Program ini punya lebih dari 3000 pendaftar. Sebagian orang tidak tampil di sini (tidak menurut urutan daftar), tidak ikut dicari, dan tidak ada di CSV.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('satu di bawah batas: tanpa spanduk', (tester) async {
-      await _pasang(tester, aktif: banyak(Kontrak.kueriPendaftarAktif.limit - 1));
+    testWidgets('2999 pendaftar aktif: semuanya terbaca, tanpa spanduk (A-212)', (tester) async {
+      await _pasang(tester, aktif: banyak(2999));
       expect(find.byKey(const ValueKey('terpotong-aktif')), findsNothing);
-      expect(find.textContaining('Hanya'), findsNothing);
+      expect(find.textContaining('tidak menurut urutan daftar'), findsNothing);
+      expect(find.text('2999 pendaftar'), findsOneWidget);
+      expect(find.text('Unduh CSV (2999)'), findsOneWidget);
     });
 
     testWidgets('pendaftar ditolak sebanyak batas: spanduk dan jumlah "300+"', (tester) async {
@@ -179,7 +204,7 @@ void main() {
       await _pasang(tester, ditolak: ditolak);
       await _pilihStatus(tester, 'Tidak diterima');
       expect(find.byKey(const ValueKey('terpotong-ditolak')), findsOneWidget);
-      expect(find.textContaining('Hanya 300 pendaftar tidak diterima pertama yang dibaca'), findsOneWidget);
+      expect(find.text('Lebih dari 300 pendaftar tidak diterima. Sebagian tidak tampil di sini, tidak menurut urutan daftar.'), findsOneWidget);
       expect(find.text('300+ tidak diterima'), findsOneWidget);
       expect(find.byKey(const ValueKey('terpotong-aktif')), findsNothing);
     });

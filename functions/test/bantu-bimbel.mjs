@@ -629,8 +629,12 @@ export function vektorSendiri() {
     v("rekaman", false, "https://youtu.be:8443/abc123"),
     v("rekaman", false, "https://youtu.be./abc123"),
     v("rekaman", false, "https://youtu%2ebe.evil.com/abc"),
-    // Materi dan abstrak: https apa saja tanpa kredensial, <= 500
+    // Materi: https apa saja tanpa kredensial, <= 500, bukan tautan rapat (A-222; rekaman Zoom boleh)
     v("materi", true, "https://contoh.id/materi.pdf"),
+    v("materi", true, "https://zoom.us/rec/share/abc123"),
+    v("materi", false, "https://meet.google.com/abc-defg-hij"),
+    v("materi", false, "https://zoom.us/j/123456789"),
+    v("materi", false, "https://sub.zoom.us/my/contoh"),
     v("materi", true, "https://drive.google.com/drive/folders/1abc"),
     v("materi", true, tautanPanjang("https://contoh.id/", 500)),
     v("materi", false, tautanPanjang("https://contoh.id/", 501)),

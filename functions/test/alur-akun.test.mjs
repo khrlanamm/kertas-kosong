@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { buatKlien, daftarAkun, FOTO, tandaiTerverifikasi, tutupKlien, unggahFoto } from "./bantu.mjs";
 import { pendaftaranTerbuka, profilLengkap, setuju } from "./bantu-profil.mjs";
 
@@ -97,7 +97,10 @@ test("sesudah akun dihapus, perangkat lain yang masih masuk tidak bisa membuat l
   assert.deepEqual(await satu.panggil("hapusAkunSaya", {}), { dihapus: true });
 
   // Token perangkat kedua masih berlaku: ditolak karena akunnya sudah dihapus, bukan karena tokennya.
-  await assert.rejects(setDoc(doc(dua.db, `pengguna/${uid}`), { ...profil, email, peran: "siswa" }), { code: "permission-denied" });
+  await assert.rejects(
+    setDoc(doc(dua.db, `pengguna/${uid}`), { ...profil, email, peran: "siswa", dibuat: serverTimestamp(), diperbarui: serverTimestamp() }),
+    { code: "permission-denied" },
+  );
   await assert.rejects(dua.panggil("ambilFoto", { aksi: "akunSimpan", foto: FOTO }), /Lengkapi profil terlebih dahulu/);
   await assert.rejects(dua.panggil("daftarProgram", { programId: "sem-dua", data: dataPendaftaran }), /Lengkapi profil terlebih dahulu/);
 

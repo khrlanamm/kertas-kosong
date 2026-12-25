@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show CaraHadir;
 import 'package:portal/data/bimbel/model_program.dart' show JenisPertanyaanDaftar, PeranProgram;
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
@@ -16,6 +18,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/hasil_fungsi.dart' show HasilPutuskan;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart' show CatatanInternal;
 
+import '../bantu/bantu_seminar.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import 'bantu_langkah.dart' show programSeminar, programUbah, skalaTeks, ukuranLayar;
@@ -44,6 +47,18 @@ void Function(FakeRepoBimbel) isiDasar({List<PendaftarProgram>? daftar, String s
   }
 };
 
+/// Isi repo dengan seminar contoh dan [daftar] pendaftarnya.
+void Function(FakeRepoBimbel) isiSeminar(List<PendaftarProgram> daftar) => (repo) {
+  repo.isiProgram(idSeminar, seminarContoh());
+  repo.isiPendaftarProgram(idSeminar, daftar);
+  for (final p in daftar) {
+    repo.isiCatatanInternal(idSeminar, p.uid, null);
+  }
+};
+
+/// Cara melihat lagi pendaftar yang ditolak, di akhir setiap dialog Tolak (A-212).
+const petunjukTolak = 'Keputusan ini masih bisa diubah lagi: pilih filter Status "Tidak diterima", lalu buka orangnya.';
+
 Finder baris(String uid) => find.byKey(ValueKey('baris-$uid'));
 Finder pilih(String uid) => find.byKey(ValueKey('pilih-$uid'));
 Finder dalamDialog(Finder f) => find.descendant(of: find.byType(Dialog), matching: f);
@@ -59,6 +74,18 @@ Future<void> bukaDetail(WidgetTester tester, String uid) async {
   expect(find.byType(PanelDetailPendaftar), findsOneWidget);
 }
 
+Future<void> pilihFilter(WidgetTester tester, String kunci, String teks) async {
+  await ketukDi(tester, find.byKey(ValueKey(kunci)));
+  await tester.tap(find.text(teks).last);
+  await tester.pumpAndSettle();
+}
+
+/// Tombol [teks] di bilah aksi untuk baris yang dipilih.
+Finder diBilah(String teks) => find.descendant(of: find.byKey(const ValueKey('batang-massal')), matching: find.text(teks));
+
+/// Isi dialog konfirmasi yang sedang terbuka.
+String isiAlert(WidgetTester tester) => [for (final t in tester.widgetList<Text>(dalamAlert(find.byType(Text)))) t.data ?? ''].join('\n');
+
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
@@ -69,11 +96,32 @@ void main() {
       expect([for (final d in saringPendaftar(semua, peran: semua[0].peran, status: StatusPendaftar.menunggu)) d.uid], ['p1', 'p3']);
       expect([for (final d in saringPendaftar(semua, peran: semua[0].peran, kelas: 'A')) d.uid], ['p2']);
       expect([for (final d in saringPendaftar(semua, peran: semua[0].peran, kelas: kelasBelumDibagi)) d.uid], ['p1', 'p3']);
+      expect([for (final d in saringPendaftar(semua, peran: semua[0].peran, kelas: kelasBelumDibagi, kelasProgram: const ['A', 'B'])) d.uid], ['p1', 'p3']);
+      expect(
+        [for (final d in saringPendaftar(semua, peran: semua[0].peran, kelas: kelasBelumDibagi, kelasProgram: const ['B'])) d.uid],
+        ['p1', 'p2', 'p3'],
+        reason: 'Kelas A sudah dibuang dari program (A-212)',
+      );
       expect([for (final d in saringPendaftar(semua, cari: 'HARAPAN')) d.uid], ['p2']);
       expect([for (final d in saringPendaftar(semua, cari: 'p3@contoh')) d.uid], ['p3']);
       expect([for (final d in saringPendaftar(semua, cari: 'universitas contoh')) d.uid], ['t1', 'f1']);
       expect([for (final d in saringPendaftar(semua, peran: semua[0].peran, urutan: UrutanPendaftar.terbaru)) d.uid], ['p3', 'p2', 'p1']);
       expect([for (final d in saringPendaftar(semua, peran: semua[0].peran, urutan: UrutanPendaftar.nama)) d.uid], ['p3', 'p2', 'p1']);
+    });
+
+    test('pencarian memakai aturan per kata yang sama dengan daftar lain (A-212)', () {
+      final semua = [
+        buatPeserta('b1', nama: 'Budi Santoso', sekolah: 'SMAN 1 Gresik'),
+        buatPeserta('b2', nama: 'Budi Pratama', sekolah: 'SMAN 2 Gresik'),
+        buatPeserta('b3', nama: "Nur'aini Putri", sekolah: 'SMAN 1 Sidayu'),
+      ];
+      List<String> cari(String kata) => [for (final d in saringPendaftar(semua, cari: kata)) d.uid];
+      expect(cari('budi sman 1'), ['b1']);
+      expect(cari('sidayu nuraini'), ['b3']);
+      expect(cari('nur’aini'), ['b3'], reason: 'papan ketik iPhone mengirim petik lengkung');
+      expect(cari('budi   santoso'), ['b1']);
+      expect(cari('budi sidayu'), isEmpty);
+      expect(cari('  '), ['b1', 'b2', 'b3']);
     });
 
     test('hitungPendaftar dan menungguBerikutnya', () {
@@ -91,7 +139,7 @@ void main() {
       final tanya = programBimbel().aturan(PeranProgram.peserta).pertanyaan.single.label;
       expect(uraiCsv(isi).first, [
         'Nama', 'Email', 'Peran', 'Status pendaftaran', 'Kelas bimbel', 'Sekolah atau kampus', 'Dibuat', //
-        'Nomor WhatsApp', 'Instagram', 'Jenis kelamin', 'Tanggal lahir', 'Alamat', 'Kabupaten atau kota', 'Provinsi', 'Kode pos', 'Negara', 'Kota di luar negeri', //
+        'Nomor WhatsApp saat mendaftar', 'Instagram', 'Jenis kelamin', 'Tanggal lahir', 'Alamat', 'Kabupaten atau kota', 'Provinsi', 'Kode pos', 'Negara', 'Kota di luar negeri', //
         'Status pendidikan', 'Sekolah', 'Kelas sekolah', 'Tahun lulus', 'Minat jurusan dan kampus', //
         'Kampus S1', 'Fakultas S1', 'Program studi S1', 'Tahun masuk S1', 'Kampus S2', 'Fakultas S2', 'Program studi S2', 'Tahun masuk S2', //
         'Setuju rekaman kelas', 'Setuju kontrak belajar', 'Izin orang tua atau wali', 'Versi kebijakan', 'Catatan untuk pendaftar', //
@@ -100,7 +148,7 @@ void main() {
       final rudi = petaCsv(isi)[1];
       expect(rudi['Nama'], 'Rudi Hartono');
       expect(rudi['Kelas bimbel'], 'A');
-      expect(rudi['Nomor WhatsApp'], '0812 3456 7890');
+      expect(rudi['Nomor WhatsApp saat mendaftar'], '0812 3456 7890');
       expect(rudi['Tanggal lahir'], '2010-05-17');
       expect(rudi['Alamat'], 'Jalan Contoh Nomor 1');
       expect(rudi['Status pendidikan'], 'Siswa SMA');
@@ -142,7 +190,7 @@ void main() {
       );
       final b = petaCsv(csv).single;
       expect(b['Nama'], "'=1+1");
-      expect(b['Nomor WhatsApp'], "'+6591234567");
+      expect(b['Nomor WhatsApp saat mendaftar'], "'+6591234567");
       expect(b['Kota di luar negeri'], "'@kota");
       expect(b['Kampus S1'], 'Kampus Satu');
       expect(b['Program studi S1'], 'Kimia');
@@ -168,6 +216,33 @@ void main() {
       expect(staf['Setuju tampil di tim pengajar'], 'Ya');
       expect(staf['Program studi S1'], 'Matematika');
       expect(staf.keys, isNot(contains('Setuju kontrak belajar')));
+    });
+
+    test('csvPendaftar: jawaban teks berupa angka panjang ditulis berkelompok, juga jawaban lama; pilihan tetap labelnya (A-212)', () {
+      final program = programUbah(nama: 'seminar dengan jenjang dan semua jenis pertanyaan');
+      final tanya = program.aturan(PeranProgram.peserta).pertanyaan;
+      final teks = tanya.firstWhere((q) => q.jenis == JenisPertanyaanDaftar.teks);
+      final pilihan = tanya.firstWhere((q) => q.jenis == JenisPertanyaanDaftar.pilihan);
+      PendaftarProgram isi(String uid, String jawaban) => PendaftarProgram.dariMap(uid, {
+        'uid': uid,
+        'peran': 'peserta',
+        'status': 'menunggu',
+        'data': {
+          'nama': uid,
+          'jenjang': 'sma',
+          'isian': {
+            teks.id: {'teks': jawaban},
+            'dihapus1': {'teks': jawaban},
+            pilihan.id: {'pilihan': [pilihan.opsi.first.id]},
+          },
+        },
+      });
+      final jawaban = ['0061234567', '3525011234567890', '85', 'NIS 0061234567'];
+      final b = petaCsv(csvPendaftar([for (final (i, j) in jawaban.indexed) isi('u$i', j)], program: program, peran: PeranProgram.peserta));
+      const harapan = ['0061 2345 67', '3525 0112 3456 7890', '85', 'NIS 0061234567'];
+      expect([for (final r in b) r[teks.label]], harapan);
+      expect([for (final r in b) r['Jawaban lama (dihapus1)']], harapan);
+      expect(b.first[pilihan.label], pilihan.opsi.first.label);
     });
 
     test('ringkasKeputusan menghitung berhasil, galat, peringatan, dan uid tanpa jawaban', () {
@@ -240,6 +315,27 @@ void main() {
       expect(baris('f1'), findsOneWidget);
     });
 
+    testWidgets('tanpa kuota: yang dibacakan pembaca layar sama dengan yang tertulis (A-212)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      for (final (id, program, teks) in [
+        (pid, programUbah(nama: 'bimbel lengkap 7 mapel 2 kelas 3 fase', timpa: {'kuota': 0}), 'Kuota belum diatur'),
+        (idSeminar, seminarContoh(timpa: {'kuota': 0}), 'Tanpa batas kuota'),
+      ]) {
+        await pasang(
+          tester,
+          LangkahPendaftar(programId: id),
+          tinggi: 1400,
+          siapkan: (r) => r
+            ..isiProgram(id, program)
+            ..isiPendaftarProgram(id, const []),
+        );
+        expect(find.text(teks), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(teks)), findsWidgets, reason: teks);
+        expect(find.bySemanticsLabel(RegExp(teks == 'Tanpa batas kuota' ? 'Kuota belum diatur' : 'Tanpa batas kuota')), findsNothing);
+      }
+      semantik.dispose();
+    });
+
     testWidgets('kuota penuh ditandai', (tester) async {
       final daftar = [for (var i = 0; i < 14; i++) buatStaf('t$i', nama: 'Tentor $i', menit: i)];
       await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
@@ -271,6 +367,24 @@ void main() {
       await tester.enterText(cari, 'tidak ada orang ini');
       await tester.pumpAndSettle();
       expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      expect(
+        find.text('Ubah kata kunci atau filter. Daftar ini memakai nama saat mendaftar; yang sudah ganti nama bisa dicari di menu Pengguna.'),
+        findsOneWidget,
+        reason: 'daftar dan pencarian memakai salinan saat mendaftar (A-181)',
+      );
+    });
+
+    testWidgets('filter tanpa hasil dan tanpa pencarian tidak menyebut menu Pengguna; keterangan CSV selalu tampil (A-212)', (tester) async {
+      await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1')]), tinggi: 1400);
+      final csv = find.text('CSV berisi data saat mendaftar. Untuk nama dan nomor WhatsApp terbaru, pakai Ekspor di menu Pengguna.');
+      expect(csv, findsOneWidget);
+      expect(tester.getTopLeft(csv).dy, greaterThan(tester.getBottomLeft(find.text('Unduh CSV (1)')).dy));
+      await ketukDi(tester, find.byKey(const ValueKey('saring-status')));
+      await tester.tap(find.text('Diterima').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      expect(find.text('Ubah kata kunci atau filter untuk melihat pendaftar lain.'), findsOneWidget);
+      expect(find.textContaining('yang sudah ganti nama'), findsNothing);
     });
 
     testWidgets('saring status dan kelas, dan urutan nama', (tester) async {
@@ -491,7 +605,7 @@ void main() {
       await ketukDi(tester, find.text('Terima'));
       expect(p.repo.catatanAdminDitulis.single, (pid: pid, uid: 'p1', teks: 'Selamat bergabung.'));
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p1', 'status': 'diterima'},
+        {'uid': 'p1', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
       ]));
     });
 
@@ -504,6 +618,200 @@ void main() {
       await ketukDi(tester, find.text('Simpan catatan'));
       expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
       expect(find.text('Belum disimpan'), findsOneWidget);
+    });
+
+    group('catatan yang diubah admin lain selagi diketik (A-212)', () {
+      const ketikan = 'Lengkapi berkas. Bawa rapor.';
+      const punyaLain = 'Sudah wawancara, nilainya baik.';
+      const spanduk = 'Catatan ini baru diubah admin lain: "$punyaLain"';
+      final kotak = find.widgetWithText(TextField, 'Catatan untuk pendaftar');
+
+      TextField kolom(WidgetTester tester) => tester.widget<TextField>(kotak);
+      bool aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(tombol(teks)).onPressed != null;
+      void adminLain(FakeRepoBimbel repo, String catatan) => repo.isiPendaftarProgram(pid, [buatPeserta('p1', catatan: catatan)]);
+
+      /// Buka panel p1, ketik [isi] di catatan untuk pendaftar, lalu admin lain menyimpan [baru].
+      Future<({FakeRepoBimbel repo, FakeFungsiBimbel fungsi})> bentrok(
+        WidgetTester tester, {
+        String isi = ketikan,
+        String baru = punyaLain,
+        double lebar = 1280,
+        double tinggi = 1400,
+        double skala = 1.0,
+      }) async {
+        final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', catatan: 'Lengkapi berkas.')]), lebar: lebar, tinggi: tinggi, skala: skala);
+        programPutuskan(p.fungsi);
+        await gulirKe(tester, baris('p1'));
+        await bukaDetail(tester, 'p1');
+        await tester.ensureVisible(kotak);
+        await tester.enterText(kotak, isi);
+        await tester.pumpAndSettle();
+        adminLain(p.repo, baru);
+        await tester.pumpAndSettle();
+        return (repo: p.repo, fungsi: p.fungsi);
+      }
+
+      testWidgets('isi barunya tampil, dan tidak ada yang terkirim sebelum admin memilih', (tester) async {
+        final p = await bentrok(tester);
+        expect(find.text(spanduk), findsOneWidget);
+        expect(kolom(tester).controller!.text, ketikan);
+        expect(tester.state<EditableTextState>(find.descendant(of: kotak, matching: find.byType(EditableText))).widget.focusNode.hasFocus, isTrue, reason: 'masih bisa langsung mengetik');
+        expect(find.text('Belum disimpan'), findsOneWidget);
+        expect(aktif(tester, 'Simpan catatan'), isFalse);
+        await ketukDi(tester, find.text('Terima'));
+        expect(p.repo.catatanAdminDitulis, isEmpty);
+        expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), isEmpty);
+        expect(find.text('Catatan untuk pendaftar baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
+      });
+
+      testWidgets('Tetap pakai isianku: ketikan tetap dan bisa disimpan', (tester) async {
+        final p = await bentrok(tester);
+        await ketukDi(tester, find.text('Tetap pakai isianku'));
+        expect(find.text(spanduk), findsNothing);
+        expect(kolom(tester).controller!.text, ketikan);
+        await ketukDi(tester, find.text('Simpan catatan'));
+        expect(p.repo.catatanAdminDitulis.single.teks, ketikan);
+      });
+
+      testWidgets('Gabungkan: catatan admin lain ditambahkan di bawah ketikan', (tester) async {
+        final p = await bentrok(tester);
+        await ketukDi(tester, find.text('Gabungkan'));
+        expect(find.text(spanduk), findsNothing);
+        expect(kolom(tester).controller!.text, '$ketikan\n$punyaLain');
+        await ketukDi(tester, find.text('Terima'));
+        expect(p.repo.catatanAdminDitulis.single.teks, '$ketikan\n$punyaLain', reason: 'ikut tersimpan saat memutuskan');
+        expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), hasLength(1));
+      });
+
+      testWidgets('Pakai yang terbaru: kotak mengikuti catatan admin lain, dan panel bisa ditutup tanpa ditanya', (tester) async {
+        final p = await bentrok(tester);
+        await ketukDi(tester, find.text('Pakai yang terbaru'));
+        expect(find.text(spanduk), findsNothing);
+        expect(kolom(tester).controller!.text, punyaLain);
+        expect(find.text('Belum disimpan'), findsNothing);
+        expect(aktif(tester, 'Simpan catatan'), isFalse);
+        await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+        await tester.pumpAndSettle();
+        expect(find.byType(PanelDetailPendaftar), findsNothing);
+        expect(p.repo.catatanAdminDitulis, isEmpty);
+      });
+
+      testWidgets('Gabungkan mati bila hasilnya melebihi batas atau catatan admin lain kosong; isi panjang dipotong', (tester) async {
+        final p = await bentrok(tester, isi: 'a' * 300, baru: 'b' * 250);
+        expect(find.text('Catatan ini baru diubah admin lain: "${'b' * 200}…"'), findsOneWidget);
+        expect(aktif(tester, 'Gabungkan'), isFalse);
+        expect(aktif(tester, 'Tetap pakai isianku'), isTrue);
+        adminLain(p.repo, 'b' * 199);
+        await tester.pumpAndSettle();
+        expect(aktif(tester, 'Gabungkan'), isTrue, reason: 'tepat 500 karakter dengan baris barunya');
+        adminLain(p.repo, '');
+        await tester.pumpAndSettle();
+        expect(find.text('Catatan ini baru dikosongkan admin lain.'), findsOneWidget);
+        expect([for (final t in ['Pakai yang terbaru', 'Tetap pakai isianku', 'Gabungkan']) aktif(tester, t)], [true, true, false]);
+      });
+
+      testWidgets('spanduk hilang bila admin lain mengembalikan catatannya; kotak yang belum diedit mengikuti isi baru', (tester) async {
+        final p = await bentrok(tester);
+        adminLain(p.repo, 'Lengkapi berkas.');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('admin lain'), findsNothing);
+        expect(kolom(tester).controller!.text, ketikan);
+        expect(aktif(tester, 'Simpan catatan'), isTrue);
+
+        await tester.enterText(kotak, 'Lengkapi berkas.');
+        await tester.pumpAndSettle();
+        adminLain(p.repo, punyaLain);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('admin lain'), findsNothing);
+        expect(kolom(tester).controller!.text, punyaLain);
+      });
+
+      testWidgets('tulisan sendiri yang kembali dari server bukan bentrok, dan panel tahu tidak ada lagi yang belum disimpan', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', catatan: 'Lengkapi berkas.')]), tinggi: 1400);
+        final selesai = Completer<void>();
+        p.repo.selamaMenulisCatatanAdmin = (teks) {
+          adminLain(p.repo, teks);
+          return selesai.future;
+        };
+        await bukaDetail(tester, 'p1');
+        await tester.enterText(kotak, '$ketikan ');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Simpan catatan'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Simpan catatan'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(p.repo.catatanAdminDitulis.single.teks, ketikan);
+        expect(find.textContaining('admin lain'), findsNothing);
+        selesai.complete();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('admin lain'), findsNothing);
+        expect(find.text('Belum disimpan'), findsNothing);
+
+        // Admin lain kebetulan menyimpan kalimat yang sama persis dengan yang sedang diketik: tidak ada lagi yang belum disimpan.
+        await tester.enterText(kotak, punyaLain);
+        await tester.pumpAndSettle();
+        adminLain(p.repo, punyaLain);
+        await tester.pumpAndSettle();
+        expect(find.text('Belum disimpan'), findsNothing);
+        await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+        await tester.pumpAndSettle();
+        expect(find.byType(PanelDetailPendaftar), findsNothing);
+      });
+
+      testWidgets('admin lain menyimpan sesaat sesudah simpananku: yang tersimpan sekarang tidak disembunyikan', (tester) async {
+        // Dengan jeda, tulisan sendiri sempat tampil dulu; tanpa jeda, layar langsung menerima tulisan admin lain.
+        for (final jeda in const [Duration(milliseconds: 150), Duration.zero]) {
+          final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', catatan: 'Lengkapi berkas.')]), tinggi: 1400);
+          p.repo.selamaMenulisCatatanAdmin = (teks) async {
+            adminLain(p.repo, teks);
+            await Future<void>.delayed(jeda);
+            adminLain(p.repo, punyaLain);
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+          };
+          await bukaDetail(tester, 'p1');
+          await tester.enterText(kotak, ketikan);
+          await tester.pumpAndSettle();
+          await ketukDi(tester, find.text('Simpan catatan'));
+          expect(p.repo.catatanAdminDitulis.single.teks, ketikan);
+          if (jeda > Duration.zero) {
+            expect(kolom(tester).controller!.text, punyaLain);
+            expect(find.text('Belum disimpan'), findsNothing);
+          } else {
+            expect(kolom(tester).controller!.text, ketikan);
+            expect(find.text(spanduk), findsOneWidget);
+            expect(find.text('Belum disimpan'), findsOneWidget);
+          }
+        }
+      });
+
+      testWidgets('catatan internal punya penjaga yang sama', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+        programPutuskan(p.fungsi);
+        await bukaDetail(tester, 'p1');
+        await tester.enterText(find.widgetWithText(TextField, 'Catatan internal'), 'Ramah.');
+        await tester.pumpAndSettle();
+        p.repo.isiCatatanInternal(pid, 'p1', CatatanInternal(uid: 'p1', teks: punyaLain));
+        await tester.pumpAndSettle();
+        expect(find.text(spanduk), findsOneWidget);
+        expect(aktif(tester, 'Simpan catatan internal'), isFalse);
+        await ketukDi(tester, find.text('Tolak'));
+        await tester.tap(dalamAlert(find.text('Tolak')));
+        await tester.pumpAndSettle();
+        expect(find.text('Catatan internal baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
+        expect(p.repo.catatanInternalDitulis, isEmpty);
+        expect(p.fungsi.panggilan, isEmpty);
+      });
+
+      testWidgets('spanduk dan tiga tombolnya muat di 360x640 skala 2', (tester) async {
+        await bentrok(tester, lebar: 360, tinggi: 640, skala: 2.0);
+        for (final t in ['Pakai yang terbaru', 'Tetap pakai isianku', 'Gabungkan']) {
+          await tester.ensureVisible(tombol(t));
+          await tester.pumpAndSettle();
+          expect(tester.getSize(tombol(t)).height, greaterThanOrEqualTo(48), reason: t);
+        }
+        expect(tester.takeException(), isNull);
+      });
     });
 
     testWidgets('galat memuat catatan internal punya tombol coba lagi', (tester) async {
@@ -532,7 +840,7 @@ void main() {
       await tester.pumpAndSettle();
       await ketukDi(tester, find.text('Terima'));
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p1', 'status': 'diterima', 'kelas': 'B'},
+        {'uid': 'p1', 'status': 'diterima', 'kelas': 'B', 'dasar': {'status': 'menunggu'}},
       ]));
       expect(find.text('Terima: Siti Aminah berhasil.'), findsOneWidget);
     });
@@ -543,7 +851,7 @@ void main() {
       await bukaDetail(tester, 'p1');
       await ketukDi(tester, find.text('Terima'));
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p1', 'status': 'diterima'},
+        {'uid': 'p1', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
       ]));
     });
 
@@ -553,6 +861,7 @@ void main() {
       await bukaDetail(tester, 'p1');
       await ketukDi(tester, find.text('Tolak'));
       expect(find.text('Tolak Siti Aminah?'), findsOneWidget);
+      expect(isiAlert(tester), allOf(contains('Siti Aminah akan ditandai tidak diterima.'), contains(petunjukTolak)));
       expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), isEmpty);
       await tester.tap(dalamAlert(find.text('Batal')));
       await tester.pumpAndSettle();
@@ -562,9 +871,24 @@ void main() {
       await tester.tap(dalamAlert(find.text('Tolak')));
       await tester.pumpAndSettle();
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p1', 'status': 'ditolak'},
+        {'uid': 'p1', 'status': 'ditolak', 'dasar': {'status': 'menunggu'}},
       ]));
       expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarPutuskan}'], reason: 'satu putusan saja; tidak ada hapus atau callable lain');
+      expect(find.text('Siti Aminah ditandai tidak diterima. Untuk melihatnya lagi, pilih filter Status "Tidak diterima".'), findsOneWidget);
+    });
+
+    testWidgets('tolak yang sudah diterima: akibatnya dan cara melihatnya lagi disebut, juga sesudah tersimpan (A-212)', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      programPutuskan(p.fungsi, peringatan: {'p2': 'Dikeluarkan dari slot A_pu.'});
+      await bukaDetail(tester, 'p2');
+      await ketukDi(tester, find.text('Tolak'));
+      expect(isiAlert(tester), allOf(contains('Rudi Hartono akan dikeluarkan dari kelas dan peringkat'), contains(petunjukTolak)));
+      await tester.tap(dalamAlert(find.text('Tolak')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Rudi Hartono ditandai tidak diterima. Untuk melihatnya lagi, pilih filter Status "Tidak diterima". Catatan: Dikeluarkan dari PU kelas A.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('kembalikan yang diterima ke menunggu mengosongkan kelas', (tester) async {
@@ -576,7 +900,7 @@ void main() {
       await tester.tap(dalamAlert(find.text('Kembalikan')));
       await tester.pumpAndSettle();
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p2', 'status': 'menunggu', 'kelas': null},
+        {'uid': 'p2', 'status': 'menunggu', 'kelas': null, 'dasar': {'status': 'diterima'}},
       ]));
     });
 
@@ -590,7 +914,7 @@ void main() {
       await tester.pumpAndSettle();
       await ketukDi(tester, find.text('Simpan kelas'));
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p2', 'status': 'diterima', 'kelas': 'B'},
+        {'uid': 'p2', 'status': 'diterima', 'kelas': 'B', 'dasar': {'status': 'diterima'}},
       ]));
     });
 
@@ -648,7 +972,7 @@ void main() {
       await bukaDetail(tester, 'p1');
       await ketukDi(tester, find.text('Terima & berikutnya'));
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p1', 'status': 'diterima'},
+        {'uid': 'p1', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
       ]));
       // p2 sudah diterima, jadi p3 yang berikutnya.
       expect(dalamDialog(find.text('Dewi Lestari')), findsWidgets);
@@ -685,6 +1009,22 @@ void main() {
       expect(find.text('Data Siti Aminah dihapus.'), findsOneWidget);
     });
 
+    testWidgets('hapus tentor menyebut soal bank yang ikut terhapus; peserta dan fasilitator tidak (A-212)', (tester) async {
+      await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      for (final (peran, uid) in [('peserta', 'p1'), ('tentor', 't1'), ('fasilitator', 'f1')]) {
+        await ketukDi(tester, find.byKey(ValueKey('tab-peran-$peran')));
+        await bukaDetail(tester, uid);
+        await ketukDi(tester, find.text('Hapus pendaftar'));
+        final isi = isiAlert(tester);
+        expect(isi.contains('Soalnya di bank soal yang masih draf atau perlu revisi ikut terhapus. Soal yang sudah diajukan atau disetujui dan materinya tetap ada tanpa namanya.'), peran == 'tentor', reason: peran);
+        expect(isi, contains('Ini tidak bisa dibatalkan.'));
+        await tester.tap(dalamAlert(find.text('Batal')));
+        await tester.pumpAndSettle();
+        await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('galat hapus ditampilkan dan panel tetap terbuka', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       p.fungsi.aturGalat(Kontrak.callableKelolaPendaftar, const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'), aksi: Kontrak.aksiKelolaPendaftarHapus);
@@ -709,15 +1049,37 @@ void main() {
       expect(find.text('2 dipilih'), findsOneWidget);
       await ketukDi(tester, find.descendant(of: find.byKey(const ValueKey('batang-massal')), matching: find.text('Terima')));
       expect(find.text('Terima 2 pendaftar?'), findsOneWidget);
+      expect(isiAlert(tester), contains('Mereka akan menjadi anggota program dan melihat statusnya saat membuka portal (portal tidak mengirim email).'));
+      expect(isiAlert(tester), isNot(contains('dilewati')), reason: 'semua yang dipilih diproses');
+      expect(isiAlert(tester), isNot(contains('Kuota')), reason: 'tidak ada yang sebelumnya ditolak');
       await tester.tap(dalamAlert(find.text('Terima')));
       await tester.pumpAndSettle();
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p1', 'status': 'diterima'},
-        {'uid': 'p3', 'status': 'diterima'},
+        {'uid': 'p1', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
+        {'uid': 'p3', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
       ]));
       expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarPutuskan}'], reason: 'terima massal = satu panggilan putuskan; tidak ada bagi kelas, hapus, atau callable lain');
       expect(find.textContaining('Terima: 2 pendaftar berhasil diproses.'), findsWidgets);
       expect(find.text('2 dipilih'), findsNothing);
+    });
+
+    testWidgets('status yang dikirim adalah yang tampil saat dialog dibuka, walau admin lain mengubahnya selagi dialog terbuka (A-212)', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      programPutuskan(p.fungsi, gagal: {'p3': 'Status orang ini baru diubah admin lain menjadi tidak diterima. Periksa lagi, lalu ulangi.'});
+      await ketukDi(tester, pilih('p1'));
+      await ketukDi(tester, pilih('p3'));
+      await ketukDi(tester, find.descendant(of: find.byKey(const ValueKey('batang-massal')), matching: find.text('Terima')));
+      // Admin lain menolak p3: ia keluar dari daftar aktif selagi dialog masih terbuka.
+      p.repo.isiPendaftarProgram(pid, [for (final d in dasar()) if (d.uid != 'p3') d]);
+      await tester.pumpAndSettle();
+      await tester.tap(dalamAlert(find.text('Terima')));
+      await tester.pumpAndSettle();
+      expect(putusan(p.fungsi).data, payloadPutuskan([
+        {'uid': 'p1', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
+        {'uid': 'p3', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
+      ]));
+      final banner = find.byKey(const ValueKey('hasil-massal'));
+      expect(find.descendant(of: banner, matching: find.textContaining('Dewi Lestari: Status orang ini baru diubah admin lain menjadi tidak diterima.')), findsOneWidget);
     });
 
     testWidgets('pesan hasil ditutup begitu pendaftar berikutnya dicentang, supaya bilah aksinya tidak tertutup', (tester) async {
@@ -759,11 +1121,19 @@ void main() {
       expect(find.text('3 dipilih'), findsOneWidget);
       await ketukDi(tester, find.descendant(of: find.byKey(const ValueKey('batang-massal')), matching: find.text('Tolak')));
       expect(find.text('Tolak 2 pendaftar?'), findsOneWidget);
+      expect(
+        isiAlert(tester),
+        allOf(
+          contains('1 dari 3 yang dipilih sudah ditolak dan dilewati.'),
+          contains('1 di antaranya sudah diterima dan akan dikeluarkan dari kelas, peringkat, atau slot penempatan: Rudi Hartono.'),
+          contains(petunjukTolak),
+        ),
+      );
       await tester.tap(dalamAlert(find.text('Tolak')));
       await tester.pumpAndSettle();
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p1', 'status': 'ditolak'},
-        {'uid': 'p2', 'status': 'ditolak'},
+        {'uid': 'p1', 'status': 'ditolak', 'dasar': {'status': 'menunggu'}},
+        {'uid': 'p2', 'status': 'ditolak', 'dasar': {'status': 'diterima'}},
       ]));
       expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarPutuskan}'], reason: 'tolak massal = satu panggilan putuskan saja');
     });
@@ -780,11 +1150,152 @@ void main() {
       await ketukDi(tester, find.text('Tentukan kelas'));
       expect(find.text('Tentukan kelas untuk 1 peserta'), findsOneWidget);
       expect(find.text('1 pilihan lain dilewati karena belum diterima.'), findsOneWidget);
-      await tester.tap(find.text('Kelas B'));
+      await tester.tap(find.byKey(const ValueKey('kelas-massal-B')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pindahkan 1 peserta ke Kelas B?'), findsOneWidget);
+      expect(isiAlert(tester), contains('1 dari Kelas A akan pindah ke Kelas B.'));
+      expect(isiAlert(tester), isNot(contains('belum punya kelas')), reason: 'semua yang dikirim memang pindah');
+      await tester.tap(dalamAlert(find.text('Pindahkan')));
       await tester.pumpAndSettle();
       expect(putusan(p.fungsi).data, payloadPutuskan([
-        {'uid': 'p2', 'status': 'diterima', 'kelas': 'B'},
+        {'uid': 'p2', 'status': 'diterima', 'kelas': 'B', 'dasar': {'status': 'diterima'}},
       ]));
+    });
+
+    testWidgets('tentukan kelas: isi tiap kelas tampil, yang pindah dikonfirmasi, yang sudah di sana tidak dikirim (A-212)', (tester) async {
+      final daftar = [
+        buatPeserta('k1', nama: 'Ani', menit: 0, status: 'diterima', kelas: 'A'),
+        buatPeserta('k2', nama: 'Budi', menit: 1, status: 'diterima', kelas: 'A'),
+        buatPeserta('k3', nama: 'Citra', menit: 2, status: 'diterima', kelas: 'B'),
+        buatPeserta('k4', nama: 'Dodi', menit: 3, status: 'diterima'),
+      ];
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+      programPutuskan(p.fungsi);
+      await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
+      await ketukDi(tester, diBilah('Tentukan kelas'));
+      expect(find.text('Tentukan kelas untuk 4 peserta'), findsOneWidget);
+      expect(find.text('3 di antaranya sudah punya kelas. Memilih kelas lain akan memindahkannya.'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('kelas-massal-A')), matching: find.text('Kelas A · 2 peserta')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('kelas-massal-B')), matching: find.text('Kelas B · 1 peserta')), findsOneWidget);
+      expect(tester.widget(find.byKey(const ValueKey('kelas-massal-A'))), isA<OutlinedButton>());
+
+      await tester.tap(find.byKey(const ValueKey('kelas-massal-B')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pindahkan 2 peserta ke Kelas B?'), findsOneWidget);
+      expect(
+        isiAlert(tester),
+        allOf(
+          contains('2 dari Kelas A akan pindah ke Kelas B. Pembagian kelas sebelumnya tidak bisa dikembalikan otomatis.'),
+          contains('1 peserta yang belum punya kelas ikut masuk ke Kelas B.'),
+          contains('Untuk mengisi yang belum punya kelas saja, tekan Batal lalu pakai filter Kelas: Belum dibagi.'),
+        ),
+      );
+      await tester.tap(dalamAlert(find.text('Batal')));
+      await tester.pumpAndSettle();
+      expect(p.fungsi.panggilan, isEmpty, reason: 'dibatalkan');
+      expect(find.text('4 dipilih'), findsOneWidget, reason: 'pilihannya tetap');
+
+      await ketukDi(tester, diBilah('Tentukan kelas'));
+      await tester.tap(find.byKey(const ValueKey('kelas-massal-B')));
+      await tester.pumpAndSettle();
+      await tester.tap(dalamAlert(find.text('Pindahkan')));
+      await tester.pumpAndSettle();
+      final data = putusan(p.fungsi).data;
+      expect({for (final k in data['keputusan'] as List) (k as Map)['uid']}, {'k1', 'k2', 'k4'}, reason: 'k3 sudah di Kelas B');
+      expect((data['keputusan'] as List).every((k) => (k as Map)['kelas'] == 'B' && (k['dasar'] as Map)['status'] == 'diterima'), isTrue);
+    });
+
+    testWidgets('tentukan kelas: yang belum punya kelas langsung dikirim, dan semua yang sudah di sana tidak memanggil server (A-212)', (tester) async {
+      final daftar = [
+        buatPeserta('k1', nama: 'Ani', menit: 0, status: 'diterima'),
+        // Kelas C sudah dibuang dari program: dianggap belum punya kelas.
+        buatPeserta('k2', nama: 'Budi', menit: 1, status: 'diterima', kelas: 'C'),
+        buatPeserta('k3', nama: 'Citra', menit: 2, status: 'diterima', kelas: 'B'),
+      ];
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+      programPutuskan(p.fungsi);
+      await ketukDi(tester, pilih('k3'));
+      await ketukDi(tester, diBilah('Tentukan kelas'));
+      await tester.tap(find.byKey(const ValueKey('kelas-massal-B')));
+      await tester.pumpAndSettle();
+      expect(find.text('Semua peserta yang dipilih sudah di Kelas B.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(p.fungsi.panggilan, isEmpty);
+
+      await ketukDi(tester, pilih('k3'));
+      await ketukDi(tester, pilih('k1'));
+      await ketukDi(tester, pilih('k2'));
+      await ketukDi(tester, diBilah('Tentukan kelas'));
+      expect(find.textContaining('sudah punya kelas'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('kelas-massal-A')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing, reason: 'tidak ada yang dipindahkan');
+      expect(putusan(p.fungsi).data, payloadPutuskan([
+        {'uid': 'k1', 'status': 'diterima', 'kelas': 'A', 'dasar': {'status': 'diterima'}},
+        {'uid': 'k2', 'status': 'diterima', 'kelas': 'A', 'dasar': {'status': 'diterima'}},
+      ]));
+    });
+
+    for (final (lebar, tinggi, skala) in const [(390.0, 844.0, 1.0), (360.0, 640.0, 2.0)]) {
+      testWidgets('dialog massal muat di ${lebar.toInt()}x${tinggi.toInt()} skala $skala (A-212)', (tester) async {
+        final daftar = [
+          for (var i = 0; i < 7; i++) buatPeserta('k$i', nama: 'Peserta Bernama Cukup Panjang $i', menit: i, status: 'diterima', kelas: i.isEven ? 'A' : 'B'),
+          buatPeserta('k7', nama: 'Belum Berkelas', menit: 7, status: 'diterima'),
+        ];
+        await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), lebar: lebar, tinggi: tinggi, skala: skala);
+        await gulirKe(tester, find.byKey(const ValueKey('pilih-semua')));
+        await tester.tap(find.byKey(const ValueKey('pilih-semua')));
+        await tester.pumpAndSettle();
+        await ketukDi(tester, diBilah('Tentukan kelas'));
+        expect(tester.takeException(), isNull);
+        final tombolB = find.byKey(const ValueKey('kelas-massal-B'));
+        expect(tester.getSize(tombolB).height, greaterThanOrEqualTo(48));
+        await tester.ensureVisible(tombolB);
+        await tester.pumpAndSettle();
+        await tester.tap(tombolB);
+        await tester.pumpAndSettle();
+        expect(find.text('Pindahkan 4 peserta ke Kelas B?'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.tap(dalamAlert(find.text('Batal')));
+        await tester.pumpAndSettle();
+        await ketukDi(tester, diBilah('Tolak'));
+        expect(isiAlert(tester), contains('dan 3 lainnya'));
+        expect(tester.takeException(), isNull);
+        await tester.tap(dalamAlert(find.text('Batal')));
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('terima menyebut yang dilewati dan kuota untuk yang sebelumnya ditolak (A-212)', (tester) async {
+      final daftar = [buatPeserta('p1', menit: 0), buatPeserta('p2', menit: 1, status: 'diterima', kelas: 'A', nama: 'Rudi Hartono'), buatPeserta('p9', menit: 2, status: 'ditolak', nama: 'Tono')];
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+      programPutuskan(p.fungsi);
+      await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
+      await ketukDi(tester, diBilah('Terima'));
+      expect(find.text('Terima 2 pendaftar?'), findsOneWidget);
+      expect(
+        isiAlert(tester),
+        allOf(
+          contains('1 dari 3 yang dipilih sudah diterima dan dilewati.'),
+          contains('Kuota ikut diperiksa untuk 1 orang yang sebelumnya ditolak.'),
+        ),
+      );
+      await tester.tap(dalamAlert(find.text('Terima')));
+      await tester.pumpAndSettle();
+      expect(putusan(p.fungsi).data, payloadPutuskan([
+        {'uid': 'p1', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
+        {'uid': 'p9', 'status': 'diterima', 'dasar': {'status': 'ditolak'}},
+      ]));
+    });
+
+    testWidgets('tolak tujuh orang yang sudah diterima: lima nama lalu jumlah sisanya (A-212)', (tester) async {
+      final daftar = [for (final (i, nama) in ['Ani', 'Budi', 'Citra', 'Dodi', 'Eka', 'Fani', 'Gita'].indexed) buatPeserta('n$i', nama: nama, menit: i, status: 'diterima', kelas: 'A')];
+      await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+      await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
+      await ketukDi(tester, diBilah('Tolak'));
+      expect(isiAlert(tester), contains('7 di antaranya sudah diterima dan akan dikeluarkan dari kelas, peringkat, atau slot penempatan: Ani, Budi, Citra, Dodi, Eka, dan 2 lainnya.'));
+      expect(isiAlert(tester), isNot(contains('dilewati')));
+      expect(isiAlert(tester), isNot(contains('tercatat hadir')));
     });
 
     testWidgets('bilah aksi massal menempel di bawah layar selama daftar panjang digulir', (tester) async {
@@ -810,9 +1321,77 @@ void main() {
       await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
       await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
       expect(find.text('300 dipilih'), findsOneWidget);
-      expect(find.text('Yang dipilih hanya 300 pertama, batas sekali proses.'), findsOneWidget);
+      expect(find.text('Yang dipilih hanya 300 pendaftar pertama, batas sekali proses.'), findsOneWidget);
       await ketukDi(tester, find.text('Kosongkan pilihan'));
       expect(find.text('300 dipilih'), findsNothing);
+    });
+
+    testWidgets('mengganti filter mengosongkan pilihan, jadi pilih semua berikutnya mencentang semuanya (A-212)', (tester) async {
+      final daftar = [
+        for (var i = 0; i < 250; i++) buatPeserta('m$i', nama: 'Peserta M$i', menit: i % 50),
+        for (var i = 0; i < 120; i++) buatPeserta('d$i', nama: 'Peserta D$i', status: 'diterima', kelas: 'A', menit: i % 50),
+      ];
+      await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+      final bilah = find.byKey(const ValueKey('batang-massal'));
+      final semua = find.byKey(const ValueKey('pilih-semua'));
+      await pilihFilter(tester, 'saring-status', 'Menunggu');
+      await ketukDi(tester, semua);
+      expect(find.text('250 dipilih'), findsOneWidget);
+      await pilihFilter(tester, 'saring-status', 'Diterima');
+      expect(bilah, findsNothing);
+      await ketukDi(tester, semua);
+      expect(find.text('120 dipilih'), findsOneWidget);
+      expect(find.textContaining('Yang dipilih hanya'), findsNothing);
+      await pilihFilter(tester, 'saring-kelas', 'Kelas A');
+      expect(bilah, findsNothing);
+      await pilihFilter(tester, 'saring-status', 'Menunggu dan diterima');
+      expect(bilah, findsNothing, reason: 'pilihan lama tidak muncul lagi');
+    });
+
+    testWidgets('spanduk hasil menulis "yang gagal tetap terpilih" hanya selama memang masih terpilih (A-212)', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      programPutuskan(p.fungsi, gagal: {'p3': 'Kuota sudah penuh.'});
+      await ketukDi(tester, pilih('p1'));
+      await ketukDi(tester, pilih('p3'));
+      await ketukDi(tester, diBilah('Terima'));
+      await tester.tap(dalamAlert(find.text('Terima')));
+      await tester.pumpAndSettle();
+      final tetap = find.text('Yang gagal tetap terpilih supaya bisa dicoba lagi.');
+      expect(find.byKey(const ValueKey('hasil-massal')), findsOneWidget);
+      expect(find.text('1 dipilih'), findsOneWidget);
+      expect(tetap, findsOneWidget);
+      await pilihFilter(tester, 'saring-status', 'Menunggu');
+      expect(find.byKey(const ValueKey('batang-massal')), findsNothing);
+      expect(find.byKey(const ValueKey('hasil-massal')), findsOneWidget, reason: 'hasilnya masih bisa dibaca');
+      expect(tetap, findsNothing);
+    });
+
+    testWidgets('mengetik di pencarian mengosongkan pilihan; mengganti urutan tidak (A-212)', (tester) async {
+      await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      final bilah = find.byKey(const ValueKey('batang-massal'));
+      await ketukDi(tester, pilih('p1'));
+      await pilihFilter(tester, 'saring-urutan', 'Nama A-Z');
+      expect(find.text('1 dipilih'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Cari nama, email, sekolah, atau kampus'), 'siti');
+      await tester.pumpAndSettle();
+      expect(bilah, findsNothing);
+      expect(tester.widget<Checkbox>(find.descendant(of: pilih('p1'), matching: find.byType(Checkbox))).value, isFalse);
+    });
+
+    testWidgets('pilihan yang sudah keluar dari daftar tidak memakan batas 300 (A-212)', (tester) async {
+      final daftar = [for (var i = 0; i < 301; i++) buatPeserta('x$i', nama: 'Peserta $i', menit: i % 50)];
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+      await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
+      final urut = [for (final d in saringPendaftar(daftar, peran: PeranProgram.peserta)) d.uid];
+      // Admin lain menolak tiga orang yang sedang tercentang: mereka keluar dari daftar aktif.
+      p.repo.isiPendaftarProgram(pid, [for (final d in daftar) if (!urut.take(3).contains(d.uid)) d]);
+      await tester.pumpAndSettle();
+      expect(find.text('297 dipilih'), findsOneWidget);
+      await tester.scrollUntilVisible(pilih(urut.last), 3000, maxScrolls: 100, scrollable: find.byType(Scrollable).first);
+      await tester.tap(pilih(urut.last));
+      await tester.pumpAndSettle();
+      expect(find.text('298 dipilih'), findsOneWidget);
+      expect(find.text('Paling banyak 300 pendaftar sekali proses.'), findsNothing);
     });
 
     testWidgets('pilih satu per satu juga dibatasi 300', (tester) async {
@@ -843,6 +1422,23 @@ void main() {
       });
       expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarBagiKelas}']);
       expect(find.text('1 peserta dibagi ke kelas.'), findsWidgets);
+    });
+
+    testWidgets('peserta diterima yang kelasnya sudah tidak ada di program ikut dibagi dan tampil di filter Belum dibagi (A-212)', (tester) async {
+      final daftar = [...dasar(), buatPeserta('p4', nama: 'Tono Wijaya', status: 'diterima', kelas: 'C', menit: 6)];
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+      p.fungsi.atur(Kontrak.callableKelolaPendaftar, {'dibagi': 1}, aksi: Kontrak.aksiKelolaPendaftarBagiKelas);
+      await ketukDi(tester, find.byKey(const ValueKey('saring-kelas')));
+      await tester.tap(find.text('Belum dibagi').last);
+      await tester.pumpAndSettle();
+      expect(baris('p4'), findsOneWidget);
+      expect(baris('p2'), findsNothing, reason: 'p2 di Kelas A yang masih ada');
+
+      await ketukDi(tester, find.text('Bagi kelas otomatis'));
+      expect(find.text('Bagi 1 peserta ke kelas?'), findsOneWidget);
+      await tester.tap(dalamAlert(find.text('Bagi kelas')));
+      await tester.pumpAndSettle();
+      expect(p.fungsi.kunciPanggilan, ['${Kontrak.callableKelolaPendaftar}.${Kontrak.aksiKelolaPendaftarBagiKelas}']);
     });
 
     testWidgets('bagi kelas tanpa peserta yang perlu dibagi tidak memanggil server', (tester) async {
@@ -1016,6 +1612,78 @@ void main() {
       expect(find.byType(DropdownButtonFormField<String?>), findsNothing);
       await ketukDi(tester, find.text('Terima'));
       expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarPutuskan).single.data['programId'], 'seminar-1');
+    });
+
+    testWidgets('seminar: detail menampilkan jam hadir; dialog Tolak dan Kembalikan menyebut catatan hadirnya, tanpa kata bimbel (A-212)', (tester) async {
+      final hadir = pendaftarSeminar(uid: 's1', nama: 'Ani Lestari', hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr));
+      final belum = pendaftarSeminar(uid: 's2', nama: 'Bayu Seminar');
+      await pasang(tester, const LangkahPendaftar(programId: idSeminar), tinggi: 1400, siapkan: isiSeminar([hadir, belum]));
+      const catatan = 'Ia sudah tercatat hadir. Catatan hadirnya tetap tersimpan; bila ingin dihapus, lakukan dulu di langkah Absen sebelum melanjutkan.';
+      for (final (uid, nama, ada) in [('s1', 'Ani Lestari', true), ('s2', 'Bayu Seminar', false)]) {
+        await bukaDetail(tester, uid);
+        expect(dalamDialog(find.text('Hadir 08.10 WIB')), ada ? findsOneWidget : findsNothing, reason: nama);
+        for (final (tombolnya, akibat) in [
+          ('Tolak', '$nama tidak bisa lagi absen dan melihat status "tidak diterima" saat membuka portal (portal tidak mengirim email).'),
+          ('Kembalikan ke menunggu', '$nama tidak bisa absen sampai diterima lagi.'),
+          ('Hapus pendaftar', 'Semua data $nama di seminar ini dihapus permanen: pendaftaran beserta berkasnya, catatan hadir, jawaban formulir, dan sertifikat. Ini tidak bisa dibatalkan.'),
+        ]) {
+          await ketukDi(tester, find.text(tombolnya));
+          final isi = isiAlert(tester);
+          expect(isi, contains(akibat));
+          expect(isi.contains(catatan), ada && tombolnya != 'Hapus pendaftar', reason: '$nama: $tombolnya');
+          expect(isi.contains(petunjukTolak), tombolnya == 'Tolak');
+          for (final kata in ['kelas', 'peringkat', 'slot', 'poin']) {
+            expect(isi.toLowerCase(), isNot(contains(kata)), reason: '$tombolnya: $kata');
+          }
+          await tester.tap(dalamAlert(find.text('Batal')));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('seminar: yang hadir lalu dikembalikan ke menunggu tidak disuruh ke langkah Absen, karena di sana tidak bisa dihapus (A-212)', (tester) async {
+      final d = pendaftarSeminar(uid: 's1', nama: 'Ani Lestari', status: StatusPendaftar.menunggu, hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr));
+      await pasang(tester, const LangkahPendaftar(programId: idSeminar), tinggi: 1400, siapkan: isiSeminar([d]));
+      await bukaDetail(tester, 's1');
+      await ketukDi(tester, find.text('Tolak'));
+      expect(isiAlert(tester), contains('Ia sudah tercatat hadir. Catatan hadirnya tetap tersimpan.'));
+      expect(isiAlert(tester), isNot(contains('langkah Absen')));
+    });
+
+    testWidgets('seminar: dialog massal tanpa kata bimbel dan menyebut yang sudah hadir (A-212)', (tester) async {
+      final daftar = [
+        pendaftarSeminar(uid: 's1', nama: 'Ani Lestari', hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr)),
+        pendaftarSeminar(uid: 's2', nama: 'Bayu Seminar'),
+        pendaftarSeminar(uid: 's3', nama: 'Citra Dewi', status: StatusPendaftar.menunggu),
+      ];
+      await pasang(tester, const LangkahPendaftar(programId: idSeminar), tinggi: 1400, siapkan: isiSeminar(daftar));
+      await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
+      await ketukDi(tester, diBilah('Terima'));
+      final terima = isiAlert(tester);
+      expect(
+        terima,
+        allOf(
+          contains('Mereka akan terdaftar sebagai peserta dan melihat statusnya saat membuka portal (portal tidak mengirim email).'),
+          contains('2 dari 3 yang dipilih sudah diterima dan dilewati.'),
+        ),
+      );
+      await tester.tap(dalamAlert(find.text('Batal')));
+      await tester.pumpAndSettle();
+      await ketukDi(tester, diBilah('Tolak'));
+      final tolak = isiAlert(tester);
+      expect(
+        tolak,
+        allOf(
+          contains('2 di antaranya sudah diterima dan tidak bisa lagi absen: Ani Lestari dan Bayu Seminar.'),
+          contains('1 di antaranya sudah tercatat hadir; catatan hadirnya tetap tersimpan.'),
+          contains(petunjukTolak),
+        ),
+      );
+      for (final kata in ['anggota program', 'kelas', 'peringkat', 'slot', 'poin']) {
+        expect('$terima\n$tolak'.toLowerCase(), isNot(contains(kata)), reason: kata);
+      }
     });
 
     testWidgets('program selesai: hanya baca, keputusan dan pilihan massal nonaktif', (tester) async {

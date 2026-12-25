@@ -25,6 +25,15 @@ void main() {
     );
   });
 
+  test('nomorUntukCsv: angka panjang dikelompokkan per empat, teks lain apa adanya', () {
+    expect(nomorUntukCsv('081234567890'), '0812 3456 7890');
+    expect(nomorUntukCsv('0061234567'), '0061 2345 67');
+    expect(nomorUntukCsv('3525011234567890'), '3525 0112 3456 7890');
+    for (final teks in ['85', '61155', '08 dan catatan', 'NIS 0061234567', '+6591234567', '']) {
+      expect(nomorUntukCsv(teks), teks, reason: teks);
+    }
+  });
+
   test('browser dalam aplikasi terdeteksi, Chrome dan Safari tidak', () {
     expect(adalahBrowserDalamAplikasi('Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 Instagram 300.0'), isTrue);
     expect(adalahBrowserDalamAplikasi('Mozilla/5.0 (Linux; Android 13; SM-A135F; wv) AppleWebKit/537.36 Chrome/120.0 Mobile'), isTrue);

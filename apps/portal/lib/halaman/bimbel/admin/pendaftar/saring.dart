@@ -1,5 +1,6 @@
 // Pembantu murni langkah Pendaftar: menyaring, mengurutkan, menghitung, dan menyusun CSV. Tanpa Flutter dan tanpa jam.
 
+import '../../../../data/bimbel/kontrak.dart' show Kontrak;
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_kabar.dart' show IsianKabar;
 import '../../../../data/bimbel/model_program.dart';
@@ -7,6 +8,7 @@ import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../util/bimbel/penempatan.dart' show teksPilihanMapel;
 import '../../../../util/csv.dart';
 import '../../../../util/profil.dart' show labelJenisKelamin, labelJenjang;
+import '../../../../util/saring.dart' as umum;
 import '../../../../util/waktu.dart';
 
 /// Urutan daftar pendaftar.
@@ -23,8 +25,24 @@ enum UrutanPendaftar {
 /// Nilai saringan kelas: semua kelas.
 const String kelasSemua = 'semua';
 
-/// Nilai saringan kelas: belum dibagi (kelas kosong).
+/// Nilai saringan kelas: belum dibagi (kelas kosong, atau sudah tidak ada di program).
 const String kelasBelumDibagi = '-';
+
+/// Pendaftar ini belum punya kelas yang masih ada di program: kelasnya kosong, atau sudah dibuang dari struktur (A-212). Sama
+/// dengan calon `bagiKelas` di server.
+bool belumBerkelas(PendaftarProgram d, List<String> kelasProgram) => d.kelas == null || !kelasProgram.contains(d.kelas);
+
+/// Peringatan saat pendaftar aktif sebanyak batas kueri. Kuerinya tidak berurutan, jadi yang tidak terbaca bukan yang terakhir
+/// mendaftar.
+final String pesanPendaftarTerpotong =
+    'Program ini punya lebih dari ${Kontrak.kueriPendaftarAktif.limit} pendaftar. Sebagian orang tidak tampil di sini (tidak menurut urutan daftar), tidak ikut dicari, dan tidak ada di CSV.';
+
+/// Cara melihat lagi yang ditolak (A-212): mereka keluar dari daftar utama, jadi hitungan, dialog Tolak, dan pesan sesudahnya
+/// menyebut jalannya.
+const String petunjukFilterDitolak = 'pilih filter Status "Tidak diterima"';
+
+/// Kalimat terakhir setiap dialog Tolak.
+const String penutupDialogTolak = 'Keputusan ini masih bisa diubah lagi: $petunjukFilterDitolak, lalu buka orangnya.';
 
 /// Asal ringkas: sekolah atau kampus menurut jenjang; kosong bila tidak ada.
 String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
@@ -32,19 +50,17 @@ String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
 /// Kota pendaftar; kosong bila tidak ada.
 String kotaPendaftar(PendaftarProgram d) => d.data.kota;
 
-/// Cocok dengan kata kunci [cari] pada nama, email, atau sekolah/kampus (tanpa membedakan huruf besar atau kecil).
-bool cocokCari(PendaftarProgram d, String cari) {
-  final q = cari.trim().toLowerCase();
-  if (q.isEmpty) return true;
-  return '${d.nama}\n${d.email}\n${sekolahAtauKampus(d)}'.toLowerCase().contains(q);
-}
+/// Cocok dengan kata kunci [cari] pada nama, email, atau sekolah/kampus: tiap kata harus muncul, seperti pencarian lain di portal.
+bool cocokCari(PendaftarProgram d, String cari) => umum.cocokCari([d.nama, d.email, sekolahAtauKampus(d)], cari);
 
-/// Pendaftar peran [peran] (null = semua peran), disaring status, kelas, dan kata kunci, lalu diurutkan.
+/// Pendaftar peran [peran] (null = semua peran), disaring status, kelas, dan kata kunci, lalu diurutkan. [kelasProgram] = kelas yang
+/// ada di program: dengan [kelasBelumDibagi], kelas di luar itu ikut dianggap belum dibagi ([belumBerkelas]).
 List<PendaftarProgram> saringPendaftar(
   List<PendaftarProgram> semua, {
   PeranProgram? peran,
   StatusPendaftar? status,
   String kelas = kelasSemua,
+  List<String>? kelasProgram,
   String cari = '',
   UrutanPendaftar urutan = UrutanPendaftar.terlama,
 }) {
@@ -52,7 +68,7 @@ List<PendaftarProgram> saringPendaftar(
     for (final d in semua)
       if ((peran == null || d.peran == peran) &&
           (status == null || d.status == status) &&
-          (kelas == kelasSemua || (kelas == kelasBelumDibagi ? d.kelas == null : d.kelas == kelas)) &&
+          (kelas == kelasSemua || (kelas == kelasBelumDibagi ? d.kelas == null || (kelasProgram != null && belumBerkelas(d, kelasProgram)) : d.kelas == kelas)) &&
           cocokCari(d, cari))
         d,
   ];
@@ -121,19 +137,16 @@ KolomCsv _kolom(String judul, String Function(PendaftarProgram d) isi) => (judul
 
 String _ya(bool? v) => v == null ? '' : (v ? 'Ya' : 'Tidak');
 
-/// Nomor yang hanya berisi angka dikelompokkan per empat supaya Excel dan Sheets membacanya sebagai teks: nol di depan
-/// tidak hilang dan nomor panjang tidak menjadi 8,1E+11.
-String nomorUntukCsv(String nomor) => RegExp(r'^\d{6,}$').hasMatch(nomor) ? nomor.replaceAllMapped(RegExp(r'\d{4}(?=\d)'), (m) => '${m[0]} ') : nomor;
-
 /// Satu isian riwayat kuliah (`s1` atau `s2`) dari salinan profil.
 String _kuliah(PendaftarProgram d, String jenjang, String kunci) {
   final v = d.data.isiProfil[jenjang];
   return v is Map ? '${v[kunci] ?? ''}' : '';
 }
 
-/// Salinan profil saat mendaftar: kontak, domisili, dan pendidikan semua status (yang tidak berlaku kosong).
+/// Salinan profil saat mendaftar (A-181): kontak, domisili, dan pendidikan semua status (yang tidak berlaku kosong). Nomor yang
+/// berlaku sekarang ada di ekspor menu Pengguna (A-182).
 final List<KolomCsv> kolomProfilCsv = List.unmodifiable([
-  _kolom('Nomor WhatsApp', (d) => nomorUntukCsv(d.data.noHp)),
+  _kolom('Nomor WhatsApp saat mendaftar', (d) => nomorUntukCsv(d.data.noHp)),
   _kolom('Instagram', (d) => d.data.instagram),
   _kolom('Jenis kelamin', (d) => labelJenisKelamin[d.data.jenisKelamin] ?? d.data.jenisKelamin),
   _kolom('Tanggal lahir', (d) => d.data.tanggalLahir),
@@ -178,7 +191,9 @@ List<KolomCsv> kolomJawabanCsv(Iterable<PendaftarProgram> daftar, List<Pertanyaa
   final lama = <String>{for (final d in daftar) ...d.data.isian.keys.where((id) => !dikenal.contains(id))};
   String isi(PendaftarProgram d, String id, Pertanyaan? q) {
     final j = d.data.isian[id];
-    return j == null ? '' : teksJawaban(j, q);
+    if (j == null) return '';
+    final teks = j.teks;
+    return teks == null ? teksJawaban(j, q) : nomorUntukCsv(teks);
   }
 
   return [

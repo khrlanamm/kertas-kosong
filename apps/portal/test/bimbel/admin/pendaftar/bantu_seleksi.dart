@@ -174,7 +174,8 @@ class Pemasangan {
 }
 
 /// Pasang [isi] di dalam Scaffold dengan router kecil, repo dan fungsi palsu, dan perekam unduhan.
-/// [siapkan] mengisi repo sebelum widget dipasang; bila null repo dibiarkan kosong (keadaan memuat).
+/// [siapkan] mengisi repo sebelum widget dipasang; bila null repo dibiarkan kosong (keadaan memuat). [tema] diisi tes yang
+/// mengukur teks dengan huruf portal.
 Future<Pemasangan> pasang(
   WidgetTester tester,
   Widget isi, {
@@ -184,6 +185,7 @@ Future<Pemasangan> pasang(
   double tinggi = 800,
   double skala = 1.0,
   bool tunggu = true,
+  ThemeData? tema,
 }) async {
   aturLayar(tester, lebar, tinggi);
   final repo = FakeRepoBimbel();
@@ -204,6 +206,7 @@ Future<Pemasangan> pasang(
       key: UniqueKey(),
       overrides: [...overrideBimbel(repo: repo, fungsi: f, uid: uidAdminContoh), unduh.override],
       child: MaterialApp.router(
+        theme: tema ?? temaUji,
         routerConfig: router,
         builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
       ),
