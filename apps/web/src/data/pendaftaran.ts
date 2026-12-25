@@ -2,7 +2,8 @@
  * Pendaftaran Ayo Kuliah 2027: satu entri per peran. Dipakai kartu daftar (beranda dan /daftar) serta semua tombol daftar.
  *
  * Tanggal hanya ditulis di sini. Status tombol ("Dibuka 31 Des", "Daftar", "Sudah ditutup") dihitung dari `buka` dan `tutup`
- * (lihat `lib/daftar.ts`). Samakan dengan waktu buka dan tutup tiap peran di portal.
+ * (lihat `lib/daftar.ts`). Samakan dengan waktu buka dan tutup tiap peran di portal. Bila kuota satu peran di portal sudah
+ * terisi, tambahkan `penuh: true` di sini, karena situs ini tidak membaca kuota dari portal.
  *
  * Alamat pendek kertaskosong.id/daftar/<id> dicetak di poster dan kode QR. Firebase Hosting mengalihkannya (lihat `redirects`
  * di firebase.json): seminar ke halaman info seminar di website, tiga peran lain ke formulir di portal. Karena itu `href` di sini
@@ -17,7 +18,7 @@ export const pendaftaran = [
     id: "seminar",
     peran: "Seminar Ayo Kuliah",
     judul: "Peserta seminar",
-    untuk: "Siswa SMA, SMK, dan sederajat",
+    untuk: "Siswa SMA, SMK, dan sederajat, serta lulusan (gap year)",
     ringkas: "Sabtu, 16 Januari 2027, 08.00-12.00 WIB di SMAN 1 Kembangbahu, Lamongan. Gratis, dapat sertifikat, materi, dan konsumsi.",
     buka: "2026-12-31T00:00:00+07:00",
     tutup: "2027-01-16T00:00:00+07:00",
@@ -61,6 +62,8 @@ export const pendaftaran = [
     ringkas: "Menjaga kelas daring berjalan lancar: tautan Meet, absen QR, dan mendampingi tentor.",
     buka: "2026-12-10T00:00:00+07:00",
     tutup: "2027-01-19T00:00:00+07:00",
+    // Portal menulis "Kuota sudah penuh" (7 dari 7, 25 Desember 2026). Hapus baris ini bila kuotanya dibuka lagi.
+    penuh: true,
     ikon: "Users",
     href: site.links.pendaftaranFasilitator,
     ajakan: "Isi data fasilitator",
@@ -82,6 +85,7 @@ export const atributDaftar = (p: (typeof pendaftaran)[number], status: StatusDaf
   "data-buka": p.buka,
   "data-tutup": p.tutup,
   "data-lokasi-sampai": "lokasiSampai" in p ? p.lokasiSampai : undefined,
+  "data-penuh": "penuh" in p ? "" : undefined,
   "data-ajakan": ajakan,
   "data-formulir": p.href,
   "data-portal": site.links.portal,

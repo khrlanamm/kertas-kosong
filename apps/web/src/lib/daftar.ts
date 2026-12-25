@@ -12,13 +12,15 @@ export interface JadwalDaftar {
   tutup: string;
   /** Khusus seminar: sampai kapan tombolnya dipakai untuk absen dan daftar di tempat, yaitu satu jam setelah acara selesai. */
   lokasiSampai?: string;
+  /** true bila kuota di portal sudah terisi. Diisi dengan tangan, karena situs ini tidak membaca kuota dari portal. */
+  penuh?: boolean;
 }
 
-export type StatusDaftar = "belum" | "dibuka" | "lokasi" | "ditutup";
+export type StatusDaftar = "belum" | "dibuka" | "penuh" | "lokasi" | "ditutup";
 
-export function statusDaftar({ buka, tutup, lokasiSampai }: JadwalDaftar, kini: number): StatusDaftar {
+export function statusDaftar({ buka, tutup, lokasiSampai, penuh }: JadwalDaftar, kini: number): StatusDaftar {
   if (kini < Date.parse(buka)) return "belum";
-  if (kini < Date.parse(tutup)) return "dibuka";
+  if (kini < Date.parse(tutup)) return penuh ? "penuh" : "dibuka";
   if (lokasiSampai && kini < Date.parse(lokasiSampai)) return "lokasi";
   return "ditutup";
 }
@@ -82,6 +84,15 @@ export function tampilanDaftar(status: StatusDaftar, jadwal: JadwalDaftar, ajaka
         masa,
         utama: true,
         tujuan: "formulir",
+      };
+    case "penuh":
+      return {
+        lencana: "Kuota penuh",
+        tombol: "Cek status di portal",
+        catatan: "Semua tempat sudah terisi. Yang sudah mendaftar bisa melihat statusnya di portal.",
+        masa: "Semua tempat terisi",
+        utama: false,
+        tujuan: "portal",
       };
     case "lokasi":
       return {

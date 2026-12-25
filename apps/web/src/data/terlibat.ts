@@ -14,7 +14,7 @@ export const tentor = {
     "Literasi dalam Bahasa Inggris",
   ],
   syarat: [
-    "Mahasiswa atau lulusan perguruan tinggi (D3, D4, S1, atau S2) yang menguasai minimal satu mapel UTBK-SNBT.",
+    "Mahasiswa atau lulusan perguruan tinggi (D3, D4, S1, atau S2) yang menguasai minimal satu mapel UTBK-SNBT. Di profil portal, D3 dan D4 memilih status S1.",
     "Saat mendaftar, kamu memilih satu sampai tiga mapel menurut prioritas, lalu panitia menempatkanmu di satu mapel.",
     "Memiliki semangat berbagi dan jiwa kerelawanan.",
     "Punya laptop atau komputer dan internet yang stabil.",
@@ -46,7 +46,7 @@ export const fasilitator = {
   ],
   didapat: "Sertifikat relawan, pengalaman mengelola kelas daring, dan grup untuk saling membantu.",
   alur: ["Daftar di portal", "Seleksi panitia", "Pengumuman", "Technical meeting"],
-  jadwal: `Pendaftaran angkatan 2027: ${kapanDaftar("fasilitator")}. Pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
+  jadwal: `Kuota fasilitator angkatan 2027 sudah penuh. Pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
 };
 
 export const donasi = {
