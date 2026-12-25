@@ -9,11 +9,16 @@ interface Props {
 }
 
 const { kegiatan } = Astro.props;
-const { judul, jenis, lokasi, ringkasan, poster } = kegiatan.data;
+const { judul, jenis, lokasi, ringkasan, poster, posterUtuh } = kegiatan.data;
 const { mulai, akhir } = rentangKegiatan(kegiatan);
 ---
 
-<article class="kartu-angkat group relative flex flex-col overflow-hidden rounded-2xl border border-tinta-100 bg-white shadow-sm">
+<article
+  data-kartu-kegiatan
+  data-mulai={mulai.toISOString()}
+  data-akhir={akhir.toISOString()}
+  class="kartu-angkat group relative flex flex-col overflow-hidden rounded-2xl border border-tinta-100 bg-white shadow-sm"
+>
   {
     poster ? (
       <Image
@@ -21,7 +26,7 @@ const { mulai, akhir } = rentangKegiatan(kegiatan);
         alt=""
         widths={[400, 640]}
         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        class="aspect-[4/3] w-full object-cover"
+        class:list={["aspect-[4/3] w-full", posterUtuh ? "bg-tinta-50 object-contain" : "object-cover"]}
       />
     ) : (
       <div class="garis-buku grid aspect-[4/3] place-items-center bg-tinta-50">

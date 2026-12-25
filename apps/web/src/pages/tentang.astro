@@ -4,12 +4,14 @@ import Foto from "../components/Foto.astro";
 import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import SectionHeading from "../components/SectionHeading.astro";
-import { site } from "../config/site";
 import { hambatan, identitas, misi, nilai, penggerak, sapaan, visi } from "../data/tentang";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Tentang Kami" description={site.description}>
+<BaseLayout
+  title="Tentang Kami"
+  description="Komunitas Kertas Kosong (K3) berdiri di Lamongan sejak 2016. Relawannya mendampingi siswa kurang mampu sampai kuliah, lewat seminar dan bimbel gratis."
+>
   <PageHero
     eyebrow="Tentang Kami"
     title="Apa itu Komunitas Kertas Kosong"
@@ -17,7 +19,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     fotoAlt="Anggota Komunitas Kertas Kosong selepas rapat evaluasi, Mei 2025"
   >
     <p>
-      Komunitas Kertas Kosong (K3) adalah gerakan sosial pendidikan yang lahir sejak 2016 untuk memutus rantai
+      Komunitas Kertas Kosong (K3) adalah gerakan sosial pendidikan yang berdiri sejak 2016 untuk memutus rantai
       kemiskinan melalui akses pendidikan tinggi. Kami mendampingi siswa berprestasi yang terkendala ekonomi melalui
       program literasi, kepenulisan, dan pendampingan kuliah serta beasiswa yang sistematis.
     </p>
@@ -53,7 +55,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         {
           hambatan.map(({ judul, isi }, i) => (
             <div class="rounded-2xl border border-dashed border-tinta-200 bg-kertas p-6">
-              <span class="text-4xl font-extrabold text-tinta-200">{String(i + 1).padStart(2, "0")}</span>
+              <span class="text-4xl font-extrabold text-tinta-200" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <h3 class="mt-3 text-lg font-bold">{judul}</h3>
               <p class="mt-1.5 text-slate-600">{isi}</p>
             </div>

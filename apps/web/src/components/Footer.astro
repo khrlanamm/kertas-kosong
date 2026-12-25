@@ -4,8 +4,6 @@ import logo from "../assets/logo.png";
 import { peta, site } from "../config/site";
 import Icon from "./Icon.astro";
 import SocialLinks from "./SocialLinks.astro";
-
-const year = new Date().getFullYear();
 ---
 
 <footer class="border-t border-tinta-100 bg-white">
@@ -23,22 +21,24 @@ const year = new Date().getFullYear();
           <a href={`mailto:${site.social.email}`} class="break-all hover:text-tinta-800">{site.social.email}</a>
         </li>
       </ul>
-      <SocialLinks />
+      <SocialLinks tanpaEmail />
     </div>
 
-    <div class="grid gap-8 sm:grid-cols-3">
+    <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
       {
-        peta.map(({ judul, tautan }) => (
-          <div>
+        peta.map(({ judul, tautan }, i) => (
+          <div class:list={[i === peta.length - 1 && "col-start-2 row-span-2 row-start-1 sm:col-start-auto sm:row-span-1 sm:row-start-auto"]}>
             <h2 class="text-sm font-semibold uppercase tracking-wider text-tinta-700">{judul}</h2>
-            <ul class="mt-4 space-y-2 text-sm">
-              {tautan.map(({ href, label }) => (
-                <li>
-                  <a href={href} class="text-slate-600 hover:text-tinta-800">
-                    {label}
-                  </a>
-                </li>
-              ))}
+            <ul class="mt-3 text-sm">
+              {tautan
+                .filter(({ href }) => href)
+                .map(({ href, label }) => (
+                  <li>
+                    <a href={href} class="inline-block py-1 text-slate-600 hover:text-tinta-800">
+                      {label}
+                    </a>
+                  </li>
+                ))}
             </ul>
           </div>
         ))
@@ -47,7 +47,7 @@ const year = new Date().getFullYear();
   </div>
   <div class="border-t border-tinta-100">
     <p class="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500 sm:px-6">
-      &copy; {year} {site.name} &middot; {site.tagline}
+      &copy; {site.name} &middot; Sejak 2016 &middot; {site.tagline}
     </p>
   </div>
 </footer>

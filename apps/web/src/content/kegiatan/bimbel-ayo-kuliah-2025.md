@@ -6,6 +6,8 @@ tanggalSelesai: 2025-04-20
 lokasi: Daring (Zoom)
 ringkasan: Bimbel gratis persiapan UTBK-SNBT untuk 74 peserta, ditutup dengan Graduation & Gear Up pada 21 April 2025.
 poster: ../../assets/foto/bimbel/bimbel-2025-poster-graduation.jpg
+posterAlt: Poster acara Graduation & Gear Up Bimbel UTBK-SNBT 2025
+posterUtuh: true
 ---
 
 Bimbel UTBK-SNBT 2025 diikuti **74 peserta** dalam 3 kelas, dengan **21 tentor** dan **9 fasilitator** relawan. Setiap sesi berlangsung 75 menit.

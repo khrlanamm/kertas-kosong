@@ -8,10 +8,12 @@ import PortalSegera from "../components/PortalSegera.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import SocialLinks from "../components/SocialLinks.astro";
 import StatGrid from "../components/StatGrid.astro";
+import TombolDaftar from "../components/TombolDaftar.astro";
 import VideoLoop from "../components/VideoLoop.astro";
 import { site } from "../config/site";
 import { alurFase, angkatan, caraKerja, faqBimbel, hasil, jangkauan2026, kampusLolos, materi, pesertaBimbel } from "../data/bimbel";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { pratinjauFoto } from "../lib/pratinjau";
 
 const baris = [
   ["Waktu", "waktu"],
@@ -27,12 +29,14 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
 ---
 
 <BaseLayout
-  title={site.bimbel.name}
-  description={`${site.bimbel.name}: bimbingan belajar gratis persiapan UTBK-SNBT dari ${site.name}. Pada 2026 menjangkau 171 siswa dari 50 sekolah dan 15 kota.`}
+  title="Bimbel Ayo Kuliah: Bimbel Gratis UTBK-SNBT"
+  judulSeo={`Bimbel Ayo Kuliah: Bimbel Gratis UTBK-SNBT | ${site.shortName}`}
+  description={`Bimbel gratis persiapan UTBK-SNBT dari ${site.name}. Kelas daring untuk siswa Gresik, Lamongan, dan kota lain. Diikuti 171 siswa pada 2026.`}
+  {...await pratinjauFoto("bimbel/bimbel-2024-offline-foto-bersama.jpg", "Peserta dan tentor Bimbel 2024 berfoto bersama di kelas")}
 >
   <PageHero
     eyebrow="#AyoKuliah"
-    title={site.bimbel.name}
+    title="Bimbel Ayo Kuliah, persiapan UTBK-SNBT gratis"
     foto="bimbel/bimbel-2024-kelas-luring.jpg"
     fotoAlt="Suasana kelas luring Bimbel 2024 di SMAN 1 Sukodadi"
   >
@@ -64,12 +68,12 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
     <VideoLoop src="kelas-luring-2024.mp4" poster="bimbel/bimbel-2024-kelas-luring.jpg" ket="Kelas luring, 2024" alt="Video pendek suasana kelas luring Bimbel 2024" />
   </section>
 
-  <!-- Materi dan cara kerja -->
+  <!-- Mapel dan cara kerja -->
   <section class="border-y border-tinta-100 bg-white">
     <div class="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
       <div>
-        <SectionHeading eyebrow="Materi" title="Tujuh materi UTBK-SNBT">
-          Program berjalan dalam tiga fase bertanggal. Setiap materi punya tiga pertemuan, satu di tiap fase.
+        <SectionHeading eyebrow="Mapel" title="Tujuh mapel UTBK-SNBT">
+          Program berjalan dalam tiga fase. Setiap mapel punya tiga pertemuan, satu di tiap fase.
         </SectionHeading>
         <ol data-urut class="mt-6 grid gap-2">
           {
@@ -147,6 +151,9 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
               </div>
             ))}
           </dl>
+          <p class="mt-3 text-sm">
+            <a href={`/kegiatan/${a.kegiatan}`} class="font-semibold text-tinta-700 underline underline-offset-2">Rincian bimbel {a.tahun}</a>
+          </p>
         </div>
       ))
     }
@@ -178,21 +185,21 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
         {
           site.links.pendaftaranPeserta ? (
             <>
-              <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Daftar lewat Portal Bimbel</h2>
+              <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Daftar lewat {site.portalNama}</h2>
               <p class="mt-3 text-lg text-slate-600">{pesertaBimbel.jadwal}</p>
-              <a href={site.links.pendaftaranPeserta} class="tombol-utama mt-6">
-                Daftar sebagai peserta <Icon name="ArrowRight" class="size-4" />
-              </a>
+              <TombolDaftar peran="peserta" ajakan="Daftar sebagai peserta" class="mt-6" />
               <p class="mt-4 text-slate-600">
-                Ingin mengajar atau mendampingi? Lihat peran{" "}
-                <a href="/ayo-terlibat#tentor" class="font-medium text-tinta-700 underline underline-offset-2">tentor</a>{" "}
-                dan{" "}
-                <a href="/ayo-terlibat#fasilitator" class="font-medium text-tinta-700 underline underline-offset-2">fasilitator</a>.
+                Tanggal tiap fase dan tryout ada di{" "}
+                <a href="/kegiatan/bimbel-ayo-kuliah-2027" class="font-medium text-tinta-700 underline underline-offset-2">jadwal angkatan 2027</a>.
+                Ingin mengajar? Lihat{" "}
+                <a href="/ayo-terlibat#tentor" class="font-medium text-tinta-700 underline underline-offset-2">peran tentor</a>. Bimbel ini bagian
+                dari gerakan{" "}
+                <a href="/program/ayo-kuliah" class="font-medium text-tinta-700 underline underline-offset-2">Ayo Kuliah</a>.
               </p>
             </>
           ) : (
             <>
-              <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Pendaftaran belum dibuka</h2>
+              <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Pendaftaran sedang tidak dibuka</h2>
               <p class="mt-3 text-lg text-slate-600">{pesertaBimbel.jadwal}</p>
               <p class="mt-3 text-slate-600">Pengumumannya disampaikan lewat Instagram @komunitaskertaskosong.</p>
               <SocialLinks class="mt-6" />

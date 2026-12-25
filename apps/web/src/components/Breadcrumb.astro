@@ -1,0 +1,49 @@
+---
+/** Jejak halaman, "Beranda / Kegiatan / Seminar Ayo Kuliah 2027", beserta data terstrukturnya untuk mesin pencari. */
+interface Props {
+  /** Halaman induk sesudah Beranda, dari yang teratas. */
+  induk: readonly { href: string; label: string }[];
+  /** Nama halaman ini. */
+  ini: string;
+}
+
+const { induk, ini } = Astro.props;
+const jejak = [{ href: "/", label: "Beranda" }, ...induk];
+const alamatIni = Astro.url.pathname.replace(/(\/index)?\.html$/, "") || "/";
+
+const terstruktur = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [...jejak, { href: alamatIni, label: ini }].map(({ href, label }, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: label,
+    item: new URL(href, Astro.site).href,
+  })),
+};
+---
+
+<nav aria-label="Jejak halaman" class="text-sm">
+  <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+    {
+      jejak.map(({ href, label }, i) => (
+        <li class="flex items-center gap-2">
+          {i > 0 && (
+            <span aria-hidden="true" class="text-slate-400">
+              /
+            </span>
+          )}
+          <a href={href} class="py-1 font-medium text-tinta-700 underline-offset-2 hover:underline">
+            {label}
+          </a>
+        </li>
+      ))
+    }
+    <!-- Di HP nama halaman ini tidak diulang, karena judulnya tepat di bawah. -->
+    <li aria-current="page" class="hidden items-center gap-2 text-slate-600 sm:flex">
+      <span aria-hidden="true" class="text-slate-400">/</span>
+      {ini}
+    </li>
+  </ol>
+</nav>
+<script type="application/ld+json" is:inline set:html={JSON.stringify(terstruktur)} />

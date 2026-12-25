@@ -1,6 +1,7 @@
 ---
 import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
+import TombolDaftar from "../components/TombolDaftar.astro";
 import { panduanRelawan as p } from "../data/panduan";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
@@ -27,9 +28,7 @@ const isi = [
       <a href={p.berkas} download={p.namaUnduhan} class="tombol-kedua">
         <Icon name="Download" class="size-4" /> Unduh PDF ({p.ukuran})
       </a>
-      <a href="/daftar/tentor" class="tombol-kedua">
-        Daftar jadi tentor <Icon name="ArrowRight" class="size-4" />
-      </a>
+      <TombolDaftar peran="tentor" ajakan="Daftar jadi tentor" selaluKedua tanpaCatatan />
     </Fragment>
   </PageHero>
 
@@ -66,7 +65,7 @@ const isi = [
           Penampil buku butuh JavaScript. <a href={p.berkas} class="font-semibold text-tinta-700 underline">Buka PDF-nya langsung</a>.
         </p>
       </noscript>
-      <p class="mt-6 text-center text-sm text-slate-500">
+      <p class="mt-6 text-center text-sm text-slate-600">
         Edisi {p.edisi}. Ada pertanyaan? <a href="/kontak" class="font-semibold text-tinta-700 underline underline-offset-2">Hubungi panitia</a>.
       </p>
     </div>

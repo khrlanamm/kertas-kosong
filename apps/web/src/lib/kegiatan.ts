@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
+import { bandingkanKegiatan } from "./waktu";
 
 export type Kegiatan = CollectionEntry<"kegiatan">;
 
@@ -10,10 +11,18 @@ export const labelJenis: Record<Kegiatan["data"]["jenis"], string> = {
   lainnya: "Kegiatan",
 };
 
-/** Semua kegiatan yang boleh tampil, terbaru dulu. Draft hanya muncul saat `npm run dev`. */
+/**
+ * Semua kegiatan yang boleh tampil. Yang belum selesai lebih dulu, dari yang paling dekat, lalu yang sudah selesai, dari yang
+ * terbaru. Urutan ini dihitung ulang di browser oleh scripts/waktu.ts. Draft hanya muncul saat `npm run dev`.
+ */
 export async function getKegiatan(): Promise<Kegiatan[]> {
   const semua = await getCollection("kegiatan", ({ data }) => import.meta.env.DEV || !data.draft);
-  return semua.sort((a, b) => b.data.tanggal.getTime() - a.data.tanggal.getTime());
+  const kini = Date.now();
+  const waktu = (k: Kegiatan) => {
+    const { mulai, akhir } = rentangKegiatan(k);
+    return { mulai: mulai.getTime(), akhir: akhir.getTime() };
+  };
+  return semua.sort((a, b) => bandingkanKegiatan(waktu(a), waktu(b), kini));
 }
 
 const HARI = 24 * 60 * 60 * 1000;
@@ -49,4 +58,15 @@ export function formatWaktuLengkap(kegiatan: Kegiatan): string {
   const { tanggal, tanggalSelesai, waktu } = kegiatan.data;
   const hari = tanggalSelesai ? formatTanggal(kegiatan) : formatPanjang.format(tanggal);
   return waktu ? `${hari}, ${waktu}` : hari;
+}
+
+/** Tautan "Simpan ke Google Kalender" untuk kegiatan satu hari. Memakai jam dari `waktu` ("08.00-12.00 WIB"), atau sehari penuh. */
+export function tautanKalender({ data }: Kegiatan, alamat: string): string {
+  const { judul, tanggal, waktu, lokasi, ringkasan } = data;
+  const hari = tanggal.toISOString().slice(0, 10).replaceAll("-", "");
+  const jam = waktu?.match(/^(\d{2})\.(\d{2})-(\d{2})\.(\d{2}) WIB$/);
+  const besok = new Date(tanggal.getTime() + HARI).toISOString().slice(0, 10).replaceAll("-", "");
+  const dates = jam ? `${hari}T${jam[1]}${jam[2]}00/${hari}T${jam[3]}${jam[4]}00` : `${hari}/${besok}`;
+  const isi = new URLSearchParams({ action: "TEMPLATE", text: judul, dates, ctz: "Asia/Jakarta", location: lokasi, details: `${ringkasan}\n\n${alamat}` });
+  return `https://calendar.google.com/calendar/render?${isi}`;
 }

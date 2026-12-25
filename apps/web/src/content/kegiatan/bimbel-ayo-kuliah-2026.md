@@ -6,6 +6,8 @@ tanggalSelesai: 2026-04-12
 lokasi: Daring (Zoom)
 ringkasan: Bimbel gratis persiapan UTBK-SNBT yang menjangkau 171 siswa dari 50 sekolah dan 15 kota.
 poster: ../../assets/foto/bimbel/bimbel-2026-banner-graduation.jpg
+posterAlt: Banner acara Graduation & Gear Up Bimbel Ayo Kuliah 2026
+posterUtuh: true
 ---
 
 Bimbel Ayo Kuliah 2026 berjalan secara daring lewat Zoom, dalam **2 kelas** dengan **14 tentor** dan **14 fasilitator** relawan. Setiap sesi berlangsung 90 menit.

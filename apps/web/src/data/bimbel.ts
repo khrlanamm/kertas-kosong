@@ -1,19 +1,23 @@
 /** Isi halaman Bimbel Ayo Kuliah. */
 
+import { site } from "../config/site";
+import { kapanDaftar, pengumumanBimbel } from "./pendaftaran";
+
 export const materi = [
   "Penalaran Umum (PU)",
   "Pengetahuan dan Pemahaman Umum (PPU)",
   "Pemahaman Bacaan dan Menulis (PBM)",
   "Pengetahuan Kuantitatif (PK)",
   "Literasi Ilmu Pengetahuan (LIP)",
-  "Literasi dalam Bahasa Inggris",
+  "Literasi dalam Bahasa Inggris (LBE)",
   "Penalaran Matematika (PM)",
 ];
 
-/** Data per angkatan. Isi `null` untuk angka yang belum terdata; baris itu tampil sebagai tanda pisah. */
+/** Data per angkatan. `kegiatan` = nama berkas di content/kegiatan. Isi `null` untuk angka yang belum terdata; baris itu tampil sebagai tanda pisah. */
 export const angkatan = [
   {
     tahun: "2026",
+    kegiatan: "bimbel-ayo-kuliah-2026",
     waktu: "2 Maret - 12 April",
     bentuk: "Daring lewat Zoom",
     kelas: "2 kelas",
@@ -24,6 +28,7 @@ export const angkatan = [
   },
   {
     tahun: "2025",
+    kegiatan: "bimbel-ayo-kuliah-2025",
     waktu: "10 Maret - 20 April",
     bentuk: "Daring lewat Zoom",
     kelas: "3 kelas",
@@ -34,6 +39,7 @@ export const angkatan = [
   },
   {
     tahun: "2024",
+    kegiatan: "bimbel-snbt-2024",
     waktu: "18 Maret - 27 April",
     bentuk: "Daring dan luring (Sabtu, di SMAN 1 Sukodadi)",
     kelas: "6 kelas",
@@ -48,7 +54,7 @@ export const angkatan = [
 export const caraKerja = [
   "Ada dua kelas dan tujuh mapel UTBK. Setiap mapel di tiap kelas diampu tentor relawan dan didampingi fasilitator.",
   "Kelas berlangsung daring lewat Google Meet. Tautannya dipasang fasilitator dan hanya terlihat oleh peserta dan staf program yang sudah diterima.",
-  "Peserta absen dengan memindai kode QR yang ditampilkan fasilitator, atau mengetik kode 6 digit di portal. Setiap hadir memberi poin untuk papan peringkat.",
+  "Peserta absen dengan memindai kode QR yang ditampilkan fasilitator, atau mengetik kode 6 digit di portal. Setiap kehadiran memberi poin untuk papan peringkat.",
   "Peserta boleh ikut kelas lain dan tetap mendapat poin. Rekaman dan materi semua kelas bisa dibuka oleh akun yang sudah masuk ke portal.",
   "Peserta yang berhalangan menonton rekaman lalu mengirim abstrak, yang bisa menambah poin.",
   "Tentor menulis soal ke bank soal. Panitia meninjaunya, lalu soal yang disetujui bisa dipakai di tryout.",
@@ -145,26 +151,25 @@ export const kampusLolos = [
 ];
 
 export const pesertaBimbel = {
-  sasaran: "Siswa kelas XII SMA, SMK, dan sederajat, serta alumni yang ingin mengikuti UTBK-SNBT.",
+  sasaran: "Siswa kelas XII SMA, SMK, dan sederajat, serta lulusan (gap year) yang akan mengikuti UTBK-SNBT.",
   syarat: [
-    "Punya akun Google atau email yang sudah diverifikasi untuk masuk ke Portal Bimbel.",
-    "Melengkapi profil: data diri, alamat, pendidikan, nomor HP, dan foto profil. Peserta di bawah 18 tahun juga butuh izin orang tua atau wali.",
+    `Punya akun Google atau email yang sudah diverifikasi untuk masuk ke ${site.portalNama}.`,
+    "Melengkapi profil: data diri, alamat, pendidikan, nomor HP, username Instagram, pilihan kampus dan jurusan, dan foto profil. Peserta di bawah 18 tahun juga butuh izin orang tua atau wali.",
     "Menjawab pertanyaan pendaftaran, misalnya surat motivasi.",
     "Berkomitmen mengikuti rangkaian bimbingan sampai selesai dan menyepakati kontrak belajar.",
   ],
   didapat: [
     "Belajar intensif dalam tiga fase, untuk tujuh mapel UTBK.",
-    "Tentor UTBK berpengalaman dari seluruh Indonesia.",
+    "Tentor relawan dari berbagai kampus, diseleksi panitia lewat berkas dan wawancara.",
     "Rekaman kelas dan materi, termasuk dari kelas lain.",
-    "Soal latihan lengkap.",
+    "Latihan soal.",
     "Tryout.",
     "Poin kehadiran dan papan peringkat.",
     "Jejaring.",
   ],
   seleksi:
     "Seleksi dilakukan panitia. Tergantung programnya, pendaftar peserta ditinjau panitia satu per satu atau diterima otomatis selama kuota masih ada.",
-  jadwal:
-    "Pendaftaran peserta angkatan 2027 dibuka 31 Desember 2026 sampai 31 Januari 2027, dan pendaftaran tentor 23 Desember 2026 sampai 23 Januari 2027. Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada 1 Februari 2027. Daftarkan dirimu lebih awal.",
+  jadwal: `Pendaftaran peserta angkatan 2027 dibuka ${kapanDaftar("peserta")}, dan pendaftaran tentor ${kapanDaftar("tentor")}. Posisi fasilitator khusus untuk anggota Divisi Acara dan Fasilitator K3. Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada ${pengumumanBimbel}.`,
 };
 
 /**
@@ -178,27 +183,27 @@ export const faqGratis = {
 
 export const faqSiapaBoleh = {
   q: "Siapa yang boleh ikut bimbel?",
-  a: "Siswa kelas XII SMA, SMK, dan sederajat, juga alumni yang akan mengikuti UTBK-SNBT, dari mana saja, karena kelasnya daring.",
+  a: "Siswa kelas XII SMA, SMK, dan sederajat, juga lulusan (gap year) yang akan mengikuti UTBK-SNBT, dari mana saja, karena kelasnya daring.",
 };
 
 export const faqKapanDibuka = {
   q: "Kapan pendaftaran dibuka?",
-  a: "Untuk angkatan 2027, pendaftaran peserta dibuka 31 Desember 2026 sampai 31 Januari 2027, dan pendaftaran tentor 23 Desember 2026 sampai 23 Januari 2027. Hasilnya diumumkan di portal pada 1 Februari 2027. Untuk angkatan berikutnya, tanggalnya diumumkan di Instagram @komunitaskertaskosong dan di portal.",
+  a: `Untuk angkatan 2027, pendaftaran peserta dibuka ${kapanDaftar("peserta")}, dan pendaftaran tentor ${kapanDaftar("tentor")}. Posisi fasilitator khusus untuk anggota Divisi Acara dan Fasilitator K3. Hasil seleksi diumumkan di portal pada ${pengumumanBimbel}. Untuk angkatan berikutnya, tanggalnya diumumkan di Instagram @komunitaskertaskosong dan di portal.`,
 };
 
 export const faqCaraDaftar = {
   q: "Bagaimana cara mendaftar dan apa saja yang diisi?",
-  a: "Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat Portal Bimbel dengan akun Google atau email yang sudah diverifikasi. Pertama lengkapi profil sekali: data diri, alamat, pendidikan, nomor HP, dan foto profil. Lalu isi formulir program: pertanyaan dari panitia, misalnya surat motivasi atau unggahan berkas, dan persetujuan. Tentor dan fasilitator juga memilih mapel. Peserta di bawah 18 tahun butuh izin orang tua atau wali. Foto profil di pendaftaran dan berkas yang kamu unggah hanya bisa dilihat kamu dan panitia.",
+  a: `Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat ${site.portalNama} dengan akun Google atau email yang sudah diverifikasi. Pertama lengkapi profil sekali: data diri, alamat, pendidikan, nomor HP, username Instagram, dan foto profil. Siswa dan gap year juga mengisi pilihan kampus dan jurusan. Lalu isi formulir program: pertanyaan dari panitia, misalnya surat motivasi atau unggahan berkas, dan persetujuan. Tentor dan fasilitator juga memilih mapel. Peserta di bawah 18 tahun butuh izin orang tua atau wali. Foto profil di pendaftaran dan berkas yang kamu unggah hanya bisa dilihat kamu dan panitia.`,
 };
 
 export const faqSeleksi = {
   q: "Bagaimana proses seleksinya?",
-  a: "Seleksi dilakukan panitia. Tentor dan fasilitator selalu ditinjau panitia satu per satu. Untuk peserta, tergantung programnya: ada yang ditinjau panitia, ada yang diterima otomatis selama kuota masih ada. Statusmu bisa kamu lihat di portal.",
+  a: "Seleksi dilakukan panitia. Tentor dan fasilitator selalu ditinjau panitia satu per satu, dan calon tentor juga diwawancarai. Untuk peserta, tergantung programnya: ada yang ditinjau panitia, ada yang diterima otomatis selama kuota masih ada. Jawabanmu bisa diubah selama pendaftaran masih dibuka. Setelah ditutup, hubungi panitia bila ada yang perlu diperbaiki. Pendaftar yang tidak diterima tidak bisa mendaftar ulang di angkatan yang sama. Statusmu bisa kamu lihat di portal.",
 };
 
 export const faqSatuPeran = {
   q: "Bisakah saya ikut lebih dari satu program atau peran?",
-  a: "Tidak pada saat yang sama. Satu orang hanya bisa terdaftar di satu program bimbel dan satu peran, misalnya hanya sebagai peserta atau hanya sebagai tentor. Kalau ingin berganti, keluar dulu dari program yang sedang diikuti atau hubungi panitia.",
+  a: "Seminar dan bimbel boleh diikuti keduanya dengan satu akun. Untuk bimbel, satu orang hanya bisa punya satu peran, misalnya peserta saja atau tentor saja. Kalau ingin berganti peran, keluar dulu dari program yang sedang diikuti atau hubungi panitia.",
 };
 
 export const faqRekaman = {
@@ -220,7 +225,7 @@ export const faqBimbel = [
   faqSatuPeran,
   {
     q: "Kelasnya lewat apa dan bagaimana jadwalnya?",
-    a: "Kelas berlangsung daring lewat Google Meet. Ada dua kelas dan tujuh mapel, dan setiap mapel punya tiga pertemuan, satu di tiap fase. Jadwal ada di portal, dan tautan Meet muncul setelah kamu diterima.",
+    a: "Kelas berlangsung daring lewat Google Meet. Ada dua kelas dan tujuh mapel, dan setiap mapel punya tiga pertemuan, satu di tiap fase. Jadwal ada di portal, dan tautan Meet muncul setelah kamu diterima. Semua jam di portal ditulis dalam WIB.",
   },
   {
     q: "Bagaimana cara absen di kelas?",
@@ -228,7 +233,7 @@ export const faqBimbel = [
   },
   {
     q: "Untuk apa poin dan papan peringkat?",
-    a: "Setiap hadir memberi poin. Fasilitator bisa menambah poin bonus, dan abstrak yang diterima juga menambah poin. Papan peringkat menampilkan poin semua peserta dengan nama depan dan inisial, misalnya \"Siti A.\", dan bisa dilihat akun yang sudah masuk ke portal.",
+    a: "Setiap kehadiran memberi poin. Fasilitator bisa menambah poin bonus, dan abstrak yang diterima juga menambah poin. Papan peringkat menampilkan poin semua peserta dengan nama depan dan inisial, misalnya \"Siti A.\", dan bisa dilihat akun yang sudah masuk ke portal.",
   },
   {
     q: "Boleh ikut kelas lain?",

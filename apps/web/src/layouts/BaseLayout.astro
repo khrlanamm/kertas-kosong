@@ -7,33 +7,57 @@ import { site } from "../config/site";
 interface Props {
   /** Judul halaman tanpa nama komunitas. Kosongkan untuk beranda. */
   title?: string;
+  /** Judul lengkap untuk tab browser dan hasil pencarian, bila pola "Judul | Komunitas Kertas Kosong" kurang jelas atau terlalu panjang. */
+  judulSeo?: string;
   description?: string;
   /** Gambar pratinjau link (path absolut di situs, mis. "/og.jpg"). */
   image?: string;
+  /** Ukuran asli dan teks alternatif `image`. Isi bila `image` diisi. */
+  imageWidth?: number;
+  imageHeight?: number;
+  imageAlt?: string;
   type?: "website" | "article";
   /** true untuk halaman yang tidak perlu muncul di mesin pencari (mis. 404). */
   noindex?: boolean;
 }
 
-const { title, description = site.description, image = "/og.jpg", type = "website", noindex = false } = Astro.props;
+const { title, judulSeo, description = site.description, image, type = "website", noindex = false } = Astro.props;
+const { imageWidth, imageHeight, imageAlt } = image
+  ? Astro.props
+  : { imageWidth: 1200, imageHeight: 630, imageAlt: `${site.name}: ${site.tagline}` };
 
-const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
-const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, "") || "/", Astro.site);
-const imageUrl = new URL(image, Astro.site);
+const fullTitle = judulSeo ?? (title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`);
+const alamat = Astro.url.pathname.replace(/(\/index)?\.html$/, "") || "/";
+const canonical = new URL(alamat, Astro.site);
+const imageUrl = new URL(image ?? "/og.jpg", Astro.site);
+const beranda = new URL("/", Astro.site).href;
 
 // Data terstruktur untuk mesin pencari: identitas komunitas dan akun resminya.
 const organisasi = {
   "@context": "https://schema.org",
   "@type": "NGO",
+  "@id": `${beranda}#organisasi`,
   name: site.name,
   alternateName: [site.shortName, site.singkatan],
-  url: new URL("/", Astro.site).href,
-  logo: new URL("/apple-touch-icon.png", Astro.site).href,
+  url: beranda,
+  logo: new URL("/icon-192.png", Astro.site).href,
   description: site.description,
   email: site.social.email || undefined,
-  foundingDate: "2016",
-  address: { "@type": "PostalAddress", addressLocality: "Lamongan", addressRegion: "Jawa Timur", addressCountry: "ID" },
-  sameAs: [site.social.instagram, site.social.linkedin, site.social.youtube, site.social.tiktok].filter(Boolean),
+  foundingDate: "2016-07-08",
+  address: { "@type": "PostalAddress", addressLocality: "Sukodadi, Lamongan", addressRegion: "Jawa Timur", addressCountry: "ID" },
+  sameAs: [site.social.instagram, site.social.linkedin, site.social.youtube, site.social.tiktok, site.links.playPengembang].filter(Boolean),
+};
+
+// Nama situs di hasil pencarian Google dibaca dari beranda.
+const situs = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${beranda}#situs`,
+  name: site.name,
+  alternateName: [site.shortName, site.singkatan],
+  url: beranda,
+  inLanguage: "id",
+  publisher: { "@id": `${beranda}#organisasi` },
 };
 ---
 
@@ -62,8 +86,12 @@ const organisasi = {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={imageUrl} />
+    {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
+    {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
+    {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json" set:html={JSON.stringify(organisasi)} />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(organisasi)} />
+    {alamat === "/" && <script type="application/ld+json" is:inline set:html={JSON.stringify(situs)} />}
   </head>
   <body class="flex min-h-screen flex-col">
     <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:shadow">
@@ -75,6 +103,7 @@ const organisasi = {
     </main>
     <Footer />
     <script>
+      import "../scripts/waktu";
       import "../scripts/gerak";
     </script>
   </body>

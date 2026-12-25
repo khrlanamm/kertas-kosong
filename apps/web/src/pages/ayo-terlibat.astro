@@ -3,15 +3,22 @@ import FaqList from "../components/FaqList.astro";
 import PageHero from "../components/PageHero.astro";
 import PilihPeran from "../components/PilihPeran.astro";
 import SectionHeading from "../components/SectionHeading.astro";
+import { site } from "../config/site";
 import { faqTerlibat } from "../data/terlibat";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { pratinjauFoto } from "../lib/pratinjau";
 ---
 
-<BaseLayout title="Ayo Terlibat" description="Jadi tentor relawan, fasilitator, peserta bimbel, donatur, atau mitra kolaborasi Komunitas Kertas Kosong.">
+<BaseLayout
+  title="Ayo Terlibat: Jadi Tentor, Donatur, atau Mitra"
+  judulSeo={`Jadi Tentor, Donatur, atau Mitra | ${site.name}`}
+  description={`Ikut Bimbel Ayo Kuliah, jadi tentor relawan, berdonasi, atau bermitra dengan ${site.name}.`}
+  {...await pratinjauFoto("relawan/silaturahmi-lebaran-2025.jpg", "Anggota dan relawan Komunitas Kertas Kosong berkumpul selepas Lebaran 2025")}
+>
   <PageHero eyebrow="Ayo Terlibat" title="Satu langkah kecil untuk pendidikan" foto="relawan/silaturahmi-lebaran-2025.jpg" fotoAlt="Anggota dan relawan Komunitas Kertas Kosong berkumpul selepas Lebaran 2025">
     <p>Ada banyak cara untuk ikut bergerak bersama K3: mengajar, mendampingi, belajar, berdonasi, atau berkolaborasi.</p>
     <p>
-      Pendaftaran peserta, tentor, dan fasilitator lewat Portal Bimbel, dengan akun Google atau email yang sudah
+      Pendaftaran peserta, tentor, dan fasilitator lewat {site.portalNama}, dengan akun Google atau email yang sudah
       diverifikasi. Seleksi dilakukan panitia.
     </p>
     <Fragment slot="actions">

@@ -1,0 +1,53 @@
+/* Gaya bersama gambar pratinjau link (og:image), 1200 x 630. Warna dan huruf sama dengan src/styles/global.css. */
+@font-face {
+  font-family: "Jakarta";
+  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+}
+@font-face {
+  font-family: "Tangan";
+  src: url("../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  color: #13262f;
+  font-family: "Jakarta", sans-serif;
+  background: #fbfaf6 repeating-linear-gradient(to bottom, transparent 0 41px, rgb(149 194 213 / 0.4) 41px 42px);
+}
+.stabilo {
+  background: linear-gradient(#ffe680, #ffe680) left 88% / 100% 40% no-repeat;
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+}
+.catatan {
+  position: absolute;
+  width: 230px;
+  padding: 34px 22px 26px;
+  background: #ffe680;
+  box-shadow: 0 14px 28px -14px rgb(19 38 47 / 0.45);
+  font-family: "Tangan", cursive;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.12;
+  text-align: center;
+}
+.catatan::before {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 92px;
+  height: 28px;
+  background: rgb(255 255 255 / 0.75);
+  box-shadow: 0 1px 2px rgb(19 38 47 / 0.15);
+  content: "";
+  translate: -50% 0;
+  rotate: -2deg;
+}

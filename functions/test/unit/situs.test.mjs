@@ -1,5 +1,6 @@
-// Tes situs: redirect /cbt di firebase.json, tautan pendaftaran portal di site.ts, tombol daftar di PilihPeran,
+// Tes situs: redirect dan header di firebase.json, tautan pendaftaran portal di site.ts, tombol daftar di halaman,
 // dan meta pratinjau tautan di index.html portal. Tanpa emulator dan tanpa build web.
+// Perhitungan tanggal (status daftar dan kegiatan) diuji di situs-waktu.test.mjs.
 //
 // Semua berkas dibaca sebagai teks. TypeScript dan Astro tidak diimpor, jadi tes ini tetap cepat dan tidak ikut
 // rusak oleh perubahan di luar hal yang dijaganya.
@@ -96,8 +97,76 @@ describe("firebase.json: redirect /cbt di situs website", () => {
     const umum = situs.headers.find((h) => h.source === "**");
     assert.ok(umum, "header ** hilang");
     const kunci = umum.headers.map((h) => h.key).sort();
-    assert.deepEqual(kunci, ["Referrer-Policy", "X-Content-Type-Options", "X-Frame-Options"]);
-    assert.ok(situs.headers.some((h) => h.source === "/_astro/**"), "header /_astro/** hilang");
+    assert.deepEqual(kunci, [
+      "Cache-Control",
+      "Content-Security-Policy",
+      "Permissions-Policy",
+      "Referrer-Policy",
+      "X-Content-Type-Options",
+      "X-Frame-Options",
+    ]);
+  });
+
+  test("halaman selalu dicek ulang, berkas ber-hash disimpan setahun", () => {
+    const nilai = (sumber) =>
+      situs.headers.find((h) => h.source === sumber)?.headers.find((h) => h.key === "Cache-Control")?.value;
+    assert.equal(nilai("**"), "no-cache");
+    assert.match(nilai("/_astro/**"), /max-age=31536000.*immutable/);
+    // Aturan yang ditulis belakangan menang, jadi /_astro/** harus paling akhir.
+    assert.equal(situs.headers.at(-1).source, "/_astro/**");
+  });
+});
+
+describe("firebase.json: alamat pendek yang dicetak di poster dan QR", () => {
+  const situs = firebase.hosting.find((h) => h.site === "kertas-kosong");
+  const tujuan = (sumber) => {
+    const aturan = situs.redirects.filter((r) => r.source === sumber);
+    assert.equal(aturan.length, 1, `harus tepat satu redirect untuk ${sumber}`);
+    assert.equal(aturan[0].type, 302, `${sumber} harus 302 supaya tujuannya bisa diganti`);
+    return aturan[0].destination;
+  };
+
+  for (const { nama, jalur } of TAUTAN_DAFTAR) {
+    const pendek = `/daftar/${jalur.split("/").at(-1)}`;
+    test(`${pendek} menuju formulir yang sama dengan ${nama}`, () => {
+      assert.equal(tujuan(pendek), nilaiTautan(nama, tautanPortal()));
+    });
+  }
+
+  test("/daftar/seminar menuju halaman info yang tombol daftarnya langsung ke portal", () => {
+    const halaman = tujuan("/daftar/seminar");
+    const id = halaman.match(/^\/kegiatan\/([a-z0-9-]+)$/)?.[1];
+    assert.ok(id, `tujuan /daftar/seminar harus halaman kegiatan, sekarang ${halaman}`);
+    assert.match(baca(`apps/web/src/content/kegiatan/${id}.md`), /^daftarSebagai: seminar$/m);
+    // Kalau tombolnya memakai alamat pendek, pengunjung kembali ke halaman yang sama.
+    const data = baca("apps/web/src/data/pendaftaran.ts");
+    const href = [...data.matchAll(/^\s*href: (.+),$/gm)].map(([, nilai]) => nilai);
+    assert.deepEqual(href, [
+      "site.links.pendaftaranSeminar",
+      "site.links.pendaftaranPeserta",
+      "site.links.pendaftaranTentor",
+      "site.links.pendaftaranFasilitator",
+    ]);
+    assert.match(nilaiTautan("pendaftaranSeminar", tautanPortal()), /^https:\/\/portal\..+\/program\/seminar-/);
+  });
+
+  test("halaman yang ada tidak tertimpa redirect", () => {
+    const sumber = new Set(situs.redirects.map((r) => r.source));
+    for (const jalur of ["/", "/daftar", "/bimbel", "/ayo-terlibat", "/panduan-relawan", "/kegiatan", "/privasi", "/twibbon/ayo-kuliah-2027"]) {
+      assert.ok(!sumber.has(jalur), `${jalur} dialihkan, padahal halamannya ada`);
+    }
+  });
+
+  test("tujuan redirect di dalam website punya halaman", () => {
+    for (const { source, destination } of situs.redirects) {
+      if (!destination.startsWith("/")) continue;
+      const jalur = destination.split("#")[0].slice(1);
+      const kegiatan = jalur.match(/^kegiatan\/(.+)$/)?.[1];
+      const twibbon = jalur.match(/^twibbon\/(.+)$/)?.[1];
+      if (kegiatan) assert.doesNotThrow(() => baca(`apps/web/src/content/kegiatan/${kegiatan}.md`), `${source} menuju kegiatan yang tidak ada`);
+      else if (twibbon) assert.match(baca("apps/web/src/data/twibbon.ts"), new RegExp(`slug: "${twibbon}"`), `${source} menuju twibbon yang tidak ada`);
+      else assert.doesNotThrow(() => baca(`apps/web/src/pages/${jalur}.astro`), `${source} menuju halaman yang tidak ada`);
+    }
   });
 });
 
@@ -132,18 +201,29 @@ describe("tombol daftar di halaman website", () => {
     "bimbel.astro": baca("apps/web/src/pages/bimbel.astro"),
   };
 
-  for (const { nama } of TAUTAN_DAFTAR) {
-    test(`PilihPeran.astro merujuk ${nama} dan menampilkannya hanya bila terisi`, () => {
-      const teks = halaman["PilihPeran.astro"];
-      assert.match(teks, new RegExp(`href=\\{site\\.links\\.${nama}\\}`), `tombol ${nama} tidak ada`);
-      assert.match(teks, new RegExp(`site\\.links\\.${nama}\\s*(&&|\\?)`), `${nama} harus dijaga kondisi (kosong = tersembunyi)`);
+  for (const peran of ["peserta", "tentor", "fasilitator"]) {
+    test(`PilihPeran.astro memakai TombolDaftar untuk ${peran}`, () => {
+      assert.match(halaman["PilihPeran.astro"], new RegExp(`<TombolDaftar peran="${peran}"`), `tombol ${peran} tidak ada`);
     });
   }
 
-  test("bimbel.astro memakai pendaftaranPeserta dengan penjaga kosong", () => {
+  test("TombolDaftar.astro hanya menampilkan tombol bila tautannya terisi", () => {
+    const teks = baca("apps/web/src/components/TombolDaftar.astro");
+    assert.match(teks, /\{\s*p\.href \? \(/, "tombol harus dijaga kondisi (kosong = tersembunyi)");
+    assert.match(teks, /: p\.href\}/, "tombol harus memakai tautan dari data/pendaftaran.ts");
+  });
+
+  test("bimbel.astro memakai tombol daftar peserta dengan penjaga kosong", () => {
     const teks = halaman["bimbel.astro"];
-    assert.match(teks, /href=\{site\.links\.pendaftaranPeserta\}/);
+    assert.match(teks, /<TombolDaftar peran="peserta"/);
     assert.match(teks, /site\.links\.pendaftaranPeserta\s*\?/);
+  });
+
+  test("tidak ada tombol daftar yang menulis alamat portal sendiri", () => {
+    const berkas = berkasRekursif(join(akar, "apps/web/src"), (j) => /\.(astro|md)$/.test(j));
+    for (const j of berkas) {
+      assert.doesNotMatch(readFileSync(j, "utf8"), /href=\{site\.links\.pendaftaran|\/daftar\/(peserta|tentor|fasilitator)/, `${j} harus memakai TombolDaftar supaya tombolnya ikut tanggal`);
+    }
   });
 
   test("fasilitator adalah objek data dengan tugas dan syarat", () => {

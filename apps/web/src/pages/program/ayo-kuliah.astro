@@ -5,23 +5,35 @@ import GrafikTryout from "../../components/GrafikTryout.astro";
 import Icon from "../../components/Icon.astro";
 import PageHero from "../../components/PageHero.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
+import { site } from "../../config/site";
+import { daftarPeran, pendaftaranSelesai } from "../../data/pendaftaran";
 import { kegiatanAyoKuliah, seminar } from "../../data/program";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { rentangPanjang } from "../../lib/daftar";
+import { pratinjauFoto } from "../../lib/pratinjau";
+import { saat } from "../../lib/waktu";
 
 const ikon = ["Presentation", "BookOpen", "Timer", "Compass", "Users", "MapPin"] as const;
+const berikutnya = daftarPeran("seminar");
+const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikutnya.tutup;
 ---
 
 <BaseLayout
-  title="Ayo Kuliah"
+  title="Ayo Kuliah: Seminar dan Bimbel Gratis untuk Siswa SMA"
+  judulSeo={`Ayo Kuliah: Seminar dan Bimbel | ${site.name}`}
   description="Ayo Kuliah adalah jembatan bagi siswa berprestasi menuju perguruan tinggi: seminar, bimbel gratis, tryout, konsultasi, home visit, dan pendampingan tes."
+  {...await pratinjauFoto("seminar/seminar-2026-foto-bersama-aula.jpg", "Foto bersama peserta dan panitia Seminar Ayo Kuliah 2026 di aula SMAN 1 Dukun, Gresik")}
 >
-  <PageHero eyebrow="Pilar 3 · #AyoKuliah" title="Ayo Kuliah" foto="seminar/seminar-2026-di-tengah-peserta.jpg" fotoAlt="Pembicara berdiri di tengah peserta Seminar Ayo Kuliah 2026">
+  <PageHero induk={[{ href: "/program", label: "Program" }]} eyebrow="Pilar 3 · #AyoKuliah" title="Ayo Kuliah" foto="seminar/seminar-2026-di-tengah-peserta.jpg" fotoAlt="Pembicara berdiri di tengah peserta Seminar Ayo Kuliah 2026">
     <p>
       Ayo Kuliah adalah jembatan bagi siswa berprestasi untuk menembus keterbatasan ekonomi menuju bangku perguruan
       tinggi. Pendampingannya menyeluruh, mulai dari membuka wawasan sampai hari tes.
     </p>
     <Fragment slot="actions">
-      <a href="/bimbel" class="tombol-utama">Bimbel Ayo Kuliah <Icon name="ArrowRight" class="size-4" /></a>
+      <a href="/daftar" class="tombol-utama" {...saat({ sampai: pendaftaranSelesai })}>
+        Daftar Ayo Kuliah 2027 <Icon name="ArrowRight" class="size-4" />
+      </a>
+      <a href="/bimbel" class="tombol-kedua">Bimbel Ayo Kuliah</a>
       <a href="#seminar" class="tombol-kedua">Seminar Ayo Kuliah</a>
     </Fragment>
   </PageHero>
@@ -49,7 +61,16 @@ const ikon = ["Presentation", "BookOpen", "Timer", "Compass", "Users", "MapPin"]
         Peserta mendapat sertifikat dan materi. Pematerinya alumni dan mahasiswa.
       </SectionHeading>
 
-      <div class="mt-10 overflow-x-auto rounded-2xl border border-tinta-100">
+      <div {...saat({ sampai: selesai })} class="mt-8 flex flex-col gap-4 rounded-2xl bg-tinta-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div class="max-w-2xl">
+          <p class="text-sm font-bold uppercase tracking-wider text-tinta-700">Berikutnya</p>
+          <p class="mt-1 text-lg font-bold text-tinta-950">{berikutnya.peran} 2027</p>
+          <p class="mt-1 text-slate-700">{berikutnya.ringkas} Pendaftaran {rentangPanjang(berikutnya)}.</p>
+        </div>
+        <a href={berikutnya.info.href} class="tombol-utama shrink-0">Info seminar 2027 <Icon name="ArrowRight" class="size-4" /></a>
+      </div>
+
+      <div class="mt-8 overflow-x-auto rounded-2xl border border-tinta-100">
         <table class="w-full min-w-[40rem] text-left text-sm">
           <thead class="bg-tinta-50 text-tinta-900">
             <tr>
@@ -61,11 +82,19 @@ const ikon = ["Presentation", "BookOpen", "Timer", "Compass", "Users", "MapPin"]
           </thead>
           <tbody class="divide-y divide-tinta-100 bg-white">
             {
-              [...seminar].reverse().map(({ tahun, waktu, tema, materi }) => (
+              [...seminar].reverse().map(({ tahun, waktu, tema, materi, kegiatan }) => (
                 <tr class="align-top">
                   <th scope="row" class="px-4 py-3 font-bold text-tinta-800">{tahun}</th>
                   <td class="px-4 py-3 text-slate-700">{waktu}</td>
-                  <td class="px-4 py-3 font-medium text-slate-900">{tema}</td>
+                  <td class="px-4 py-3 font-medium text-slate-900">
+                    {kegiatan ? (
+                      <a href={`/kegiatan/${kegiatan}`} class="text-tinta-700 underline underline-offset-2">
+                        {tema}
+                      </a>
+                    ) : (
+                      tema
+                    )}
+                  </td>
                   <td class="px-4 py-3 text-slate-600">{materi}</td>
                 </tr>
               ))

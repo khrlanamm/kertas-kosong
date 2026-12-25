@@ -1,0 +1,54 @@
+---
+/**
+ * Tombol daftar satu peran. Teks, gaya, dan catatannya mengikuti tanggal pendaftaran (lihat data/pendaftaran.ts).
+ * Isi slot, misalnya tombol kedua, tampil di baris yang sama.
+ */
+import { site } from "../config/site";
+import { atributDaftar, daftarPeran, type PeranDaftar } from "../data/pendaftaran";
+import { statusDaftar, tampilanDaftar } from "../lib/daftar";
+import Icon from "./Icon.astro";
+
+interface Props {
+  peran: PeranDaftar;
+  /** Teks tombol saat pendaftaran dibuka, mis. "Daftar jadi tentor". */
+  ajakan?: string;
+  /** true supaya tombolnya selalu bergaris (tombol kedua), mis. bila di sebelahnya sudah ada tombol utama. */
+  selaluKedua?: boolean;
+  /** true untuk menyembunyikan kalimat tanggal di bawah tombol. */
+  tanpaCatatan?: boolean;
+  class?: string;
+}
+
+const { peran, ajakan, selaluKedua = false, tanpaCatatan = false, class: className } = Astro.props;
+const p = daftarPeran(peran);
+const teks = ajakan ?? p.ajakan;
+const status = statusDaftar(p, Date.now());
+const t = tampilanDaftar(status, p, teks);
+---
+
+{
+  p.href ? (
+    <div {...atributDaftar(p, status, teks)} class={className}>
+      <div class="flex flex-wrap gap-3">
+        <a
+          href={t.tujuan === "portal" ? site.links.portal : p.href}
+          class={t.utama && !selaluKedua ? "tombol-utama" : "tombol-kedua"}
+          data-daftar-tautan
+          data-daftar-tombol={selaluKedua ? undefined : ""}
+        >
+          <span data-daftar-teks>{t.tombol}</span> <Icon name="ArrowRight" class="size-4" />
+        </a>
+        <slot />
+      </div>
+      {!tanpaCatatan && (
+        <p class="mt-3 text-sm text-slate-600" data-daftar-catatan>
+          {t.catatan}
+        </p>
+      )}
+    </div>
+  ) : (
+    <div class:list={["flex flex-wrap gap-3", className]}>
+      <slot />
+    </div>
+  )
+}
