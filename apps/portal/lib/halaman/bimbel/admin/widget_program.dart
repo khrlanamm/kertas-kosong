@@ -140,6 +140,15 @@ Future<T?> cobaAksi<T>(BuildContext context, Future<T> Function() aksi) async {
   }
 }
 
+/// Pesan [galat] dari membuat atau menyalin program. Id programnya dibuat server pada setiap panggilan, jadi mengulang sesudah
+/// jawabannya hilang bisa membuat program kedua yang sama: admin diminta memeriksa daftar program dulu.
+String pesanGagalMembuatProgram(Object galat) {
+  final g = GalatBimbel.dari(galat);
+  return g.jawabanHilang
+      ? 'Server tidak menjawab. Programnya mungkin sudah dibuat. Tekan Batal, lalu periksa daftar program sebelum membuatnya lagi.'
+      : g.pesan;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Tanggal
 
@@ -775,7 +784,7 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
       if (mounted) {
         setState(() {
           _sibuk = false;
-          _galat = GalatBimbel.dari(e).pesan;
+          _galat = pesanGagalMembuatProgram(e);
         });
       }
     }

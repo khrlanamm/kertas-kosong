@@ -179,6 +179,43 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Buat'), findsOneWidget);
   });
 
+  // Id program dibuat server: mengulang sesudah jawabannya hilang bisa membuat program kedua yang sama.
+  group('jawaban server hilang: periksa daftar dulu sebelum mengulang (A-211)', () {
+    const mungkinSudah = 'Server tidak menjawab. Programnya mungkin sudah dibuat. Tekan Batal, lalu periksa daftar program sebelum membuatnya lagi.';
+    const galat = [
+      (GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), mungkinSudah),
+      (GalatBimbel(kode: 'deadline-exceeded', pesan: GalatBimbel.pesanTakTerjangkau), mungkinSudah),
+      (GalatBimbel(kode: 'invalid-argument', pesan: 'Judul program sudah dipakai.'), 'Judul program sudah dipakai.'),
+    ];
+
+    for (final (g, pesan) in galat) {
+      testWidgets('Program baru, ${g.kode}: judul yang diketik tetap ada dan bisa dikirim lagi', (tester) async {
+        final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableKelolaProgram, g, aksi: Kontrak.aksiKelolaProgramSimpan);
+        await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin([]), fungsi: fungsi);
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+        await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Bimbel Ayo Kuliah 2027');
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Buat'));
+        expect(find.text(pesan), findsOneWidget);
+        expect(find.textContaining('coba lagi'), findsNothing);
+        expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Judul')).controller!.text, 'Bimbel Ayo Kuliah 2027');
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Buat')).onPressed, isNotNull);
+      });
+
+      testWidgets('Salin program, ${g.kode}: judul yang diketik tetap ada dan bisa dikirim lagi', (tester) async {
+        final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableKelolaProgram, g, aksi: Kontrak.aksiKelolaProgramSalin);
+        await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin([programContoh()]), fungsi: fungsi);
+        await ketuk(tester, find.byTooltip('Menu program Bimbel UTBK Angkatan Contoh'));
+        await ketuk(tester, find.text('Salin'));
+        await isi(tester, find.widgetWithText(TextField, 'Judul program baru'), 'Bimbel Ayo Kuliah 2028');
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Salin'));
+        expect(find.text(pesan), findsOneWidget);
+        expect(find.textContaining('coba lagi'), findsNothing);
+        expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Judul program baru')).controller!.text, 'Bimbel Ayo Kuliah 2028');
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Salin')).onPressed, isNotNull);
+      });
+    }
+  });
+
   testWidgets('dialog Program baru: ketukan di luar menutupnya, tetapi tidak selagi membuat; sesudah selesai programnya dibuka (A-210)', (tester) async {
     final fungsi = fungsiEditor();
     final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);

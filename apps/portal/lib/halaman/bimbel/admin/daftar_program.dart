@@ -321,7 +321,7 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
       if (mounted) {
         setState(() {
           _sibuk = false;
-          _galat = GalatBimbel.dari(e).pesan;
+          _galat = pesanGagalMembuatProgram(e);
         });
       }
     }
