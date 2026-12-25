@@ -5,7 +5,8 @@ rules_version = '2';
 // - soal/{ujianId}/: gambar soal (grafik, tabel, ilustrasi) diunggah admin. Peserta melihatnya lewat URL
 //   unduhan yang tertanam di teks soal.
 // - materi/{pid}/{pertemuanId}/: berkas materi tentor slot itu atau admin. Dibaca akun portal sah.
-// - bank/{uid}/: gambar soal bank di folder pengunggahnya, tentor diterima atau admin (A-173).
+// - bank/{uid}/: gambar soal bank di folder pengunggahnya, tentor diterima atau admin (A-173). Gambar yang sudah terunggah
+//   tidak bisa ditimpa atau dihapus klien (A-222): soal yang sudah diajukan atau disalin ke tryout memakainya.
 // - alumni/{id}/: foto direktori Konsultasi Jurusan (A-117), hanya admin lewat SDK. Anggota memuatnya lewat URL unduhan
 //   bertoken yang tersimpan di dokumen alumni/{id} (fotoUrl), seperti gambar soal.
 // - pertanyaan/{pid}/: gambar ilustrasi pertanyaan pendaftaran (A-166), diunggah admin. Pendaftar memuatnya lewat URL
@@ -60,7 +61,8 @@ service firebase.storage {
     }
 
     // Berkas materi. Id pertemuan {kelas}_{mapel}_{fase}; slot {kelas}_{mapel}. Tulis oleh admin atau tentor slot itu
-    // (admin 1 + slot 1 = tepat 2 pencarian). Hapus oleh admin atau pemilik berkas (metadata `pemilik`).
+    // (admin 1 + slot 1 = tepat 2 pencarian). Hapus oleh admin atau pemilik berkas (metadata `pemilik`) selama ia masih
+    // tentor slot itu, sama seperti dokumen materinya (A-222).
     match /materi/{pid}/{pertemuanId}/{namaBerkas} {
       function tentorSlotIni() {
         return request.auth.uid in firestore.get(/databases/(default)/documents/program/$(pid)/slot/$(pertemuanId.split('_')[0] + '_' + pertemuanId.split('_')[1])).data.tentorUid;
@@ -77,15 +79,16 @@ service firebase.storage {
       }
 
       allow get: if portalSah();
-      allow create: if berkasMateriSah() && ((portalSah() && tentorSlotIni()) || admin());
-      // Menimpa berkas: penulis hanya boleh menimpa berkasnya sendiri; admin bebas.
-      allow update: if berkasMateriSah()
-        && ((portalSah() && resource.metadata.pemilik == request.auth.uid && tentorSlotIni()) || admin());
-      allow delete: if (portalSah() && resource.metadata.pemilik == request.auth.uid) || admin();
+      // Mengunggah ke nama yang sudah terisi juga dinilai sebagai create (update hanya untuk metadata), jadi berkas lamanya
+      // diperiksa di sini: penulis hanya boleh menimpa berkasnya sendiri; admin bebas.
+      allow create, update: if berkasMateriSah()
+        && ((portalSah() && (resource == null || resource.metadata.pemilik == request.auth.uid) && tentorSlotIni()) || admin());
+      allow delete: if (portalSah() && resource.metadata.pemilik == request.auth.uid && tentorSlotIni()) || admin();
     }
 
-    // Gambar soal bank. Tulis oleh admin atau tentor diterima (keanggotaan) ke folder SENDIRI (A-173), juga untuk soal
+    // Gambar soal bank. Unggah oleh admin atau tentor diterima (keanggotaan) ke folder SENDIRI (A-173), juga untuk soal
     // tulisan orang lain yang disunting admin; baca pemilik dan admin (admin 1 + keanggotaan 1 = tepat 2 pencarian).
+    // Hanya nama yang belum terisi, `resource == null` (A-222): gambar pengganti selalu diunggah dengan nama baru.
     match /bank/{uid}/{namaBerkas} {
       function tentorDiterima() {
         let k = firestore.get(/databases/(default)/documents/keanggotaan/$(request.auth.uid)).data;
@@ -93,9 +96,9 @@ service firebase.storage {
       }
 
       allow read: if request.auth != null && (request.auth.uid == uid || admin());
-      allow create, update: if request.auth != null && request.auth.uid == uid && gambarSoal()
+      allow create: if resource == null && request.auth != null && request.auth.uid == uid && gambarSoal()
         && portalSah() && (admin() || tentorDiterima());
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow update, delete: if false;
     }
 
     // Foto direktori Konsultasi Jurusan: baca, tulis, dan hapus lewat SDK hanya admin (1 pencarian).

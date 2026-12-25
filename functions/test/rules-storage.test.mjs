@@ -20,8 +20,22 @@ const unggah = (st, jalur, { tipe, pemilik, ukuran = 1024 } = {}) =>
     ...(pemilik ? { customMetadata: { pemilik } } : {}),
   });
 
+/**
+ * Hapus semua berkas di bucket, juga di dalam folder: `env.clearStorage()` hanya menghapus berkas di akar bucket. Sisa berkas dari
+ * proses tes sebelumnya di emulator yang sama (uji mutasi menjalankan berkas ini berulang kali) membuat unggahan "baru" menjadi
+ * penimpaan. Di dalam satu proses cukup nama unik dari `baru()`.
+ */
+async function kosongkanStorage() {
+  await env.withSecurityRulesDisabled(async (konteks) => {
+    const hapus = async (folder) => {
+      const { items, prefixes } = await listAll(folder);
+      await Promise.all([...items.map((berkas) => deleteObject(berkas)), ...prefixes.map(hapus)]);
+    };
+    await hapus(ref(konteks.storage()));
+  });
+}
+
 async function semaiStorage() {
-  await env.clearStorage();
   await env.withSecurityRulesDisabled(async (konteks) => {
     const st = konteks.storage();
     await Promise.all([
@@ -39,6 +53,7 @@ async function semaiStorage() {
 
 before(async () => {
   env = await buatLingkungan({ storage: true });
+  await kosongkanStorage();
   await semai(env); // dokumen Firestore untuk firestore.get di rules Storage
   await semaiStorage();
 });
@@ -153,7 +168,8 @@ for (const a of SEMUA) {
   });
   kasus("materi", a, "update", admin(a) || tentorSlot(u(a), "A_pu_1"), (st) => unggah(st, MATERI_1, { tipe: PDF, pemilik: uidIsi(a) }), { tulis: true, sasaran: "menimpa A_pu_1_1.pdf" });
   kasus("materi", a, "delete", admin(a) || a === "tentor", (st) => deleteObject(ref(st, MATERI_1)), { tulis: true, sasaran: "milik tentorApu" });
-  kasus("materi", a, "delete", admin(a) || a === "tentorLain", (st) => deleteObject(ref(st, MATERI_2)), { tulis: true, sasaran: "milik tentorBpu" });
+  // tentorBpu mengunggah berkas ini, lalu tidak lagi menjadi tentor slot A_pu: hak hapusnya ikut berakhir (A-46, A-222).
+  kasus("materi", a, "delete", admin(a), (st) => deleteObject(ref(st, MATERI_2)), { tulis: true, sasaran: "milik tentorBpu yang bukan lagi tentor slot itu" });
 }
 // A-46: status program TIDAK diperiksa di Storage (butuh pencarian ketiga); hanya dokumen `materi` di Firestore yang beku.
 // Slot A_pu di program selesai dan program berakhir-terlewat masih memuat tentorApu (data seed bersama).
@@ -225,6 +241,14 @@ serangan("materi: program berakhir terlewat tetap menerima unggahan tentor slot 
   serangan("materi: path traversal ke slot lain ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1/../B_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
   serangan("materi: berkas di akar materi/{pid} ditolak", T, false, (st) => unggah(st, `materi/${ID.utama}/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "tentorApu" }));
   serangan("materi: tentor tidak bisa menghapus berkas materi tentor lain", T, false, (st) => deleteObject(ref(st, MATERI_2)));
+  serangan("materi: berkas milik sendiri di slot yang tidak ada tidak bisa dihapus", "tentorLain", false, async (st) => {
+    const yatim = `materi/${ID.utama}/Z_pu_1/Z_pu_1_1.pdf`;
+    await env.withSecurityRulesDisabled((k) => unggah(k.storage(), yatim, { tipe: PDF, pemilik: "tentorBpu" }));
+    kotor = true;
+    return deleteObject(ref(st, yatim));
+  });
+  serangan("materi: tentor slot ini tidak bisa menimpa berkas materi tentor lain", T, false, (st) => unggah(st, MATERI_2, { tipe: PDF, pemilik: "tentorApu" }));
+  serangan("materi: tentor slot ini menimpa berkasnya sendiri", T, true, (st) => unggah(st, MATERI_1, { tipe: PDF, pemilik: "tentorApu" }));
   serangan("materi: tentor slot lain tidak bisa menimpa berkas pertemuan ini", "tentorLain", false, (st) => unggah(st, MATERI_1, { tipe: PDF, pemilik: "tentorBpu" }));
   serangan("materi: peserta tidak bisa menimpa berkas", "peserta", false, (st) => unggah(st, MATERI_1, { tipe: PDF, pemilik: "pesertaA" }));
   serangan("materi: akun sandi belum verifikasi tidak membaca", "sandiBelum", false, (st) => getBytes(ref(st, MATERI_1)), { tulis: false });
@@ -245,8 +269,9 @@ for (const a of SEMUA) {
   kasus("bank", a, "create", penulisBank, (st) => unggah(st, `bank/${uidIsi(a)}/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder sendiri" });
   kasus("bank", a, "create", a === "tentor", (st) => unggah(st, `bank/tentorApu/g${baru()}.png`, { tipe: "image/png" }), { tulis: true, sasaran: "folder tentorApu" });
   kasus("bank", a, "get", admin(a) || a === "tentor", (st) => getBytes(ref(st, "bank/tentorApu/g1.png")), { sasaran: "milik tentorApu" });
-  // Hapus = hak tulis folder: hanya pemilik folder (admin ditolak).
-  kasus("bank", a, "delete", a === "tentor", (st) => deleteObject(ref(st, "bank/tentorApu/g1.png")), { tulis: true, sasaran: "milik tentorApu" });
+  // Gambar yang sudah terunggah tidak berubah dan tidak hilang (A-222): soal yang sudah diajukan atau disalin ke tryout memakainya.
+  kasus("bank", a, "update", false, (st) => unggah(st, "bank/tentorApu/g1.png", { tipe: "image/png" }), { tulis: true, sasaran: "menimpa gambar tentorApu" });
+  kasus("bank", a, "delete", false, (st) => deleteObject(ref(st, "bank/tentorApu/g1.png")), { tulis: true, sasaran: "milik tentorApu" });
 }
 {
   const T = "tentor";
@@ -275,6 +300,16 @@ for (const a of SEMUA) {
   serangan("bank: admin 2 MiB + 1 byte ditolak", "admin", false, (st) => unggah(st, `bank/admin1/g${baru()}.png`, { tipe: "image/png", ukuran: 2 * MIB + 1 }));
   const adminSandiBank = { label: "admin dengan email belum terverifikasi", st: (e) => e.authenticatedContext("admin1", { email: "admin1@contoh.id", email_verified: false }).storage() };
   serangan("bank: email belum terverifikasi tidak bisa menulis walau admin", adminSandiBank, false, (st) => unggah(st, `bank/admin1/g${baru()}.png`, { tipe: "image/png" }));
+
+  // Admin menimpa atau menghapus gambarnya sendiri juga ditolak; tentor mengunggah ulang dengan nama baru tetap bisa.
+  const gambarAdmin = (jalankan) => async (st) => {
+    await env.withSecurityRulesDisabled((k) => unggah(k.storage(), "bank/admin1/g1.png", { tipe: "image/png" }));
+    kotor = true;
+    return jalankan(ref(st, "bank/admin1/g1.png"));
+  };
+  serangan("bank: admin menimpa gambarnya sendiri ditolak", "admin", false, gambarAdmin((r) => uploadBytes(r, isi(10), { contentType: "image/png" })));
+  serangan("bank: admin menghapus gambarnya sendiri ditolak", "admin", false, gambarAdmin((r) => deleteObject(r)));
+  serangan("bank: gambar pengganti diunggah dengan nama baru", T, true, (st) => unggah(st, `bank/tentorApu/g1-${baru()}.png`, { tipe: "image/png" }));
 }
 
 // ---------------------------------------------------------------------------------------------
