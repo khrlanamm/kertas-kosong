@@ -16,6 +16,7 @@ import '../../util/bimbel/jam_server.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/pengawas.dart';
 import '../../util/sebut.dart';
+import '../../util/tahan_tutup.dart';
 import '../../util/teks_soal.dart';
 import '../../util/waktu.dart';
 import '../../widget/gambar_jaringan.dart';
@@ -178,6 +179,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     for (final t in [..._tunda.values, ..._penjaga]) {
       t.cancel();
     }
+    _aturTahanTab(ditinggalkan: true);
     _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
     _fokusJudul.dispose();
@@ -413,8 +415,14 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       _antrean.add(soalId);
       _gagal.remove(soalId);
     });
+    _aturTahanTab();
     _tunda[soalId] = Timer(jeda, () => _simpanSatu(soalId));
   }
+
+  /// Jawaban yang belum tersimpan hilang bersama tabnya, jadi selama masih ada, browser bertanya sebelum tab ditutup atau dimuat ulang.
+  /// Sesudah halaman ini ditinggalkan, yang ditunggu tinggal kiriman yang masih di jalan (satu [_penjaga] per kiriman).
+  void _aturTahanTab({bool ditinggalkan = false}) =>
+      tahanTutup(this, !_pulang && (ditinggalkan || !mounted ? _penjaga : _antrean).isNotEmpty);
 
   Future<void> _simpanSatu(String soalId) async {
     _tunda.remove(soalId)?.cancel();
@@ -442,6 +450,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
         _gagal.remove(soalId);
       }
     }
+    _aturTahanTab();
     if (!mounted) return;
     setState(() {});
     if (ditolak?.kode == 'permission-denied') _periksaJamSesudahDitolak();
@@ -630,6 +639,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     _ulangKumpul?.cancel();
     _pantauBatas?.cancel();
     _penandaPengerjaan.lepas(this);
+    _aturTahanTab();
     _hentikanPengawasan();
     tampilkanPesan(context, pesan);
     _keHalamanTryout();

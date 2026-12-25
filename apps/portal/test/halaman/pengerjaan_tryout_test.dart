@@ -12,6 +12,7 @@ import 'package:portal/halaman/siswa/pengerjaan.dart' show nomorLanjut;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart' show KeadaanPengerjaan, maksJejak;
 import 'package:portal/util/pengawas.dart' show Pengawas;
+import 'package:portal/util/tahan_tutup.dart';
 import 'package:portal/widget/konten.dart';
 
 import '../bimbel/bantu/bantu_telusur.dart' show teksDibangun;
@@ -539,6 +540,101 @@ void main() {
         expect(find.text('$_waktuHabis$_hasilNanti'), findsOneWidget, reason: kode);
         await tester.pumpWidget(const SizedBox());
       }
+    });
+  });
+
+  group('browser bertanya sebelum tab ditutup, hanya selama ada jawaban yang belum tersimpan (A-226)', () {
+    late List<bool> pertanyaan;
+    late RepoTryoutPalsu repo;
+    final asli = aturPertanyaanPeramban;
+
+    setUp(() {
+      pertanyaan = [];
+      aturPertanyaanPeramban = pertanyaan.add;
+      repo = RepoTryoutPalsu();
+    });
+    tearDown(() {
+      lepasSemuaTahan();
+      aturPertanyaanPeramban = asli;
+    });
+
+    testWidgets('sejak dipilih atau diketik sampai server menyimpannya', (tester) async {
+      repo.tahan = Completer<void>();
+      await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      expect(pertanyaan, isEmpty, reason: 'belum ada jawaban');
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      expect(pertanyaan, [true]);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.disimpan, ['s1']);
+      expect(pertanyaan, [true, false]);
+      await tester.pumpWidget(const SizedBox());
+
+      pertanyaan.clear();
+      await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo, fungsi: FungsiTryoutPalsu(dataPengerjaan(isian: true)));
+      await tester.enterText(find.byType(TextField), '12');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(repo.disimpan, ['s1'], reason: 'isian menunggu ketikannya berhenti');
+      expect(pertanyaan, [true]);
+      await tester.pump(const Duration(seconds: 1));
+      expect(repo.disimpan, ['s1', 'isi']);
+      expect(pertanyaan, [true, false]);
+    });
+
+    testWidgets('jawaban yang ditolak server masih ditanyakan sampai berhasil dikirim ulang', (tester) async {
+      repo.galatSimpan = 'unavailable';
+      await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await tester.pumpAndSettle();
+      expect(pertanyaan, [true]);
+      repo.galatSimpan = null;
+      await tester.tap(find.byKey(const ValueKey('gagal-simpan')));
+      await tester.pumpAndSettle();
+      expect(repo.disimpan, ['s1']);
+      expect(pertanyaan, [true, false]);
+    });
+
+    testWidgets('halaman ditinggalkan selagi jawabannya di jalan: masih ditanyakan sampai jawabannya tiba', (tester) async {
+      repo.tahan = Completer<void>();
+      final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ujian');
+      expect(pertanyaan, [true]);
+      repo.tahan!.complete();
+      await tester.pump();
+      expect(repo.disimpan, ['s1']);
+      expect(pertanyaan, [true, false]);
+    });
+
+    testWidgets('jawaban ditolak lalu halamannya ditinggalkan, atau subtesnya sudah berakhir: tidak ditanyakan lagi', (tester) async {
+      repo.galatSimpan = 'permission-denied';
+      var router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await tester.pumpAndSettle();
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      expect(pertanyaan, [true]);
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      expect(pertanyaan, [true, false], reason: 'tidak ada lagi yang mengirim ulang');
+      await tester.pumpWidget(const SizedBox());
+
+      pertanyaan.clear();
+      final fungsi = FungsiTryoutPalsu(dataPengerjaan());
+      router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo, fungsi: fungsi);
+      await tester.tap(find.text('Pilihan A'));
+      await tester.pumpAndSettle();
+      expect(pertanyaan, [true]);
+      repo.keadaan.add((batas: fungsi.data.batas, selesai: true));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, alamatDetail);
+      expect(pertanyaan, [true, false], reason: 'server tidak menerimanya lagi');
     });
   });
 

@@ -82,7 +82,7 @@ final suntinganBelumDisimpanProvider = Provider<PenandaSuntingan>((ref) {
 });
 
 /// Seperti [suntinganBelumDisimpanProvider], untuk subtes tryout yang sedang dikerjakan ([tanyaTinggalkanPengerjaan]). Tab tidak
-/// ditahan: jawabannya tersimpan sendiri, dan pertanyaan browser selagi waktu berjalan hanya mengganggu.
+/// ditahan di sini: jawabannya tersimpan sendiri, jadi `HalamanPengerjaan` menahannya hanya selama ada jawaban yang belum terkirim.
 final pengerjaanBerjalanProvider = Provider<PenandaSuntingan>((ref) => PenandaSuntingan());
 
 /// `GoRoute.onExit` rute editor. Mengembalikan false (navigasi dibatalkan) bila ada perubahan belum disimpan milik rute
