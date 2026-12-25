@@ -130,6 +130,8 @@ class AnggotaShell extends ConsumerWidget {
         children: [
           NavigationRail(
             selectedIndex: terpilih,
+            // Ponsel besar mendatar: enam butir lebih tinggi daripada layarnya.
+            scrollable: true,
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
             onDestinationSelected: pilih,

@@ -290,6 +290,20 @@ void main() {
       expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 5);
     });
 
+    testWidgets('ponsel besar yang diputar mendatar: rel digulir sampai butir terakhir', (tester) async {
+      final router = await _buka(tester, _kasus.first, lebar: 915, tinggi: 330, konsultasi: true);
+      expect(tester.takeException(), isNull);
+      final butir = find.descendant(of: find.byType(NavigationRail), matching: find.text('Konsultasi'));
+      final layar = tester.getRect(find.byType(Scaffold).first);
+      expect(tester.getRect(butir).top, greaterThan(layar.bottom), reason: 'enam butir lebih tinggi daripada layarnya');
+      await tester.drag(find.byType(NavigationRail), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(butir).bottom, lessThanOrEqualTo(layar.bottom));
+      await tester.tap(butir);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/konsultasi');
+    });
+
     for (final k in _kasus.take(3)) {
       testWidgets('${k.nama} di ponsel 390 dp: bilah bawah tetap tanpa Konsultasi', (tester) async {
         await _buka(tester, k, konsultasi: true);
