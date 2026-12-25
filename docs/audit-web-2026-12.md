@@ -2,8 +2,8 @@
 
 Pemeriksaan seluruh website (`apps/web`) pada 24 dan 25 Desember 2026, lalu perbaikannya. Dokumen ini mencatat setiap temuan dan statusnya.
 
-- Branch: `fitur/audit-web` (rilis 1, tayang 25 Desember 2026), `fitur/audit-web-2` (rilis 2), dan `fitur/portal-nama` (portal).
-- Selesai: 179 dari 222 temuan di dokumen ini. 6 temuan lain menyangkut data orang, uang, atau keamanan email. Repo ini publik, jadi keenamnya hanya diserahkan ke pemilik.
+- Tayang 25 Desember 2026: [rilis 1](rilis-audit-web-1.md) pukul 13.57, [rilis 2](rilis-audit-web-2.md) pukul 14.43, dan [portal](rilis-portal-nama.md) pukul 14.50 WIB.
+- Selesai: 183 dari 222 temuan di dokumen ini. 6 temuan lain menyangkut data orang, uang, atau keamanan email. Repo ini publik, jadi keenamnya hanya diserahkan ke pemilik.
 
 ## Cara memeriksa
 
@@ -16,7 +16,7 @@ Yang sudah baik sejak awal: tidak ada error di konsol, tidak ada tautan rusak, t
 
 ## Arti tanda
 
-- `[x]` sudah dikerjakan. `[ ]` belum. Bagian 1 sampai 8 tayang di rilis 1, bagian 9 sampai 15 di rilis 2.
+- `[x]` sudah dikerjakan. `[ ]` belum. Bagian 1 sampai 8 tayang di rilis 1, bagian 9 sampai 15 di rilis 2, dan bagian 16 di rilis portal.
 - Tingkat: berat, sedang, kecil, poles.
 - Kode seperti `hadi-1` menunjuk pemeriksa yang menemukannya.
 
@@ -69,13 +69,13 @@ Yang sudah baik sejak awal: tidak ada error di konsol, tidak ada tautan rusak, t
 
 ## 5. Samakan fakta
 
-9 dari 10 selesai.
+10 dari 10 selesai.
 
 - [x] `fakta-1` (berat, /daftar) Situs membuka pendaftaran fasilitator untuk umum, buku panduan menyebut fasilitator dari divisi internal.
 - [x] `raka-1` (sedang, /daftar dan beranda) Kartu tentor menulis "mengajar satu sampai tiga mapel", padahal tugasnya satu mapel di satu kelas.
 - [x] `fakta-4` (sedang, /ayo-terlibat) Jadwal relawan di Ayo Terlibat sudah basi: tanggal disebut belum ditetapkan, padahal pendaftaran sedang buka.
 - [x] `andi-4` (sedang, /dampak) "36 kampus" dihitung berbeda: di 3 negara atau hanya di Indonesia.
-- [ ] `fakta-12` (sedang, semua) Satu portal punya tiga nama. _(sebagian)_ Website sudah memakai "Portal Ayo Kuliah". Sisi portal ada di branch fitur/portal-nama, dirilis terpisah.
+- [x] `fakta-12` (sedang, semua) Satu portal punya tiga nama. Website dan portal memakai "Portal Ayo Kuliah", dan tes menolak nama lama.
 - [x] `visual-hp-3` (kecil, /daftar) Spasi hilang di antara tautan pada kalimat penutup.
 - [x] `fakta-5` (sedang, /ayo-terlibat) Syarat tentor di situs tidak menyebut harus mahasiswa atau lulusan.
 - [x] `fakta-8` (sedang, /bimbel) Janji "seluruh Indonesia" dan "berpengalaman" tidak didukung data.
@@ -296,13 +296,13 @@ Yang sudah baik sejak awal: tidak ada error di konsol, tidak ada tautan rusak, t
 
 ## 16. Portal (rilis terpisah)
 
-0 dari 5 selesai.
+3 dari 5 selesai.
 
-- [ ] `dinda-2` (sedang, /daftar/seminar (layar portal)) Layar pertama setelah memindai QR seminar tidak menyebut seminar sama sekali.
-- [ ] `siti-16` (sedang, portal: /program/bimbel-ayo-kuliah-2027/daftar/peserta) Layar daftar portal tidak punya tautan privasi, bantuan, atau jalan kembali ke website.
-- [ ] `nisa-3` (sedang, /daftar/tentor) Portal pendaftaran kosong bagi pembaca layar sampai tombol berbahasa Inggris ditekan.
-- [ ] `seo-15` (kecil, https://portal.kertaskosong.id/sitemap.xml) Sitemap portal mendaftarkan URL yang kanoniknya menunjuk ke beranda portal.
-- [ ] `kritikus-cakupan-4` (kecil, portal: /v) Memeriksa surat lewat QR harus mengunduh portal 5,8 MB, dan layar muatnya bertuliskan "Bimbel Ayo Kuliah".
+- [x] `dinda-2` (sedang, /daftar/seminar (layar portal)) Layar pertama setelah memindai QR seminar tidak menyebut seminar sama sekali. Layar buat akun menulis "Daftar sebagai peserta Seminar Ayo Kuliah 2027".
+- [x] `siti-16` (sedang, portal: /program/bimbel-ayo-kuliah-2027/daftar/peserta) Layar daftar portal tidak punya tautan privasi, bantuan, atau jalan kembali ke website. Di bawah formulir ada tautan Kebijakan Privasi, Bantuan, dan kertaskosong.id.
+- [ ] `nisa-3` (sedang, /daftar/tentor) Portal pendaftaran kosong bagi pembaca layar sampai tombol berbahasa Inggris ditekan. _(sebagian)_ Tombolnya sekarang berbahasa Indonesia. Isi portal tetap baru terbaca sesudah tombol itu ditekan, bawaan Flutter.
+- [x] `seo-15` (kecil, https://portal.kertaskosong.id/sitemap.xml) Sitemap portal mendaftarkan URL yang kanoniknya menunjuk ke beranda portal.
+- [ ] `kritikus-cakupan-4` (kecil, portal: /v) Memeriksa surat lewat QR harus mengunduh portal 5,8 MB, dan layar muatnya bertuliskan "Bimbel Ayo Kuliah". _(sebagian)_ Layar muatnya sekarang menulis "Verifikasi dokumen". Ukuran unduhannya belum berubah.
 
 ## 17. Google di luar web
 
