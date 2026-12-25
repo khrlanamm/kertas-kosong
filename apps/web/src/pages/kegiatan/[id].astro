@@ -181,8 +181,8 @@ const tahunLain = jenis === "lainnya" ? [] : lain.filter((k) => k.data.jenis ===
                   <Image
                     src={src}
                     alt={alt}
-                    widths={i === 0 ? [480, 800, 1200] : [360, 640]}
-                    sizes={i === 0 ? "(min-width: 768px) 55vw, 100vw" : "(min-width: 768px) 27vw, 50vw"}
+                    widths={i === 0 ? [640, 800, 1200] : [360, 640]}
+                    sizes={i === 0 ? "(min-width: 1024px) 512px, (min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 27vw, 50vw"}
                     class="aspect-[4/3] w-full rounded-xl object-cover"
                   />
                 </li>
