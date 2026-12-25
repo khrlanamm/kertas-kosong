@@ -283,7 +283,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
 
   static const _penjelasanLayarBersama =
       'Mode layar bersama hanya menampilkan QR, kode, dan jumlah yang hadir, tanpa nama peserta, jadi aman untuk proyektor. '
-      'Pantau daftar hadir dari perangkat lain. Tekan F11 supaya browser memenuhi layar; QR ikut membesar.';
+      'Pantau daftar hadir dari perangkat lain. Tekan F11 (di Mac: Control + Command + F) supaya browser memenuhi layar; QR ikut membesar.';
 
   Future<void> _jelaskanLayarBersama() => showDialog<void>(
     context: context,

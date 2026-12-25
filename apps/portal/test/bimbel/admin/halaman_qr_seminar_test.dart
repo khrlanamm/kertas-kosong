@@ -164,7 +164,7 @@ void main() {
       await ketuk(tester, find.byTooltip('Tentang mode layar bersama'));
       expect(find.textContaining('tanpa nama peserta, jadi aman untuk proyektor'), findsOneWidget);
       expect(find.textContaining('Pantau daftar hadir dari perangkat lain.'), findsOneWidget);
-      expect(find.textContaining('Tekan F11 supaya browser memenuhi layar; QR ikut membesar.'), findsOneWidget);
+      expect(find.textContaining('Tekan F11 (di Mac: Control + Command + F) supaya browser memenuhi layar; QR ikut membesar.'), findsOneWidget);
       await ketuk(tester, _tombol('Tutup').last);
       expect(find.textContaining('aman untuk proyektor'), findsNothing);
       expect(find.byType(KodeQr), findsOneWidget, reason: 'tetap di layar QR, bukan mode layar bersama');
