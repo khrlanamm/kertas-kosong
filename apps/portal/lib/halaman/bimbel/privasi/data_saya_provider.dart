@@ -92,6 +92,11 @@ typedef Pengunduh = Future<void> Function(String namaBerkas, String isi, {String
 
 final pengunduhProvider = Provider<Pengunduh>((ref) => unduhTeks);
 
+/// Kekurangan yang disebut apa adanya di layar dan di berkas unduhan bila [DataSaya.pernahPesertaLain] (A-97).
+const String catatanProgramLain =
+    'Poin, riwayat hadir, koreksi poin, hadiah poin, dan abstrak dari program bimbel lain yang pernah kamu ikuti belum tampil di sini dan belum '
+    'ikut terunduh. Kamu bisa memintanya lewat halaman kontak.';
+
 /// Semua data milik akun ini yang tampil di "Data saya".
 class DataSaya {
   const DataSaya({
@@ -178,6 +183,10 @@ class DataSaya {
   bool get tentor => anggota?.peran == PeranProgram.tentor;
 
   bool get admin => pengguna.value?.admin ?? false;
+
+  /// Terdaftar sebagai peserta di program bimbel lain, yang poin, hadir, koreksi, hadiah, dan abstraknya belum dibaca di sini. Statusnya
+  /// tidak dilihat: peserta yang diterima lalu ditolak tetap punya datanya.
+  bool get pernahPesertaLain => pendaftaranLain.value?.any((p) => p.jenis == JenisProgram.bimbel && p.peran == PeranProgram.peserta) ?? false;
 
   /// Posisi di papan peringkat; null bila daftar skor belum ada atau gagal dimuat.
   PosisiSaya? get posisi {

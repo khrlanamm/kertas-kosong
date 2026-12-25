@@ -293,6 +293,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (d.pernahPesertaLain) ...[const Spanduk(pesan: catatanProgramLain), const SizedBox(height: Jarak.s4)],
                       for (var i = 0; i < lain.length; i++) ...[
                         if (i > 0) const Divider(height: Jarak.s8),
                         IsiPendaftaran(pendaftar: lain[i], program: d.programLain[lain[i].programId], tampilJudul: true),
