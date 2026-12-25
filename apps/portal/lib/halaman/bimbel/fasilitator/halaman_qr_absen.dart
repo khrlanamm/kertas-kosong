@@ -290,15 +290,16 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
       builder: (context, box) {
         final lebar = box.maxWidth >= lebarDuaKolomQr;
         // Sisi QR: di layar lebar menurut tinggi (kartu QR dan kode muat tanpa digulir), di ponsel menurut lebar layar
-        // dikurangi jarak tepi dan bingkai kartu.
-        final ruangKartu = lebarKartuKode(0);
+        // dikurangi jarak tepi dan bingkai kartu. Layar bersama punya rumus sendiri (panel_kode.dart).
         final mendatar = _bersama && layarBersamaMendatar(box);
         final ukuranQr = mendatar
             ? ukuranQrMendatar(box)
+            : _bersama
+            ? ukuranQrTegak(box)
             : lebar
-            ? (box.maxHeight - (_bersama ? 390 : 300)).clamp(240.0, 480.0)
-            : (box.maxWidth - 2 * Jarak.s4 - ruangKartu).clamp(180.0, 300.0);
-        final kode = _bagianKode(context, p, keadaan, batas, ukuranQr, mendatar: mendatar);
+            ? (box.maxHeight - 300).clamp(240.0, 480.0)
+            : (box.maxWidth - 2 * Jarak.s4 - lebarKartuKode(0)).clamp(180.0, 300.0);
+        final kode = _bagianKode(context, p, keadaan, batas, ukuranQr, lebarKolom: mendatar ? lebarKolomKode(box, ukuranQr) : null);
 
         if (_bersama) {
           return Stack(
@@ -432,7 +433,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     ({bool terbuka, int bukaKe}) keadaan,
     _BatasWaktu batas,
     double ukuranQr, {
-    bool mendatar = false,
+    double? lebarKolom,
   }) {
     if (!p.terjadwal) {
       return _kartuPesan(
@@ -458,7 +459,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             : 'Tekan "${pernah ? 'Buka absen lagi' : 'Buka absen'}" untuk menampilkan QR dan kode.',
       );
     }
-    return kartuKodeTerbuka(keadaan, ukuranQr, mendatar: mendatar, denganPeringatan: _bersama);
+    return kartuKodeTerbuka(keadaan, ukuranQr, lebarKolom: lebarKolom, denganPeringatan: _bersama);
   }
 
   /// Pengganti kartu QR saat kode tidak tampil, selebar kartu QR supaya tata letaknya tidak melompat.

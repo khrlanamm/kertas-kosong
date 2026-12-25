@@ -235,8 +235,9 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   /// Kartu kode untuk keadaan terbuka: QR dan kode selama daftarnya masih memuat kode yang berlaku, galat dengan "Coba lagi", atau
-  /// memuat. [denganPeringatan]: [peringatanKode] ikut di dalam kartunya (Mode layar bersama tidak punya kartu kendali).
-  Widget kartuKodeTerbuka(({bool terbuka, int bukaKe}) k, double ukuranQr, {bool mendatar = false, bool denganPeringatan = false}) {
+  /// memuat. [lebarKolom]: kode di samping QR (lihat [PanelKode.lebarKolom]). [denganPeringatan]: [peringatanKode] ikut di dalam
+  /// kartunya (Mode layar bersama tidak punya kartu kendali).
+  Widget kartuKodeTerbuka(({bool terbuka, int bukaKe}) k, double ukuranQr, {double? lebarKolom, bool denganPeringatan = false}) {
     final sah = _kodeSah(k.bukaKe);
     final galat = galatKode;
     if (sah != null && (galat == null || _adaKode(sah, sekarangServer))) {
@@ -245,7 +246,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         pertemuanId: sumberAbsen.pertemuanId,
         kode: sah,
         ukuranQr: ukuranQr,
-        mendatar: mendatar,
+        lebarKolom: lebarKolom,
         peringatan: denganPeringatan ? peringatanKode(k) : null,
       );
     }
@@ -257,6 +258,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
     return KartuKode(
       ukuranQr: ukuranQr,
+      lebarKolom: lebarKolom,
       child: SizedBox.square(dimension: ukuranQr, child: const Memuat(pesan: 'Memuat kode...')),
     );
   }

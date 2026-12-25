@@ -6,8 +6,10 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_presensi.dart' show Absen, Abstrak, Skor, StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart' show HalamanQrAbsen;
+import 'package:portal/halaman/bimbel/fasilitator/panel_kode.dart' show KartuKode;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart' show tabelRute;
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/spanduk.dart';
 
@@ -18,7 +20,7 @@ import 'bantu_fasilitator.dart';
 
 // Perbaikan layar QR fasilitator: "Coba lagi" pada galat akses, hasil buka/tutup lokal yang tidak basi, kalibrasi jam dari
 // jawaban kodeAbsen, jalan pulang ke beranda, daftar hadir yang tidak bergeser saat bonus diisi, tinjau ulang abstrak, tombol dan
-// keterangan yang mengikuti jam server, serta tanda saat kode baru tidak bisa diambil.
+// keterangan yang mengikuti jam server, tanda saat kode baru tidak bisa diambil, serta QR layar bersama yang memenuhi layar.
 
 const GalatBimbel _galatJaringan = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
 
@@ -48,7 +50,10 @@ bool _aktif(WidgetTester tester, String teks) =>
     tester.widget<ButtonStyleButton>(find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first).enabled;
 
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await muatFontPortal();
+  });
 
   group('Coba lagi pada galat akses membuka ulang sumber aslinya', () {
     testWidgets('galat slot: tetap galat sampai Coba lagi, lalu pulih', (tester) async {
@@ -862,6 +867,83 @@ void main() {
       expect(tester.getRect(find.byType(KodeQr)).bottom, lessThan(390), reason: 'QR tetap utuh di layar');
       expect(tester.getRect(find.text('123 459')).bottom, lessThan(390), reason: 'kode 6 digit tetap di layar');
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('QR memenuhi layar di mode layar bersama (A-214)', () {
+    const kepala = 'Kelas A · Penalaran Umum';
+
+    Future<LingkunganUji> bersama(WidgetTester tester, double lebar, double tinggi) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final env = _terbuka();
+      await env.pasang(tester, lebar: lebar, tinggi: tinggi);
+      await ketuk(tester, find.text('Mode layar bersama'));
+      return env;
+    }
+
+    // Laptop kecil dengan bilah browser, proyektor, laptop layar penuh, proyektor lama, dan layar besar.
+    for (final (lebar, tinggi, terkecil) in const [(1366.0, 650.0, 520.0), (1280.0, 720.0, 520.0), (1366.0, 768.0, 600.0), (1024.0, 768.0, 600.0), (1920.0, 1080.0, 850.0)]) {
+      testWidgets('${lebar.toInt()}x${tinggi.toInt()}: kode di samping QR, semuanya terlihat tanpa menggulir', (tester) async {
+        await bersama(tester, lebar, tinggi);
+        final qr = tester.getRect(find.byType(KodeQr));
+        expect(qr.width, greaterThanOrEqualTo(terkecil));
+        for (final f in [find.text(kepala), find.byType(KodeQr), find.text('123 456'), find.text('Kode berganti dalam 50 detik'), find.text('Kode berikutnya sudah siap.')]) {
+          final r = tester.getRect(f);
+          expect((Offset.zero & Size(lebar, tinggi)).expandToInclude(r), Offset.zero & Size(lebar, tinggi), reason: '$f di $r');
+          if (f.evaluate().single.widget is Text && tester.widget<Text>(f).data != kepala) expect(r.left, greaterThan(qr.right), reason: '$f');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('ponsel lanskap tidak berubah, ponsel dan tablet tegak memakai lebar layarnya', (tester) async {
+      for (final (lebar, tinggi, sisi) in const [(844.0, 390.0, 260.0), (390.0, 844.0, 324.0), (360.0, 640.0, 294.0), (768.0, 1024.0, 480.0)]) {
+        await bersama(tester, lebar, tinggi);
+        expect(tester.getSize(find.byType(KodeQr)).width, sisi, reason: '${lebar}x$tinggi');
+      }
+    });
+
+    testWidgets('jendela yang hampir persegi: kode dan hitung mundurnya tidak terdorong keluar layar', (tester) async {
+      await bersama(tester, 800, 800);
+      expect(tester.getSize(find.byType(KodeQr)).width, greaterThan(300));
+      expect(tester.getRect(find.text('Kode berikutnya sudah siap.')).bottom, lessThan(800));
+      expect(tester.getRect(find.text(kepala)).top, greaterThan(0));
+    });
+
+    testWidgets('tampilan biasa: ukuran QR tetap', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      for (final (lebar, tinggi, sisi) in const [(1366.0, 650.0, 294.0), (1280.0, 720.0, 364.0), (390.0, 844.0, 300.0)]) {
+        final env = _terbuka();
+        await env.pasang(tester, lebar: lebar, tinggi: tinggi);
+        expect(tester.getSize(find.byType(KodeQr)).width, sisi, reason: '${lebar}x$tinggi');
+      }
+    });
+
+    testWidgets('kode baru tidak bisa diambil: QR tidak bergeser, kode dan peringatannya terlihat tanpa menggulir', (tester) async {
+      final env = await bersama(tester, 1366, 650);
+      final qr = tester.getRect(find.byType(KodeQr));
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(tester.getRect(find.byType(KodeQr)), qr);
+      final peringatan = find.ancestor(of: find.textContaining('Kode yang tampil tetap berlaku'), matching: find.byType(Spanduk));
+      expect(tester.getRect(peringatan).left, greaterThan(qr.right));
+      expect(tester.getRect(peringatan).bottom, lessThanOrEqualTo(qr.bottom));
+      expect(tester.getRect(find.text('123 459')).top, greaterThanOrEqualTo(qr.top));
+    });
+
+    testWidgets('daftar kode sedang diambil lagi: kartunya tidak menyempit lalu melebar', (tester) async {
+      final env = await bersama(tester, 1366, 650);
+      final kartu = tester.getRect(find.byType(KartuKode));
+      final jawab = env.fungsi.tahan(Kontrak.callableKodeAbsen);
+      await env.maju(tester, const Duration(minutes: 8));
+      expect(find.text('Menyiapkan kode...'), findsOneWidget);
+      expect(tester.getRect(find.byType(KartuKode)), kartu);
+      jawab.complete(jawabanKode(sekarangMs: env.jam.ms, absenSampaiMs: selesaiUji.millisecondsSinceEpoch));
+      await tester.pumpAndSettle();
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(tester.getRect(find.byType(KartuKode)), kartu);
     });
   });
 
