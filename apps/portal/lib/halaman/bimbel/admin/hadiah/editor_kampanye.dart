@@ -12,6 +12,7 @@ import '../../../../tema.dart';
 import '../../../../widget/bilah_aksi.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
+import '../pemantauan/penyedia.dart' show namaBerkasAman, unduhCsv;
 import '../widget_program.dart' show LaporBerubah;
 import 'dialog_tryout.dart';
 import 'susunan_hadiah.dart';
@@ -236,18 +237,29 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     }
   }
 
-  Future<void> _batalkan(int jumlah) async {
+  Future<void> _batalkan() async {
     if (_sibuk) return;
-    final ya = await konfirmasi(
-      context,
-      judul: 'Batalkan kampanye?',
-      isi: _dibatalkan
-          ? 'Lanjutkan menarik hadiah yang tersisa dari kampanye ini.'
-          : 'Poin hadiah dari kampanye ini ditarik dari $jumlah penerima dan peringkat ikut berubah. Kampanye yang dibatalkan '
-                'tidak bisa diaktifkan lagi.',
-      ya: _dibatalkan ? 'Lanjutkan' : 'Batalkan kampanye',
-      bahaya: true,
-    );
+    final ya = _dibatalkan
+        ? await konfirmasi(
+            context,
+            judul: 'Lanjutkan pembatalan?',
+            isi: 'Lanjutkan menarik hadiah yang tersisa dari kampanye ini.',
+            ya: 'Lanjutkan',
+            tidak: 'Nanti',
+            bahaya: true,
+          )
+        : await konfirmasi(
+            context,
+            judul: 'Batalkan kampanye?',
+            isi: _dasar.isEmpty
+                ? 'Kampanye ini belum punya penerima yang tersimpan. Kampanye yang dibatalkan tidak bisa diaktifkan lagi.'
+                : 'Poin hadiah dari kampanye ini ditarik dari ${_dasar.length} penerima dan peringkat ikut berubah. Daftar penerimanya '
+                      'ikut hilang, jadi unduh dulu bila masih diperlukan. Bila poin penerima pernah dikurangi lewat koreksi, totalnya bisa '
+                      'turun di bawah 0 dan tampil sebagai 0. Kampanye yang dibatalkan tidak bisa diaktifkan lagi.',
+            ya: 'Batalkan kampanye',
+            tidak: 'Tidak',
+            bahaya: true,
+          );
     if (!ya || !mounted) return;
     setState(() {
       _sibuk = true;
@@ -286,6 +298,21 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
   // ---------------------------------------------------------------------------------------------
   // Tampilan
 
+  /// Kampanye dibatalkan, tetapi masih ada hadiah yang belum ditarik (atau penghitung lamanya belum nol).
+  bool get _batalBelumTuntas => _dibatalkan && (_dasar.isNotEmpty || widget.kampanye!.jumlahPenerima > 0);
+
+  /// Server menandai kampanye dibatalkan lebih dulu, lalu menarik hadiahnya sebagian demi sebagian, jadi penarikannya bisa
+  /// terputus di tengah jalan.
+  String _pesanBatal() {
+    if (_sibuk) return 'Sedang menarik hadiah dari peringkat...';
+    if (_dasar.isNotEmpty) {
+      final poin = _dasar.fold<int>(0, (j, h) => j + h.poin);
+      return 'Pembatalan belum selesai. ${_dasar.length} penerima ($poin poin) masih dihitung di peringkat. Tekan Lanjutkan pembatalan.';
+    }
+    if (_batalBelumTuntas) return 'Pembatalan belum selesai. Tekan Lanjutkan pembatalan untuk menuntaskannya.';
+    return 'Kampanye ini sudah dibatalkan. Hadiahnya tidak lagi dihitung di peringkat.';
+  }
+
   Widget _kepala() {
     final galat = _dicoba ? galatKepala(judul: _judul.text, keterangan: _keterangan.text) : const <String>[];
     final sumber = _sumber;
@@ -293,7 +320,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_dibatalkan) ...[
-          const Spanduk(nada: Nada.peringatan, pesan: 'Kampanye ini sudah dibatalkan. Hadiahnya tidak lagi dihitung di peringkat.'),
+          Spanduk(nada: Nada.peringatan, pesan: _pesanBatal()),
           const SizedBox(height: Jarak.s3),
         ],
         TextField(
@@ -348,21 +375,33 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
       children: [
         Text('Penerima (${kini.length})', style: tema.titleMedium),
         const SizedBox(height: Jarak.s1),
-        Text('Total $total poin. Nilai yang diisi adalah poin akhir tiap penerima, bukan tambahan.', style: tema.bodySmall),
+        if (!_dibatalkan || kini.isNotEmpty)
+          Text('Total $total poin.${_dibatalkan ? '' : ' Nilai yang diisi adalah poin akhir tiap penerima, bukan tambahan.'}', style: tema.bodySmall),
         const SizedBox(height: Jarak.s2),
-        if (!_dibatalkan)
+        if (!_dibatalkan || _dasar.isNotEmpty)
           Wrap(
             spacing: Jarak.s2,
             runSpacing: Jarak.s2,
             children: [
-              OutlinedButton.icon(onPressed: _sibuk ? null : () => _tambahPeserta(peserta), icon: const Icon(Icons.person_add_alt), label: const Text('Tambah peserta')),
-              OutlinedButton.icon(onPressed: _sibuk ? null : () => _dariTryout(peserta), icon: const Icon(Icons.quiz_outlined), label: const Text('Ambil dari tryout')),
-              OutlinedButton.icon(onPressed: _sibuk || kini.isEmpty ? null : _isiSama, icon: const Icon(Icons.format_list_numbered), label: const Text('Isi poin sama')),
+              if (!_dibatalkan) ...[
+                OutlinedButton.icon(onPressed: _sibuk ? null : () => _tambahPeserta(peserta), icon: const Icon(Icons.person_add_alt), label: const Text('Tambah peserta')),
+                OutlinedButton.icon(onPressed: _sibuk ? null : () => _dariTryout(peserta), icon: const Icon(Icons.quiz_outlined), label: const Text('Ambil dari tryout')),
+                OutlinedButton.icon(onPressed: _sibuk || kini.isEmpty ? null : _isiSama, icon: const Icon(Icons.format_list_numbered), label: const Text('Isi poin sama')),
+              ],
+              // Isinya hadiah yang tersimpan, bukan isian di layar: berkas ini catatan siapa yang benar-benar menerima.
+              if (_dasar.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: _sibuk ? null : () => unduhCsv(context, ref, 'hadiah-${namaBerkasAman(_kepalaTersimpan?.judul ?? '')}.csv', csvHadiah(_dasar, peserta)),
+                  icon: const Icon(Icons.download),
+                  label: const Text('Unduh daftar penerima'),
+                ),
             ],
           ),
         const SizedBox(height: Jarak.s3),
         if (kini.isEmpty)
-          const Kosong(ikon: Icons.redeem_outlined, judul: 'Belum ada penerima', pesan: 'Tambah peserta satu per satu atau ambil dari peringkat tryout.')
+          _dibatalkan
+              ? const Kosong(ikon: Icons.redeem_outlined, judul: 'Tidak ada penerima lagi', pesan: 'Semua hadiah kampanye ini sudah ditarik.')
+              : const Kosong(ikon: Icons.redeem_outlined, judul: 'Belum ada penerima', pesan: 'Tambah peserta satu per satu atau ambil dari peringkat tryout.')
         else
           for (final b in kini) KeyedSubtree(key: _kunciBaris.putIfAbsent(b.uid, GlobalKey.new), child: _barisPenerima(b)),
       ],
@@ -435,7 +474,6 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
 
   /// Bilah atas yang tetap terlihat: kembali ke daftar, Simpan, dan Batalkan kampanye.
   Widget _bilah() {
-    final jumlah = _dasar.length;
     return BilahAksi(
       atas: true,
       maks: _lebarIsi,
@@ -448,9 +486,9 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
             icon: const Icon(Icons.save_outlined),
             label: Text(_sibuk ? 'Menyimpan...' : 'Simpan kampanye'),
           ),
-        if (!_baru && (!_dibatalkan || jumlah > 0))
+        if (!_baru && (!_dibatalkan || _batalBelumTuntas))
           OutlinedButton.icon(
-            onPressed: _sibuk ? null : () => _batalkan(jumlah),
+            onPressed: _sibuk ? null : _batalkan,
             style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
             icon: const Icon(Icons.block),
             label: Text(_dibatalkan ? 'Lanjutkan pembatalan' : 'Batalkan kampanye'),

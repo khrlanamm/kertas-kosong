@@ -4,6 +4,7 @@ import '../../../../data/bimbel/model_presensi.dart' show Hadiah;
 import '../../../../data/model.dart' show Sesi, StatusPendaftar;
 import '../../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../../layanan/bimbel/fungsi_bimbel.dart' show ItemHadiah;
+import '../../../../util/csv.dart' show barisCsv;
 import '../../../../util/peringkat_tryout.dart';
 
 // Susunan editor kampanye poin: penerima, validasi, selisih yang dikirim ke `hadiahAtur`, dan bantuan isi dari peringkat
@@ -100,6 +101,16 @@ List<ItemHadiah> perubahanHadiah(Iterable<Hadiah> tersimpan, Iterable<BarisPener
     if (!uidBaris.contains(h.uid)) hasil.add(ItemHadiah(uid: h.uid, poin: 0, catatan: ''));
   }
   return hasil;
+}
+
+/// CSV penerima dan poinnya dari hadiah yang [tersimpan] di server. Nama, email, dan kelas dari [peserta]; yang bukan peserta lagi
+/// tetap ditulis, tanpa email.
+String csvHadiah(Iterable<Hadiah> tersimpan, Iterable<PendaftarProgram> peserta) {
+  final email = {for (final p in peserta) p.uid: p.email};
+  return barisCsv([
+    ['Nama lengkap', 'Email', 'Kelas', 'Poin', 'Catatan'],
+    for (final b in barisDariHadiah(tersimpan, peserta)) [b.nama, email[b.uid], b.kelas, b.poin, b.catatan],
+  ]);
 }
 
 /// Satu baris pilihan pada bantuan tryout: [peringkat] dari hasil tryout (1 = tertinggi, seri berbagi nomor), [peserta] false

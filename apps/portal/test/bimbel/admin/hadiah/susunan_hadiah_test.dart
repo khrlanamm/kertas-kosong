@@ -63,6 +63,16 @@ void main() {
     expect(pesanPenerimaSalah(['Alya', 'Bagas', 'Citra', 'Dimas', 'Eka']), 'Poin 5 penerima belum benar: Alya, Bagas, Citra, dan 2 lainnya. Isi 1 sampai 1000.');
   });
 
+  test('csvHadiah: hadiah tersimpan urut nama; yang bukan peserta lagi tanpa email; catatan berawalan "=" dilindungi (A-225)', () {
+    final p = pendaftarContoh(nama: 'peserta dewasa gap year, diterima berkelas');
+    expect(csvHadiah([_h(p.uid, 40, '=1+1'), _h('hilang', 5, 'Juara; 2')], [p]).split('\n').toSet(), {
+      'Nama lengkap;Email;Kelas;Poin;Catatan',
+      '${p.nama};${p.email};${p.kelas};40;\'=1+1',
+      'Bukan peserta lagi;;;5;"Juara; 2"',
+    });
+    expect(p.email, contains('@'), reason: 'prasyarat: contohnya punya email');
+  });
+
   test('galatPoin, galatCatatan, galatKepala mengikuti batas kontrak', () {
     expect(galatPoin(null), 'Isi poin.');
     expect(galatPoin(0), 'Minimal 1.');
