@@ -11,7 +11,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/olahan_skor/kartu_olahan_skor.dart';
 import 'package:portal/halaman/admin/tab_hasil.dart';
 import 'package:portal/layanan/repo.dart';
-import 'package:portal/tema.dart' show buatTema;
+import 'package:portal/tema.dart' show Warna, buatTema;
 
 import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import '../../bimbel/rute/bantu_rute.dart';
@@ -212,6 +212,51 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
       expect(tester.getRect(kolomAkhir).right, lessThanOrEqualTo(1366));
+    });
+  });
+
+  group('kolom Pelanggaran selama tryout berjalan (A-224)', () {
+    final keterangan = find.textContaining('Kolom Pelanggaran baru bertambah setelah subtes dikumpulkan.');
+    Ujian ujian({required bool ditutup, bool pengawasan = true}) => Ujian(
+      id: 'u1',
+      judul: 'Tryout Contoh',
+      terbit: true,
+      buka: DateTime.utc(2027, 5, 1),
+      tutup: DateTime.utc(2027, 5, ditutup ? 2 : 30),
+      subtes: _ujian.subtes,
+      pengaturan: PengaturanUjian(pengawasan: pengawasan),
+    );
+    const sesi = [
+      Sesi(id: 's1', uid: 'uid-1', ujianId: 'u1', nama: 'Ani', subtesAktif: 'pk'),
+      Sesi(id: 's2', uid: 'uid-2', ujianId: 'u1', nama: 'Budi', subtesSelesai: ['pk'], selesai: true),
+      Sesi(id: 's3', uid: 'uid-3', ujianId: 'u1', nama: 'Citra', subtesSelesai: ['pk'], selesai: true, pelanggaran: 2),
+    ];
+    final sel = find.byTooltip('Lihat catatan pengawasan');
+
+    testWidgets('catatan peserta yang masih mengerjakan bisa dibuka walau angkanya 0', (tester) async {
+      await _pasang(
+        tester,
+        ujian: ujian(ditutup: false),
+        sumber: [
+          sesiUjianProvider.overrideWith((ref, id) => Stream.value(sesi)),
+          repoProvider.overrideWithValue(_RepoJejak((catatan: [(subtesId: 'pk', jenis: 'salin', waktu: DateTime.utc(2027, 5, 3, 4))], penuh: false))),
+        ],
+      );
+      expect(sel, findsNWidgets(2), reason: 'Budi sudah selesai tanpa pelanggaran');
+      Color? warna(String angka) =>
+          tester.widget<TextButton>(find.widgetWithText(TextButton, angka)).style?.foregroundColor?.resolve(const <WidgetState>{});
+      expect(warna('2'), Warna.salah);
+      expect(warna('0'), isNot(Warna.salah), reason: 'nol bukan tanda bahaya');
+      await _ketuk(tester, find.widgetWithText(TextButton, '0'));
+      expect(find.text('Catatan pengawasan: Ani'), findsOneWidget);
+      expect(find.text('Mencoba menyalin'), findsOneWidget);
+    });
+
+    testWidgets('keterangannya tampil selama tryout belum ditutup dan pengawasannya menyala', (tester) async {
+      for (final (u, tampil) in [(ujian(ditutup: false), true), (ujian(ditutup: true), false), (ujian(ditutup: false, pengawasan: false), false)]) {
+        await _pasang(tester, ujian: u, sumber: [sesiUjianProvider.overrideWith((ref, id) => Stream.value(sesi))]);
+        expect(keterangan, tampil ? findsOneWidget : findsNothing);
+      }
     });
   });
 

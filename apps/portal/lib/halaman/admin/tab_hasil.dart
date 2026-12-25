@@ -290,6 +290,14 @@ class _TabHasilState extends ConsumerState<TabHasil> {
               ),
               const SizedBox(height: Jarak.s2),
               RingkasanSaring(tampil: tampil.length, total: daftar.length, satuan: 'peserta'),
+              if (!tutup && u.pengaturan.pengawasan) ...[
+                const SizedBox(height: Jarak.s1),
+                Text(
+                  'Kolom Pelanggaran baru bertambah setelah subtes dikumpulkan. Untuk peserta yang sedang mengerjakan, ketuk angkanya '
+                  'untuk melihat catatan terbaru.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               const SizedBox(height: Jarak.s3),
               if (tampil.isEmpty)
                 KosongSaring(padaReset: _reset)
@@ -340,12 +348,16 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                             DataCell(Text(x.skorRata == null ? '-' : formatSkor(x.skorRata!, desimal: 2))),
                             DataCell(Text(x.hasil.isEmpty ? '-' : '${x.totalBenar}')),
                             DataCell(
-                              x.pelanggaran == 0
+                              // Angkanya dihitung saat subtes dikumpulkan, jadi 0 pada yang sedang mengerjakan belum tentu tanpa catatan.
+                              x.pelanggaran == 0 && (x.subtesAktif == null || !u.pengaturan.pengawasan)
                                   ? const Text('0')
-                                  : TextButton(
-                                      onPressed: () => _rincian(x),
-                                      style: TextButton.styleFrom(foregroundColor: Warna.salah),
-                                      child: Text('${x.pelanggaran}'),
+                                  : Tooltip(
+                                      message: 'Lihat catatan pengawasan',
+                                      child: TextButton(
+                                        onPressed: () => _rincian(x),
+                                        style: x.pelanggaran == 0 ? null : TextButton.styleFrom(foregroundColor: Warna.salah),
+                                        child: Text('${x.pelanggaran}'),
+                                      ),
                                     ),
                             ),
                             DataCell(Text(x.sekolah)),
