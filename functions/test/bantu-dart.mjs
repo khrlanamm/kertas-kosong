@@ -116,17 +116,37 @@ function daftarTry(p) {
 
 const BUKAN_TIPE = /^(return|await|throw|in|is|as|new|yield|case|when|else|do|assert)$/;
 
+/**
+ * Nama di [i] didahului tipe, `var`, `final`, atau `late`: `final x`, `String x`, `String? x`, `List<int> x` (tandanya menempel,
+ * beda dari `a > x` dan `a ? x = 1 : 2`).
+ */
+function bertipe(p, i) {
+  const sebelum = p[i - 1]?.teks ?? "";
+  if (!/^[A-Za-z_$]/.test(p[i].teks)) return false;
+  if ([">", "?"].includes(sebelum)) return p[i - 2] !== undefined && p[i - 2].letak + p[i - 2].teks.length === p[i - 1].letak;
+  return /^\w+$/.test(sebelum) && !BUKAN_TIPE.test(sebelum);
+}
+
+/** Nama sesudah koma di [i] dideklarasikan pernyataan yang sama dengan nama sebelumnya: `var a = 0, b = 0;` dan `Object? a, b;`. */
+function deklarasiLanjutan(p, i) {
+  const blok = p[i].induk;
+  if (p[i - 1]?.teks !== "," || p[blok]?.teks !== "{") return false;
+  for (let j = i - 2; j > blok; j--) {
+    // `}` yang langsung diikuti kata menutup pernyataan sebelumnya, bukan bagian nilai awal seperti `{'a': 1}, b`.
+    if (p[j].teks === ";" || (p[j].teks === "}" && /^\w/.test(p[j + 1].teks))) return false;
+    if (salahSatu(p[j + 1], "=", ",") && bertipe(p, j)) return true;
+    if (PENUTUP.includes(p[j].teks)) j = p[j].pasangan;
+  }
+  return false;
+}
+
 /** Bila nama di [i] sebuah deklarasi: `{ awal, akhir }`; [akhir] = potongan terakhir yang masih melihatnya. */
 function deklarasiDi(p, i) {
-  const sebelum = p[i - 1]?.teks ?? "";
   if (!salahSatu(p[i + 1], "=", ";", ",", ")", "}", "]", "in")) return undefined;
   let b = p[i].induk;
-  // `final x`, `String x`, `String? x`, `List<int> x` (tandanya menempel, beda dari `a > x` dan `a ? x = 1 : 2`), atau
-  // parameter tanpa tipe: `(a, x) => …` dan `catch (e, x) {`.
-  const menempel = p[i - 2] && p[i - 2].letak + p[i - 2].teks.length === p[i - 1].letak;
-  const bertipe = [">", "?"].includes(sebelum) ? menempel : /^\w+$/.test(sebelum) && !BUKAN_TIPE.test(sebelum);
-  const parameter = ["(", ","].includes(sebelum) && p[b].teks === "(" && !salahSatu(p[b - 1], "if", "while", "switch") && badanSesudah(p, b);
-  if (!bertipe && !parameter) return undefined;
+  // Parameter tanpa tipe: `(a, x) => …` dan `catch (e, x) {`.
+  const parameter = () => salahSatu(p[i - 1], "(", ",") && p[b]?.teks === "(" && !salahSatu(p[b - 1], "if", "while", "switch") && badanSesudah(p, b);
+  if (!bertipe(p, i) && !parameter() && !deklarasiLanjutan(p, i)) return undefined;
   // Parameter dan kepala `for` terlihat sampai ujung badan sesudahnya; `{int? x}` dan `[int? x]` bagian dari `(…)`-nya.
   while (b > 0 && (p[b].teks === "[" || (p[b].teks === "{" && salahSatu(p[b - 1], "(", ",")))) b = p[b].induk;
   if (p[b]?.teks !== "(") return { awal: i, akhir: p[b]?.pasangan ?? p.length - 1 };

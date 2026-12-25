@@ -60,4 +60,31 @@ void main() {
     f.jawaban = {'batas': null, 'menit': 0};
     expect(await LayananFungsi(f).aturPengerjaan(ujianId: 'u1', uid: 'x', subtesId: 'pu', aksi: AksiPengerjaan.ulangAwal), (batas: null, menit: 0));
   });
+
+  test('mulaiSubtes: selalu menyebut apakah hanya melanjutkan', () async {
+    final f = _Functions()..jawaban = {'status': 'lanjut', 'sekarang': 1000, 'batas': 2000};
+    await LayananFungsi(f).mulaiSubtes('u1', 'pu', lanjutSaja: true);
+    await LayananFungsi(f).mulaiSubtes('u1', 'pu');
+    expect([for (final k in f.kiriman) k.$1], ['mulaiSubtes', 'mulaiSubtes']);
+    expect([for (final k in f.kiriman) k.$2], [
+      {'ujianId': 'u1', 'subtesId': 'pu', 'lanjutSaja': true},
+      {'ujianId': 'u1', 'subtesId': 'pu', 'lanjutSaja': false},
+    ]);
+  });
+
+  test('kumpulkanSubtes: `otomatis` hanya dikirim saat waktu habis, dan `belumHabis` membawa batas dan jam server', () async {
+    final f = _Functions()..jawaban = {'ok': true, 'semuaSelesai': true, 'benar': 12, 'jumlah': 20, 'kosong': 3};
+    final hasil = await LayananFungsi(f).kumpulkanSubtes('u1', 'pu');
+    expect(hasil, (semuaSelesai: true, benar: 12, jumlah: 20, kosong: 3, belumHabis: null));
+
+    final sekarang = DateTime.utc(2027, 5, 3, 4);
+    final batas = sekarang.add(const Duration(minutes: 10));
+    f.jawaban = {'belumHabis': true, 'batas': batas.millisecondsSinceEpoch, 'sekarang': sekarang.millisecondsSinceEpoch};
+    final belum = (await LayananFungsi(f).kumpulkanSubtes('u1', 'pu', otomatis: true)).belumHabis!;
+    expect((belum.batas.toUtc(), belum.sekarang.toUtc()), (batas, sekarang));
+    expect([for (final k in f.kiriman) k.$2], [
+      {'ujianId': 'u1', 'subtesId': 'pu'},
+      {'ujianId': 'u1', 'subtesId': 'pu', 'otomatis': true},
+    ]);
+  });
 }

@@ -459,30 +459,23 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     laporBerubah(_perluDisimpan(tersimpan));
     return PopScope(
       canPop: !_sibuk,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _bilah(tersimpan),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(top: Jarak.s4, bottom: Jarak.s10),
+      child: IsiBerbilah(
+        kepala: _bilah(tersimpan),
+        isi: Padding(
+          padding: const EdgeInsets.only(top: Jarak.s4),
+          child: Lebar(
+            maks: _lebarIsi,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Lebar(
-                  maks: _lebarIsi,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ..._hasilKirim(),
-                      _kepala(tersimpan),
-                      const SizedBox(height: Jarak.s4),
-                      _penerima(peserta),
-                    ],
-                  ),
-                ),
+                ..._hasilKirim(),
+                _kepala(tersimpan),
+                const SizedBox(height: Jarak.s4),
+                _penerima(peserta),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

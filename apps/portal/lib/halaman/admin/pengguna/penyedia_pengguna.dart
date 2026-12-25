@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
-import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, repoBimbelProvider;
+import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, repoBimbelProvider, uidAktifProvider;
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show FungsiBimbel;
+import '../../../layanan/bimbel/hasil_fungsi.dart' show FotoAkunAdmin;
+import '../../../util/admin/data_pengguna.dart' show FilterPengguna;
 
 // Provider menu Pengguna (A-182). Semua bisa di-override di tes.
 
@@ -14,6 +17,21 @@ final semuaPendaftaranAdminProvider = FutureProvider.autoDispose<List<PendaftarP
   (ref) => ref.watch(repoBimbelProvider).ambilSemuaPendaftaran(),
   retry: (_, _) => null,
 );
+
+/// Kata cari dan filter menu Pengguna. Diingat selama portal terbuka, supaya daftarnya masih sama sesudah admin membuka satu
+/// pendaftaran lalu kembali; kosong lagi sesudah keluar atau berganti akun. Sengaja tidak ditulis di alamat halaman: nama dan
+/// email yang dicari akan tersimpan di riwayat browser.
+class FilterPenggunaNotifier extends Notifier<FilterPengguna> {
+  @override
+  FilterPengguna build() {
+    ref.watch(uidAktifProvider);
+    return const FilterPengguna();
+  }
+
+  void atur(FilterPengguna filter) => state = filter;
+}
+
+final filterPenggunaProvider = NotifierProvider<FilterPenggunaNotifier, FilterPengguna>(FilterPenggunaNotifier.new);
 
 /// Foto Profil satu akun di cache daftar Pengguna.
 class FotoMuat {
@@ -28,16 +46,24 @@ class FotoMuat {
 }
 
 /// Cache Foto Profil untuk avatar dan detail di menu Pengguna. [minta] mengantre uid; antrean dikirim berkelompok (paling
-/// banyak `Kontrak.batasFotoAkunAdminUidMaks` uid per panggilan `ambilFoto.akunAdmin`). Butir `tunda` diantre lagi. Cache
-/// paling banyak [batasCache] foto; yang tertua dibuang lebih dulu. Dilepas saat halaman ditutup.
+/// banyak `Kontrak.batasFotoAkunAdminUidMaks` uid per panggilan `ambilFoto.akunAdmin`). Butir `tunda` diantre lagi, dan
+/// kelompok yang gagal dicoba sekali lagi sebelum ditandai [FotoMuat.gagal]. Cache paling banyak [batasCache] foto; yang tertua
+/// dibuang lebih dulu. Dilepas saat halaman ditutup.
 class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
   static const int batasCache = 300;
 
+  /// Jeda sebelum kelompok yang gagal dicoba lagi.
+  static const Duration _jedaUlang = Duration(seconds: 2);
+
   final Set<String> _antre = {};
   bool _jalan = false;
+  Timer? _ulang;
 
   @override
-  Map<String, FotoMuat> build() => const {};
+  Map<String, FotoMuat> build() {
+    ref.onDispose(() => _ulang?.cancel());
+    return const {};
+  }
 
   void minta(String uid) {
     if (state.containsKey(uid) || _antre.contains(uid)) return;
@@ -54,6 +80,17 @@ class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
     minta(uid);
   }
 
+  Future<List<FotoAkunAdmin>> _ambil(FungsiBimbel fungsi, List<String> kelompok) async {
+    try {
+      return await fungsi.ambilFotoAkunAdmin(kelompok);
+    } catch (_) {
+      final jeda = Completer<void>();
+      _ulang = Timer(_jedaUlang, jeda.complete);
+      await jeda.future;
+    }
+    return fungsi.ambilFotoAkunAdmin(kelompok);
+  }
+
   Future<void> _proses() async {
     final fungsi = ref.read(fungsiBimbelProvider);
     try {
@@ -63,7 +100,7 @@ class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
         state = {...state, for (final u in kelompok) u: FotoMuat.sedang};
         Map<String, FotoMuat> hasil;
         try {
-          final foto = await fungsi.ambilFotoAkunAdmin(kelompok);
+          final foto = await _ambil(fungsi, kelompok);
           hasil = {};
           for (final f in foto) {
             if (f.tunda) {
@@ -100,34 +137,55 @@ class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
 
 final fotoPenggunaProvider = NotifierProvider.autoDispose<FotoPenggunaNotifier, Map<String, FotoMuat>>(FotoPenggunaNotifier.new);
 
+/// Jeda sebelum satu kelompok foto ekspor dicoba lagi, sesudah gagal pertama dan kedua.
+const List<Duration> _jedaUlangEkspor = [Duration(seconds: 1), Duration(seconds: 3)];
+
+/// Foto satu [kelompok] untuk ekspor, dicoba paling banyak tiga kali. Null bila tetap gagal, atau dibatalkan selagi menunggu.
+Future<List<FotoAkunAdmin>?> _ambilKelompok(FungsiBimbel fungsi, List<String> kelompok, bool Function() batal) async {
+  for (var i = 0; ; i++) {
+    try {
+      return await fungsi.ambilFotoAkunAdmin(kelompok);
+    } catch (_) {
+      if (i == _jedaUlangEkspor.length) return null;
+    }
+    await Future<void>.delayed(_jedaUlangEkspor[i]);
+    if (batal()) return null;
+  }
+}
+
 /// Ambil Foto Profil terbaru [uids] untuk ekspor, berkelompok. [kemajuan] dipanggil setelah tiap kelompok (selesai, total);
-/// [batal] diperiksa sebelum tiap kelompok. Hasil: uid ke (byte, tipe); akun tanpa foto tidak ada di peta. Galat diteruskan.
-Future<Map<String, ({Uint8List bytes, String tipe})>> ambilFotoEkspor(
+/// [batal] diperiksa sebelum tiap kelompok dan tiap percobaan ulang. Hasilnya `foto` (uid ke byte dan tipe; akun tanpa foto
+/// tidak ada di peta) dan `gagal` (uid yang fotonya tidak terambil): galat tidak menggagalkan foto lain.
+Future<({Map<String, ({Uint8List bytes, String tipe})> foto, Set<String> gagal})> ambilFotoEkspor(
   FungsiBimbel fungsi,
   List<String> uids, {
-  void Function(int selesai, int total)? kemajuan,
-  bool Function()? batal,
+  required void Function(int selesai, int total) kemajuan,
+  required bool Function() batal,
 }) async {
-  final hasil = <String, ({Uint8List bytes, String tipe})>{};
+  final foto = <String, ({Uint8List bytes, String tipe})>{};
+  final gagal = <String>{};
   final antre = [...uids];
-  var selesai = 0;
-  while (antre.isNotEmpty) {
-    if (batal?.call() ?? false) break;
+  var gagalBerturut = 0;
+  while (antre.isNotEmpty && !batal()) {
     final kelompok = antre.take(Kontrak.batasFotoAkunAdminUidMaks).toList();
     antre.removeRange(0, kelompok.length);
-    final foto = await fungsi.ambilFotoAkunAdmin(kelompok);
-    final tunda = <String>[];
-    for (final f in foto) {
-      if (f.tunda) {
-        tunda.add(f.uid);
-        continue;
+    final terambil = await _ambilKelompok(fungsi, kelompok, batal);
+    if (terambil == null) {
+      gagal.addAll(kelompok);
+      gagalBerturut++;
+      if (gagalBerturut == 2) {
+        // Koneksinya yang bermasalah: sisanya tidak ditunggu satu per satu.
+        gagal.addAll(antre);
+        antre.clear();
       }
-      final b = f.bytes;
-      if (b != null) hasil[f.uid] = (bytes: b, tipe: f.tipe);
+    } else {
+      gagalBerturut = 0;
+      for (final f in terambil) {
+        if (f.bytes case final b?) foto[f.uid] = (bytes: b, tipe: f.tipe);
+      }
+      antre.insertAll(0, [for (final f in terambil) if (f.tunda) f.uid]);
     }
-    antre.insertAll(0, tunda);
-    selesai += kelompok.length - tunda.length;
-    kemajuan?.call(selesai, uids.length);
+    kemajuan(uids.length - antre.length, uids.length);
   }
-  return hasil;
+  return (foto: foto, gagal: gagal);
 }

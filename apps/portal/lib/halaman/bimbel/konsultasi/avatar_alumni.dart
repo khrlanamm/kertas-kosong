@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../tema.dart';
+import '../../../widget/gambar_jaringan.dart';
 import '../../../widget/konten.dart' show KebijakanKonten;
 
 final RegExp _spasi = RegExp(r'\s+');
@@ -43,17 +44,7 @@ class AvatarAlumni extends StatelessWidget {
     final url = fotoUrl;
     final Widget isi = url == null || url.isEmpty || !KebijakanKonten.gambarTepercaya(url)
         ? inisial
-        : ClipOval(
-            child: Image.network(
-              url,
-              width: ukuran,
-              height: ukuran,
-              fit: BoxFit.cover,
-              // Foto dari Firebase Storage dimuat lewat elemen <img> bila CORS bucket belum diatur.
-              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-              errorBuilder: (context, error, stack) => inisial,
-            ),
-          );
+        : ClipOval(child: GambarJaringan(url, lebar: ukuran, tinggi: ukuran, fit: BoxFit.cover, cadangan: inisial));
     return ExcludeSemantics(child: isi);
   }
 }

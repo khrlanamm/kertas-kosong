@@ -88,7 +88,7 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       // Laporan unggah foto yang dulu gagal terkirim karena koneksi putus dikirim begitu akunnya terbaca lagi.
       unawaited(ref.read(pelaporFotoProvider).kirimTertunda());
       // Tanpa akun, server menolak menyebut jamnya dan jadwal berikutnya bisa 10 menit lagi.
-      if (ref.exists(jamServerProvider)) unawaited(ref.read(jamServerProvider.notifier).selaraskanSesudahMasuk());
+      if (ref.exists(jamServerProvider)) unawaited(ref.read(jamServerProvider.notifier).selaraskanUlang());
     });
     return MaterialApp.router(
       // Judul sebelum halaman pertama tampil; selanjutnya `ikutiJudulTab` (rute.dart) menyebut halamannya.

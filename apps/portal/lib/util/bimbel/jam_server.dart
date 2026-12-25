@@ -63,6 +63,42 @@ const List<Duration> jedaUlangSelarasJam = [Duration(seconds: 5), Duration(secon
 /// Jam perangkat; diganti di tes.
 final jamPerangkatProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Jam yang hanya maju: tidak ikut berubah saat jam perangkat diatur ulang. Diganti di tes.
+final jamMonotonProvider = Provider<Duration Function()>((ref) {
+  final jam = Stopwatch()..start();
+  return () => jam.elapsed;
+});
+
+/// Mengetahui bahwa jam perangkat meloncat (diubah pemiliknya, atau membetulkan diri lewat jaringan): majunya tidak sama lagi dengan
+/// jam yang hanya maju. Selisih di [JamServer] sesudah itu salah sampai diukur ulang. Di beberapa browser jam yang hanya maju
+/// berhenti selama perangkat tidur; itu terbaca sebagai loncatan juga, dan akibatnya hanya satu pengukuran tambahan.
+class PendeteksiLoncatan {
+  PendeteksiLoncatan(this._perangkat, this._monoton) {
+    _catat();
+  }
+
+  /// Perbedaan yang masih wajar di antara dua jam yang dibaca berurutan.
+  static const Duration toleransi = Duration(seconds: 3);
+
+  final DateTime Function() _perangkat;
+  final Duration Function() _monoton;
+  late DateTime _perangkatLalu;
+  late Duration _monotonLalu;
+
+  void _catat() {
+    _perangkatLalu = _perangkat();
+    _monotonLalu = _monoton();
+  }
+
+  /// Benar satu kali untuk setiap loncatan sejak dibuat atau sejak loncatan sebelumnya.
+  bool terjadi() {
+    final beda = _perangkat().difference(_perangkatLalu) - (_monoton() - _monotonLalu);
+    if (beda.abs() <= toleransi) return false;
+    _catat();
+    return true;
+  }
+}
+
 /// Menyelaraskan ulang jam saat tab atau aplikasi kembali aktif: selama tersembunyi timer ditahan peramban, dan jam
 /// perangkat bisa melompat (tidur, sinkron NTP).
 class _PemantauSiklus with WidgetsBindingObserver {
@@ -134,9 +170,9 @@ class JamServerNotifier extends Notifier<JamServer> {
   /// penyelarasan sedang berjalan: menunggu yang itu, tidak mengirim permintaan kedua.
   Future<void> selaraskanSekarang() => _selaraskan(state);
 
-  /// Selaraskan begitu ada akun yang masuk. Penyelarasan yang sedang berjalan mungkin berangkat sebelum akunnya terbaca dan
-  /// akan ditolak, jadi itu ditunggu lalu diulang. Tidak melempar.
-  Future<void> selaraskanSesudahMasuk() async {
+  /// Ukur ulang karena sesuatu baru saja berubah: ada akun yang masuk, atau jam perangkat meloncat. Penyelarasan yang sedang
+  /// berjalan mungkin berangkat sebelum perubahan itu, jadi hasilnya tidak berlaku: ditunggu, lalu diulang. Tidak melempar.
+  Future<void> selaraskanUlang() async {
     await _sedangJalan;
     if (ref.mounted) await _selaraskan(state);
   }

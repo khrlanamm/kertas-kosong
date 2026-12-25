@@ -245,7 +245,18 @@ class TulisBank {
     }
     final aman = nama.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
     final ref = _storage.ref('$awalanStorageBank/$uid/${DateTime.now().millisecondsSinceEpoch}-$aman');
-    await ref.putData(data, SettableMetadata(contentType: jenis));
+    try {
+      await ref.putData(data, SettableMetadata(contentType: jenis));
+    } on FirebaseException catch (e, jejak) {
+      if (e.code != 'unauthorized') rethrow;
+      // Gambar yang sampai tetapi jawabannya hilang di jalan dikirim ulang oleh SDK, lalu ditolak karena namanya sudah terisi
+      // (rules, A-222). Folder ini milik pengunggah dan namanya memuat waktu, jadi berkas yang ada di sana pasti kiriman ini.
+      try {
+        return await ref.getDownloadURL();
+      } catch (_) {
+        Error.throwWithStackTrace(e, jejak);
+      }
+    }
     return ref.getDownloadURL();
   });
 

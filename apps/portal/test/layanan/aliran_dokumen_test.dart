@@ -33,6 +33,8 @@ class _Dok implements QueryDocumentSnapshot<Json> {
   @override
   final DocumentReference<Json> reference;
   @override
+  String get id => reference.path.split('/').last;
+  @override
   bool get exists => _isi != null;
   @override
   Json data() => _isi ?? const {};
@@ -74,11 +76,24 @@ class _Sesi implements CollectionReference<Json> {
   };
 }
 
-class _Firestore implements FirebaseFirestore {
-  _Firestore(this.sesi);
-  final _Sesi sesi;
+// Koleksi `pengguna` palsu untuk `Repo.pantauSemuaPengguna`. `orderBy('nama')` mengurutkan menurut kode huruf, seperti Firestore.
+// ignore: subtype_of_sealed_class
+class _Akun implements CollectionReference<Json> {
+  _Akun(this.isi);
+  final List<(String, String)> isi;
   @override
-  CollectionReference<Json> collection(String jalur) => jalur == 'sesi' ? sesi : throw StateError(jalur);
+  Stream<QuerySnapshot<Json>> snapshots({bool includeMetadataChanges = false, ListenSource source = ListenSource.defaultSource}) =>
+      Stream.value(_Daftar([for (final (uid, nama) in isi) _Dok({'nama': nama}, jalur: 'pengguna/$uid')]));
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      i.memberName == #orderBy ? _Akun([...isi]..sort((a, b) => a.$2.compareTo(b.$2))) : super.noSuchMethod(i);
+}
+
+class _Firestore implements FirebaseFirestore {
+  _Firestore(this.koleksi);
+  final Map<String, CollectionReference<Json>> koleksi;
+  @override
+  CollectionReference<Json> collection(String jalur) => koleksi[jalur] ?? (throw StateError(jalur));
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -141,8 +156,26 @@ void main() {
     expect(dokumenServer(_Daftar([_Dok({'n': 1})], cache: true)), hasLength(1));
   });
 
+  test('Repo.pantauSemuaPengguna: urut abjad tanpa membedakan huruf besar, aksen, dan spasi di depan', () async {
+    Future<List<String>> urutan(List<(String, String)> akun) async =>
+        [for (final p in await Repo(_Firestore({'pengguna': _Akun(akun)}), _Storage()).pantauSemuaPengguna().first) p.uid];
+    expect(
+      await urutan([
+        ('zaki', 'Zaki'),
+        ('kecil', 'budi santoso'),
+        ('beda', 'Budi Santosa'),
+        ('spasi', ' Ani'),
+        ('abdul', 'abdul'),
+        ('aksen', '\u00c1lvaro'),
+      ]),
+      ['abdul', 'aksen', 'spasi', 'beda', 'kecil', 'zaki'],
+    );
+    // Nama yang sama persis: urut uid, supaya kartunya tidak bertukar tempat setiap kali ada akun yang berubah.
+    expect(await urutan([('c', 'Siti'), ('a', 'Siti'), ('b', 'Siti')]), ['a', 'b', 'c']);
+  });
+
   group('Repo.adaPeserta', () {
-    Future<bool> periksa(_Sesi sesi) => Repo(_Firestore(sesi), _Storage()).adaPeserta('u1');
+    Future<bool> periksa(_Sesi sesi) => Repo(_Firestore({'sesi': sesi}), _Storage()).adaPeserta('u1');
     Json baris(String ujianId, {required bool uji}) => {'ujianId': ujianId, 'uji': uji};
 
     test('percobaan admin dan peserta tryout lain tidak dihitung', () async {

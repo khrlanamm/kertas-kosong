@@ -205,10 +205,14 @@ class KotakSetuju extends StatelessWidget {
     this.wajib = true,
     this.pesanGalat = 'Semua persetujuan wajib dicentang.',
     this.aktif = true,
+    this.sekarang,
   });
 
   final String judul;
   final String teks;
+
+  /// Keadaan yang sekarang berlaku, untuk pilihan yang tidak wajib: kotaknya selalu mulai kosong.
+  final String? sekarang;
   final bool nilai;
   final ValueChanged<bool> padaUbah;
   final bool wajib;
@@ -241,6 +245,10 @@ class KotakSetuju extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(teks),
+                if (sekarang != null) ...[
+                  const SizedBox(height: Jarak.s1),
+                  Text(sekarang!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                ],
                 const SizedBox(height: Jarak.s1),
                 Text(wajib ? 'Wajib dicentang.' : 'Tidak wajib.', style: Theme.of(context).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
               ],

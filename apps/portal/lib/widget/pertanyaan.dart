@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/bimbel/model_kabar.dart' show OpsiKabar;
 import '../tema.dart';
 import 'bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
+import 'gambar_jaringan.dart';
 import 'konten.dart' show KebijakanKonten;
 
 // Potongan formulir bergaya Google Form, dipakai formulir kabar dan formulir pendaftaran program. Semuanya tanpa keadaan
@@ -329,14 +330,7 @@ class GambarPertanyaan extends StatelessWidget {
         constraints: const BoxConstraints(maxHeight: 320),
         child: ClipRRect(
           borderRadius: Sudut.rSedang,
-          child: Image.network(
-            url,
-            fit: BoxFit.contain,
-            semanticLabel: 'Gambar penjelas pertanyaan',
-            // Gambar dari Firebase Storage dimuat lewat elemen <img> jika CORS belum diatur.
-            webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-            errorBuilder: (context, error, stack) => const Text('[Gambar tidak dapat dimuat]'),
-          ),
+          child: GambarJaringan(url, alt: 'Gambar penjelas pertanyaan'),
         ),
       ),
     );

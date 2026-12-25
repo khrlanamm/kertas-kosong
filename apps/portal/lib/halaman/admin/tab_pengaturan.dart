@@ -42,8 +42,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   bool _sibuk = false;
   bool _menghapus = false;
 
-  /// Simpanan yang belum dijawab server karena koneksinya putus. Tetap terkirim sendiri, juga sesudah halaman ini ditinggalkan.
-  bool _tertunda = false;
+  /// Isi simpanan yang belum dijawab server karena koneksinya putus. Tetap terkirim sendiri, juga sesudah halaman ini ditinggalkan.
+  Json? _diantre;
 
   /// Kolom [_isian] yang disunting di sini dan belum tersimpan. Baru dilepas setelah server menerima simpanannya: aliran Firestore
   /// memancarkan tulisan lokal lebih dulu lalu kembali ke isi lama bila ditolak, dan suntingannya tidak boleh ikut hilang.
@@ -104,6 +104,12 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
 
   bool get _berubah => _diubah.isNotEmpty;
 
+  /// Ada suntingan yang hilang bila halaman ini ditinggalkan sekarang: yang belum disimpan, tanpa yang sudah diantre ([_diantre]).
+  bool get _bisaHilang {
+    final kini = _isian, diantre = _diantre;
+    return _diubah.any((kolom) => diantre == null || !diantre.containsKey(kolom) || !samaIsi(kini[kolom], diantre[kolom]));
+  }
+
   Json get _isian => _kolom(_judul.text.trim(), _deskripsi.text.trim(), _buka, _tutup, _programId, _atur);
 
   /// Isian tab ini sebagai kolom dokumen tryout. Tiap pengaturan berdiri sendiri (`pengaturan.acakSoal`), jadi dua admin hanya
@@ -118,9 +124,9 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       if (key != 'tampilkanPembahasan') 'pengaturan.$key': value,
   };
 
-  /// Laporkan [_berubah] ke penjaga rute. Lingkupnya `matchedLocation` rute editor tryout, jadi editor soal (rute anak) tidak
+  /// Laporkan [_bisaHilang] ke penjaga rute. Lingkupnya `matchedLocation` rute editor tryout, jadi editor soal (rute anak) tidak
   /// ikut bertanya atas suntingan di sini.
-  void _laporkan() => _penanda.atur(this, _berubah, lingkup: Rute.adminUjianDetail(widget.ujian.id));
+  void _laporkan() => _penanda.atur(this, _bisaHilang, lingkup: Rute.adminUjianDetail(widget.ujian.id));
 
   /// Jalankan [ubah] (boleh kosong) dan tandai [kolom] disunting, kecuali isinya kembali sama dengan yang tersimpan.
   void _tandai(String kolom, [VoidCallback? ubah]) => setState(() {
@@ -200,14 +206,15 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         () => ref.read(repoProvider).perbaruiUjian(u.id, {...kiriman, if (tarikRilis) 'pengaturan.tampilkanPembahasan': false}),
         tertunda: () {
           if (!mounted) return;
-          setState(() => _tertunda = true);
-          // Sudah diantre, jadi keluar halaman tidak membuangnya. Yang disunting sesudah ini ditandai lagi oleh [_tandai].
-          _penanda.lepas(this);
+          setState(() => _diantre = kiriman);
+          // Yang sudah diantre tidak hilang bila halaman ini ditinggalkan. Yang disunting sesudah Simpan ditekan tetap ditandai.
+          _laporkan();
           _pesan(galatTulisTertunda.pesan, galat: true);
         },
       );
       if (mounted) {
         setState(() {
+          _diantre = null;
           // Yang disunting lagi selagi menyimpan tetap belum tersimpan.
           final kini = _isian;
           _diubah.removeWhere((kolom) => kiriman.containsKey(kolom) && samaIsi(kini[kolom], kiriman[kolom]));
@@ -217,11 +224,12 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       }
     } catch (e) {
       if (mounted) {
+        setState(() => _diantre = null);
         _laporkan();
         _pesan(pesanGagal('Gagal menyimpan', e), galat: true);
       }
     } finally {
-      if (mounted) setState(() => _sibuk = _tertunda = false);
+      if (mounted) setState(() => _sibuk = false);
     }
   }
 
@@ -373,8 +381,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         BilahAksi(
           key: _kunciBilah,
           keterangan: Text(
-            _tertunda
-                ? 'Menunggu koneksi. Perubahan terkirim sendiri.'
+            _diantre != null
+                ? 'Menunggu koneksi. ${_bisaHilang ? 'Yang kamu ubah sesudah menekan Simpan belum tersimpan.' : 'Perubahan terkirim sendiri.'}'
                 : _berubah
                 ? 'Ada perubahan yang belum disimpan.'
                 : 'Semua perubahan tersimpan.',

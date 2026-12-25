@@ -5,6 +5,10 @@ import '../data/olahan_skor.dart';
 import 'bimbel/galat_bimbel.dart';
 import 'panggilan_lambat.dart';
 
+/// Jawaban `kumpulkanSubtes`. Jumlah benar, soal, dan kosong hanya ada bila tryout mengizinkan hasil segera. `belumHabis`: subtes
+/// tidak ditutup karena batasnya di server belum lewat, beserta batas dan jam server yang benar.
+typedef HasilKumpul = ({bool semuaSelesai, int? benar, int? jumlah, int? kosong, ({DateTime batas, DateTime sekarang})? belumHabis});
+
 class LayananFungsi {
   LayananFungsi(this._f);
 
@@ -25,23 +29,35 @@ class LayananFungsi {
   /// server yang tampil, bukan "server tidak dapat dihubungi" dari klien yang lebih dulu menyerah.
   static const Duration batasSkor = Duration(seconds: 310);
 
-  Future<Map<Object?, Object?>> _panggil(String nama, Map<String, Object?> data, {Duration batas = batasBiasa}) async {
-    final hasil = await pantauPanggilan(() => _f.httpsCallable(nama, options: HttpsCallableOptions(timeout: batas)).call<Object?>(data));
+  Future<Map<Object?, Object?>> _panggil(String nama, Map<String, Object?> data, {Duration batas = batasBiasa, bool diam = false}) async {
+    final hasil = await pantauPanggilan(() => _f.httpsCallable(nama, options: HttpsCallableOptions(timeout: batas)).call<Object?>(data), diam: diam);
     final d = hasil.data;
     return d is Map ? d : const {};
   }
 
-  Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async =>
-      DataPengerjaan.dariMap(await _panggil('mulaiSubtes', {'ujianId': ujianId, 'subtesId': subtesId}));
+  /// Mulai atau lanjutkan subtes. [lanjutSaja]: subtes yang belum dimulai ditolak (`failed-precondition`), jadi waktunya tidak
+  /// berjalan. Aman diulang: pengerjaan yang sudah ada dikembalikan dengan batas yang sama, jadi [batas] tunggunya boleh pendek.
+  /// Halaman pengerjaan punya kalimat menunggunya sendiri.
+  Future<DataPengerjaan> mulaiSubtes(
+    String ujianId,
+    String subtesId, {
+    bool lanjutSaja = false,
+    Duration batas = const Duration(seconds: 60),
+  }) async => DataPengerjaan.dariMap(
+    await _panggil('mulaiSubtes', {'ujianId': ujianId, 'subtesId': subtesId, 'lanjutSaja': lanjutSaja}, batas: batas, diam: true),
+  );
 
-  /// Mengembalikan jumlah benar dan kosong jika ujian mengizinkan hasil segera.
-  Future<({bool semuaSelesai, int? benar, int? jumlah, int? kosong})> kumpulkanSubtes(String ujianId, String subtesId) async {
-    final d = await _panggil('kumpulkanSubtes', {'ujianId': ujianId, 'subtesId': subtesId}, batas: batasKumpul);
+  /// Kumpulkan subtes. [otomatis]: karena hitung mundur di layar habis, bukan karena tombolnya ditekan; server memeriksanya dengan
+  /// jamnya sendiri dan menjawab `belumHabis` bila waktunya ternyata masih ada.
+  Future<HasilKumpul> kumpulkanSubtes(String ujianId, String subtesId, {bool otomatis = false}) async {
+    final d = await _panggil('kumpulkanSubtes', {'ujianId': ujianId, 'subtesId': subtesId, if (otomatis) 'otomatis': true}, batas: batasKumpul);
+    DateTime waktu(String kolom) => DateTime.fromMillisecondsSinceEpoch((d[kolom] as num).round());
     return (
       semuaSelesai: d['semuaSelesai'] == true,
       benar: (d['benar'] as num?)?.round(),
       jumlah: (d['jumlah'] as num?)?.round(),
       kosong: (d['kosong'] as num?)?.round(),
+      belumHabis: d['belumHabis'] == true ? (batas: waktu('batas'), sekarang: waktu('sekarang')) : null,
     );
   }
 

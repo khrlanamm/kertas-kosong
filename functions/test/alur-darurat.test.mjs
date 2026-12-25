@@ -128,6 +128,11 @@ test("ulang dari awal menghapus pengerjaan, peserta mulai lagi", async () => {
   assert.equal(s.pelanggaran, 0);
   assert.equal(s.riwayatAdmin.length, 4);
 
+  // Alamat pengerjaan yang masih ada di riwayat browser tidak menjalankan waktunya lagi (A-223).
+  await assert.rejects(siswa.panggil("mulaiSubtes", { ujianId: "dar", subtesId: "pu", lanjutSaja: true }), /belum dimulai/);
+  assert.equal(await kerja("pu"), undefined);
+  assert.equal((await sesi()).subtesAktif, null);
+
   const baru = await siswa.panggil("mulaiSubtes", { ujianId: "dar", subtesId: "pu" });
   assert.equal(baru.status, "baru");
   assert.deepEqual(baru.jawaban, {});
