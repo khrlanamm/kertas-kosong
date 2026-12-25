@@ -30,18 +30,6 @@ const _seminar = ['info', 'pendaftaran', 'pendaftar', 'absen', 'kabar', 'sertifi
 
 Finder _langkah(String id) => find.byKey(ValueKey('langkah-$id'));
 
-/// Buka langkah [id] dari daftar langkah yang sudah digulir kembali ke awal. Di layar lebar daftar langkah adalah ListView
-/// malas, jadi butir yang jauh di bawah (terutama pada skala teks besar) belum dibangun sampai daftarnya digulir.
-Future<void> _keLangkah(WidgetTester tester, String id) async {
-  if (_langkah(id).evaluate().isEmpty) {
-    final posisi = Scrollable.of(tester.element(_langkah('info'))).position;
-    while (_langkah(id).evaluate().isEmpty && posisi.pixels < posisi.maxScrollExtent) {
-      posisi.jumpTo((posisi.pixels + 120).clamp(0, posisi.maxScrollExtent).toDouble());
-      await tester.pump();
-    }
-  }
-  await ketuk(tester, _langkah(id));
-}
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _simpan => find.widgetWithText(FilledButton, 'Simpan');
 
@@ -191,6 +179,51 @@ void main() {
     expect(_kolom('Poin hadir'), findsOneWidget);
   });
 
+  group('daftar langkah di layar lebar (A-211)', () {
+    final batang = find.ancestor(of: _langkah('info'), matching: find.byType(Scrollbar));
+
+    /// Butir [id] terlihat utuh di dalam daftarnya.
+    void terlihat(WidgetTester tester, String id) {
+      final butir = tester.getRect(_langkah(id));
+      final daftar = tester.getRect(find.ancestor(of: _langkah(id), matching: find.byType(Scrollable)).first);
+      expect(butir.top, greaterThanOrEqualTo(daftar.top), reason: id);
+      expect(butir.bottom, lessThanOrEqualTo(daftar.bottom), reason: id);
+    }
+
+    for (final tab in ['sertifikat', 'lanjutan']) {
+      testWidgets('1366 x 650: langkah $tab yang dibuka dari alamat terlihat dan tersorot, dengan batang gulir', (tester) async {
+        await _buka(tester, programUbah(), tab: tab, lebar: 1366, tinggi: 650);
+        terlihat(tester, tab);
+        expect(tester.widget<ListTile>(_langkah(tab)).selected, isTrue);
+        expect(batang, findsWidgets);
+        expect(tester.widgetList<Scrollbar>(batang).any((b) => b.thumbVisibility ?? false), isTrue, reason: 'tanda masih ada langkah lain di luar layar');
+        for (final id in _bimbel) {
+          expect(tester.getSize(_langkah(id)).height, greaterThanOrEqualTo(48), reason: id);
+        }
+        await ketuk(tester, _langkah('info'));
+        terlihat(tester, 'info');
+      });
+    }
+
+    testWidgets('1440 x 900: ketiga belas langkah terlihat tanpa menggulir', (tester) async {
+      await _buka(tester, programUbah(), lebar: 1440, tinggi: 900);
+      expect(Scrollable.of(tester.element(_langkah('info'))).position.maxScrollExtent, 0);
+      for (final id in _bimbel) {
+        terlihat(tester, id);
+      }
+    });
+
+    testWidgets('jendela yang dilebarkan dari 800 ke 1200 px, lalu dipendekkan: langkah yang dibuka tetap terlihat', (tester) async {
+      await _buka(tester, programUbah(), tab: 'lanjutan', lebar: 800, tinggi: 900);
+      for (final ukuran in const [Size(1200, 900), Size(1200, 500), Size(800, 500)]) {
+        tester.view.physicalSize = ukuran;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$ukuran');
+        expect(_langkah('lanjutan').hitTestable(), findsOneWidget, reason: '$ukuran');
+      }
+    });
+  });
+
   testWidgets('tombol Simpan mengirim hanya kunci langkahnya dengan token diperbaruiMs', (tester) async {
     final program = programUbah();
     final h = await _buka(tester, program, tab: 'poin', fungsi: fungsiEditorSimpan(program.id));
@@ -306,7 +339,7 @@ void main() {
         expect(find.text('Tersimpan'), findsOneWidget);
         expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
 
-        await _keLangkah(tester, 'pemantauan');
+        await ketuk(tester, _langkah('pemantauan'));
         expect(find.byType(LangkahPemantauan), findsOneWidget);
         expect(tombol, findsNothing, reason: 'bilah dilepas saat langkahnya ditutup');
       });
@@ -947,7 +980,7 @@ void main() {
         expect(isiBimbel.keys, _bimbel, reason: 'setiap langkah bimbel punya isi yang ditegaskan');
         expect(isiSeminar.keys, _seminar, reason: 'setiap langkah seminar punya isi yang ditegaskan');
         for (final id in _bimbel) {
-          await _keLangkah(tester, id);
+          await ketuk(tester, _langkah(id));
           if (find.text('Buang dan pindah').evaluate().isNotEmpty) await ketuk(tester, find.text('Buang dan pindah'));
           // Tiap langkah ditelusuri bertahap sampai ujung, dan isi kuncinya (awal dan akhir) harus benar-benar tampil.
           final h = await telusuriSemua(tester);
@@ -958,7 +991,7 @@ void main() {
         expect((await telusuriSemua(tester)).teks, containsAll(['Judul dan deskripsi', 'Nama di papan peringkat', 'Program berakhir']));
         await _buka(tester, programSeminar(), lebar: lebar, tinggi: tinggi, skala: skala);
         for (final id in _seminar) {
-          await _keLangkah(tester, id);
+          await ketuk(tester, _langkah(id));
           final h = await telusuriSemua(tester);
           expect(h.teks, containsAll(isiSeminar[id]!), reason: id);
           await gulirKeAwal(tester);

@@ -151,14 +151,17 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Pesan dari editor sendiri; pesan dari langkahnya memakai [PijakanPesan] di [_isi].
   void _pesan(String teks, {bool galat = false}) => tampilkanPesan(context, teks, galat: galat, diAtas: _tinggiBilah());
 
-  /// Kunci chip langkah di ponsel, supaya chip aktif bisa digulir ke tengah deretan.
+  /// Kunci chip langkah di ponsel, dan butir daftar langkah di layar lebar (awalan `rel-`), supaya langkah aktif bisa digulir ke
+  /// tengah.
   final Map<String, GlobalKey> _kunciChip = {};
+
+  final ScrollController _gulirRel = ScrollController();
 
   /// Isi langkah berpindah tempat di pohon widget saat lebar layar melewati 900 (tablet diputar, jendela diubah ukurannya).
   /// Kunci ini memindahkan State-nya ikut serta, jadi isian yang belum disimpan tidak hilang.
   final GlobalKey _kunciIsi = GlobalKey(debugLabel: 'isi-langkah');
 
-  /// Langkah yang chipnya terakhir digulir ke tengah; null = belum, atau baru kembali dari layar lebar.
+  /// Langkah (dengan program, susunan, dan ukuran layarnya) yang terakhir digulir ke tengah; null = belum.
   String? _chipTengah;
 
   /// Ponsel: isi langkah sudah digulir turun, jadi panel kesiapan di header disembunyikan. Kembali false begitu isi digulir ke
@@ -183,6 +186,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     WidgetsBinding.instance.removeObserver(this);
     _penanda.lepas(this);
     _bilahSimpan.dispose();
+    _gulirRel.dispose();
     super.dispose();
   }
 
@@ -458,10 +462,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     );
   }
 
-  /// Gulir chip langkah [id] ke tengah deretan chip (ponsel). Tanpa animasi saat editor baru dibuka.
-  void _tengahkanChip(String id, {required bool animasi}) {
+  /// Gulir langkah berkunci [kunci] di [_kunciChip] ke tengah daftarnya. Tanpa animasi saat editor baru dibuka.
+  void _tengahkanChip(String kunci, {required bool animasi}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _kunciChip[id]?.currentContext;
+      final c = _kunciChip[kunci]?.currentContext;
       if (!mounted || c == null) return;
       animasi ? tunjukkanDiLayar(c, posisi: 0.5) : Scrollable.ensureVisible(c, alignment: 0.5);
     });
@@ -485,6 +489,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       }
       isi.add(
         Padding(
+          key: _kunciChip.putIfAbsent('rel-${d.id}', GlobalKey.new),
           padding: const EdgeInsets.only(bottom: 2),
           child: ListTile(
             key: ValueKey('langkah-${d.id}'),
@@ -495,6 +500,8 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
             iconColor: Warna.teksRedup,
             contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s3),
             horizontalTitleGap: Jarak.s3,
+            // Ketiga belas langkah bimbel muat tanpa menggulir di layar 1440 x 900.
+            minTileHeight: 48,
             onTap: () => _pilih(p, d.id),
           ),
         ),
@@ -504,7 +511,17 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       width: 232,
       child: Material(
         color: Colors.white,
-        child: ListView(padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, Jarak.s6), children: isi),
+        // Batang gulir selalu tampak bila daftarnya tidak muat (laptop): tanda bahwa masih ada langkah di luar layar. Semua butir
+        // dibangun, supaya langkah aktif yang jauh di bawah bisa digulir ke tengah.
+        child: Scrollbar(
+          controller: _gulirRel,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _gulirRel,
+            padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, Jarak.s6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: isi),
+          ),
+        ),
       ),
     );
   }
@@ -800,16 +817,13 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       child: _isi(p, aktif),
     );
     final atas = _bagianAtas(p, aktif: aktif, diubahLain: diubahLain, ringkas: ringkas, tanpaKesiapan: tanpaKesiapan, lebar: lebar, tinggiMaks: tinggiHeaderMaks);
-    // Chip aktif di ponsel digulir ke tengah saat editor dibuka dan setiap kali langkah berganti.
-    if (lebar) {
-      _chipTengah = null;
-    } else {
-      // Lebar yang berubah (putar layar) dan pindah program juga menggeser chip aktif keluar dari layar.
-      final kunci = '${p.id}/$aktif/${ukuran.width}';
-      if (_chipTengah != kunci) {
-        _tengahkanChip(aktif, animasi: _chipTengah != null);
-        _chipTengah = kunci;
-      }
+    // Langkah aktif digulir ke tengah daftarnya saat editor dibuka dan setiap kali langkah berganti. Pindah program dan ukuran layar
+    // yang berubah (putar layar, jendela diubah ukurannya) juga menggesernya keluar dari layar.
+    final chip = lebar ? 'rel-$aktif' : aktif;
+    final tengah = '${p.id}/$chip/${lebar ? ukuran.height : ukuran.width}';
+    if (_chipTengah != tengah) {
+      _tengahkanChip(chip, animasi: _chipTengah != null);
+      _chipTengah = tengah;
     }
     return PopScope(
       canPop: !_berubah,
