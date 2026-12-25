@@ -402,6 +402,8 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     int? batas,
     TextInputType? jenis,
     int maksBaris = 1,
+    List<String>? isiOtomatis,
+    bool ejaan = true,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: Jarak.s3),
     child: TextFormField(
@@ -411,6 +413,9 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       maxLines: maksBaris,
       minLines: 1,
       keyboardType: jenis ?? (maksBaris > 1 ? TextInputType.multiline : null),
+      autofillHints: isiOtomatis,
+      autocorrect: ejaan,
+      enableSuggestions: ejaan,
       decoration: InputDecoration(label: LabelKolom(label), hintText: petunjuk, helperText: bantuan, helperMaxLines: 3, errorMaxLines: 3, counterText: ''),
       validator: validator,
     ),
@@ -628,7 +633,15 @@ class _FormProfilState extends ConsumerState<FormProfil> {
         maksBaris: 4,
         validator: cekAlamat,
       ),
-      _teks(kunci: 'profil-kodepos', controller: _kodePos, label: 'Kode pos', batas: 5, jenis: TextInputType.number, validator: cekKodePos),
+      _teks(
+        kunci: 'profil-kodepos',
+        controller: _kodePos,
+        label: 'Kode pos',
+        batas: 5,
+        jenis: TextInputType.number,
+        isiOtomatis: const [AutofillHints.postalCode],
+        validator: cekKodePos,
+      ),
       Text(
         'Daftar wilayah: idn-area-data oleh Fityan (lisensi ODbL 1.0). Daftar negara: Unicode CLDR.',
         key: const ValueKey('profil-atribusi-wilayah'),
@@ -896,6 +909,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
             controller: _nama,
             label: 'Nama lengkap',
             batas: Kontrak.batasNamaMaks,
+            isiOtomatis: const [AutofillHints.name],
             validator: (v) => cekTeksProfil(v, 'Nama lengkap', Kontrak.batasNamaMaks),
           ),
           _kolomJenisKelamin(),
@@ -907,6 +921,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
             bantuan: 'Nomor luar negeri ditulis dengan tanda tambah dan kode negara.',
             jenis: TextInputType.phone,
             batas: 24,
+            isiOtomatis: const [AutofillHints.telephoneNumber],
             validator: cekNoHpProfil,
           ),
           _teks(
@@ -916,6 +931,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
             petunjuk: 'nama.kamu',
             bantuan: 'Tanpa tanda @. Tautan profil juga boleh ditempel di sini.',
             jenis: TextInputType.url,
+            ejaan: false,
             // Longgar supaya tautan yang ditempel tidak terpotong sebelum dinormalkan.
             batas: 200,
             validator: cekInstagramProfil,

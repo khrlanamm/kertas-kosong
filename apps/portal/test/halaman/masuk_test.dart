@@ -174,6 +174,26 @@ void main() {
     });
   });
 
+  testWidgets('email dan kata sandi satu kelompok isi otomatis, dan tetap kelompok yang sama saat berpindah mode', (tester) async {
+    await _pasang(tester, _AuthPalsu());
+    AutofillGroupState kelompok(Finder kolom) => AutofillGroup.maybeOf(tester.element(find.descendant(of: kolom, matching: find.byType(EditableText))))!;
+
+    final awal = kelompok(_email);
+    expect(kelompok(_sandi), same(awal));
+    expect(_kolom(tester, _email).autofillHints, [AutofillHints.username, AutofillHints.email]);
+    expect(_kolom(tester, _sandi).autofillHints, [AutofillHints.password]);
+    await _tekan(tester, _keDaftar);
+    expect(kelompok(_email), same(awal), reason: 'kelompok yang dilepas membuat browser menawarkan menyimpan kata sandi yang belum dipakai');
+    expect(kelompok(_sandi), same(awal));
+    expect(_kolom(tester, _sandi).autofillHints, [AutofillHints.newPassword]);
+  });
+
+  testWidgets('kolom email tidak dibetulkan ejaannya oleh papan ketik ponsel', (tester) async {
+    await _pasang(tester, _AuthPalsu());
+    expect(_kolom(tester, _email).autocorrect, isFalse);
+    expect(_kolom(tester, _email).enableSuggestions, isFalse);
+  });
+
   testWidgets('tanpa tautan pendaftaran: kalimat pembuka menyebut seminar di kedua mode, juga di panel layar lebar', (tester) async {
     await _pasang(tester, _AuthPalsu(), lebar: 1280);
     expect(find.text('Masuk untuk seminar, bimbel, dan tryout.'), findsOneWidget);

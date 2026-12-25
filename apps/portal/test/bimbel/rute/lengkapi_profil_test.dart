@@ -114,6 +114,18 @@ void main() {
     });
   });
 
+  testWidgets('isi otomatis browser untuk nama, nomor WhatsApp, dan kode pos; username Instagram tidak dibetulkan ejaannya', (tester) async {
+    await _pasang(tester);
+    EditableText kolom(String kunci) =>
+        tester.widget<EditableText>(find.descendant(of: find.byKey(ValueKey(kunci)), matching: find.byType(EditableText)));
+    expect(kolom('profil-nama').autofillHints, [AutofillHints.name]);
+    expect(kolom('profil-nohp').autofillHints, [AutofillHints.telephoneNumber]);
+    expect(kolom('profil-kodepos').autofillHints, [AutofillHints.postalCode]);
+    expect(kolom('profil-nama').autocorrect, isTrue);
+    expect(kolom('profil-instagram').autocorrect, isFalse);
+    expect(kolom('profil-instagram').enableSuggestions, isFalse);
+  });
+
   group('jalan ke Data saya', () {
     testWidgets('belum pernah mengisi profil: tombolnya membuka bagian hapus akun', (tester) async {
       final h = await _pasang(tester);

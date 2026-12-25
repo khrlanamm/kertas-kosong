@@ -178,7 +178,12 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
           const SizedBox(height: Jarak.s4),
         ],
         Card(
-          child: Padding(padding: EdgeInsets.all(lebar ? Jarak.s6 : Jarak.s5), child: _formulir(context)),
+          child: Padding(
+            padding: EdgeInsets.all(lebar ? Jarak.s6 : Jarak.s5),
+            // Satu kelompok supaya browser menyimpan dan mengisi email dan kata sandi sebagai pasangan. Tanpa kunci per mode: kelompok
+            // yang dilepas menawarkan menyimpan, padahal kata sandinya belum tentu dipakai.
+            child: AutofillGroup(child: _formulir(context)),
+          ),
         ),
       ],
     );
@@ -216,7 +221,10 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
             key: ValueKey('email-$_daftar'),
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
+            autocorrect: false,
+            enableSuggestions: false,
+            // Yang pertama dipakai browser: pengelola kata sandi mencari `username`.
+            autofillHints: const [AutofillHints.username, AutofillHints.email],
             decoration: const InputDecoration(labelText: 'Email'),
             onChanged: _isianBerubah,
             validator: (v) => (v == null || !v.contains('@')) ? 'Masukkan email yang valid.' : null,
