@@ -474,6 +474,25 @@ void main() {
     expect(find.text('Perubahan disimpan.'), findsOneWidget);
   });
 
+  testWidgets('keterangan langkah seminar tidak menyebut yang hanya ada di bimbel; keterangan bimbel tetap (A-210)', (tester) async {
+    const bimbel = {
+      'info': 'Judul, deskripsi, cara nama tampil di papan peringkat, dan tanggal program berakhir.',
+      'pendaftaran': 'Waktu buka dan tutup, kuota, info, dan pertanyaan tambahan untuk setiap peran.',
+      'lanjutan': 'Status program, salin ke angkatan baru, data contoh, rekaman, dan hapus program.',
+    };
+    const seminar = {
+      'info': 'Judul, deskripsi, waktu, dan tempat acara.',
+      'pendaftaran': 'Waktu buka dan tutup, kuota, info, dan pertanyaan tambahan.',
+      'lanjutan': 'Status program dan hapus program.',
+    };
+    for (final (p, keterangan) in [(programUbah(), bimbel), (programSeminar(), seminar)]) {
+      for (final MapEntry(key: id, value: teks) in keterangan.entries) {
+        await _buka(tester, p, tab: id);
+        expect(find.text(teks), findsOneWidget, reason: '${p.jenis.name}, langkah $id');
+      }
+    }
+  });
+
   testWidgets('seminar selesai: banner menyebut sertifikat dan daftar hadir, bukan aksi bimbel', (tester) async {
     await _buka(tester, programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'status': 'selesai'}));
     final spanduk = tester.widget<Text>(find.textContaining('sudah selesai dan tidak bisa diubah lagi')).data!;

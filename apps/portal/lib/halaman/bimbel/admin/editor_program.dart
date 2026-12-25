@@ -66,8 +66,12 @@ const _sertifikat = _DefLangkah(
 );
 const _lanjutan = _DefLangkah('lanjutan', 'Lanjutan', Icons.tune, 'Status program, salin ke angkatan baru, data contoh, rekaman, dan hapus program.');
 
-/// Keterangan langkah Info untuk seminar (tanpa papan peringkat dan fase).
-const _keteranganInfoSeminar = 'Judul, deskripsi, waktu, dan tempat acara.';
+/// Keterangan langkah untuk seminar, bila berbeda: tanpa papan peringkat, fase, peran selain peserta, salinan, dan rekaman.
+const Map<String, String> _keteranganSeminar = {
+  'info': 'Judul, deskripsi, waktu, dan tempat acara.',
+  'pendaftaran': 'Waktu buka dan tutup, kuota, info, dan pertanyaan tambahan.',
+  'lanjutan': 'Status program dan hapus program.',
+};
 
 const List<_DefLangkah> _langkahBimbel = [_info, _struktur, _pendaftaran, _pendaftar, _penempatan, _jadwal, _poin, _pemantauan, _peringkat, _hadiah, _kabar, _sertifikat, _lanjutan];
 const List<_DefLangkah> _langkahSeminar = [_info, _pendaftaran, _pendaftar, _absen, _kabar, _sertifikat, _lanjutan];
@@ -401,7 +405,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     final def = _daftar(p).firstWhere((d) => d.id == id, orElse: () => _info);
     return InfoLangkah(
       judul: def.label,
-      keterangan: def.id == 'info' && !p.bimbel ? _keteranganInfoSeminar : def.keterangan,
+      keterangan: p.bimbel ? def.keterangan : (_keteranganSeminar[def.id] ?? def.keterangan),
       kelompok: _kelompok(def.id),
       // Langkah tanpa KonteksLangkah (Jadwal, Penempatan, Hadiah, Kabar) melapor perubahannya lewat saluran ini, dan meminta
       // pindah langkah (mis. "Ke langkah Struktur") lewat PindahLangkahNotification.
