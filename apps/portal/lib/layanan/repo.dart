@@ -7,6 +7,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../data/model.dart';
 import '../data/olahan_skor.dart';
 import '../util/profil.dart' show perubahanProfil;
+import '../util/saring.dart' show bandingNama;
 import 'aliran_dokumen.dart';
 import 'batas_tulis.dart';
 
@@ -45,7 +46,15 @@ class Repo {
     }));
   }
 
-  Stream<List<Pengguna>> pantauSemuaPengguna() => pantauKueri(_pengguna.orderBy('nama')).map((s) => s.docs.map(Pengguna.dariDok).toList());
+  /// Semua akun, urut nama ([bandingNama]). Tidak memakai `orderBy`: urutan Firestore menaruh nama yang diketik huruf kecil
+  /// sesudah Z. Nama yang sama urut uid, supaya tidak bertukar tempat setiap kali ada akun yang berubah.
+  Stream<List<Pengguna>> pantauSemuaPengguna() => pantauKueri(_pengguna).map(
+    (s) => s.docs.map(Pengguna.dariDok).toList()
+      ..sort((a, b) {
+        final c = bandingNama(a.nama, b.nama);
+        return c != 0 ? c : a.uid.compareTo(b.uid);
+      }),
+  );
 
   Future<void> aturPeran(String uid, Peran peran) =>
       batasiTulis(_pengguna.doc(uid).update({'peran': peran.name, 'diperbarui': FieldValue.serverTimestamp()}));

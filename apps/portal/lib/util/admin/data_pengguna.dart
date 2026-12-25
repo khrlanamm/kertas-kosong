@@ -1,7 +1,8 @@
 import '../../data/bimbel/model_anggota.dart';
 import '../../data/bimbel/model_program.dart';
 import '../../data/model.dart';
-import '../profil.dart' show instansi, labelJenjang;
+import '../bimbel/validasi.dart' show buangPemisahNoHp;
+import '../profil.dart' show labelJenjang;
 import '../saring.dart';
 
 // Data menu Pengguna (A-182) sebagai logika murni: menggabungkan akun dengan pendaftarannya di semua program, lalu
@@ -48,6 +49,37 @@ List<BarisPengguna> gabungPengguna(List<Pengguna> pengguna, List<PendaftarProgra
     daftar.sort((a, b) => (b.pendaftar.dibuat ?? DateTime(0)).compareTo(a.pendaftar.dibuat ?? DateTime(0)));
   }
   return [for (final p in pengguna) BarisPengguna(pengguna: p, pendaftaran: perUid[p.uid] ?? const [])];
+}
+
+final RegExp _angkaNomor = RegExp(r'^\+?\d{6,}$');
+final RegExp _diDepanKata = RegExp(r'(^|\s)@+');
+
+/// Nomor telepon di [kueri] dalam bentuk yang tersimpan di profil: "+62 812-3456-7890" menjadi "081234567890", nomor negara
+/// lain tetap diawali "+". Null bila kuerinya bukan nomor atau kurang dari enam angka ("62", "2027").
+String? nomorDariKueri(String kueri) {
+  final n = buangPemisahNoHp(kueri);
+  if (!_angkaNomor.hasMatch(n)) return null;
+  if (n.startsWith('+62')) return '0${n.substring(3)}';
+  if (n.startsWith('62')) return '0${n.substring(2)}';
+  return n;
+}
+
+/// [kueri] tanpa "@" di depan kata: kartunya menulis "@siti.aminah", sedangkan username disimpan tanpa "@".
+String kataCariAkun(String kueri) => kueri.replaceAllMapped(_diDepanKata, (m) => m[1]!);
+
+/// Akun [p] cocok dengan kata cari: nama, email, nomor WhatsApp dalam bentuk apa pun, Instagram, status pendidikan, sekolah,
+/// kampus dan prodi (S1 dan S2), kota (juga kota di luar negeri), dan negara.
+bool cocokCariAkun(Pengguna p, String cari) {
+  if (cari.trim().isEmpty) return true;
+  final kolom = [
+    p.nama, p.email, p.noHp, p.instagram, labelJenjang[p.jenjang], p.sekolah,
+    p.s1?.kampus, p.s1?.prodi, p.s2?.kampus, p.s2?.prodi, p.kota, p.kotaLuar, p.negara,
+  ];
+  final nomor = nomorDariKueri(cari);
+  if (nomor == null) return cocokCari(kolom, kataCariAkun(cari));
+  // Dicari utuh, bukan per kata: potongan "0812 0000 0001" juga ada di nomor orang lain. Angka seperti yang diketik ikut dicari,
+  // karena email kampus sering berisi nomor induk yang berawalan 62.
+  return cocokCari(kolom, nomor) || cocokCari(kolom, buangPemisahNoHp(cari));
 }
 
 /// Filter menu Pengguna. Filter pendaftaran berlaku bersama pada SATU pendaftaran: akun cocok bila punya setidaknya satu
@@ -176,7 +208,7 @@ class FilterPengguna {
       (jenjang == null || p.jenjang == jenjang) &&
       (jenisKelamin == null || p.jenisKelamin == jenisKelamin) &&
       (adaFoto == null || p.adaFoto == adaFoto) &&
-      cocokCari([p.nama, p.email, p.noHp, labelJenjang[p.jenjang], instansi(p.isiProfil), p.kota, p.negara, p.instagram], cari);
+      cocokCariAkun(p, cari);
 
   bool cocok(BarisPengguna b) =>
       akunCocok(b.pengguna) &&

@@ -133,6 +133,98 @@ void main() {
     });
   });
 
+  // Satu kolom cari untuk semua yang tampil di kartu dan detail (A-213): nomor ditempel dari WhatsApp, "@nama" disalin dari
+  // kartu, kota tinggal di luar negeri, dan kampus S1 milik mahasiswa S2.
+  group('cari akun (A-213)', () {
+    List<String> temukan(List<Pengguna> akun, String cari) =>
+        [for (final b in FilterPengguna(cari: cari).terapkan(gabungPengguna(akun, const [], const []))) b.uid];
+    Pengguna nomor(String uid, String noHp, {String nama = 'Orang Contoh', String email = 'orang@contoh.id', String sekolah = ''}) =>
+        Pengguna(uid: uid, nama: nama, email: email, peran: Peran.siswa, noHp: noHp, jenjang: 'sma', sekolah: sekolah);
+
+    test('nomor WhatsApp cocok dalam bentuk apa pun', () {
+      final akun = [nomor('a', '081234567890'), nomor('b', '+60123456789')];
+      for (final cari in [
+        '+62 812-3456-7890',
+        '6281234567890',
+        '+6281234567890',
+        '0812-3456-7890',
+        '0812 3456 7890',
+        '(0812) 3456.7890',
+        '\u202a+62\u00a0812\u20113456\u20117890\u202c',
+        '34567890',
+      ]) {
+        expect(temukan(akun, cari), ['a'], reason: cari);
+      }
+      expect(temukan(akun, '+60 12-345 6789'), ['b']);
+    });
+
+    test('nomor yang diketik berspasi dicari utuh, bukan sepotong-sepotong', () {
+      final akun = [nomor('a', '081200000001'), nomor('b', '081200010000')];
+      expect(temukan(akun, '0812 0000 0001'), ['a']);
+    });
+
+    test('angka pendek dan angka di kolom lain tetap pencarian biasa', () {
+      final akun = [
+        nomor('a', '081234567890', sekolah: 'SMAN 62 Jakarta'),
+        nomor('b', '081299990000', nama: 'Budi Contoh', email: '6212345678@kampus.contoh.id'),
+      ];
+      expect(temukan(akun, '62'), ['a', 'b']);
+      expect(temukan(akun, 'SMAN 62'), ['a']);
+      expect(temukan(akun, '6212345678'), ['b'], reason: 'nomor induk di email');
+      expect(temukan(akun, 'budi 0812'), ['b']);
+    });
+
+    test('Instagram dengan atau tanpa @; @ di tengah email tidak berubah', () {
+      const akun = [
+        Pengguna(uid: 'a', nama: 'Siti Aminah', email: 'siti@uji.test', peran: Peran.siswa, instagram: 'siti.aminah'),
+        Pengguna(uid: 'b', nama: 'Budi Aminah', email: 'budi@gmail.com', peran: Peran.siswa, instagram: 'budi.a'),
+      ];
+      expect(temukan(akun, '@siti.aminah'), ['a']);
+      expect(temukan(akun, ' @Siti.Aminah '), ['a']);
+      expect(temukan(akun, 'siti @siti.aminah'), ['a']);
+      expect(temukan(akun, 'budi @siti.aminah'), isEmpty, reason: 'kedua kata harus cocok');
+      expect(temukan(akun, 'siti@uji.test'), ['a']);
+      expect(temukan(akun, '@gmail.com'), ['b']);
+    });
+
+    test('kampus dan prodi S1 milik mahasiswa S2 ikut dicari', () {
+      const akun = [
+        Pengguna(
+          uid: 'a',
+          nama: 'Rani Contoh',
+          email: 'rani@contoh.id',
+          peran: Peran.siswa,
+          jenjang: 's2',
+          s1: Kuliah(kampus: 'Institut Teknologi Sepuluh Nopember', fakultas: 'FTI', prodi: 'Teknik Kimia', tahunMasuk: '2020'),
+          s2: Kuliah(kampus: 'Institut Teknologi Bandung', fakultas: 'SBM', prodi: 'Administrasi Bisnis', tahunMasuk: '2025'),
+        ),
+      ];
+      for (final cari in ['sepuluh nopember', 'institut teknologi bandung', 'teknik kimia', 'administrasi bisnis']) {
+        expect(temukan(akun, cari), ['a'], reason: cari);
+      }
+    });
+
+    test('tinggal di luar negeri: kota tinggal dan kota asal sama-sama menemukan', () {
+      const akun = [
+        Pengguna(uid: 'a', nama: 'Jose', email: 'jose@contoh.id', peran: Peran.siswa, negara: 'Malaysia', kotaLuar: 'Kuala Lumpur', kota: 'Kabupaten Gresik'),
+      ];
+      for (final cari in ['kuala lumpur', 'gresik', 'malaysia']) {
+        expect(temukan(akun, cari), ['a'], reason: cari);
+      }
+    });
+
+    test('huruf beraksen dan tanpa aksen saling menemukan', () {
+      const akun = [
+        Pengguna(uid: 'a', nama: 'Jos\u00e9 \u00c1lvarez', email: 'a@contoh.id', peran: Peran.siswa),
+        // Huruf ditambah tanda gabung, seperti yang ditempel dari iPhone.
+        Pengguna(uid: 'b', nama: 'Jose\u0301 Rizal', email: 'b@contoh.id', peran: Peran.siswa),
+        Pengguna(uid: 'c', nama: 'Jose Mourinho', email: 'c@contoh.id', peran: Peran.siswa),
+      ];
+      expect(temukan(akun, 'jose'), ['a', 'b', 'c']);
+      expect(temukan(akun, 'JOS\u00c9'), ['a', 'b', 'c']);
+    });
+  });
+
   group('ekspor', () {
     test('nama berkas foto: nomor 4 digit, slug, ekstensi dari tipe', () {
       expect(namaBerkasFotoEkspor(7, 'Siti Aminah, S.Pd.', 'image/jpeg'), 'foto/0007_siti-aminah-s-pd.jpg');

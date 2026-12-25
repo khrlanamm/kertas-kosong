@@ -62,7 +62,6 @@ final _tiga = [
     sekolah: 'SMA Contoh 1',
     kelas: 'XII',
     kota: 'Kota Malang',
-    negara: 'Indonesia',
   ),
   const Pengguna(uid: 's2', nama: 'Citra Siswa', email: 'citra@contoh.id', peran: Peran.siswa, kota: 'Surabaya', adaFoto: true),
 ];
@@ -196,7 +195,7 @@ void main() {
 
   testWidgets('satu baris filter; menu peran akun berhitungan; ringkasan mengikuti filter', (tester) async {
     await _pasang(tester);
-    expect(find.text('Cari nama, email, WhatsApp, Instagram, status, sekolah, kampus, atau kota'), findsOneWidget);
+    expect(find.text('Cari nama, kontak, sekolah, kota'), findsOneWidget);
     expect(find.textContaining('Saringan'), findsNothing);
     expect(find.byType(ExpansionTile), findsNothing, reason: 'tidak ada panel filter kedua');
     expect(_label(tester, 'peran-akun'), 'Peran akun');
@@ -241,10 +240,25 @@ void main() {
   testWidgets('subjudul dua baris: kontak lalu profil', (tester) async {
     await _pasang(tester);
     expect(find.text('budi@contoh.id · 0812'), findsOneWidget);
-    expect(find.text('Siswa SMA · SMA Contoh 1 · Kelas XII · Kota Malang, Indonesia'), findsOneWidget);
+    expect(find.text('Siswa SMA · SMA Contoh 1 · Kelas XII · Kota Malang'), findsOneWidget);
     expect(find.text('ani@contoh.id · 0811 · @ani.admin'), findsOneWidget);
     expect(find.text('citra@contoh.id'), findsOneWidget);
     expect(find.text('Surabaya'), findsOneWidget);
+  });
+
+  testWidgets('tinggal di luar negeri: kartu menulis kota tinggalnya, bukan kota asalnya (A-213)', (tester) async {
+    await _pasang(tester, sumber: [
+      semuaPenggunaProvider.overrideWith(
+        (ref) => Stream.value(const [
+          Pengguna(uid: 'l1', nama: 'Jose', email: 'jose@contoh.id', peran: Peran.siswa, negara: 'Malaysia', kotaLuar: 'Kuala Lumpur', kota: 'Kabupaten Gresik'),
+          Pengguna(uid: 'l2', nama: 'Lama', email: 'lama@contoh.id', peran: Peran.siswa, negara: 'Jepang', kota: 'Kota Batu'),
+        ]),
+      ),
+    ]);
+    expect(find.text('Kuala Lumpur, Malaysia'), findsOneWidget);
+    expect(find.text('Jepang'), findsOneWidget, reason: 'akun lama tanpa kota luar negeri');
+    expect(find.textContaining('Kabupaten Gresik'), findsNothing);
+    expect(find.textContaining('Kota Batu'), findsNothing);
   });
 
   testWidgets('ubah peran: konfirmasi, simpan; galat tampil ramah', (tester) async {

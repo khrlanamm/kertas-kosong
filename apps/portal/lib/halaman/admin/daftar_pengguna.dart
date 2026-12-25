@@ -109,7 +109,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
         KolomCari(
           key: const ValueKey('cari-pengguna'),
           controller: _cari,
-          label: 'Cari nama, email, WhatsApp, Instagram, status, sekolah, kampus, atau kota',
+          label: 'Cari nama, kontak, sekolah, kota',
           padaUbah: () => setState(() {}),
         ),
         const SizedBox(height: Jarak.s3),
@@ -277,7 +277,8 @@ class _KartuPengguna extends StatelessWidget {
         if (b != null && b.trim().isNotEmpty) b.trim(),
     ].join(' · ');
     final kontak = gabung([p.email, p.noHp, if (p.instagram.isNotEmpty) '@${p.instagram}']);
-    final tempat = [p.kota, p.negara].where((x) => x.trim().isNotEmpty).join(', ');
+    // Yang tinggal di luar negeri: `kota` adalah kota asalnya di Indonesia.
+    final tempat = [p.luarNegeri ? p.kotaLuar : p.kota, p.negara].where((x) => x.trim().isNotEmpty).join(', ');
     final profil = gabung([labelJenjang[p.jenjang], instansi(p.isiProfil), if (p.kelas.isNotEmpty) 'Kelas ${p.kelas}', tempat]);
     final tampil = pendaftaran.take(3).toList();
     final sisa = pendaftaran.length - tampil.length;
