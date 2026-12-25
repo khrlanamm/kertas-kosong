@@ -179,6 +179,31 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Buat'), findsOneWidget);
   });
 
+  testWidgets('dialog Program baru: ketukan di luar menutupnya, tetapi tidak selagi membuat; sesudah selesai programnya dibuka (A-210)', (tester) async {
+    final fungsi = fungsiEditor();
+    final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([])
+      ..isiProgram('prog-baru-1', programDraf());
+    final router = await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    final judul = find.widgetWithText(TextField, 'Judul');
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(judul, findsNothing);
+
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Program baru'));
+    await isi(tester, judul, 'Bimbel Ayo Kuliah 2027');
+    await tester.tap(find.widgetWithText(FilledButton, 'Buat'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Membuat'), findsOneWidget);
+    tahan.complete({'programId': 'prog-baru-1'});
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/admin/program/prog-baru-1');
+  });
+
   testWidgets('menu Salin: dialog menawarkan tanggal bergeser dan memanggil salin', (tester) async {
     final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'salinan-1'}, aksi: Kontrak.aksiKelolaProgramSalin);
     final repo = FakeRepoBimbel()

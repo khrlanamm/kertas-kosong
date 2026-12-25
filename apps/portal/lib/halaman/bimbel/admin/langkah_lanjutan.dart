@@ -292,7 +292,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
           garisAtas: garis,
           judul: 'Salin program',
           keterangan: p.bimbel
-              ? 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. Orang, materi, tautan, dan absen tidak ikut disalin.'
+              ? 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. $teksTidakIkutDisalin'
               : 'Membuat draf acara baru dengan pengaturan yang sama dan tanggal yang digeser. Pendaftar dan absen tidak ikut disalin.',
           tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _salin, icon: const Icon(Icons.copy_all), label: const Text('Salin program')),
         ),

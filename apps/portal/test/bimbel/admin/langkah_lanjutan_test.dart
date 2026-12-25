@@ -353,6 +353,84 @@ void main() {
     expect(find.text('Editor palsu salinan-9'), findsOneWidget);
   });
 
+  group('dialog Salin program (A-210)', () {
+    const tidakIkut = 'Pesan penerimaan, kabar, dan templat nomor sertifikat juga tidak ikut disalin; isi lagi di langkah Pendaftaran, Kabar, dan Sertifikat.';
+    const jadiSungguhan = 'Salinan ini menjadi program sungguhan dan tampil ke semua akun setelah diterbitkan.';
+    const tanggalLewat = 'Tanggal mulai fase 1 ini sudah lewat. Periksa tahunnya.';
+    final centangUji = find.widgetWithText(CheckboxListTile, 'Program uji coba (bisa dihapus bersih)');
+
+    Future<FakeFungsiBimbel> buka(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? fungsi, DateTime? sekarang}) async {
+      final f = fungsi ?? (FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'salinan-9'}, aksi: Kontrak.aksiKelolaProgramSalin));
+      await _pasang(tester, p, fungsi: f, sekarang: sekarang);
+      await ketuk(tester, _tombol('Salin program'));
+      return f;
+    }
+
+    Map<Object?, Object?> terkirim(FakeFungsiBimbel f) => f.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSalin).single.data;
+
+    testWidgets('menyebut yang tidak ikut disalin dan yang perlu diperiksa, di kartu dan di dialognya', (tester) async {
+      await buka(tester, _terbitAsli);
+      expect(find.textContaining(tidakIkut), findsNWidgets(2));
+      expect(dalamDialog(tidakIkut), findsOneWidget);
+      expect(dalamDialog('Deskripsi, panduan, dan info pendaftar disalin apa adanya. Periksa tahun dan tautan grup di dalamnya.'), findsOneWidget);
+    });
+
+    testWidgets('sumber uji: salinannya ikut uji', (tester) async {
+      final f = await buka(tester, programUbah());
+      expect(tester.widget<CheckboxListTile>(centangUji).value, isTrue);
+      expect(dalamDialog('Pilihan ini tidak bisa diubah setelah program dibuat.'), findsOneWidget);
+      expect(find.text(jadiSungguhan), findsNothing);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Salin'));
+      expect(terkirim(f)['uji'], isTrue);
+    });
+
+    testWidgets('sumber uji dengan centang dilepas: peringatan tampil dan salinannya program sungguhan', (tester) async {
+      final f = await buka(tester, programUbah());
+      await ketuk(tester, centangUji);
+      expect(find.text(jadiSungguhan), findsOneWidget);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Salin'));
+      expect(terkirim(f)['uji'], isFalse);
+    });
+
+    testWidgets('sumber bukan uji: centangnya kosong, tanpa peringatan', (tester) async {
+      final f = await buka(tester, _terbitAsli);
+      expect(tester.widget<CheckboxListTile>(centangUji).value, isFalse);
+      expect(find.text(jadiSungguhan), findsNothing);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Salin'));
+      expect(terkirim(f)['uji'], isFalse);
+    });
+
+    testWidgets('tanggal mulai yang sudah lewat diperingatkan menurut hari WIB, dan tetap bisa disalin', (tester) async {
+      // Tanggal bawaannya 28 Februari 2028: 364 hari sesudah fase 1 program contoh. Hari itu berakhir pukul 17.00 UTC.
+      await buka(tester, _terbitAsli, sekarang: DateTime.utc(2028, 2, 28, 16, 59));
+      expect(find.text(tanggalLewat), findsNothing);
+      final f = await buka(tester, _terbitAsli, sekarang: DateTime.utc(2028, 2, 28, 17));
+      expect(find.text(tanggalLewat), findsOneWidget);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Salin'));
+      expect(terkirim(f)['mulaiFase1Baru'], '2028-02-28');
+    });
+
+    testWidgets('ketukan di luar dialog menutupnya, tetapi tidak selagi menyalin; sesudah selesai salinannya dibuka', (tester) async {
+      final judul = find.widgetWithText(TextField, 'Judul program baru');
+      await buka(tester, _terbitAsli);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(judul, findsNothing);
+
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSalin);
+      await buka(tester, _terbitAsli, fungsi: fungsi);
+      await tester.tap(find.widgetWithText(FilledButton, 'Salin'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(judul, findsOneWidget);
+      tahan.complete({'programId': 'salinan-9'});
+      await tester.pumpAndSettle();
+      expect(find.text('Editor palsu salinan-9'), findsOneWidget);
+    });
+  });
+
   testWidgets('isi data contoh: hanya program uji; mengirim jumlah dan melaporkan hasil', (tester) async {
     final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'dibuat': 25}, aksi: Kontrak.aksiKelolaProgramIsiDataUji);
     await _pasang(tester, programUbah(), fungsi: fungsi);
