@@ -107,6 +107,12 @@ void main() {
       expect(keadaanPeran(programJendela(tentorTerisi: 13), PeranProgram.tentor, waktuBuka), KeadaanPeran.dibuka);
     });
 
+    test('kuota penuh tidak membatasi yang sudah terdaftar, hanya periodenya (sama dengan server)', () {
+      final penuh = programJendela(tentorTerisi: 14);
+      expect(keadaanPeran(penuh, PeranProgram.tentor, waktuBuka, baru: false), KeadaanPeran.dibuka);
+      expect(keadaanPeran(penuh, PeranProgram.tentor, waktuSesudahTutup, baru: false), KeadaanPeran.ditutup);
+    });
+
     test('belum diatur untuk peran tanpa periode', () {
       final p = ProgramBimbel.dariMap('x', {'jenis': 'bimbel', 'status': 'terbit'});
       expect(keadaanPeran(p, PeranProgram.tentor, waktuBuka), KeadaanPeran.belumDiatur);

@@ -550,7 +550,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
             keterangan: _seminar
                 ? (_diTempat(sekarang) && keadaanPeran(p, PeranProgram.peserta, sekarang) != KeadaanPeran.dibuka
                       ? 'Daftar di tempat. Absen seminar sedang dibuka, jadi kamu masih bisa mendaftar.'
-                      : 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang)}')
+                      : 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null)}')
                 : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang, baru: saya == null)}',
             jarakBawah: Jarak.s4,
           ),

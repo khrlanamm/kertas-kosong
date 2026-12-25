@@ -1228,6 +1228,15 @@ void main() {
       expect(find.textContaining('Datamu sudah diperbarui'), findsOneWidget);
     });
 
+    testWidgets('kuota penuh: data tetap bisa diubah, tanpa tulisan kuota penuh', (tester) async {
+      for (final program in [programDaftar(timpa: {'jumlahPendaftar': 200}), seminarDaftar(timpa: {'kuota': 3})]) {
+        await pasangForm(tester, program: program, saya: pendaftarContoh(nama: _kasusDewasa));
+        expect(find.text('Simpan perubahan'), findsOneWidget, reason: program.judul);
+        expect(find.textContaining('Kuota'), findsNothing, reason: program.judul);
+        expect(find.textContaining('Dibuka sampai'), findsOneWidget, reason: program.judul);
+      }
+    });
+
     testWidgets('judul tetap seperti semula setelah pendaftaran baru terkirim', (tester) async {
       final p = await pasangForm(tester);
       await _lengkapiPeserta(tester);

@@ -35,8 +35,10 @@ enum KeadaanPeran { belumDiatur, belumBuka, dibuka, ditutup, penuh }
 
 /// Keadaan pendaftaran [peran] di [program] pada [sekarang] (jam server). Jendela waktu didahulukan; `penuh` hanya bila
 /// jendela sedang dibuka dan penghitung (menunggu + diterima) sudah mencapai kuota. Peran tanpa jenjang yang diterima, dan
-/// peran bimbel tanpa kuota (di seminar kuota kosong berarti tanpa batas), belum dibuka bagi pendaftar baru (sama dengan
-/// server); [baru] false untuk yang sudah mendaftar.
+/// peran bimbel tanpa kuota (di seminar kuota kosong berarti tanpa batas), belum dibuka bagi pendaftar baru.
+///
+/// [baru] false untuk yang sudah mendaftar: ia hanya mengikuti periodenya. Kuota tidak membatasinya, karena kursinya sudah ikut
+/// terhitung (sama dengan server).
 KeadaanPeran keadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime sekarang, {bool baru = true}) {
   final aturan = program.aturan(peran);
   final status = aturan.status(sekarang);
@@ -46,7 +48,7 @@ KeadaanPeran keadaanPeran(ProgramBimbel program, PeranProgram peran, DateTime se
     StatusPendaftaran.belumDiatur => KeadaanPeran.belumDiatur,
     StatusPendaftaran.belumBuka => KeadaanPeran.belumBuka,
     StatusPendaftaran.ditutup => KeadaanPeran.ditutup,
-    StatusPendaftaran.dibuka => aturan.penuh(program.penghitung.untuk(peran)) ? KeadaanPeran.penuh : KeadaanPeran.dibuka,
+    StatusPendaftaran.dibuka => baru && aturan.penuh(program.penghitung.untuk(peran)) ? KeadaanPeran.penuh : KeadaanPeran.dibuka,
   };
 }
 
