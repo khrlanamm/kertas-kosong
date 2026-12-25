@@ -3,23 +3,30 @@ import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import TombolDaftar from "../components/TombolDaftar.astro";
 import { panduanRelawan as p } from "../data/panduan";
+import { daftarPeran } from "../data/pendaftaran";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { saat } from "../lib/waktu";
 
 const isi = [
-  { ikon: "CalendarDays", teks: "Timeline dari pendaftaran sampai Graduation" },
-  { ikon: "BookOpen", teks: "Tupoksi tentor dan berapa kali mengajar" },
+  { ikon: "CalendarDays", teks: "Jadwal dari pendaftaran sampai Graduation" },
+  { ikon: "BookOpen", teks: "Tugas tentor dan berapa kali mengajar" },
   { ikon: "UserPlus", teks: "Cara mendaftar tentor langkah demi langkah" },
   { ikon: "QrCode", teks: "Tugas fasilitator: Meet, absen QR, rekaman, abstrak" },
   { ikon: "ShieldCheck", teks: "Hak akses portal, poin, dan etika relawan" },
   { ikon: "MessageCircle", teks: "Masalah umum, FAQ, dan kontak panitia" },
 ] as const;
+
+const [lebar, tinggi] = p.ukuranHalaman;
+const nomor = Array.from({ length: p.halaman }, (_, i) => i + 1);
+const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
+const alat = "flex min-h-11 whitespace-nowrap items-center gap-1.5 rounded-lg px-2 font-semibold text-tinta-700 hover:bg-tinta-50";
 ---
 
 <BaseLayout title="Panduan Relawan Bimbel Ayo Kuliah 2027" description={p.ringkas}>
   <PageHero eyebrow="Untuk tentor dan fasilitator" title="Panduan Relawan Bimbel Ayo Kuliah 2027">
     <p>
-      Baca dulu sebelum mendaftar jadi tentor, lalu simpan sebagai pegangan setelah kamu diterima. Bukunya bisa dibaca langsung di halaman
-      ini, atau diunduh sebagai PDF.
+      Baca dulu sebelum mendaftar jadi tentor atau fasilitator, lalu simpan sebagai pegangan setelah kamu diterima. Bukunya bisa dibaca langsung di halaman
+      ini, atau diunduh sebagai PDF. Fasilitator khusus untuk anggota Divisi Acara dan Fasilitator K3.
     </p>
     <Fragment slot="actions">
       <a href="#baca" class="tombol-utama">
@@ -29,6 +36,10 @@ const isi = [
         <Icon name="Download" class="size-4" /> Unduh PDF ({p.ukuran})
       </a>
       <TombolDaftar peran="tentor" ajakan="Daftar jadi tentor" selaluKedua tanpaCatatan />
+      <!-- Setelah ditutup, tombolnya akan sama dengan tombol tentor: "Cek status di portal". -->
+      <div {...saat({ sampai: daftarPeran("fasilitator").tutup })}>
+        <TombolDaftar peran="fasilitator" ajakan="Daftar jadi fasilitator" selaluKedua tanpaCatatan />
+      </div>
     </Fragment>
   </PageHero>
 
@@ -49,24 +60,110 @@ const isi = [
 
   <section id="baca" class="scroll-mt-16 bg-tinta-50/60">
     <div class="sticky top-16 z-10 border-b border-tinta-100 bg-white/95 backdrop-blur">
-      <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2 text-sm sm:px-6">
-        <span class="font-semibold text-tinta-800" data-penanda aria-live="polite">{p.halaman} halaman</span>
-        <a href={p.berkas} download={p.namaUnduhan} class="inline-flex items-center gap-1.5 font-semibold text-tinta-700 underline-offset-2 hover:underline">
-          <Icon name="Download" class="size-4" /> Unduh PDF
-        </a>
+      <!-- Lebar bilah diukur dalam rem, jadi tombol yang kurang penting juga mengalah saat tulisan browser dibesarkan. -->
+      <div class="@container relative mx-auto max-w-4xl px-3 text-sm sm:px-6">
+        <div class="flex items-center gap-1 sm:gap-2">
+          <details data-isi data-alat class="perlu-js group">
+            <summary class:list={[alat, "cursor-pointer list-none [&::-webkit-details-marker]:hidden"]}>
+              Daftar isi <Icon name="ChevronDown" class="size-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <nav
+              aria-label="Daftar isi buku"
+              class="absolute left-0 top-full max-h-[min(32rem,calc(100dvh-9rem))] w-full max-w-md overflow-y-auto overscroll-contain rounded-b-2xl border border-t-0 border-tinta-100 bg-white p-2 shadow-lg sm:left-6"
+            >
+              <ul>
+                {
+                  p.bab.map(({ hal, judul }) => (
+                    <li>
+                      <a href={`#hal-${hal}`} class="flex min-h-11 items-center justify-between gap-4 rounded-lg px-3 py-2 font-medium text-tinta-800 hover:bg-tinta-50">
+                        {judul}
+                        <span class="shrink-0 tabular-nums text-slate-600">
+                          <span class="sr-only">halaman </span>
+                          {hal}
+                        </span>
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </nav>
+          </details>
+          <span data-alat class="perlu-js mr-auto whitespace-nowrap px-1 tabular-nums text-slate-600 @max-[17rem]:hidden">
+            <span class="@max-md:hidden">Halaman </span><span data-penanda>1</span><span class="@max-md:hidden"> dari </span><span class="@md:hidden">/</span><span data-jumlah>{p.halaman}</span>
+          </span>
+          <button type="button" data-perbesar data-alat class:list={["perlu-js @max-[17rem]:ml-auto", alat]}>
+            <span data-ikon-besar><Icon name="ZoomIn" class="size-4" /></span>
+            <span data-ikon-kecil hidden><Icon name="ZoomOut" class="size-4" /></span>
+            <span data-perbesar-teks class="@max-[12rem]:sr-only">Perbesar</span>
+          </button>
+          <a href={p.berkas} download={p.namaUnduhan} class:list={[alat, "@max-[17rem]:hidden @max-md:min-w-11 @max-md:justify-center"]}>
+            <Icon name="Download" class="size-4" /> <span class="@max-md:sr-only">Unduh PDF</span>
+          </a>
+        </div>
       </div>
     </div>
-    <div class="mx-auto max-w-4xl px-2 py-6 sm:px-6">
-      <div data-penampil data-pdf={p.berkas} class="grid gap-3 sm:gap-5">
-        <p data-status class="rounded-2xl bg-white p-6 text-center text-slate-600">Memuat buku panduan...</p>
+    <div class="mx-auto max-w-4xl px-4 pt-5 text-sm text-slate-600 sm:px-6">
+      <p data-alat class="perlu-js sm:hidden">
+        Tulisan terlalu kecil? Tekan <strong class="font-semibold text-slate-900">Perbesar</strong>, putar HP ke samping, atau cubit layar. Ringkasannya ada
+        di <a href="/ayo-terlibat#tentor" class={tautan}>syarat tentor</a>.
+      </p>
+      <p class="max-sm:mt-2">
+        Memakai pembaca layar? <a href={p.berkas} download={p.namaUnduhan} class={tautan}>Unduh PDF-nya</a>, teksnya bisa dibaca.
+      </p>
+    </div>
+    <div data-wadah class="mx-auto max-w-4xl px-2 pb-6 pt-4 sm:px-6">
+      <!-- Semua halaman sudah punya tempat dan alamat #hal-n sejak HTML, jadi isi di bawahnya tidak melompat dan tautan ke satu halaman langsung tepat. -->
+      <div data-penampil data-pdf={p.berkas} data-ukuran={p.ukuran} class="perlu-js grid gap-3 sm:gap-5">
+        {
+          nomor.map((n) => (
+            <div
+              id={`hal-${n}`}
+              data-nomor={n}
+              role="group"
+              aria-label={`Halaman ${n} dari ${p.halaman}`}
+              style={`aspect-ratio:${lebar}/${tinggi}`}
+              class="relative scroll-mt-28 overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-tinta-100"
+            >
+              {n === 1 ? (
+                <div data-sampul class="garis-buku [--garis:15%] absolute inset-0 flex flex-col items-center justify-center gap-4 bg-kertas p-6 text-center">
+                  <p class="max-w-md text-balance text-2xl font-extrabold text-tinta-950 sm:text-4xl">{p.judul}</p>
+                  <p class="text-slate-600">Edisi {p.edisi}</p>
+                  <p data-status class="font-semibold tabular-nums text-tinta-700">Memuat buku panduan...</p>
+                  <p class="text-sm text-slate-600">
+                    Tidak mau menunggu?{" "}
+                    <a href={p.berkas} download={p.namaUnduhan} class={tautan}>
+                      Unduh PDF ({p.ukuran})
+                    </a>
+                  </p>
+                </div>
+              ) : (
+                <p aria-hidden="true" class="absolute inset-0 grid place-items-center text-sm text-slate-600">
+                  Halaman {n}
+                </p>
+              )}
+            </div>
+          ))
+        }
       </div>
       <noscript>
         <p class="rounded-2xl bg-white p-6 text-center text-slate-600">
           Penampil buku butuh JavaScript. <a href={p.berkas} class="font-semibold text-tinta-700 underline">Buka PDF-nya langsung</a>.
         </p>
       </noscript>
-      <p class="mt-6 text-center text-sm text-slate-600">
-        Edisi {p.edisi}. Ada pertanyaan? <a href="/kontak" class="font-semibold text-tinta-700 underline underline-offset-2">Hubungi panitia</a>.
+    </div>
+    <div class="mx-auto max-w-4xl px-4 pb-10 sm:px-6">
+      <div {...saat({ sampai: daftarPeran("tentor").tutup })} class="mb-8 rounded-2xl border border-tinta-100 bg-white p-5 sm:p-6">
+        <h2 class="text-xl font-extrabold">Sudah siap bergabung?</h2>
+        <div class="mt-4 grid gap-6 sm:grid-cols-2">
+          <TombolDaftar peran="tentor" ajakan="Daftar jadi tentor" />
+          <div {...saat({ sampai: daftarPeran("fasilitator").tutup })}>
+            <TombolDaftar peran="fasilitator" ajakan="Daftar jadi fasilitator" selaluKedua />
+            <p class="mt-1 text-sm text-slate-600">Khusus anggota Divisi Acara dan Fasilitator K3.</p>
+          </div>
+        </div>
+      </div>
+      <p class="text-center text-sm text-slate-600">
+        Edisi {p.edisi}. Ada pertanyaan? <a href="/kontak" class={tautan}>Hubungi panitia</a>.
       </p>
     </div>
   </section>
@@ -75,3 +172,18 @@ const isi = [
     import "../scripts/panduan";
   </script>
 </BaseLayout>
+
+<style>
+  html:not(.js) .perlu-js {
+    display: none;
+  }
+  /* Mode perbesar: halaman dua kali lebih lebar, digeser ke samping di dalam wadahnya sendiri. Batas 106rem = dua kali lebar baca di laptop. */
+  [data-wadah].besar {
+    max-width: none;
+    overflow-x: auto;
+  }
+  .besar [data-penampil] {
+    width: min(200%, 106rem);
+    margin-inline: auto;
+  }
+</style>

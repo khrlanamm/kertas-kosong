@@ -2,19 +2,33 @@
 import { emailKemitraan, waDengan } from "../config/site";
 import { pesertaBimbel } from "../data/bimbel";
 import { panduanRelawan } from "../data/panduan";
+import { daftarPeran } from "../data/pendaftaran";
 import { donasi, fasilitator, kolaborasi, tentor } from "../data/terlibat";
+import { saat } from "../lib/waktu";
 import Foto from "./Foto.astro";
 import Icon from "./Icon.astro";
 import TombolDaftar from "./TombolDaftar.astro";
 
+/** `hash` ditulis di alamat saat tab dipilih (lihat scripts/tab.ts). Isinya id blok pertama di panel itu. */
 const peran = [
-  { id: "siswa", label: "Aku siswa", ikon: "GraduationCap" },
-  { id: "relawan", label: "Aku ingin mengajar", ikon: "BookOpen" },
-  { id: "donatur", label: "Aku ingin berdonasi", ikon: "Gift" },
-  { id: "mitra", label: "Kami ingin bermitra", ikon: "Handshake" },
+  { id: "siswa", hash: "peserta", label: "Aku siswa", ikon: "GraduationCap" },
+  { id: "relawan", hash: "tentor", label: "Aku ingin jadi relawan", ikon: "HeartHandshake" },
+  { id: "donatur", hash: "donasi", label: "Aku ingin berdonasi", ikon: "Gift" },
+  { id: "mitra", hash: "kolaborasi", label: "Kami ingin bermitra", ikon: "Handshake" },
 ] as const;
 
+const lompat = [
+  { href: "#tentor", judul: "Tentor", isi: "Mengajar satu mapel UTBK." },
+  { href: "#fasilitator", judul: "Fasilitator", isi: "Mendampingi kelas. Khusus anggota Divisi Acara dan Fasilitator K3." },
+];
+
+const seminar = daftarPeran("seminar");
+const seminarSelesai = "lokasiSampai" in seminar ? seminar.lokasiSampai : seminar.tutup;
+const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
+
 const waDonasi = waDengan("Halo K3, saya ingin tahu cara berdonasi untuk ");
+const waTanya = (sebagai: string) => waDengan(`Halo K3, saya ingin bertanya tentang pendaftaran ${sebagai}. `);
+const waKonsultasi = waDengan("Halo K3, saya alumni dan bersedia membantu di Konsultasi Jurusan.\nNama: \nKampus: \nJurusan: ");
 const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari ");
 ---
 
@@ -22,8 +36,8 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
   <p data-muncul class="tulisan text-3xl text-tinta-600">Kamu yang mana?</p>
   <div role="tablist" aria-label="Pilih peran" data-muncul class="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
     {
-      peran.map(({ id, label, ikon }, i) => (
-        <button type="button" role="tab" id={`tab-${id}`} aria-controls={`panel-${id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} class="peran-tab">
+      peran.map(({ id, hash, label, ikon }, i) => (
+        <button type="button" role="tab" id={`tab-${id}`} data-hash={hash} aria-controls={`panel-${id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} class="peran-tab">
           <Icon name={ikon} class="size-6 shrink-0" />
           {label}
         </button>
@@ -33,7 +47,15 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
 
   <!-- Siswa -->
   <div role="tabpanel" id="panel-siswa" aria-labelledby="tab-siswa" class="peran-panel aktif">
-    <div id="peserta" class="grid scroll-mt-52 gap-8 lg:grid-cols-[1.2fr_1fr]">
+    <div {...saat({ sampai: seminarSelesai })} class="mb-8 rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)] sm:flex sm:items-center sm:justify-between sm:gap-8">
+      <div>
+        <h2 class="text-lg font-bold">Ikut Seminar Ayo Kuliah 2027</h2>
+        <p class="mt-1 text-slate-700">{seminar.ringkas}</p>
+        <p class="mt-1 text-slate-700">Untuk siswa SMA, SMK, dan sederajat, tidak hanya kelas XII.</p>
+      </div>
+      <a href={seminar.info.href} class="tombol-kedua mt-4 shrink-0 sm:mt-0">Lihat info seminar</a>
+    </div>
+    <div id="peserta" class="grid scroll-mt-52 grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr]">
       <div>
         <h2 class="text-2xl font-extrabold">Menjadi peserta bimbel</h2>
         <p class="mt-2 text-lg text-slate-600">{pesertaBimbel.sasaran}</p>
@@ -62,24 +84,62 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
 
   <!-- Relawan -->
   <div role="tabpanel" id="panel-relawan" aria-labelledby="tab-relawan" class="peran-panel">
-    <div id="tentor" class="scroll-mt-52">
+    <nav aria-label="Peran relawan" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {
+        lompat.map(({ href, judul, isi }) => (
+          <a href={href} class="flex items-center justify-between gap-3 rounded-2xl border border-tinta-200 px-[min(1.25rem,5.6vw)] py-3 transition-colors hover:border-tinta-300 hover:bg-tinta-50">
+            <span class="min-w-0">
+              <span class="block font-bold text-tinta-800">{judul}</span>
+              <span class="text-sm text-slate-600">{isi}</span>
+            </span>
+            <Icon name="ArrowDown" class="size-4 shrink-0 text-tinta-500" />
+          </a>
+        ))
+      }
+    </nav>
+    <div id="relawan-alumni" class="mt-3 scroll-mt-52 rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
+      <h2 class="text-lg font-bold">Alumni K3? Ayo ikut mendampingi</h2>
+      <ul class="mt-2 grid grid-cols-1 gap-x-8 gap-y-3 text-slate-700 lg:grid-cols-[1.6fr_1fr_1fr]">
+        <li>
+          <strong class="font-semibold text-slate-900">Bantu di Konsultasi Jurusan.</strong>{" "}
+          Peserta bisa bertanya kepadamu tentang kampus dan jurusanmu. Kamu memilih kontak yang ditampilkan, dan bisa minta datamu dihapus kapan saja.
+          {
+            waKonsultasi && (
+              <a href={waKonsultasi} target="_blank" rel="noopener noreferrer" class="tombol-kedua mt-3 flex w-fit">
+                <Icon name="MessageCircle" class="size-4" /> Aku bersedia
+              </a>
+            )
+          }
+        </li>
+        <li>
+          <strong class="font-semibold text-slate-900">Jadi tentor.</strong>{" "}
+          Ajarkan mapel yang kamu kuasai. <a href="#tentor" class={tautan}>Lihat syarat tentor</a>
+        </li>
+        <li>
+          <strong class="font-semibold text-slate-900">Berdonasi.</strong>{" "}
+          Dukung baju Lebaran dan program pendidikan. <a href="#donasi" class={tautan}>Lihat cara berdonasi</a>
+        </li>
+      </ul>
+    </div>
+    <div id="tentor" class="mt-8 scroll-mt-52">
       <p class="tulisan text-2xl text-tinta-600">{tentor.kutipan}</p>
       <h2 class="mt-1 text-2xl font-extrabold">Menjadi tentor relawan</h2>
       <p class="mt-2 max-w-2xl text-lg text-slate-600">{tentor.ajakan}</p>
-      <div class="mt-6 grid gap-5 lg:grid-cols-3">
-        <div class="rounded-2xl bg-kertas p-5">
+      <p class="mt-2 max-w-2xl font-semibold text-tinta-800">{tentor.kebutuhan}</p>
+      <div class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div class="rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
           <h3 class="font-bold text-tinta-950">Posisi</h3>
           <ul class="mt-3 space-y-2 text-slate-700">
             {tentor.posisi.map((p) => <li class="flex gap-2"><Icon name="BookOpen" class="mt-0.5 size-4 shrink-0 text-tinta-500" />{p}</li>)}
           </ul>
         </div>
-        <div class="rounded-2xl bg-kertas p-5">
+        <div class="rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
           <h3 class="font-bold text-tinta-950">Syarat</h3>
           <ul class="mt-3 space-y-2 text-slate-700">
             {tentor.syarat.map((s) => <li class="flex gap-2"><Icon name="ClipboardCheck" class="mt-0.5 size-4 shrink-0 text-tinta-500" />{s}</li>)}
           </ul>
         </div>
-        <div class="rounded-2xl bg-kertas p-5">
+        <div class="rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
           <h3 class="font-bold text-tinta-950">Yang didapat</h3>
           <p class="mt-3 text-slate-700">{tentor.didapat}</p>
           <h3 class="mt-5 font-bold text-tinta-950">Alur</h3>
@@ -101,29 +161,40 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
           <Icon name="BookOpen" class="size-4" /> Baca panduan tentor
         </a>
       </TombolDaftar>
+      {
+        waTanya("tentor") && (
+          <p class="mt-3 text-sm text-slate-600">
+            Masih ragu?{" "}
+            <a href={waTanya("tentor")} target="_blank" rel="noopener noreferrer" class={tautan}>
+              Tanya sekretariat lewat WhatsApp
+            </a>
+          </p>
+        )
+      }
     </div>
     <div id="fasilitator" class="mt-10 scroll-mt-52 border-t border-tinta-100 pt-8">
-      <div class="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
         <div>
           <h2 class="text-2xl font-extrabold">Menjadi fasilitator</h2>
           <p class="mt-2 text-lg text-slate-600">{fasilitator.ajakan}</p>
+          <p class="mt-2 font-semibold text-tinta-800">{fasilitator.kebutuhan}</p>
         </div>
         <Foto src="relawan/relawan-dan-roll-banner-sman1-dukun.jpg" alt="Relawan Komunitas Kertas Kosong di samping roll banner, SMAN 1 Dukun" widths={[400, 800]} sizes="(min-width: 1024px) 35vw, 100vw" class="aspect-[4/3] w-full rounded-xl object-cover" />
       </div>
-      <div class="mt-6 grid gap-5 lg:grid-cols-3">
-        <div class="rounded-2xl bg-kertas p-5">
+      <div class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div class="rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
           <h3 class="font-bold text-tinta-950">Tugas</h3>
           <ul class="mt-3 space-y-2 text-slate-700">
             {fasilitator.tugas.map((t) => <li class="flex gap-2"><Icon name="UserCheck" class="mt-0.5 size-4 shrink-0 text-tinta-500" />{t}</li>)}
           </ul>
         </div>
-        <div class="rounded-2xl bg-kertas p-5">
+        <div class="rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
           <h3 class="font-bold text-tinta-950">Syarat</h3>
           <ul class="mt-3 space-y-2 text-slate-700">
             {fasilitator.syarat.map((s) => <li class="flex gap-2"><Icon name="ClipboardCheck" class="mt-0.5 size-4 shrink-0 text-tinta-500" />{s}</li>)}
           </ul>
         </div>
-        <div class="rounded-2xl bg-kertas p-5">
+        <div class="rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
           <h3 class="font-bold text-tinta-950">Yang didapat</h3>
           <p class="mt-3 text-slate-700">{fasilitator.didapat}</p>
           <h3 class="mt-5 font-bold text-tinta-950">Alur</h3>
@@ -145,18 +216,28 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
           <Icon name="BookOpen" class="size-4" /> Baca panduan fasilitator
         </a>
       </TombolDaftar>
+      {
+        waTanya("fasilitator") && (
+          <p class="mt-3 text-sm text-slate-600">
+            Masih ragu?{" "}
+            <a href={waTanya("fasilitator")} target="_blank" rel="noopener noreferrer" class={tautan}>
+              Tanya sekretariat lewat WhatsApp
+            </a>
+          </p>
+        )
+      }
     </div>
   </div>
 
   <!-- Donatur -->
   <div role="tabpanel" id="panel-donatur" aria-labelledby="tab-donatur" class="peran-panel">
-    <div id="donasi" class="grid scroll-mt-52 gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+    <div id="donasi" class="grid scroll-mt-52 grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
       <div>
         <h2 class="text-2xl font-extrabold">Berdonasi</h2>
         <p class="mt-2 text-lg text-slate-600">{donasi.isi}</p>
         <p class="tulisan mt-4 text-3xl leading-tight text-tinta-800">"{donasi.kutipan}"</p>
         <p class="mt-4 text-slate-600">
-          Cara berdonasi dijelaskan sekretariat lewat WhatsApp. Kamu juga bisa bertanya lewat{" "}
+          Cara dan waktu berdonasi dijelaskan sekretariat lewat WhatsApp. Kamu juga bisa bertanya lewat{" "}
           <a href="/kontak" class="font-semibold text-tinta-700 underline underline-offset-2">email atau Instagram</a>.
         </p>
         <div class="mt-6 flex flex-wrap gap-3">
@@ -234,7 +315,9 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
     border-radius: 1.5rem;
     background: white;
     box-shadow: 0 1px 2px rgb(19 38 47 / 0.06);
-    padding: 1.5rem;
+    /* Saat tulisan browser dibesarkan di layar sempit, jarak tepi tidak ikut membesar dan kata yang terlalu panjang dipecah. */
+    padding: min(1.5rem, 6.7vw);
+    overflow-wrap: break-word;
   }
   @media (min-width: 40rem) {
     .peran-panel {
