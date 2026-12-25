@@ -98,10 +98,29 @@ void main() {
     expect(find.text('Coba lagi'), findsOneWidget);
   });
 
-  testWidgets('program tidak ada: pesan tidak ditemukan', (tester) async {
-    final repo = FakeRepoBimbel()..isiProgram(idProgramContoh, null);
-    await pasangAdmin(tester, repo: repo, lokasi: '/admin/program/$idProgramContoh');
-    expect(find.text('Program tidak ditemukan.'), findsOneWidget);
+  testWidgets('program tidak ada: sebabnya dan tombol ke daftar program', (tester) async {
+    final repo = FakeRepoBimbel()
+      ..isiProgram(idProgramContoh, null)
+      ..isiProgramAdmin([]);
+    final router = await pasangAdmin(tester, repo: repo, lokasi: '/admin/program/$idProgramContoh');
+    expect(find.text('Program tidak ditemukan'), findsOneWidget);
+    expect(find.text('Program ini sudah dihapus, atau tautannya salah.'), findsOneWidget);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Ke daftar program'));
+    expect(router.state.uri.path, '/admin/program');
+  });
+
+  testWidgets('program dihapus admin lain saat ada isian yang belum disimpan: keluar tanpa ditanya soal perubahannya (A-211)', (tester) async {
+    final program = programUbah();
+    final h = await _buka(tester, program, tab: 'poin');
+    await isi(tester, _kolom('Poin hadir'), '30');
+    h.repo
+      ..isiProgram(program.id, null)
+      ..isiProgramAdmin([]);
+    await tester.pumpAndSettle();
+    expect(find.text('Program ini sudah dihapus, atau tautannya salah.'), findsOneWidget);
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Ke daftar program'));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(h.router.state.uri.path, '/admin/program');
   });
 
   testWidgets('kerangka: judul, status, jenis, penanda uji, dan semua langkah bimbel', (tester) async {

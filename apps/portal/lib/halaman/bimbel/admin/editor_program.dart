@@ -877,9 +877,19 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       ),
       data: (p) {
         if (p == null) {
+          // Isiannya hilang bersama programnya; tanpa ini keluar dari halaman masih menanyakan perubahannya.
+          if (_berubah) _berubah = false;
           return Scaffold(
             appBar: AppBar(leading: BackButton(onPressed: () => _ke('/admin/program'))),
-            body: const PesanGalat('Program tidak ditemukan.'),
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(Jarak.s5),
+              child: Kosong(
+                ikon: Icons.search_off,
+                judul: 'Program tidak ditemukan',
+                pesan: 'Program ini sudah dihapus, atau tautannya salah.',
+                aksi: FilledButton(onPressed: () => _ke('/admin/program'), child: const Text('Ke daftar program')),
+              ),
+            ),
           );
         }
         return _kerangka(p);

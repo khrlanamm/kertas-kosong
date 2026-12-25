@@ -6,6 +6,7 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/model.dart' show StatusPendaftar;
+import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilPratinjauHapus;
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart';
@@ -198,7 +199,22 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final id = _p.id;
     final router = GoRouter.of(context);
     final pesan = ScaffoldMessenger.of(context);
-    final hasil = await _jalankan(() => cobaAksi(context, () => fungsi.hapusProgram(programId: id, konfirmasi: _p.judul, hapusUjianIds: ujianIds)));
+    final hasil = await _jalankan(() async {
+      try {
+        return await fungsi.hapusProgram(programId: id, konfirmasi: _p.judul, hapusUjianIds: ujianIds);
+      } catch (e) {
+        final galat = GalatBimbel.dari(e);
+        // Mengulang tidak perlu bila jawabannya saja yang hilang: programnya menghilang sendiri dari layar ini bila sudah terhapus.
+        tampilkanPesanDi(
+          pesan,
+          galat.jawabanHilang
+              ? 'Sambungan terputus. Penghapusan mungkin tetap berjalan di server. Tunggu sebentar, lalu lihat lagi di daftar program.'
+              : galat.pesan,
+          galat: true,
+        );
+        return null;
+      }
+    });
     if (hasil == null || (!mounted && !router.state.uri.path.startsWith('/admin/program/$id'))) return;
     tampilkanPesanDi(pesan, 'Program dihapus.');
     router.go('/admin/program');

@@ -578,6 +578,28 @@ void main() {
     expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramPratinjauHapus}', '${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramPratinjauHapus}', Kontrak.callableHapusProgram], reason: 'satu percobaan hapus, tanpa pengulangan otomatis');
   });
 
+  for (final kode in ['unavailable', 'deadline-exceeded']) {
+    testWidgets('hapus: jawaban server hilang ($kode): penghapusannya mungkin tetap berjalan, bukan disuruh mencoba lagi (A-211)', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..atur(Kontrak.callableKelolaProgram, {'hitungan': {}, 'tryout': [], 'jumlahBankSoal': 0}, aksi: Kontrak.aksiKelolaProgramPratinjauHapus)
+        ..aturGalat(Kontrak.callableHapusProgram, GalatBimbel(kode: kode, pesan: GalatBimbel.pesanTakTerjangkau));
+      await _pasang(tester, programUbah(), fungsi: fungsi);
+      await ketuk(tester, _tombol('Hapus program'));
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Lanjut'));
+      await tester.enterText(find.byType(TextField).last, 'Bimbel UTBK Angkatan Contoh');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus program').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Sambungan terputus. Penghapusan mungkin tetap berjalan di server. Tunggu sebentar, lalu lihat lagi di daftar program.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Periksa koneksi lalu coba lagi'), findsNothing);
+      expect(find.text('Daftar program palsu'), findsNothing);
+      expect(_aktif(tester, 'Hapus program'), isTrue);
+    });
+  }
+
   testWidgets('selesai dengan data dibersihkan layak dihapus; program sedang dihapus bisa dilanjutkan', (tester) async {
     await _pasang(tester, programUbah(timpa: {'uji': false, 'status': 'selesai', 'dataDihapus': ts(DateTime.utc(2029, 1, 1))}), bacaSaja: true);
     expect(_tombol('Hapus program'), findsOneWidget);
