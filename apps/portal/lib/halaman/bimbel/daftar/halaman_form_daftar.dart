@@ -256,6 +256,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       _buangMapelHilang();
     }
     hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
+    _isian.berkasHilang.clear();
     setState(() {
       _adaDraf = false;
       _drafDipulihkan = false;
@@ -618,12 +619,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final sebelumnya = _programSebelumnya();
     final tampil = _isian.bagianTampil;
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
-    // Yang tidak pernah masuk draf harus diisi lagi sesudah isian dipulihkan.
+    // Yang tidak masuk draf harus diisi lagi sesudah isian dipulihkan; disebut hanya selama memang belum diisi lagi.
     final isiLagi = !_drafDipulihkan
         ? ''
-        : (_isian.pertanyaan.any((q) => q.jenis.unggahan)
-              ? 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. '
-              : 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ');
+        : switch ((_isian.berkasPerluDipilihLagi, !_isian.persetujuanLengkap)) {
+            (true, true) => 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. ',
+            (true, false) => 'Berkas yang tadi dipilih tidak ikut tersimpan, jadi pilih lagi. ',
+            (false, true) => 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ',
+            (false, false) => '',
+          };
     final isiBagian = <BagianForm, Widget Function()>{
       BagianForm.akun: () => BagianDataAkun(isian: _isian, email: widget.email, keProfil: _keProfil, nonaktif: nonaktif),
       BagianForm.staf: () => BagianStaf(isian: _isian, program: p, mapelDibuang: _mapelSisa != null, nonaktif: nonaktif),

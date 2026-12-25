@@ -80,6 +80,9 @@ class IsianForm extends ChangeNotifier {
   /// Pertanyaan yang berkas tersimpannya akan dihapus saat disimpan; bisa dibatalkan sebelum itu. Tidak masuk draf.
   final Set<String> hapusBerkas = {};
 
+  /// Pertanyaan yang berkasnya sudah dipilih sebelum formulir ini dibuka ulang. Berkasnya tidak masuk draf, hanya id pertanyaannya.
+  final Set<String> berkasHilang = {};
+
   /// Pilihan berkas yang ditolak (terlalu besar atau jenisnya salah), per pertanyaan.
   final Map<String, String> galatPilihBerkas = {};
 
@@ -207,6 +210,10 @@ class IsianForm extends ChangeNotifier {
     return cocok ? b : null;
   }
 
+  /// Masih ada berkas di [berkasHilang] yang belum dipilih lagi. Menandai berkas lamanya untuk dihapus juga sebuah jawaban.
+  bool get berkasPerluDipilihLagi =>
+      pertanyaan.any((q) => q.jenis.unggahan && berkasHilang.contains(q.id) && berkasBaru[q.id] == null && !hapusBerkas.contains(q.id));
+
   /// Berkas tersimpan yang tetap dipakai bila tidak ada pilihan baru: [tersimpan] yang tidak ditandai untuk dihapus.
   BerkasJawaban? dipertahankan(Pertanyaan q) => hapusBerkas.contains(q.id) ? null : tersimpan(q);
 
@@ -238,6 +245,9 @@ class IsianForm extends ChangeNotifier {
   String? cekSetujuUmum() => setujuData && (seminar || setujuRekaman) && (!peserta || setujuKontrak) ? null : pesanSemuaPersetujuan;
 
   String? cekIzinOrangTua() => anak && !izinOrangTua ? pesanIzinOrangTua : null;
+
+  /// Semua persetujuan yang wajib sudah dicentang.
+  bool get persetujuanLengkap => cekSetujuUmum() == null && (!staf || kesanggupan) && cekIzinOrangTua() == null;
 
   /// Bagian formulir yang tampil untuk peran ini, menurut urutan di layar. Nomor "Bagian n dari N" dihitung dari daftar ini.
   List<BagianForm> get bagianTampil => [
@@ -345,26 +355,31 @@ class IsianForm extends ChangeNotifier {
     }
   }
 
-  /// Kembalikan isian ke pendaftaran tersimpan [s], seperti saat dibuka tanpa draf. Berkas yang baru dipilih, tanda hapus berkas, dan
-  /// centang persetujuan dibiarkan: ketiganya tidak pernah masuk draf.
+  /// Kembalikan isian ke pendaftaran tersimpan [s], seperti saat dibuka tanpa draf: berkas yang baru dipilih dan tanda hapus berkas
+  /// ikut batal, supaya tidak terkirim diam-diam. Centang persetujuan dibiarkan; bukan bagian dari data yang dikembalikan.
   void kembaliKe(PendaftarProgram s) => ubah(() {
     for (final c in _semuaTeks) {
       c.clear();
     }
     pilihanMapel.clear();
     pilihan.clear();
+    berkasBaru.clear();
+    hapusBerkas.clear();
+    galatPilihBerkas.clear();
     isiDariPendaftar(s);
   });
 
   // ---------------------------------------------------------------------------------------------
   // Draf (isian teks dan pilihan saja; tanpa berkas dan persetujuan)
 
+  /// `berkas` hanya id pertanyaan yang berkasnya baru dipilih, supaya sesudah dipulihkan layar tahu apa yang perlu dipilih lagi.
   Map<String, Object?> keDraf() => {
     'v': 2,
     'pengalaman': pengalaman.text,
     'mapel': pilihanMapel,
     'teks': {for (final e in _jawaban.entries) e.key: e.value.text},
     'pilihan': {...pilihan},
+    'berkas': [...{...berkasHilang, ...berkasBaru.keys}],
   };
 
   /// Pulihkan isian dari draf. Mengembalikan true bila ada yang dipulihkan. Draf rusak atau bentuk lama diabaikan.
@@ -392,6 +407,7 @@ class IsianForm extends ChangeNotifier {
     }
     final jawabanDraf = draf['teks'];
     final pilihanDraf = draf['pilihan'];
+    if (draf['berkas'] case final List<Object?> berkas) berkasHilang.addAll(berkas.whereType<String>());
     for (final q in pertanyaan) {
       if (q.jenis == JenisPertanyaanDaftar.teks && jawabanDraf is Map) {
         final v = teks(jawabanDraf[q.id], q.maksTeks);
