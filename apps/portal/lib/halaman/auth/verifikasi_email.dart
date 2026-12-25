@@ -114,12 +114,7 @@ class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail>
             ),
             const SizedBox(height: Jarak.s2),
             TextButton(
-              onPressed: _sibuk
-                  ? null
-                  : () {
-                      final auth = ref.read(layananAuthProvider);
-                      tujuan == null ? auth.keluar() : auth.keluarTetapKeTujuan();
-                    },
+              onPressed: _sibuk ? null : () => ref.read(layananAuthProvider).keluarUntukDaftarLagi(tetapKeTujuan: tujuan != null),
               child: const Text('Salah email? Keluar dan daftar lagi', textAlign: TextAlign.center),
             ),
           ],

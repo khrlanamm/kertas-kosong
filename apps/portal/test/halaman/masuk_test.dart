@@ -130,6 +130,14 @@ void main() {
     });
   });
 
+  testWidgets('sesudah "Salah email? Keluar dan daftar lagi" halaman terbuka di mode Daftar', (tester) async {
+    await _pasang(tester, _AuthPalsu(daftarLagi: true));
+    expect(find.widgetWithText(FilledButton, 'Daftar'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _pasang(tester, _AuthPalsu());
+    expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
+  });
+
   group('lupa kata sandi', () {
     final tombol = find.text('Lupa kata sandi');
 
@@ -166,4 +174,11 @@ void main() {
     });
   });
 
+  testWidgets('tanpa tautan pendaftaran: kalimat pembuka menyebut seminar di kedua mode, juga di panel layar lebar', (tester) async {
+    await _pasang(tester, _AuthPalsu(), lebar: 1280);
+    expect(find.text('Masuk untuk seminar, bimbel, dan tryout.'), findsOneWidget);
+    expect(find.text('Satu akun untuk seminar, kelas bimbel, dan tryout.'), findsOneWidget);
+    await _tekan(tester, _keDaftar);
+    expect(find.text('Buat akun untuk seminar, bimbel, dan tryout.'), findsOneWidget);
+  });
 }

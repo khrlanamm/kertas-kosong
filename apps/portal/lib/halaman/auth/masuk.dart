@@ -20,7 +20,8 @@ const double _lebarDuaKolom = 900;
 class HalamanMasuk extends ConsumerStatefulWidget {
   const HalamanMasuk({super.key, this.ke, this.browserDalamAplikasi});
 
-  /// Tujuan sesudah masuk. Bila berupa tautan pendaftaran, halaman terbuka di mode buat akun dan menunjukkan langkahnya.
+  /// Tujuan sesudah masuk. Bila berupa tautan pendaftaran, halaman terbuka di mode buat akun dan menunjukkan langkahnya; tautan
+  /// absen seminar terbuka di mode masuk (`TujuanDaftar.masukDulu`).
   final String? ke;
 
   /// Paksa tampilan untuk browser bawaan aplikasi (untuk tes); null = dideteksi dari user agent.
@@ -35,7 +36,7 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   final _email = TextEditingController();
   final _sandi = TextEditingController();
   late final _tujuan = tujuanDaftar(widget.ke);
-  late bool _daftar = _tujuan != null;
+  late bool _daftar = ref.read(layananAuthProvider).daftarLagi || !(_tujuan?.masukDulu ?? true);
   bool _sibuk = false;
   bool _sandiTerlihat = false;
 
@@ -145,6 +146,7 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   Widget _isi(BuildContext context, {required bool lebar}) {
     final tema = Theme.of(context).textTheme;
     final rata = lebar ? TextAlign.start : TextAlign.center;
+    final masukDulu = _tujuan?.masukDulu ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -156,14 +158,16 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
         ),
         const SizedBox(height: Jarak.s2),
         Text(
-          _tujuan != null
-              ? (_daftar ? 'Buat akun dulu untuk melanjutkan pendaftaran.' : 'Masuk untuk melanjutkan pendaftaran.')
-              : (_daftar ? 'Buat akun untuk mengikuti tryout dan kegiatan bimbel.' : 'Masuk untuk mengikuti tryout dan kegiatan bimbel.'),
+          switch (_tujuan) {
+            null => _daftar ? 'Buat akun untuk seminar, bimbel, dan tryout.' : 'Masuk untuk seminar, bimbel, dan tryout.',
+            _ when masukDulu => _daftar ? 'Buat akun dulu untuk absen.' : 'Masuk untuk absen.',
+            _ => _daftar ? 'Buat akun dulu untuk melanjutkan pendaftaran.' : 'Masuk untuk melanjutkan pendaftaran.',
+          },
           textAlign: rata,
           style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
         ),
         const SizedBox(height: Jarak.s6),
-        if (_tujuan case final tujuan?) ...[LangkahDaftar(tujuan: tujuan, langkah: 1), const SizedBox(height: Jarak.s4)],
+        if (_tujuan case final tujuan? when _daftar || !masukDulu) ...[LangkahDaftar(tujuan: tujuan, langkah: 1), const SizedBox(height: Jarak.s4)],
         if (widget.browserDalamAplikasi ?? diBrowserDalamAplikasi) ...[
           Spanduk(
             nada: Nada.sorot,
@@ -302,7 +306,7 @@ class _PanelMerek extends StatelessWidget {
                           Text('Portal Bimbel Ayo Kuliah', style: tema.headlineLarge?.copyWith(color: Colors.white, height: 1.15)),
                           const SizedBox(height: Jarak.s4),
                           Text(
-                            'Ikuti kelas, absen dengan kode QR, dan kerjakan tryout dari satu akun.',
+                            'Satu akun untuk seminar, kelas bimbel, dan tryout.',
                             style: tema.bodyLarge?.copyWith(color: Warna.tinta100, height: 1.5),
                           ),
                         ],

@@ -14,13 +14,14 @@ class LayananAuth {
 
   /// Perubahan status masuk. Begitu tidak ada akun yang masuk, semua draf formulir di browser ini dihapus juga: sesi bisa
   /// berakhir tanpa tombol Keluar (token dicabut, akun dihapus dari perangkat lain, keluar di tab lain). Begitu ada akun
-  /// yang masuk lagi, tanda [baruKeluar] dihapus.
+  /// yang masuk lagi, tanda [baruKeluar] dan [daftarLagi] dihapus.
   Stream<User?> get perubahan => _auth.authStateChanges().asyncMap((akun) async {
     if (akun == null) {
       hapusSemuaDrafForm(penyimpanDraf);
     } else {
       _baruKeluar = false;
       _akunHilang = false;
+      _daftarLagi = false;
       await _selaraskanToken(akun);
     }
     return akun;
@@ -109,9 +110,21 @@ class LayananAuth {
   /// HP, alamat, data wali) dan komputer bisa dipakai orang berikutnya. Semua jalur keluar lewat sini, jadi satu tempat cukup.
   Future<void> keluar() => _keluar(ingatTujuan: false);
 
-  /// Keluar di tengah pendaftaran (mis. salah email): sama dengan [keluar], tetapi router tetap membawa tautan pendaftaran
-  /// supaya akun berikutnya sampai di formulir yang sama.
+  /// Keluar di tengah pendaftaran: sama dengan [keluar], tetapi router tetap membawa tautan pendaftaran supaya akun berikutnya
+  /// sampai di formulir yang sama.
   Future<void> keluarTetapKeTujuan() => _keluar(ingatTujuan: true);
+
+  /// Keluar karena salah menulis email, untuk membuat akun lagi: halaman masuk terbuka di mode Daftar ([daftarLagi]).
+  /// [tetapKeTujuan] seperti [keluarTetapKeTujuan].
+  Future<void> keluarUntukDaftarLagi({required bool tetapKeTujuan}) async {
+    _daftarLagi = true;
+    try {
+      await _keluar(ingatTujuan: tetapKeTujuan);
+    } catch (_) {
+      _daftarLagi = false;
+      rethrow;
+    }
+  }
 
   Future<void> _keluar({required bool ingatTujuan}) async {
     hapusSemuaDrafForm(penyimpanDraf);
@@ -136,6 +149,11 @@ class LayananAuth {
   /// sendiri, bukan dari halaman akun sebelumnya. Tanda hanya hidup di tab ini: alamat QR absen yang dibuka sesudah keluar
   /// memuat halaman baru, jadi tujuannya tetap terbawa.
   bool get baruKeluar => _baruKeluar || _akunHilang;
+
+  bool _daftarLagi = false;
+
+  /// True sejak [keluarUntukDaftarLagi] sampai akun berikutnya masuk.
+  bool get daftarLagi => _daftarLagi;
 }
 
 /// Akun email dan kata sandi harus memverifikasi emailnya. Akun Google sudah diverifikasi Google.

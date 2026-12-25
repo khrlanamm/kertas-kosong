@@ -189,6 +189,32 @@ void main() {
       expect(gagal.baruKeluar, isFalse);
     });
 
+    test('tanda daftarLagi hidup sesudah keluarUntukDaftarLagi sampai akun berikutnya masuk, dan tidak ada bila keluar gagal', () async {
+      final auth = _FirebaseAuthPalsu();
+      addTearDown(auth.perubahan.close);
+      final layanan = LayananAuth(auth, penyimpanDraf: PenyimpanDrafMemori({}));
+      final langganan = layanan.perubahan.listen((_) {});
+      addTearDown(langganan.cancel);
+      await layanan.keluar();
+      expect(layanan.daftarLagi, isFalse);
+
+      for (final tetapKeTujuan in [false, true]) {
+        await layanan.keluarUntukDaftarLagi(tetapKeTujuan: tetapKeTujuan);
+        auth.perubahan.add(null);
+        await pumpEventQueue();
+        expect(layanan.daftarLagi, isTrue);
+        expect(layanan.baruKeluar, !tetapKeTujuan, reason: 'tautan pendaftarannya tetap dibawa hanya bila diminta');
+
+        auth.perubahan.add(UserPalsu(uidSaya));
+        await pumpEventQueue();
+        expect(layanan.daftarLagi, isFalse);
+      }
+
+      final gagal = LayananAuth(_FirebaseAuthPalsu()..galat = StateError('jaringan'), penyimpanDraf: PenyimpanDrafMemori({}));
+      await expectLater(gagal.keluarUntukDaftarLagi(tetapKeTujuan: false), throwsStateError);
+      expect(gagal.daftarLagi, isFalse);
+    });
+
     test('draf tetap terhapus walau keluar dari Firebase gagal', () async {
       final draf = _drafBanyak();
       final auth = _FirebaseAuthPalsu()..galat = StateError('jaringan');

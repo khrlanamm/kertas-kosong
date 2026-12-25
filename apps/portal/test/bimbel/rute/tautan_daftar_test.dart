@@ -15,17 +15,18 @@ import 'package:portal/rute_bimbel/tujuan_daftar.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
 
 class _AuthPalsu implements LayananAuth {
+  _AuthPalsu({this.daftarLagi = false});
+
   final List<String> panggilan = [];
-  String? lanjutUrl;
+
+  @override
+  final bool daftarLagi;
 
   @override
   Future<bool> muatUlang() async => false;
 
   @override
-  Future<void> keluar() async => panggilan.add('keluar');
-
-  @override
-  Future<void> keluarTetapKeTujuan() async => panggilan.add('keluarTetapKeTujuan');
+  Future<void> keluarUntukDaftarLagi({required bool tetapKeTujuan}) async => panggilan.add('daftar lagi, tetapKeTujuan: $tetapKeTujuan');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -44,7 +45,7 @@ class _FirebaseAuthPalsu implements FirebaseAuth {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _pasang(WidgetTester tester, Widget halaman, {LayananAuth? auth}) async {
+Future<void> _pasang(WidgetTester tester, Widget halaman, {_AuthPalsu? auth}) async {
   tester.view.physicalSize = const Size(390, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -52,7 +53,7 @@ Future<void> _pasang(WidgetTester tester, Widget halaman, {LayananAuth? auth}) a
     ProviderScope(
       overrides: [
         authProvider.overrideWith((ref) => Stream<User?>.value(null)),
-        if (auth != null) layananAuthProvider.overrideWithValue(auth),
+        layananAuthProvider.overrideWithValue(auth ?? _AuthPalsu()),
       ],
       child: MaterialApp(home: halaman),
     ),
@@ -86,17 +87,42 @@ void main() {
   });
 
   group('halaman masuk', () {
-    testWidgets('lewat tautan pendaftaran: mode buat akun dengan langkah', (tester) async {
-      await _pasang(tester, const HalamanMasuk(ke: '/program/p1/daftar/peserta', browserDalamAplikasi: false));
-      expect(find.byKey(const ValueKey('langkah-daftar')), findsOneWidget);
-      expect(find.text('1. Buat akun'), findsOneWidget);
+    final langkah = find.byKey(const ValueKey('langkah-daftar'));
+
+    for (final ke in ['/program/p1/daftar/peserta', '/program/p1', '/daftar/tentor']) {
+      testWidgets('lewat $ke: mode buat akun dengan langkah', (tester) async {
+        await _pasang(tester, HalamanMasuk(ke: ke, browserDalamAplikasi: false));
+        expect(langkah, findsOneWidget);
+        expect(find.text('1. Buat akun'), findsOneWidget);
+        expect(find.text('Buat akun dulu untuk melanjutkan pendaftaran.'), findsOneWidget);
+        expect(find.text('Daftar dengan Google'), findsOneWidget);
+        expect(find.text('Sudah punya akun? Masuk'), findsOneWidget);
+      });
+    }
+
+    testWidgets('lewat QR absen seminar: mode masuk, karena yang memindai biasanya sudah punya akun', (tester) async {
+      await _pasang(tester, const HalamanMasuk(ke: '/absen?p=p1&k=abc', browserDalamAplikasi: false));
+      expect(find.text('Masuk dengan Google'), findsOneWidget);
+      expect(find.text('Masuk untuk absen.'), findsOneWidget);
+      expect(langkah, findsNothing);
+
+      await tester.tap(find.text('Belum punya akun? Daftar'));
+      await tester.pumpAndSettle();
       expect(find.text('Daftar dengan Google'), findsOneWidget);
-      expect(find.text('Sudah punya akun? Masuk'), findsOneWidget);
+      expect(find.text('Buat akun dulu untuk absen.'), findsOneWidget);
+      expect(langkah, findsOneWidget);
+      expect(find.text('3. Absen'), findsOneWidget);
+    });
+
+    testWidgets('lewat QR absen seminar sesudah "Salah email? Keluar dan daftar lagi": mode buat akun', (tester) async {
+      await _pasang(tester, const HalamanMasuk(ke: '/absen?p=p1&k=abc', browserDalamAplikasi: false), auth: _AuthPalsu(daftarLagi: true));
+      expect(find.text('Daftar dengan Google'), findsOneWidget);
+      expect(langkah, findsOneWidget);
     });
 
     testWidgets('tanpa tautan pendaftaran: mode masuk tanpa langkah', (tester) async {
       await _pasang(tester, const HalamanMasuk(browserDalamAplikasi: false));
-      expect(find.byKey(const ValueKey('langkah-daftar')), findsNothing);
+      expect(langkah, findsNothing);
       expect(find.text('Masuk dengan Google'), findsOneWidget);
     });
   });
@@ -107,15 +133,15 @@ void main() {
       await _pasang(tester, const HalamanVerifikasiEmail(ke: '/daftar/peserta'), auth: auth);
       await tester.tap(find.text('Salah email? Keluar dan daftar lagi'));
       await tester.pump();
-      expect(auth.panggilan, ['keluarTetapKeTujuan']);
+      expect(auth.panggilan, ['daftar lagi, tetapKeTujuan: true']);
     });
 
-    testWidgets('di luar pendaftaran keluar biasa', (tester) async {
+    testWidgets('di luar pendaftaran: tanpa tujuan', (tester) async {
       final auth = _AuthPalsu();
       await _pasang(tester, const HalamanVerifikasiEmail(), auth: auth);
       await tester.tap(find.text('Salah email? Keluar dan daftar lagi'));
       await tester.pump();
-      expect(auth.panggilan, ['keluar']);
+      expect(auth.panggilan, ['daftar lagi, tetapKeTujuan: false']);
     });
   });
 
