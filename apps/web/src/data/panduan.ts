@@ -15,8 +15,27 @@ export const panduanRelawan = {
   namaUnduhan: "Panduan Relawan Bimbel Ayo Kuliah 2027.pdf",
   judul: "Panduan Tentor dan Fasilitator Bimbel Ayo Kuliah 2027",
   ringkas:
-    "Buku panduan untuk calon tentor dan relawan yang bertugas: tugas pokok, timeline, beban mengajar, cara mendaftar, akses portal, absen QR, etika, dan kontak.",
+    "Buku panduan untuk calon tentor dan relawan yang bertugas: tugas pokok, jadwal, beban mengajar, cara mendaftar, akses portal, absen QR, etika, dan kontak.",
   halaman: 30,
+  /** Lebar dan tinggi halaman PDF dalam poin (lihat `pdfinfo`), untuk memesan tempat tiap halaman sebelum PDF terunduh. */
+  ukuranHalaman: [594.96, 841.92],
   ukuran: "4 MB",
   edisi: "Desember 2026, revisi 22 Desember",
+  /** Menu "Daftar isi" di penampil. Samakan nomor halamannya dengan halaman 3 buku. */
+  bab: [
+    { hal: 6, judul: "Jadwal dari pendaftaran sampai Graduation" },
+    { hal: 7, judul: "Siapa melakukan apa" },
+    { hal: 9, judul: "Syarat tentor dan yang didapat" },
+    { hal: 10, judul: "Cara mendaftar tentor" },
+    { hal: 12, judul: "Seleksi dan pengumuman" },
+    { hal: 13, judul: "Tugas tentor dan beban mengajar" },
+    { hal: 16, judul: "Menulis soal untuk bank soal" },
+    { hal: 18, judul: "Tugas fasilitator" },
+    { hal: 21, judul: "Absen QR" },
+    { hal: 24, judul: "Hak akses di portal" },
+    { hal: 26, judul: "Etika relawan" },
+    { hal: 27, judul: "Masalah yang sering muncul" },
+    { hal: 28, judul: "Sertifikat dan tanya jawab" },
+    { hal: 29, judul: "Kontak panitia" },
+  ],
 } as const;

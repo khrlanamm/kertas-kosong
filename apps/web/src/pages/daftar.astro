@@ -3,7 +3,7 @@ import Icon from "../components/Icon.astro";
 import KartuDaftar from "../components/KartuDaftar.astro";
 import PageHero from "../components/PageHero.astro";
 import { site, waDengan } from "../config/site";
-import { daftarPeran, pendaftaranSelesai, pengumumanBimbel } from "../data/pendaftaran";
+import { pendaftaranSelesai, pengumumanBimbel, seminarSelesai } from "../data/pendaftaran";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { saat } from "../lib/waktu";
 
@@ -25,9 +25,6 @@ const langkah = [
 const bantuan = waDengan("Halo K3, saya butuh bantuan mendaftar Ayo Kuliah 2027 sebagai ");
 const rombongan = waDengan("Halo K3, saya guru dan ingin membawa rombongan siswa ke Seminar Ayo Kuliah 2027. Kami dari ");
 const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
-
-const seminar = daftarPeran("seminar");
-const seminarSelesai = "lokasiSampai" in seminar ? seminar.lokasiSampai : seminar.tutup;
 ---
 
 <BaseLayout
@@ -89,7 +86,8 @@ const seminarSelesai = "lokasiSampai" in seminar ? seminar.lokasiSampai : semina
           <h3 class="flex items-center gap-2 font-bold text-tinta-950"><Icon name="ShieldCheck" class="size-5 shrink-0 text-tinta-500" /> Belum 18 tahun?</h3>
           <p class="mt-2 text-slate-700">
             Minta izin orang tua atau wali dulu. Alamat, nomor HP, tanggal lahir, dan foto profil hanya dilihat kamu dan panitia. Baca{" "}
-            <a href="/privasi" class={tautan}>Kebijakan Privasi</a>.
+            <a href="/privasi" class={tautan}>Kebijakan Privasi</a>. Orang tua atau wali bisa membaca{" "}
+            <a href="/bimbel#orang-tua" class={tautan}>penjelasan bimbel untuk orang tua</a>.
           </p>
         </div>
         <div class="rounded-2xl bg-kertas p-5" {...saat({ sampai: seminarSelesai })}>

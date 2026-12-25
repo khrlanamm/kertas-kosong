@@ -1,6 +1,6 @@
 # Program Bimbel: kontrak data, aturan akses, dan fungsi
 
-Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Bimbel: data apa yang disimpan, siapa boleh membaca dan menulis, fungsi apa yang ada, dan batas-batasnya. Kode, rules, dan tes harus sesuai dengan dokumen ini. Kalau kode dan dokumen berbeda, perbaiki salah satunya lewat amandemen (bagian 16), jangan diam-diam.
+Dokumen ini adalah sumber kebenaran fitur program bimbel multi-fase di Portal Ayo Kuliah: data apa yang disimpan, siapa boleh membaca dan menulis, fungsi apa yang ada, dan batas-batasnya. Kode, rules, dan tes harus sesuai dengan dokumen ini. Kalau kode dan dokumen berbeda, perbaiki salah satunya lewat amandemen (bagian 16), jangan diam-diam.
 
 Pendamping mesin: `functions/src/bimbel/skema.ts` (nama, batas, validator murni, registri), `apps/portal/lib/data/bimbel/kontrak.dart` (konstanta kembar yang DIHASILKAN dari `skema.ts` oleh `npm run kontrak:dart`), `functions/test/fixtures/bimbel/` (contoh dokumen, vektor tautan, vektor validasi), dan tes paritas `functions/test/unit/kontrak.test.mjs`.
 

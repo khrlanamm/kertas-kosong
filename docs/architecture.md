@@ -1,13 +1,13 @@
 # Arsitektur
 
-Gambaran arsitektur website Komunitas Kertas Kosong dan Portal Bimbel, termasuk fitur program bimbel multi-fase. Dokumen ini meringkas keputusan dan isi sistem. Aturan rinci (kolom tiap dokumen, matriks akses, galat, batas angka) ada di kontrak [program-bimbel.md](program-bimbel.md), yang menjadi sumber kebenaran bila ada perbedaan. Fitur portal dijelaskan di [portal.md](portal.md), cara memakainya di [panduan-admin-bimbel.md](panduan-admin-bimbel.md), dan urutan rilis di [rilis-bimbel.md](rilis-bimbel.md).
+Gambaran arsitektur website Komunitas Kertas Kosong dan Portal Ayo Kuliah, termasuk fitur program bimbel multi-fase. Dokumen ini meringkas keputusan dan isi sistem. Aturan rinci (kolom tiap dokumen, matriks akses, galat, batas angka) ada di kontrak [program-bimbel.md](program-bimbel.md), yang menjadi sumber kebenaran bila ada perbedaan. Fitur portal dijelaskan di [portal.md](portal.md), cara memakainya di [panduan-admin-bimbel.md](panduan-admin-bimbel.md), dan urutan rilis di [rilis-bimbel.md](rilis-bimbel.md).
 
 Beberapa tabel di dokumen ini dicocokkan dengan kode oleh tes `functions/test/unit/dokumen.test.mjs` (konfigurasi fungsi, daftar aksi, indeks), jadi perubahan kode yang tidak diikuti dokumen akan menggagalkan `npm test`.
 
 ## 1. Kebutuhan dan skala
 
 - Website komunitas yang menjelaskan komunitas dan programnya.
-- Portal Bimbel (web dulu, Android menyusul) dengan:
+- Portal Ayo Kuliah (web dulu, Android menyusul) dengan:
   - tryout UTBK (fitur lama dan tetap utama);
   - pendaftaran seminar dan bimbel, termasuk absen seminar dengan QR yang dibuka admin dan pendaftaran di lokasi;
   - program bimbel multi-fase: kelas, mapel, fase bertanggal, pertemuan, tentor dan fasilitator, absen QR, poin dan peringkat, abstrak, rekaman dan materi, bank soal.
@@ -41,7 +41,7 @@ Website, portal, Functions, dan rules memakai project yang sama dan sering berub
 
 ```
 apps/web/        website komunitas (Astro, statis)                 → situs hosting "kertas-kosong"
-apps/portal/     Portal Bimbel (Flutter web, Android menyusul)     → situs hosting "kertas-kosong-portal"
+apps/portal/     Portal Ayo Kuliah (Flutter web, Android menyusul)     → situs hosting "kertas-kosong-portal"
 functions/       Cloud Functions (TypeScript) dan skrip admin
 firestore.rules, storage.rules, firestore.indexes.json, firebase.json
 docs/            dokumentasi (kontrak, arsitektur, portal, panduan, rilis, uji coba)

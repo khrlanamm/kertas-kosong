@@ -1,6 +1,6 @@
 # Panduan admin: program bimbel
 
-Panduan untuk panitia yang menyiapkan, menjalankan, dan menutup program bimbel (dan seminar) di Portal Bimbel. Tidak perlu paham teknis. Nama tombol, menu, dan langkah ditulis tebal persis seperti di layar; tulisan tebal hanya dipakai untuk itu.
+Panduan untuk panitia yang menyiapkan, menjalankan, dan menutup program bimbel (dan seminar) di Portal Ayo Kuliah. Tidak perlu paham teknis. Nama tombol, menu, dan langkah ditulis tebal persis seperti di layar; tulisan tebal hanya dipakai untuk itu.
 
 Aturan lengkap sistem ada di [program-bimbel.md](program-bimbel.md), gambaran teknisnya di [architecture.md](architecture.md), urutan rilis untuk pemilik di [rilis-bimbel.md](rilis-bimbel.md), dan rencana uji Desember di [uji-coba-desember.md](uji-coba-desember.md). Panduan ini mengikuti portal yang sedang tayang. Hal yang belum bisa dilakukan portal ditulis sebagai "Batasan saat ini".
 
@@ -275,7 +275,7 @@ Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
-Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman, dan boleh menulis catatan pertemuan. Unggah rekaman ke Google Drive atau channel YouTube milik komunitas, bukan ke akun pribadi, supaya admin bisa menghapus berkasnya bila diminta. Admin memberi fasilitator akses unggah ke folder Drive atau channel itu. Rekaman Google Meet masuk ke Drive akun yang membuat rapat. Bila rapat dibuat dengan akun pribadi, pindahkan berkasnya ke folder komunitas sebelum memasang tautan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
+Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman, dan boleh menulis catatan pertemuan. Unggah rekaman ke Google Drive atau channel YouTube milik komunitas, bukan ke akun pribadi, supaya admin bisa menghapus berkasnya bila diminta. Di YouTube pilih visibilitas "Tidak publik", jangan "Publik": website menjanjikan rekaman angkatan 2027 hanya dibagikan lewat portal. Admin memberi fasilitator akses unggah ke folder Drive atau channel itu. Rekaman Google Meet masuk ke Drive akun yang membuat rapat. Bila rapat dibuat dengan akun pribadi, pindahkan berkasnya ke folder komunitas sebelum memasang tautan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
 
 ### 9.3 Absen QR
 

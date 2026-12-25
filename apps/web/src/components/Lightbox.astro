@@ -4,33 +4,37 @@ import Icon from "./Icon.astro";
 
 <dialog id="lightbox" class="m-auto max-h-none max-w-none bg-transparent p-0 backdrop:bg-tinta-950/95" aria-label="Foto diperbesar">
   <div class="flex h-dvh w-screen flex-col" data-lightbox-latar>
-    <div class="flex items-center justify-between gap-4 p-3 text-sm text-white/80">
-      <span data-lightbox-posisi class="tabular-nums"></span>
-      <div class="flex gap-2">
+    <div class="flex shrink-0 items-center justify-between gap-4 p-3 text-sm text-white/80" data-lightbox-atas>
+      <span data-lightbox-posisi class="whitespace-nowrap tabular-nums"></span>
+      <span role="status" data-lightbox-kabar-salin class="ml-auto font-medium text-white"></span>
+      <div class="flex shrink-0 gap-2">
         <button type="button" data-lightbox-salin class="grid size-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label="Salin tautan foto ini">
           <Icon name="Link" class="size-5" />
         </button>
-        <button type="button" data-lightbox-tutup class="grid size-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label="Tutup">
+        <button type="button" data-lightbox-tutup autofocus class="grid size-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25" aria-label="Tutup">
           <Icon name="X" class="size-6" />
         </button>
       </div>
     </div>
 
-    <div class="relative flex min-h-0 flex-1 touch-pan-y items-center justify-center px-2 sm:px-16" data-lightbox-panggung>
+    <div class="relative flex min-h-[40dvh] flex-1 touch-pan-y items-center justify-center px-2 sm:px-16" data-lightbox-panggung>
       <img data-lightbox-img alt="" draggable="false" class="max-h-full max-w-full select-none rounded-md object-contain shadow-2xl transition-[translate,opacity] duration-200" />
-      <button type="button" data-lightbox-geser="-1" class="absolute left-3 top-1/2 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:grid" aria-label="Foto sebelumnya">
+      <p data-lightbox-gagal hidden class="max-w-xs text-center text-white">Foto gagal dimuat. Periksa koneksi, lalu buka lagi.</p>
+      <button type="button" data-lightbox-geser="-1" class="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-tinta-950/60 text-white hover:bg-tinta-950/80 sm:bg-white/15 sm:hover:bg-white/25" aria-label="Foto sebelumnya">
         <Icon name="ChevronLeft" class="size-6" />
       </button>
-      <button type="button" data-lightbox-geser="1" class="absolute right-3 top-1/2 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:grid" aria-label="Foto berikutnya">
+      <button type="button" data-lightbox-geser="1" class="absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-tinta-950/60 text-white hover:bg-tinta-950/80 sm:bg-white/15 sm:hover:bg-white/25" aria-label="Foto berikutnya">
         <Icon name="ChevronRight" class="size-6" />
       </button>
     </div>
 
-    <div class="px-4 pt-3 text-center">
+    <!-- Bila huruf diperbesar, keterangan panjang bergulir di sini supaya fotonya tidak menyusut. -->
+    <div class="min-h-0 overflow-y-auto px-4 pt-3 text-center" data-lightbox-bawah>
       <p data-lightbox-ket class="tulisan mx-auto max-w-2xl text-2xl leading-tight text-white"></p>
       <p data-lightbox-sub class="mt-1 text-xs text-white/60"></p>
     </div>
-    <div data-lightbox-strip class="mx-auto mt-2 flex max-w-full gap-1.5 overflow-x-auto p-3"></div>
+    <div data-lightbox-strip class="mx-auto mt-2 flex max-w-full shrink-0 gap-1.5 overflow-x-auto p-3"></div>
+    <p class="sr-only" role="status" data-lightbox-kabar></p>
   </div>
 </dialog>
 
@@ -43,13 +47,17 @@ import Icon from "./Icon.astro";
   const strip = dialog?.querySelector<HTMLElement>("[data-lightbox-strip]");
   const panggung = dialog?.querySelector<HTMLElement>("[data-lightbox-panggung]");
   const salin = dialog?.querySelector<HTMLButtonElement>("[data-lightbox-salin]");
+  const kabarSalin = dialog?.querySelector<HTMLElement>("[data-lightbox-kabar-salin]");
+  const kabar = dialog?.querySelector<HTMLElement>("[data-lightbox-kabar]");
+  const pesanGagal = dialog?.querySelector<HTMLElement>("[data-lightbox-gagal]");
 
   let daftar: HTMLElement[] = [];
   let posisi = 0;
   let asal: HTMLElement | null = null;
 
+  const semua = [...document.querySelectorAll<HTMLElement>("[data-lightbox]")];
   /** Hanya foto yang lolos filter yang ikut digeser. */
-  const terlihat = () => [...document.querySelectorAll<HTMLElement>("[data-lightbox]")].filter((el) => !el.closest("li")?.hidden);
+  const terlihat = () => semua.filter((el) => !el.closest("li")?.hidden);
 
   function pramuat(i: number) {
     const el = daftar[(i + daftar.length) % daftar.length];
@@ -75,47 +83,133 @@ import Icon from "./Icon.astro";
     );
   }
 
+  let redup = 0;
+
   function tampilkan(i: number) {
     if (!gambar || !keterangan || daftar.length === 0) return;
     posisi = (i + daftar.length) % daftar.length;
     const el = daftar[posisi];
+    gambar.hidden = false;
+    if (pesanGagal) pesanGagal.hidden = true;
     gambar.src = el.dataset.src ?? "";
+    // Browser masih menggambar foto lama sampai foto baru siap, jadi foto lama diredupkan supaya tidak dikira cocok dengan keterangannya.
+    clearTimeout(redup);
+    if (gambar.complete) gambar.style.opacity = "";
+    else {
+      const ini = posisi;
+      redup = window.setTimeout(() => (gambar.style.opacity = "0.25"), 120);
+      gambar
+        .decode()
+        .catch(() => {})
+        .finally(() => {
+          if (ini !== posisi) return;
+          clearTimeout(redup);
+          gambar.style.opacity = "";
+        });
+    }
     gambar.alt = el.dataset.ket ?? "";
     gambar.style.translate = "";
     keterangan.textContent = el.dataset.ket ?? "";
     if (sub) sub.textContent = el.dataset.sub ?? "";
     if (posisiEl) posisiEl.textContent = `${posisi + 1} / ${daftar.length}`;
+    if (kabar) kabar.textContent = `Foto ${posisi + 1} dari ${daftar.length}: ${el.dataset.ket ?? ""}`;
     strip?.querySelectorAll<HTMLElement>("button").forEach((b, n) => {
-      b.toggleAttribute("data-aktif", n === posisi);
-      if (n === posisi) b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      if (n === posisi) {
+        b.setAttribute("aria-current", "true");
+        b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      } else b.removeAttribute("aria-current");
     });
-    history.replaceState(null, "", `#foto-${el.dataset.id}`);
+    history.replaceState(history.state, "", `#foto-${el.dataset.id}`);
     pramuat(posisi + 1);
     pramuat(posisi - 1);
   }
 
+  gambar?.addEventListener("error", () => {
+    if (!pesanGagal) return;
+    gambar.hidden = true;
+    pesanGagal.hidden = false;
+    if (kabar) kabar.textContent = `Foto ${posisi + 1} dari ${daftar.length}: ${pesanGagal.textContent}`;
+  });
+
   function buka(el: HTMLElement) {
     daftar = terlihat();
+    // Foto dari tautan bisa berada di luar filter yang sedang dipilih.
+    if (!daftar.includes(el)) daftar = semua;
     asal = el;
     isiStrip();
+    if (kabarSalin) kabarSalin.textContent = "";
+    // Foto yang dibuka sebelumnya tidak ikut tampil sekejap.
+    gambar?.removeAttribute("src");
     dialog?.showModal();
     tampilkan(daftar.indexOf(el));
   }
 
-  document.querySelectorAll<HTMLElement>("[data-lightbox]").forEach((tombol) => {
-    tombol.addEventListener("click", () => buka(tombol));
+  /*
+   * Foto yang dibuka dengan ketukan menambah satu langkah riwayat ({ foto: true }), jadi tombol Kembali menutup foto
+   * dan pengunjung tetap di galeri. Berpindah foto tidak menambah langkah. Menutup foto dengan cara lain mundur satu
+   * langkah itu lagi, sehingga alamat sebelumnya (misalnya #seminar) pulih. Foto dari tautan langsung tidak punya
+   * langkah tambahan, jadi saat ditutup hanya tanda fotonya yang dihapus dari alamat.
+   */
+  let tungguMundur = 0;
+  let setelahMundur: (() => void) | null = null;
+  const selesaiMundur = () => {
+    clearTimeout(tungguMundur);
+    tungguMundur = 0;
+    const lanjut = setelahMundur;
+    setelahMundur = null;
+    lanjut?.();
+  };
+  const dariAlamat = () => {
+    const cocok = location.hash.match(/^#foto-(.+)$/);
+    return cocok ? semua.find((el) => el.dataset.id === cocok[1]) : undefined;
+  };
+  const hapusTanda = () => history.replaceState(null, "", location.pathname + location.search);
+
+  semua.forEach((tombol) => {
+    tombol.addEventListener("click", () => {
+      const mulai = () => {
+        if (dialog?.open) return;
+        // Bila langkah foto sebelumnya masih ada, langkah itu dipakai lagi.
+        if (!history.state?.foto) history.pushState({ foto: true }, "");
+        buka(tombol);
+      };
+      // Foto sebelumnya baru saja ditutup dan riwayatnya belum selesai mundur.
+      if (tungguMundur) setelahMundur = mulai;
+      else mulai();
+    });
+  });
+
+  addEventListener("popstate", () => {
+    const el = dariAlamat();
+    if (!el) dialog?.close();
+    else if (!dialog?.open) buka(el);
+    selesaiMundur();
   });
 
   dialog?.querySelectorAll<HTMLElement>("[data-lightbox-geser]").forEach((tombol) => {
     tombol.addEventListener("click", () => tampilkan(posisi + Number(tombol.dataset.lightboxGeser)));
   });
   dialog?.querySelector("[data-lightbox-tutup]")?.addEventListener("click", () => dialog.close());
+  // Ketukan di latar gelap menutup foto. Ketukan yang berawal di foto atau yang menggeser tidak ikut menutup, karena
+  // setPointerCapture membuat sasaran kliknya selalu panggung.
+  const diLatar = (t: EventTarget | null) => t === dialog || t === panggung || (t as HTMLElement).hasAttribute("data-lightbox-latar");
+  let tahan = false;
+  dialog?.addEventListener("pointerdown", (e) => (tahan = !diLatar(e.target)));
   dialog?.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
-    if (t === dialog || t === panggung || t.hasAttribute("data-lightbox-latar")) dialog.close();
+    if (diLatar(t) && !tahan) dialog.close();
   });
   dialog?.addEventListener("close", () => {
-    history.replaceState(null, "", location.pathname + location.search);
+    // Kejadian ini datang sedikit terlambat. Foto lain mungkin sudah dibuka.
+    if (dialog.open) return;
+    if (history.state?.foto) {
+      // Bila browser tidak punya langkah sebelumnya, alamatnya dibersihkan di tempat.
+      tungguMundur = window.setTimeout(() => {
+        hapusTanda();
+        selesaiMundur();
+      }, 1000);
+      history.back();
+    } else if (location.hash.startsWith("#foto-")) hapusTanda();
     asal?.focus();
   });
   dialog?.addEventListener("keydown", (e) => {
@@ -123,43 +217,52 @@ import Icon from "./Icon.astro";
     if (e.key === "ArrowRight") tampilkan(posisi + 1);
   });
 
+  let jadwalSalin = 0;
   salin?.addEventListener("click", async () => {
-    await navigator.clipboard?.writeText(location.href).catch(() => {});
-    salin.setAttribute("aria-label", "Tautan tersalin");
-    salin.classList.add("bg-stabilo!", "text-tinta-950!");
-    setTimeout(() => {
-      salin.setAttribute("aria-label", "Salin tautan foto ini");
+    let berhasil = true;
+    try {
+      await navigator.clipboard.writeText(location.href);
+    } catch {
+      berhasil = false;
+    }
+    if (kabarSalin) kabarSalin.textContent = berhasil ? "Tautan tersalin" : "Gagal menyalin";
+    salin.classList.toggle("bg-stabilo!", berhasil);
+    salin.classList.toggle("text-tinta-950!", berhasil);
+    clearTimeout(jadwalSalin);
+    jadwalSalin = window.setTimeout(() => {
+      if (kabarSalin) kabarSalin.textContent = "";
       salin.classList.remove("bg-stabilo!", "text-tinta-950!");
-    }, 1400);
+    }, 2500);
   });
 
   // Geser dengan jari atau mouse.
   let mulaiX: number | null = null;
   panggung?.addEventListener("pointerdown", (e) => {
-    if ((e.target as HTMLElement).closest("button")) return;
+    if ((e.target as HTMLElement).closest("button") || e.button !== 0 || !e.isPrimary) return;
     mulaiX = e.clientX;
     panggung.setPointerCapture(e.pointerId);
   });
   panggung?.addEventListener("pointermove", (e) => {
     if (mulaiX === null || !gambar) return;
+    if (Math.abs(e.clientX - mulaiX) > 5) tahan = true;
     gambar.style.translate = `${e.clientX - mulaiX}px 0`;
   });
-  const lepas = (e: PointerEvent) => {
+  panggung?.addEventListener("pointerup", (e) => {
     if (mulaiX === null || !gambar) return;
     const jarak = e.clientX - mulaiX;
     mulaiX = null;
     if (Math.abs(jarak) > 60) tampilkan(posisi + (jarak < 0 ? 1 : -1));
     else gambar.style.translate = "";
-  };
-  panggung?.addEventListener("pointerup", lepas);
-  panggung?.addEventListener("pointercancel", lepas);
+  });
+  // Usapan ke atas atau bawah dibatalkan browser. Fotonya tidak berganti, dan koordinat pada kejadian ini tidak bisa dipakai.
+  panggung?.addEventListener("pointercancel", () => {
+    mulaiX = null;
+    if (gambar) gambar.style.translate = "";
+  });
 
   // Tautan langsung: /galeri#foto-nama-berkas membuka foto itu.
-  const cocok = location.hash.match(/^#foto-(.+)$/);
-  if (cocok) {
-    const el = document.querySelector<HTMLElement>(`[data-lightbox][data-id="${CSS.escape(cocok[1])}"]`);
-    if (el) buka(el);
-  }
+  const awal = dariAlamat();
+  if (awal) buka(awal);
 </script>
 
 <style is:global>
@@ -180,10 +283,56 @@ import Icon from "./Icon.astro";
     object-fit: cover;
   }
   .lightbox-thumb:hover,
-  .lightbox-thumb[data-aktif] {
+  .lightbox-thumb[aria-current] {
     opacity: 1;
   }
-  .lightbox-thumb[data-aktif] {
+  .lightbox-thumb[aria-current] {
     outline: 2px solid var(--color-stabilo);
+  }
+  .lightbox-thumb:focus-visible {
+    opacity: 1;
+    outline: 3px solid white;
+  }
+
+  /* HP yang diputar mendatar: hampir seluruh tinggi layar untuk foto. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    [data-lightbox-latar] {
+      position: relative;
+    }
+    [data-lightbox-atas] {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 1;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    [data-lightbox-atas] > div {
+      flex-direction: column;
+      pointer-events: auto;
+    }
+    /* Baris atas menumpang di atas foto, jadi tombol dan tulisannya diberi latar gelap. */
+    [data-lightbox-atas] button,
+    [data-lightbox-atas] > span:not(:empty) {
+      background: rgb(19 38 47 / 0.7);
+      color: white;
+    }
+    [data-lightbox-atas] > span:not(:empty) {
+      border-radius: 9999px;
+      padding: 0.25rem 0.75rem;
+    }
+    [data-lightbox-bawah] {
+      padding-block: 0.25rem;
+    }
+    [data-lightbox-ket] {
+      max-width: none;
+      overflow: hidden;
+      font-size: 1.125rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    [data-lightbox-sub],
+    [data-lightbox-strip] {
+      display: none;
+    }
   }
 </style>

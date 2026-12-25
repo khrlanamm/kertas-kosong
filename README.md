@@ -1,15 +1,15 @@
 # Kertas Kosong
 
-Monorepo untuk website Komunitas Kertas Kosong dan Portal Bimbel #AyoKuliah. Semuanya memakai satu project Firebase: `kertas-kosong`.
+Monorepo untuk website Komunitas Kertas Kosong dan Portal Ayo Kuliah. Semuanya memakai satu project Firebase: `kertas-kosong`.
 
 - Website: [kertaskosong.id](https://kertaskosong.id)
-- Portal Bimbel: [portal.kertaskosong.id](https://portal.kertaskosong.id)
+- Portal Ayo Kuliah: [portal.kertaskosong.id](https://portal.kertaskosong.id)
 
 Portal lama, yang hanya berisi tautan, diarsipkan di branch [`arsip/portal-lama`](https://github.com/khrlanamm/kertas-kosong/tree/arsip/portal-lama).
 
 ## Program bimbel
 
-Portal Bimbel mengelola program bimbel multi-fase. Admin menyusun kelas, mapel, dan fase bertanggal (rencana awal: 2 kelas x 7 mapel x 3 fase = 42 pertemuan) dan mengatur pendaftaran tiga peran (peserta, tentor, fasilitator) dengan foto formal. Satu akun hanya bisa berada di satu program bimbel dan satu peran pada satu waktu. Fasilitator memasang tautan Meet dan rekaman dan membuka absen QR yang berganti tiap 60 detik; peserta absen dari ponsel dan mengumpulkan poin, peringkat, klasemen kelas, dan lencana, dan yang tidak hadir bisa mengirim abstrak; tentor mengunggah materi dan menulis soal ke bank soal yang disalin admin ke tryout. Tahun berikutnya program disalin dengan tanggal bergeser, dan data pribadi bisa dihapus per orang atau lewat penghapusan akun.
+Portal Ayo Kuliah mengelola program bimbel multi-fase. Admin menyusun kelas, mapel, dan fase bertanggal (rencana awal: 2 kelas x 7 mapel x 3 fase = 42 pertemuan) dan mengatur pendaftaran tiga peran (peserta, tentor, fasilitator) dengan foto formal. Satu akun hanya bisa berada di satu program bimbel dan satu peran pada satu waktu. Fasilitator memasang tautan Meet dan rekaman dan membuka absen QR yang berganti tiap 60 detik; peserta absen dari ponsel dan mengumpulkan poin, peringkat, klasemen kelas, dan lencana, dan yang tidak hadir bisa mengirim abstrak; tentor mengunggah materi dan menulis soal ke bank soal yang disalin admin ke tryout. Tahun berikutnya program disalin dengan tanggal bergeser, dan data pribadi bisa dihapus per orang atau lewat penghapusan akun.
 
 Fitur ini belum dirilis ke produksi. Urutan rilis dan keputusan pemilik yang masih menunggu ada di [docs/rilis-bimbel.md](docs/rilis-bimbel.md).
 
@@ -18,7 +18,7 @@ Fitur ini belum dirilis ke produksi. Urutan rilis dan keputusan pemilik yang mas
 ```
 apps/
   web/                  website komunitas (Astro + Tailwind CSS, statis)
-  portal/               Portal Bimbel (Flutter; web dulu, Android menyusul)
+  portal/               Portal Ayo Kuliah (Flutter; web dulu, Android menyusul)
 functions/              Cloud Functions untuk tryout, pendaftaran, dan program bimbel (TypeScript, region asia-southeast2)
 functions/scripts/      skrip: sinkron media, penetapan admin, pembangkit kontrak Dart, uji mutasi rules, pemeriksaan produksi baca-saja
 secrets/                kredensial lokal, tidak masuk git
@@ -34,7 +34,7 @@ docs/uji-coba-desember.md     rencana uji dengan data dummy sebelum rilis
 docs/rilis-bimbel.md    urutan deploy, verifikasi, dan pembatalan untuk pemilik
 ```
 
-Alasan memakai satu repo dan gambaran sistemnya ada di [docs/architecture.md](docs/architecture.md). Detail Portal Bimbel ada di [docs/portal.md](docs/portal.md), cara memakainya untuk panitia di [docs/panduan-admin-bimbel.md](docs/panduan-admin-bimbel.md).
+Alasan memakai satu repo dan gambaran sistemnya ada di [docs/architecture.md](docs/architecture.md). Detail Portal Ayo Kuliah ada di [docs/portal.md](docs/portal.md), cara memakainya untuk panitia di [docs/panduan-admin-bimbel.md](docs/panduan-admin-bimbel.md).
 
 ## Website (`apps/web`)
 
@@ -100,14 +100,14 @@ Tautan di `site.ts` yang dibiarkan kosong tidak ditampilkan, misalnya WhatsApp, 
 | `/program/ayo-membaca`, `/program/ayo-menulis`, `/program/ayo-kuliah`, `/program/ayo-berbagi` | Detail tiap gerakan |
 | `/bimbel` | Bimbel Ayo Kuliah: jangkauan, materi, cara kerja, data per angkatan, hasil, pendaftaran, FAQ |
 | `/dampak` | Capaian per tahun |
-| `/karya-digital` | Portal Bimbel, Mandu, Sabu Saku |
+| `/karya-digital` | Portal Ayo Kuliah, Mandu, Sabu Saku |
 | `/galeri` | Foto pilihan dengan filter album dan tahun, lightbox, dan liputan media |
 | `/kegiatan`, `/kegiatan/<nama>` | Daftar dan detail kegiatan |
 | `/ayo-terlibat` | Pilihan peran: siswa, tentor dan fasilitator, donatur, mitra |
 | `/kontak` | Email, Instagram, LinkedIn, lokasi |
-| `/privasi` | Kebijakan privasi website dan Portal Bimbel, serta cara meminta foto diturunkan |
+| `/privasi` | Kebijakan privasi website dan Portal Ayo Kuliah, serta cara meminta foto diturunkan |
 
-Alamat portal lama `/portal-bimbel` dan `/tryout` dialihkan (301) ke `/bimbel`, dan `/cbt` (juga `/cbt/**`) dialihkan (302) ke Portal Bimbel.
+Alamat portal lama `/portal-bimbel` dan `/tryout` dialihkan (301) ke `/bimbel`, dan `/cbt` (juga `/cbt/**`) dialihkan (302) ke Portal Ayo Kuliah.
 
 ## Firebase
 

@@ -11,6 +11,11 @@
 const kurangiGerak = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function terlihat(el: Element, panggil: () => void, rootMargin = "0px 0px -8% 0px") {
+  // Browser lama tanpa pengamat: isi langsung ditampilkan, bukan tersembunyi selamanya.
+  if (!("IntersectionObserver" in window)) {
+    panggil();
+    return;
+  }
   const pengamat = new IntersectionObserver(
     (entri, p) => {
       if (entri.some((e) => e.isIntersecting)) {
@@ -95,6 +100,17 @@ function siapkanGarisBaca() {
   perbarui();
 }
 
+/** Halaman yang dicetak memuat semua jawaban, juga yang sedang tertutup. */
+function siapkanCetak() {
+  let dibuka: HTMLDetailsElement[] = [];
+  addEventListener("beforeprint", () => {
+    dibuka = [...document.querySelectorAll<HTMLDetailsElement>("details:not([open])")];
+    dibuka.forEach((d) => (d.open = true));
+  });
+  addEventListener("afterprint", () => dibuka.forEach((d) => (d.open = false)));
+}
+
 siapkanMuncul();
 siapkanHitung();
 siapkanGarisBaca();
+siapkanCetak();

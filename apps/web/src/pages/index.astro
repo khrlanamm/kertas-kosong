@@ -23,7 +23,7 @@ const momen = [
   { foto: "seminar/seminar-2026-foto-bersama-aula.jpg", ket: "Seminar Ayo Kuliah 2026, Gresik", alt: "Foto bersama peserta dan panitia Seminar Ayo Kuliah 2026 di aula SMAN 1 Dukun, Gresik" },
   { foto: "seminar/seminar-2025-panitia-di-depan-panggung.jpg", ket: "Seminar Ayo Kuliah 2025, Lamongan", alt: "Panitia dan pemateri Seminar Ayo Kuliah 2025 berfoto di depan panggung" },
   { foto: "bimbel/bimbel-2024-offline-foto-bersama.jpg", ket: "Kelas luring Bimbel 2024", alt: "Peserta dan tentor Bimbel 2024 berfoto bersama di kelas" },
-  { foto: "berbagi/penyaluran-tangan-2026.jpg", ket: "Diantar langsung ke rumah", alt: "Tangan relawan menyerahkan tas berisi baju lebaran" },
+  { foto: "berbagi/penyaluran-tangan-2026.jpg", ket: "Diantar langsung ke rumah", alt: "Tangan relawan menyerahkan tas berisi baju Lebaran" },
   { foto: "relawan/makan-bersama-grill-and-grow-2025.jpg", ket: "Relawan kumpul, 2025", alt: "Relawan makan bersama di atas daun pisang" },
   { foto: "seminar/seminar-2018-foto-panitia.jpg", ket: "Seminar Ayo Kuliah 2018", alt: "Panitia dan relawan Seminar Ayo Kuliah 2018" },
 ];
@@ -32,15 +32,16 @@ const tagar = ["#4AYO", "#AyoMembaca", "#AyoMenulis", "#AyoKuliah", "#AyoBerbagi
 
 <BaseLayout description={`Situs resmi ${site.name} (${site.singkatan}), gerakan sosial pendidikan dari Lamongan sejak 2016. Seminar dan bimbel UTBK gratis untuk siswa SMA dan SMK.`}>
   <!-- Hero -->
-  <section class="garis-buku relative overflow-hidden border-b border-tinta-100">
-    <div class="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-12 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-16 lg:pt-20">
+  <section class="garis-buku relative overflow-hidden border-b border-tinta-100 max-sm:[--garis:15%]">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-4 pb-12 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-16 lg:pt-20">
       <!-- Isi hero tampil langsung, tanpa animasi masuk, supaya tidak menunggu skrip selesai diunduh. -->
       <div>
         <p class="inline-flex items-center gap-2 rounded-full border border-tinta-200 bg-white px-3 py-1 text-xs font-medium text-tinta-700 sm:text-sm">
           <Icon name="Sparkles" class="hidden size-4 shrink-0 sm:block" />
           Gerakan sosial pendidikan dari Lamongan sejak 2016
         </p>
-        <h1 class="mt-6 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+        <!-- Batas 13vw: saat tulisan browser dibesarkan di HP, kata terpanjang tetap muat. -->
+        <h1 class="mt-6 text-[min(2.25rem,13vw)] font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
           <span class="mb-2 block text-xl font-bold tracking-normal text-tinta-700 sm:text-2xl">{site.name}</span>{" "}
           Membangun <span class="stabilo" style="--jeda:500ms">Asa</span>, Menggapai <span class="stabilo" style="--jeda:850ms">Cita</span>
         </h1>
@@ -71,13 +72,13 @@ const tagar = ["#4AYO", "#AyoMembaca", "#AyoMenulis", "#AyoKuliah", "#AyoBerbagi
 
   <!-- Tagar -->
   <div class="border-b border-tinta-100 bg-tinta-700 py-3 text-lg text-white">
-    <Pita items={tagar} salinan={4} class="tulisan text-2xl leading-none" />
+    <Pita items={tagar} nama="pita tagar" salinan={4} class="tulisan text-2xl leading-none" />
   </div>
 
   <!-- Pendaftaran Ayo Kuliah 2027. Isinya berganti sendiri: pendaftaran, bimbel berjalan, lalu selesai.
        Mesin pencari juga membaca bagian yang tersembunyi, jadi kalimatnya ditulis supaya benar pada tanggal berapa pun. -->
   <section id="daftar" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-10 sm:px-6 sm:pt-14">
-    <div class="overflow-hidden rounded-3xl border border-tinta-100 bg-tinta-800 text-white">
+    <div class="latar-gelap overflow-hidden rounded-3xl border border-tinta-100 bg-tinta-800 text-white">
       <div class="p-6 sm:p-10" {...saat({ sampai: pendaftaranSelesai })}>
         <div class="lg:flex lg:items-end lg:justify-between lg:gap-10">
           <div class="max-w-2xl">
@@ -160,7 +161,7 @@ const tagar = ["#4AYO", "#AyoMembaca", "#AyoMenulis", "#AyoKuliah", "#AyoBerbagi
         <Foto
           data-muncul="kanan"
           src="berbagi/belanja-baju-2020.jpg"
-          alt="Relawan memilih baju lebaran untuk Ayo Berbagi"
+          alt="Relawan memilih baju Lebaran untuk Ayo Berbagi"
           sizes="(min-width: 1024px) 25vw, 50vw"
           widths={[400, 800]}
           class="aspect-[4/3] w-full rounded-2xl object-cover"

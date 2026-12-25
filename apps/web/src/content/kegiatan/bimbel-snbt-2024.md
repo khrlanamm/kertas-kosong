@@ -13,4 +13,4 @@ Bimbel SNBT 2024 diikuti **68 peserta** dari 6 sekolah dalam **6 kelas**, dengan
 
 ## Hasil
 
-Dari 18 alumni yang mengisi pendataan, 11 diterima lewat SNBT, 5 lewat jalur mandiri, dan 2 lewat SNBP, antara lain di ITS, Universitas Airlangga, Universitas Brawijaya, Universitas Negeri Malang, Universitas Jember, Universitas Trunojoyo Madura, dan UPN Veteran Jawa Timur.
+Dari 18 alumni yang mengisi pendataan, 11 diterima lewat SNBT, 5 lewat jalur mandiri, dan 2 lewat SNBP, antara lain di Institut Teknologi Sepuluh Nopember, Universitas Airlangga, Universitas Brawijaya, Universitas Negeri Malang, Universitas Jember, Universitas Trunojoyo Madura, dan UPN Veteran Jawa Timur.

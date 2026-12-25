@@ -10,7 +10,7 @@ Domain dibeli di Hostinger. DNS dikelola di Cloudflare (paket Free); nameserver 
 | `www.kertaskosong.id` | Dialihkan ke `kertaskosong.id` | `kertas-kosong` |
 | `portal.kertaskosong.id` | Portal Ayo Kuliah | `kertas-kosong-portal` |
 
-Alamat lama `kertas-kosong.web.app` dan `kertas-kosong-portal.web.app` tetap melayani isi yang sama. Tag canonical website menunjuk ke `kertaskosong.id`, jadi mesin pencari memakai domain baru. URL verifikasi sertifikat (`URL_VERIFIKASI_SERTIFIKAT`) sengaja tetap di `kertas-kosong-portal.web.app/v/` karena QR yang sudah tercetak memakainya.
+Alamat lama `kertas-kosong.web.app` dan `kertas-kosong-portal.web.app` tetap melayani isi yang sama. Tag canonical website menunjuk ke `kertaskosong.id`, dan skrip kecil di `BaseLayout.astro` memindahkan pengunjung `kertas-kosong.web.app` dan `kertas-kosong.firebaseapp.com` ke domain itu, jadi mesin pencari memakai domain baru. Kanal pratinjau (`kertas-kosong--nama-xxxx.web.app`) tidak ikut dipindahkan. URL verifikasi sertifikat (`URL_VERIFIKASI_SERTIFIKAT`) sengaja tetap di `kertas-kosong-portal.web.app/v/` karena QR yang sudah tercetak memakainya.
 
 ## Record DNS di Cloudflare
 

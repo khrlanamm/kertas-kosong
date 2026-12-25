@@ -75,6 +75,9 @@ export type PeranDaftar = (typeof pendaftaran)[number]["id"];
 
 export const daftarPeran = (id: PeranDaftar) => pendaftaran.find((p) => p.id === id)!;
 
+/** true bila peran itu ditandai `penuh`. Dipakai teks dan tombol lain yang mengajak mendaftar sebagai peran itu. */
+export const kuotaPenuh = (id: PeranDaftar) => "penuh" in daftarPeran(id);
+
 /** Rentang pendaftaran satu peran untuk dipakai di dalam kalimat: "31 Desember 2026 sampai 31 Januari 2027". */
 export const kapanDaftar = (id: PeranDaftar) => rentangPanjang(daftarPeran(id));
 
@@ -100,3 +103,7 @@ export const pengumumanBimbel = "1 Februari 2027";
  */
 export const pendaftaranSelesai = "2027-02-01T00:00:00+07:00";
 export const programSelesai = "2027-04-18T00:00:00+07:00";
+
+const seminar = daftarPeran("seminar");
+/** Acara seminar selesai. Pendaftaran di lokasi berakhir pada waktu yang sama. */
+export const seminarSelesai = "lokasiSampai" in seminar ? seminar.lokasiSampai : seminar.tutup;

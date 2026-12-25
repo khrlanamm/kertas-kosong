@@ -166,7 +166,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Di sini kamu bisa melihat data akunmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya: profil, '
+                      'Di sini kamu bisa melihat data akunmu yang tersimpan di ${Konfigurasi.namaPortal}, mengunduh salinannya, dan menghapusnya: profil, '
                       'keanggotaan, pendaftaran beserta foto dan berkas yang kamu unggah, poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, '
                       'sertifikat, jawaban formulir kabar, catatan baca kabar, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
                       'nama di daftar tim pengajar. Soal bank yang kamu tulis ikut ditampilkan. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '

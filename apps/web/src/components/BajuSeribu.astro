@@ -5,14 +5,17 @@ const kolom = 50;
 const baris = 20;
 const sel = 16;
 const terbaru = capaianBerbagi[capaianBerbagi.length - 1];
+const ringkasan = ({ jumlah, isi, tahun }: Pick<typeof terbaru, "jumlah" | "isi" | "tahun">) => `${jumlah} dari 1000. ${isi} pada ${tahun}.`;
 const penuh = Math.floor(terbaru.jumlah / kolom);
 const sisa = terbaru.jumlah % kolom;
 const ikon = "M5.5 2.5 2.5 4.6 3.9 7 5 6.5V13.5H11V6.5L12.1 7 13.5 4.6 10.5 2.5C10 3.5 9.2 4 8 4S6 3.5 5.5 2.5Z";
 ---
 
 <div data-baju class="rounded-2xl border border-tinta-100 bg-white p-5 sm:p-7" data-muncul>
+  <!-- Angka yang bergerak disembunyikan dari pembaca layar. Hasilnya dibacakan sekali lewat baris status. -->
+  <p class="sr-only" role="status" data-baju-status>{ringkasan(terbaru)}</p>
   <div class="flex flex-wrap items-end justify-between gap-4">
-    <div aria-live="polite">
+    <div aria-hidden="true">
       <p class="text-5xl font-extrabold tabular-nums tracking-tight text-tinta-800">
         <span data-baju-angka>{terbaru.jumlah}</span>
         <span class="text-2xl font-bold text-slate-500">/ 1000</span>
@@ -22,7 +25,7 @@ const ikon = "M5.5 2.5 2.5 4.6 3.9 7 5 6.5V13.5H11V6.5L12.1 7 13.5 4.6 10.5 2.5C
     <div class="flex flex-wrap gap-1.5" role="group" aria-label="Pilih tahun">
       {
         capaianBerbagi.map(({ tahun, jumlah, isi }, i) => (
-          <button type="button" class="baju-tahun" data-tahun={tahun} data-jumlah={jumlah} data-isi={isi} aria-pressed={i === capaianBerbagi.length - 1 ? "true" : "false"}>
+          <button type="button" class="baju-tahun" data-tahun={tahun} data-jumlah={jumlah} data-isi={isi} data-ringkasan={ringkasan({ jumlah, isi, tahun })} aria-pressed={i === capaianBerbagi.length - 1 ? "true" : "false"}>
             {tahun}
           </button>
         ))
@@ -83,6 +86,7 @@ const ikon = "M5.5 2.5 2.5 4.6 3.9 7 5 6.5V13.5H11V6.5L12.1 7 13.5 4.6 10.5 2.5C
     const angka = akar.querySelector("[data-baju-angka]");
     const teks = akar.querySelector("[data-baju-teks]");
     const tahun = akar.querySelector("[data-baju-tahun]");
+    const status = akar.querySelector("[data-baju-status]");
     const tombol = [...akar.querySelectorAll<HTMLButtonElement>("[data-tahun]")];
 
     const gambar = (n: number) => {
@@ -119,6 +123,7 @@ const ikon = "M5.5 2.5 2.5 4.6 3.9 7 5 6.5V13.5H11V6.5L12.1 7 13.5 4.6 10.5 2.5C
         tombol.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
         if (teks) teks.textContent = b.dataset.isi ?? "";
         if (tahun) tahun.textContent = b.dataset.tahun ?? "";
+        if (status) status.textContent = b.dataset.ringkasan ?? "";
         menuju(Number(b.dataset.jumlah));
       });
     });
