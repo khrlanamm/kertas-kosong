@@ -41,6 +41,7 @@ Tujuh peninjau memeriksa seluruh perubahan rilis ini: kode, kecocokan fakta, aks
 
 - [x] Semua halaman di produksi sama persis dengan hasil build (29 dari 29), dan 16 pengalihan menuju tempat yang benar.
 - [x] `/privasi` menulis tanggal rilis yang sebenarnya dan versi persetujuan `2026-12-08`.
+- [x] Halaman yang tayang dibuka di WebKit (mesin Safari), 18 halaman pada ukuran HP dan 8 pada ukuran laptop: tanpa error JavaScript, gambar rusak, atau tulisan yang keluar layar.
 - [ ] `/ayo-terlibat#donasi`, `/panduan-relawan`, `/galeri`, dan `/twibbon/ayo-kuliah-2027` dicoba di HP sungguhan.
 
 ## Yang harus diingat

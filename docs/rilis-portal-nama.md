@@ -26,8 +26,9 @@ Ikon portal yang sudah dipasang di HP bisa tetap memakai nama lama sampai browse
 
 - [x] Halaman masuk, `/v`, dan `/program/seminar-ayo-kuliah-2027/daftar/peserta` terbuka dan memakai nama baru.
 - [x] Berkas `main.dart.js` yang tayang sama persis dengan hasil build.
+- [x] Admin yang sudah masuk tetap masuk, dan halaman Profil menulis versi yang baru.
 - [ ] Masuk dengan Google dicoba di HP sungguhan.
 
 ## Bila harus dibatalkan
 
-Deploy ulang `hosting:kertas-kosong-portal` dari tag `rilis-absen-qr-seminar-2026-12-25`, atau kembalikan rilis sebelumnya di Firebase console.
+Di Firebase console, buka Hosting situs `kertas-kosong-portal` dan kembalikan rilis sebelumnya. Pilihan lain: deploy ulang `hosting:kertas-kosong-portal` dari tag `rilis-absen-qr-seminar-2026-12-25`, dari folder kerja yang lengkap ([rilis-bimbel.md](rilis-bimbel.md), langkah 3).

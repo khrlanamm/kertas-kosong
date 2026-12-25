@@ -175,7 +175,7 @@ Yang sudah baik sejak awal: tidak ada error di konsol, tidak ada tautan rusak, t
 
 24 dari 27 selesai.
 
-- [ ] `ratna-2` (sedang, /ayo-terlibat#kolaborasi) Tab mitra tidak menyebut proposal, paket, anggaran, atau langkah kerja sama.
+- [ ] `ratna-2` (sedang, /ayo-terlibat#kolaborasi) Tab mitra tidak menyebut proposal, paket, anggaran, atau langkah kerja sama. _(sebagian)_ Langkah pertama sudah ada: email dengan subjek "Kemitraan - nama instansi", atau WhatsApp sekretariat. Proposal dan paket di website menunggu pemilik.
 - [x] `ratna-6` (sedang, semua) Proposal menjanjikan halaman mitra dan logo di footer yang belum ada tempatnya. Baris "Didukung oleh" di footer tampil sendiri begitu data/mitra.ts terisi. Halaman mitra dibuat saat mitra pertama resmi.
 - [x] `ratna-10` (sedang, /dampak) Angka kelulusan tidak punya pembanding dan hasil 2024 hilang dari halaman Dampak. Jumlah pengisi pendataan 2025 dan 2026 belum ada datanya.
 - [x] `ratna-11` (kecil, /dampak) Survei seminar 95% dan 4,7/5 tampil tanpa tahun, jumlah responden, dan definisi. Jumlah responden survei belum ditulis karena belum dipastikan.

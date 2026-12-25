@@ -141,6 +141,8 @@ firebase deploy --only firestore:rules,storage,hosting:kertas-kosong-portal
 
 `firebase deploy` menjalankan `predeploy` situs portal, yaitu `apps/portal/tool/build-produksi.sh`. Skrip itu menolak `produksi.json` yang menyalakan `PAKAI_EMULATOR`, menghapus `apps/portal/build/web`, lalu membangun portal dengan `VERSI_PORTAL` berisi tanggal dan sha pendek. Pastikan log deploy memuat keluaran `flutter build` dan baris "Portal produksi siap"; bila tidak ada, portal yang terunggah bukan build baru. Jangan menulis perintah predeploy yang memuat `=` langsung di `firebase.json`: Firebase CLI melewatinya tanpa galat, dan pada 3 Desember 2026 build emulator lama dari `build/web` ikut terunggah sehingga portal produksi tersambung ke emulator.
 
+Deploy satu situs hosting menjalankan `predeploy` kedua situs, apa pun yang ditulis di `--only`. Yang diunggah tetap hanya situs yang dipilih. Jadi folder kerja (worktree) yang dipakai untuk deploy hosting harus punya semua ini: `node_modules` di `apps/web` dan `functions`, foto website di `apps/web/src/assets` dan `apps/web/public/og.jpg` (foto tidak ada di git), dan `apps/portal/env/produksi.json`. Bila fotonya tidak ada, deploy portal berhenti dengan pesan "media: butuh secrets/firebase-adminsdk.json" dan tidak ada yang terunggah.
+
 ### Langkah 4: verifikasi
 
 Lakukan semua pemeriksaan di bagian 5 sebelum mengumumkan apa pun.
