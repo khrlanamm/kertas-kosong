@@ -5,6 +5,7 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../tema.dart';
 import '../../../widget/kartu_bagian.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'widget_program.dart';
 
@@ -149,6 +150,16 @@ class _LangkahPoinState extends ConsumerState<LangkahPoin> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const KepalaLangkah(),
+            // Poin disalin saat absen dicatat dan saat abstrak diterima, jadi aturan baru tidak mengubah yang sudah ada (A-216).
+            if (widget.konteks.program.status != StatusProgram.draf) ...[
+              const Spanduk(
+                nada: Nada.info,
+                pesan:
+                    'Perubahan berlaku untuk kehadiran dan abstrak berikutnya. Poin yang sudah tercatat tidak berubah. Pergantian kode dan lama absen '
+                    'dipakai saat absen dibuka berikutnya, sedangkan masa abstrak langsung berlaku untuk semua pertemuan.',
+              ),
+              const SizedBox(height: Jarak.s4),
+            ],
             KartuBagian(
               judul: 'Poin dan absen',
               ikon: Icons.qr_code_2_outlined,

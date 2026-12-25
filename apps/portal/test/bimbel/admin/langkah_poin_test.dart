@@ -63,6 +63,16 @@ void main() {
     expect(r.panggilan.single.perubahan['poin'], {'hadir': 10, 'lintasKelas': 0, 'bonusMaks': 5, 'kodeDetik': 60, 'absenMenit': 120, 'abstrak': 5, 'abstrakHari': 14});
   });
 
+  testWidgets('program yang sudah terbit atau selesai: dikatakan bahwa poin yang sudah tercatat tidak ikut berubah; draf tidak (A-216)', (tester) async {
+    const kalimat =
+        'Perubahan berlaku untuk kehadiran dan abstrak berikutnya. Poin yang sudah tercatat tidak berubah. Pergantian kode dan lama absen '
+        'dipakai saat absen dibuka berikutnya, sedangkan masa abstrak langsung berlaku untuk semua pertemuan.';
+    for (final (status, tampil) in [('draf', false), ('terbit', true), ('selesai', true)]) {
+      await pasangLangkah(tester, (r) => LangkahPoin(konteks: r.konteks(programDraf(timpa: {'status': status}))));
+      expect(find.text(kalimat), tampil ? findsOneWidget : findsNothing, reason: status);
+    }
+  });
+
   testWidgets('simpan gagal: tetap belum disimpan', (tester) async {
     final r = PerekamSimpan()..hasil = 'Terjadi kesalahan. Coba lagi.';
     await pasangLangkah(tester, (r) => LangkahPoin(konteks: r.konteks(programDraf())), perekam: r);
