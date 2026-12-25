@@ -413,6 +413,10 @@ class _KartuSubtes extends StatelessWidget {
         child: Icon(Icons.lock_outline, color: Warna.teksRedup),
       ),
     };
+    // Di ponsel sempit atau dengan teks besar, label atau tombol di kanan menyisakan kolom nama yang lebih sempit daripada satu
+    // kata, jadi pindah ke bawahnya. Gembok kecil: baru pindah di ruang yang jauh lebih sempit.
+    final lebarPerlu = (status == _StatusSubtes.terkunci ? 170 : 330) * MediaQuery.textScalerOf(context).scale(1);
+    final diBawah = MediaQuery.sizeOf(context).width < lebarPerlu;
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
@@ -440,10 +444,11 @@ class _KartuSubtes extends StatelessWidget {
                     Text(hasil!.rincian, style: tema.textTheme.bodySmall),
                   if (catatan case (:final teks, :final peringatan))
                     Text(teks, style: tema.textTheme.bodySmall?.copyWith(color: peringatan ? Warna.raguTeks : null)),
+                  if (aksi != null && diBawah) Padding(padding: const EdgeInsets.only(top: Jarak.s2), child: aksi),
                 ],
               ),
             ),
-            if (aksi != null) ...[const SizedBox(width: Jarak.s3), aksi],
+            if (aksi != null && !diBawah) ...[const SizedBox(width: Jarak.s3), aksi],
           ],
         ),
       ),

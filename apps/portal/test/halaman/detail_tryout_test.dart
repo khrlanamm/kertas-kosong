@@ -7,6 +7,7 @@ import 'package:portal/data/bimbel/providers_bimbel.dart' show KonteksSaya;
 import 'package:portal/data/model.dart';
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
 
+import '../bimbel/bantu/bantu_telusur.dart' show paragraf;
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import 'bantu_tryout_siswa.dart';
 
@@ -449,6 +450,51 @@ void main() {
       await detail(tester, _tryout(tutup: const Duration(days: -5), programId: 'p1'), konteks: _anggota(PeranProgram.tentor));
       expect(find.text('Penalaran Umum (PU)'), findsOneWidget);
       expect(find.text('Tidak dikerjakan'), findsNothing);
+    });
+  });
+
+  group('nama subtes dengan teks besar', () {
+    const ppu = Subtes(id: 'pu', nama: 'Pengetahuan dan Pemahaman Umum', singkatan: 'PPU', durasiDetik: 900);
+    const hasil = {'pu': HasilSubtes(benar: 12, jumlah: 20, kosong: 3)};
+
+    /// Kata di nama subtes yang terbelah ke dua baris.
+    List<String> terbelah(WidgetTester tester, Subtes s) {
+      final p = paragraf(tester, find.text(s.label));
+      return [
+        for (final m in RegExp(r'\S+').allMatches(s.label))
+          if (p.getBoxesForSelection(TextSelection(baseOffset: m.start, extentOffset: m.end)).map((k) => k.top.round()).toSet().length > 1) m[0]!,
+      ];
+    }
+
+    for (final (lebar, tinggi) in const [(360.0, 740.0), (320.0, 640.0)]) {
+      for (final skala in const [1.0, 1.5, 2.0]) {
+        testWidgets('$lebar x $tinggi, skala teks $skala: tidak terpenggal di tengah kata, dan tombolnya bisa ditekan', (tester) async {
+          final buka = _tryout(subtes: const [ppu, _pk], pengaturan: const PengaturanUjian(pengawasan: false, hasilSegera: true));
+          final ditutup = _tryout(subtes: const [ppu, _pk], tutup: const Duration(minutes: -5));
+          for (final (ujian, sesi, tombol) in [
+            (buka, null, 'Mulai'),
+            (buka, _sesi(aktif: 'pu'), 'Lanjutkan'),
+            (buka, _sesi(selesai: const ['pu'], hasil: hasil), 'Mulai'),
+            (ditutup, _sesi(selesai: const ['pu'], hasil: hasil), null),
+          ]) {
+            await detail(tester, ujian, sesi: sesi, lebar: lebar, tinggi: tinggi, skala: skala);
+            for (final s in ujian.subtes) {
+              expect(terbelah(tester, s), isEmpty, reason: '${s.nama}, tombol $tombol');
+            }
+            expect(tester.takeException(), isNull);
+            if (tombol == null) continue;
+            final t = find.widgetWithText(FilledButton, tombol);
+            await tester.ensureVisible(t);
+            await tester.pumpAndSettle();
+            expect(t.hitTestable(), findsOneWidget);
+          }
+        });
+      }
+    }
+
+    testWidgets('ponsel biasa dengan teks biasa: tombolnya tetap di sebelah kanan nama', (tester) async {
+      await detail(tester, _tryout(subtes: const [ppu, _pk]), lebar: 360, tinggi: 740);
+      expect(tester.getRect(_tombolMulai).left, greaterThanOrEqualTo(tester.getRect(find.text(ppu.label)).right));
     });
   });
 }
