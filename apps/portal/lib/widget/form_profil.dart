@@ -13,7 +13,7 @@ import '../data/bimbel/teks_persetujuan.dart';
 import '../data/model.dart';
 import '../data/providers.dart';
 import '../data/wilayah.dart';
-import '../layanan/batas_tulis.dart' show tungguTulis;
+import '../layanan/batas_tulis.dart' show tulisanTertunda, tungguTulis;
 import '../layanan/bimbel/fungsi_bimbel.dart';
 import '../layanan/bimbel/galat_bimbel.dart';
 import '../layanan/bimbel/lapor_foto.dart';
@@ -98,7 +98,8 @@ class _IsianKuliah {
 /// (A-187). [onTersimpan] dipanggil hanya bila keduanya berhasil.
 ///
 /// Isian yang belum disimpan ditulis sebagai draf di tab ini ([kunciDrafProfil]), tanpa foto dan tanpa persetujuan, karena browser
-/// ponsel sering memuat ulang tab yang ditinggal sebentar (A-196). Draf hilang begitu tersimpan atau formulirnya ditutup.
+/// ponsel sering memuat ulang tab yang ditinggal sebentar (A-196). Draf hilang begitu sampai di server atau formulirnya ditutup;
+/// selama simpanannya masih menunggu server, menutup formulir belum membuangnya (A-198).
 class FormProfil extends ConsumerStatefulWidget {
   const FormProfil({
     super.key,
@@ -216,18 +217,25 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   late String _tandaTersimpan;
   bool _berubahTerlapor = false;
 
-  /// Isian yang masih menunggu koneksi untuk sampai di server; null bila tidak ada. Sudah diantre, jadi keluar dari halaman tidak
-  /// membuangnya.
+  /// Isian dan foto yang masih menunggu koneksi untuk sampai di server; null bila tidak ada. Isiannya sudah diantre dan fotonya
+  /// menyusul sendiri, jadi keluar dari halaman tidak membuangnya.
   String? _tandaTertunda;
 
+  /// Simpanan sudah dikirim dan belum dijawab server. Antreannya hanya ada di memori tab ini, jadi drafnya belum boleh dibuang.
+  bool _menungguServer = false;
+
+  /// Draf di penyimpanan saat halaman ini ditutup selagi [_menungguServer].
+  String? _drafDitinggal;
+
   // Dibaca di awal: foto bisa baru dikirim sesudah halaman ini tertutup, dan `ref` tidak boleh dipakai lagi saat itu.
+  late final ProviderContainer _wadah;
   late final FungsiBimbel _fungsi;
   late final PelaporFoto _pelapor;
   late final Duration Function(int ke) _jedaKirim;
   late final PenyimpanDraf _penyimpanDraf;
   late final String _kunciDraf = kunciDrafProfil(widget.uid);
 
-  /// [_tanda] isian yang drafnya sekarang tersimpan; null bila tidak ada draf.
+  /// Isi draf yang sekarang tersimpan; null bila formulir ini tidak punya draf.
   String? _tandaDraf;
 
   /// Keterangan di atas formulir sesudah isiannya dipulihkan dari draf.
@@ -236,6 +244,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   @override
   void initState() {
     super.initState();
+    _wadah = ProviderScope.containerOf(context, listen: false);
     _fungsi = ref.read(fungsiBimbelProvider);
     _pelapor = ref.read(pelaporFotoProvider);
     _jedaKirim = ref.read(jedaKirimFotoProvider);
@@ -243,9 +252,11 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     _tersimpan = _awal;
     _tandaTersimpan = _tanda();
     final draf = bacaDrafForm(_penyimpanDraf, _kunciDraf, sekarang: _sekarang());
-    // Ditulis lagi oleh [_laporBerubah] bila isinya dipakai.
-    hapusDrafForm(_penyimpanDraf, _kunciDraf);
-    if (draf != null && draf['dasar'] == _dasarDraf) _pulihkan(draf);
+    final cocok = draf != null && draf['dasar'] == _dasarDraf;
+    if (cocok) _pulihkan(draf);
+    // Yang dipakai ditulis lagi oleh [_laporBerubah]. Selama ada simpanan yang belum dijawab server, profil yang terbaca baru
+    // salinan di perangkat: draf simpanan itu dibiarkan.
+    if (cocok || tulisanTertunda.value == 0) hapusDrafForm(_penyimpanDraf, _kunciDraf);
   }
 
   /// Profil tersimpan yang menjadi dasar draf. Bila sudah berganti di tempat lain, drafnya tidak dipakai.
@@ -288,13 +299,14 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     if (!mounted) return;
     final tanda = _tanda();
     // Draf baru dibuang sesudah server menjawab: simpanan yang masih tertunda ikut hilang bila tabnya dimuat ulang.
-    final draf = tanda == _tandaTersimpan ? null : tanda;
+    final isi = tanda == _tandaTersimpan ? null : {..._isian(), 'foto': _fotoBaru != null, 'dasar': _dasarDraf};
+    final draf = isi == null ? null : jsonEncode(isi);
     if (draf != _tandaDraf) {
       _tandaDraf = draf;
-      if (draf == null) {
+      if (isi == null) {
         hapusDrafForm(_penyimpanDraf, _kunciDraf);
       } else {
-        tulisDrafForm(_penyimpanDraf, _kunciDraf, {..._isian(), 'foto': _fotoBaru != null, 'dasar': _dasarDraf}, sekarang: _sekarang());
+        tulisDrafForm(_penyimpanDraf, _kunciDraf, isi, sekarang: _sekarang());
       }
     }
     final berubah = tanda != (_tandaTertunda ?? _tandaTersimpan);
@@ -315,8 +327,13 @@ class _FormProfilState extends ConsumerState<FormProfil> {
 
   @override
   void dispose() {
-    // Formulir ditutup pemiliknya, sesudah ditanya bila ada perubahan. Tab yang dimuat ulang browser tidak sampai ke sini.
-    hapusDrafForm(_penyimpanDraf, _kunciDraf);
+    if (_menungguServer) {
+      // Halamannya bisa ditinggalkan tanpa ditanya. Drafnya dibuang [_simpan] begitu server menerimanya.
+      _drafDitinggal = _penyimpanDraf.baca(_kunciDraf);
+    } else if (_tandaDraf != null) {
+      // Formulir ditutup pemiliknya, sesudah ditanya bila ada perubahan. Tab yang dimuat ulang browser tidak sampai ke sini.
+      hapusDrafForm(_penyimpanDraf, _kunciDraf);
+    }
     for (final c in _kolomTeks.values) {
       c.dispose();
     }
@@ -395,12 +412,14 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     if (!_periksa(pesan)) return;
     final repo = ref.read(repoProvider);
     final profil = _susun();
+    final dikirim = _tanda();
     final tanda = _tanda(foto: false);
     final foto = _fotoUntukDikirim();
     setState(() {
       _menyimpan = true;
       _kirimFoto = null;
     });
+    _menungguServer = true;
     try {
       await tungguTulis(
         () => repo.simpanProfil(
@@ -411,13 +430,15 @@ class _FormProfilState extends ConsumerState<FormProfil> {
           catatSetuju: _perluSetuju || (profil.setujuWali && !_tersimpan!.setujuWali),
         ),
         tertunda: () {
-          if (mounted) setState(() => _tandaTertunda = tanda);
+          _tandaTertunda = dikirim;
+          if (mounted) setState(() {});
         },
       );
       _tersimpan = profil;
       _tandaTersimpan = tanda;
     } catch (e) {
-      tampilkanPesanDi(pesan, 'Profil belum tersimpan. ${GalatBimbel.dari(e).pesan}', galat: true);
+      // Sempat tertunda: jawabannya bisa datang saat ponselnya sedang tidak dilihat, jadi pesannya menunggu sampai ditutup.
+      tampilkanPesanDi(pesan, 'Profil belum tersimpan. ${GalatBimbel.dari(e).pesan}', galat: true, menetap: _tandaTertunda != null);
       if (mounted) {
         setState(() {
           _menyimpan = false;
@@ -425,8 +446,15 @@ class _FormProfilState extends ConsumerState<FormProfil> {
         });
       }
       return;
+    } finally {
+      _menungguServer = false;
     }
-    if (mounted) setState(() => _tandaTertunda = _dipulihkan = null);
+    if (mounted) {
+      setState(() => _tandaTertunda = _dipulihkan = null);
+    } else if (_drafDitinggal != null && _penyimpanDraf.baca(_kunciDraf) == _drafDitinggal) {
+      // Berbeda berarti formulir yang dibuka sesudahnya sudah menulis drafnya sendiri.
+      hapusDrafForm(_penyimpanDraf, _kunciDraf);
+    }
     await _kirimFotoLaluSelesai(foto, pesan);
   }
 
@@ -444,13 +472,13 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   }
 
   /// Bagian akhir penyimpanan, sesudah dokumen profil tersimpan: kirim [foto] (bila ada), lalu selesai. Kegagalan foto
-  /// menetap di kolom foto; bila halaman sudah ditinggalkan, tampil sebagai pesan biasa.
+  /// menetap di kolom foto; bila halaman sudah ditinggalkan, tampil sebagai pesan yang menunggu ditutup.
   Future<void> _kirimFotoLaluSelesai(FotoSiap? foto, ScaffoldMessengerState pesan) async {
     if (foto != null) {
       final galat = await _kirimDenganUlang(foto);
       if (galat != null) {
         if (!mounted) {
-          tampilkanPesanDi(pesan, 'Data profil tersimpan, tetapi foto belum terkirim. ${galat.pesan}', galat: true);
+          tampilkanPesanDi(pesan, 'Data profil tersimpan, tetapi foto belum terkirim. ${galat.pesan}', galat: true, menetap: true);
           return;
         }
         setState(() {
@@ -461,9 +489,10 @@ class _FormProfilState extends ConsumerState<FormProfil> {
         return;
       }
       _fotoTerunggah = true;
+      // Juga bila halamannya sudah ditinggalkan: formulir pendaftaran di bawahnya masih menampilkan foto yang lama.
+      _wadah.invalidate(fotoAkunProvider);
     }
     if (mounted) {
-      if (foto != null) ref.invalidate(fotoAkunProvider);
       setState(() {
         _menyimpan = false;
         _kirimFoto = null;
