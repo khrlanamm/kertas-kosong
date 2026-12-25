@@ -523,8 +523,9 @@ void main() {
       );
       // 3 absen A_pu_1 + 1 absen A_ppu_1.
       expect(baris, hasLength(5));
-      expect(baris[1], 'A;Penalaran Umum;1;Siti Aminah;u1@contoh.id;SMAN 1 Contoh;Siti A.;A;Tidak;Kode;2027-03-01 12:01;10;0');
-      expect(baris[2], contains(';"\'=HYPERLINK(""x"")";u2@contoh.id;SMA Contoh 1;"\'=HYPERLINK(""x"")";B;Ya;Kode;'));
+      // Catatan absen kelas tidak menyimpan apakah orangnya memindai QR atau mengetik kode.
+      expect(baris[1], 'A;Penalaran Umum;1;Siti Aminah;u1@contoh.id;SMAN 1 Contoh;Siti A.;A;Tidak;QR atau kode;2027-03-01 12:01;10;0');
+      expect(baris[2], contains(';"\'=HYPERLINK(""x"")";u2@contoh.id;SMA Contoh 1;"\'=HYPERLINK(""x"")";B;Ya;QR atau kode;'));
       expect(baris[3], 'A;Penalaran Umum;1;;;;Siti A.;A;Tidak;Dicatat panitia;2027-03-01 12:03;10;0', reason: 'bukan peserta diterima lagi: nama papannya saja');
       expect(baris[4], contains('Pengetahuan dan Pemahaman Umum;1;Siti Aminah;'));
       expect(baris.join('\n'), isNot(contains('uid')), reason: 'uid tidak ikut diekspor');

@@ -154,7 +154,8 @@ String csvKehadiranPeserta(
         labelNama(namaPapan[a.uid] ?? ''),
         labelKelas(a.kelasAsal),
         a.lintasKelas ? 'Ya' : 'Tidak',
-        a.manual ? 'Dicatat panitia' : 'Kode',
+        // Catatan absen kelas tidak menyimpan mana yang dipakai (CSV hadir seminar bisa membedakannya).
+        a.manual ? 'Dicatat panitia' : 'QR atau kode',
         a.waktu == null ? '' : waktuCsv(a.waktu!),
         a.poinDasar,
         a.poinBonus,
