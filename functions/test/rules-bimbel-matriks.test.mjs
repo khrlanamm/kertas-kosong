@@ -1184,6 +1184,15 @@ const tunjukBaru = (programId = "progSemK") => ({ programId, diperbarui: stempel
   serangan("admin yang emailnya belum diverifikasi tidak mengubah peran akun lain", adminBelum, false, ubah("pengguna/pesertaA", { peran: "admin", diperbarui: stempel() }));
   serangan("admin yang emailnya belum diverifikasi tetap membaca profilnya sendiri", adminBelum, true, baca("pengguna/admin1"), { tulis: false });
 
+  // Pengerjaan tryout yang belum ada (A-222): jawaban "tidak ada" hanya untuk pemilik sesinya dan admin.
+  const belumMulai = "sesi/u1_pesertaA/pengerjaan/pu";
+  serangan("pengerjaan yang belum ada: pemilik sesinya membaca", "peserta", true, baca(belumMulai), { tulis: false });
+  serangan("pengerjaan yang belum ada: admin membaca", "admin", true, baca(belumMulai), { tulis: false });
+  for (const a of ["tamu", "sandiBelum", "sahBukanAnggota", "pesertaLain", "tentor", "fasilitator"]) {
+    serangan("pengerjaan yang belum ada: akun lain ditolak", a, false, baca(belumMulai), { tulis: false });
+  }
+  serangan("pengerjaan yang belum ada: uid yang hanya akhiran uid pemiliknya ditolak", (e) => sebagai(e, "A"), false, baca(belumMulai), { tulis: false });
+
   serangan("klien tidak menulis absen sendiri", "peserta", false, buat(P(ID.utama, "absen/A_pu_2_pesertaA"), { uid: "pesertaA", programId: ID.utama, pertemuanId: "A_pu_2", poinDasar: 10, poinBonus: 0 }));
   serangan("klien tidak mengubah poin absen sendiri", "peserta", false, ubah(P(ID.utama, "absen/A_pu_1_pesertaA"), { poinBonus: 50 }));
   serangan("klien tidak menghapus absen sendiri", "peserta", false, hapus(P(ID.utama, "absen/A_pu_1_pesertaA")));

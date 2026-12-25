@@ -445,9 +445,11 @@ service cloud.firestore {
       allow write: if false;
 
       match /pengerjaan/{subtesId} {
-        // Dokumen yang sudah tidak ada boleh dibaca: halaman tryout memantau dokumen ini, dan harus
-        // tahu saat admin menghapusnya lewat "ulang dari awal".
-        allow read: if admin() || (masuk() && (resource == null || resource.data.uid == request.auth.uid));
+        // Dokumen yang belum atau sudah tidak ada boleh dibaca pemilik sesinya: halaman tryout memantau dokumen ini, dan harus
+        // tahu saat admin menghapusnya lewat "ulang dari awal". Id sesi {ujianId}_{uid}, jadi pemiliknya dikenali tanpa
+        // dokumennya (A-222).
+        allow read: if admin() || (masuk()
+          && ((resource == null && sesiId.matches('.+_' + request.auth.uid)) || resource.data.uid == request.auth.uid));
 
         // Peserta hanya boleh menyimpan jawaban dan tanda ragu-ragu, untuk soal miliknya,
         // selama waktu subtes belum habis (dengan tenggang 5 detik untuk jaringan lambat).

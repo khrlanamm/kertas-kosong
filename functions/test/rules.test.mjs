@@ -125,6 +125,23 @@ test("sesi ditulis server; peserta hanya membaca miliknya", async () => {
   await assertFails(getDoc(doc(lain, "sesi/u1_siswa1")));
 });
 
+test("pengerjaan yang belum ada hanya bisa dibaca pemilik sesinya dan admin (A-222)", async () => {
+  const belumAda = "sesi/u1_siswa1/pengerjaan/pm";
+  // Halaman tryout memantau pengerjaannya sendiri, juga sesudah admin menghapusnya lewat Ulang dari awal.
+  await assertSucceeds(getDoc(doc(siswa(), belumAda)));
+  await assertSucceeds(getDoc(doc(siswa(), "sesi/u1_siswa1/pengerjaan/pu")));
+  await assertSucceeds(getDoc(doc(admin(), belumAda)));
+  await assertSucceeds(getDoc(doc(admin(), "sesi/u1_siswa1/pengerjaan/pu")));
+
+  const akun = (uid) => env.authenticatedContext(uid, { email: `${uid}@contoh.id`, email_verified: true }).firestore();
+  for (const lain of ["siswa2", "1", "iswa1"]) {
+    // "1" dan "iswa1" adalah akhiran uid pemiliknya: uid harus cocok utuh sesudah garis bawah.
+    await assertFails(getDoc(doc(akun(lain), belumAda)));
+    await assertFails(getDoc(doc(akun(lain), "sesi/u1_siswa1/pengerjaan/pu")));
+  }
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), belumAda)));
+});
+
 test("jawaban hanya bisa disimpan selama waktu subtes berjalan", async () => {
   const ref = doc(siswa(), "sesi/u1_siswa1/pengerjaan/pu");
   await assertSucceeds(updateDoc(ref, { "jawaban.s1": "a", "ragu.s2": true }));

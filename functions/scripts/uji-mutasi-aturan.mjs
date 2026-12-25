@@ -839,6 +839,13 @@ const MUTAN = [
     ganti: "return masuk() && exists(dokPengguna()) && get(dokPengguna()).data.peran == 'admin';",
   },
   {
+    id: "F106-pengerjaan-kosong-semua-akun",
+    target: "firestore",
+    deskripsi: "pengerjaan read: dokumen yang belum ada dijawab untuk semua akun masuk",
+    cari: "(resource == null && sesiId.matches('.+_' + request.auth.uid))",
+    ganti: "resource == null",
+  },
+  {
     id: "F109-profil-minat-bebas",
     target: "firestore",
     deskripsi: "profil: isi butir minat tidak diperiksa",
