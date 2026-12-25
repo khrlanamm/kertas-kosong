@@ -471,6 +471,59 @@ void main() {
       ]);
     });
 
+    testWidgets('catatan yang diketik di sini terkirim bersama poin terbaru dari perangkat lain (A-226)', (tester) async {
+      final fungsi = _fungsiSimpan(hasilAtur: {'diperbarui': 1, 'dilewati': <Object?>[]});
+      final repo = _repo(kampanye: [_kampanye('kam-a', 'Juara')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50), _hadiah('kam-a', 'u-budi', 30)]});
+      await _pasang(tester, repo: repo, fungsi: fungsi);
+      await ketuk(tester, find.text('Juara'));
+      await isi(tester, _kolomPenerima('u-ani', 'Catatan (opsional)'), 'Juara 1');
+      await isi(tester, _kolomPenerima('u-budi', 'Poin'), '40');
+
+      repo.isiHadiahKampanye(_pid, 'kam-a', [_hadiah('kam-a', 'u-ani', 70), _hadiah('kam-a', 'u-budi', 30, catatan: 'Juara 2')]);
+      await tester.pumpAndSettle();
+      expect(_isiKolom(tester, _kolomPenerima('u-ani', 'Poin')), '70');
+      expect(_isiKolom(tester, _kolomPenerima('u-budi', 'Catatan (opsional)')), 'Juara 2');
+      await ketuk(tester, _tombol('Simpan kampanye'));
+      expect(_daftarDikirim(fungsi), [
+        {'uid': 'u-ani', 'poin': 70, 'catatan': 'Juara 1'},
+        {'uid': 'u-budi', 'poin': 40, 'catatan': 'Juara 2'},
+      ]);
+    });
+
+    testWidgets('judul, keterangan, dan tryout yang tidak diubah di sini mengikuti perangkat lain (A-226)', (tester) async {
+      Kampanye kampanye(String judul, String keterangan, String ujian) => Kampanye.dariMap('kam-a', {
+        'judul': judul,
+        'keterangan': keterangan,
+        'status': 'aktif',
+        'sumber': {'ujianId': ujian, 'judulUjian': 'Tryout $ujian'},
+        'jumlahPenerima': 1,
+        'totalPoin': 50,
+        'dibuat': ts(DateTime.utc(2027, 3, 1)),
+      });
+      final fungsi = _fungsiSimpan();
+      final lapor = <bool>[];
+      final repo = _repo(kampanye: [kampanye('Juara Tryot 1', 'Lama', 'satu')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]});
+      await _pasang(tester, repo: repo, fungsi: fungsi, lapor: lapor);
+      await ketuk(tester, find.text('Juara Tryot 1'));
+
+      repo.isiKampanye(_pid, [kampanye('Juara Tryout 1', 'Lama', 'dua')]);
+      await tester.pumpAndSettle();
+      expect(_isiKolom(tester, _kolom('Judul kampanye')), 'Juara Tryout 1');
+      expect(find.text('Dari tryout: Tryout dua'), findsOneWidget);
+      expect(lapor, isEmpty, reason: 'belum ada yang diubah di layar ini');
+
+      await isi(tester, _kolom('Keterangan untuk panitia (opsional)'), 'Diumumkan hari Senin');
+      repo.isiKampanye(_pid, [kampanye('Juara Tryout Satu', 'Dari panitia lain', 'dua')]);
+      await tester.pumpAndSettle();
+      expect(_isiKolom(tester, _kolom('Judul kampanye')), 'Juara Tryout Satu');
+      expect(_isiKolom(tester, _kolom('Keterangan untuk panitia (opsional)')), 'Diumumkan hari Senin', reason: 'sedang diubah di sini');
+      await ketuk(tester, _tombol('Simpan kampanye'));
+      final data = fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiKampanyeSimpan).single.data;
+      expect(data['judul'], 'Juara Tryout Satu');
+      expect(data['keterangan'], 'Diumumkan hari Senin');
+      expect(data['sumber'], {'ujianId': 'dua', 'judulUjian': 'Tryout dua'});
+    });
+
     testWidgets('penerima yang ditambahkan perangkat lain selama Simpan berjalan tetap tersimpan', (tester) async {
       final lapor = <bool>[];
       final repo = _repo(kampanye: [_kampanye('kam-a', 'Juara')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]});
@@ -543,6 +596,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Poin 1 penerima belum benar: Peserta 25. Isi 1 sampai 1000.'), findsOneWidget);
       _terlihat(tester, find.byKey(const ValueKey('penerima-u-25')));
+      expect(fungsi.panggilan, isEmpty);
+    });
+
+    testWidgets('catatan yang terlalu panjang karena emoji disebut catatannya, bukan poinnya (A-226)', (tester) async {
+      final fungsi = _fungsiSimpan();
+      await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]}), fungsi: fungsi);
+      await ketuk(tester, find.text('Juara'));
+      // Kolomnya menghitung satu emoji sebagai satu karakter, server dua.
+      await isi(tester, _kolomPenerima('u-ani', 'Catatan (opsional)'), '${'x' * 98}\u{1F389}\u{1F389}');
+      await ketuk(tester, _tombol('Simpan kampanye'));
+      expect(find.textContaining('Catatan 1 penerima terlalu panjang: Ani Pratiwi.'), findsOneWidget);
+      expect(find.textContaining('Poin 1 penerima'), findsNothing);
       expect(fungsi.panggilan, isEmpty);
     });
 

@@ -307,6 +307,19 @@ void main() {
       expect(find.textContaining('terbawah'), findsNothing);
     });
 
+    testWidgets('yang skor dan jumlah benarnya sama berbagi nomor, seperti di tabel hasil (A-226)', (tester) async {
+      Map<String, Object?> peserta(int i, double rata, int benar) => {...pesertaContoh(i), 'rata': rata, 'benar': benar};
+      final skor = [peserta(1, 700, 50), peserta(2, 650, 45), peserta(3, 650, 45), peserta(4, 650, 44), for (var i = 5; i <= 23; i++) pesertaContoh(i), peserta(24, 300, 9), peserta(25, 300, 9)];
+      await _pasang(tester, olahan: olahanContoh(lain: {'skor': skor}));
+      for (final t in ['1. Peserta 1', '2. Peserta 2', '2. Peserta 3', '4. Peserta 4', '24. Peserta 24', '24. Peserta 25']) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      await _ketuk(tester, find.byKey(const ValueKey('semua-peserta-olahan')));
+      await tester.enterText(find.byKey(const ValueKey('cari-peserta-olahan')), 'p003');
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('2. Peserta 3')), findsOneWidget);
+    });
+
     testWidgets('semua peserta: cari nama atau kode, urutan tetap peringkat', (tester) async {
       await _pasang(tester, olahan: olahanContoh());
       await _ketuk(tester, find.byKey(const ValueKey('semua-peserta-olahan')));

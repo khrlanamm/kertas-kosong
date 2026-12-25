@@ -30,8 +30,9 @@ List<BarisPenerima> barisDariHadiah(Iterable<Hadiah> hadiah, Iterable<PendaftarP
 }
 
 /// Baris editor sesudah hadiah tersimpan berganti dari [dasar] menjadi [server], misalnya disimpan admin di perangkat lain. Yang
-/// belum diubah admin sejak [dasar] mengikuti server: nilainya diganti, penerima baru ditambahkan di akhir dengan nama dari
-/// [peserta], dan yang sudah ditarik hilang. Yang sudah diubah, ditambahkan, atau dikeluarkan admin di layar ini tetap.
+/// belum diubah admin sejak [dasar] mengikuti server: penerima baru ditambahkan di akhir dengan nama dari [peserta], dan yang
+/// sudah ditarik hilang. Yang sudah diubah, ditambahkan, atau dikeluarkan admin di layar ini tetap. Poin dan catatan dinilai
+/// sendiri-sendiri, supaya mengetik catatan tidak mengembalikan poin yang baru diganti admin lain.
 List<BarisPenerima> ikutiServer({
   required Iterable<Hadiah> dasar,
   required Iterable<Hadiah> server,
@@ -44,12 +45,20 @@ List<BarisPenerima> ikutiServer({
   for (final b in baris) {
     final d = lama[b.uid];
     final h = kini[b.uid];
-    final diubah = d == null || b.poin != d.poin || b.catatan.trim() != d.catatan;
-    if (diubah || (h != null && h.poin == d.poin && h.catatan == d.catatan)) {
-      hasil.add(b);
-    } else if (h != null) {
-      hasil.add((uid: b.uid, nama: b.nama, kelas: b.kelas, poin: h.poin, catatan: h.catatan));
+    final poinDiubah = d == null || b.poin != d.poin;
+    final catatanDiubah = d == null || b.catatan.trim() != d.catatan;
+    if (h == null) {
+      if (poinDiubah || catatanDiubah) hasil.add(b);
+      continue;
     }
+    hasil.add((
+      uid: b.uid,
+      nama: b.nama,
+      kelas: b.kelas,
+      poin: poinDiubah ? b.poin : h.poin,
+      // Yang sama di server dibiarkan persis seperti diketik, dengan spasi di ujungnya.
+      catatan: catatanDiubah || h.catatan == d.catatan ? b.catatan : h.catatan,
+    ));
   }
   final diLayar = {for (final b in baris) b.uid};
   return [...hasil, ...barisDariHadiah(server.where((h) => !diLayar.contains(h.uid) && !lama.containsKey(h.uid)), peserta)];
@@ -67,12 +76,21 @@ String? galatPoin(int? poin) {
 String? galatCatatan(String catatan) =>
     catatan.trim().length > Kontrak.batasHadiahCatatanMaks ? 'Maksimal ${Kontrak.batasHadiahCatatanMaks} karakter.' : null;
 
-/// Pesan Simpan bila poin penerima bernama [nama] (urut daftar) belum sah: tiga nama pertama, lalu banyaknya yang lain.
-String pesanPenerimaSalah(List<String> nama) {
+/// Pesan Simpan bila poin penerima bernama [nama] (urut daftar) belum sah.
+String pesanPenerimaSalah(List<String> nama) =>
+    'Poin ${nama.length} penerima belum benar: ${_sebutNama(nama)}. Isi 1 sampai ${Kontrak.batasHadiahPoinMaks}.';
+
+/// Pesan Simpan bila catatan penerima bernama [nama] melewati batas server. Kolomnya menghitung satu emoji sebagai satu karakter,
+/// server dua atau lebih.
+String pesanCatatanPanjang(List<String> nama) =>
+    'Catatan ${nama.length} penerima terlalu panjang: ${_sebutNama(nama)}. '
+    'Pendekkan sampai ${Kontrak.batasHadiahCatatanMaks} karakter; satu emoji dihitung dua atau lebih.';
+
+/// Tiga nama pertama, lalu banyaknya yang lain.
+String _sebutNama(List<String> nama) {
   const maks = 3;
   final lain = nama.length - maks;
-  return 'Poin ${nama.length} penerima belum benar: ${nama.take(maks).join(', ')}${lain > 0 ? ', dan $lain lainnya' : ''}. '
-      'Isi 1 sampai ${Kontrak.batasHadiahPoinMaks}.';
+  return '${nama.take(maks).join(', ')}${lain > 0 ? ', dan $lain lainnya' : ''}';
 }
 
 /// Galat judul dan keterangan kampanye (sama dengan batas server), atau daftar kosong.
