@@ -6,6 +6,7 @@ import '../../../data/model.dart';
 import '../../../tema.dart';
 import '../../../util/admin/data_pengguna.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart' show LapisanDialog;
+import '../../../util/profil.dart' show inisialNama;
 import '../../../util/waktu.dart' show formatTanggalSingkat;
 import '../../../widget/ringkasan_profil.dart' show barisProfil;
 import '../../../widget/umum.dart';
@@ -191,7 +192,7 @@ class AvatarPengguna extends ConsumerWidget {
     color: pengguna.admin ? Warna.tinta : Warna.tintaMuda,
     alignment: Alignment.center,
     child: Text(
-      pengguna.nama.isEmpty ? '?' : pengguna.nama[0].toUpperCase(),
+      inisialNama(pengguna.nama),
       style: TextStyle(color: pengguna.admin ? Colors.white : Warna.tintaTua, fontSize: ukuran * 0.4),
     ),
   );

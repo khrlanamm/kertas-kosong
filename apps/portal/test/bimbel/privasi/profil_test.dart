@@ -638,6 +638,48 @@ void main() {
     });
   });
 
+  testWidgets('teks yang kepanjangan tidak dipotong: Simpan menolaknya dengan batasnya', (tester) async {
+    final h = await _pasang(tester);
+    final panjang = 'Jalan Contoh Nomor 1 '.padRight(368, 'x');
+    await _isi(tester, 'profil-alamat', panjang);
+    expect(_teksKolom(tester, 'profil-alamat'), panjang);
+    await _simpan(tester);
+    expect(h.repo.disimpan, isEmpty);
+    expect(_galatDi('profil-alamat', 'Alamat paling banyak 300 karakter.'), findsOneWidget);
+    // Kolom angka pendek tetap berhenti sendiri.
+    await _isi(tester, 'profil-kodepos', '6115599');
+    expect(_teksKolom(tester, 'profil-kodepos'), '61155');
+  });
+
+  testWidgets('nama yang bukan huruf ditolak saat menyimpan', (tester) async {
+    final h = await _pasang(tester);
+    await _isi(tester, 'profil-nama', '........');
+    await _simpan(tester);
+    expect(h.repo.disimpan, isEmpty);
+    expect(_galatDi('profil-nama', 'Tulis nama lengkapmu dengan huruf, sesuai yang ingin tercetak di sertifikat.'), findsOneWidget);
+  });
+
+  testWidgets('nama lama berawalan emoji: inisialnya utuh di menu akun dan kepala halaman', (tester) async {
+    await _pasang(tester, pengguna: penggunaLengkap(nama: '\u{1F600} Rani'));
+    expect(find.widgetWithText(CircleAvatar, '\u{1F600}'), findsNWidgets(2));
+  });
+
+  for (final lebar in const [320.0, 360.0, 390.0]) {
+    for (final skala in const [1.0, 1.3, 1.5]) {
+      testWidgets('pilihan jenis kelamin utuh di lebar ${lebar.toInt()} skala $skala', (tester) async {
+        _pakaiTemaPortal();
+        await _pasang(tester, lebar: lebar, skala: skala);
+        await tester.ensureVisible(_kunci('profil-jenis-kelamin'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        for (final j in ['Laki-laki', 'Perempuan']) {
+          final teks = paragraf(tester, find.text(j));
+          expect(teks.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(teks.size.width + 0.5), reason: j);
+        }
+      });
+    }
+  }
+
   group('pilihan minat', () {
     /// Baris minat yang tampil, berurutan.
     List<(String, String)> minat(WidgetTester tester) => [

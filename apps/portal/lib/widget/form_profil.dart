@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -419,6 +420,8 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       key: ValueKey(kunci),
       controller: controller,
       maxLength: batas,
+      // Teks yang kepanjangan tidak dipotong diam-diam; [validator] yang menolaknya. Kolom angka pendek tetap berhenti sendiri.
+      maxLengthEnforcement: batas != null && batas > 5 ? MaxLengthEnforcement.none : null,
       maxLines: maksBaris,
       minLines: 1,
       keyboardType: jenis ?? (maksBaris > 1 ? TextInputType.multiline : null),
@@ -468,7 +471,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     );
   }
 
-  /// Dua pilihan, berdampingan; wajib dipilih (A-176).
+  /// Dua pilihan, wajib dipilih (A-176).
   Widget _kolomJenisKelamin() {
     final tema = Theme.of(context);
     return Padding(
@@ -487,19 +490,10 @@ class _FormProfilState extends ConsumerState<FormProfil> {
                 setState(() => _jenisKelamin = v);
                 f.didChange(v);
               },
-              child: Row(
+              child: Column(
                 children: [
                   for (final j in Kontrak.daftarJenisKelamin)
-                    Expanded(
-                      child: RadioListTile<String>(
-                        key: ValueKey('profil-jenis-kelamin-$j'),
-                        value: j,
-                        title: Text(labelJenisKelamin[j]!, softWrap: false),
-                        contentPadding: EdgeInsets.zero,
-                        // Jarak bawaan 16 mematahkan "Perempuan" di layar 360.
-                        horizontalTitleGap: Jarak.s1,
-                      ),
-                    ),
+                    RadioListTile<String>(key: ValueKey('profil-jenis-kelamin-$j'), value: j, title: Text(labelJenisKelamin[j]!), contentPadding: EdgeInsets.zero),
                 ],
               ),
             ),
@@ -939,7 +933,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
             label: 'Nama lengkap',
             batas: Kontrak.batasNamaMaks,
             isiOtomatis: const [AutofillHints.name],
-            validator: (v) => cekTeksProfil(v, 'Nama lengkap', Kontrak.batasNamaMaks),
+            validator: cekNamaProfil,
           ),
           _kolomJenisKelamin(),
           _teks(

@@ -123,6 +123,32 @@ void main() {
     });
   });
 
+  group('nama lengkap', () {
+    test('formulir meminta paling sedikit dua huruf', () {
+      for (final n in ['A', '........', '12345', '\u{1F600}\u{1F600}\u{1F600}', 'A 1', '\u3164\u3164\u3164\u3164', '\u115F\u1160\uFFA0\u3164']) {
+        expect(cekNamaProfil(n), 'Tulis nama lengkapmu dengan huruf, sesuai yang ingin tercetak di sertifikat.', reason: n);
+      }
+      for (final n in ['Al', 'Siti Aminah', "Nu'man", 'José', 'M. Al', '李明']) {
+        expect(cekNamaProfil(n), isNull, reason: n);
+      }
+      expect(cekNamaProfil('  '), 'Nama lengkap wajib diisi.');
+      expect(cekNamaProfil('x' * 101), 'Nama lengkap paling banyak 100 karakter.');
+    });
+
+    test('periksaProfil tidak memintanya: akun lama bernama satu huruf tetap lengkap', () {
+      final lengkap = daftar('profil').firstWhere((x) => x['nama'] == 'sma lengkap');
+      final kini = DateTime.parse(lengkap['sekarang'] as String);
+      expect(periksaProfil({...lengkap['profil'] as Map<String, dynamic>, 'nama': 'A'}, kini), isEmpty);
+    });
+
+    test('inisial: huruf pertama utuh, atau tanda tanya bila kosong', () {
+      expect(inisialNama(''), '?');
+      expect(inisialNama('  '), '?');
+      expect(inisialNama(' siti'), 'S');
+      expect(inisialNama('\u{1F600}\u{1F600}'), '\u{1F600}');
+    });
+  });
+
   group('jenis kelamin (A-176)', () {
     test('wajib di formulir, hanya dua pilihan', () {
       expect(Kontrak.daftarJenisKelamin, ['lakiLaki', 'perempuan']);

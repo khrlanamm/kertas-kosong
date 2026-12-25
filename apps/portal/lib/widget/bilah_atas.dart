@@ -6,6 +6,7 @@ import '../data/providers.dart';
 import '../rute_bimbel/buka_halaman.dart';
 import '../rute_bimbel/rute_path.dart';
 import '../tema.dart';
+import '../util/profil.dart' show inisialNama;
 import 'keluar_akun.dart';
 import 'lonceng_kabar.dart';
 
@@ -27,7 +28,7 @@ class MenuAkun extends ConsumerWidget {
 
   Widget _menu(BuildContext context, WidgetRef ref) {
     final pengguna = ref.watch(penggunaProvider).value;
-    final inisial = (pengguna?.nama.trim().isNotEmpty ?? false) ? pengguna!.nama.trim()[0].toUpperCase() : '?';
+    final inisial = inisialNama(pengguna?.nama ?? '');
     return PopupMenuButton<String>(
       tooltip: 'Akun',
       offset: const Offset(0, 48),

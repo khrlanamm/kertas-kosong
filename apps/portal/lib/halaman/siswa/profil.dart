@@ -8,7 +8,7 @@ import '../../rute_bimbel/rute_path.dart';
 import '../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../tema.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
-import '../../util/profil.dart' show labelJenjang;
+import '../../util/profil.dart' show inisialNama, labelJenjang;
 import '../../util/versi_portal.dart';
 import '../../widget/bilah_atas.dart';
 import '../../widget/form_profil.dart';
@@ -211,7 +211,7 @@ class _KepalaProfil extends StatelessWidget {
             radius: 32,
             backgroundColor: Warna.tinta100,
             foregroundColor: Warna.tinta900,
-            child: Text(nama.isEmpty ? '?' : nama[0].toUpperCase(), style: tema.headlineSmall?.copyWith(color: Warna.tinta900)),
+            child: Text(inisialNama(nama), style: tema.headlineSmall?.copyWith(color: Warna.tinta900)),
           ),
         ),
         const SizedBox(width: Jarak.s4),

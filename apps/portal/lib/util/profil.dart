@@ -15,6 +15,8 @@ final RegExp _instagram = RegExp(Kontrak.polaInstagramProfil);
 final RegExp _tautanInstagram = RegExp(r'^(?:https?://)?(?:www\.|m\.)?instagram\.com/([^/?#]+)/?(?:[?#].*)?$');
 final RegExp _tahun = RegExp(Kontrak.polaAngkatan);
 final RegExp _tanggal = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+// Tanpa empat huruf pengisi kosong Hangul, yang termasuk \p{L} tetapi tidak terlihat.
+final RegExp _huruf = RegExp(r'(?![\u115F\u1160\u3164\uFFA0])\p{L}', unicode: true);
 
 Map<Object?, Object?> _rekam(Object? v) => v is Map ? v : const {};
 
@@ -235,6 +237,20 @@ String? cekTeksProfil(String? v, String nama, int maks) {
   if (n == 0) return '$nama wajib diisi.';
   if (n > maks) return '$nama paling banyak $maks karakter.';
   return null;
+}
+
+/// Nama lengkap di formulir Profil: paling sedikit dua huruf, karena nama ini tercetak di sertifikat. [periksaProfil] tidak
+/// memintanya, supaya akun lama tidak tertahan.
+String? cekNamaProfil(String? v) {
+  final galat = cekTeksProfil(v, 'Nama lengkap', Kontrak.batasNamaMaks);
+  if (galat != null) return galat;
+  return _huruf.allMatches(v!).length < 2 ? 'Tulis nama lengkapmu dengan huruf, sesuai yang ingin tercetak di sertifikat.' : null;
+}
+
+/// Huruf pertama [nama] untuk avatar, atau "?" bila kosong. Emoji diambil utuh.
+String inisialNama(String nama) {
+  final n = nama.trim();
+  return n.isEmpty ? '?' : String.fromCharCode(n.runes.first).toUpperCase();
 }
 
 String? cekNoHpProfil(String? v) {
