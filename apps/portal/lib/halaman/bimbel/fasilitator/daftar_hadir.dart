@@ -14,7 +14,7 @@ import '../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../util/saring.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
-import '../../../widget/bimbel/bersama/provider_bersama.dart' show pantauNama, skorSemuaProvider;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show NamaPeserta, pantauNama, skorSatuProvider, skorSemuaProvider;
 import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -191,8 +191,9 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     final fungsi = ref.read(fungsiBimbelProvider);
     var tersimpan = 0;
     try {
-      for (var i = 0; i < kirim.length; i += Kontrak.batasBonusDaftarMaks) {
-        final potong = kirim.sublist(i, (i + Kontrak.batasBonusDaftarMaks).clamp(0, kirim.length));
+      // Sebanyak satu transaksi server: tiap panggilan tersimpan seluruhnya atau tidak sama sekali, jadi [tersimpan] selalu tepat.
+      for (var i = 0; i < kirim.length; i += Kontrak.batasBonusPotonganTransaksi) {
+        final potong = kirim.sublist(i, (i + Kontrak.batasBonusPotonganTransaksi).clamp(0, kirim.length));
         await fungsi.beriBonus(widget.program.id, widget.pertemuan.id, potong);
         tersimpan += potong.length;
         // Sudah tersimpan: selanjutnya ikuti nilai server. Bila ketikannya tetap dipegang, perubahan dari perangkat lain
@@ -205,7 +206,11 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       tampilkanPesan(context, 'Bonus disimpan untuk $tersimpan peserta.');
     } on GalatBimbel catch (e) {
       if (!mounted) return;
-      tampilkanPesan(context, e.pesan, galat: true);
+      // Mungkin ada yang baru saja bukan peserta lagi: dengan skor yang terbaru barisnya bertanda dan tidak ikut dikirim lagi.
+      ref
+        ..invalidate(skorSemuaProvider(widget.program.id))
+        ..invalidate(skorSatuProvider);
+      tampilkanPesan(context, tersimpan == 0 ? e.pesan : 'Bonus $tersimpan peserta tersimpan. Sisanya belum: ${e.pesan}', galat: true);
     } finally {
       if (mounted) setState(() => _menyimpan = false);
     }
@@ -250,13 +255,16 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(_kunci))),
       data: (daftar) {
         final peserta = pantauNama(ref, widget.program.id, skor, [for (final a in daftar) a.uid]);
-        return _isi(context, _urutkan(daftar), peserta.nama);
+        // Yang bukan peserta lagi tidak punya kolom Bonus: ketikan lamanya tidak ikut disimpan dan tidak menahan tombol Simpan bonus.
+        _teksBonus.removeWhere((uid, _) => peserta.tanpaSkor.contains(uid));
+        return _isi(context, _urutkan(daftar), peserta);
       },
     );
   }
 
-  Widget _isi(BuildContext context, List<Absen> daftar, Map<String, String> nama) {
+  Widget _isi(BuildContext context, List<Absen> daftar, NamaPeserta peserta) {
     final tema = Theme.of(context);
+    final nama = peserta.nama;
     final lintas = daftar.where((a) => a.lintasKelas).length;
     final berubah = _berubah(daftar);
     final sibuk = _menyimpan || _uidDihapus != null;
@@ -329,6 +337,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
                 key: _kunciBaris[a.uid] ??= GlobalKey(),
                 absen: a,
                 nama: labelNama(nama[a.uid] ?? ''),
+                bukanPeserta: peserta.tanpaSkor.contains(a.uid),
                 bonusMaks: _bonusMaks,
                 teksAwal: _teksBonus[a.uid],
                 bacaSaja: widget.bacaSaja,
@@ -372,6 +381,7 @@ class _BarisHadir extends StatefulWidget {
     super.key,
     required this.absen,
     required this.nama,
+    required this.bukanPeserta,
     required this.bonusMaks,
     required this.teksAwal,
     required this.bacaSaja,
@@ -385,6 +395,9 @@ class _BarisHadir extends StatefulWidget {
 
   final Absen absen;
   final String nama;
+
+  /// Pendaftarannya tidak lagi diterima: server menolak bonusnya, jadi kolomnya tidak ada. Catatan hadirnya masih bisa dihapus.
+  final bool bukanPeserta;
   final int bonusMaks;
   final String? teksAwal;
   final bool bacaSaja;
@@ -422,8 +435,9 @@ class _BarisHadirState extends State<_BarisHadir> {
   @override
   void didUpdateWidget(_BarisHadir lama) {
     super.didUpdateWidget(lama);
-    // Bonus tersimpan berubah dari server (mis. setelah disimpan) dan pengguna tidak sedang mengubahnya: ikuti server.
-    if (lama.absen.poinBonus != widget.absen.poinBonus && _pengendali.text.trim() == '${lama.absen.poinBonus}') {
+    // Bonus tersimpan berubah dari server (mis. setelah disimpan) dan pengguna tidak sedang mengubahnya, atau ketikannya dibuang
+    // karena orangnya bukan peserta lagi: ikuti server.
+    if (widget.bukanPeserta || (lama.absen.poinBonus != widget.absen.poinBonus && _pengendali.text.trim() == '${lama.absen.poinBonus}')) {
       _pengendali.text = '${widget.absen.poinBonus}';
     }
   }
@@ -462,8 +476,13 @@ class _BarisHadirState extends State<_BarisHadir> {
             if (widget.bacaSaja) _Keterangan(ikon: Icons.add_circle_outline, teks: 'Bonus ${a.poinBonus}'),
             if (a.lintasKelas) const Label('Lintas kelas', nada: Nada.peringatan),
             if (a.manual) const Label('Dicatat manual', nada: Nada.info),
+            if (widget.bukanPeserta) const Label('Bukan peserta lagi', nada: Nada.peringatan),
           ],
         ),
+        if (widget.bukanPeserta && !widget.bacaSaja) ...[
+          const SizedBox(height: Jarak.s1),
+          Text('Pendaftarannya tidak lagi diterima, jadi bonusnya tidak bisa diubah.', style: tema.textTheme.bodySmall),
+        ],
       ],
     );
     if (widget.bacaSaja) {
@@ -474,34 +493,35 @@ class _BarisHadirState extends State<_BarisHadir> {
       runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        SizedBox(
-          width: 120,
-          // Simpul sendiri supaya nama kolomnya tidak menyatu dengan teks kartu, jadi nama pesertanya ikut disebut.
-          child: Semantics(
-            container: true,
-            child: TextField(
-              controller: _pengendali,
-              focusNode: _fokus,
-              enabled: !widget.sibuk,
-              keyboardType: TextInputType.number,
-              // Koma dan minus dibiarkan terketik lalu ditolak: membuangnya diam-diam mengubah "2,5" menjadi 25.
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.\-]'))],
-              maxLength: 3,
-              decoration: InputDecoration(
-                label: Text('Bonus', semanticsLabel: 'Bonus ${widget.nama}'),
-                counterText: '',
-                isDense: false,
-                errorText: salah && widget.ditolak ? 'Isi 0 sampai ${widget.bonusMaks}' : null,
-                enabledBorder: salah ? const OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: Warna.salah, width: 2)) : null,
-                suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
+        if (!widget.bukanPeserta)
+          SizedBox(
+            width: 120,
+            // Simpul sendiri supaya nama kolomnya tidak menyatu dengan teks kartu, jadi nama pesertanya ikut disebut.
+            child: Semantics(
+              container: true,
+              child: TextField(
+                controller: _pengendali,
+                focusNode: _fokus,
+                enabled: !widget.sibuk,
+                keyboardType: TextInputType.number,
+                // Koma dan minus dibiarkan terketik lalu ditolak: membuangnya diam-diam mengubah "2,5" menjadi 25.
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.\-]'))],
+                maxLength: 3,
+                decoration: InputDecoration(
+                  label: Text('Bonus', semanticsLabel: 'Bonus ${widget.nama}'),
+                  counterText: '',
+                  isDense: false,
+                  errorText: salah && widget.ditolak ? 'Isi 0 sampai ${widget.bonusMaks}' : null,
+                  enabledBorder: salah ? const OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: Warna.salah, width: 2)) : null,
+                  suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
+                ),
+                onChanged: (v) {
+                  setState(() {});
+                  widget.padaUbah(v);
+                },
               ),
-              onChanged: (v) {
-                setState(() {});
-                widget.padaUbah(v);
-              },
             ),
           ),
-        ),
         if (widget.menghapus)
           const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
         else

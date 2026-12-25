@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -549,6 +551,104 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Rina P.'), findsOneWidget);
         expect(find.text('(tanpa nama)'), findsNothing);
+      });
+    });
+
+    group('yang bukan peserta lagi (A-215)', () {
+      const bukanPeserta = GalatBimbel(kode: 'failed-precondition', pesan: 'Orang ini bukan peserta yang diterima di program ini.');
+      const penjelasan = 'Pendaftarannya tidak lagi diterima, jadi bonusnya tidak bisa diubah.';
+      final semua = KunciRepo.peringkat(idProgramContoh);
+      final kolomBonus = find.widgetWithText(TextField, 'Bonus');
+
+      LingkunganUji tiga({bool berskor = true}) {
+        final env = _terbuka();
+        env.isiPertemuanSaya(
+          'A_pu_1',
+          absen: [for (var i = 1; i <= 3; i++) buatAbsen('uid-peserta-$i', waktu: mulaiUji.add(Duration(minutes: 20 - i)))],
+          skor: [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.'), if (berskor) buatSkor('uid-peserta-3', 'Tono W.')],
+        );
+        return env;
+      }
+
+      Finder kartu(String nama) => find.ancestor(of: find.text(nama), matching: find.byType(Card)).first;
+
+      testWidgets('barisnya bertanda tanpa kolom Bonus, dan bonus yang lain tersimpan', (tester) async {
+        final env = tiga(berskor: false);
+        env.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 2}, aksi: Kontrak.aksiKelolaPresensiBonus);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        for (final teks in ['Bukan peserta lagi', penjelasan, 'Hapus hadir']) {
+          expect(find.descendant(of: kartu('(tanpa nama)'), matching: find.text(teks)), findsOneWidget);
+        }
+        expect(find.text('Bukan peserta lagi'), findsOneWidget);
+        expect(find.descendant(of: kartu('(tanpa nama)'), matching: find.byType(TextField)), findsNothing);
+        expect(kolomBonus, findsNWidgets(2));
+        await isiTeks(tester, kolomBonus.first, '4');
+        await isiTeks(tester, kolomBonus.last, '3');
+        await ketuk(tester, find.text('Simpan bonus (2)'));
+        expect(env.presensi(Kontrak.aksiKelolaPresensiBonus).single.data['daftar'], [
+          {'uid': 'uid-peserta-1', 'bonus': 4},
+          {'uid': 'uid-peserta-2', 'bonus': 3},
+        ]);
+        expect(find.text('Bonus disimpan untuk 2 peserta.'), findsOneWidget);
+      });
+
+      testWidgets('dikeluarkan sesudah daftarnya dibaca: Simpan yang gagal menandai barisnya, dan Simpan berikutnya berhasil', (tester) async {
+        final env = tiga();
+        env.fungsi.aturGalat(Kontrak.callableKelolaPresensi, bukanPeserta, aksi: Kontrak.aksiKelolaPresensiBonus);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(find.text('Bukan peserta lagi'), findsNothing);
+        for (var i = 0; i < 3; i++) {
+          await isiTeks(tester, kolomBonus.at(i), '4');
+        }
+        env.repo.isiPeringkat(idProgramContoh, [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.')]);
+        await ketuk(tester, find.text('Simpan bonus (3)'));
+        expect(find.text(bukanPeserta.pesan), findsOneWidget);
+        expect(find.text('Bukan peserta lagi'), findsOneWidget);
+
+        env.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 2}, aksi: Kontrak.aksiKelolaPresensiBonus);
+        await ketuk(tester, find.text('Simpan bonus (2)'));
+        expect(env.presensi(Kontrak.aksiKelolaPresensiBonus).last.data['daftar'], [
+          {'uid': 'uid-peserta-1', 'bonus': 4},
+          {'uid': 'uid-peserta-2', 'bonus': 4},
+        ]);
+      });
+
+      testWidgets('selama skornya masih dimuat, barisnya tidak ditandai', (tester) async {
+        final env = tiga(berskor: false);
+        final satu = KunciRepo.skorSaya(idProgramContoh, 'uid-peserta-3');
+        final tahan = {semua: Completer<void>(), satu: Completer<void>()};
+        env.repo.tahanAmbil.addAll(tahan);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        for (final kunci in [semua, satu]) {
+          expect(find.text('Bukan peserta lagi'), findsNothing);
+          expect(kolomBonus, findsNWidgets(3));
+          tahan[kunci]!.complete();
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Bukan peserta lagi'), findsOneWidget);
+        expect(kolomBonus, findsNWidgets(2));
+      });
+
+      testWidgets('sebagian bonus sudah tersimpan: pesannya menyebut jumlahnya', (tester) async {
+        final env = _terbuka();
+        final uid = [for (var i = 0; i <= Kontrak.batasBonusPotonganTransaksi; i++) 'uid-peserta-${100 + i}'];
+        env.isiPertemuanSaya(
+          'A_pu_1',
+          absen: [for (final u in uid) buatAbsen(u, waktu: mulaiUji.add(const Duration(minutes: 5)))],
+          skor: [for (final u in uid) buatSkor(u, 'Peserta $u')],
+        );
+        env.fungsi.aturDengan(
+          Kontrak.callableKelolaPresensi,
+          (data) => (data['daftar']! as List<Object?>).length == Kontrak.batasBonusPotonganTransaksi ? {'diperbarui': Kontrak.batasBonusPotonganTransaksi} : throw bukanPeserta,
+          aksi: Kontrak.aksiKelolaPresensiBonus,
+        );
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        for (var i = 0; i < uid.length; i++) {
+          await isiTeks(tester, kolomBonus.at(i), '1');
+        }
+        await ketuk(tester, find.text('Simpan bonus (${uid.length})'));
+        expect(find.text('Bonus ${Kontrak.batasBonusPotonganTransaksi} peserta tersimpan. Sisanya belum: ${bukanPeserta.pesan}'), findsOneWidget);
+        expect(find.text('Simpan bonus (1)'), findsOneWidget);
       });
     });
 
