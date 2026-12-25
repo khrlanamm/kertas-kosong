@@ -28,6 +28,32 @@ List<BarisPenerima> barisDariHadiah(Iterable<Hadiah> hadiah, Iterable<PendaftarP
   ]..sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
 }
 
+/// Baris editor sesudah hadiah tersimpan berganti dari [dasar] menjadi [server], misalnya disimpan admin di perangkat lain. Yang
+/// belum diubah admin sejak [dasar] mengikuti server: nilainya diganti, penerima baru ditambahkan di akhir dengan nama dari
+/// [peserta], dan yang sudah ditarik hilang. Yang sudah diubah, ditambahkan, atau dikeluarkan admin di layar ini tetap.
+List<BarisPenerima> ikutiServer({
+  required Iterable<Hadiah> dasar,
+  required Iterable<Hadiah> server,
+  required List<BarisPenerima> baris,
+  required Iterable<PendaftarProgram> peserta,
+}) {
+  final lama = {for (final h in dasar) h.uid: h};
+  final kini = {for (final h in server) h.uid: h};
+  final hasil = <BarisPenerima>[];
+  for (final b in baris) {
+    final d = lama[b.uid];
+    final h = kini[b.uid];
+    final diubah = d == null || b.poin != d.poin || b.catatan.trim() != d.catatan;
+    if (diubah || (h != null && h.poin == d.poin && h.catatan == d.catatan)) {
+      hasil.add(b);
+    } else if (h != null) {
+      hasil.add((uid: b.uid, nama: b.nama, kelas: b.kelas, poin: h.poin, catatan: h.catatan));
+    }
+  }
+  final diLayar = {for (final b in baris) b.uid};
+  return [...hasil, ...barisDariHadiah(server.where((h) => !diLayar.contains(h.uid) && !lama.containsKey(h.uid)), peserta)];
+}
+
 /// Pesan galat poin satu baris, atau null bila sah (1..`Kontrak.batasHadiahPoinMaks`).
 String? galatPoin(int? poin) {
   if (poin == null) return 'Isi poin.';

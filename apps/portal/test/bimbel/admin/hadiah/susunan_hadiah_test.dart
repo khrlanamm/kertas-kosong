@@ -29,6 +29,34 @@ void main() {
     });
   });
 
+  group('ikutiServer: hadiah tersimpan berganti selama editor terbuka (A-225)', () {
+    PendaftarProgram peserta(String uid) =>
+        PendaftarProgram.dariMap(uid, {...kasusSah('pendaftar').first.data, 'uid': uid, 'data': {...kasusSah('pendaftar').first.data['data'] as Map, 'nama': 'Nama $uid'}}, programIdInduk: idProgramContoh);
+    List<String> ikuti(List<Hadiah> dasar, List<Hadiah> server, List<BarisPenerima> baris) => [
+      for (final b in ikutiServer(dasar: dasar, server: server, baris: baris, peserta: [for (final u in ['a', 'b', 'c']) peserta(u)])) '${b.uid}:${b.nama}:${b.poin}:${b.catatan}',
+    ];
+
+    test('yang belum disentuh mengikuti server: nilai baru, penerima baru di akhir, dan yang ditarik hilang', () {
+      final server = [_h('a', 70, 'Juara 1'), _h('b', 30)];
+      expect(ikuti([_h('a', 50)], server, [_b('a', 50)]), ['a:Nama a:70:Juara 1', 'b:Nama b:30:']);
+      expect(perubahanHadiah(server, ikutiServer(dasar: [_h('a', 50)], server: server, baris: [_b('a', 50)], peserta: const [])), isEmpty);
+      expect(ikuti([_h('a', 50), _h('b', 30)], [_h('b', 30)], [_b('a', 50), _b('b', 30)]), ['b:Nama b:30:']);
+      expect(ikuti(const [], [_h('hilang', 5)], const []), ['hilang:Bukan peserta lagi:5:']);
+    });
+
+    test('yang diubah, dikosongkan, ditambahkan, atau dikeluarkan di layar ini tetap', () {
+      final dasar = [_h('a', 50), _h('b', 30, 'Juara')];
+      final server = [_h('a', 70), _h('b', 35, 'Juara'), _h('c', 9)];
+      expect(ikuti(dasar, server, [_b('a', 60), _b('b', null, 'Juara')]), ['a:Nama a:60:', 'b:Nama b:null:Juara', 'c:Nama c:9:']);
+      expect(ikuti(dasar, server, [_b('b', 30, 'Lain')]), ['b:Nama b:30:Lain', 'c:Nama c:9:'], reason: 'a dikeluarkan di sini');
+      expect(ikuti(dasar, server, [_b('c', 4), _b('a', 50), _b('b', 30, 'Juara')]), ['c:Nama c:4:', 'a:Nama a:70:', 'b:Nama b:35:Juara']);
+    });
+
+    test('spasi yang baru diketik di catatan tidak hilang bila server tidak mengubah baris itu', () {
+      expect(ikuti([_h('a', 50, 'Juara')], [_h('a', 50, 'Juara'), _h('b', 1)], [_b('a', 50, 'Juara ')]), ['a:Nama a:50:Juara ', 'b:Nama b:1:']);
+    });
+  });
+
   test('galatPoin, galatCatatan, galatKepala mengikuti batas kontrak', () {
     expect(galatPoin(null), 'Isi poin.');
     expect(galatPoin(0), 'Minimal 1.');

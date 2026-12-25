@@ -156,6 +156,8 @@ Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder _kolomPenerima(String uid, String label) => find.descendant(of: find.byKey(ValueKey('penerima-$uid')), matching: _kolom(label));
 
+String _isiKolom(WidgetTester tester, Finder f) => tester.widget<TextField>(f).controller!.text;
+
 /// Pilih tryout contoh di dialog yang terbuka.
 Future<void> _pilihTryout(WidgetTester tester) async {
   await ketuk(tester, find.byType(DropdownButtonFormField<String>));
@@ -403,6 +405,75 @@ void main() {
     expect(find.text('Buang perubahan?'), findsOneWidget);
     await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
     expect(find.text('Belum ada kampanye'), findsOneWidget);
+  });
+
+  group('kampanye yang sama terbuka di dua perangkat (A-225)', () {
+    testWidgets('baris mengikuti server tanpa tanda belum disimpan, dan Simpan hanya mengirim yang diubah di layar ini', (tester) async {
+      final fungsi = _fungsiSimpan(hasilAtur: {'diperbarui': 1, 'dilewati': <Object?>[]});
+      final lapor = <bool>[];
+      final repo = _repo(kampanye: [_kampanye('kam-a', 'Juara')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]});
+      await _pasang(tester, repo: repo, fungsi: fungsi, lapor: lapor);
+      await ketuk(tester, find.text('Juara'));
+
+      repo.isiHadiahKampanye(_pid, 'kam-a', [_hadiah('kam-a', 'u-ani', 70, catatan: 'Juara 1'), _hadiah('kam-a', 'u-budi', 30)]);
+      await tester.pumpAndSettle();
+      expect(find.text('Penerima (2)'), findsOneWidget);
+      expect(_isiKolom(tester, _kolomPenerima('u-ani', 'Poin')), '70');
+      expect(_isiKolom(tester, _kolomPenerima('u-ani', 'Catatan (opsional)')), 'Juara 1');
+      expect(find.text('Budi Santoso'), findsOneWidget);
+      expect(lapor, isEmpty, reason: 'belum ada yang diubah di layar ini');
+
+      await ketuk(tester, _tombol('Tambah peserta'));
+      await ketuk(tester, find.byKey(const ValueKey('pilih-u-citra')));
+      await ketuk(tester, _tombol('Tambah 1'));
+      await isi(tester, _kolomPenerima('u-citra', 'Poin'), '10');
+      await ketuk(tester, _tombol('Simpan kampanye'));
+      expect(_daftarDikirim(fungsi), [
+        {'uid': 'u-citra', 'poin': 10, 'catatan': ''},
+      ]);
+    });
+
+    testWidgets('yang sedang diubah di layar ini tidak tertimpa', (tester) async {
+      final fungsi = _fungsiSimpan(hasilAtur: {'diperbarui': 2, 'dilewati': <Object?>[]});
+      final repo = _repo(
+        kampanye: [_kampanye('kam-a', 'Juara')],
+        hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50), _hadiah('kam-a', 'u-budi', 30)]},
+      );
+      await _pasang(tester, repo: repo, fungsi: fungsi);
+      await ketuk(tester, find.text('Juara'));
+      await isi(tester, _kolomPenerima('u-ani', 'Poin'), '60');
+      await ketuk(tester, find.byTooltip('Keluarkan Budi Santoso'));
+
+      repo.isiHadiahKampanye(_pid, 'kam-a', [_hadiah('kam-a', 'u-ani', 70), _hadiah('kam-a', 'u-budi', 35), _hadiah('kam-a', 'u-citra', 5)]);
+      await tester.pumpAndSettle();
+      expect(_isiKolom(tester, _kolomPenerima('u-ani', 'Poin')), '60');
+      expect(find.text('Budi Santoso'), findsNothing);
+      expect(find.text('Citra Rahma'), findsOneWidget);
+      await ketuk(tester, _tombol('Simpan kampanye'));
+      expect(_daftarDikirim(fungsi), [
+        {'uid': 'u-ani', 'poin': 60, 'catatan': ''},
+        {'uid': 'u-budi', 'poin': 0, 'catatan': ''},
+      ]);
+    });
+
+    testWidgets('penerima yang ditambahkan perangkat lain selama Simpan berjalan tetap tersimpan', (tester) async {
+      final lapor = <bool>[];
+      final repo = _repo(kampanye: [_kampanye('kam-a', 'Juara')], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]});
+      final fungsi = FakeFungsiBimbel()
+        ..aturDengan(Kontrak.callableKelolaPresensi, (_) async {
+          repo.isiHadiahKampanye(_pid, 'kam-a', [_hadiah('kam-a', 'u-ani', 60), _hadiah('kam-a', 'u-budi', 30)]);
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          return {'diperbarui': 1, 'dilewati': <Object?>[]};
+        }, aksi: Kontrak.aksiKelolaPresensiHadiahAtur);
+      await _pasang(tester, repo: repo, fungsi: fungsi, lapor: lapor);
+      await ketuk(tester, find.text('Juara'));
+      await isi(tester, _kolomPenerima('u-ani', 'Poin'), '60');
+      await ketuk(tester, _tombol('Simpan kampanye'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.text('Penerima (2)'), findsOneWidget);
+      expect(lapor.last, isFalse, reason: 'Budi tidak terbaca sebagai penerima yang dikeluarkan');
+    });
   });
 
   group('galat memuat punya Coba lagi (A-225)', () {
