@@ -232,7 +232,7 @@ describe("gerbang terbit (blokir)", () => {
 });
 
 describe("gerbang terbit: slot dan pertemuan sesuai struktur (pertemuanTidakSinkron)", () => {
-  const PESAN = "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.";
+  const PESAN = "Slot atau pertemuan belum sesuai struktur. Tekan Selaraskan pertemuan di langkah Struktur.";
   const FASE_4 = { no: 4, nama: "Fase 4", mulai: "2027-03-22", selesai: "2027-03-28" };
   const BERAKHIR_FASE_4 = batasBerakhirMinimalMs("2027-03-28", 14);
 
@@ -471,7 +471,7 @@ describe("gerbang mulaiKelas (peringatan)", () => {
       }),
     );
     assert.deepEqual(kode(b), ["pertemuanTanpaMeet"]);
-    assert.match(b[0].pesan, /1 pertemuan fase 1 belum punya tautan Meet: B_pk_1\./);
+    assert.equal(b[0].pesan, "1 pertemuan fase 1 belum punya tautan Meet: B_pk_1. Fasilitatornya memasang lewat tombol Pasang Meet di berandanya.");
     assert.equal(b[0].langkah, "jadwal");
   });
 
@@ -551,8 +551,8 @@ describe("gerbang mulaiKelas (peringatan)", () => {
   test("pesertaTanpaKelas", () => {
     const b = gerbangMulaiKelas(ubah((m) => (m.jumlah.pesertaDiterimaTanpaKelas = 3)));
     assert.deepEqual(kode(b), ["pesertaTanpaKelas"]);
-    assert.match(b[0].pesan, /^3 peserta diterima belum mendapat kelas\.$/);
-    assert.equal(b[0].langkah, "penempatan");
+    assert.equal(b[0].pesan, "3 peserta diterima belum mendapat kelas. Tekan Bagi kelas otomatis di langkah Pendaftar.");
+    assert.equal(b[0].langkah, "pendaftar", "langkah Penempatan hanya untuk tentor dan fasilitator");
   });
 
   test("pendaftarMenumpuk: tepat ambang tidak, di atas ambang ya", () => {

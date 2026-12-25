@@ -21,7 +21,7 @@ import { muatProgram, ms, refProgram, wajibBisaDiubah } from "./umum.js";
 
 const PESAN_BASI = "Data sudah diubah orang lain. Muat ulang.";
 const PESAN_SINKRON =
-  "Struktur berubah setelah pertemuan dibuat. Jalankan buat atau sinkron pertemuan agar slot dan pertemuan mengikuti struktur baru.";
+  "Struktur berubah setelah pertemuan dibuat. Tekan Selaraskan pertemuan supaya slot dan pertemuan mengikuti struktur baru.";
 const KUNCI_STRUKTUR = ["kelas", "mapel", "fase"] as const;
 const KELOMPOK_BACA = 10;
 

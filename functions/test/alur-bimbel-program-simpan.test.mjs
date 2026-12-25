@@ -1271,7 +1271,7 @@ describe("simpan: transisi status", () => {
     });
 
     test("ditolak bila struktur bertambah sesudah pertemuan dibuat (slot dan pertemuan belum sesuai); lolos sesudah buatPertemuan", async () => {
-      const pesan = "Program belum siap diterbitkan: Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.";
+      const pesan = "Program belum siap diterbitkan: Slot atau pertemuan belum sesuai struktur. Tekan Selaraskan pertemuan di langkah Struktur.";
       const id = await programSiap("terbit-tidak-sinkron", { kuota: 200 });
       // kelas C ditambah sesudah penanda: diterima dengan peringatan sinkronisasi (perilaku lama), tetapi gerbang terbit menahan
       const tambah = await simpan(admin, { programId: id, perubahan: { kelas: ["A", "B", "C"] } });
@@ -1291,7 +1291,7 @@ describe("simpan: transisi status", () => {
       await harapkan(
         simpan(admin, { programId: id, perubahan: { status: "terbit", kelas: ["A", "B", "C"] } }),
         "failed-precondition",
-        "Program belum siap diterbitkan: Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.",
+        "Program belum siap diterbitkan: Slot atau pertemuan belum sesuai struktur. Tekan Selaraskan pertemuan di langkah Struktur.",
       );
       const data = await bacaProgram(id);
       assert.equal(data.status, "draf");

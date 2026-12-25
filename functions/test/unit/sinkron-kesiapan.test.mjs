@@ -700,7 +700,7 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     d.idMeet = d.pertemuanDocs.filter((p) => p.id !== "B_pm_1").map((p) => p.id);
     const h = hitung(program, d);
     assert.deepEqual(kode(h.peringatan), ["pertemuanTanpaMeet"]);
-    assert.match(h.peringatan[0].pesan, /^1 pertemuan fase 1 belum punya tautan Meet: B_pm_1\.$/);
+    assert.match(h.peringatan[0].pesan, /^1 pertemuan fase 1 belum punya tautan Meet: B_pm_1\. /);
   });
 
   test("hitungKesiapanProgram: tautan Meet yang hilang tidak disebut lagi sejak program berakhir (A-219)", async () => {
@@ -772,7 +772,7 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan: dokumen harus menutupi re
     const dengan = { ...program, kelas: ["A", "B", "C"] };
     const h = hitung(dengan, d);
     assert.deepEqual(kode(h.blokir), ["pertemuanTidakSinkron"]);
-    assert.equal(h.blokir[0].pesan, "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.");
+    assert.equal(h.blokir[0].pesan, "Slot atau pertemuan belum sesuai struktur. Tekan Selaraskan pertemuan di langkah Struktur.");
     assert.equal(h.blokir[0].langkah, "struktur");
     assert.equal(h.tahap, "terbit");
     assert.deepEqual(periksaKeluaran("kelolaProgram", h, "kesiapan"), []);

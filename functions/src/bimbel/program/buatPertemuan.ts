@@ -7,7 +7,7 @@ import { rencanaPertemuan } from "../struktur.js";
 import { sinkronkanPertemuan, strukturProgram } from "./sinkron.js";
 import { muatProgram, wajibBimbel, wajibBisaDiubah } from "./umum.js";
 
-export const PESAN_STRUKTUR_BERUBAH = "Struktur berubah saat sinkronisasi. Jalankan lagi.";
+export const PESAN_STRUKTUR_BERUBAH = "Struktur berubah saat pertemuan disiapkan. Tekan tombolnya sekali lagi.";
 
 /**
  * Pasang penanda `pertemuanDibuat` HANYA bila struktur program saat ini (dibaca di dalam transaksi) masih menghasilkan himpunan

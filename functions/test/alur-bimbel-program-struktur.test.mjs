@@ -491,7 +491,7 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
 // ----------------------------------------------------------------------------- penanda pertemuanDibuat
 
 describe("buatPertemuan: penanda hanya dipasang bila struktur masih sama dengan yang disinkronkan (tinjauan independen, temuan 2)", () => {
-  const PESAN = "Struktur berubah saat sinkronisasi. Jalankan lagi.";
+  const PESAN = "Struktur berubah saat pertemuan disiapkan. Tekan tombolnya sekali lagi.";
   const ids = (kelas, mapel = MAPEL, fase = [1, 2, 3]) => new Set(idPertemuanRencana(kelas, mapel, fase));
   const tandai = (id, disinkronkan) => BuatPertemuan.tandaiPertemuanDibuat(dbAdmin, id, "uid-admin-uji", disinkronkan);
   const harapAborted = async (janji, catatan) => {
@@ -562,7 +562,7 @@ describe("buatPertemuan: penanda hanya dipasang bila struktur masih sama dengan 
   });
 
   test("kelas ditambah sesudah pertemuan dibuat: kesiapan dan terbit menahan sampai buatPertemuan dijalankan lagi", async () => {
-    const PESAN_BLOKIR = "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.";
+    const PESAN_BLOKIR = "Slot atau pertemuan belum sesuai struktur. Tekan Selaraskan pertemuan di langkah Struktur.";
     const id = await programSiap("tp-alur", { kuota: 200 });
     const tambah = await aksi(admin, "simpan", { programId: id, perubahan: { kelas: ["A", "B", "C"] } });
     sah("simpan", tambah);
@@ -1298,7 +1298,7 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
     sah("kesiapan", r);
     const peringatan = Object.fromEntries(r.peringatan.map((b) => [b.kode, b.pesan]));
     assert.equal(peringatan.pendaftarMenumpuk, "11 pendaftar masih menunggu keputusan.");
-    assert.equal(peringatan.pesertaTanpaKelas, "2 peserta diterima belum mendapat kelas.");
+    assert.equal(peringatan.pesertaTanpaKelas, "2 peserta diterima belum mendapat kelas. Tekan Bagi kelas otomatis di langkah Pendaftar.");
   });
 
   test("peringatan pendaftaran dan blokir berakhir mengikuti isi program", async () => {
@@ -1324,7 +1324,7 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
   });
 
   test("pertemuanTidakSinkron: ditandai dibuat tanpa dokumen, atau struktur bertambah sesudah penanda, memblokir terbit sampai buatPertemuan", async () => {
-    const PESAN = "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.";
+    const PESAN = "Slot atau pertemuan belum sesuai struktur. Tekan Selaraskan pertemuan di langkah Struktur.";
     // ditandai dibuat tetapi tidak ada satu pun dokumen (mis. dihapus tangan)
     const kosong = await semaiProgram(idBaru("ks-tanda-kosong"), { pertemuanDibuat: true });
     let r = await aksi(admin, "kesiapan", { programId: kosong });
