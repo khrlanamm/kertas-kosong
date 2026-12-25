@@ -2,15 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
-import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
+import '../../../data/bimbel/model_program.dart' show TampilNama;
+import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, programBimbelProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show PesertaCari;
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart' show labelKelas, labelNama;
 import 'penyedia_fasilitator.dart';
 
+/// Bentuk [kueri] yang cocok dengan nama tampil singkat: "Siti Aminah" menjadi "Siti A", awalan dari "Siti A.". Null bila [kueri]
+/// hanya satu kata atau sudah sesingkat itu.
+String? kueriNamaSingkat(String kueri) {
+  final kata = kueri.trim().split(RegExp(r'\s+'));
+  if (kata.length < 2) return null;
+  final singkat = '${kata[0]} ${String.fromCharCode(kata[1].runes.first)}';
+  return singkat == kata.join(' ') ? null : singkat;
+}
+
 /// Dialog tambah hadir manual: cari peserta program menurut awalan nama tampil (paling sedikit 2 karakter), lalu catat
 /// hadir. Dialog tetap terbuka supaya beberapa peserta bisa ditambahkan berturut-turut.
+///
+/// Server hanya mencocokkan nama tampil, supaya nama lengkap tidak bocor lewat pencarian. Fasilitator sering mengetik nama lengkap
+/// dari daftar kertas, jadi kueri yang kosong hasilnya dicari sekali lagi menurut [kueriNamaSingkat].
 class DialogTambahHadir extends ConsumerStatefulWidget {
   const DialogTambahHadir({super.key, required this.programId, required this.pertemuanId});
 
@@ -24,6 +37,9 @@ class DialogTambahHadir extends ConsumerStatefulWidget {
 class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
   final TextEditingController _kueri = TextEditingController();
   List<PesertaCari>? _hasil;
+
+  /// Nama singkat yang menghasilkan [_hasil]; null bila hasilnya langsung dari kueri yang diketik.
+  String? _kueriSingkat;
   bool _mencari = false;
   String? _uidDitambah;
   String? _galat;
@@ -47,9 +63,16 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
       _kabar = null;
     });
     try {
-      final hasil = await ref.read(fungsiBimbelProvider).cariPeserta(widget.programId, kueri);
+      final fungsi = ref.read(fungsiBimbelProvider);
+      final langsung = await fungsi.cariPeserta(widget.programId, kueri);
       if (!mounted) return;
-      setState(() => _hasil = hasil);
+      final singkat = langsung.isEmpty ? kueriNamaSingkat(kueri) : null;
+      final hasil = singkat == null ? langsung : await fungsi.cariPeserta(widget.programId, singkat);
+      if (!mounted) return;
+      setState(() {
+        _hasil = hasil;
+        _kueriSingkat = hasil.isEmpty ? null : singkat;
+      });
     } on GalatBimbel catch (e) {
       if (!mounted) return;
       setState(() => _galat = e.pesan);
@@ -81,6 +104,7 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final sudahHadir = {for (final a in ref.watch(absenPertemuanProvider((programId: widget.programId, pertemuanId: widget.pertemuanId))).value ?? const []) a.uid};
+    final namaLengkap = ref.watch(programBimbelProvider(widget.programId)).value?.tampilNama == TampilNama.lengkap;
     final sibuk = _mencari || _uidDitambah != null;
     final hasil = _hasil;
     return AlertDialog(
@@ -99,7 +123,11 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
               enabled: !sibuk,
               autofocus: true,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(labelText: 'Nama peserta'),
+              decoration: const InputDecoration(
+                labelText: 'Nama peserta',
+                helperText: 'Ketik nama depan. Bila banyak yang sama, tambahkan huruf pertama nama kedua, misalnya Siti A.',
+                helperMaxLines: 6,
+              ),
               onSubmitted: (_) => _cari(),
             ),
             const SizedBox(height: Jarak.s2),
@@ -127,8 +155,10 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
             ],
             const SizedBox(height: Jarak.s2),
             if (hasil != null && hasil.isEmpty)
-              const Text('Tidak ada peserta dengan nama itu. Coba awal nama yang lain.')
-            else if (hasil != null)
+              const Text('Tidak ada peserta dengan nama itu. Periksa ejaan nama depannya.')
+            else if (hasil != null) ...[
+              if (_kueriSingkat case final singkat?)
+                Semantics(liveRegion: true, child: Text('${namaLengkap ? '' : 'Portal memakai nama singkat. '}Menampilkan hasil untuk "$singkat".')),
               for (final p in hasil)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
@@ -147,6 +177,7 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
                     ],
                   ),
                 ),
+            ],
           ],
         ),
       ),
