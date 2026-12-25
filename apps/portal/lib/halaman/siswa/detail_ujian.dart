@@ -64,7 +64,7 @@ class HalamanDetailUjian extends ConsumerWidget {
   }
 }
 
-enum _StatusSubtes { selesai, aktif, berikutnya, terkunci, tersedia }
+enum _StatusSubtes { selesai, aktif, berikutnya, terkunci, tersedia, tidakDikerjakan }
 
 class _Isi extends ConsumerWidget {
   const _Isi({required this.ujian, required this.sesi, required this.sekarang, required this.admin, required this.bukanPeserta});
@@ -84,6 +84,7 @@ class _Isi extends ConsumerWidget {
     final selesai = sesi?.subtesSelesai ?? const [];
     if (selesai.contains(s.id)) return _StatusSubtes.selesai;
     if (sesi?.subtesAktif == s.id) return _StatusSubtes.aktif;
+    if (!admin && ujian.sudahTutup(sekarang)) return _StatusSubtes.tidakDikerjakan;
     if (ujian.pengaturan.urutanBebas) return _StatusSubtes.tersedia;
     final pertamaBelum = ujian.subtes.indexWhere((t) => !selesai.contains(t.id));
     return i == pertamaBelum ? _StatusSubtes.berikutnya : _StatusSubtes.terkunci;
@@ -105,7 +106,9 @@ class _Isi extends ConsumerWidget {
       );
     }
     if (ujian.pengaturan.metodeSkor == MetodeSkor.bobot) {
-      return tutup && !ujian.pengaturan.hasilSegera ? (ikon: Icons.hourglass_top, teks: 'Hasil tryout sedang diproses panitia.') : null;
+      if (ujian.pengaturan.hasilSegera) return null;
+      if (tutup) return (ikon: Icons.hourglass_top, teks: 'Hasil tryout sedang diproses panitia.');
+      return admin || s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Hasil tryout diproses setelah tryout ditutup.');
     }
     // Percobaan admin tidak pernah dinilai.
     if (admin) return null;
@@ -120,6 +123,8 @@ class _Isi extends ConsumerWidget {
         return _habis(batas)
             ? (teks: 'Waktu habis. Tekan Kumpulkan untuk mengumpulkan jawaban yang tersimpan.', peringatan: true)
             : (teks: 'Berakhir pukul ${formatJam(batas)}.', peringatan: false);
+      case _StatusSubtes.tidakDikerjakan when ujian.skorTampil(sekarang) && sesi?.skorRata != null:
+        return (teks: 'Dihitung 200 dalam skor rata-rata.', peringatan: false);
       case _StatusSubtes.selesai:
         final n = sesi!.pelanggaranSubtes[s.id] ?? 0;
         final maks = ujian.pengaturan.batasPelanggaran;
@@ -233,9 +238,12 @@ class _Isi extends ConsumerWidget {
                     leading: const Icon(Icons.emoji_events_outlined, color: Warna.tinta700),
                     title: Text('Skor rata-rata: ${formatSkor(sesi!.skorRata!, desimal: 2)}'),
                     subtitle: Text(
-                      ujian.skorMetode == MetodeSkor.irt
-                          ? 'Estimasi skala UTBK, bukan skor resmi SNPMB.'
-                          : 'Skor berbobot tingkat kesulitan, skala 200-1000.',
+                      [
+                        ujian.skorMetode == MetodeSkor.irt
+                            ? 'Estimasi skala UTBK, bukan skor resmi SNPMB.'
+                            : 'Skor berbobot tingkat kesulitan, skala 200-1000.',
+                        if (status.contains(_StatusSubtes.tidakDikerjakan)) 'Subtes yang tidak dikerjakan dihitung 200.',
+                      ].join(' '),
                     ),
                   ),
                 ),
@@ -256,6 +264,7 @@ class _Isi extends ConsumerWidget {
                     catatan: _catatan(s, status[i], batas),
                     habis: _habis(batas),
                     hanyaMelihat: bukanPeserta != null,
+                    pernahIkut: sesi != null,
                     bisaMulai: _bisaMulai,
                     onMulai: (lanjut) => _mulai(context, ref, s, lanjut: lanjut),
                   ),
@@ -356,6 +365,7 @@ class _KartuSubtes extends StatelessWidget {
     required this.catatan,
     required this.habis,
     required this.hanyaMelihat,
+    required this.pernahIkut,
     required this.bisaMulai,
     required this.onMulai,
   });
@@ -373,8 +383,9 @@ class _KartuSubtes extends StatelessWidget {
   /// Waktu subtes yang sedang berjalan sudah habis: membukanya lagi mengumpulkannya.
   final bool habis;
 
-  /// Akun ini tidak bisa mengerjakan tryoutnya: tanpa tombol dan gembok.
+  /// Akun ini tidak bisa mengerjakan tryoutnya: hanya subtes yang pernah ia kerjakan yang diberi keterangan.
   final bool hanyaMelihat;
+  final bool pernahIkut;
 
   /// Subtes baru boleh dimulai. Yang sudah berjalan boleh dilanjutkan sampai batasnya sendiri, juga sesudah tryout ditutup.
   final bool bisaMulai;
@@ -392,6 +403,7 @@ class _KartuSubtes extends StatelessWidget {
                 skor != null ? 'Skor ${formatSkor(skor)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
                 nada: Nada.info,
               ),
+      _StatusSubtes.tidakDikerjakan => hanyaMelihat && !pernahIkut ? null : const Label('Tidak dikerjakan', warna: Warna.teksRedup),
       _ when hanyaMelihat => null,
       _StatusSubtes.aktif => FilledButton(onPressed: () => onMulai(true), child: Text(habis ? 'Kumpulkan' : 'Lanjutkan')),
       _StatusSubtes.berikutnya ||

@@ -28,6 +28,9 @@ const _masihAda = 'Waktu subtes ini masih ada. Lanjutkan mengerjakan.';
 const _waktuHabis = 'Waktu habis. Jawabanmu sudah dikumpulkan otomatis.';
 const _dariTempatLain = 'Subtes ini sudah dikumpulkan dari tab atau perangkat lain.';
 
+/// Akhir pesan sesudah server menjawab: `ujianContoh` menyembunyikan hasilnya sampai ditutup (A-224).
+const _hasilNanti = ' Hasil diproses setelah tryout ditutup.';
+
 Future<void> _beberapaBingkai(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
@@ -278,7 +281,7 @@ void main() {
       await tester.tap(find.text('Pilihan A'));
       await tester.pumpAndSettle();
       expect(fungsi.mintaKumpul, [true]);
-      expect(find.text('$_waktuHabis 1 jawaban terakhir tidak diterima karena waktunya sudah habis.'), findsOneWidget);
+      expect(find.text('$_waktuHabis 1 jawaban terakhir tidak diterima karena waktunya sudah habis.$_hasilNanti'), findsOneWidget);
     });
 
     testWidgets('waktu catatan pengawasan juga menurut jam server, walau jam perangkat meleset 2 jam', (tester) async {
@@ -376,7 +379,7 @@ void main() {
       await jam.lewati(tester, const Duration(seconds: 10));
       await tester.pumpAndSettle();
       expect(fungsi.mintaKumpul, [true, true]);
-      expect(find.text(_waktuHabis), findsOneWidget);
+      expect(find.text('$_waktuHabis$_hasilNanti'), findsOneWidget);
     });
 
     testWidgets('hanya waktu habis yang diperiksa lagi oleh server, bukan tombol Kumpulkan dan batas pelanggaran', (tester) async {
@@ -438,7 +441,7 @@ void main() {
       fungsi.tahanKumpul!.complete();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, alamatDetail);
-      expect(find.text('Subtes dikumpulkan.'), findsOneWidget);
+      expect(find.text('Subtes dikumpulkan.$_hasilNanti'), findsOneWidget);
       expect(find.text(_dariTempatLain), findsNothing);
     });
 
@@ -531,7 +534,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(fungsi.mintaKumpul, [true, true], reason: kode);
         expect(router.state.uri.path, alamatDetail, reason: kode);
-        expect(find.text(_waktuHabis), findsOneWidget, reason: kode);
+        expect(find.text('$_waktuHabis$_hasilNanti'), findsOneWidget, reason: kode);
         await tester.pumpWidget(const SizedBox());
       }
     });

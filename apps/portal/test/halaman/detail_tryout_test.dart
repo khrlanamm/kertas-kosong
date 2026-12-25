@@ -11,7 +11,7 @@ import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import 'bantu_tryout_siswa.dart';
 
 // Halaman detail dan daftar tryout menurut keadaan peserta (A-224): waktu dan aturan yang sebenarnya sebelum Mulai, subtes yang sedang
-// berjalan, dan siapa yang boleh mengerjakannya.
+// berjalan, subtes yang tidak dikerjakan, kapan hasilnya keluar, dan siapa yang boleh mengerjakannya.
 
 /// Jam server di halaman yang dipasang [pasangTryout].
 final _sekarang = JamUji().server;
@@ -27,6 +27,7 @@ Ujian _tryout({
   Duration tutup = const Duration(days: 1),
   List<Subtes> subtes = const [_pu, _pk],
   PengaturanUjian pengaturan = const PengaturanUjian(pengawasan: false),
+  bool berskor = false,
   String? programId,
 }) => Ujian(
   id: id,
@@ -37,10 +38,12 @@ Ujian _tryout({
   subtes: subtes,
   jumlahSoal: {for (final s in subtes) s.id: 20},
   pengaturan: pengaturan,
+  skorDihitung: berskor ? _sekarang : null,
+  skorMetode: pengaturan.metodeSkor,
   programId: programId,
 );
 
-Sesi _sesi({List<String> selesai = const [], String? aktif, Map<String, HasilSubtes> hasil = const {}, Map<String, int> pelanggaran = const {}}) => Sesi(
+Sesi _sesi({List<String> selesai = const [], String? aktif, Map<String, HasilSubtes> hasil = const {}, double? rata, Map<String, int> pelanggaran = const {}}) => Sesi(
   id: 'u1_x',
   uid: 'x',
   ujianId: 'u1',
@@ -48,6 +51,7 @@ Sesi _sesi({List<String> selesai = const [], String? aktif, Map<String, HasilSub
   subtesSelesai: selesai,
   subtesAktif: aktif,
   hasil: hasil,
+  skorRata: rata,
   pelanggaranSubtes: pelanggaran,
 );
 
@@ -267,6 +271,94 @@ void main() {
     });
   });
 
+  group('subtes yang tidak dikerjakan', () {
+    const ditutup = Duration(minutes: -5);
+    final tidakDikerjakan = find.text('Tidak dikerjakan');
+    final dihitung = find.textContaining('ihitung 200');
+
+    testWidgets('sesudah ditutup tanpa skor: tidak ada tombol Mulai, dan belum ada angka yang dijanjikan', (tester) async {
+      for (final urutanBebas in [false, true]) {
+        await detail(
+          tester,
+          _tryout(tutup: ditutup, pengaturan: PengaturanUjian(pengawasan: false, urutanBebas: urutanBebas)),
+          sesi: _sesi(selesai: const ['pu']),
+        );
+        expect(tidakDikerjakan, findsOneWidget);
+        expect(_tombolMulai, findsNothing);
+        expect(dihitung, findsNothing);
+      }
+      await detail(tester, _tryout(tutup: ditutup));
+      expect(tidakDikerjakan, findsNWidgets(2));
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+    });
+
+    testWidgets('skor sudah tampil: nilai 200-nya disebut di kartu subtes dan di skor rata-rata, kedua metode', (tester) async {
+      for (final metode in MetodeSkor.values) {
+        final ujian = _tryout(tutup: ditutup, berskor: true, pengaturan: PengaturanUjian(pengawasan: false, metodeSkor: metode));
+        const hasil = HasilSubtes(benar: 12, jumlah: 20, kosong: 3, skor: 370);
+        await detail(tester, ujian, sesi: _sesi(selesai: const ['pu'], hasil: const {'pu': hasil}, rata: 285.02));
+        expect(find.text('Dihitung 200 dalam skor rata-rata.'), findsOneWidget, reason: metode.name);
+        expect(find.textContaining(' Subtes yang tidak dikerjakan dihitung 200.'), findsOneWidget, reason: metode.name);
+        await detail(tester, ujian, sesi: _sesi(selesai: const ['pu', 'pk'], hasil: const {'pu': hasil, 'pk': hasil}, rata: 370));
+        expect(tidakDikerjakan, findsNothing);
+        expect(dihitung, findsNothing, reason: metode.name);
+      }
+    });
+
+    testWidgets('selama tryout dibuka, dan bagi admin sesudah ditutup: tombol Mulai tetap ada', (tester) async {
+      await detail(tester, _tryout(), sesi: _sesi(selesai: const ['pu']));
+      expect(_tombolMulai, findsOneWidget);
+      expect(tidakDikerjakan, findsNothing);
+      await detail(tester, _tryout(tutup: ditutup), pengguna: _admin);
+      expect(menyala(tester, _tombolMulai), isTrue);
+      expect(tidakDikerjakan, findsNothing);
+    });
+  });
+
+  group('kapan hasil tryout berbobot keluar', () {
+    const nanti = 'Hasil tryout diproses setelah tryout ditutup.';
+
+    testWidgets('disebut di halaman tryout bila hasilnya disembunyikan dan sudah ada subtes yang selesai', (tester) async {
+      Future<void> pasang({Duration tutup = const Duration(days: 1), bool segera = false, List<String> selesai = const ['pu'], Pengguna? pengguna}) => detail(
+        tester,
+        _tryout(tutup: tutup, pengaturan: PengaturanUjian(pengawasan: false, hasilSegera: segera)),
+        sesi: _sesi(selesai: selesai),
+        pengguna: pengguna,
+      );
+      await pasang();
+      expect(find.text(nanti), findsOneWidget);
+      await pasang(selesai: const []);
+      expect(find.text(nanti), findsNothing);
+      await pasang(segera: true);
+      expect(find.text(nanti), findsNothing);
+      await pasang(pengguna: _admin);
+      expect(find.text(nanti), findsNothing, reason: 'percobaan admin tidak dinilai');
+      await pasang(tutup: const Duration(minutes: -5));
+      expect(find.text(nanti), findsNothing);
+      expect(find.text('Hasil tryout sedang diproses panitia.'), findsOneWidget);
+    });
+
+    testWidgets('disebut di pesan sesudah mengumpulkan', (tester) async {
+      for (final (metode, segera, akhir) in const [
+        (MetodeSkor.bobot, false, ' Hasil diproses setelah tryout ditutup.'),
+        (MetodeSkor.bobot, true, ''),
+        (MetodeSkor.irt, false, ' Skor diproses setelah tryout ditutup.'),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await pasangTryout(
+          tester,
+          lokasi: alamatKerjakan,
+          ujian: Stream.value(_tryout(pengaturan: PengaturanUjian(metodeSkor: metode, hasilSegera: segera))),
+          lebar: 1280,
+        );
+        await tekanKumpulkan(tester);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Subtes dikumpulkan.$akhir'), findsOneWidget, reason: '${metode.name}, $segera');
+      }
+    });
+  });
+
   group('urutan dan label di daftar', () {
     test('yang sedang dibuka dulu, lalu yang akan dibuka, lalu yang sudah ditutup', () {
       Ujian u(String judul, int buka, int tutup) => _tryout(id: judul, judul: judul, buka: Duration(days: buka), tutup: Duration(days: tutup));
@@ -351,6 +443,12 @@ void main() {
       expect(_tombolMulai, findsNothing);
       await detail(tester, buka, sesi: _sesi(selesai: const ['pu', 'pk']));
       expect(kalimat, findsNothing);
+    });
+
+    testWidgets('melihat tryout yang sudah ditutup dan tidak ia ikuti: subtesnya tidak disebut "Tidak dikerjakan"', (tester) async {
+      await detail(tester, _tryout(tutup: const Duration(days: -5), programId: 'p1'), konteks: _anggota(PeranProgram.tentor));
+      expect(find.text('Penalaran Umum (PU)'), findsOneWidget);
+      expect(find.text('Tidak dikerjakan'), findsNothing);
     });
   });
 }
