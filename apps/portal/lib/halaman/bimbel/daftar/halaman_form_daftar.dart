@@ -17,6 +17,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
@@ -571,7 +572,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   @override
   Widget build(BuildContext context) {
     final p = _program;
-    final sekarang = ref.read(jamServerProvider).sekarang();
+    // Mengikuti jam server per menit: formulir yang menunggu waktu buka terbuka sendiri, dan ikut betul sesudah jam selaras.
+    final sekarang = ref.watch(sekarangMenitProvider);
     final hasil = _hasil;
     if (hasil != null) {
       return _kerangka(

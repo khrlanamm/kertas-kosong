@@ -19,7 +19,7 @@ import 'fasilitator/bantu_fasilitator.dart' as fasil;
 import 'tentor/bantu_tentor.dart' as tentor;
 
 // Dua kelompok tes jam:
-// 1. Halaman yang hanya butuh jendela menit (pendaftaran, beranda fasilitator) tidak boleh dibangun ulang tiap detik
+// 1. Halaman yang hanya butuh jendela menit (pendaftaran dan formulirnya, beranda fasilitator) tidak boleh dibangun ulang tiap detik
 //    (temuan 10): deskripsi markdown program tidak diuraikan ulang dan tiap kartu pertemuan (dua pendengar) tidak dibangun
 //    ulang. Pergantian menit tetap memperbarui jendela buka dan tutup.
 // 2. Keputusan bergantung waktu ("program sudah berakhir") dibaca dari detak, bukan `sekarang()` sekali baca di `build` yang
@@ -35,11 +35,13 @@ Future<void> _pasangDaftar(WidgetTester tester, fasil.JamUji jam, FakeRepoBimbel
   addTearDown(router.dispose);
   addTearDown(repo.tutup);
   final Pengguna pengguna = daftar.penggunaLengkap();
+  final fungsi = FakeFungsiBimbel();
+  daftar.aturFotoAkunBawaan(fungsi);
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uidPesertaContoh),
+        ...overrideBimbel(repo: repo, fungsi: fungsi, uid: uidPesertaContoh),
         penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(pengguna)),
         penyimpanDrafProvider.overrideWithValue(PenyimpanDrafMemori()),
         ...jam.override,
@@ -122,6 +124,59 @@ void main() {
       final judul = tester.widget<Text>(find.text('Pilih program'));
       await _detik(tester, jam, 5);
       expect(identical(tester.widget<Text>(find.text('Pilih program')), judul), isTrue, reason: 'build puncak berjalan lagi tiap detik');
+    });
+  });
+
+  // Tautan di website dan QR menuju formulirnya langsung, jadi pada malam pembukaan banyak orang menunggu di halaman ini.
+  group('formulir pendaftaran mengikuti jam server', () {
+    FakeRepoBimbel repoDengan(ProgramBimbel program) => FakeRepoBimbel()
+      ..isiProgram(_pid, program)
+      ..isiPendaftarSaya(_pid, uidPesertaContoh, null);
+
+    testWidgets('formulir yang menunggu waktu buka terbuka sendiri tepat pada waktunya', (tester) async {
+      final jam = fasil.JamUji(daftar.waktuBuka);
+      addTearDown(jam.tutup);
+      final program = daftar.programJendela(bukaTentor: daftar.waktuBuka.add(const Duration(minutes: 1)));
+      await _pasangDaftar(tester, jam, repoDengan(program), lokasi: '/program/$_pid/daftar/tentor');
+      expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget);
+      expect(find.text('Kirim pendaftaran'), findsNothing);
+
+      await _detik(tester, jam, 59);
+      expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget, reason: '59 detik berlalu: masih sebelum jam buka');
+
+      await _detik(tester, jam, 1);
+      expect(find.text('Pendaftaran tentor belum dibuka'), findsNothing);
+      expect(find.text('Kirim pendaftaran'), findsOneWidget, reason: 'tepat jam buka: formulirnya tampil tanpa memuat ulang halaman');
+    });
+
+    testWidgets('formulir yang dibuka dengan jam perangkat meleset ikut betul sesudah jam selaras', (tester) async {
+      final jam = fasil.JamUji(daftar.waktuBuka.subtract(const Duration(days: 40)));
+      addTearDown(jam.tutup);
+      await _pasangDaftar(tester, jam, repoDengan(daftar.programJendela()), lokasi: '/program/$_pid/daftar/tentor');
+      expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget);
+
+      jam.maju(const Duration(days: 40));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Pendaftaran tentor belum dibuka'), findsNothing);
+      expect(find.text('Kirim pendaftaran'), findsOneWidget);
+    });
+
+    testWidgets('pergantian menit tidak menghapus isian, dan formulir tidak dibangun ulang tiap detik', (tester) async {
+      final jam = fasil.JamUji(daftar.waktuBuka);
+      addTearDown(jam.tutup);
+      await _pasangDaftar(tester, jam, repoDengan(daftar.programJendela()), lokasi: '/program/$_pid/daftar/tentor');
+      final kolom = find.byType(EditableText).first;
+      await tester.ensureVisible(kolom);
+      await tester.enterText(kolom, 'Isian yang sedang ditulis');
+      await tester.pump();
+
+      final tombol = tester.widget<Text>(find.text('Kirim pendaftaran'));
+      await _detik(tester, jam, 5);
+      expect(identical(tester.widget<Text>(find.text('Kirim pendaftaran')), tombol), isTrue, reason: 'formulir dibangun ulang tiap detik');
+
+      await _detik(tester, jam, 60);
+      expect(find.text('Isian yang sedang ditulis'), findsOneWidget);
     });
   });
 
