@@ -148,19 +148,11 @@ class SelPenempatan extends StatelessWidget {
             ],
             if (bisaUbah && padaPilih != null) ...[
               const SizedBox(height: Jarak.s2),
-              // excludeSemantics membuang aksi tap milik tombol, jadi aksinya dipasang lagi lewat onTap.
-              Semantics(
-                container: true,
-                button: true,
-                label: '$label orang untuk $judul',
-                excludeSemantics: true,
-                onTap: padaPilih,
-                child: OutlinedButton.icon(
-                  key: ValueKey('pilih-$kunci'),
-                  onPressed: padaPilih,
-                  icon: Icon(orang.isEmpty ? Icons.person_add_alt : Icons.swap_horiz),
-                  label: Text(label),
-                ),
+              OutlinedButton.icon(
+                key: ValueKey('pilih-$kunci'),
+                onPressed: padaPilih,
+                icon: Icon(orang.isEmpty ? Icons.person_add_alt : Icons.swap_horiz),
+                label: Text(label, semanticsLabel: '$label orang untuk $judul'),
               ),
             ],
           ],

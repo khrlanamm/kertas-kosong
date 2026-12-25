@@ -2,18 +2,27 @@ import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show Skor;
+import 'package:portal/halaman/bimbel/admin/jadwal/grid_fase.dart' show SelJadwal;
 import 'package:portal/halaman/bimbel/admin/jadwal/kerangka_dialog.dart';
+import 'package:portal/halaman/bimbel/admin/jadwal/model_jadwal.dart' show KeadaanSel;
 import 'package:portal/halaman/bimbel/admin/penempatan/sel_penempatan.dart';
+import 'package:portal/halaman/bimbel/admin/peringkat/baris_peringkat.dart';
+import 'package:portal/halaman/bimbel/admin/peringkat/susunan_peringkat.dart' show susunPapan;
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
+import 'package:portal/widget/kotak_nomor.dart';
+import 'package:portal/widget/merek.dart';
 
 import '../bantu/bantu_telusur.dart';
 
-// Tombol yang membungkus dirinya dengan Semantics(excludeSemantics: true) membuang aksi tap milik tombol itu, jadi kontrol
-// suara, Switch Access, dan pembaca layar tidak bisa mengaktifkannya (tes widget berbasis pointer tidak melihatnya). Tes ini
-// memeriksa pohon semantik: tombol harus punya aksi tap, aksi itu memanggil callback, dan tombol nonaktif tidak punya aksi.
+// Tombol yang membungkus dirinya dengan Semantics(excludeSemantics: true) membuang aksi tap dan tanda fokus milik tombol itu, jadi
+// kontrol suara, Switch Access, dan pembaca layar tidak bisa mengaktifkannya atau tertinggal di tombol sebelumnya saat Tab ditekan
+// (tes widget berbasis pointer tidak melihatnya). Tes ini memeriksa pohon semantik: tombol harus punya aksi tap, aksi itu memanggil
+// callback, tombol nonaktif tidak punya aksi, dan fokus papan ketik terbaca.
 
 /// Tes dengan semantik menyala; pegangannya harus dilepas sebelum tes selesai.
 void _ujiSemantik(String nama, Future<void> Function(WidgetTester tester) isi) {
@@ -82,7 +91,7 @@ void main() {
     _ujiSemantik('TombolTanggal aktif: aksi tap ada dan memanggil padaPilih', (tester) async {
       var dipilih = 0;
       await _pasang(tester, TombolTanggal(label: 'Mulai', nilai: null, padaPilih: () => dipilih++));
-      final tombol = _berlabel('Mulai, belum dipilih');
+      final tombol = _berlabel('Mulai: belum dipilih');
       final data = _data(tombol);
       expect(data.hasAction(SemanticsAction.tap), isTrue);
       expect(data.flagsCollection.isEnabled, Tristate.isTrue);
@@ -94,7 +103,7 @@ void main() {
     _ujiSemantik('TombolTanggal nonaktif: tanpa aksi tap dan ditandai nonaktif', (tester) async {
       var dipilih = 0;
       await _pasang(tester, TombolTanggal(label: 'Mulai', nilai: null, aktif: false, padaPilih: () => dipilih++));
-      final data = _data(_berlabel('Mulai, belum dipilih'));
+      final data = _data(_berlabel('Mulai: belum dipilih'));
       expect(data.hasAction(SemanticsAction.tap), isFalse);
       expect(data.flagsCollection.isEnabled, Tristate.isFalse);
       expect(dipilih, 0);
@@ -107,7 +116,7 @@ void main() {
         tester,
         TombolWaktu(label: 'Buka', nilai: DateTime.utc(2027, 3, 5, 3), padaPilih: () => dipilih++, padaHapus: () => dikosongkan++),
       );
-      final tombol = _berlabel(RegExp(r'^Buka, '));
+      final tombol = _berlabel(RegExp(r'^Buka: '));
       expect(_data(tombol).hasAction(SemanticsAction.tap), isTrue);
       tester.semantics.tap(tombol);
       await tester.pump();
@@ -122,7 +131,7 @@ void main() {
 
     _ujiSemantik('TombolWaktu nonaktif: tanpa aksi tap dan ditandai nonaktif', (tester) async {
       await _pasang(tester, TombolWaktu(label: 'Buka', nilai: null, aktif: false, padaPilih: () {}, padaHapus: () {}));
-      final data = _data(_berlabel('Buka, belum diatur'));
+      final data = _data(_berlabel('Buka: belum diatur'));
       expect(data.hasAction(SemanticsAction.tap), isFalse);
       expect(data.flagsCollection.isEnabled, Tristate.isFalse);
     });
@@ -147,8 +156,8 @@ void main() {
       expect(kotakSimpul(simpul.evaluate().single), rectMoreOrLessEquals(tester.getRect(find.byType(OutlinedButton))));
     }
 
-    _ujiSemantik('TombolTanggal', (tester) => periksa(tester, TombolTanggal(label: 'Berakhir', nilai: null, padaPilih: () {}), 'Berakhir, belum dipilih'));
-    _ujiSemantik('TombolWaktu', (tester) => periksa(tester, TombolWaktu(label: 'Buka', nilai: null, padaPilih: () {}), 'Buka, belum diatur'));
+    _ujiSemantik('TombolTanggal', (tester) => periksa(tester, TombolTanggal(label: 'Berakhir', nilai: null, padaPilih: () {}), 'Berakhir: belum dipilih'));
+    _ujiSemantik('TombolWaktu', (tester) => periksa(tester, TombolWaktu(label: 'Buka', nilai: null, padaPilih: () {}), 'Buka: belum diatur'));
     _ujiSemantik(
       'TombolIsian',
       (tester) => periksa(tester, TombolIsian(label: 'Tanggal', nilai: null, ikon: Icons.event_outlined, padaTekan: () {}), 'Tanggal: belum dipilih'),
@@ -168,6 +177,52 @@ void main() {
         for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')))
           f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n'),
       ].join('\n')).length, reason: 'ada `button: true` yang bukan argumen pertama Semantics, jadi tidak ikut diperiksa');
+    });
+  });
+
+  group('fokus papan ketik terbaca di tombol yang punya nama sendiri', () {
+    void kosong() {}
+    final kasus = <(String, Widget, String)>[
+      ('TombolTanggal', TombolTanggal(label: 'Mulai', nilai: '2027-01-31', padaPilih: kosong), 'Mulai: 31 Januari 2027'),
+      ('TombolWaktu', TombolWaktu(label: 'Buka', nilai: null, padaPilih: kosong), 'Buka: belum diatur'),
+      ('TombolIsian', TombolIsian(label: 'Tanggal', nilai: null, ikon: Icons.event_outlined, padaTekan: kosong), 'Tanggal: belum dipilih'),
+      (
+        'SelPenempatan',
+        SelPenempatan(judul: 'Tentor kelas A', orang: const [], adaSlot: true, berubah: false, aktif: true, padaPilih: kosong, padaHapus: (_) {}, kunci: 'k'),
+        'Pilih orang untuk Tentor kelas A',
+      ),
+      (
+        'SelJadwal',
+        SelJadwal(keadaan: const KeadaanSel(id: 'A_pu_1', ada: true), nama: 'Kelas A, Mapel PU, Fase 1', padaTekan: kosong),
+        'Kelas A, Mapel PU, Fase 1. belum dijadwalkan',
+      ),
+      ('BarisPeringkat', BarisPeringkat(baris: susunPapan([const Skor(uid: 'u1', nama: 'Budi')]).single, padaKoreksi: kosong), 'Koreksi poin Budi'),
+      ('KotakNomor', KotakNomor(nomor: 3, keterangan: 'Draf', onTap: kosong), 'Soal 3, Draf'),
+      ('MerekTautan', MerekTautan(padaKetuk: kosong), 'Komunitas Kertas Kosong, ke beranda'),
+    ];
+    for (final (nama, tombol, label) in kasus) {
+      _ujiSemantik(nama, (tester) async {
+        await _pasang(tester, tombol);
+        final simpul = _berlabel(label);
+        expect(_data(simpul).flagsCollection.isFocused, Tristate.isFalse, reason: 'bisa difokus, dan belum difokus');
+        expect(_data(simpul).hasAction(SemanticsAction.tap), isTrue);
+        while (_data(simpul).flagsCollection.isFocused != Tristate.isTrue) {
+          final dulu = FocusManager.instance.primaryFocus;
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(FocusManager.instance.primaryFocus, isNot(dulu), reason: 'Tab tidak lagi berpindah');
+        }
+      });
+    }
+
+    test('tombol dan tautan di lib tidak membuang semantik isinya; yang disembunyikan hanya anak InkWell', () {
+      final argumen = RegExp(r'(?<![A-Za-z0-9_])Semantics\(((?:(?!\bchild:)[\s\S])*?)\bchild:');
+      final pelanggar = [
+        for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')))
+          for (final m in argumen.allMatches(f.readAsStringSync()))
+            if (m[1]!.contains('excludeSemantics: true') && RegExp(r'\b(button|link|onTap):').hasMatch(m[1]!)) '${f.path}: ${m[1]!.trim().split('\n').first}',
+      ];
+      expect(pelanggar, isEmpty);
     });
   });
 

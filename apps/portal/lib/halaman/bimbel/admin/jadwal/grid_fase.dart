@@ -60,8 +60,6 @@ class SelJadwal extends StatelessWidget {
       button: padaTekan != null,
       enabled: padaTekan != null,
       label: semantik,
-      excludeSemantics: true,
-      onTap: padaTekan,
       child: Material(
         color: sorot ? Nada.sorot.latar : (k.berubah ? Nada.peringatan.latar : (k.terjadwal ? Colors.white : Warna.tinta50)),
         shape: RoundedRectangleBorder(
@@ -71,61 +69,63 @@ class SelJadwal extends StatelessWidget {
         child: InkWell(
           borderRadius: Sudut.rKecil,
           onTap: padaTekan,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 72),
-            child: Padding(
-              padding: const EdgeInsets.all(Jarak.s3),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (judulKelas != null) ...[Text(judulKelas!, style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta700)), const SizedBox(height: Jarak.s1)],
-                  if (!k.ada)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.block, size: 16, color: Warna.teksRedup)),
-                        const SizedBox(width: Jarak.s2),
-                        Expanded(child: Text('Belum dibuat', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: Warna.teksRedup))),
-                      ],
-                    )
-                  else if (k.terjadwal) ...[
-                    Text(teksTanggalSel(k.mulai!), style: tema.titleSmall),
-                    Text(teksRentangJam(k.mulai!, k.selesai!), style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
-                  ] else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.event_busy_outlined, size: 16, color: Warna.teksRedup)),
-                        const SizedBox(width: Jarak.s2),
-                        Expanded(child: Text('Belum dijadwalkan', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup))),
-                      ],
-                    ),
-                  if (k.ada && k.judul.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(k.judul, style: tema.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    ),
-                  for (final teks in k.bentrok)
-                    Padding(
-                      padding: const EdgeInsets.only(top: Jarak.s1),
-                      child: Text(teks, style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600)),
-                    ),
-                  if (bertabrakan || diLuarFase || k.berubah || k.digeser != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: Jarak.s2),
-                      child: Wrap(
-                        spacing: Jarak.s1,
-                        runSpacing: Jarak.s1,
+          child: ExcludeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 72),
+              child: Padding(
+                padding: const EdgeInsets.all(Jarak.s3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (judulKelas != null) ...[Text(judulKelas!, style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta700)), const SizedBox(height: Jarak.s1)],
+                    if (!k.ada)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (bertabrakan) const Label('Bentrok', nada: Nada.bahaya),
-                          if (diLuarFase) const Label('Di luar fase', nada: Nada.bahaya),
-                          if (k.berubah) const Label('Belum disimpan', nada: Nada.peringatan),
-                          if (k.digeser != null) const Label('Digeser', nada: Nada.info, ikon: Icons.update),
+                          const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.block, size: 16, color: Warna.teksRedup)),
+                          const SizedBox(width: Jarak.s2),
+                          Expanded(child: Text('Belum dibuat', style: tema.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: Warna.teksRedup))),
+                        ],
+                      )
+                    else if (k.terjadwal) ...[
+                      Text(teksTanggalSel(k.mulai!), style: tema.titleSmall),
+                      Text(teksRentangJam(k.mulai!, k.selesai!), style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+                    ] else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.event_busy_outlined, size: 16, color: Warna.teksRedup)),
+                          const SizedBox(width: Jarak.s2),
+                          Expanded(child: Text('Belum dijadwalkan', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup))),
                         ],
                       ),
-                    ),
-                ],
+                    if (k.ada && k.judul.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(k.judul, style: tema.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      ),
+                    for (final teks in k.bentrok)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Jarak.s1),
+                        child: Text(teks, style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w600)),
+                      ),
+                    if (bertabrakan || diLuarFase || k.berubah || k.digeser != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Jarak.s2),
+                        child: Wrap(
+                          spacing: Jarak.s1,
+                          runSpacing: Jarak.s1,
+                          children: [
+                            if (bertabrakan) const Label('Bentrok', nada: Nada.bahaya),
+                            if (diLuarFase) const Label('Di luar fase', nada: Nada.bahaya),
+                            if (k.berubah) const Label('Belum disimpan', nada: Nada.peringatan),
+                            if (k.digeser != null) const Label('Digeser', nada: Nada.info, ikon: Icons.update),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -336,23 +336,23 @@ class _DaftarPeringatanState extends State<DaftarPeringatan> {
                 container: true,
                 button: true,
                 label: teks(b),
-                excludeSemantics: true,
-                onTap: () => padaTekan(b),
                 child: InkWell(
                   key: Key('peringatan-${kunciBentrok(b)}'),
                   borderRadius: Sudut.rKecil,
                   onTap: () => padaTekan(b),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Padding(
-                      padding: const EdgeInsets.all(Jarak.s2),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(b.ids.every(sorot.contains) ? Icons.my_location : Icons.chevron_right, size: 20, color: nada.teks),
-                          const SizedBox(width: Jarak.s2),
-                          Expanded(child: Text(teks(b), style: tema.bodyMedium?.copyWith(color: nada.teks))),
-                        ],
+                  child: ExcludeSemantics(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Jarak.s2),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(b.ids.every(sorot.contains) ? Icons.my_location : Icons.chevron_right, size: 20, color: nada.teks),
+                            const SizedBox(width: Jarak.s2),
+                            Expanded(child: Text(teks(b), style: tema.bodyMedium?.copyWith(color: nada.teks))),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -245,16 +245,7 @@ class TombolTanggal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final teks = nilai == null || nilai!.isEmpty ? 'belum dipilih' : tanggalIndonesia(nilai!);
-    return Semantics(
-      container: true,
-      button: true,
-      label: '$label, $teks',
-      excludeSemantics: true,
-      enabled: aktif,
-      // excludeSemantics membuang aksi tap milik tombol, jadi aksinya dipasang lagi lewat onTap.
-      onTap: aktif ? padaPilih : null,
-      child: OutlinedButton.icon(onPressed: aktif ? padaPilih : null, icon: const Icon(Icons.event), label: Text('$label: $teks')),
-    );
+    return OutlinedButton.icon(onPressed: aktif ? padaPilih : null, icon: const Icon(Icons.event), label: Text('$label: $teks'));
   }
 }
 
@@ -276,15 +267,7 @@ class TombolWaktu extends StatelessWidget {
       runSpacing: Jarak.s1,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Semantics(
-          container: true,
-          button: true,
-          label: '$label, $teks',
-          excludeSemantics: true,
-          enabled: aktif,
-          onTap: aktif ? padaPilih : null,
-          child: OutlinedButton.icon(onPressed: aktif ? padaPilih : null, icon: const Icon(Icons.event), label: Text('$label: $teks')),
-        ),
+        OutlinedButton.icon(onPressed: aktif ? padaPilih : null, icon: const Icon(Icons.event), label: Text('$label: $teks')),
         if (nilai != null && padaHapus != null && aktif) IconButton(tooltip: 'Kosongkan $label', onPressed: padaHapus, icon: const Icon(Icons.close)),
       ],
     );

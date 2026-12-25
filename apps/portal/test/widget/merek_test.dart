@@ -92,7 +92,7 @@ void main() {
       await pasang(tester, const MerekTautan(tujuan: '/beranda'));
       expect(
         tester.getSemantics(find.byType(MerekTautan)),
-        matchesSemantics(label: 'Komunitas Kertas Kosong, ke beranda', isLink: true, hasTapAction: true),
+        matchesSemantics(label: 'Komunitas Kertas Kosong, ke beranda', isLink: true, isFocusable: true, hasTapAction: true, hasFocusAction: true),
       );
       expect(find.byTooltip('Ke beranda'), findsOneWidget);
       semantik.dispose();

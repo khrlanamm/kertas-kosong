@@ -706,64 +706,63 @@ class _BarisIndeks extends StatelessWidget {
       button: true,
       selected: aktif,
       label: 'Bagian $nomor: ${bagian.judul}$keadaan',
-      // excludeSemantics membuang aksi tap milik InkWell, jadi aksinya dipasang lagi lewat onTap.
-      excludeSemantics: true,
-      onTap: () => padaPilih(bagian),
       // Sorotan bagian aktif: latar tinta muda dan garis tepi (bukan warna saja), judul lebih tebal.
       child: InkWell(
         key: ValueKey('indeks-${bagian.name}'),
         onTap: () => padaPilih(bagian),
         borderRadius: Sudut.rSedang,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: aktif ? Warna.tinta50 : null,
-            borderRadius: Sudut.rSedang,
-            border: Border.all(color: aktif ? Warna.tinta300 : Colors.transparent),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.all(Jarak.s2),
-              child: Row(
-                children: [
-                  LencanaNomor(nomor, ukuran: 28),
-                  const SizedBox(width: Jarak.s3),
-                  Expanded(
-                    child: Text(
-                      bagian.judul,
-                      style: tema.bodyMedium?.copyWith(
-                        fontWeight: aktif ? FontWeight.w800 : FontWeight.w600,
-                        color: aktif ? Warna.tinta950 : Warna.tinta900,
+        child: ExcludeSemantics(
+          child: Ink(
+            decoration: BoxDecoration(
+              color: aktif ? Warna.tinta50 : null,
+              borderRadius: Sudut.rSedang,
+              border: Border.all(color: aktif ? Warna.tinta300 : Colors.transparent),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.all(Jarak.s2),
+                child: Row(
+                  children: [
+                    LencanaNomor(nomor, ukuran: 28),
+                    const SizedBox(width: Jarak.s3),
+                    Expanded(
+                      child: Text(
+                        bagian.judul,
+                        style: tema.bodyMedium?.copyWith(
+                          fontWeight: aktif ? FontWeight.w800 : FontWeight.w600,
+                          color: aktif ? Warna.tinta950 : Warna.tinta900,
+                        ),
                       ),
                     ),
-                  ),
-                  if (n != null) ...[
-                    const SizedBox(width: Jarak.s2),
-                    if (n == 0)
-                      Icon(Icons.check_circle, size: 20, color: Nada.sukses.ikon)
-                    else
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Nada.bahaya.latar,
-                          borderRadius: Sudut.rPil,
-                          border: Border.all(color: Nada.bahaya.garis),
+                    if (n != null) ...[
+                      const SizedBox(width: Jarak.s2),
+                      if (n == 0)
+                        Icon(Icons.check_circle, size: 20, color: Nada.sukses.ikon)
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: Jarak.s2, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Nada.bahaya.latar,
+                            borderRadius: Sudut.rPil,
+                            border: Border.all(color: Nada.bahaya.garis),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.error_outline, size: 14, color: Nada.bahaya.ikon),
+                              const SizedBox(width: 2),
+                              Text('$n', style: tema.labelMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.error_outline, size: 14, color: Nada.bahaya.ikon),
-                            const SizedBox(width: 2),
-                            Text('$n', style: tema.labelMedium?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700)),
-                          ],
-                        ),
-                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
-          ),
+        ),
       ),
     );
   }

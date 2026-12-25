@@ -582,6 +582,7 @@ Untuk pembaca layar dan layar sempit:
 
 - Kolom isian yang berdiri sendiri di samping teks lain dibungkus `Semantics(container: true)` (`KolomCari` sudah begitu). Tanpa itu nama kolomnya menyatu dengan teks di sekitarnya.
 - `Semantics(button: true)` buatan sendiri selalu dengan `container: true` (atau di dalam `MergeSemantics`). Tanpa itu tombol yang menjadi satu-satunya aksi di kartunya mendapat sasaran sebesar kartu.
+- Nama khusus sebuah tombol dipasang lewat `Text(..., semanticsLabel: ...)` di dalam tombolnya. Untuk kotak atau baris `InkWell`, namanya di `Semantics(container: true, button: true, label: ...)` di luar, dan `ExcludeSemantics` hanya membungkus isi `InkWell`. `excludeSemantics: true` tidak dipakai pada tombol atau tautan: tanda fokusnya ikut terbuang, sehingga pembaca layar tertinggal di tombol sebelumnya saat Tab ditekan. Tes: `test/bimbel/admin/semantik_tombol_test.dart`.
 - Keterangan memakai `Label` dan tindakan memakai tombol. `Chip`, `ActionChip`, dan `InputChip` tidak dipakai, karena di web pembaca layar menyebutnya kotak centang; `ChoiceChip` dan `FilterChip` hanya untuk pilihan.
 - Teks bantuan kolom boleh tiga baris (bawaan tema), tidak dikurangi.
 
