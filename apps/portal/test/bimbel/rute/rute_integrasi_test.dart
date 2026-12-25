@@ -12,8 +12,10 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_presensi.dart' show Absen;
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/auth/lengkapi_profil.dart';
 import 'package:portal/halaman/auth/masuk.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
@@ -201,6 +203,7 @@ Future<_Dunia> _mulai(
   double lebar = 390,
   double tinggi = 844,
   double skala = 1.0,
+  List<Override> tambahan = const [],
 }) async {
   final dunia = _Dunia();
   addTearDown(dunia.repo.tutup);
@@ -211,7 +214,7 @@ Future<_Dunia> _mulai(
     ProviderScope(
       key: UniqueKey(),
       retry: (jumlah, galat) => null,
-      overrides: dunia.overrides,
+      overrides: [...dunia.overrides, ...tambahan],
       child: Consumer(
         builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(ruteProvider), builder: skalaBuilder(skala)),
       ),
@@ -452,6 +455,72 @@ void main() {
       expect(find.textContaining('Profil belum dibuat'), findsOneWidget);
       await _ke(tester, '/profil');
       expect(_jalur(tester), '/lengkapi-profil');
+    });
+
+    /// Pilih [butir] di menu Akun.
+    Future<void> menuAkun(WidgetTester tester, String butir) async {
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PopupMenuItem<String>, butir));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('akun tanpa profil: Data saya yang dibuka langsung atau dimuat ulang tidak berubah menjadi formulir profil', (tester) async {
+      tester.binding.platformDispatcher.defaultRouteNameTestValue = '/data-saya?bagian=hapus-akun';
+      addTearDown(tester.binding.platformDispatcher.clearDefaultRouteNameTestValue);
+      final dunia = await _mulai(tester, user: _peserta, punyaProfil: false);
+      expect(_lokasi(tester), '/data-saya?bagian=hapus-akun');
+      expect(tester.widget<HalamanDataSaya>(find.byType(HalamanDataSaya)).bagian, 'hapus-akun');
+
+      // Dari sana Profil membuka gerbangnya, dan gerbang itu tetap berpindah begitu profilnya lengkap.
+      await menuAkun(tester, 'Profil');
+      expect(_lokasi(tester), '/lengkapi-profil?ke=%2Fprofil');
+      dunia.profil = penggunaContoh();
+      _wadah(tester).invalidate(penggunaProvider);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/profil');
+    });
+
+    testWidgets('menu Akun dan lonceng di Data saya selagi profil belum lengkap: kembali ke formulir yang sama, isiannya tetap ada', (tester) async {
+      final dunia = await _mulai(tester, tambahan: [pendaftaranKabarSayaProvider.overrideWith((ref) => Stream.value(const []))]);
+      dunia.siapkan(_peserta);
+      dunia.profil = penggunaContoh(lengkap: false);
+      dunia.repo
+        ..isiKabarUmum(const [])
+        ..isiBacaanKabar(uidPesertaContoh, null);
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_jalur(tester), '/lengkapi-profil');
+      final kolom = find.byKey(const ValueKey('profil-instagram'));
+      await tester.ensureVisible(kolom);
+      await tester.enterText(kolom, 'akun.baru');
+      await tester.pumpAndSettle();
+
+      Future<void> bukaDataSaya() async {
+        final tombol = find.byKey(const ValueKey('gerbang-data-saya'));
+        await tester.ensureVisible(tombol);
+        await tester.pumpAndSettle();
+        await tester.tap(tombol);
+        await tester.pumpAndSettle();
+        expect(_jalur(tester), '/data-saya');
+      }
+
+      void formulirYangSama(String tujuan) {
+        expect(_lokasi(tester), '/lengkapi-profil?ke=${Uri.encodeComponent(tujuan)}');
+        expect(find.byType(HalamanLengkapiProfil, skipOffstage: false), findsOneWidget, reason: 'tidak ada formulir kedua');
+        expect(find.text('akun.baru'), findsOneWidget);
+      }
+
+      await bukaDataSaya();
+      await menuAkun(tester, 'Profil');
+      formulirYangSama('/profil');
+      await bukaDataSaya();
+      await menuAkun(tester, 'Sertifikat saya');
+      formulirYangSama('/sertifikat');
+      await bukaDataSaya();
+      await tester.tap(find.byKey(const ValueKey('lonceng-kabar')));
+      await tester.pumpAndSettle();
+      formulirYangSama('/kabar');
     });
 
     testWidgets('verifikasi email: ke terbawa dan dipakai setelah terverifikasi', (tester) async {

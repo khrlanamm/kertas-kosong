@@ -148,6 +148,8 @@ String? tentukanRedirect({
   final admin = profil.admin;
   if (profil.jenis == JenisProfil.tidakAda || (!admin && !profil.lengkap)) {
     if (di == '/lengkapi-profil' || di == '/data-saya') return null;
+    // Dibuka langsung atau dimuat ulang, Data saya datang sebagai tujuan halaman gerbang lain.
+    if (gerbang && layak(ke) && _jalur(Uri.parse(ke!)) == '/data-saya') return ke;
     return _gerbang('/lengkapi-profil', tujuan);
   }
 

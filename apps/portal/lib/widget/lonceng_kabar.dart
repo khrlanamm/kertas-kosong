@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/bimbel/providers_kabar.dart';
 import '../data/providers.dart' show penggunaProvider;
+import '../rute_bimbel/buka_halaman.dart';
 import '../rute_bimbel/rute_path.dart';
 
 /// Lonceng kabar di bilah atas: membuka halaman Kabar dan menampilkan jumlah kabar baru. Hanya tampil untuk akun berprofil
@@ -23,8 +24,7 @@ class LoncengKabar extends ConsumerWidget {
       tooltip: n == 0 ? 'Kabar' : 'Kabar, $n baru',
       onPressed: () {
         final router = GoRouter.maybeOf(context);
-        if (router == null || router.state.uri.path == Rute.kabar) return;
-        router.push(Rute.kabar);
+        if (router != null) bukaDiAtas(router, ref, Rute.kabar);
       },
       icon: Badge(
         isLabelVisible: n > 0,
