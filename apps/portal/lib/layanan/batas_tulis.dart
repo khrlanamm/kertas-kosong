@@ -63,3 +63,10 @@ Future<Object?> tungguTulis(Future<Object?> Function() kerja, {required void Fun
     return await e.selesai;
   }
 }
+
+/// Pesan untuk simpanan yang tidak selesai: "[gagal]: sebabnya". [GalatTertunda] belum gagal, jadi pesannya tampil tanpa [gagal]:
+/// orang yang membaca "Gagal menyimpan" mengulang simpanan yang sebenarnya akan terkirim sendiri.
+String pesanGagal(String gagal, Object e) {
+  final pesan = GalatBimbel.dari(e).pesan;
+  return e is GalatTertunda ? pesan : '$gagal: $pesan';
+}

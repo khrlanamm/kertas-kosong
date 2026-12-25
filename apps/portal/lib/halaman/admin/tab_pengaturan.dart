@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/aliran_dokumen.dart' show samaIsi;
+import '../../layanan/batas_tulis.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
@@ -202,7 +203,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         _pesan(['Pengaturan tersimpan.', ...akibat].join(' '), lama: akibat.isEmpty ? null : const Duration(seconds: 10));
       }
     } catch (e) {
-      if (mounted) _pesan('Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan(pesanGagal('Gagal menyimpan', e), galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -289,7 +290,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       await repo.perbaruiUjian(u.id, {'status': terbit ? 'terbit' : 'draf'});
       if (mounted) _pesan(terbit ? 'Tryout diterbitkan.' : 'Tryout dijadikan draf.');
     } catch (e) {
-      if (mounted) _pesan('Gagal: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan(pesanGagal(terbit ? 'Gagal menerbitkan' : 'Gagal menjadikan draf', e), galat: true);
     }
   }
 

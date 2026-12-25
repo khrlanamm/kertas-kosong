@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
-import '../../layanan/bimbel/galat_bimbel.dart';
+import '../../layanan/batas_tulis.dart';
 import '../../tema.dart';
 import '../../util/waktu.dart';
 import '../../widget/umum.dart';
@@ -49,7 +49,7 @@ class _KartuPembahasanState extends ConsumerState<KartuPembahasan> {
       await ref.read(repoProvider).perbaruiUjian(widget.ujian.id, {'pengaturan.tampilkanPembahasan': rilis});
       if (mounted) tampilkanPesan(context, rilis ? 'Pembahasan dirilis.' : 'Pembahasan ditarik.');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) tampilkanPesan(context, pesanGagal('Gagal menyimpan', e), galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }

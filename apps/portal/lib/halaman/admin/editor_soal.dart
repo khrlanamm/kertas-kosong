@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/batas_tulis.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
@@ -245,7 +246,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     } catch (e) {
       if (mounted) {
         setState(() => _sibuk = false);
-        tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
+        tampilkanPesan(context, pesanGagal('Gagal menyimpan', e), galat: true);
       }
     }
   }
