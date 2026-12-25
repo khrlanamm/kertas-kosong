@@ -56,6 +56,8 @@ function jalankan(akar: HTMLElement) {
 
   // ---------- Bingkai ----------
 
+  /** Alasan Unduh dan Bagikan belum bisa dipakai selama `bingkai` masih null. */
+  let pesanBingkai = "Bingkai masih dimuat. Coba lagi sebentar.";
   const img = new Image();
   img.src = akar.dataset.bingkai!;
   img
@@ -63,10 +65,15 @@ function jalankan(akar: HTMLElement) {
     .then(() => {
       bingkai = img;
       lubang = cariLubang(img);
-      gambar();
+      // Foto yang dipilih sebelum bingkai siap dipasang ulang sesuai lubang bingkai.
+      if (foto) aturUlang();
+      else gambar();
       bingkaiStatis.hidden = true;
     })
-    .catch(() => tampilkanPesan("Bingkai gagal dimuat. Muat ulang halaman."));
+    .catch(() => {
+      pesanBingkai = "Bingkai gagal dimuat. Muat ulang halaman.";
+      tampilkanPesan(pesanBingkai);
+    });
 
   /** Kotak terkecil yang memuat semua piksel bingkai yang transparan. */
   function cariLubang(sumber: HTMLImageElement): Kotak {
@@ -127,11 +134,16 @@ function jalankan(akar: HTMLElement) {
     jadwalHasil = window.setTimeout(buatHasil, 400);
   }
 
+  function pasangZoom(baru: number) {
+    zoom = baru;
+    slider.value = String(zoom);
+    slider.setAttribute("aria-valuetext", `${Math.round(zoom * 100)} persen`);
+  }
+
   function aturUlang() {
     if (!foto) return;
     skalaDasar = Math.max(lubang.w / foto.width, lubang.h / foto.height);
-    zoom = 1;
-    slider.value = "1";
+    pasangZoom(1);
     const { w, h } = ukuranFoto();
     px = lubang.x + (lubang.w - w) / 2;
     py = lubang.y + (lubang.h - h) / 2;
@@ -145,8 +157,7 @@ function jalankan(akar: HTMLElement) {
     const rasio = baru / zoom;
     px = cx - (cx - px) * rasio;
     py = cy - (cy - py) * rasio;
-    zoom = baru;
-    slider.value = String(zoom);
+    pasangZoom(baru);
     setelah();
   }
 
@@ -161,8 +172,12 @@ function jalankan(akar: HTMLElement) {
       await gambarFoto.decode();
       foto = perkecil(gambarFoto);
       kendali.hidden = false;
-      tombolKosong.hidden = true;
-      tampilkanPesan("Seret foto untuk menggeser. Perbesar dengan dua jari, roda mouse, atau penggeser.");
+      if (!tombolKosong.hidden) {
+        // Tombol Unggah hilang, jadi fokus pindah ke foto. Saat Ganti foto, fokus tetap di tombolnya.
+        tombolKosong.hidden = true;
+        kanvas.focus({ preventScroll: true });
+      }
+      tampilkanPesan("Foto siap. Geser foto atau pakai tombol panah untuk mengatur posisi. Cubit dengan dua jari atau pakai penggeser untuk memperbesar.");
       aturUlang();
     } catch {
       tampilkanPesan("Foto tidak bisa dibuka. Coba foto berformat JPG atau PNG.");
@@ -203,6 +218,7 @@ function jalankan(akar: HTMLElement) {
     clearTimeout(jadwalHasil);
     kendali.hidden = true;
     tombolKosong.hidden = false;
+    tombolKosong.focus();
     gambar();
     tampilkanPesan("Foto dihapus.");
   });
@@ -301,7 +317,7 @@ function jalankan(akar: HTMLElement) {
 
   function buatHasil(): Promise<File | null> {
     clearTimeout(jadwalHasil);
-    if (!foto) return Promise.resolve(null);
+    if (!foto || !bingkai) return Promise.resolve(null);
     return new Promise((selesai) => {
       kanvas.toBlob(
         (blob) => {
@@ -315,6 +331,9 @@ function jalankan(akar: HTMLElement) {
   }
 
   tombolUnduh.addEventListener("click", async () => {
+    if (!bingkai) return tampilkanPesan(pesanBingkai);
+    // Dipanggil sebelum menunggu apa pun, karena browser hanya mengizinkan penyalinan tepat setelah ketukan.
+    const tersalin = salin(caption);
     const berkas = hasil ?? (await buatHasil());
     if (!berkas) return;
     const url = URL.createObjectURL(berkas);
@@ -325,7 +344,9 @@ function jalankan(akar: HTMLElement) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    tampilkanPesan("Twibbon diunduh. Jangan lupa salin caption-nya.");
+    // Browser tidak memberi tahu apakah unduhan berhasil, jadi pesannya juga menyebut jalan keluarnya.
+    const simpan = "Twibbon disimpan ke Unduhan atau Galeri. Tidak ada? Buka halaman ini di Chrome atau Safari, lalu unduh lagi.";
+    tampilkanPesan((await tersalin) ? `Caption tersalin. ${simpan}` : `${simpan} Jangan lupa salin caption-nya.`);
   });
 
   // Bagikan hanya tampil bila browser bisa membagikan berkas (umumnya HP).
@@ -335,6 +356,7 @@ function jalankan(akar: HTMLElement) {
   tombolBagikan.hidden = !bisaBagikan;
 
   tombolBagikan.addEventListener("click", async () => {
+    if (!bingkai) return tampilkanPesan(pesanBingkai);
     // Instagram mengabaikan teks dari menu bagikan, jadi caption disalin dulu untuk ditempel.
     salin(caption).then((ok) => ok && tampilkanPesan("Caption tersalin. Tempel di Instagram setelah memilih foto."));
     const berkas = hasil ?? (await buatHasil());
@@ -354,6 +376,7 @@ function jalankan(akar: HTMLElement) {
       await navigator.clipboard.writeText(teks);
       return true;
     } catch {
+      const fokus = document.activeElement as HTMLElement | null;
       const area = document.createElement("textarea");
       area.value = teks;
       area.setAttribute("readonly", "");
@@ -367,6 +390,7 @@ function jalankan(akar: HTMLElement) {
         ok = false;
       }
       area.remove();
+      fokus?.focus({ preventScroll: true });
       return ok;
     }
   }
