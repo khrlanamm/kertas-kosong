@@ -118,7 +118,7 @@ Detailnya ada di panduan admin bagian 15.
 
 ### Pengguna
 
-Menu **Pengguna** mencari pengguna menurut nama, email, Instagram, status, sekolah atau kampus, dan kota, memfilter menurut peran akun (**Anggota**, **Admin**), dan mengubah peran itu. Program di filter berurutan dari yang terbaru, dan yang tidak sedang terbit diberi keterangan statusnya. Tiap baris menampilkan kontak dan baris kedua berisi status, sekolah atau kampus, kelas, dan kota, supaya nama yang mirip mudah dibedakan. Dari sinilah admin tambahan diangkat.
+Menu **Pengguna** mencari pengguna menurut nama, status pendidikan, sekolah, kampus dan prodi, kota, negara, email, nomor WhatsApp, dan Instagram, memfilter menurut peran akun (**Anggota**, **Admin**), profil, dan pendaftarannya, dan mengubah peran akun itu. Akun yang belum melengkapi profil tidak ada di sini, karena dokumen `pengguna/{uid}` baru dibuat saat itu. Program di filter berurutan dari yang terbaru, dan yang tidak sedang terbit diberi keterangan statusnya. Di bawah lebar 600 px filternya dilipat di balik tombol **Filter**. Pencarian dan filter diingat di `filterPenggunaProvider` sampai keluar, berganti akun, atau tabnya dimuat ulang; sengaja tidak ditulis di alamat halaman, karena nama dan email yang dicari akan tersimpan di riwayat browser. Satu pendaftaran dibuka lewat `?tab=pendaftar&bagian=<peran>/<uid>` di editor program. Tiap baris menampilkan kontak dan baris kedua berisi status, sekolah atau kampus, kelas, dan kota, supaya nama yang mirip mudah dibedakan. Dari sinilah admin tambahan diangkat; satu-satunya admin tidak bisa diturunkan dari sini. **Ekspor** membuat berkas Excel, dengan atau tanpa foto (panduan admin bagian 22).
 
 ### Alumni (Konsultasi Jurusan)
 
@@ -567,7 +567,7 @@ Pengecualian:
 
 - "Sedang berjalan" tetap dipakai untuk fase dan program menurut rentang tanggalnya. Pilihan filter tryout di panel admin memakai bentuk pendek **Berlangsung**.
 - "Admin" tetap dipakai untuk panel admin, peran akun, dan teks yang hanya dibaca admin.
-- Tombol **Ekspor** di menu Pengguna tetap, karena berkasnya ZIP berisi Excel dan foto.
+- Tombol **Ekspor** di menu Pengguna tetap, karena berkasnya Excel, atau ZIP berisi Excel dan foto.
 - Isian profil berlabel "Nomor WhatsApp", sedangkan teks persetujuan dan kebijakan privasi menyebutnya "nomor HP".
 - Nama di kode (koleksi, kolom, rute, callable) tidak ikut berganti, misalnya `/ujian`, `kelolaPresensi`, dan `jenjang`.
 - Dokumen untuk pengembang dan penguji, termasuk dokumen ini, boleh memakai "login", "peramban", dan "Markdown". Dokumen juga boleh menulis Foto Profil dengan huruf besar sebagai nama fitur.
@@ -586,6 +586,7 @@ Semua layar memakai pembantu yang sama, sebagian besar di `apps/portal/lib/widge
 | Sama, di formulir Profil dan tab **Pengaturan** tryout | Formulirnya menunggu sampai server menjawab, lalu menyelesaikan sisanya sendiri (di Profil: mengirim foto). Di Profil keterangannya menetap di atas tombol simpan: "Koneksi lambat atau terputus. Profilmu tersimpan sendiri begitu tersambung. Jangan tutup tab ini." | `tungguTulis` |
 | Pindah ke soal, isian, atau bagian lain di halaman yang sama | Halaman menggulir ke sana; tanpa animasi bila gerak dikurangi atau pembaca layar menyala | `tunjukkanDiLayar` |
 | Versi portal yang lebih baru terpasang selagi tab terbuka | Spanduk di bawah bilah atas dengan **Nanti** dan **Muat ulang** (bagian 10) | `PenjagaVersi` |
+| Mencari di sebuah daftar | Tiap kata harus muncul di kolom yang dicari. Huruf besar, aksen, dan tanda petik diabaikan. Angka satu sampai tiga digit harus berdiri sendiri: "SMA 2" bukan "SMA 12" atau "2027". Email, nomor, dan Instagram hanya dicocokkan untuk kueri satu kata, atau untuk kata yang jelas kontak (berisi "@", titik, garis bawah, atau empat angka berurutan), karena potongannya kebetulan memuat kata dari nama sekolah. Direktori alumni, peringkat, dan pemilih orang di dialog masih punya pencarian sendiri | `cocokCari` dengan `kontak:`, `normalCari`, dan `bandingNama` untuk urutan nama (`apps/portal/lib/util/saring.dart`) |
 | Dialog | Lebar paling besar 560, bernama untuk pembaca layar, dan isinya bisa digulir di layar pendek. Dialog konfirmasi mulai di tombol **Batal** | `konfirmasi`, `NamaDialog`, `batasDialog`, `IsiDialogBergulir` |
 | Pemilih tanggal dan jam | Angkanya diperbesar paling banyak 1,3 kali, supaya tanggal dua angka tidak terpotong dan angka di muka jam tidak bertumpuk | `pembungkusTanggal`, `pembungkusJam` |
 | Halaman dengan beberapa bagian yang lebar isinya berbeda, seperti langkah editor program | Semua bagian dan bilah tombolnya mulai di tepi kiri yang sama. Tanpa `KolomHalaman`, isinya di tengah | `KolomHalaman`, `Lebar`, `BilahAksi` (`maks`) |
