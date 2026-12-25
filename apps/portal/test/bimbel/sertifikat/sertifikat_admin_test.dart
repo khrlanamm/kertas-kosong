@@ -21,6 +21,7 @@ import 'package:portal/util/bimbel/sertifikat.dart';
 import 'package:portal/widget/umum.dart' show LabelKolom;
 
 import '../admin/bantu_langkah.dart';
+import '../bantu/bantu_seminar.dart' show pendaftarSeminar;
 import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -99,13 +100,22 @@ Map<String, Object?> _tambahan(String kode, String nomor, String nama, {String? 
   'tambahan': true,
 };
 
-Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? fungsi, DateTime? sekarang, double lebar = 1280, double tinggi = 1000, double skala = 1}) async {
+Future<_Hasil> _pasang(
+  WidgetTester tester,
+  ProgramBimbel p, {
+  FakeFungsiBimbel? fungsi,
+  FakeRepoBimbel? repo,
+  DateTime? sekarang,
+  double lebar = 1280,
+  double tinggi = 1000,
+  double skala = 1,
+}) async {
   aturLayar(tester, lebar, tinggi);
   final perekam = PerekamSimpan();
   final teks = <(String, String)>[];
   final byte = <(String, Uint8List)>[];
-  final repo = FakeRepoBimbel();
-  addTearDown(repo.tutup);
+  final isiRepo = repo ?? FakeRepoBimbel();
+  addTearDown(isiRepo.tutup);
   final router = GoRouter(
     initialLocation: '/uji',
     routes: [GoRoute(path: '/uji', builder: (context, state) => Scaffold(body: LangkahSertifikat(konteks: perekam.konteks(p))))],
@@ -115,7 +125,7 @@ Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? 
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: fungsi ?? _fungsi(), uid: uidAdminContoh, sekarang: sekarang),
+        ...overrideBimbel(repo: isiRepo, fungsi: fungsi ?? _fungsi(), uid: uidAdminContoh, sekarang: sekarang),
         unduhTeksProvider.overrideWithValue((nama, isi, {mime = 'text/plain'}) async => teks.add((nama, isi))),
         pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => byte.add((nama, data))),
         semuaPenggunaProvider.overrideWith((ref) => Stream.value(const [_akunTamu, _akunLain])),
@@ -260,6 +270,56 @@ void main() {
       expect(_dicentang(tester, 's1'), isTrue);
       expect(_bisaDicentang(tester, 's2'), isFalse);
       expect(find.text('Peserta, belum hadir'), findsOneWidget);
+    });
+
+    group('dua calon bernama sama (A-214)', () {
+      FakeFungsiBimbel kembar() => _fungsi(
+        calon: {
+          'jenis': 'seminar',
+          'terpotong': false,
+          'calon': [
+            for (final uid in ['g1', 'g2'])
+              {'uid': uid, 'nama': 'Gilang Prakoso', 'peran': 'peserta', 'kelas': null, 'hadir': 1, 'layak': true, 'sertifikatKode': null},
+          ],
+        },
+        daftar: {'terpotong': false, 'sertifikat': <Object?>[]},
+      );
+      final program = _program(seminar: true, sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false});
+
+      testWidgets('dibedakan lewat sekolahnya di daftar, pencarian, dan Periksa nomor', (tester) async {
+        final repo = FakeRepoBimbel()
+          ..isiPendaftarProgram(idProgramContoh, [
+            pendaftarSeminar(uid: 'g1', nama: 'Gilang Prakoso', sekolah: 'SMA Contoh 1'),
+            pendaftarSeminar(uid: 'g2', nama: 'Gilang Prakoso', sekolah: 'MA Contoh 2'),
+          ]);
+        await _pasang(tester, program, fungsi: kembar(), repo: repo);
+        await _bukaTab(tester, 'siapkan');
+        expect(find.descendant(of: find.byKey(const ValueKey('calon-g1')), matching: find.text('SMA Contoh 1, Peserta, hadir')), findsOneWidget);
+        expect(find.descendant(of: find.byKey(const ValueKey('calon-g2')), matching: find.text('MA Contoh 2, Peserta, hadir')), findsOneWidget);
+
+        await isi(tester, _kolom('Cari nama atau sekolah'), 'gilang contoh 2');
+        expect(find.byKey(const ValueKey('calon-g1')), findsNothing);
+        expect(find.byKey(const ValueKey('calon-g2')), findsOneWidget);
+        await isi(tester, _kolom('Cari nama atau sekolah'), '');
+
+        await ketuk(tester, _tombol('Periksa nomor'));
+        expect(find.text('001/KK/2027 · Peserta · SMA Contoh 1'), findsOneWidget);
+        expect(find.text('002/KK/2027 · Peserta · MA Contoh 2'), findsOneWidget);
+        await ketuk(tester, find.byTooltip('Ubah baris').last);
+        await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Keterangan (boleh kosong)')), 'Penanya terbaik');
+        await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Simpan')));
+        expect(find.text('002/KK/2027 · Peserta · MA Contoh 2 · Penanya terbaik'), findsOneWidget);
+      });
+
+      testWidgets('pendaftar gagal dimuat: daftarnya tetap tampil dengan nama saja', (tester) async {
+        final repo = FakeRepoBimbel()..gagal(KunciRepo.pendaftarProgram(idProgramContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+        await _pasang(tester, program, fungsi: kembar(), repo: repo);
+        await _bukaTab(tester, 'siapkan');
+        expect(find.text('Peserta, hadir'), findsNWidgets(2));
+        expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+        await ketuk(tester, _tombol('Periksa nomor'));
+        expect(find.text('001/KK/2027 · Peserta'), findsOneWidget);
+      });
     });
 
     testWidgets('nomor dari templat melewati nomor terpakai; baris bisa diubah; Siapkan mengirim isian dan tanggal terbit', (tester) async {
@@ -471,13 +531,13 @@ void main() {
       expect(find.text('Dipilih 1 dari 3 calon yang bisa dipilih.'), findsOneWidget);
 
       await ketuk(tester, find.byKey(const ValueKey('saring-calon-semua')));
-      await isi(tester, _kolom('Cari nama'), 'ani');
+      await isi(tester, _kolom('Cari nama atau sekolah'), 'ani');
       expect(find.byKey(const ValueKey('calon-p1')), findsOneWidget);
       expect(find.byKey(const ValueKey('calon-p2')), findsNothing);
-      await isi(tester, _kolom('Cari nama'), 'tidak ada');
+      await isi(tester, _kolom('Cari nama atau sekolah'), 'tidak ada');
       expect(find.text('Tidak ada yang cocok'), findsOneWidget);
       await ketuk(tester, find.text('Tampilkan semua'));
-      expect(tester.widget<TextField>(_kolom('Cari nama')).controller!.text, isEmpty);
+      expect(tester.widget<TextField>(_kolom('Cari nama atau sekolah')).controller!.text, isEmpty);
       expect(find.byKey(const ValueKey('calon-p1')), findsOneWidget);
       await ketuk(tester, find.text('Pilih semua'));
       expect(find.text('Dipilih 3 dari 3 calon yang bisa dipilih.'), findsOneWidget);
@@ -704,9 +764,12 @@ void main() {
     for (final (lebar, tinggi) in ukuranLayar) {
       for (final skala in skalaTeks) {
         testWidgets('${lebar.toInt()}x${tinggi.toInt()} skala $skala', (tester) async {
-          await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': true}), lebar: lebar, tinggi: tinggi, skala: skala);
+          final repo = FakeRepoBimbel()
+            ..isiPendaftarProgram(idProgramContoh, [pendaftarSeminar(uid: 'p1', nama: 'Ani Lestari', sekolah: 'Madrasah Aliyah Contoh Nahdlatul Pendidikan Nusantara 12')]);
+          await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': true}), repo: repo, lebar: lebar, tinggi: tinggi, skala: skala);
           expect(tester.takeException(), isNull);
           await _bukaTab(tester, 'siapkan');
+          expect(find.textContaining('Madrasah Aliyah Contoh'), findsOneWidget);
           await isi(tester, _kolom('Minimal hadir'), '10');
           await ketuk(tester, _tombol('Periksa nomor'));
           expect(tester.takeException(), isNull);
