@@ -291,7 +291,7 @@ Hasil yang diharapkan:
 - Materi tampil di perpustakaan dan halaman pertemuan semua akun yang sudah masuk, dengan nama tentor penulisnya.
 - Tentor hanya bisa mengubah dan menghapus materinya sendiri, dan hanya pada slotnya.
 - Kembali di browser atau ponsel selagi menulis catatan memunculkan "Buang perubahan?"; **Batal** mempertahankan tulisannya. Tanpa tulisan, Kembali dari **Kelola materi** membuka `/beranda` lagi.
-- Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
+- Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan materi ke Meet atau Zoom rapat ditolak ("Tautan rapat (Meet atau Zoom) tidak bisa dijadikan materi."); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
 
 Centang:
 

@@ -30,7 +30,7 @@ Istilah yang dipakai:
 | Slot | Pasangan kelas dan mapel yang punya tentor dan fasilitator. Rencana awal: 14 slot. |
 | Peran | Peserta, tentor, atau fasilitator, hanya berlaku di dalam satu program. Admin adalah peran akun, bukan peran program. |
 
-Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**.
+Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**. Hak admin baru berlaku setelah email akun itu terverifikasi.
 
 Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Di ponsel, bilah bawah memuat empat menu pertama dan **Lainnya**; **Alumni** dan **Kabar** ada di dalam **Lainnya**. Di dalam sebuah program, bilah itu tidak tampil di ponsel; tekan tanda panah kembali untuk membuka menu lagi. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
 
@@ -262,7 +262,7 @@ Fasilitator mengerjakan sebagian besar langkah ini dari **Beranda fasilitator**.
 
 ### 9.1 Sebelum kelas: tautan Meet
 
-Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh peserta, tentor, dan fasilitator yang sudah diterima di program itu, dan admin. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai.
+Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai.
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
