@@ -519,6 +519,8 @@ Mengubah soal di tryout yang sudah terbit berakibat ke peserta. Tab ini, konfirm
 - Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya. Pada metode **Bobot kesulitan (cara lama)**, soal itu tetap dihitung di nilainya sebagai soal yang tidak dijawab benar. Pada metode **Estimasi skala UTBK (IRT)**, soal itu tidak dihitung untuk mereka, tetapi pratinjaunya menampilkan peringatan. Lengkapi soal sebelum tryout dibuka. Pada **Bobot kesulitan (cara lama)**, soal yang ditambahkan sesudah tryout ditutup dihitung tidak dijawab bagi semua peserta, sehingga nilainya bisa turun.
 - Soal yang dihapus tidak ikut dinilai saat skor dihitung, termasuk bagi yang sudah menjawabnya. Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.
 - Bila skor sudah dihitung, tekan **Hitung ulang skor** di tab **Hasil** supaya perubahan itu masuk ke nilai.
+- Menambah subtes sesudah tryout dibuka, atau memindah subtes dan mengubah durasinya selama tryout berjalan, meminta konfirmasi yang menyebut akibatnya. Peserta yang sudah selesai harus membuka tryout lagi untuk mengerjakan subtes baru; yang tidak mengerjakannya dihitung 200 untuk subtes itu. Durasi baru hanya berlaku bagi yang belum memulai subtesnya.
+- Subtes hanya bisa dihapus setelah semua soalnya dihapus. Bacaan di dalamnya ikut dihapus, dan konfirmasinya menyebut jumlahnya.
 
 Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya. Bila waktu tutup dimajukan selagi ada yang mengerjakan, tunggu mereka selesai sebelum merilis, supaya kuncinya tidak beredar lebih dulu. Konfirmasi rilis menyebut jumlah mereka, dan mereka sendiri baru bisa membuka pembahasan setelah subtesnya selesai.
 
@@ -527,7 +529,7 @@ Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan 
 Pilih metodenya di tab **Pengaturan** tryout, bagian **Metode skor**, sebelum tryout dibuka:
 
 - **Estimasi skala UTBK (IRT)**: skor meniru cara penilaian UTBK, dengan rata-rata 500 dan rentang 200 sampai 1000. Skor tertinggi biasanya jauh di bawah 1000, juga untuk peserta yang benar semua. Ini bawaan untuk tryout dari templat UTBK. Skor diperiksa admin dulu sebelum terlihat peserta.
-- **Bobot kesulitan (cara lama)**: skor 200 sampai 1000 yang langsung terlihat peserta begitu dihitung.
+- **Bobot kesulitan (cara lama)**: skor 200 sampai 1000 yang langsung terlihat peserta begitu dihitung, tanpa pratinjau. Dialog **Hitung skor** menyebut berapa peserta yang langsung melihatnya.
 
 Pada metode estimasi, urutannya seperti ini:
 
@@ -542,7 +544,7 @@ Yang perlu diketahui:
 
 - Skor subtes butuh paling sedikit 50 peserta. Di bawah itu hanya ada jumlah benar, dan skor rata-rata tryout tidak dihitung. Dengan 100 peserta atau lebih, hasilnya lebih baik.
 - Skor bergantung pada peserta tryout itu. Jangan membandingkan skor Tryout 1 dengan Tryout 2, dan jangan menyebutnya skor resmi SNPMB.
-- **Tarik skor** menghapus skor dari halaman peserta; jumlah benar tetap ada. Poin hadiah dan kabar yang sudah dikirim tidak ikut berubah, jadi bagikan hadiah setelah skornya pasti.
+- **Tarik skor** menghapus skor dari halaman peserta, pada kedua metode; jumlah benar tetap ada. Poin hadiah dan kabar yang sudah dikirim tidak ikut berubah, jadi bagikan hadiah setelah skornya pasti.
 - **Rilis pembahasan** terpisah dari skor. Keduanya boleh dilakukan pada waktu berbeda.
 - Pada kedua metode, skor baru bisa dihitung setelah semua peserta selesai mengerjakan. Memajukan waktu tutup tidak memotong subtes yang sudah berjalan.
 - Bila waktu tutup diperpanjang sesudah skor dihitung, skor tidak tampil selama tryout dibuka lagi. Setelah tryout ditutup, tekan **Hitung ulang skor**. Peserta yang memulai subtes lain kehilangan skor rata-ratanya sampai langkah itu.
@@ -684,7 +686,7 @@ Ada dua macam kabar:
 Membuat kabar:
 
 1. Tekan **Buat kabar**.
-2. Isi **Judul** (3 sampai 120 karakter) dan **Isi kabar** (Markdown, paling banyak 5000 karakter). **Sisipkan peringkat tryout** menyisipkan tabel nilai tertinggi sebuah tryout program ini: pilih **Tryout** dan **Jumlah teratas**, lalu tekan **Sisipkan**. Nama di tabel ditulis singkat, dan hanya sesi yang sudah berskor yang masuk. Hitung dan terbitkan skor tryout dulu di halaman **Hasil** tryout.
+2. Isi **Judul** (3 sampai 120 karakter) dan **Isi kabar** (Markdown, paling banyak 5000 karakter). **Sisipkan peringkat tryout** menyisipkan tabel nilai tertinggi sebuah tryout program ini: pilih **Tryout** dan **Jumlah teratas**, lalu tekan **Sisipkan**. Tabelnya diawali baris judul tryoutnya. Nama di tabel ditulis singkat, dan hanya sesi yang sudah berskor yang masuk. Hitung dan terbitkan skor tryout dulu di halaman **Hasil** tryout.
 3. Di bagian **Tampil**, pilih **Info** atau **Formulir**, nyalakan **Tampilkan sebagai popup** bila perlu, lalu atur **Mulai** dan **Selesai** (WIB). Kabar baru mulai saat dibuat. Tanpa waktu selesai, kabar tampil terus dan formulir tetap dibuka.
 4. Di bagian **Sasaran**, centang peran dan kelas. Tanpa centang, kabar berlaku untuk semua anggota diterima. Filter kelas hanya berlaku untuk peserta. Sasaran mengatur siapa yang melihat kabar di halaman **Kabar**, lonceng, popup, dan formulir. Namun semua anggota diterima program secara teknis tetap bisa membaca setiap kabar yang sudah terbit, jadi jangan menulis hal rahasia untuk sebagian orang saja.
 5. Untuk formulir, susun pertanyaannya di bagian **Formulir** (lihat di bawah).
