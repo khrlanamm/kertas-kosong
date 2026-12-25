@@ -202,7 +202,7 @@ String pesanKodeAuth(String kode, AksiAuth aksi) {
     'user-not-found' || 'wrong-password' || 'invalid-credential' when aksi == AksiAuth.masuk =>
       'Email atau kata sandi salah. Kalau akunmu dibuat dengan Google, pakai tombol "Masuk dengan Google".',
     'user-not-found' when aksi == AksiAuth.aturUlang => 'Belum ada akun dengan email ini. Periksa ejaannya, atau tekan Daftar.',
-    'user-token-expired' || 'requires-recent-login' => 'Sesi masukmu sudah berakhir. Masuk lagi.',
+    'user-token-expired' => 'Sesi masukmu sudah berakhir. Masuk lagi.',
     'email-already-in-use' => 'Email ini sudah terdaftar. Silakan masuk.',
     'weak-password' => 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter.',
     'too-many-requests' => 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
