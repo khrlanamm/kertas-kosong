@@ -599,6 +599,12 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final saya = widget.saya;
     final tampil = _isian.bagianTampil;
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
+    // Yang tidak pernah masuk draf harus diisi lagi sesudah isian dipulihkan.
+    final isiLagi = !_drafDipulihkan
+        ? ''
+        : (_isian.pertanyaan.any((q) => q.jenis.unggahan)
+              ? 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. '
+              : 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ');
     final isiBagian = <BagianForm, Widget Function()>{
       BagianForm.akun: () => BagianDataAkun(isian: _isian, email: widget.email, keProfil: _keProfil, nonaktif: nonaktif),
       BagianForm.staf: () => BagianStaf(isian: _isian, program: p, mapelDibuang: _mapelSisa != null, nonaktif: nonaktif),
@@ -634,7 +640,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
               ikon: Icons.save_outlined,
               judul: _drafDipulihkan ? 'Isian terakhirmu dipulihkan dari draf di browser ini.' : 'Draf disimpan di browser ini.',
               pesan:
-                  'Hapus draf bila kamu memakai komputer bersama. Draf juga hilang saat kamu keluar dari akun, dan otomatis setelah ${umurDrafMaks.inDays} hari.',
+                  '${isiLagi}Hapus draf bila kamu memakai komputer bersama. Draf juga hilang saat kamu keluar dari akun, dan otomatis setelah ${umurDrafMaks.inDays} hari.',
               aksi: TextButton(onPressed: nonaktif ? null : _hapusDraf, child: const Text('Hapus draf')),
             ),
           ],

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -24,8 +25,8 @@ class _MemoriTolakTulis extends PenyimpanDrafMemori {
   void tulis(String kunci, String nilai) {}
 }
 
-Future<Pasangan> _pasang(WidgetTester tester, {PenyimpanDrafMemori? draf, PendaftarProgram? saya}) {
-  final p = programDaftar();
+Future<Pasangan> _pasang(WidgetTester tester, {PenyimpanDrafMemori? draf, PendaftarProgram? saya, ProgramBimbel? program}) {
+  final p = program ?? programDaftar();
   final repo = FakeRepoBimbel()
     ..isiProgram(p.id, p)
     ..isiPendaftarSaya(p.id, uidPesertaContoh, saya);
@@ -155,13 +156,33 @@ void main() {
       expect(find.textContaining('komputer bersama'), findsOneWidget);
       expect(find.textContaining('7 hari'), findsOneWidget);
       expect(find.text('Hapus draf'), findsOneWidget);
+      expect(find.textContaining('tidak ikut tersimpan'), findsNothing);
     });
 
-    testWidgets('draf yang dipulihkan tetap ditandai sebagai dipulihkan', (tester) async {
-      final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka)});
-      await _pasang(tester, draf: draf);
-      expect(find.text('Isian terakhirmu dipulihkan dari draf di browser ini.'), findsOneWidget);
-      expect(find.text('Hapus draf'), findsOneWidget);
+    testWidgets('draf yang dipulihkan ditandai, dan menyebut apa yang harus diisi lagi', (tester) async {
+      const centang = 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. Hapus draf bila';
+      const berkas = 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. Hapus draf bila';
+      final berberkas = programDaftar(
+        timpa: {
+          'pendaftaran': {
+            'peserta': {
+              'info': '',
+              'pertanyaan': [
+                {'id': 'asal', 'label': 'Asal info', 'jenis': 'teks', 'wajib': false},
+                {'id': 'bukti', 'label': 'Bukti', 'jenis': 'berkas', 'wajib': true},
+              ],
+              'jenjang': ['sma'],
+            },
+          },
+        },
+      );
+      for (final (program, kalimat, bukan) in [(programDaftar(), centang, berkas), (berberkas, berkas, centang)]) {
+        await _pasang(tester, draf: PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka)}), program: program);
+        expect(find.text('Isian terakhirmu dipulihkan dari draf di browser ini.'), findsOneWidget);
+        expect(find.textContaining(kalimat), findsOneWidget);
+        expect(find.textContaining(bukan), findsNothing);
+        expect(find.text('Hapus draf'), findsOneWidget);
+      }
     });
 
     testWidgets('Hapus draf pada draf yang baru diketik menghapusnya dari browser dan menyembunyikan catatan', (tester) async {
