@@ -9,7 +9,7 @@
 // Jalankan lewat `npm run test:emulator` (ikut pola test/alur*.test.mjs).
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { doc, Timestamp, writeBatch } from "firebase/firestore";
+import { deleteDoc, doc, Timestamp, writeBatch } from "firebase/firestore";
 import { buatKlien, tutupKlien } from "./bantu.mjs";
 import { PROYEK, fixtureSah, galatDari as galatMentah, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 
@@ -702,6 +702,43 @@ test("kirim: skor yang sudah ada tidak disentuh, yang hilang dibangun ulang dari
   await tulis([[`program/${P}/abstrak/A_pu_1_${p3.uid}`, dokAbstrak({ uid: p3.uid, pertemuanId: "A_pu_1", status: "diterima", poin: 5 })]]);
   await harusGagal(kirim(p3, P, "A_pu_1"), "failed-precondition", PESAN_DITERIMA, "abstrak terkunci");
   assert.equal(await bacaSkor(P, p3.uid), undefined);
+});
+
+test("putuskan dan hitungUlangSkor: pengirim abstrak yang belum punya poin mendapat skor nol lagi dengan nama tampilnya, yang tidak pernah mengirim tidak (A-217)", async () => {
+  const P = "abs-diterima-lagi";
+  const [rani, budi, tanpaAbstrak] = peserta;
+  await semai(P, {
+    program: { jumlahPendaftar: 3 },
+    pendaftar: true,
+    peserta: [{ uid: rani.uid, nama: "Rani Wulandari" }, { uid: budi.uid, nama: "Budi Santoso" }, { uid: tanpaAbstrak.uid }],
+    pertemuan: [["A_pu_1", {}]],
+    abstrak: [{ uid: budi.uid, pertemuanId: "A_pu_1", status: "ditolak" }],
+  });
+  const putuskan = async (akun, keputusan) => {
+    const { hasil } = await admin.panggil("kelolaPendaftar", { aksi: "putuskan", programId: P, keputusan: [{ uid: akun.uid, ...keputusan }] });
+    assert.equal(hasil[0].ok, true, JSON.stringify(hasil));
+  };
+  const periksaSkorNol = async (ket) => {
+    for (const [akun, nama] of [[rani, "Rani W."], [budi, "Budi S."]]) {
+      const { diperbarui, ...isi } = await bacaSkor(P, akun.uid);
+      assert.deepEqual(isi, { uid: akun.uid, nama, kelas: "A", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 }, ket);
+    }
+    assert.equal(await bacaSkor(P, tanpaAbstrak.uid), undefined, `${ket}: tanpa abstrak tetap tanpa skor`);
+  };
+
+  assert.deepEqual(await kirim(rani, P, "A_pu_1"), { status: "diajukan" });
+  for (const antara of ["ditolak", "menunggu"]) {
+    for (const akun of [rani, budi, tanpaAbstrak]) {
+      await putuskan(akun, { status: antara });
+      assert.equal(await bacaSkor(P, akun.uid), undefined, `${antara}: skornya dihapus`);
+      await putuskan(akun, { status: "diterima", kelas: "A" });
+    }
+    await periksaSkorNol(`${antara} lalu diterima lagi`);
+  }
+
+  await alur.seed((db) => deleteDoc(doc(db, `program/${P}/skor/${rani.uid}`)));
+  assert.equal((await admin.panggil("hitungUlangSkor", { programId: P })).diperbaiki, 1);
+  await periksaSkorNol("sesudah hitung ulang");
 });
 
 test("kirim: abstrak diterima terkunci; ditolak boleh dikirim ulang dan kembali diajukan tanpa jejak tinjauan lama", async () => {
