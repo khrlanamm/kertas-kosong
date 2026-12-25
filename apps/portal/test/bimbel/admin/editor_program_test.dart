@@ -289,7 +289,7 @@ void main() {
       await ketuk(tester, find.widgetWithText(TextButton, 'Daftar kabar'));
 
       await ketuk(tester, _langkah('pendaftar'));
-      await ketuk(tester, find.descendant(of: find.byType(BarisPendaftar), matching: find.byType(Checkbox)));
+      await ketuk(tester, find.byKey(const ValueKey('pilih-p1')));
       expect(kiri(tester, find.byType(BarisPendaftar)), awal);
       expect(kiri(tester, find.byIcon(Icons.checklist)), awal);
       // Font tes yang lebar membuat tombolnya turun ke baris kedua, jadi yang diperiksa hanya batasnya.
