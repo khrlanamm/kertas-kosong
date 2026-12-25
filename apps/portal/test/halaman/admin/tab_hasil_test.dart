@@ -317,6 +317,17 @@ void main() {
     }
   });
 
+  testWidgets('skor penuh ditulis tanpa titik ribuan, di kolom Skor dan di kolom subtes (A-224)', (tester) async {
+    await _pasang(
+      tester,
+      sumber: [
+        sesiUjianProvider.overrideWith((ref, id) => Stream.value([_sesi('s-ani', 'Ani', 'SMA Satu', selesai: true, skor: 1000, benar: 20)])),
+      ],
+    );
+    expect(find.text('1000,00'), findsOneWidget);
+    expect(find.text('1000 (20)'), findsOneWidget);
+  });
+
   testWidgets('penjelasan skor di balik ikon info', (tester) async {
     await _pasang(tester);
     expect(find.textContaining('Skor berbobot memberi nilai lebih'), findsNothing);
