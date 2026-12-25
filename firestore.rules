@@ -535,10 +535,10 @@ service cloud.firestore {
           );
       }
 
-      // Tautan Meet: hanya anggota diterima program ini dan admin. Ditulis admin atau fasilitator slot.
+      // Tautan Meet: hanya anggota diterima selama program ini berjalan (A-222), dan admin. Ditulis admin atau fasilitator slot.
       match /meet/{pertemuanId} {
-        allow get: if (portalSah() && anggotaDiterima(pid)) || admin();
-        allow list: if (portalSah() && request.query.limit <= 100 && anggotaDiterima(pid)) || admin();
+        allow get: if (portalSah() && anggotaDiterima(pid) && programBerjalan(pid)) || admin();
+        allow list: if (portalSah() && request.query.limit <= 100 && anggotaDiterima(pid) && programBerjalan(pid)) || admin();
         allow create, update: if meetValid(request.resource.data)
           && idPertemuanValid(pertemuanId)
           && exists(dokPertemuan(pid, pertemuanId))

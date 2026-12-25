@@ -218,6 +218,29 @@ void main() {
       await _pasang(tester, admin: true, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
       expect(find.text('Buka Google Meet'), findsOneWidget);
     });
+
+    // Server menolak anggota yang membaca tautan Meet sesudah program selesai (A-222): layar tidak memintanya, jadi tidak ada
+    // galat dan tidak ada "belum diisi" di pertemuan yang belum sempat berlangsung.
+    for (final (nama, program, sekarang) in [
+      ('ditutup panitia', programUji(status: StatusProgram.selesai), DateTime.utc(2027, 3, 15, 5, 20)),
+      ('lewat tanggal berakhir', programUji(berakhir: DateTime.utc(2027, 3, 15, 5)), DateTime.utc(2027, 3, 15, 5, 20)),
+    ]) {
+      testWidgets('program $nama: Meet tidak dimuat dan tidak ada galat (A-222)', (tester) async {
+        for (final admin in [false, true]) {
+          final l = await _pasang(
+            tester,
+            admin: admin,
+            program: program,
+            sekarang: sekarang,
+            siapkan: (r) => r.gagal(KunciRepo.meet(idProgramContoh), FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
+          );
+          await _lihatSemua(tester);
+          expect(l.repo.meetDibaca, isEmpty);
+          expect(find.text('Sesi PU A fase 2'), findsOneWidget);
+          expect(find.textContaining('Meet'), findsNothing);
+        }
+      });
+    }
   });
 
   group('saringan bawaan', () {

@@ -58,8 +58,8 @@ const MUTAN = [
     id: "F04-meet-baca-masuk",
     target: "firestore",
     deskripsi: "meet get: anggotaDiterima diganti masuk() (akun sah mana pun membaca tautan rapat)",
-    cari: "allow get: if (portalSah() && anggotaDiterima(pid)) || admin();",
-    ganti: "allow get: if portalSah() || admin();",
+    cari: "allow get: if (portalSah() && anggotaDiterima(pid) && programBerjalan(pid)) || admin();",
+    ganti: "allow get: if (portalSah() && programBerjalan(pid)) || admin();",
   },
   {
     id: "F05-keanggotaan-tulis-admin",
@@ -837,6 +837,20 @@ const MUTAN = [
     deskripsi: "admin(): email terverifikasi tidak diperiksa",
     cari: "return portalSah() && exists(dokPengguna()) && get(dokPengguna()).data.peran == 'admin';",
     ganti: "return masuk() && exists(dokPengguna()) && get(dokPengguna()).data.peran == 'admin';",
+  },
+  {
+    id: "F104-meet-get-program-selesai",
+    target: "firestore",
+    deskripsi: "meet get: programBerjalan dilepas (anggota program yang sudah selesai membaca tautan rapat)",
+    cari: "allow get: if (portalSah() && anggotaDiterima(pid) && programBerjalan(pid)) || admin();",
+    ganti: "allow get: if (portalSah() && anggotaDiterima(pid)) || admin();",
+  },
+  {
+    id: "F105-meet-list-program-selesai",
+    target: "firestore",
+    deskripsi: "meet list: programBerjalan dilepas",
+    cari: "allow list: if (portalSah() && request.query.limit <= 100 && anggotaDiterima(pid) && programBerjalan(pid)) || admin();",
+    ganti: "allow list: if (portalSah() && request.query.limit <= 100 && anggotaDiterima(pid)) || admin();",
   },
   {
     id: "F106-pengerjaan-kosong-semua-akun",

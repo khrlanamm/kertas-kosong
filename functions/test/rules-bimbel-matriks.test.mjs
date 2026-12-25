@@ -689,6 +689,27 @@ for (const a of SEMUA) {
     serangan("meet: kolom tak dikenal ditolak", a, false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), { ...isiMeet(a), catatan: "x" }));
     serangan("meet: diperbarui bukan request.time ditolak", a, false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), { tautan: "https://meet.google.com/abc-defg-hij", diperbarui: Timestamp.fromMillis(1000), diperbaruiOleh: uidIsi(a) }));
   }
+  // Anggota membaca tautan Meet hanya selama programnya berjalan (A-222); keanggotaannya sendiri tetap ada sesudah program
+  // selesai. sah1 dan tentorBeku diterima di program selesai, anggotaLewat di program terbit yang sudah berakhir.
+  const anggotaLewat = (jalankan) => async (db) => {
+    await env.withSecurityRulesDisabled((k) =>
+      setDoc(doc(k.firestore(), "keanggotaan/anggotaLewat"), { uid: "anggotaLewat", programId: ID.lewat, peran: "peserta", status: "diterima", kelas: "A", mapel: [] }),
+    );
+    return jalankan(db);
+  };
+  const usai = [
+    ["selesai", ID.selesai, "peserta", (e) => sebagai(e, "sah1"), (l) => l],
+    ["selesai", ID.selesai, "tentor", (e) => sebagai(e, "tentorBeku"), (l) => l],
+    ["berakhir terlewat", ID.lewat, "peserta", (e) => sebagai(e, "anggotaLewat"), anggotaLewat],
+  ];
+  for (const [nama, pid, peran, aktor, siapkan] of usai) {
+    serangan(`meet: ${peran} program ${nama} tidak lagi membaca tautannya`, aktor, false, siapkan(baca(P(pid, "meet/A_pk_1"))));
+    serangan(`meet: ${peran} program ${nama} tidak lagi membaca daftarnya`, aktor, false, siapkan(daftar(P(pid, "meet"), batas(100))));
+    // Akun yang sama tetap membaca pertemuannya, jadi penolakan di atas bukan karena akunnya.
+    serangan(`meet: ${peran} program ${nama} tetap membaca pertemuannya`, aktor, true, siapkan(baca(P(pid, "pertemuan/A_pk_1"))));
+    serangan(`meet: admin membaca tautan program ${nama} (${peran})`, "admin", true, baca(P(pid, "meet/A_pk_1")), { tulis: false });
+    serangan(`meet: admin membaca daftar program ${nama} (${peran})`, "admin", true, daftar(P(pid, "meet"), batas(100)), { tulis: false });
+  }
   serangan("meet: fasilitator slot lain tidak bisa menulis", "fasilitatorLain", false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), isiMeet("fasilitatorLain")));
   serangan("meet: fasilitator tidak bisa menulis meet slot tentor", "fasilitator", false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pu_1")), isiMeet("fasilitator")));
   serangan("meet: tentor tidak bisa menulis meet", "tentor", false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pu_1")), isiMeet("tentor")));

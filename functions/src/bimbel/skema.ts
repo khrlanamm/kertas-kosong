@@ -4396,10 +4396,10 @@ export const MATRIKS_AKSES = {
   ),
   "program/{pid}/meet/{pertemuanId}": baris(
     X, X, X,
-    sel("semua", "tidak", "anggota diterima; list limit <= 100", 100),
+    sel("semua", "tidak", "anggota diterima, selama program berjalan; list limit <= 100", 100),
     X,
-    sel("semua", "tidak", "anggota diterima; list limit <= 100", 100),
-    sel("semua", "slotSendiri", "tautan; list limit <= 100", 100),
+    sel("semua", "tidak", "anggota diterima, selama program berjalan; list limit <= 100", 100),
+    sel("semua", "slotSendiri", "tautan; selama program berjalan; list limit <= 100", 100),
     sel("semua", "langsung"),
   ),
   "program/{pid}/materi/{id}": baris(

@@ -110,8 +110,9 @@ class TampilProgram {
   /// Kelas peserta diterima; null bila bukan peserta atau belum dibagi.
   String? get kelas => peserta ? anggota!.kelas : null;
 
-  /// Tautan Meet hanya untuk anggota diterima dan admin (rules `meet`), dan hanya selama daftar Meet berhasil dimuat.
-  bool get bolehMeet => (diterima || admin) && !meetGagalDimuat;
+  /// Tautan Meet hanya untuk anggota diterima dan admin selama program berjalan (A-222; rules `meet` menolak anggota sesudah
+  /// program selesai), dan hanya selama daftar Meet berhasil dimuat. Layar memeriksa ini sebelum membaca Meet.
+  bool bolehMeetPada(DateTime sekarang) => (diterima || admin) && program.aktif(sekarang) && !meetGagalDimuat;
 }
 
 bool _tolakIzin(Object galat) => galat is FirebaseException && galat.code == 'permission-denied';
