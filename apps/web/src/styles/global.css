@@ -343,8 +343,20 @@ html.js [role="tabpanel"].aktif {
 }
 
 /* Tanpa JavaScript, tombol yang tidak bisa bekerja disembunyikan. Isinya sudah tampil semua, jadi panel tab memakai judulnya sendiri. */
-html:not(.js) :is([role="tablist"], [data-filter-galeri], .peta-pilih, [data-pita-tombol]) {
+html:not(.js) :is([role="tablist"], [data-filter-galeri], .peta-pilih, [data-pita-tombol], [data-menu-toggle]) {
   display: none;
+}
+/* Tombol menu HP butuh JavaScript, jadi tanpa itu menunya tampil terbuka di atas isi halaman. */
+@media (width < 64rem) {
+  html:not(.js) header:has(#menu-hp) {
+    position: static;
+  }
+  html:not(.js) #menu-hp {
+    display: block;
+    position: static;
+    max-height: none;
+    box-shadow: none;
+  }
 }
 html:not(.js) [data-judul]::before {
   display: block;
