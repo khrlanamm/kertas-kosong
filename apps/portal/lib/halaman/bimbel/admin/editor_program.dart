@@ -128,8 +128,15 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   int? _token;
   bool _tokenSiap = false;
 
+  /// Simpanan langkah sedang dikirim. Dokumen hasilnya biasanya sampai sebelum jawaban server.
+  bool _mengirim = false;
+
   /// Baru menyimpan: ambil token dari kemunculan data berikutnya (itu hasil simpanan kita sendiri).
   bool _adopsi = false;
+
+  /// Program sebelum simpanan yang jawabannya hilang (koneksi putus atau batas waktu); null = tidak ada. Dokumen program
+  /// berikutnya yang menunjukkan apakah simpanan itu masuk.
+  ProgramBimbel? _sebelumPutus;
   bool _konflik = false;
   List<String> _peringatan = const [];
 
@@ -218,7 +225,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _berubah = false;
       _versi = 0;
       _tokenSiap = false;
+      _mengirim = false;
       _adopsi = false;
+      _sebelumPutus = null;
       _konflik = false;
       _peringatan = const [];
       _langkah = tab;
@@ -310,19 +319,24 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _konflik = false;
       _tokenSiap = false;
       _adopsi = false;
+      _sebelumPutus = null;
       _peringatan = const [];
     });
   }
 
   /// Kirim satu langkah ke `kelolaProgram.simpan` dengan token konkurensi. Null bila berhasil, selain itu pesan galat.
   Future<String?> _simpan(Map<String, Object?> perubahan, {String? konfirmasi, bool diam = false}) async {
+    final program = ref.read(programBimbelProvider(widget.programId)).value;
+    setState(() => _mengirim = true);
     try {
       final hasil = await ref
           .read(fungsiBimbelProvider)
           .simpanProgram(programId: widget.programId, perubahan: perubahan, diperbaruiMs: _token, konfirmasi: konfirmasi);
       if (!mounted) return null;
       setState(() {
+        _mengirim = false;
         _adopsi = true;
+        _sebelumPutus = null;
         _konflik = false;
         _peringatan = hasil.peringatan;
       });
@@ -330,12 +344,31 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       if (hasil.perluHitungUlang) _hitungUlang();
       return null;
     } catch (e) {
-      final pesan = GalatBimbel.dari(e).pesan;
+      final galat = GalatBimbel.dari(e);
+      final basi = galat.pesan == pesanKonflikSimpan;
+      // Simpanan sebelumnya belum tampak di dokumen: tokennya basi karena simpanan itu sendiri, bukan karena orang lain.
+      final olehSendiri = basi && (_adopsi || _sebelumPutus != null);
+      final pesan = olehSendiri ? 'Perubahan sebelumnya mungkin sudah tersimpan. Tunggu sebentar, lalu tekan Simpan lagi.' : galat.pesan;
       if (mounted) {
-        if (pesan == pesanKonflikSimpan) setState(() => _konflik = true);
+        setState(() {
+          _mengirim = false;
+          if (galat.jawabanHilang) _sebelumPutus ??= program;
+          if (basi && !olehSendiri) _konflik = true;
+        });
         if (!diam) _pesan(pesan, galat: true);
       }
       return pesan;
+    }
+  }
+
+  /// Simpanan yang jawabannya hilang ternyata sudah masuk ke dokumen program. Isian di layar tetap, jadi admin masih bisa menekan
+  /// Simpan lagi. Nama tampil yang ikut berganti dihitung ulang seperti sesudah simpanan yang jawabannya sampai.
+  void _ternyataTersimpan({required bool namaBerganti}) {
+    if (!mounted) return;
+    if (namaBerganti) {
+      _hitungUlang();
+    } else {
+      _pesan('Perubahan tadi ternyata sudah tersimpan.');
     }
   }
 
@@ -722,15 +755,28 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   );
 
   Widget _kerangka(ProgramBimbel p) {
-    // Token: diambil saat pertama dimuat, dan setelah simpanan sendiri bila data berikutnya sudah masuk.
+    // Token: diambil saat pertama dimuat, dan setelah simpanan sendiri bila data berikutnya sudah masuk. Setiap tulisan ke
+    // dokumen program mencatat penulisnya, jadi perubahan orang lain tidak pernah dikira simpanan sendiri.
+    final token = p.tokenKonkurensi;
     if (!_tokenSiap) {
-      _token = p.tokenKonkurensi;
+      _token = token;
       _tokenSiap = true;
-    } else if (_adopsi && p.tokenKonkurensi != _token) {
-      _token = p.tokenKonkurensi;
-      _adopsi = false;
     }
-    final diubahLain = !_adopsi && p.tokenKonkurensi != _token;
+    final ditulisSendiri = p.diperbaruiOleh == ref.watch(uidAktifProvider);
+    if (token != _token && !_mengirim && (_adopsi || _sebelumPutus != null)) {
+      if (ditulisSendiri) {
+        _token = token;
+        // Dengan _adopsi, dokumen ini hasil simpanan yang sudah dijawab, bukan bukti untuk simpanan yang jawabannya hilang.
+        final sebelum = _adopsi ? null : _sebelumPutus;
+        if (sebelum != null) {
+          final namaBerganti = sebelum.tampilNama != p.tampilNama;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _ternyataTersimpan(namaBerganti: namaBerganti));
+        }
+      }
+      _adopsi = false;
+      _sebelumPutus = null;
+    }
+    final diubahLain = token != _token && !(_mengirim && ditulisSendiri);
     final aktif = _langkahAktif(p);
     final ukuran = MediaQuery.sizeOf(context);
     final lebar = ukuran.width >= 900;
