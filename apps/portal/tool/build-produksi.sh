@@ -22,6 +22,7 @@ test -f build/web/main.dart.js
 # Tab yang masih terbuka membandingkan versinya dengan berkas ini (lib/widget/penjaga_versi.dart).
 printf '{"versi":"%s"}\n' "$versi" > build/web/versi.json
 test -s build/web/versi.json
-# Tes portal berjalan di Dart VM, jadi cacat dart2js hanya terlihat di hasil kompilasi (lihat berkasnya).
+# Tes portal berjalan di Dart VM, jadi cacat dart2js hanya terlihat di hasil kompilasi (lihat berkasnya). Butuh paket
+# typescript dari functions/node_modules.
 node tool/periksa-kompilasi.mjs build/web/main.dart.js
 echo "Portal produksi siap, VERSI_PORTAL=$versi"

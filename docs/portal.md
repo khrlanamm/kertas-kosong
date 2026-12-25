@@ -88,10 +88,10 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
   - hasil langsung tampil, atau baru ada setelah tryout ditutup dan skor dihitung;
   - kunci dan pembahasan tidak pernah terbuka sendiri: admin merilisnya dengan tombol **Rilis pembahasan** di tab Hasil setelah tryout ditutup, dan bisa menariknya lagi.
 - Membatasi siapa yang boleh mengerjakan: semua siswa yang punya akun, atau hanya peserta yang diterima di satu program bimbel (diperiksa di server; tentor dan fasilitator tidak ikut sebagai siswa). Program seminar tidak ditawarkan: untuk peserta seminar, buka tryoutnya untuk semua siswa.
-- Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu atau tombol kembali saat masih ada perubahan memunculkan dialog **Buang perubahan?**. Alamat yang diketik, muat ulang, dan tab yang ditutup ditanyakan browser sendiri (bagian 15). Yang disimpan hanya isian yang kamu ubah; isian lain mengikuti tryout di server, jadi dua admin yang membuka tryout yang sama tidak saling mengembalikan perubahan.
-- **Terbitkan** menolak tryout tanpa subtes, dengan subtes yang belum memiliki soal atau durasinya di luar 1 sampai 240 menit, yang waktu tutupnya sudah lewat, yang dibatasi ke program seminar, atau yang perubahannya belum disimpan. Bagian Jadwal membandingkan jendela tryout dengan total durasi subtes dan memperingatkan bila subtes terakhir akan terpotong.
+- Tab **Pengaturan** punya tombol **Simpan perubahan** yang menempel di bawah layar, dengan keterangan "Ada perubahan yang belum disimpan." atau "Semua perubahan tersimpan.". Perubahan yang belum disimpan tetap ada saat pindah tab atau membuka editor soal. Meninggalkan editor tryout atau editor soal lewat menu atau tombol kembali saat masih ada perubahan memunculkan dialog **Buang perubahan?**. Alamat yang diketik, muat ulang, dan tab yang ditutup ditanyakan browser sendiri (bagian 15). Yang disimpan hanya isian yang kamu ubah; isian lain mengikuti tryout di server, jadi dua admin yang membuka tryout yang sama tidak saling mengembalikan perubahan. Bila koneksi putus saat menyimpan, keterangannya menjadi "Menunggu koneksi. Perubahan terkirim sendiri." sampai server menjawab; halamannya boleh ditinggalkan, asal tab browser tidak ditutup.
+- **Terbitkan** menolak tryout tanpa subtes, dengan subtes yang belum memiliki soal atau durasinya di luar 1 sampai 240 menit, yang waktu tutupnya sudah lewat sebelum ada yang mengerjakan, yang dibatasi ke program seminar, atau yang perubahannya belum disimpan. Tryout yang sudah ditutup dan pernah dikerjakan bisa diterbitkan lagi, misalnya sesudah **Jadikan draf** yang hanya sementara: pesertanya melihat lagi hasil dan pembahasan yang sudah dirilis. Bagian Jadwal membandingkan jendela tryout dengan total durasi subtes dan memperingatkan bila subtes terakhir akan terpotong.
 - Mengubah waktu tutup tryout yang sudah terbit:
-  - menutup tryout yang sedang buka meminta konfirmasi yang menyebut jumlah peserta yang sedang mengerjakan. Subtes yang sudah berjalan tidak terpotong: pesertanya tetap mendapat sisa waktunya, juga setelah memuat ulang halaman;
+  - menutup tryout yang sedang buka meminta konfirmasi yang menyebut jumlah peserta yang tercatat sedang mengerjakan, termasuk yang menutup tabnya di tengah subtes. Subtes yang sudah berjalan tidak terpotong: pesertanya tetap mendapat sisa waktunya, juga setelah memuat ulang halaman;
   - memperpanjang waktu tutup tidak menambah waktu subtes yang sedang berjalan. Tambah waktunya lewat bantuan (bagian 7);
   - membuka lagi tryout yang sudah ditutup menarik pembahasannya dan menyembunyikan skor yang sudah dihitung. Sesudah ditutup, tekan **Hitung ulang skor**.
 - Mengelola subtes: nama, durasi (1 sampai 240 menit, boleh desimal, misalnya 42,5 menit), target jumlah soal (0 sampai 200; 0 berarti tanpa target), dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus.
@@ -490,6 +490,15 @@ Sebelum portal siap, `apps/portal/web/index.html` menampilkan empat tahap yang d
 | JavaScript dimatikan | Penjelasan di `<noscript>` saja |
 
 Waktu saja tidak pernah berarti gagal: unduhan pertama di jaringan lambat bisa lebih dari satu menit.
+
+### Pemeriksaan hasil kompilasi
+
+`flutter test` berjalan di Dart VM, jadi tidak melihat cacat yang baru muncul saat Dart dikompilasi menjadi JavaScript. Satu cacat dart2js (Dart 3.13.3) pernah membuat pindai QR absen seminar selalu ditolak: variabel lokal yang dipakai closure, diisi di dalam `try`, `catch`, atau `finally`, lalu dibaca sesudahnya, bisa terbaca dengan isi yang salah. Dua pemeriksaan menjaganya:
+
+- `apps/portal/tool/build-produksi.sh` memindai `main.dart.js` dengan `apps/portal/tool/periksa-kompilasi.mjs`. Bila polanya ditemukan, atau bentuk keluaran dart2js tidak dikenali lagi, build gagal dan deploy batal. Pemindai memakai paket `typescript` milik `functions`, jadi dependensi `functions` harus terpasang, juga di worktree yang dipakai untuk deploy.
+- `npm test` di `functions` menolak pola itu di kode Dart portal (`functions/test/unit/periksa-kompilasi.test.mjs`).
+
+Untuk pengembang: kembalikan hasilnya dari fungsi pembantu, atau tangani galat di dalam `catch` lalu `return`. Temuan pemindai yang sudah dicoba di browser dan ternyata tidak salah didaftarkan di `PENGECUALIAN` di berkasnya, dengan alasannya.
 
 ### Header hosting
 

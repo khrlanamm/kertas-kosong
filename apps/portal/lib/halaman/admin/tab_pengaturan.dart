@@ -42,6 +42,9 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   bool _sibuk = false;
   bool _menghapus = false;
 
+  /// Simpanan yang belum dijawab server karena koneksinya putus. Tetap terkirim sendiri, juga sesudah halaman ini ditinggalkan.
+  bool _tertunda = false;
+
   /// Kolom [_isian] yang disunting di sini dan belum tersimpan. Baru dilepas setelah server menerima simpanannya: aliran Firestore
   /// memancarkan tulisan lokal lebih dulu lalu kembali ke isi lama bila ditolak, dan suntingannya tidak boleh ikut hilang.
   final Set<String> _diubah = {};
@@ -166,7 +169,8 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       final mengerjakan = switch (_mengerjakan) {
         null => 'Peserta yang sedang mengerjakan tetap mendapat sisa waktu subtesnya.',
         0 => 'Tidak ada peserta yang sedang mengerjakan.',
-        final n => '$n peserta sedang mengerjakan dan tetap mendapat sisa waktu subtesnya.',
+        // Peserta yang menutup tabnya di tengah subtes tetap tercatat, juga sesudah waktunya habis.
+        final n => '$n peserta tercatat sedang mengerjakan. Yang waktunya belum habis tetap mendapat sisa waktu subtesnya.',
       };
       final ya = await konfirmasi(
         context,
@@ -192,7 +196,16 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     ];
     setState(() => _sibuk = true);
     try {
-      await ref.read(repoProvider).perbaruiUjian(u.id, {...kiriman, if (tarikRilis) 'pengaturan.tampilkanPembahasan': false});
+      await tungguTulis(
+        () => ref.read(repoProvider).perbaruiUjian(u.id, {...kiriman, if (tarikRilis) 'pengaturan.tampilkanPembahasan': false}),
+        tertunda: () {
+          if (!mounted) return;
+          setState(() => _tertunda = true);
+          // Sudah diantre, jadi keluar halaman tidak membuangnya. Yang disunting sesudah ini ditandai lagi oleh [_tandai].
+          _penanda.lepas(this);
+          _pesan(galatTulisTertunda.pesan, galat: true);
+        },
+      );
       if (mounted) {
         setState(() {
           // Yang disunting lagi selagi menyimpan tetap belum tersimpan.
@@ -203,13 +216,18 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         _pesan(['Pengaturan tersimpan.', ...akibat].join(' '), lama: akibat.isEmpty ? null : const Duration(seconds: 10));
       }
     } catch (e) {
-      if (mounted) _pesan(pesanGagal('Gagal menyimpan', e), galat: true);
+      if (mounted) {
+        _laporkan();
+        _pesan(pesanGagal('Gagal menyimpan', e), galat: true);
+      }
     } finally {
-      if (mounted) setState(() => _sibuk = false);
+      if (mounted) setState(() => _sibuk = _tertunda = false);
     }
   }
 
-  List<String> _masalahTerbit() {
+  /// [dikerjakan]: sudah ada peserta yang mengerjakannya. Tryout seperti itu boleh diterbitkan lagi sesudah ditutup, supaya
+  /// **Jadikan draf** bisa dibatalkan tanpa membuka tryoutnya lagi.
+  List<String> _masalahTerbit({required bool dikerjakan}) {
     final u = widget.ujian;
     final program = ref.read(semuaProgramProvider).value?.where((p) => p.id == u.programId).firstOrNull;
     return [
@@ -220,7 +238,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         if (!durasiSubtesSah(s.durasiDetik)) 'Durasi ${s.nama} harus 1 sampai 240 menit.',
       if (!u.tutup.isAfter(u.buka))
         'Waktu tutup harus setelah waktu buka.'
-      else if (!u.tutup.isAfter(_sekarang))
+      else if (u.sudahTutup(_sekarang) && !dikerjakan)
         'Waktu tutup sudah lewat. Ubah jadwalnya, lalu simpan.',
       if (program != null && program.jenis != JenisProgram.bimbel)
         'Tryout khusus program hanya untuk program bimbel. Ganti pilihannya di bagian Peserta.',
@@ -231,8 +249,17 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
   Future<void> _ubahStatus(bool terbit) async {
     final repo = ref.read(repoProvider);
     final u = widget.ujian;
+    final tutup = u.sudahTutup(_sekarang);
+    final bool dikerjakan;
+    try {
+      dikerjakan = (tutup || !terbit) && await repo.adaPeserta(u.id);
+    } catch (e) {
+      if (mounted) _pesan('Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
+      return;
+    }
+    if (!mounted) return;
     if (terbit) {
-      final masalah = _masalahTerbit();
+      final masalah = _masalahTerbit(dikerjakan: dikerjakan);
       if (masalah.isNotEmpty) {
         await showDialog<void>(
           context: context,
@@ -251,38 +278,32 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
           if (s.targetSoal > 0 && (u.jumlahSoal[s.id] ?? 0) != s.targetSoal)
             '${s.singkatan.isEmpty ? s.nama : s.singkatan}: ${u.jumlahSoal[s.id] ?? 0}/${s.targetSoal}',
       ];
-      if (!mounted) return;
       final ya = await konfirmasi(
         context,
         judul: 'Terbitkan tryout?',
-        isi: [
-          '${u.programId == null ? 'Peserta' : 'Peserta program ini'} akan melihat tryout ini dan bisa '
-              '${u.belumDibuka(_sekarang) ? 'mengerjakannya mulai ${formatTanggalJam(u.buka)}' : 'langsung mengerjakannya sampai ${formatTanggalJam(u.tutup)}'}.',
-          if (_terpotong(u, u.buka, u.tutup))
-            'Jendela tryout ${formatJendela(u.tutup.difference(u.buka))} lebih pendek dari total durasi subtes ${formatDurasi(u.totalDetik)}. '
-                'Subtes terakhir akan terpotong saat tryout ditutup.',
-          if (kurang.isNotEmpty) 'Jumlah soal belum sesuai target: ${kurang.join(', ')}.',
-        ].join('\n\n'),
+        isi: tutup
+            ? 'Tryout ini sudah ditutup, jadi peserta tidak bisa mulai mengerjakan. '
+                  'Yang sudah mengerjakan bisa melihat lagi hasil dan pembahasan yang sudah dirilis.'
+            : [
+                '${u.programId == null ? 'Peserta' : 'Peserta program ini'} akan melihat tryout ini dan bisa '
+                    '${u.belumDibuka(_sekarang) ? 'mengerjakannya mulai ${formatTanggalJam(u.buka)}' : 'langsung mengerjakannya sampai ${formatTanggalJam(u.tutup)}'}.',
+                if (_terpotong(u, u.buka, u.tutup))
+                  'Jendela tryout ${formatJendela(u.tutup.difference(u.buka))} lebih pendek dari total durasi subtes ${formatDurasi(u.totalDetik)}. '
+                      'Subtes terakhir akan terpotong saat tryout ditutup.',
+                if (kurang.isNotEmpty) 'Jumlah soal belum sesuai target: ${kurang.join(', ')}.',
+              ].join('\n\n'),
         ya: 'Terbitkan',
       );
       if (!ya) return;
     } else {
-      final bool ada;
-      try {
-        ada = await repo.adaPeserta(u.id);
-      } catch (e) {
-        if (mounted) _pesan('Belum bisa memeriksa peserta. ${GalatBimbel.dari(e).pesan}', galat: true);
-        return;
-      }
-      if (!mounted) return;
       final ya = await konfirmasi(
         context,
         judul: 'Jadikan draf?',
-        isi: ada
+        isi: dikerjakan
             ? 'Sudah ada peserta yang mengerjakan. Tryout akan disembunyikan dari peserta, dan mereka tidak bisa melanjutkan.'
             : 'Tryout akan disembunyikan dari peserta.',
         ya: 'Jadikan draf',
-        bahaya: ada,
+        bahaya: dikerjakan,
       );
       if (!ya) return;
     }
@@ -352,7 +373,11 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         BilahAksi(
           key: _kunciBilah,
           keterangan: Text(
-            _berubah ? 'Ada perubahan yang belum disimpan.' : 'Semua perubahan tersimpan.',
+            _tertunda
+                ? 'Menunggu koneksi. Perubahan terkirim sendiri.'
+                : _berubah
+                ? 'Ada perubahan yang belum disimpan.'
+                : 'Semua perubahan tersimpan.',
             style: tema.textTheme.bodySmall,
           ),
           aksi: [

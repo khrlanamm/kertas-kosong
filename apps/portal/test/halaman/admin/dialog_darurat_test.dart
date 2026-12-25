@@ -164,6 +164,26 @@ void main() {
       );
     });
 
+    testWidgets('pilihan yang diganti selagi menunggu server tidak mengubah pesannya', (tester) async {
+      final fungsi = await _buka(tester, sesi: _sesi(aktif: 'pu'));
+      final jawab = Completer<void>();
+      fungsi
+        ..hasil = (batas: DateTime.utc(2027, 5, 3, 3, 25), menit: 10)
+        ..tahan = jawab.future;
+      await tester.tap(_tombol(AksiPengerjaan.tambahWaktu));
+      await tester.pump();
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('30 menit').last, warnIfMissed: false);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(AksiPengerjaan.bukaUlang.keterangan), warnIfMissed: false);
+      await tester.pump();
+      jawab.complete();
+      await tester.pumpAndSettle();
+      expect(fungsi.panggilan, [(subtesId: 'pu', aksi: AksiPengerjaan.tambahWaktu, menit: 10)]);
+      expect(find.text('Waktu Ani ditambah 10 menit, sampai pukul 10.25 WIB.'), findsOneWidget);
+    });
+
     testWidgets('ulang dari awal', (tester) async {
       final fungsi = await _buka(tester, sesi: _sesi(selesai: ['pu']));
       await tester.tap(find.text(AksiPengerjaan.ulangAwal.keterangan));
