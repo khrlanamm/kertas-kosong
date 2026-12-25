@@ -35,7 +35,7 @@ export const kegiatanAyoKuliah = [
   { nama: "Bimbel gratis", isi: "Bimbingan belajar intensif persiapan UTBK-SNBT oleh tentor relawan." },
   { nama: "Tryout", isi: "Tryout untuk mengukur kesiapan dan memantau kemajuan peserta." },
   { nama: "Layanan konsultasi", isi: "Konsultasi jurusan, jalur masuk PTN dan PTS, serta informasi beasiswa." },
-  { nama: "Home visit", isi: "Kunjungan ke rumah untuk membantu siswa yang terkendala restu orang tua atau masalah keluarga." },
+  { nama: "Kunjungan rumah", isi: "Datang ke rumah untuk membantu siswa yang terkendala restu orang tua atau masalah keluarga." },
   { nama: "Pendampingan tes", isi: "Bantuan informasi tempat tes dan penginapan selama tes masuk perguruan tinggi." },
 ];
 
@@ -77,13 +77,22 @@ export const seminar: { tahun: string; waktu: string; tema: string; materi: stri
   },
 ];
 
-/** `foto` kosong berarti langkah itu memakai ilustrasi, karena belum ada dokumentasinya. */
-export const alurBerbagi = [
+interface LangkahBerbagi {
+  judul: string;
+  isi: string;
+  /** Kosong berarti langkah itu memakai ilustrasi, karena belum ada dokumentasinya. */
+  foto?: string;
+  alt?: string;
+  /** Kelas posisi potongan foto, ditulis utuh supaya terbaca Tailwind. */
+  posisi?: string;
+}
+
+export const alurBerbagi: readonly LangkahBerbagi[] = [
   { judul: "Celengan Akhirat", isi: "Celengan dibagikan kepada para donatur, dan donasi juga bisa disalurkan secara digital.", foto: "berbagi/celengan-akhirat-2026.jpg", alt: "Deretan Celengan Akhirat yang siap dibagikan" },
   { judul: "Data penerima", isi: "Data penerima dikumpulkan dari relawan di berbagai daerah." },
-  { judul: "Buka celengan", isi: "Celengan biasanya dibuka bersama-sama, diiringi buka puasa bersama.", foto: "berbagi/celengan-terkumpul-2026.jpg", alt: "Celengan yang kembali dari para donatur" },
-  { judul: "Belanja dan pengemasan", isi: "Baju dibeli dan dikemas sesuai ukuran tiap anak.", foto: "berbagi/belanja-baju-2020.jpg", alt: "Relawan memilih baju lebaran di toko" },
-  { judul: "Penyaluran langsung", isi: "Paket diantar ke rumah penerima menjelang Lebaran.", foto: "berbagi/penyaluran-tangan-2026.jpg", alt: "Tangan relawan menyerahkan tas berisi baju lebaran" },
+  { judul: "Buka celengan", isi: "Celengan biasanya dibuka bersama-sama, diiringi buka puasa bersama.", foto: "berbagi/buka-bersama-2026.jpg", alt: "Relawan duduk melingkar di tikar saat buka puasa bersama", posisi: "object-left" },
+  { judul: "Belanja dan pengemasan", isi: "Baju dibeli dan dikemas sesuai ukuran tiap anak.", foto: "berbagi/belanja-baju-2020.jpg", alt: "Relawan memilih baju Lebaran di toko" },
+  { judul: "Penyaluran langsung", isi: "Paket diantar ke rumah penerima menjelang Lebaran.", foto: "berbagi/penyaluran-tangan-2026.jpg", alt: "Tangan relawan menyerahkan tas berisi baju Lebaran" },
 ];
 
 interface CapaianBerbagi {

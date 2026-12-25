@@ -49,8 +49,29 @@
   h4 {
     @apply text-tinta-950 text-balance;
   }
+  /* `main` memotong isi yang keluar layar, jadi kata yang tidak muat harus dipecah. */
+  main {
+    overflow-wrap: break-word;
+  }
+  /* Tulisan browser dibesarkan di HP: lebar layar kurang dari 20 kali ukuran huruf. Isi flex dan grid juga ikut menyempit. */
+  @media (width < 20rem) {
+    main {
+      overflow-wrap: anywhere;
+    }
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-tinta-600;
+  }
+  .latar-gelap :focus-visible {
+    outline-color: var(--color-stabilo);
+  }
+  /* Kartu putih atau kuning di dalam blok gelap: garis fokus kuning tidak terlihat di sana. */
+  .latar-gelap .latar-terang :focus-visible {
+    outline-color: var(--color-tinta-600);
+  }
+  #lightbox :focus-visible {
+    outline: 3px solid white;
+    opacity: 1;
   }
   /* Elemen yang difokus tidak boleh berhenti di bawah header lengket, atau di bawah bilah kedua pada halaman yang memilikinya. */
   main :focus-visible {
@@ -61,14 +82,14 @@
   }
 }
 
-/* Garis buku tulis untuk latar bagian hero. */
+/* Garis buku tulis untuk latar bagian hero. `--garis` mengatur pekatnya; di HP hero memakai 15% supaya teks tidak tercoret. */
 @utility garis-buku {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
     transparent 35px,
-    color-mix(in oklab, var(--color-tinta-300) 35%, transparent) 35px,
-    color-mix(in oklab, var(--color-tinta-300) 35%, transparent) 36px
+    color-mix(in oklab, var(--color-tinta-300) var(--garis, 35%), transparent) 35px,
+    color-mix(in oklab, var(--color-tinta-300) var(--garis, 35%), transparent) 36px
   );
 }
 
@@ -134,11 +155,12 @@
   }
 }
 
-/* Kartu yang terangkat saat disentuh. */
+/* Kartu yang terangkat saat disentuh. `opacity` untuk kartu yang juga masuk dengan [data-muncul]. */
 @utility kartu-angkat {
   transition:
     translate 0.3s var(--ease-kertas),
-    box-shadow 0.3s var(--ease-kertas);
+    box-shadow 0.3s var(--ease-kertas),
+    opacity 0.7s var(--ease-kertas) var(--jeda, 0ms);
   &:hover {
     translate: 0 -0.25rem;
     box-shadow: 0 16px 32px -16px rgb(19 38 47 / 0.3);
@@ -213,7 +235,7 @@
     animation: jalan-pita 36s linear infinite;
   }
   .pita:hover .pita-isi,
-  .pita:focus-within .pita-isi {
+  [data-pita="jeda"] .pita-isi {
     animation-play-state: paused;
   }
   @keyframes jalan-pita {
@@ -285,8 +307,8 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
+    /* `none`, bukan durasi sangat pendek: `transition-property` bawaannya `all`, sehingga skrip yang mengukur elemen tepat setelah class berganti masih membaca ukuran lama. */
+    transition: none !important;
   }
   html.js [data-muncul] {
     opacity: 1;
@@ -309,7 +331,8 @@
     padding-inline: 1rem;
     animation: none;
   }
-  .pita-isi[aria-hidden="true"] {
+  .pita-isi[aria-hidden="true"],
+  [data-pita-tombol] {
     display: none;
   }
   ::view-transition-group(*),
@@ -330,5 +353,115 @@ html.js [role="tabpanel"].aktif {
   from {
     opacity: 0;
     translate: 0 0.75rem;
+  }
+}
+
+/* Tanpa JavaScript, tombol yang tidak bisa bekerja disembunyikan. Isinya sudah tampil semua, jadi panel tab memakai judulnya sendiri. */
+html:not(.js) :is([role="tablist"], [data-filter-galeri], .peta-pilih, [data-pita-tombol], [data-menu-toggle]) {
+  display: none;
+}
+/* Tombol menu HP butuh JavaScript, jadi tanpa itu menunya tampil terbuka di atas isi halaman. */
+@media (width < 64rem) {
+  html:not(.js) header:has(#menu-hp) {
+    position: static;
+  }
+  html:not(.js) #menu-hp {
+    display: block;
+    position: static;
+    max-height: none;
+    box-shadow: none;
+  }
+}
+html:not(.js) [data-judul]::before {
+  display: block;
+  content: attr(data-judul);
+  font-weight: 700;
+}
+
+/* Layar sangat pendek (HP mendatar, atau zoom 400%): bilah lengket ikut bergulir supaya isi tetap terbaca. */
+@media (max-height: 30rem) {
+  header.sticky,
+  [data-filter-galeri],
+  #baca > .sticky {
+    position: relative;
+    top: auto;
+  }
+}
+
+/* Mode kontras tinggi menghapus warna latar, jadi pilihan aktif ditandai dengan warna sistem. */
+@media (forced-colors: active) {
+  [aria-pressed="true"],
+  [role="tab"][aria-selected="true"],
+  nav [aria-current="page"] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  [role="tab"][aria-selected="true"] * {
+    color: inherit !important;
+  }
+  .tombol-utama,
+  [role="tab"],
+  .peta-pilih {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* Cetak: semua isi ikut tercetak, termasuk panel tab lain dan jawaban yang sedang tertutup. */
+@media print {
+  /* Hasil cetak diambil seketika, jadi tidak ada gerak yang sempat selesai atau yang bergantung pada posisi gulir. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  html.js [data-muncul] {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: 1 !important;
+  }
+  html.js .stabilo {
+    background-size: 100% 42% !important;
+  }
+  /* `:is(.aktif, *)` menyamakan kekhususan dengan aturan `:not(.aktif)` di atas, supaya semua panel tercetak. */
+  html.js [role="tabpanel"]:is(.aktif, *) {
+    display: block;
+  }
+  /* Judul panel, karena tab yang menyebut namanya tidak tercetak. */
+  [data-judul]::before {
+    display: block;
+    content: attr(data-judul);
+    font-weight: 700;
+  }
+  /* Susunan flex, grid hero, dan overflow tersembunyi tidak bisa dipotong antarhalaman, sehingga meninggalkan halaman kosong. */
+  body,
+  .garis-buku > div {
+    display: block;
+  }
+  /* Tanpa grid, jarak antara teks hero dan fotonya ikut hilang. */
+  .geser-lembut {
+    margin-top: 2.5rem;
+  }
+  main,
+  section {
+    overflow: visible !important;
+  }
+  /* Gambar tidak bisa dipotong antarhalaman. Tanpa aturan ini gambar pindah ke halaman berikutnya, lalu sisanya terpotong bingkai kartunya. */
+  main :is(figure, article, li, .kartu-angkat, .hp-layar) {
+    break-inside: avoid;
+  }
+  .faq::details-content {
+    block-size: auto;
+    content-visibility: visible;
+  }
+  header.sticky {
+    position: static;
+  }
+  [role="tablist"],
+  [data-filter-galeri],
+  .pita,
+  [data-menu-toggle] {
+    display: none !important;
   }
 }

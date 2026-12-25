@@ -1,11 +1,11 @@
 ---
-import { getImage } from "astro:assets";
-import { foto } from "../lib/foto";
+import Foto from "./Foto.astro";
+import Icon from "./Icon.astro";
 
 interface Props {
   /** Nama berkas di src/assets/video/. */
   src: string;
-  /** Gambar pengganti, path di src/assets/foto/. */
+  /** Gambar sebelum video diputar, path di src/assets/foto/. */
   poster: string;
   ket: string;
   alt: string;
@@ -17,28 +17,68 @@ const { src, poster, ket, alt, class: className } = Astro.props;
 const semua = import.meta.glob<string>("../assets/video/*.mp4", { query: "?url", import: "default", eager: true });
 const url = semua[`../assets/video/${src}`];
 if (!url) throw new Error(`Video tidak ditemukan di src/assets/video: ${src}`);
-const gambar = await getImage({ src: foto(poster), width: 960, format: "webp" });
 ---
 
 <figure data-muncul="skala" class:list={["relative overflow-hidden rounded-2xl bg-tinta-100", className]}>
-  <video data-video-loop muted loop playsinline preload="none" poster={gambar.src} aria-label={alt} class="block aspect-video w-full object-cover">
+  <!-- Bukan atribut poster: browser mengunduh poster sejak awal, sedangkan gambar lazy menunggu sampai hampir terlihat. -->
+  <Foto src={poster} alt="" sizes="(min-width: 1152px) 1104px, 100vw" class="absolute inset-0 size-full object-cover" />
+  <video data-video-loop muted loop playsinline preload="none" aria-label={alt} class="relative block aspect-video w-full object-cover">
     <source src={url} type="video/mp4" />
   </video>
-  <figcaption class="tulisan absolute bottom-0 left-0 rounded-tr-xl bg-kertas px-4 py-1 text-xl text-tinta-900">{ket}</figcaption>
+  <figcaption class="tulisan absolute bottom-3 left-3 rounded-lg bg-kertas px-4 py-1 text-xl text-tinta-900">{ket}</figcaption>
+  <button
+    type="button"
+    data-video-tombol
+    aria-label="Putar video"
+    class="absolute bottom-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-kertas text-tinta-900 shadow-sm hover:bg-white print:hidden"
+  >
+    <span data-video-ikon="jeda" class="hidden"><Icon name="Pause" class="size-5" /></span>
+    <span data-video-ikon="putar"><Icon name="Play" class="size-5" /></span>
+  </button>
 </figure>
 
-<script>
-  const hemat = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  const kurangiGerak = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!hemat && !kurangiGerak) {
-    document.querySelectorAll<HTMLVideoElement>("[data-video-loop]").forEach((video) => {
-      new IntersectionObserver(
-        ([e]) => {
-          if (e.isIntersecting) video.play().catch(() => {});
-          else video.pause();
-        },
-        { threshold: 0.3 },
-      ).observe(video);
-    });
+<style>
+  :global(html:not(.js)) [data-video-tombol] {
+    display: none;
   }
+  /* Tanpa JavaScript, kontrol bawaan browser tampil di bawah, jadi keterangannya pindah ke atas. */
+  :global(html:not(.js)) figcaption {
+    top: 0.75rem;
+    bottom: auto;
+  }
+</style>
+
+<script>
+  const jaringan = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  const hemat = jaringan?.saveData || ["slow-2g", "2g", "3g"].includes(jaringan?.effectiveType ?? "");
+  const kurangiGerak = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  document.querySelectorAll<HTMLVideoElement>("[data-video-loop]").forEach((video) => {
+    const tombol = video.parentElement?.querySelector<HTMLButtonElement>("[data-video-tombol]");
+    // Pilihan pengunjung menang atas gulir: video yang dijeda manual tidak diputar lagi saat terlihat kembali.
+    let bolehPutar = !hemat && !kurangiGerak;
+    const putar = () => video.play().catch(() => {});
+
+    const perbarui = () => {
+      tombol?.setAttribute("aria-label", video.paused ? "Putar video" : "Jeda video");
+      tombol?.querySelector('[data-video-ikon="jeda"]')?.classList.toggle("hidden", video.paused);
+      tombol?.querySelector('[data-video-ikon="putar"]')?.classList.toggle("hidden", !video.paused);
+    };
+    video.addEventListener("play", perbarui);
+    video.addEventListener("pause", perbarui);
+    tombol?.addEventListener("click", () => {
+      bolehPutar = video.paused;
+      if (bolehPutar) putar();
+      else video.pause();
+    });
+
+    new IntersectionObserver(
+      (kabar) => {
+        const e = kabar[kabar.length - 1];
+        if (!e.isIntersecting) video.pause();
+        else if (bolehPutar) putar();
+      },
+      { threshold: 0.3 },
+    ).observe(video);
+  });
 </script>
