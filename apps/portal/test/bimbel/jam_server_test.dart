@@ -103,6 +103,29 @@ void main() {
     });
   });
 
+  test('PendeteksiLoncatan: jam perangkat yang diubah terbaca satu kali per perubahan, ke dua arah', () {
+    final jam = JamPalsu(1000000);
+    var monoton = Duration.zero;
+    final loncatan = PendeteksiLoncatan(jam.baca, () => monoton);
+    void berlalu(Duration lama) {
+      jam.sekarangMs += lama.inMilliseconds;
+      monoton += lama;
+    }
+
+    berlalu(const Duration(hours: 1));
+    expect(loncatan.terjadi(), isFalse);
+    jam.sekarangMs += 3000;
+    expect(loncatan.terjadi(), isFalse, reason: 'perbedaan kecil masih wajar');
+    jam.sekarangMs += 1000;
+    expect(loncatan.terjadi(), isTrue);
+    expect(loncatan.terjadi(), isFalse);
+    berlalu(const Duration(minutes: 5));
+    jam.sekarangMs -= 600000;
+    expect(loncatan.terjadi(), isTrue);
+    berlalu(const Duration(minutes: 5));
+    expect(loncatan.terjadi(), isFalse);
+  });
+
   group('jamServerProvider', () {
     ProviderContainer buat(FakeFungsiBimbel fungsi, JamPalsu jam) {
       final c = ProviderContainer(overrides: [fungsiBimbelProvider.overrideWithValue(fungsi), jamPerangkatProvider.overrideWithValue(jam.baca)]);
@@ -393,6 +416,23 @@ void main() {
       await b;
       expect(c.read(jamServerProvider).selisih, const Duration(seconds: 5));
       expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(1));
+      c.dispose();
+    });
+
+    testWidgets('selaraskanUlang: pengukuran yang berangkat sebelum jam perangkat meloncat ditunggu, lalu diulang', (tester) async {
+      final jam = JamPalsu(1000000);
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableWaktuServer);
+      final c = buat(fungsi, jam);
+      c.read(jamServerProvider);
+      await tester.pump();
+      jam.sekarangMs += 600000;
+      final ulang = c.read(jamServerProvider.notifier).selaraskanUlang();
+      tahan.complete({'sekarangMs': 1000000});
+      fungsi.atur(Kontrak.callableWaktuServer, {'sekarangMs': 1000000});
+      await ulang;
+      expect(fungsi.panggilanUntuk(Kontrak.callableWaktuServer), hasLength(2));
+      expect(c.read(jamServerProvider).sekarangMs, 1000000, reason: 'yang pertama saja meleset setengah loncatan');
       c.dispose();
     });
 
