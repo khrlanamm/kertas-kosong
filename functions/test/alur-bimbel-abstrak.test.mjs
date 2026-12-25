@@ -485,7 +485,7 @@ test("tinjau: masukan tidak sah ditolak invalid-argument; status diajukan tidak 
 // Program dan pertemuan
 // ---------------------------------------------------------------------------------------------
 
-test("program: tidak ada, seminar, selesai, berakhir, atau sedang dihapus ditolak untuk kirim dan tinjau; orang luar mendapat jawaban yang sama untuk semua keadaan", async () => {
+test("program: tidak ada, seminar, selesai, berakhir, atau sedang dihapus ditolak untuk kirim dan tinjau (admin tetap boleh meninjau sesudah selesai atau berakhir); orang luar mendapat jawaban yang sama untuk semua keadaan", async () => {
   const [p1, p2] = peserta;
   const TIDAK_AKTIF = "Program ini sudah tidak aktif."; // kalimat yang sama dengan absen, kodeAbsen, buka, dan tutup (A-81)
   const bukanPeserta = "Hanya peserta program ini yang bisa mengirim abstrak.";
@@ -500,18 +500,18 @@ test("program: tidak ada, seminar, selesai, berakhir, atau sedang dihapus ditola
   };
   await semai("abs-program-lain", { peserta: [{ uid: p2.uid }] });
   const kasus = [
-    ["program selesai", { program: { status: "selesai" } }, "failed-precondition", TIDAK_AKTIF],
-    ["program lewat tanggal berakhir", { program: { berakhir: ts(Date.now() - HARI) } }, "failed-precondition", TIDAK_AKTIF],
-    ["program sedang dihapus", { program: { status: "dihapus" } }, "failed-precondition", TIDAK_AKTIF],
-    ["program seminar", { seminar: true }, "failed-precondition", "Fitur ini hanya untuk program bimbel."],
+    ["program selesai", { program: { status: "selesai" } }, "failed-precondition", TIDAK_AKTIF, true],
+    ["program lewat tanggal berakhir", { program: { berakhir: ts(Date.now() - HARI) } }, "failed-precondition", TIDAK_AKTIF, true],
+    ["program sedang dihapus", { program: { status: "dihapus" } }, "failed-precondition", TIDAK_AKTIF, false],
+    ["program seminar", { seminar: true }, "failed-precondition", "Fitur ini hanya untuk program bimbel.", false],
   ];
-  for (const [nama, opsi, code, pesan] of kasus) {
+  for (const [nama, opsi, code, pesan, adminBoleh] of kasus) {
     const P = `abs-program-${nama.replaceAll(" ", "-")}`;
     await semai(P, { ...opsi, peserta: [{ uid: p1.uid }], pertemuan: [["A_pu_1", {}]], abstrak: [{ uid: p1.uid, pertemuanId: "A_pu_1" }] });
     const awal = await keadaan(P);
     // Pemanggil yang sah (peserta program itu, admin, dan fasilitator slotnya) tetap mendapat pesan yang spesifik.
     await harusGagal(kirim(p1, P, "A_pu_1"), code, pesan, `kirim: ${nama}`);
-    await harusGagal(tinjau(admin, P, "A_pu_1", p1.uid, "diterima"), code, pesan, `tinjau admin: ${nama}`);
+    if (!adminBoleh) await harusGagal(tinjau(admin, P, "A_pu_1", p1.uid, "diterima"), code, pesan, `tinjau admin: ${nama}`);
     if (opsi.seminar !== true) await harusGagal(tinjau(fasil, P, "A_pu_1", p1.uid, "diterima"), code, pesan, `tinjau fasilitator: ${nama}`);
     await orangLuar(P, nama);
     assert.deepEqual(await keadaan(P), awal, `${nama}: tidak ada yang berubah`);
@@ -523,6 +523,24 @@ test("program: tidak ada, seminar, selesai, berakhir, atau sedang dihapus ditola
   await tulis([[`keanggotaan/${p1.uid}`, dokKeanggotaan(p1.uid, { programId: "abs-program-tidak-ada" })]]);
   await harusGagal(kirim(p1, "abs-program-tidak-ada", "A_pu_1"), "not-found", "Program tidak ditemukan.", "kirim: program tidak ada");
   await harusGagal(tinjau(admin, "abs-program-tidak-ada", "A_pu_1", p1.uid, "diterima"), "not-found", "Program tidak ditemukan.", "tinjau: program tidak ada");
+});
+
+test("tinjau: sesudah program selesai atau berakhir admin masih bisa meninjau dan skornya ikut berubah; peserta dan fasilitator tidak (A-210)", async () => {
+  const [p1] = peserta;
+  const TIDAK_AKTIF = "Program ini sudah tidak aktif.";
+  for (const [P, program] of [["abs-susulan-selesai", { status: "selesai" }], ["abs-susulan-berakhir", { berakhir: ts(Date.now() - HARI) }]]) {
+    await semai(P, { program, peserta: [{ uid: p1.uid }], pertemuan: [["A_pu_1", {}]], abstrak: [{ uid: p1.uid, pertemuanId: "A_pu_1" }] });
+    await harusGagal(tinjau(fasil, P, "A_pu_1", p1.uid, "diterima"), "failed-precondition", TIDAK_AKTIF, `${P}: fasilitator`);
+    const r = await tinjau(admin, P, "A_pu_1", p1.uid, "diterima", "Ringkasannya lengkap.");
+    assert.deepEqual(r, { poin: 5 }, P);
+    keluaranSah("tinjau", r);
+    const abstrak = await bacaAbstrak(P, "A_pu_1", p1.uid);
+    assert.deepEqual([abstrak.status, abstrak.poin, abstrak.ditinjauOlehUid], ["diterima", 5, admin.uid], P);
+    assert.equal((await skorSesuaiSumber(P, p1.uid, P)).poin, 5, P);
+    assert.deepEqual(await tinjau(admin, P, "A_pu_1", p1.uid, "ditolak", "Tautannya tidak bisa dibuka."), { poin: 0 }, P);
+    assert.equal((await skorSesuaiSumber(P, p1.uid, `${P} ditolak`)).poin, 0, P);
+    await harusGagal(kirim(p1, P, "A_pu_1", TEKS_LAIN), "failed-precondition", TIDAK_AKTIF, `${P}: kirim ulang`);
+  }
 });
 
 test("kirim: setiap cabang syarat ditolak dengan pesan kontrak, sah bila semua terpenuhi, dan tidak menulis apa pun saat ditolak", async () => {
