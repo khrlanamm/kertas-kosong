@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,16 +46,24 @@ class FotoMuat {
 }
 
 /// Cache Foto Profil untuk avatar dan detail di menu Pengguna. [minta] mengantre uid; antrean dikirim berkelompok (paling
-/// banyak `Kontrak.batasFotoAkunAdminUidMaks` uid per panggilan `ambilFoto.akunAdmin`). Butir `tunda` diantre lagi. Cache
-/// paling banyak [batasCache] foto; yang tertua dibuang lebih dulu. Dilepas saat halaman ditutup.
+/// banyak `Kontrak.batasFotoAkunAdminUidMaks` uid per panggilan `ambilFoto.akunAdmin`). Butir `tunda` diantre lagi, dan
+/// kelompok yang gagal dicoba sekali lagi sebelum ditandai [FotoMuat.gagal]. Cache paling banyak [batasCache] foto; yang tertua
+/// dibuang lebih dulu. Dilepas saat halaman ditutup.
 class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
   static const int batasCache = 300;
 
+  /// Jeda sebelum kelompok yang gagal dicoba lagi.
+  static const Duration _jedaUlang = Duration(seconds: 2);
+
   final Set<String> _antre = {};
   bool _jalan = false;
+  Timer? _ulang;
 
   @override
-  Map<String, FotoMuat> build() => const {};
+  Map<String, FotoMuat> build() {
+    ref.onDispose(() => _ulang?.cancel());
+    return const {};
+  }
 
   void minta(String uid) {
     if (state.containsKey(uid) || _antre.contains(uid)) return;
@@ -71,6 +80,17 @@ class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
     minta(uid);
   }
 
+  Future<List<FotoAkunAdmin>> _ambil(FungsiBimbel fungsi, List<String> kelompok) async {
+    try {
+      return await fungsi.ambilFotoAkunAdmin(kelompok);
+    } catch (_) {
+      final jeda = Completer<void>();
+      _ulang = Timer(_jedaUlang, jeda.complete);
+      await jeda.future;
+    }
+    return fungsi.ambilFotoAkunAdmin(kelompok);
+  }
+
   Future<void> _proses() async {
     final fungsi = ref.read(fungsiBimbelProvider);
     try {
@@ -80,7 +100,7 @@ class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
         state = {...state, for (final u in kelompok) u: FotoMuat.sedang};
         Map<String, FotoMuat> hasil;
         try {
-          final foto = await fungsi.ambilFotoAkunAdmin(kelompok);
+          final foto = await _ambil(fungsi, kelompok);
           hasil = {};
           for (final f in foto) {
             if (f.tunda) {

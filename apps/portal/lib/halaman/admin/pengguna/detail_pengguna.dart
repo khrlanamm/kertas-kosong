@@ -47,6 +47,7 @@ class DetailPengguna extends ConsumerWidget {
     final p = baris.pengguna;
     final tema = Theme.of(context).textTheme;
     final profil = barisProfil(p.isiProfil);
+    final fotoGagal = ref.watch(fotoPenggunaProvider.select((m) => m[p.uid]?.gagal ?? false));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,6 +71,15 @@ class DetailPengguna extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(child: AvatarPengguna(pengguna: p, ukuran: 160, besar: true)),
+                if (fotoGagal)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text('Foto gagal dimuat.'),
+                      TextButton(onPressed: () => ref.read(fotoPenggunaProvider.notifier).ulangi(p.uid), child: const Text('Coba lagi')),
+                    ],
+                  ),
                 const SizedBox(height: Jarak.s4),
                 Wrap(
                   spacing: Jarak.s2,
@@ -145,7 +155,8 @@ class _Baris extends StatelessWidget {
 }
 
 /// Avatar akun: Foto Profil terbaru dari [fotoPenggunaProvider] (dimuat saat pertama tampil, hanya bila `adaFoto`), atau
-/// inisial. [besar] memakai sudut membulat, bukan lingkaran.
+/// inisial. Foto yang gagal dimuat diberi tanda, supaya tidak dikira belum berfoto. [besar] memakai sudut membulat, bukan
+/// lingkaran.
 class AvatarPengguna extends ConsumerWidget {
   const AvatarPengguna({super.key, required this.pengguna, this.ukuran = 40, this.besar = false});
 
@@ -180,10 +191,30 @@ class AvatarPengguna extends ConsumerWidget {
     } else {
       isi = _inisial();
     }
-    return SizedBox(
+    final gambar = SizedBox(
       width: ukuran,
       height: ukuran,
       child: besar ? ClipRRect(borderRadius: Sudut.rSedang, child: isi) : ClipOval(child: isi),
+    );
+    if (foto?.gagal != true) return gambar;
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: 'Foto ${p.nama} gagal dimuat',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          gambar,
+          Positioned(
+            right: -4,
+            bottom: -4,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: Icon(Icons.sync_problem, size: besar ? 32 : 20, color: Warna.salah),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

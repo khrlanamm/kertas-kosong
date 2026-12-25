@@ -123,6 +123,7 @@ Future<_Pasang> _pasang(
   Stream<User?>? akun,
   Future<List<PendaftarProgram>> Function()? pendaftaran,
   Map<String, Object?> Function(Map<String, Object?> data) jawabFoto = _jawabFoto,
+  bool tunggu = true,
   double lebar = 1280,
   double tinggi = 800,
   double skala = 1.0,
@@ -156,7 +157,7 @@ Future<_Pasang> _pasang(
           : MaterialApp.router(theme: temaUji, builder: skalaBuilder(skala), routerConfig: router),
     ),
   );
-  await tester.pumpAndSettle();
+  if (tunggu) await tester.pumpAndSettle();
   return _Pasang(repo, fungsi, unduhan);
 }
 
@@ -357,6 +358,50 @@ void main() {
     expect(find.text('Bimbel UTBK 2027 · Fasilitator · Diterima'), findsOneWidget);
     expect(find.text('Seminar Ayo Kuliah · Seminar · Diterima'), findsOneWidget);
     expect(find.text('Bimbel UTBK 2027 · Peserta · Menunggu verifikasi'), findsOneWidget);
+  });
+
+  // Satu gangguan jaringan dulu membuat sepuluh orang tampak belum berfoto sampai halamannya ditutup.
+  group('foto yang gagal dimuat (A-213)', () {
+    testWidgets('gagal sekali: dicoba lagi dengan sendirinya', (tester) async {
+      var sisa = 1;
+      final p = await _pasang(tester, jawabFoto: (data) => sisa-- > 0 ? throw Exception('unavailable') : _jawabFoto(data));
+      expect(find.bySemanticsLabel('Foto profil Citra Siswa'), findsOneWidget);
+      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).length, 2);
+    });
+
+    testWidgets('gagal terus: ditandai, tidak seperti yang belum berfoto, dan bisa dicoba lagi di detailnya', (tester) async {
+      var gagal = true;
+      final p = await _pasang(tester, jawabFoto: (data) => gagal ? throw Exception('unavailable') : _jawabFoto(data));
+      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).length, 2);
+      expect(find.bySemanticsLabel('Foto Citra Siswa gagal dimuat'), findsOneWidget);
+      expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+
+      await tester.tap(find.text('Citra Siswa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Foto gagal dimuat.'), findsOneWidget);
+      gagal = false;
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Foto gagal dimuat.'), findsNothing);
+      expect(find.descendant(of: find.byType(Dialog), matching: find.bySemanticsLabel('Foto profil Citra Siswa')), findsOneWidget);
+      expect(find.byIcon(Icons.sync_problem), findsNothing, reason: 'kartunya ikut');
+
+      await tester.tap(find.byTooltip('Tutup'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Budi Siswa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Foto gagal dimuat.'), findsNothing, reason: 'belum punya foto');
+    });
+
+    testWidgets('halaman ditutup selagi menunggu: tidak dicoba lagi', (tester) async {
+      final p = await _pasang(tester, jawabFoto: (_) => throw Exception('unavailable'), tunggu: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      int panggilan() => p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).length;
+      expect(panggilan(), 1);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+      expect(panggilan(), 1);
+    });
   });
 
   testWidgets('filter program: fasilitator di satu program bimbel', (tester) async {
