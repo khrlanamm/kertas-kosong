@@ -10,6 +10,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../tema.dart';
+import '../../../util/saring.dart' show cocokCari;
 import '../../../widget/saringan.dart' show KolomCari;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -23,7 +24,8 @@ import 'widget_program.dart' show KepalaLangkah;
 
 /// Langkah "Peringkat" editor program: papan peringkat seluruh peserta, koreksi poin, hitung ulang, dan ekspor CSV.
 /// Skor dibaca sekali (maksimal 300 peserta); segarkan dengan tombol "Segarkan". Nama lengkap dan email berasal dari daftar pendaftar,
-/// karena dua peserta bisa punya nama papan yang sama (A-216). Selama daftar itu belum termuat, papannya memakai nama papan.
+/// karena dua peserta bisa punya nama papan yang sama (A-216). Selama daftar itu belum termuat, papannya memakai nama papan. Dari
+/// daftar yang sama, peserta yang belum punya skor tampil di bawah papan.
 class LangkahPeringkat extends ConsumerStatefulWidget {
   const LangkahPeringkat({super.key, required this.programId});
 
@@ -235,27 +237,31 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
   }
 
   Widget _daftar(List<Skor> skor) {
-    if (skor.isEmpty) {
-      return const Kosong(
-        ikon: Icons.leaderboard_outlined,
-        judul: 'Belum ada skor',
-        pesan: 'Skor muncul setelah peserta pertama absen, mendapat koreksi poin, atau menerima hadiah.',
-      );
-    }
     final identitas = ref.watch(identitasPesertaProvider(widget.programId));
     final papan = susunPapan(skor);
     final tampil = saringPapan(papan, _cari.text, identitas);
+    final tanpaSkor = pesertaTanpaSkor(ref.watch(pendaftarProgramProvider(widget.programId)).value ?? const [], skor, kelas: _kelas);
+    final tanpaSkorTampil = [
+      for (final p in tanpaSkor)
+        if (cocokCari([p.nama], _cari.text, kontak: [p.email])) p,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Menampilkan ${tampil.length} dari ${papan.length} peserta.'),
+        if (papan.isNotEmpty) Text('Menampilkan ${tampil.length} dari ${papan.length} peserta.'),
         if (skor.length >= Kontrak.batasLimitDaftar300) ...[
           const SizedBox(height: Jarak.s1),
           const Text('Hanya 300 peringkat teratas yang dibaca; peserta di bawahnya tidak tampil.'),
         ],
         const SizedBox(height: Jarak.s2),
-        if (tampil.isEmpty)
+        if (tampil.isEmpty && tanpaSkorTampil.isEmpty && (papan.isNotEmpty || tanpaSkor.isNotEmpty))
           const Kosong(ikon: Icons.search_off, judul: 'Tidak ada nama yang cocok', pesan: 'Coba kata lain, atau hapus pencarian.')
+        else if (papan.isEmpty)
+          const Kosong(
+            ikon: Icons.leaderboard_outlined,
+            judul: 'Belum ada peserta yang punya poin',
+            pesan: 'Poin muncul setelah peserta absen, abstraknya diterima, mendapat hadiah, atau dikoreksi.',
+          )
         else
           for (final b in tampil)
             BarisPeringkat(
@@ -264,6 +270,21 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
               identitas: identitas[b.skor.uid],
               padaKoreksi: _sibuk ? null : () => _koreksi(b.skor),
             ),
+        if (tanpaSkorTampil.isNotEmpty) ...[
+          const SizedBox(height: Jarak.s4),
+          Semantics(header: true, child: Text('Belum punya poin (${tanpaSkorTampil.length})', style: Theme.of(context).textTheme.titleMedium)),
+          const SizedBox(height: Jarak.s1),
+          const Text('Peserta diterima yang belum pernah absen dan belum mendapat poin lain.'),
+          const SizedBox(height: Jarak.s2),
+          for (final p in tanpaSkorTampil)
+            if (Skor(uid: p.uid, nama: p.nama, kelas: p.kelas) case final skor)
+              BarisTanpaPoin(
+                key: ValueKey('tanpa-poin-${p.uid}'),
+                skor: skor,
+                identitas: identitas[p.uid],
+                padaKoreksi: _sibuk ? null : () => _koreksi(skor),
+              ),
+        ],
       ],
     );
   }

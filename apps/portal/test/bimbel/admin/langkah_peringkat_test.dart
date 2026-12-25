@@ -18,7 +18,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
-import 'pendaftar/bantu_seleksi.dart' show buatPeserta;
+import 'pendaftar/bantu_seleksi.dart' show buatPeserta, buatStaf;
 
 // Tes langkah Peringkat: papan (urut, seri, pencarian, kelas), identitas peserta, koreksi poin (payload, id idempoten, galat),
 // hitung ulang berhalaman, catatan nama tampil, CSV, keadaan memuat dan galat, dan tampilan pada empat ukuran dan dua skala teks.
@@ -214,9 +214,10 @@ void main() {
       expect(find.byType(BarisPeringkat), findsNWidgets(4));
     });
 
-    testWidgets('belum ada skor: keadaan kosong', (tester) async {
+    testWidgets('belum ada skor: keadaan kosong menyebut asal poin', (tester) async {
       await _pasang(tester, repo: _repo(skor: const []));
-      expect(find.text('Belum ada skor'), findsOneWidget);
+      expect(find.text('Belum ada peserta yang punya poin'), findsOneWidget);
+      expect(find.text('Poin muncul setelah peserta absen, abstraknya diterima, mendapat hadiah, atau dikoreksi.'), findsOneWidget);
     });
 
     testWidgets('300 baris: ada catatan batas baca', (tester) async {
@@ -288,6 +289,69 @@ void main() {
       await ketuk(tester, _tombol('Segarkan'));
       expect(_diBaris('u-rizky', 'Muhammad Rizky'), findsOneWidget);
       expect(find.text(catatan), findsNothing);
+    });
+  });
+
+  group('belum punya poin (A-216)', () {
+    List<PendaftarProgram> pendaftar() => [
+      ..._pendaftar(),
+      buatPeserta('u-gita', nama: 'Gita Lestari', status: 'diterima', kelas: 'B', email: 'gita@contoh.id'),
+      buatPeserta('u-fajar', nama: 'Fajar Hidayat', status: 'diterima', kelas: 'A'),
+      buatPeserta('u-hana', nama: 'Hana Tanpa Kelas', status: 'diterima'),
+      buatPeserta('u-tunggu', nama: 'Indah Menunggu'),
+      buatStaf('u-tentor', nama: 'Joko Tentor', status: 'diterima'),
+    ];
+    Finder baris(String uid) => find.byKey(ValueKey('tanpa-poin-$uid'));
+
+    testWidgets('peserta diterima tanpa skor tampil di bawah papan urut nama, mengikuti filter kelas dan pencarian', (tester) async {
+      await _pasang(tester, repo: _repo(perKelas: {'B': [_skor('u-citra', 'Citra R.', 40, kelas: 'B'), _skor('u-dewi', 'Dewi K.', 10, kelas: 'B')]}, pendaftar: pendaftar()));
+      expect(find.text('Belum punya poin (3)'), findsOneWidget);
+      final urut = [for (final uid in ['u-fajar', 'u-gita', 'u-hana']) tester.getTopLeft(baris(uid)).dy];
+      expect(urut, [...urut]..sort());
+      expect(urut.first, greaterThan(tester.getBottomLeft(find.byType(BarisPeringkat).last).dy));
+      expect(find.descendant(of: baris('u-gita'), matching: find.text('Kelas B · gita@contoh.id')), findsOneWidget);
+      expect(find.descendant(of: baris('u-hana'), matching: find.text('Tanpa kelas · u-hana@contoh.id')), findsOneWidget);
+      expect(find.text('Indah Menunggu'), findsNothing);
+      expect(find.text('Joko Tentor'), findsNothing);
+
+      await isi(tester, _kolom(_labelCari), 'gita@contoh');
+      expect(find.text('Belum punya poin (1)'), findsOneWidget);
+      expect(find.byType(BarisPeringkat), findsNothing);
+      expect(find.text('Tidak ada nama yang cocok'), findsNothing, reason: 'yang dicari ada di bagian ini');
+      await isi(tester, _kolom(_labelCari), 'zzz');
+      expect(find.text('Tidak ada nama yang cocok'), findsOneWidget);
+      expect(find.textContaining('Belum punya poin'), findsNothing);
+      await isi(tester, _kolom(_labelCari), '');
+
+      await ketuk(tester, find.widgetWithText(ChoiceChip, 'Kelas B'));
+      expect(find.text('Belum punya poin (1)'), findsOneWidget);
+      expect(baris('u-gita'), findsOneWidget);
+    });
+
+    testWidgets('papan masih kosong: koreksi pertama dimulai dari sini, lalu orangnya pindah ke papan', (tester) async {
+      final repo = _repo(skor: const [], pendaftar: [for (final p in pendaftar()) if (p.uid == 'u-gita' || p.uid == 'u-fajar') p]);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 5}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: repo, fungsi: fungsi);
+      expect(find.text('Belum ada peserta yang punya poin'), findsOneWidget);
+      expect(find.text('Belum punya poin (2)'), findsOneWidget);
+
+      await ketuk(tester, find.descendant(of: baris('u-gita'), matching: find.text('Koreksi poin')));
+      expect(_diDialog('Gita Lestari'), findsOneWidget);
+      expect(_diDialog('Poin sekarang: 0'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '5');
+      await isi(tester, _kolom('Alasan'), 'Membantu panitia');
+      repo.isiPeringkat(_pid, [_skor('u-gita', 'Gita L.', 5, hadir: 0, kelas: 'B', koreksi: 5)]);
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(_panggilanKoreksi(fungsi, 0).data['uid'], 'u-gita');
+      expect(find.text('Koreksi disimpan. Poin Gita Lestari sekarang 5.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('peringkat-u-gita')), findsOneWidget);
+      expect(baris('u-gita'), findsNothing);
+      expect(find.text('Belum punya poin (1)'), findsOneWidget);
+    });
+
+    testWidgets('300 skor terbaca: bagian ini tidak tampil karena daftarnya mungkin terpotong', (tester) async {
+      await _pasang(tester, repo: _repo(skor: [for (var i = 0; i < 300; i++) _skor('u$i', 'Peserta $i', 300 - i)], pendaftar: pendaftar()));
+      expect(find.textContaining('Belum punya poin'), findsNothing);
     });
   });
 

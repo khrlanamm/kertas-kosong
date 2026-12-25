@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/bimbel/model_presensi.dart' show Skor;
 import '../../../../tema.dart';
 import '../pendaftar/saring.dart' show IdentitasPeserta;
 import 'susunan_peringkat.dart';
@@ -69,17 +70,57 @@ class BarisPeringkat extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Jarak.s1),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                onPressed: padaKoreksi,
-                icon: const Icon(Icons.tune),
-                label: Text('Koreksi poin', semanticsLabel: 'Koreksi poin $nama'),
-              ),
-            ),
+            Align(alignment: Alignment.centerRight, child: _TombolKoreksi(nama: nama, pada: padaKoreksi)),
           ],
         ),
       ),
     );
   }
+}
+
+/// Satu peserta diterima yang belum punya skor: nama, kelas, email, dan tombol koreksi untuk memberi poin pertamanya.
+class BarisTanpaPoin extends StatelessWidget {
+  const BarisTanpaPoin({super.key, required this.skor, required this.identitas, required this.padaKoreksi});
+
+  /// Skor kosong: hanya uid, nama, dan kelasnya terisi.
+  final Skor skor;
+  final IdentitasPeserta? identitas;
+
+  /// Null menonaktifkan tombol (mis. perhitungan ulang sedang berjalan).
+  final VoidCallback? padaKoreksi;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context).textTheme;
+    final nama = namaPeserta(skor, identitas);
+    return Card(
+      margin: const EdgeInsets.only(bottom: Jarak.s2),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s3, Jarak.s2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(nama, style: tema.titleSmall),
+            Text(keteranganPeserta(skor, identitas), style: tema.bodySmall),
+            const SizedBox(height: Jarak.s1),
+            Align(alignment: Alignment.centerRight, child: _TombolKoreksi(nama: nama, pada: padaKoreksi)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TombolKoreksi extends StatelessWidget {
+  const _TombolKoreksi({required this.nama, required this.pada});
+
+  final String nama;
+  final VoidCallback? pada;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: pada,
+    icon: const Icon(Icons.tune),
+    label: Text('Koreksi poin', semanticsLabel: 'Koreksi poin $nama'),
+  );
 }
