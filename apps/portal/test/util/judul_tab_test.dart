@@ -113,19 +113,22 @@ void main() {
     late List<String> kiriman;
     late RiwayatPeramban riwayat;
     late VoidCallback lepas;
-    int? warna;
+
+    /// Panggilan Flutter yang ikut mengganti warna bilah browser.
+    late int warnaDikirim;
 
     Future<GoRouter> pasang(WidgetTester tester) async {
       kiriman = [];
       GoRouter.optionURLReflectsImperativeAPIs = true;
       addTearDown(() => GoRouter.optionURLReflectsImperativeAPIs = false);
       riwayat = RiwayatPeramban(tester, padaAlamat: (a) => kiriman.add('alamat $a'));
+      final asli = pasangJudulPeramban;
+      pasangJudulPeramban = (judul) => kiriman.add('judul $judul');
+      addTearDown(() => pasangJudulPeramban = asli);
+      warnaDikirim = 0;
       final pesan = tester.binding.defaultBinaryMessenger;
       pesan.setMockMethodCallHandler(SystemChannels.platform, (panggilan) async {
-        if (panggilan.method != 'SystemChrome.setApplicationSwitcherDescription') return null;
-        final m = panggilan.arguments as Map;
-        kiriman.add('judul ${m['label']}');
-        warna = m['primaryColor'] as int?;
+        if (panggilan.method == 'SystemChrome.setApplicationSwitcherDescription') warnaDikirim++;
         return null;
       });
       addTearDown(() => pesan.setMockMethodCallHandler(SystemChannels.platform, null));
@@ -143,10 +146,10 @@ void main() {
       return router;
     }
 
-    testWidgets('go, push, dan Kembali: satu judul, sesudah alamatnya, dengan warna utama tema', (tester) async {
+    testWidgets('go, push, dan Kembali: satu judul, sesudah alamatnya, tanpa mengganti warna bilah browser', (tester) async {
       final router = await pasang(tester);
-      expect(kiriman, ['judul $namaPortal', 'alamat ${Rute.beranda}', 'judul ${_judul('Beranda')}']);
-      expect(warna, buatTema().primaryColor.toARGB32());
+      expect(kiriman, ['alamat ${Rute.beranda}', 'judul ${_judul('Beranda')}']);
+      expect(warnaDikirim, 1, reason: 'hanya judul awal MaterialApp');
 
       kiriman.clear();
       router.go(Rute.jadwal);
@@ -163,6 +166,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('halaman ${Rute.jadwal}'), findsOneWidget);
       expect(kiriman, ['judul ${_judul('Jadwal')}']);
+      expect(warnaDikirim, 1);
     });
 
     testWidgets('alamat berganti tanpa berganti halaman: judul tidak dikirim lagi', (tester) async {

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +37,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/alamat_program.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/util/judul_tab.dart' show pasangJudulPeramban;
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -742,12 +742,9 @@ void main() {
 
   testWidgets('judul tab browser menyebut halaman yang tampil', (tester) async {
     final judul = <String>[];
-    final pesan = tester.binding.defaultBinaryMessenger;
-    pesan.setMockMethodCallHandler(SystemChannels.platform, (panggilan) async {
-      if (panggilan.method == 'SystemChrome.setApplicationSwitcherDescription') judul.add((panggilan.arguments as Map)['label'] as String);
-      return null;
-    });
-    addTearDown(() => pesan.setMockMethodCallHandler(SystemChannels.platform, null));
+    final asli = pasangJudulPeramban;
+    pasangJudulPeramban = judul.add;
+    addTearDown(() => pasangJudulPeramban = asli);
     await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
     expect(judul.last, 'Beranda | Portal Bimbel Ayo Kuliah');
     unawaited(_router(tester).push('/data-saya'));
