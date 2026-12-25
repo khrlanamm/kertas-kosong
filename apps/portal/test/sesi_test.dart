@@ -1,9 +1,26 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show DocumentSnapshot;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
+
+// ignore: subtype_of_sealed_class
+class _Dok implements DocumentSnapshot<Json> {
+  const _Dok(this._isi);
+
+  final Json _isi;
+
+  @override
+  String get id => 'to1_a';
+
+  @override
+  Json data() => _isi;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   test('sesi tryout muncul setelah dibuat server, walau awalnya belum ada', () async {
@@ -25,6 +42,11 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(dengar.read().value?.id, 'to1_a');
     expect(dengar.read().value?.subtesSelesai, ['pu']);
+  });
+
+  test('pelanggaran per subtes dari dokumen sesi; sesi lama belum punya kolomnya (A-224)', () {
+    expect(Sesi.dariDok(const _Dok({'pelanggaran': 5, 'pelanggaranSubtes': {'pu': 3, 'pk': 2.0}})).pelanggaranSubtes, {'pu': 3, 'pk': 2});
+    expect(Sesi.dariDok(const _Dok({'pelanggaran': 5})).pelanggaranSubtes, isEmpty);
   });
 
   test('sudah selesai menurut daftar subtes tryout sekarang, bukan daftar saat subtes terakhir dikumpulkan (A-224)', () {

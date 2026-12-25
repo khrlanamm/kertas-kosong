@@ -9,6 +9,7 @@ import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../util/bimbel/jam_server.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_atas.dart';
 import '../../widget/kartu_bagian.dart';
@@ -112,17 +113,42 @@ class _Isi extends ConsumerWidget {
     return s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Skor diproses setelah tryout ditutup.');
   }
 
+  /// Pelanggaran yang tercatat di subtes [s] yang sudah selesai, atau null.
+  ({String teks, bool peringatan})? _catatan(Subtes s, _StatusSubtes status) {
+    final n = status == _StatusSubtes.selesai ? sesi!.pelanggaranSubtes[s.id] ?? 0 : 0;
+    final maks = ujian.pengaturan.batasPelanggaran;
+    if (n == 0) return null;
+    // Tidak menyebut "dikumpulkan otomatis": subtes yang dibuka ulang panitia juga bisa melewati batas lalu dikumpulkan sendiri.
+    return maks > 0 && n >= maks
+        ? (teks: '$n pelanggaran tercatat di subtes ini (batas $maks). Bila menurutmu ini keliru, hubungi panitia.', peringatan: true)
+        : (teks: '$n pelanggaran tercatat di subtes ini.', peringatan: false);
+  }
+
+  /// Isi dialog Mulai. Server memotong waktu peserta di waktu tutup tryout, [sisa] lagi; percobaan admin tidak dipotong.
+  String _isiMulai(Subtes s, Duration sisa) {
+    final durasi = formatDurasi(s.durasiDetik);
+    final p = ujian.pengaturan;
+    return [
+      if (admin || sisa.inSeconds >= s.durasiDetik)
+        'Waktu $durasi langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda. Pastikan koneksi internet stabil.'
+      else
+        'Tryout ditutup ${formatTanggalJam(ujian.tutup)}, jadi waktumu '
+            '${sisa.inMinutes < 1 ? 'kurang dari 1 menit' : 'hanya ${formatDurasi(sisa.inMinutes * 60)}'}, bukan $durasi. '
+            'Waktu langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda. '
+            'Bila kamu perlu waktu penuh, hubungi panitia sebelum mulai.',
+      if (p.pengawasan)
+        p.batasPelanggaran > 0
+            ? 'Jangan pindah aplikasi atau tab: setelah ${p.batasPelanggaran} kali tercatat, subtes dikumpulkan otomatis.'
+            : 'Jangan pindah aplikasi atau tab, karena akan dicatat.',
+    ].join(' ');
+  }
+
   Future<void> _mulai(BuildContext context, WidgetRef ref, Subtes s, {required bool lanjut}) async {
     final alamat = Rute.ujianKerjakan(ujian.id, s.id);
     if (!lanjut) {
-      final ya = await konfirmasi(
-        context,
-        judul: 'Mulai ${s.nama}?',
-        isi:
-            'Waktu ${formatDurasi(s.durasiDetik)} langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda. '
-            'Pastikan koneksi internet stabil.',
-        ya: 'Mulai',
-      );
+      // Bukan [sekarang], yang bisa tertinggal setengah menit.
+      final sisa = ujian.tutup.difference(ref.read(jamServerProvider).sekarang());
+      final ya = await konfirmasi(context, judul: 'Mulai ${s.nama}?', isi: _isiMulai(s, sisa), ya: 'Mulai');
       if (!ya || !context.mounted) return;
       ref.read(izinMulaiProvider).beri(alamat);
     }
@@ -211,13 +237,14 @@ class _Isi extends ConsumerWidget {
                     status: _status(i),
                     hasil: tampilHasil ? sesi?.hasil[s.id] : null,
                     tampilSkor: tampilSkor,
+                    catatan: _catatan(s, _status(i)),
                     hanyaMelihat: bukanPeserta != null,
                     bisa: _bisaMengerjakan,
                     onMulai: (lanjut) => _mulai(context, ref, s, lanjut: lanjut),
                   ),
                 ),
               const SizedBox(height: Jarak.s4),
-              _Petunjuk(urutanBebas: ujian.pengaturan.urutanBebas),
+              _Petunjuk(pengaturan: ujian.pengaturan, tutup: ujian.tutup),
             ],
           ),
         ),
@@ -309,6 +336,7 @@ class _KartuSubtes extends StatelessWidget {
     required this.status,
     required this.hasil,
     required this.tampilSkor,
+    required this.catatan,
     required this.hanyaMelihat,
     required this.bisa,
     required this.onMulai,
@@ -322,6 +350,7 @@ class _KartuSubtes extends StatelessWidget {
 
   /// Skor subtes boleh ditampilkan; jumlah benar mengikuti [hasil].
   final bool tampilSkor;
+  final ({String teks, bool peringatan})? catatan;
 
   /// Akun ini tidak bisa mengerjakan tryoutnya: tanpa tombol dan gembok.
   final bool hanyaMelihat;
@@ -374,6 +403,8 @@ class _KartuSubtes extends StatelessWidget {
                   // Tanpa rincian kosong dan tanpa skor, labelnya sudah memuat jumlah benar.
                   if (status == _StatusSubtes.selesai && hasil != null && (hasil!.kosong != null || skor != null))
                     Text(hasil!.rincian, style: tema.textTheme.bodySmall),
+                  if (catatan case (:final teks, :final peringatan))
+                    Text(teks, style: tema.textTheme.bodySmall?.copyWith(color: peringatan ? Warna.raguTeks : null)),
                 ],
               ),
             ),
@@ -386,20 +417,27 @@ class _KartuSubtes extends StatelessWidget {
 }
 
 class _Petunjuk extends StatelessWidget {
-  const _Petunjuk({required this.urutanBebas});
+  const _Petunjuk({required this.pengaturan, required this.tutup});
 
-  final bool urutanBebas;
+  final PengaturanUjian pengaturan;
+  final DateTime tutup;
 
   @override
   Widget build(BuildContext context) {
+    final batas = pengaturan.batasPelanggaran;
     final butir = [
-      urutanBebas
+      pengaturan.urutanBebas
           ? 'Subtes boleh dikerjakan dalam urutan apa saja. Waktu tiap subtes mulai berjalan saat kamu menekan Mulai dan tidak bisa dijeda.'
           : 'Subtes dikerjakan berurutan seperti UTBK. Waktu tiap subtes mulai berjalan saat kamu menekan Mulai dan tidak bisa dijeda.',
+      if (pengaturan.pengawasan) ...[
+        'Tetap di halaman soal sampai subtes selesai. Pindah aplikasi, pindah tab, atau menyalin teks dicatat sebagai pelanggaran.'
+            '${batas > 0 ? ' Subtes dikumpulkan otomatis setelah $batas pelanggaran.' : ''}',
+        if (pengaturan.layarPenuh) 'Bila perangkatmu mendukung, soal dikerjakan dalam layar penuh. Keluar dari layar penuh juga dicatat.',
+      ],
       'Jawaban tersimpan otomatis setiap kali kamu memilih atau mengetik jawaban.',
       'Jika koneksi terputus, tetap di halaman soal sampai tersambung lagi supaya jawabanmu terkirim. '
           'Jika halaman telanjur tertutup, buka lagi halaman ini lalu tekan Lanjutkan. Waktu tetap berjalan.',
-      'Saat waktu habis, subtes dikumpulkan otomatis.',
+      'Saat waktu habis, subtes dikumpulkan otomatis. Semua subtes berakhir paling lambat saat tryout ditutup, ${formatTanggalJam(tutup)}.',
       'Tidak ada pengurangan nilai untuk jawaban salah, jadi usahakan semua soal terisi.',
     ];
     return KartuBagian(

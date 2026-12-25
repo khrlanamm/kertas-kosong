@@ -10,7 +10,8 @@ import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import 'bantu_tryout_siswa.dart';
 
-// Halaman detail dan daftar tryout menurut keadaan peserta (A-224): urutan daftarnya, dan siapa yang boleh mengerjakannya.
+// Halaman detail dan daftar tryout menurut keadaan peserta (A-224): waktu dan aturan yang sebenarnya sebelum Mulai, dan siapa yang
+// boleh mengerjakannya.
 
 /// Jam server di halaman yang dipasang [pasangTryout].
 final _sekarang = JamUji().server;
@@ -39,18 +40,21 @@ Ujian _tryout({
   programId: programId,
 );
 
-Sesi _sesi({List<String> selesai = const [], Map<String, HasilSubtes> hasil = const {}}) => Sesi(
+Sesi _sesi({List<String> selesai = const [], Map<String, HasilSubtes> hasil = const {}, Map<String, int> pelanggaran = const {}}) => Sesi(
   id: 'u1_x',
   uid: 'x',
   ujianId: 'u1',
   selesai: selesai.length == 2,
   subtesSelesai: selesai,
   hasil: hasil,
+  pelanggaranSubtes: pelanggaran,
 );
 
 KonteksSaya _anggota(PeranProgram peran, {String programId = 'p1', StatusPendaftar status = StatusPendaftar.diterima}) => KonteksSaya(
   keanggotaan: Keanggotaan(uid: 'x', programId: programId, peran: peran, status: status),
 );
+
+const _admin = Pengguna(uid: 'x', nama: 'Bu Sari', email: 'sari@contoh.id', peran: Peran.admin);
 
 final _tombolMulai = find.widgetWithText(FilledButton, 'Mulai');
 
@@ -61,19 +65,146 @@ void main() {
   });
 
   /// Halaman detail [ujian] dengan [sesi] peserta.
-  Future<void> detail(WidgetTester tester, Ujian ujian, {Sesi? sesi, KonteksSaya? konteks}) async {
+  Future<RepoTryoutPalsu> detail(
+    WidgetTester tester,
+    Ujian ujian, {
+    Sesi? sesi,
+    RepoTryoutPalsu? repo,
+    JamUji? jam,
+    Pengguna? pengguna,
+    KonteksSaya? konteks,
+    double lebar = 390,
+    double tinggi = 844,
+    double skala = 1,
+  }) async {
+    final r = repo ?? RepoTryoutPalsu();
     await tester.pumpWidget(const SizedBox());
     await pasangTryout(
       tester,
       lokasi: alamatDetail,
       ujian: Stream.value(ujian),
       sesi: Stream.value([?sesi]),
+      repo: r,
+      jam: jam,
+      pengguna: pengguna,
       uid: 'x',
       konteks: konteks,
+      lebar: lebar,
+      tinggi: tinggi,
+      skala: skala,
     );
+    return r;
+  }
+
+  Future<void> tekan(WidgetTester tester, Finder f) async {
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+    await tester.tap(f);
+    await tester.pumpAndSettle();
   }
 
   bool menyala(WidgetTester tester, Finder f) => tester.widget<FilledButton>(f).onPressed != null;
+
+  group('dialog Mulai menyebut waktu yang benar-benar didapat', () {
+    Finder isi(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
+
+    testWidgets('sisa waktu tryout lebih pendek daripada subtesnya: sisanya dan sebabnya disebut', (tester) async {
+      for (final (tutup, waktu) in const [
+        (Duration(minutes: 5), 'hanya 5 menit'),
+        (Duration(minutes: 5, seconds: 59), 'hanya 5 menit'),
+        (Duration(seconds: 40), 'kurang dari 1 menit'),
+      ]) {
+        final jam = JamUji();
+        await detail(tester, _tryout(tutup: tutup), jam: jam);
+        await tekan(tester, _tombolMulai);
+        expect(isi('Tryout ditutup Selasa, 1 Juni 2027, 07.0'), findsOneWidget, reason: '$tutup');
+        expect(isi('jadi waktumu $waktu, bukan 30 menit.'), findsOneWidget, reason: '$tutup');
+        expect(isi('Bila kamu perlu waktu penuh, hubungi panitia sebelum mulai.'), findsOneWidget);
+      }
+    });
+
+    testWidgets('dihitung saat tombolnya ditekan, bukan saat halamannya dibuka', (tester) async {
+      final jam = JamUji();
+      await detail(tester, _tryout(tutup: const Duration(minutes: 31)), jam: jam);
+      await tekan(tester, _tombolMulai);
+      expect(isi('Waktu 30 menit langsung berjalan'), findsOneWidget);
+      await tekan(tester, find.text('Batal'));
+      await jam.lewati(tester, const Duration(minutes: 10));
+      await tekan(tester, _tombolMulai);
+      expect(isi('jadi waktumu hanya 21 menit, bukan 30 menit.'), findsOneWidget);
+    });
+
+    testWidgets('waktunya cukup, atau admin yang mencoba: kalimat yang biasa', (tester) async {
+      for (final (tutup, pengguna) in [(const Duration(hours: 2), null), (const Duration(minutes: 5), _admin)]) {
+        await detail(tester, _tryout(tutup: tutup), jam: JamUji(), pengguna: pengguna);
+        await tekan(tester, _tombolMulai);
+        expect(isi('Waktu 30 menit langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda.'), findsOneWidget);
+        expect(isi('Tryout ditutup'), findsNothing);
+      }
+    });
+
+    testWidgets('Petunjuk menyebut waktu tutupnya', (tester) async {
+      await detail(tester, _tryout(tutup: const Duration(minutes: 5)));
+      expect(find.textContaining('Semua subtes berakhir paling lambat saat tryout ditutup, Selasa, 1 Juni 2027, 07.05 WIB.'), findsOneWidget);
+    });
+  });
+
+  group('aturan pengawasan terbaca sebelum Mulai', () {
+    testWidgets('dengan batas dan layar penuh', (tester) async {
+      await detail(tester, _tryout(pengaturan: const PengaturanUjian(batasPelanggaran: 3, layarPenuh: true)));
+      expect(find.textContaining('Pindah aplikasi, pindah tab, atau menyalin teks dicatat sebagai pelanggaran. Subtes dikumpulkan otomatis setelah 3 pelanggaran.'), findsOneWidget);
+      expect(find.textContaining('dikerjakan dalam layar penuh'), findsOneWidget);
+      await tekan(tester, _tombolMulai);
+      expect(find.textContaining('Jangan pindah aplikasi atau tab: setelah 3 kali tercatat, subtes dikumpulkan otomatis.'), findsOneWidget);
+    });
+
+    testWidgets('tanpa batas: hanya dicatat', (tester) async {
+      await detail(tester, _tryout(pengaturan: const PengaturanUjian()));
+      expect(find.textContaining('dicatat sebagai pelanggaran.'), findsOneWidget);
+      expect(find.textContaining('dikumpulkan otomatis setelah'), findsNothing);
+      expect(find.textContaining('layar penuh'), findsNothing);
+      await tekan(tester, _tombolMulai);
+      expect(find.textContaining('Jangan pindah aplikasi atau tab, karena akan dicatat.'), findsOneWidget);
+    });
+
+    testWidgets('pengawasan mati: tidak disebut', (tester) async {
+      await detail(tester, _tryout(pengaturan: const PengaturanUjian(pengawasan: false, batasPelanggaran: 3, layarPenuh: true)));
+      await tekan(tester, _tombolMulai);
+      expect(find.textContaining('indah aplikasi'), findsNothing);
+      expect(find.textContaining('layar penuh'), findsNothing);
+    });
+
+    testWidgets('dialog terpanjang muat di ponsel kecil dengan teks besar, dan Mulai bisa ditekan', (tester) async {
+      await detail(
+        tester,
+        _tryout(tutup: const Duration(minutes: 5), pengaturan: const PengaturanUjian(batasPelanggaran: 3, layarPenuh: true)),
+        jam: JamUji(),
+        lebar: 360,
+        tinggi: 640,
+        skala: 1.3,
+      );
+      await tekan(tester, _tombolMulai);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Mulai')).hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('pelanggaran yang tercatat tetap terbaca di kartu subtes yang selesai', (tester) async {
+    for (final (batas, jumlah, teks) in const [
+      (3, 3, '3 pelanggaran tercatat di subtes ini (batas 3). Bila menurutmu ini keliru, hubungi panitia.'),
+      (3, 1, '1 pelanggaran tercatat di subtes ini.'),
+      (0, 7, '7 pelanggaran tercatat di subtes ini.'),
+      (3, 0, null),
+    ]) {
+      await detail(
+        tester,
+        _tryout(pengaturan: PengaturanUjian(batasPelanggaran: batas)),
+        sesi: _sesi(selesai: const ['pu'], pelanggaran: {if (jumlah > 0) 'pu': jumlah}),
+      );
+      expect(find.textContaining('tercatat di subtes ini'), teks == null ? findsNothing : findsOneWidget, reason: '$batas, $jumlah');
+      if (teks != null) expect(find.text(teks), findsOneWidget);
+    }
+  });
 
   group('urutan dan label di daftar', () {
     test('yang sedang dibuka dulu, lalu yang akan dibuka, lalu yang sudah ditutup', () {
