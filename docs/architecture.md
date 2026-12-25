@@ -295,13 +295,13 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 ### Penutupan dan masa simpan
 
-1. Admin menandai program selesai lewat `kelolaProgram` (aksi `simpan`, dengan konfirmasi judul): program menjadi beku, keanggotaan tetap, dan peserta masih melihat peringkat akhir.
+1. Admin menandai program selesai lewat `kelolaProgram` (aksi `simpan`, dengan konfirmasi judul): program menjadi beku, keanggotaan tetap, dan peserta masih melihat peringkat akhir. Absen seminar yang masih terbuka ditutup di transaksi yang sama. Sesudahnya admin masih bisa mengatur kabar, sertifikat, dan Konsultasi Jurusan, meninjau abstrak, dan mengoreksi poin (A-210).
 2. Rekaman diturunkan lewat aksi `turunkanRekaman`; berkas di Drive atau YouTube dihapus manual.
 3. Data pendaftar dan data peserta dibersihkan sesuai masa simpan: 2 tahun setelah program berakhir (seminar: setelah pendaftaran atau absennya ditutup, mana yang lebih akhir), dan rekaman di portal 12 bulan. Penegakan otomatisnya adalah tugas `retensi` (harian); penghapusan manual per orang (`kelolaPendaftar` aksi `hapus`) atau oleh pemilik data (`keluarProgram`, `hapusAkunSaya`) tetap tersedia kapan saja.
 
 ### Tahun berikutnya
 
-`kelolaProgram` aksi `salin` membuat program draf baru dari program lama dengan semua tanggal digeser (bawaan 364 hari), tanpa orang, materi, tautan, atau absen.
+`kelolaProgram` aksi `salin` membuat program draf baru dari program lama dengan semua tanggal digeser (bawaan 364 hari), tanpa orang, materi, tautan, absen, kabar, pesan penerimaan, atau templat nomor sertifikat.
 
 ### Kabar dan formulir
 
