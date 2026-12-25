@@ -90,6 +90,7 @@ class BagianPersetujuan extends StatelessWidget {
                 teks: TeksPersetujuan.stafTampilTim,
                 nilai: isian.setujuTampilTim,
                 wajib: false,
+                sekarang: isian.tampilTimTersimpan == true ? TeksPersetujuan.stafTampilTimSekarang : null,
                 padaUbah: (v) => isian.ubah(() => isian.setujuTampilTim = v),
                 aktif: !nonaktif,
               ),
