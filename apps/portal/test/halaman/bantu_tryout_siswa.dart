@@ -212,7 +212,8 @@ DataPengerjaan dataPengerjaan({
   Map<String, Object?> jawaban = const {},
   DateTime? sekarang,
 }) {
-  final jam = sekarang ?? DateTime.now();
+  // Milidetik penuh, seperti jam server: sisa mikrodetiknya bisa membuat batas yang habis terbaca masih ada.
+  final jam = sekarang ?? DateTime.fromMillisecondsSinceEpoch(DateTime.now().millisecondsSinceEpoch);
   return DataPengerjaan(
     status: 'baru',
     sekarang: jam,
