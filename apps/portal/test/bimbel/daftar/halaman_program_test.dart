@@ -71,6 +71,8 @@ void main() {
       for (final peran in ['Peserta', 'Tentor', 'Fasilitator']) {
         expect(find.text('Daftar sebagai $peran'), findsOneWidget);
       }
+      // Yang dibatasi hanya program bimbel: pendaftar seminar tidak boleh mengira ia tidak bisa ikut.
+      expect(find.textContaining('satu program bimbel yang sedang berjalan. Peserta seminar tetap boleh ikut bimbel.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

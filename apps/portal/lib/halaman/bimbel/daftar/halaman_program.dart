@@ -240,7 +240,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
         'Peran dan pendaftaran',
         ikon: Icons.how_to_reg_outlined,
         keterangan: aktif
-            ? 'Pilih satu peran. Satu akun hanya bisa terdaftar di satu program yang sedang berjalan.'
+            ? 'Pilih satu peran. Satu akun hanya bisa terdaftar di satu program bimbel yang sedang berjalan. Peserta seminar tetap boleh ikut bimbel.'
             : 'Program ini sudah tidak membuka pendaftaran.',
       ),
       const SizedBox(height: Jarak.s4),
