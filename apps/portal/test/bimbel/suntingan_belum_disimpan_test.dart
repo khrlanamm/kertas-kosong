@@ -1179,6 +1179,31 @@ void main() {
       await _backLangsung(tester, u.sebelum);
     });
 
+    testWidgets('abstrak yang baru ditinjau sampai sebelum jawaban server: catatannya sudah tersimpan, jadi tidak ditanyakan', (tester) async {
+      final u = await buka(tester);
+      final jawaban = u.dunia.fungsi.tahan(Kontrak.callableKelolaAbstrak, aksi: Kontrak.aksiKelolaAbstrakTinjau);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Ringkas lagi. ');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Tolak'));
+      await tester.tap(find.text('Tolak'));
+      await tester.pump();
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, [
+        fasil.buatAbstrak('uid-peserta-1', pertemuanId: p.id, status: StatusAbstrak.ditolak, catatan: 'Ringkas lagi.'),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('Sudah ditinjau (1)'), findsOneWidget);
+      jawaban.complete({'poin': 0});
+      await tester.pumpAndSettle();
+      expect(_adaTanda(tester), isFalse);
+
+      // Peserta mengirim ulang selagi layarnya masih terbuka: kolomnya kosong, bukan berisi catatan penolakan tadi.
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, [fasil.buatAbstrak('uid-peserta-1', pertemuanId: p.id)]);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(catatan).controller?.text, '');
+      await _backLangsung(tester, u.sebelum);
+    });
+
     testWidgets('catatan peninjau abstrak: Back peramban bertanya dulu', (tester) async {
       final u = await buka(tester);
       await tester.ensureVisible(catatan);
