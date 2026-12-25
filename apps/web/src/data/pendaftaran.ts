@@ -75,6 +75,9 @@ export type PeranDaftar = (typeof pendaftaran)[number]["id"];
 
 export const daftarPeran = (id: PeranDaftar) => pendaftaran.find((p) => p.id === id)!;
 
+/** true bila peran itu ditandai `penuh`. Dipakai teks dan tombol lain yang mengajak mendaftar sebagai peran itu. */
+export const kuotaPenuh = (id: PeranDaftar) => "penuh" in daftarPeran(id);
+
 /** Rentang pendaftaran satu peran untuk dipakai di dalam kalimat: "31 Desember 2026 sampai 31 Januari 2027". */
 export const kapanDaftar = (id: PeranDaftar) => rentangPanjang(daftarPeran(id));
 

@@ -3,7 +3,7 @@ import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import TombolDaftar from "../components/TombolDaftar.astro";
 import { panduanRelawan as p } from "../data/panduan";
-import { daftarPeran } from "../data/pendaftaran";
+import { daftarPeran, kuotaPenuh } from "../data/pendaftaran";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { saat } from "../lib/waktu";
 
@@ -16,6 +16,7 @@ const isi = [
   { ikon: "MessageCircle", teks: "Masalah umum, FAQ, dan kontak panitia" },
 ] as const;
 
+const fasilitatorPenuh = kuotaPenuh("fasilitator");
 const [lebar, tinggi] = p.ukuranHalaman;
 const nomor = Array.from({ length: p.halaman }, (_, i) => i + 1);
 const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
@@ -25,8 +26,8 @@ const alat = "flex min-h-11 whitespace-nowrap items-center gap-1.5 rounded-lg px
 <BaseLayout title="Panduan Relawan Bimbel Ayo Kuliah 2027" description={p.ringkas}>
   <PageHero eyebrow="Untuk tentor dan fasilitator" title="Panduan Relawan Bimbel Ayo Kuliah 2027">
     <p>
-      Baca dulu sebelum mendaftar jadi tentor atau fasilitator, lalu simpan sebagai pegangan setelah kamu diterima. Bukunya bisa dibaca langsung di halaman
-      ini, atau diunduh sebagai PDF. Fasilitator khusus untuk anggota Divisi Acara dan Fasilitator K3.
+      Baca dulu sebelum mendaftar jadi tentor, lalu simpan sebagai pegangan setelah kamu diterima. Bukunya bisa dibaca langsung di halaman
+      ini, atau diunduh sebagai PDF. Fasilitator khusus untuk anggota Divisi Acara dan Fasilitator K3{fasilitatorPenuh && ", dan kuotanya sudah penuh"}.
     </p>
     <Fragment slot="actions">
       <a href="#baca" class="tombol-utama">
@@ -37,9 +38,13 @@ const alat = "flex min-h-11 whitespace-nowrap items-center gap-1.5 rounded-lg px
       </a>
       <TombolDaftar peran="tentor" ajakan="Daftar jadi tentor" selaluKedua tanpaCatatan />
       <!-- Setelah ditutup, tombolnya akan sama dengan tombol tentor: "Cek status di portal". -->
-      <div {...saat({ sampai: daftarPeran("fasilitator").tutup })}>
-        <TombolDaftar peran="fasilitator" ajakan="Daftar jadi fasilitator" selaluKedua tanpaCatatan />
-      </div>
+      {
+        !fasilitatorPenuh && (
+          <div {...saat({ sampai: daftarPeran("fasilitator").tutup })}>
+            <TombolDaftar peran="fasilitator" ajakan="Daftar jadi fasilitator" selaluKedua tanpaCatatan />
+          </div>
+        )
+      }
     </Fragment>
   </PageHero>
 
@@ -154,12 +159,16 @@ const alat = "flex min-h-11 whitespace-nowrap items-center gap-1.5 rounded-lg px
     <div class="mx-auto max-w-4xl px-4 pb-10 sm:px-6">
       <div {...saat({ sampai: daftarPeran("tentor").tutup })} class="mb-8 rounded-2xl border border-tinta-100 bg-white p-5 sm:p-6">
         <h2 class="text-xl font-extrabold">Sudah siap bergabung?</h2>
-        <div class="mt-4 grid gap-6 sm:grid-cols-2">
+        <div class:list={["mt-4 grid gap-6", !fasilitatorPenuh && "sm:grid-cols-2"]}>
           <TombolDaftar peran="tentor" ajakan="Daftar jadi tentor" />
-          <div {...saat({ sampai: daftarPeran("fasilitator").tutup })}>
-            <TombolDaftar peran="fasilitator" ajakan="Daftar jadi fasilitator" selaluKedua />
-            <p class="mt-1 text-sm text-slate-600">Khusus anggota Divisi Acara dan Fasilitator K3.</p>
-          </div>
+          {
+            !fasilitatorPenuh && (
+              <div {...saat({ sampai: daftarPeran("fasilitator").tutup })}>
+                <TombolDaftar peran="fasilitator" ajakan="Daftar jadi fasilitator" selaluKedua />
+                <p class="mt-1 text-sm text-slate-600">Khusus anggota Divisi Acara dan Fasilitator K3.</p>
+              </div>
+            )
+          }
         </div>
       </div>
       <p class="text-center text-sm text-slate-600">

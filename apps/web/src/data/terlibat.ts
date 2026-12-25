@@ -1,7 +1,7 @@
 /** Isi halaman Ayo Terlibat. */
 
 import { faqCaraDaftar, faqGratis, faqHapusData, faqRekaman, faqSatuPeran, faqSeleksi, faqSiapaBoleh } from "./bimbel";
-import { kapanDaftar, pengumumanBimbel } from "./pendaftaran";
+import { kapanDaftar, kuotaPenuh, pengumumanBimbel } from "./pendaftaran";
 
 export const tentor = {
   kutipan: "Satu Langkah Kecil untuk Pendidikan, Sejuta Harapan untuk Masa Depan.",
@@ -32,7 +32,7 @@ export const tentor = {
 export const fasilitator = {
   ajakan:
     "Fasilitator menjaga kelas daring berjalan lancar: memasang tautan Google Meet, menampilkan kode QR absen, dan mendampingi tentor. Posisi ini diisi anggota Divisi Acara dan Fasilitator K3. Dari luar divisi? Lihat peran tentor.",
-  kebutuhan: "Angkatan 2027 membutuhkan 7 fasilitator, satu orang untuk tiap mapel di kedua kelas.",
+  kebutuhan: `Angkatan 2027 membutuhkan 7 fasilitator, satu orang untuk tiap mapel di kedua kelas.${kuotaPenuh("fasilitator") ? " Semua tempat sudah terisi." : ""}`,
   tugas: [
     "Memasang tautan Google Meet dan tautan rekaman untuk setiap pertemuan.",
     "Membuka absen dan menampilkan kode QR di layar kelas, lengkap dengan kode 6 digit untuk peserta yang tidak bisa memindai.",
@@ -48,7 +48,7 @@ export const fasilitator = {
   ],
   didapat: "Sertifikat relawan, kaus Ayo Kuliah 2027, merchandise, pengalaman mengelola kelas daring, dan grup untuk saling membantu.",
   alur: ["Daftar di portal", "Seleksi panitia", "Pengumuman", "Technical meeting"],
-  jadwal: `Kuota fasilitator angkatan 2027 sudah penuh. Pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
+  jadwal: `${kuotaPenuh("fasilitator") ? "Kuota fasilitator angkatan 2027 sudah penuh" : `Pendaftaran angkatan 2027: ${kapanDaftar("fasilitator")}`}. Pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
 };
 
 export const donasi = {
