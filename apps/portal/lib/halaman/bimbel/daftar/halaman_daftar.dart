@@ -10,11 +10,14 @@ import '../../../data/model.dart' show JenisProgram, Pendaftar, StatusPendaftar;
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
+import '../../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../../tema.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../widget/keluar_akun.dart';
 import '../../../widget/kepala_halaman.dart';
+import '../../../widget/spanduk.dart';
 import '../../../widget/tautan_instagram.dart';
 import '../../../widget/umum.dart';
 import 'bagian_seminar.dart';
@@ -26,7 +29,10 @@ import 'form/penyedia_daftar.dart';
 /// ([BagianSeminar]: spanduk absen, seminar yang didaftar, dan yang dibuka), lalu program bimbel yang pendaftarannya terbuka.
 /// Tiap kartu bimbel menunjukkan keadaan pendaftaran tiga peran; bila akun sudah mendaftar, kartu menampilkan statusnya.
 class HalamanDaftar extends ConsumerWidget {
-  const HalamanDaftar({super.key});
+  const HalamanDaftar({super.key, this.ke});
+
+  /// Halaman khusus anggota yang diminta orangnya sebelum dialihkan ke sini (`/daftar?ke=`), atau null.
+  final String? ke;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,6 +41,7 @@ class HalamanDaftar extends ConsumerWidget {
     final sekarang = ref.watch(sekarangMenitProvider);
     final admin = ref.watch(penggunaProvider).value?.admin ?? false;
     final anggota = ref.watch(konteksSayaProvider.select((a) => a.value != null));
+    final tanpaProgram = ref.watch(konteksSayaProvider.select((a) => a.hasValue && a.value == null));
     final seminar = ref.watch(seminarRumahProvider);
     final pendaftaran = ref.watch(pendaftaranKabarSayaProvider);
     return Scaffold(
@@ -67,6 +74,7 @@ class HalamanDaftar extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (tanpaProgram && !admin && layak(ke)) const _DialihkanKeSini(),
                     const BagianSeminar.spanduk(jarakBawah: Jarak.s4),
                     for (final p in sendiri) kartu(p),
                     const BagianSeminar(jarakBawah: Jarak.s4, spanduk: false),
@@ -86,6 +94,26 @@ class HalamanDaftar extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Penjelasan untuk orang yang membuka tautan halaman anggota (mis. pertemuan dari grup WhatsApp) dengan akun yang tidak terdaftar:
+/// biasanya ia salah memilih akun, bukan belum mendaftar.
+class _DialihkanKeSini extends ConsumerWidget {
+  const _DialihkanKeSini();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final email = ref.watch(penggunaProvider).value?.email.trim() ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Jarak.s4),
+      child: Spanduk(
+        ikon: Icons.lock_outline,
+        judul: 'Halaman tadi hanya untuk peserta, tentor, dan fasilitator program',
+        pesan: '${email.isEmpty ? '' : 'Kamu masuk sebagai $email. '}Bila kamu mendaftar dengan akun lain, ganti akun dulu.',
+        aksi: OutlinedButton(onPressed: () => keluarAkun(context, ref, tetapKeTujuan: true), child: const Text('Ganti akun')),
       ),
     );
   }

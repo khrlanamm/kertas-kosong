@@ -681,7 +681,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_judulDialog), findsOneWidget);
       await _jawab(tester, 'Buang');
-      expect(_lokasi(tester), Rute.daftar);
+      expect(_lokasi(tester), '${Rute.daftar}?ke=%2Fsoal-saya', reason: 'halaman daftar menjelaskan kenapa halamannya tertutup (A-199)');
     });
 
     group('Profil', () {

@@ -186,7 +186,7 @@ List<RouteBase> tabelRute() => [
   GoRoute(
     path: Rute.daftar,
     onExit: tanyaBuangSuntingan,
-    builder: (context, state) => const HalamanDaftar(),
+    builder: (context, state) => HalamanDaftar(ke: keDariAlamat(state.uri)),
     routes: [
       GoRoute(path: ':peran', onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanDaftarPeran(peran: state.pathParameters['peran']!)),
     ],

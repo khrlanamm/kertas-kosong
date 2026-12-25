@@ -8,6 +8,7 @@ import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_kabar.dart' show keadaanKabarProvider;
 import 'package:portal/data/model.dart' show Pendaftar, Pengguna, Peran, StatusPendaftar;
+import 'package:portal/data/providers.dart' show layananAuthProvider;
 import 'package:portal/konfigurasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/util/bimbel/kabar.dart' show ButirKabar, KeadaanKabar;
@@ -16,6 +17,7 @@ import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembuka
 import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../privasi/bantu_privasi.dart' show AuthLayananPalsu;
 import 'bantu_daftar.dart';
 
 const String _pid = idProgramContoh;
@@ -419,6 +421,44 @@ void main() {
       await pasangDaftar(tester, repo: _repoDengan([uji]));
       expect(find.text('[UJI] Percobaan'), findsNothing);
       expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
+    });
+  });
+
+  group('dibawa ke sini dari halaman khusus anggota (A-199)', () {
+    const judul = 'Halaman tadi hanya untuk peserta, tentor, dan fasilitator program';
+    final dariPertemuan = '/daftar?ke=${Uri.encodeComponent('/pertemuan/$_pid/A_pu_1')}';
+    FakeRepoBimbel tanpaProgram() => _repoDengan([programDaftar()])..isiKeanggotaan(uidPesertaContoh, null);
+
+    testWidgets('dijelaskan akun mana yang sedang dipakai, dan Ganti akun tetap mengingat halamannya', (tester) async {
+      final auth = AuthLayananPalsu();
+      await pasangDaftar(tester, lokasi: dariPertemuan, repo: tanpaProgram(), tambahan: [layananAuthProvider.overrideWithValue(auth)]);
+      expect(find.text(judul), findsOneWidget);
+      expect(find.text('Kamu masuk sebagai rani@contoh.id. Bila kamu mendaftar dengan akun lain, ganti akun dulu.'), findsOneWidget);
+      expect(_atas(tester, judul), lessThan(_atas(tester, 'Pilih programmu')));
+      await ketuk(tester, find.text('Ganti akun'));
+      expect(auth.keluarTetapDipanggil, 1);
+      expect(auth.keluarDipanggil, 0);
+    });
+
+    testWidgets('tidak tampil tanpa alamat asal, dengan alamat yang tidak layak, untuk anggota, dan untuk admin', (tester) async {
+      await pasangDaftar(tester, repo: tanpaProgram());
+      expect(find.text(judul), findsNothing);
+      await pasangDaftar(tester, lokasi: '/daftar?ke=${Uri.encodeComponent('//contoh.id')}', repo: tanpaProgram());
+      expect(find.text(judul), findsNothing);
+      final anggota = _repoDengan([programDaftar()])
+        ..isiKeanggotaan(uidPesertaContoh, keanggotaanContoh())
+        ..isiProgram(_pid, programDaftar());
+      await pasangDaftar(tester, lokasi: dariPertemuan, repo: anggota);
+      expect(find.text(judul), findsNothing);
+      final admin = Pengguna(uid: 'admin-1', nama: 'Admin Contoh', email: 'admin@contoh.id', peran: Peran.admin);
+      await pasangDaftar(tester, lokasi: dariPertemuan, repo: tanpaProgram(), pengguna: admin);
+      expect(find.text(judul), findsNothing);
+    });
+
+    testWidgets('ponsel 320 px dengan teks 200%: tanpa luapan', (tester) async {
+      await pasangDaftar(tester, lokasi: dariPertemuan, repo: tanpaProgram(), lebar: 320, tinggi: 640, skala: 2);
+      expect(find.text(judul), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

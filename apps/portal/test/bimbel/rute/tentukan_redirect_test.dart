@@ -13,7 +13,15 @@ String? _r(
   bool verifikasi = false,
   StatusProfil profil = _siswa,
   StatusKonteks konteks = _anggota,
-}) => tentukanRedirect(lokasi: Uri.parse(lokasi), auth: auth, perluVerifikasiEmail: verifikasi, profil: profil, konteks: konteks);
+  bool ingatTujuan = true,
+}) => tentukanRedirect(
+  lokasi: Uri.parse(lokasi),
+  auth: auth,
+  perluVerifikasiEmail: verifikasi,
+  profil: profil,
+  konteks: konteks,
+  ingatTujuan: ingatTujuan,
+);
 
 String _ke(String? hasil) => Uri.parse(hasil!).queryParameters['ke']!;
 
@@ -417,10 +425,34 @@ void main() {
       expect(_r('/konsultasi', profil: _admin, konteks: _bukanAnggota), isNull);
     });
 
-    test('bukan anggota non-admin ke /daftar', () {
-      for (final l in khusus) {
-        expect(_r(l, konteks: _bukanAnggota), '/daftar', reason: l);
+    test('bukan anggota non-admin ke /daftar, yang membawa alamat asalnya supaya bisa menjelaskan (A-199)', () {
+      expect(_r('/beranda', konteks: _bukanAnggota), '/daftar', reason: 'halaman bawaan, bukan tautan yang diminta orang');
+      for (final l in khusus.where((l) => l != '/beranda')) {
+        final hasil = _r(l, konteks: _bukanAnggota);
+        expect(hasil, '/daftar?ke=${Uri.encodeComponent(l)}', reason: l);
+        expect(_r(hasil!, konteks: _bukanAnggota), isNull, reason: 'berhenti di sana: $l');
       }
+    });
+
+    test('ganti akun dari /daftar yang membawa alamat asal: akun berikutnya dibawa ke halaman tadi (A-199)', () {
+      const dari = '/daftar?ke=%2Fpertemuan%2Fp1%2FA_pu_1';
+      const tujuan = '%2Fpertemuan%2Fp1%2FA_pu_1';
+      expect(_r(dari, auth: StatusAuth.belumMasuk), '/masuk?ke=$tujuan');
+      expect(_r(dari, auth: StatusAuth.memuat), '/memuat?ke=$tujuan');
+      expect(_r(dari, verifikasi: true), '/verifikasi-email?ke=$tujuan');
+      expect(_r(dari, profil: StatusProfil.tidakAda), '/lengkapi-profil?ke=$tujuan');
+      // Dimuat ulang: bila akunnya kini anggota, halamannya terbuka; bila tidak, kembali ke penjelasan yang sama.
+      expect(_r(dari, konteks: StatusKonteks.memuat), '/memuat?ke=$tujuan');
+      expect(_r('/memuat?ke=$tujuan'), '/pertemuan/p1/A_pu_1');
+      expect(_r('/pertemuan/p1/A_pu_1', konteks: _bukanAnggota), dari);
+      expect(_r(dari, auth: StatusAuth.belumMasuk, ingatTujuan: false), '/masuk', reason: 'tombol Keluar biasa');
+    });
+
+    test('/daftar dengan ke yang tidak layak: ke itu tidak dipakai (A-199)', () {
+      final hasil = _r('/daftar?ke=//evil.com', auth: StatusAuth.belumMasuk);
+      expect(_jalur(hasil), '/masuk');
+      expect(_ke(hasil), '/daftar?ke=//evil.com');
+      expect(_r('/daftar?ke=//evil.com', konteks: _bukanAnggota), isNull);
     });
 
     test('anggota boleh', () {
