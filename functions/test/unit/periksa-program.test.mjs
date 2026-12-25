@@ -1052,7 +1052,18 @@ describe("periksaProgram: transisi status", () => {
     });
 
     test("pesan belum lewat fase persis kontrak", () => {
-      assert.equal(PESAN_BELUM_LEWAT_FASE, "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.");
+      assert.equal(
+        PESAN_BELUM_LEWAT_FASE,
+        "Program belum melewati fase terakhir. Bila ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.",
+      );
+    });
+
+    test("cara menutup lebih awal yang ditulis pesannya bekerja; memajukan tanggal berakhir tidak (A-210)", () => {
+      const lama = dariTerbit();
+      const k = { konfirmasi: lama.judul, sekarangMs: Date.parse("2027-04-01T03:00:00Z") };
+      harusGagal(periksa(lama, { berakhir: k.sekarangMs }, k), "Tanggal berakhir harus minimal 25 April 2027.");
+      const dimajukan = harusOk(periksa(lama, { fase: FASE_3.map((f, i) => (i === 2 ? { ...f, selesai: "2027-03-31" } : f)) }, k));
+      harusOk(periksa({ ...lama, ...dimajukan.tulis }, { status: "selesai" }, k));
     });
 
     test("syarat fase terakhir memakai fase TERSIMPAN: mengubah fase di panggilan yang sama tidak melewatinya", () => {

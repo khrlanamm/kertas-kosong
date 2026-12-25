@@ -1372,7 +1372,7 @@ describe("simpan: transisi status", () => {
       await harapkan(
         simpan(admin, { programId: depan, konfirmasi: judul, perubahan: { status: "selesai" } }),
         "failed-precondition",
-        "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.",
+        "Program belum melewati fase terakhir. Bila ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.",
       );
       assert.equal((await bacaProgram(depan)).status, "terbit");
 

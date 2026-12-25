@@ -239,7 +239,10 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
               garisAtas: true,
               judul: 'Tandai selesai',
               keterangan: 'Menutup program untuk selamanya: tidak bisa diubah atau dibuka lagi.${p.bimbel ? ' Anggota tetap bisa melihat peringkat akhir.' : ''}',
-              alasan: belumLewat ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Ubah tanggal fase atau tanggal berakhir bila ingin menutup lebih awal.' : null,
+              alasan: belumLewat
+                  ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Bila ingin menutup lebih awal, ubah dulu tanggal '
+                        'selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.'
+                  : null,
               tombol: FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: Warna.salah),
                 onPressed: _sibuk || belumLewat ? null : _selesai,

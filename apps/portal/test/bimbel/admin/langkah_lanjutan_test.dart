@@ -243,7 +243,13 @@ void main() {
   testWidgets('tandai selesai: ditolak sebelum fase terakhir selesai (bukan uji) dengan alasan', (tester) async {
     await _pasang(tester, _terbitAsli, sekarang: _sebelumAkhir);
     expect(_aktif(tester, 'Tandai selesai'), isFalse);
-    expect(find.textContaining('Program belum melewati fase terakhir (11 April 2027)'), findsOneWidget);
+    expect(
+      find.text(
+        'Program belum melewati fase terakhir (11 April 2027). Bila ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah '
+        'Struktur menjadi sebelum hari ini.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tandai selesai: harus mengetik judul, lalu mengirim status dan konfirmasi', (tester) async {

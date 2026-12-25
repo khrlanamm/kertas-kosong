@@ -64,7 +64,8 @@ export type HasilPeriksaProgram =
   | { ok: false; galat: string; kode: KodeGalatProgram };
 
 export const PESAN_TUTUP_SETELAH_BUKA = "Tutup harus setelah buka.";
-export const PESAN_BELUM_LEWAT_FASE = "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.";
+export const PESAN_BELUM_LEWAT_FASE =
+  "Program belum melewati fase terakhir. Bila ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.";
 export const PESAN_ARSIP_BIMBEL = "Data peserta program ini sudah dihapus. Salin program untuk angkatan baru.";
 export const PESAN_ARSIP_SEMINAR = "Data pendaftar seminar ini sudah dihapus. Buat program baru untuk acara berikutnya.";
 export const PESAN_KONSULTASI_BOOL = "Pilihan Konsultasi Jurusan harus true atau false.";
