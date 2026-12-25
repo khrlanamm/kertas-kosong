@@ -526,6 +526,8 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Mode pesawat, lalu buka halaman yang belum pernah dibuka: sesudah 10 detik tampil "Belum tersambung ke server."; sesudah mode pesawat dimatikan, halaman lanjut sendiri
 - [ ] Buka tautan program dari WhatsApp, lalu tekan Kembali sekali: portal tertutup, tidak singgah di halaman memuat atau halaman masuk
 - [ ] Laptop: ubah satu isian di editor program tanpa menyimpan, lalu muat ulang tab: browser bertanya dulu. Sesudah **Simpan**, muat ulang tidak bertanya
+- [ ] Laptop, akun admin: di langkah **Poin** tekan **Simpan** dua kali berturut-turut dengan angka yang berbeda: keduanya tersimpan, tanpa pesan bahwa program diubah orang lain
+- [ ] Ponsel, akun admin: buka satu program, lalu putar ponsel mendatar di langkah **Info** dan **Poin**. Isiannya terlihat, kolom yang diketik tidak tertutup keyboard, dan **Simpan** di kanan atas bisa ditekan. Menu bawah tidak tampil di dalam program dan muncul lagi di daftar program
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 

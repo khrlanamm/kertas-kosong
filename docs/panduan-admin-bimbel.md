@@ -32,7 +32,7 @@ Istilah yang dipakai:
 
 Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**.
 
-Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Di ponsel, bilah bawah memuat empat menu pertama dan **Lainnya**; **Alumni** dan **Kabar** ada di dalam **Lainnya**. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
+Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Di ponsel, bilah bawah memuat empat menu pertama dan **Lainnya**; **Alumni** dan **Kabar** ada di dalam **Lainnya**. Di dalam sebuah program, bilah itu tidak tampil di ponsel; tekan tanda panah kembali untuk membuka menu lagi. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
 
 ## 2. Membuat program (bimbel dan seminar)
 
@@ -41,17 +41,18 @@ Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Al
 3. Isi **Judul**, misalnya "Bimbel Ayo Kuliah 2027".
 4. Centang **Program uji coba (bisa dihapus bersih)** hanya untuk latihan atau uji coba. Pilihan ini tidak bisa diubah setelah program dibuat. Lihat bagian 14.
 5. Centang **Aktifkan Konsultasi Jurusan** bila anggota program (bimbel) atau peserta seminar yang diterima boleh melihat daftar konselor jurusan dan alumni. Pilihan ini bisa diubah kapan saja di langkah **Info**, juga setelah program selesai. Lihat bagian 19.
-6. Tekan **Buat**. Editor program terbuka.
+6. Tekan **Buat**. Editor program terbuka. Bila muncul pesan bahwa server tidak menjawab, programnya mungkin sudah dibuat: tekan **Batal**, lalu periksa daftar program sebelum membuatnya lagi.
 
 Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi **Waktu acara** dan **Tempat** di langkah **Info**. Program bimbel baru langsung berisi kelas A dan B, tujuh mapel UTBK, dan pengaturan poin bawaan. Tanggal buka pendaftaran peserta diisi saat program dibuat dan tanggal tutupnya 14 hari kemudian; ubah di langkah **Pendaftaran** bila tidak cocok.
 
 Cara memakai editor:
 
 - Program bimbel punya tiga belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Seminar punya tujuh langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20, langkah **Sertifikat** di bagian 21. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
-- Langkah yang berisi isian punya tombol **Simpan** sendiri. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**. Menekan **Keluar**, memuat ulang halaman, atau menutup tab juga ditanyakan dulu. Pertanyaan saat menutup tab berasal dari browser dan tidak muncul di Safari iPhone, jadi di sana simpan dulu.
+- Langkah yang berisi isian punya tombol **Simpan** sendiri, di bawah isiannya. Di ponsel, tombol itu pindah ke atas selagi kamu mengetik dan selama ponsel diputar mendatar. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**. Menekan **Keluar**, memuat ulang halaman, atau menutup tab juga ditanyakan dulu. Pertanyaan saat menutup tab berasal dari browser dan tidak muncul di Safari iPhone, jadi di sana simpan dulu.
 - Judul tab browser menyebut halaman dan langkahnya, misalnya "Admin: Pendaftar" atau "QR seminar", jadi beberapa tab mudah dibedakan di hari acara.
-- Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa.
+- Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa. Di ponsel, panel itu tidak tampil selagi kamu mengetik, sesudah isi digulir turun, dan selama ponsel diputar mendatar.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang. Di langkah **Jadwal** yang diperiksa tiap selnya (bagian 8), jadi isianmu di sel lain tetap aman.
+- Bila sambungan putus saat menyimpan, tunggu sebentar. Pesan "Perubahan tadi ternyata sudah tersimpan." muncul bila simpanannya sampai ke server. Bila tidak muncul, tekan **Simpan** lagi.
 
 ## 3. Mengisi Struktur (bimbel)
 
@@ -82,7 +83,7 @@ Tab yang isiannya masih salah diberi lencana merah berisi jumlah galatnya. Tab y
 |---|---|
 | **Buka** dan **Tutup** | Waktu dalam WIB. Isi keduanya atau kosongkan keduanya. Tutup harus setelah buka. Pendaftaran tentor dan fasilitator tertutup selama kedua waktunya kosong. Pendaftaran selesai tepat pada waktu Tutup. |
 | Kuota | Bilangan 1 sampai 300. Yang dihitung adalah pendaftar yang menunggu ditambah yang diterima; jumlahnya tertulis di bawah kolom, misalnya "Sudah terpakai 5." Di bimbel, kuota peserta wajib terisi sebelum program diterbitkan, begitu juga kuota tentor dan fasilitator yang **Buka** dan **Tutup**-nya sudah diisi. Kuota boleh diturunkan di bawah jumlah yang sudah mendaftar: pendaftarannya tertutup sampai kuota dinaikkan, dan catatan sesudah **Simpan** mengingatkannya. Seminar: kosong atau 0 berarti tanpa batas. |
-| **Seleksi manual** atau **Otomatis** | Hanya untuk peserta. Manual: panitia menerima atau menolak satu per satu. Otomatis: langsung diterima selama kuota masih ada. Tentor dan fasilitator selalu diseleksi manual. |
+| **Seleksi manual** atau **Otomatis** | Hanya untuk peserta. Manual: panitia menerima atau menolak satu per satu. Otomatis: langsung diterima selama kuota masih ada. Mengganti ke Otomatis tidak menerima yang sudah menunggu: jumlahnya tampil di bawah pilihan ini, dan kamu menerimanya di langkah **Pendaftar**. Tentor dan fasilitator selalu diseleksi manual. |
 | Info untuk pendaftar | Teks Markdown yang tampil di halaman program untuk peran itu. |
 | Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda tentor, fasilitator, dan peserta sesudah diterima. |
 | **Status yang boleh mendaftar** | Centang satu atau lebih: **Siswa SMA**, **Gap Year**, **Mahasiswa/Lulusan S1**, **Mahasiswa/Lulusan S2**. Lihat bagian 4.1. |
@@ -423,7 +424,7 @@ Program yang data pesertanya sudah dihapus menjadi arsip: tidak menerima pendaft
 2. Ubah **Judul program baru** (bawaannya judul lama diberi "(salinan)").
 3. Pilih **Mulai fase 1 baru**. Bawaannya tepat 364 hari setelah fase 1 program sumber, supaya hari dalam pekan sama. Semua tanggal bergeser sebanyak selisih itu: fase, tanggal buka dan tutup semua peran, tanggal berakhir, dan jadwal pertemuan (jamnya tetap). Tanggal yang sudah lewat diberi peringatan; biasanya itu salah pilih tahun.
 4. Centang **Program uji coba (bisa dihapus bersih)** mengikuti program sumbernya: salinan program uji tetap program uji. Lepas centangnya hanya bila salinannya memang untuk angkatan sungguhan; pilihan ini tidak bisa diubah setelah program dibuat.
-5. Tekan **Salin**, lalu tunggu sampai selesai. Program baru berstatus Draf dan langsung terbuka di editor.
+5. Tekan **Salin**, lalu tunggu sampai selesai. Program baru berstatus Draf dan langsung terbuka di editor. Bila muncul pesan bahwa server tidak menjawab, periksa daftar program sebelum menyalin lagi: salinannya mungkin sudah dibuat.
 
 Yang ikut disalin: jenis, deskripsi, kelas, mapel, fase, aturan pendaftaran semua peran (termasuk status yang boleh mendaftar dan pertanyaan tambahan beserta gambarnya), pengaturan poin, nama tampil, pilihan Konsultasi Jurusan, panduan, dan jadwal pertemuan. Struktur dan pertemuan dibuat otomatis. Yang tidak disalin: orang (pendaftar, anggota, penempatan), materi, tautan Meet, rekaman, absen, pesan penerimaan, kabar, dan templat nomor sertifikat. Hanya program bimbel yang bisa disalin; program yang sudah selesai atau program uji boleh disalin.
 
@@ -435,7 +436,7 @@ Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersi
 
 - **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun.
 - Admin yang sedang masuk boleh absen sendiri di program uji (tanpa kelas) lewat tautan di kode QR, untuk mencoba alurnya. Tombol **Absen** di beranda tidak tersedia bagi admin karena admin tidak punya keanggotaan program.
-- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus. Yang tidak dicentang dilepas dari program, dan kembali menjadi draf bila masih terbit dan belum ditutup, karena tryout tanpa program terbuka untuk semua akun. Pilih programnya lagi di tab Pengaturan sebelum menerbitkannya. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun portal peserta uji tidak ikut terhapus.
+- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus. Yang tidak dicentang dilepas dari program, dan kembali menjadi draf bila masih terbit dan belum ditutup, karena tryout tanpa program terbuka untuk semua akun. Pilih programnya lagi di tab Pengaturan sebelum menerbitkannya. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Bila sambungan terputus sesudahnya, penghapusan mungkin tetap berjalan: tunggu sebentar, lalu lihat lagi di daftar program. Akun portal peserta uji tidak ikut terhapus.
 
 ## 15. Bank soal
 
