@@ -168,10 +168,15 @@ void main() {
       }
     });
 
-    testWidgets('LayananFungsi: dihitung, dan mengumpulkan subtes ditunggu 30 detik saja', (tester) async {
+    testWidgets('LayananFungsi: dihitung kecuali mulaiSubtes, dan mengumpulkan subtes ditunggu 30 detik saja', (tester) async {
       final kumpul = _Functions();
       expect(await lambat(tester, kumpul.jawab, LayananFungsi(kumpul).kumpulkanSubtes('u1', 'pu')), 1);
       expect(kumpul.batas, {'kumpulkanSubtes': const Duration(seconds: 30)});
+
+      // Halaman pengerjaan mengulang sendiri dan punya kalimatnya sendiri, jadi panggilannya tidak dihitung.
+      final mulai = _Functions();
+      expect(await lambat(tester, mulai.jawab, LayananFungsi(mulai).mulaiSubtes('u1', 'pu', batas: const Duration(seconds: 15))), 0);
+      expect(mulai.batas, {'mulaiSubtes': const Duration(seconds: 15)});
 
       final bahas = _Functions();
       expect(await lambat(tester, bahas.jawab, LayananFungsi(bahas).pembahasan('u1')), 1);

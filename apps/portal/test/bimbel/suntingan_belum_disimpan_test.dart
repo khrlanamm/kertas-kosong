@@ -99,7 +99,7 @@ class _RepoPalsu implements Repo {
   }
 
   @override
-  Stream<DateTime?> pantauBatas(String ujianId, String uid, String subtesId) => const Stream.empty();
+  Stream<KeadaanPengerjaan?> pantauBatas(String ujianId, String uid, String subtesId) => const Stream.empty();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -108,7 +108,7 @@ class _RepoPalsu implements Repo {
 /// Satu subtes berisi satu soal, masih satu jam.
 class _FungsiTryout implements LayananFungsi {
   @override
-  Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId) async => DataPengerjaan(
+  Future<DataPengerjaan> mulaiSubtes(String ujianId, String subtesId, {bool lanjutSaja = false, Duration batas = const Duration(seconds: 60)}) async => DataPengerjaan(
     status: 'baru',
     sekarang: DateTime.now(),
     batas: DateTime.now().add(const Duration(hours: 1)),

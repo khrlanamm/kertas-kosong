@@ -7,6 +7,7 @@ import '../../data/bimbel/providers_bimbel.dart' show konteksSayaProvider;
 import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
+import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_atas.dart';
@@ -14,6 +15,7 @@ import '../../widget/kartu_bagian.dart';
 import '../../widget/konten.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
+import 'izin_mulai.dart';
 
 class HalamanDetailUjian extends ConsumerWidget {
   const HalamanDetailUjian({super.key, required this.ujianId});
@@ -62,7 +64,7 @@ class HalamanDetailUjian extends ConsumerWidget {
 
 enum _StatusSubtes { selesai, aktif, berikutnya, terkunci, tersedia }
 
-class _Isi extends StatelessWidget {
+class _Isi extends ConsumerWidget {
   const _Isi({required this.ujian, required this.sesi, required this.sekarang, required this.admin, required this.khususPeserta});
 
   final Ujian ujian;
@@ -109,7 +111,8 @@ class _Isi extends StatelessWidget {
     return s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Skor diproses setelah tryout ditutup.');
   }
 
-  Future<void> _mulai(BuildContext context, Subtes s, {required bool lanjut}) async {
+  Future<void> _mulai(BuildContext context, WidgetRef ref, Subtes s, {required bool lanjut}) async {
+    final alamat = Rute.ujianKerjakan(ujian.id, s.id);
     if (!lanjut) {
       final ya = await konfirmasi(
         context,
@@ -120,12 +123,16 @@ class _Isi extends StatelessWidget {
         ya: 'Mulai',
       );
       if (!ya || !context.mounted) return;
+      ref.read(izinMulaiProvider).beri(alamat);
     }
-    context.push('/ujian/${ujian.id}/kerjakan/${s.id}');
+    // `extra: true` di sebuah entri riwayat berarti entri di belakangnya halaman tryout ini juga. Entri seperti itu diganti, bukan
+    // ditambahi: tanpa ini setiap subtes meninggalkan satu halaman tryout yang harus dilewati tombol Kembali browser.
+    void buka() => context.push(alamat, extra: true);
+    GoRouterState.of(context).extra == true ? Router.neglect(context, buka) : buka();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final tutup = ujian.sudahTutup(sekarang);
     final tampilHasil = ujian.pengaturan.hasilSegera || tutup;
@@ -170,7 +177,7 @@ class _Isi extends StatelessWidget {
               if (sesi != null && tutup && ujian.pengaturan.tampilkanPembahasan) ...[
                 const SizedBox(height: Jarak.s3),
                 FilledButton.icon(
-                  onPressed: () => context.push('/ujian/${ujian.id}/pembahasan'),
+                  onPressed: () => context.push(Rute.ujianPembahasan(ujian.id)),
                   icon: const Icon(Icons.menu_book),
                   label: const Text('Lihat pembahasan'),
                 ),
@@ -203,7 +210,7 @@ class _Isi extends StatelessWidget {
                     hasil: tampilHasil ? sesi?.hasil[ujian.subtes[i].id] : null,
                     tampilSkor: tampilSkor,
                     bisa: _bisaMengerjakan,
-                    onMulai: (lanjut) => _mulai(context, ujian.subtes[i], lanjut: lanjut),
+                    onMulai: (lanjut) => _mulai(context, ref, ujian.subtes[i], lanjut: lanjut),
                   ),
                 ),
               const SizedBox(height: Jarak.s4),
@@ -383,7 +390,8 @@ class _Petunjuk extends StatelessWidget {
           ? 'Subtes boleh dikerjakan dalam urutan apa saja. Waktu tiap subtes mulai berjalan saat kamu menekan Mulai dan tidak bisa dijeda.'
           : 'Subtes dikerjakan berurutan seperti UTBK. Waktu tiap subtes mulai berjalan saat kamu menekan Mulai dan tidak bisa dijeda.',
       'Jawaban tersimpan otomatis setiap kali kamu memilih atau mengetik jawaban.',
-      'Jika koneksi terputus atau halaman tertutup, buka lagi halaman ini lalu tekan Lanjutkan. Waktu tetap berjalan.',
+      'Jika koneksi terputus, tetap di halaman soal sampai tersambung lagi supaya jawabanmu terkirim. '
+          'Jika halaman telanjur tertutup, buka lagi halaman ini lalu tekan Lanjutkan. Waktu tetap berjalan.',
       'Saat waktu habis, subtes dikumpulkan otomatis.',
       'Tidak ada pengurangan nilai untuk jawaban salah, jadi usahakan semua soal terisi.',
     ];

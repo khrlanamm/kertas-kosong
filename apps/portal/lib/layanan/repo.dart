@@ -13,6 +13,33 @@ import 'batas_tulis.dart';
 /// Kolom profil lama (data wali dan SNBP) yang dihapus setiap menyimpan.
 const List<String> kolomProfilLama = ['wali', 'eligibleSnbp', 'nomorSnbp'];
 
+/// Keadaan satu pengerjaan di server: batas waktunya, dan apakah subtesnya sudah dikumpulkan.
+typedef KeadaanPengerjaan = ({DateTime batas, bool selesai});
+
+/// Satu kejadian pengawasan di catatan peserta.
+typedef CatatanPengawasan = ({String subtesId, String jenis, DateTime waktu});
+
+/// Banyaknya kejadian yang waktunya disimpan per subtes, sama dengan batas di rules. Selebihnya hanya menambah hitungan.
+const int maksJejak = 300;
+
+/// Kolom yang ditulis untuk satu kejadian [jenis]. [tercatat]: banyaknya kejadian sebelum ini. Sesudah [maksJejak] waktunya tidak
+/// dikirim lagi: rules menolak seluruh tulisannya, termasuk hitungannya.
+Json isianPelanggaran(String jenis, {required DateTime waktu, required int tercatat}) => {
+  'pelanggaran': FieldValue.increment(1),
+  if (tercatat < maksJejak) 'jejak': FieldValue.arrayUnion(['$jenis@${waktu.millisecondsSinceEpoch}']),
+};
+
+/// Kejadian di [jejak] satu subtes. Dokumennya ditulis browser peserta, jadi butir yang bentuk atau waktunya tidak sah dilewati
+/// tanpa menghalangi yang lain.
+List<CatatanPengawasan> uraiJejak(String subtesId, List<Object?> jejak) => [
+  for (final butir in jejak)
+    if (butir is String)
+      if (butir.split('@') case [final jenis, final waktu])
+        // Batas atasnya waktu terjauh yang bisa dibuat DateTime.
+        if (int.tryParse(waktu) case final ms? when ms >= 0 && ms <= 8640000000000000)
+          (subtesId: subtesId, jenis: jenis, waktu: DateTime.fromMillisecondsSinceEpoch(ms)),
+];
+
 /// Akses Firestore dan Storage.
 class Repo {
   Repo(this._db, this._storage);
@@ -180,15 +207,16 @@ class Repo {
 
   DocumentReference<Json> _pengerjaan(String ujianId, String uid, String subtesId) => _db.doc('sesi/${ujianId}_$uid/pengerjaan/$subtesId');
 
-  /// Pantau batas waktu satu pengerjaan, supaya tambahan waktu dari admin langsung berlaku.
-  /// `null` berarti admin menghapus pengerjaan ini untuk diulang dari awal.
+  /// Pantau satu pengerjaan, supaya tambahan waktu dari admin langsung berlaku dan subtes yang dikumpulkan dari tab atau perangkat
+  /// lain diketahui di sini. `null` berarti admin menghapus pengerjaan ini untuk diulang dari awal.
   ///
   /// Data dari cache diabaikan, karena bisa berisi batas lama dari kunjungan sebelumnya.
-  Stream<DateTime?> pantauBatas(String ujianId, String uid, String subtesId) => _pengerjaan(
-    ujianId,
-    uid,
-    subtesId,
-  ).snapshots().where((d) => !d.metadata.isFromCache).map((d) => (d.data()?['batas'] as Timestamp?)?.toDate());
+  Stream<KeadaanPengerjaan?> pantauBatas(String ujianId, String uid, String subtesId) =>
+      _pengerjaan(ujianId, uid, subtesId).snapshots().where((d) => !d.metadata.isFromCache).map((d) {
+        final data = d.data();
+        final batas = data?['batas'];
+        return batas is Timestamp ? (batas: batas.toDate(), selesai: data?['selesai'] == true) : null;
+      });
 
   /// Simpan satu jawaban. `null` menghapus jawaban.
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) =>
@@ -201,24 +229,21 @@ class Repo {
         FieldPath(['ragu', soalId]): ragu ? true : FieldValue.delete(),
       });
 
-  /// Catat satu kejadian pengawasan (pindah tab, salin, ...). Hanya bisa bertambah (lihat rules).
-  Future<void> catatPelanggaran(String ujianId, String uid, String subtesId, String jenis) => _pengerjaan(ujianId, uid, subtesId).update({
-    'pelanggaran': FieldValue.increment(1),
-    'jejak': FieldValue.arrayUnion(['$jenis@${DateTime.now().millisecondsSinceEpoch}']),
-  });
+  /// Catat satu kejadian pengawasan (pindah tab, salin, ...) pada [waktu] menurut jam server. Hanya bisa bertambah (lihat rules).
+  Future<void> catatPelanggaran(String ujianId, String uid, String subtesId, String jenis, {required DateTime waktu, required int tercatat}) =>
+      _pengerjaan(ujianId, uid, subtesId).update(isianPelanggaran(jenis, waktu: waktu, tercatat: tercatat));
 
-  /// Rincian catatan pengawasan satu peserta, untuk admin.
-  Future<List<({String subtesId, String jenis, DateTime waktu})>> ambilJejak(String sesiId) async {
+  /// Rincian catatan pengawasan satu peserta, untuk admin. `penuh`: ada subtes yang kejadiannya lebih banyak daripada yang disimpan.
+  Future<({List<CatatanPengawasan> catatan, bool penuh})> ambilJejak(String sesiId) async {
     final snap = await _db.collection('sesi/$sesiId/pengerjaan').get();
-    final hasil = <({String subtesId, String jenis, DateTime waktu})>[];
+    final catatan = <CatatanPengawasan>[];
+    var penuh = false;
     for (final d in snap.docs) {
-      for (final j in (d.data()['jejak'] as List? ?? const [])) {
-        final bagian = '$j'.split('@');
-        if (bagian.length != 2) continue;
-        hasil.add((subtesId: d.id, jenis: bagian[0], waktu: DateTime.fromMillisecondsSinceEpoch(int.tryParse(bagian[1]) ?? 0)));
-      }
+      final jejak = d.data()['jejak'] as List? ?? const [];
+      catatan.addAll(uraiJejak(d.id, jejak));
+      penuh = penuh || jejak.length >= maksJejak;
     }
-    return hasil..sort((a, b) => a.waktu.compareTo(b.waktu));
+    return (catatan: catatan..sort((a, b) => a.waktu.compareTo(b.waktu)), penuh: penuh);
   }
 
   // Program, pendaftar, dan jadwal
