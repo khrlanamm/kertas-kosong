@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,10 +80,18 @@ Future<void> _muatFont() async {
   await pemuat.load();
 }
 
-/// Seperti [_buka] tetapi dengan tema asli portal (font Plus Jakarta Sans).
-Future<GoRouter> _bukaBertema(WidgetTester tester, {String lokasi = '/jadwal', double lebar = 390, double skala = 1.0, bool programAda = true}) async {
-  final k = _kasus.first;
-  final repo = repoUntuk(anggota: k.anggota, program: programAda ? programContoh() : null);
+/// Seperti [_buka] tetapi dengan tema asli portal (font Plus Jakarta Sans), sebagai [anggota] dari program berjudul [judul].
+Future<GoRouter> _bukaBertema(
+  WidgetTester tester, {
+  Keanggotaan? anggota,
+  String? judul,
+  String lokasi = '/jadwal',
+  double lebar = 390,
+  double skala = 1.0,
+}) async {
+  final k = anggota ?? _kasus.first.anggota!;
+  final contoh = kasusSah('program').first;
+  final repo = repoUntuk(anggota: k, program: judul == null ? programContoh() : ProgramBimbel.dariMap(contoh.id, {...contoh.data, 'judul': judul}), uid: k.uid);
   addTearDown(repo.tutup);
   final router = routerShell(lokasi: lokasi);
   addTearDown(router.dispose);
@@ -91,8 +100,8 @@ Future<GoRouter> _bukaBertema(WidgetTester tester, {String lokasi = '/jadwal', d
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uidPesertaContoh, sekarang: waktuAktif),
-        penggunaPalsu(penggunaContoh()),
+        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: k.uid, sekarang: waktuAktif),
+        penggunaPalsu(penggunaContoh(uid: k.uid)),
       ],
       child: MaterialApp.router(theme: buatTema(), routerConfig: router, builder: skalaBuilder(skala)),
     ),
@@ -165,6 +174,30 @@ void main() {
           expect(find.byType(JudulBilahAnggota), findsOneWidget);
           // Merek muat di tinggi bilah.
           expect(tester.getRect(find.byType(MerekTautan)).height, lessThanOrEqualTo(56));
+        });
+      }
+    }
+  });
+
+  group('label bilah bawah dengan font asli', () {
+    // Lima menu dan empat menu, dengan "Perpustakaan" tidak terpilih dan terpilih (hurufnya lebih tebal).
+    for (final k in [_kasus[0], _kasus[2]]) {
+      for (final skala in [1.0, 1.15, 1.3, 1.5, 2.0]) {
+        testWidgets('${k.nama}, skala teks $skala: satu baris dan ikonnya sejajar', (tester) async {
+          for (final lebar in [320.0, 360.0, 390.0]) {
+            for (final lokasi in ['/beranda', '/perpustakaan']) {
+              await _bukaBertema(tester, anggota: k.anggota, lokasi: lokasi, lebar: lebar, skala: skala);
+              final bilah = find.byType(NavigationBar);
+              for (final label in k.menu) {
+                final paragraf = tester.renderObject<RenderParagraph>(find.descendant(of: bilah, matching: find.text(label)));
+                final baris = paragraf.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: label.length));
+                expect(baris, hasLength(1), reason: '$label di $lokasi, lebar $lebar');
+              }
+              final ikon = find.descendant(of: bilah, matching: find.byType(Icon));
+              final tinggi = {for (var i = 0; i < k.menu.length; i++) tester.getCenter(ikon.at(i)).dy};
+              expect(tinggi, hasLength(1), reason: '$lokasi, lebar $lebar');
+            }
+          }
         });
       }
     }
