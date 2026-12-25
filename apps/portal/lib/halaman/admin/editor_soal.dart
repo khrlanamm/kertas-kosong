@@ -723,6 +723,8 @@ class FormulirSoal extends StatelessWidget {
               helperText: k.isianAngka
                   ? _bacaanKunci(k.isian.text)
                   : 'Tidak membedakan huruf besar atau kecil, spasi berlebih, bentuk petik, dan titik di akhir.',
+              // Satu bacaan per baris kunci, jadi bisa jauh lebih panjang daripada tiga baris bawaan tema.
+              helperMaxLines: 12,
             ),
             onChanged: (_) => k.tandai(),
           ),
