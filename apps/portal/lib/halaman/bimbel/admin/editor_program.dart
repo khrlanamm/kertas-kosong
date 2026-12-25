@@ -342,6 +342,8 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     if (!await _bolehBuang('Muat ulang program?', 'Buang dan muat ulang') || !mounted) return;
     setState(() {
       _versi++;
+      // Langkahnya dibangun ulang: panel pendaftar yang ditunjuk alamat sudah pernah dibuka.
+      if (_langkah == 'pendaftar') _bagian = null;
       _berubah = false;
       _konflik = false;
       _tokenSiap = false;
@@ -456,7 +458,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       'jadwal' => LangkahJadwal(key: kunci, programId: p.id, tepi: true),
       'poin' => LangkahPoin(key: kunci, konteks: konteks),
       'lanjutan' => LangkahLanjutan(key: kunci, konteks: konteks),
-      'pendaftar' => LangkahPendaftar(key: kunci, programId: p.id),
+      'pendaftar' => LangkahPendaftar(key: kunci, programId: p.id, bagian: _bagian),
       'absen' => LangkahAbsenSeminar(key: kunci, programId: p.id),
       'penempatan' => LangkahPenempatan(key: kunci, programId: p.id),
       'pemantauan' => LangkahPemantauan(key: kunci, programId: p.id),

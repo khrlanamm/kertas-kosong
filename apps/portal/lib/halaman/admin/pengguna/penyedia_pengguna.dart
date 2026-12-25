@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
-import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, repoBimbelProvider;
+import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, repoBimbelProvider, uidAktifProvider;
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show FungsiBimbel;
+import '../../../util/admin/data_pengguna.dart' show FilterPengguna;
 
 // Provider menu Pengguna (A-182). Semua bisa di-override di tes.
 
@@ -14,6 +15,21 @@ final semuaPendaftaranAdminProvider = FutureProvider.autoDispose<List<PendaftarP
   (ref) => ref.watch(repoBimbelProvider).ambilSemuaPendaftaran(),
   retry: (_, _) => null,
 );
+
+/// Kata cari dan filter menu Pengguna. Diingat selama portal terbuka, supaya daftarnya masih sama sesudah admin membuka satu
+/// pendaftaran lalu kembali; kosong lagi sesudah keluar atau berganti akun. Sengaja tidak ditulis di alamat halaman: nama dan
+/// email yang dicari akan tersimpan di riwayat browser.
+class FilterPenggunaNotifier extends Notifier<FilterPengguna> {
+  @override
+  FilterPengguna build() {
+    ref.watch(uidAktifProvider);
+    return const FilterPengguna();
+  }
+
+  void atur(FilterPengguna filter) => state = filter;
+}
+
+final filterPenggunaProvider = NotifierProvider<FilterPenggunaNotifier, FilterPengguna>(FilterPenggunaNotifier.new);
 
 /// Foto Profil satu akun di cache daftar Pengguna.
 class FotoMuat {

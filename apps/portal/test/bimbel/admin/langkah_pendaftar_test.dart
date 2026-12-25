@@ -3,25 +3,29 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart' show CaraHadir;
 import 'package:portal/data/bimbel/model_program.dart' show JenisPertanyaanDaftar, PeranProgram;
+import 'package:portal/data/bimbel/providers_bimbel.dart' show pembacaPendaftarDitolakProvider;
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftar.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/panel_detail.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/ringkasan_keputusan.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/saring.dart';
+import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/hasil_fungsi.dart' show HasilPutuskan;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart' show CatatanInternal;
 
 import '../bantu/bantu_seminar.dart';
+import '../bantu/bantu_siklus.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
-import 'bantu_langkah.dart' show programSeminar, programUbah, skalaTeks, ukuranLayar;
+import 'bantu_langkah.dart' show fungsiEditor, pasangAdmin, programSeminar, programUbah, skalaTeks, ukuranLayar;
 import '../bantu/bantu_csv.dart';
 import 'pendaftar/bantu_seleksi.dart';
 import '../bantu/bantu_telusur.dart';
@@ -827,6 +831,103 @@ void main() {
       await bukaDetail(tester, 'p1');
       expect(find.textContaining('Catatan internal belum bisa dimuat'), findsOneWidget);
       expect(find.text('Coba lagi'), findsOneWidget);
+    });
+  });
+
+  // Dari detail akun di menu Pengguna. Dulu yang terbuka selalu tab Peserta, jadi tentor dan yang ditolak harus dicari lagi.
+  group('satu pendaftar dibuka lewat alamat (A-213)', () {
+    final tab = {for (final r in PeranProgram.values) r: find.byKey(ValueKey('tab-peran-${r.nilai}'))};
+    final panel = find.byType(PanelDetailPendaftar);
+    bool terpilih(WidgetTester tester, PeranProgram r) => tester.widget<ChoiceChip>(tab[r]!).selected;
+
+    /// Editor yang dibuka di `bagian` [bagian]. [ditolak]: pendaftar yang ditolak, yang dibaca terpisah dari daftar utama.
+    Future<(FakeRepoBimbel, GoRouter)> buka(WidgetTester tester, String? bagian, {void Function(FakeRepoBimbel)? siapkan, String id = pid, List<PendaftarProgram> ditolak = const []}) async {
+      final repo = FakeRepoBimbel();
+      (siapkan ?? isiDasar())(repo);
+      final pembaca = PembacaDitolakPalsu(PenjagaPendengar()..akunMasuk = true)..isi(id, ditolak);
+      addTearDown(pembaca.tutup);
+      for (final d in ditolak) {
+        repo.isiCatatanInternal(id, d.uid, null);
+      }
+      final router = await pasangAdmin(
+        tester,
+        repo: repo,
+        fungsi: fungsiEditor(),
+        lokasi: Rute.adminProgramEditor(id, langkah: 'pendaftar', bagian: bagian),
+        lebar: 1280,
+        tinggi: 1400,
+        tambahan: [pembacaPendaftarDitolakProvider.overrideWithValue(pembaca)],
+      );
+      return (repo, router);
+    }
+
+    testWidgets('tab perannya dan panelnya terbuka, sekali saja', (tester) async {
+      final (repo, _) = await buka(tester, 'tentor/t1');
+      expect(terpilih(tester, PeranProgram.tentor), isTrue);
+      expect(panel, findsOneWidget);
+      expect(dalamDialog(find.text('Budi Contoh')), findsWidgets);
+      await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      // Daftarnya berubah (admin lain menerima seseorang): panelnya tidak muncul lagi.
+      repo.isiPendaftarProgram(pid, [...dasar(), buatPeserta('p9', nama: 'Baru Mendaftar', menit: 9)]);
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      expect(terpilih(tester, PeranProgram.tentor), isTrue);
+      expect(baris('t1'), findsOneWidget);
+    });
+
+    testWidgets('data pendaftar datang belakangan: panelnya menunggu', (tester) async {
+      final repo = FakeRepoBimbel()..isiProgram(pid, programBimbel());
+      await pasangAdmin(tester, repo: repo, fungsi: fungsiEditor(), lokasi: Rute.adminProgramEditor(pid, langkah: 'pendaftar', bagian: 'fasilitator/f1'), lebar: 1280, tinggi: 1400, tunggu: false);
+      expect(panel, findsNothing);
+      isiDasar()(repo);
+      await tester.pumpAndSettle();
+      expect(terpilih(tester, PeranProgram.fasilitator), isTrue);
+      expect(dalamDialog(find.text('Dewi Fasil')), findsWidgets);
+    });
+
+    testWidgets('yang ditolak: panelnya terbuka walau tidak ada di daftar yang tampil', (tester) async {
+      await buka(tester, 'peserta/p7', ditolak: [buatPeserta('p7', nama: 'Gita Ditolak', menit: 7, status: 'ditolak')]);
+      expect(baris('p7'), findsNothing);
+      expect(panel, findsOneWidget);
+      expect(dalamDialog(find.text('Gita Ditolak')), findsWidgets);
+    });
+
+    testWidgets('alamat berganti orang di langkah yang sama: tab dan panel orang itu', (tester) async {
+      final (_, router) = await buka(tester, null);
+      expect(terpilih(tester, PeranProgram.peserta), isTrue);
+      expect(panel, findsNothing);
+      router.go(Rute.adminProgramEditor(pid, langkah: 'pendaftar', bagian: 'fasilitator/f1'));
+      await tester.pumpAndSettle();
+      expect(terpilih(tester, PeranProgram.fasilitator), isTrue);
+      expect(dalamDialog(find.text('Dewi Fasil')), findsWidgets);
+    });
+
+    testWidgets('seminar: panelnya terbuka tanpa tab peran', (tester) async {
+      final d = buatPeserta('s1', nama: 'Sari Seminar', programId: idSeminar, jenis: 'seminar');
+      await buka(tester, 'peserta/s1', siapkan: isiSeminar([d]), id: idSeminar);
+      expect(tab[PeranProgram.peserta], findsNothing);
+      expect(dalamDialog(find.text('Sari Seminar')), findsWidgets);
+    });
+
+    testWidgets('sudah dihapus: panel mengatakannya; peran yang tidak dikenal diabaikan', (tester) async {
+      await buka(tester, 'peserta/hilang');
+      expect(find.text('Pendaftar tidak ditemukan. Mungkin datanya sudah dihapus.'), findsOneWidget);
+      await buka(tester, 'panitia/t1');
+      expect(panel, findsNothing);
+      expect(terpilih(tester, PeranProgram.peserta), isTrue);
+    });
+
+    testWidgets('Muat ulang di editor tidak membuka panelnya lagi', (tester) async {
+      final (repo, _) = await buka(tester, 'tentor/t1');
+      await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+      await tester.pumpAndSettle();
+      repo.isiProgram(pid, programUbah(timpa: {'judul': 'Diubah admin lain', 'diperbarui': Timestamp.fromDate(DateTime.utc(2027, 1, 9)), 'diperbaruiOleh': 'admin-lain'}));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Muat ulang'));
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
     });
   });
 

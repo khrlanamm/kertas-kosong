@@ -1,11 +1,16 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:firebase_auth/firebase_auth.dart' show User;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
@@ -22,7 +27,7 @@ import '../../bimbel/admin/pendaftar/bantu_seleksi.dart' show pngKecilBase64;
 import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
 import '../../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../../bimbel/bantu/fake_repo_bimbel.dart';
-import '../../bimbel/bantu/fixture_bimbel.dart' show authPalsu, muatFontPortal, temaUji;
+import '../../bimbel/bantu/fixture_bimbel.dart' show UserPalsu, authPalsu, muatFontPortal, temaUji;
 import '../../bimbel/rute/bantu_rute.dart';
 
 // Daftar pengguna admin: cari, chip peran berhitungan, ringkasan "Menampilkan X dari Y pengguna." yang mengikuti filter,
@@ -77,6 +82,19 @@ final _pendaftaran = [
   PendaftarProgram.dariMap('s1', {'programId': 'sem', 'jenis': 'seminar', 'status': 'diterima'}),
 ];
 
+/// Halaman Pengguna di samping editor program palsu, untuk tes yang berpindah halaman.
+GoRouter _router() {
+  final router = GoRouter(
+    initialLocation: '/admin/pengguna',
+    routes: [
+      GoRoute(path: '/admin/pengguna', builder: (context, state) => const HalamanDaftarPengguna()),
+      GoRoute(path: '/admin/program/:id', builder: (context, state) => const Scaffold(body: Text('Editor program'))),
+    ],
+  );
+  addTearDown(router.dispose);
+  return router;
+}
+
 class _Pasang {
   _Pasang(this.repo, this.fungsi, this.unduhan);
 
@@ -94,11 +112,15 @@ Map<String, Object?> _jawabFoto(Map<String, Object?> data) => {
 };
 
 /// [repoProgram]: daftar program dibaca lewat repo palsu ini dan `programAdminProvider` yang asli, seperti di portal. Bawaannya
-/// [_program] apa adanya.
+/// [_program] apa adanya. [router]: pasang lewat rute (lihat [_router]). [akun]: akun yang masuk; [pendaftaran]: pembaca
+/// pendaftaran semua program, bawaannya [_pendaftaran].
 Future<_Pasang> _pasang(
   WidgetTester tester, {
   List<Override> sumber = const [],
   FakeRepoBimbel? repoProgram,
+  GoRouter? router,
+  Stream<User?>? akun,
+  Future<List<PendaftarProgram>> Function()? pendaftaran,
   double lebar = 1280,
   double tinggi = 800,
   double skala = 1.0,
@@ -116,18 +138,20 @@ Future<_Pasang> _pasang(
         penggunaPalsu(null),
         fungsiBimbelProvider.overrideWithValue(fungsi),
         if (repoProgram == null) ...[
-          authPalsu(null),
+          if (akun == null) authPalsu(null) else authProvider.overrideWith((ref) => akun),
           programAdminProvider.overrideWith((ref) => Stream.value(_program)),
         ] else ...[
           authPalsu('a1'),
           repoBimbelProvider.overrideWithValue(repoProgram),
         ],
-        semuaPendaftaranAdminProvider.overrideWith((ref) async => _pendaftaran),
+        semuaPendaftaranAdminProvider.overrideWith((ref) => pendaftaran == null ? Future.value(_pendaftaran) : pendaftaran()),
         pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => unduhan.add((nama, data))),
         if (sumber.isEmpty) semuaPenggunaProvider.overrideWith((ref) => Stream.value(_tiga)),
         ...sumber,
       ],
-      child: MaterialApp(theme: temaUji, builder: skalaBuilder(skala), home: const HalamanDaftarPengguna()),
+      child: router == null
+          ? MaterialApp(theme: temaUji, builder: skalaBuilder(skala), home: const HalamanDaftarPengguna())
+          : MaterialApp.router(theme: temaUji, builder: skalaBuilder(skala), routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
@@ -143,7 +167,12 @@ String _label(WidgetTester tester, String kunci) => tester.widget<Text>(find.des
 String _jumlah(WidgetTester tester, String item) =>
     tester.widget<Text>(find.descendant(of: find.byKey(ValueKey(item)), matching: find.byType(Text)).last).data!;
 
+/// Buka menu [chip]. Di ponsel chip yang belum aktif baru tampil sesudah filternya dibuka.
 Future<void> _buka(WidgetTester tester, String chip) async {
+  if (_chip(chip).evaluate().isEmpty) {
+    await tester.tap(_chip('buka'));
+    await tester.pumpAndSettle();
+  }
   await tester.tap(_chip(chip));
   await tester.pumpAndSettle();
 }
@@ -379,6 +408,212 @@ void main() {
     expect(find.text('Tidak ada yang cocok'), findsOneWidget);
   });
 
+  testWidgets('filter "Belum diisi": akun yang jenis kelamin atau status pendidikannya kosong (A-213)', (tester) async {
+    await _pasang(tester, sumber: [
+      semuaPenggunaProvider.overrideWith(
+        (ref) => Stream.value(const [
+          Pengguna(uid: 'lengkap', nama: 'Lengkap', email: 'a@contoh.id', peran: Peran.siswa, jenjang: 'sma', jenisKelamin: 'perempuan'),
+          Pengguna(uid: 'lama', nama: 'Akun Lama', email: 'b@contoh.id', peran: Peran.siswa, jenjang: 's1'),
+          Pengguna(uid: 'kosong', nama: 'Profil Kosong', email: 'c@contoh.id', peran: Peran.siswa),
+        ]),
+      ),
+    ]);
+    await _buka(tester, 'jenis-kelamin');
+    expect(_jumlah(tester, 'filter-jenis-kelamin-kosong'), '2');
+    await tester.tap(find.byKey(const ValueKey('filter-jenis-kelamin-kosong')));
+    await tester.pumpAndSettle();
+    expect(_label(tester, 'jenis-kelamin'), 'Jenis kelamin: belum diisi');
+    expect(find.text('Lengkap'), findsNothing);
+    expect(find.text('Akun Lama'), findsOneWidget);
+    await _pilih(tester, 'jenjang', 'filter-jenjang-kosong');
+    expect(_label(tester, 'jenjang'), 'Pendidikan: belum diisi');
+    expect(find.text('Akun Lama'), findsNothing);
+    expect(find.text('Profil Kosong'), findsOneWidget);
+    for (final f in ['Jenis kelamin', 'Status pendidikan']) {
+      await tester.tap(find.byTooltip('Hapus filter $f'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
+  });
+
+  testWidgets('menu yang dibuka dengan mouse: Escape menutupnya, panah bawah dan Enter memilih (A-213)', (tester) async {
+    await _pasang(tester);
+    await tester.tap(_chip('program'), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('filter-program-b1')), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('filter-program-b1')), findsNothing);
+    expect(_label(tester, 'program'), 'Program', reason: 'filternya tidak berubah');
+
+    // Panah berpindah dari pilihan yang sedang berlaku, tidak ke tombol halaman yang tertutup menunya.
+    for (final harapan in ['Foto profil: ada', 'Foto profil: belum ada']) {
+      await tester.tap(_chip('foto'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      for (final tombol in [LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.enter]) {
+        await tester.sendKeyEvent(tombol);
+        await tester.pumpAndSettle();
+      }
+      expect(_label(tester, 'foto'), harapan);
+    }
+  });
+
+  // Tujuh chip memakan lima baris di 390 px, jadi kartu pertama dulu baru mulai di tengah layar.
+  group('ponsel: filter dilipat (A-213)', () {
+    const semuaChip = ['peran-akun', 'program', 'peran-program', 'status-pendaftaran', 'jenjang', 'jenis-kelamin', 'foto'];
+
+    testWidgets('390 x 844: dua kartu terlihat tanpa menggulir', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      await _pasang(tester, lebar: 390, tinggi: 844);
+      for (final k in semuaChip) {
+        expect(_chip(k), findsNothing, reason: k);
+      }
+      // Menu bawah admin memakai 80 dp dari layar itu.
+      expect(tester.getRect(find.byKey(const ValueKey('pengguna-s1'))).bottom, lessThanOrEqualTo(844 - 80));
+      expect(find.text('Cari nama, kontak, sekolah, kota'), findsOneWidget);
+      expect(paragraf(tester, find.text('Cari nama, kontak, sekolah, kota')).didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('dibuka, dipilih, lalu ditutup: chip yang aktif tetap tampil dan bisa dihapus', (tester) async {
+      await _pasang(tester, lebar: 390, tinggi: 844);
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      for (final k in semuaChip) {
+        expect(_chip(k), findsOneWidget, reason: k);
+      }
+      await _pilih(tester, 'program', 'filter-program-b1');
+      await tester.tap(find.text('Tutup filter'));
+      await tester.pumpAndSettle();
+      expect(_label(tester, 'program'), 'Program: Bimbel UTBK 2027');
+      for (final k in semuaChip.where((k) => k != 'program')) {
+        expect(_chip(k), findsNothing, reason: k);
+      }
+      expect(find.text('Menampilkan 2 dari 3 pengguna.'), findsOneWidget);
+      // Chip yang aktif langsung bisa diganti tanpa membuka semuanya.
+      await _pilih(tester, 'program', 'filter-program-sem');
+      expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Hapus filter Program'));
+      await tester.pumpAndSettle();
+      expect(_chip('program'), findsNothing);
+      expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
+    });
+
+    testWidgets('layar lebar: semua chip langsung tampil, tanpa tombol Filter', (tester) async {
+      await _pasang(tester);
+      expect(_chip('buka'), findsNothing);
+      for (final k in semuaChip) {
+        expect(_chip(k), findsOneWidget, reason: k);
+      }
+    });
+  });
+
+  group('kembali dari satu pendaftaran (A-213)', () {
+    testWidgets('alamatnya menunjuk orang dan perannya; pencarian dan filter masih sama sesudah kembali', (tester) async {
+      final router = _router();
+      await _pasang(tester, router: router);
+      await _cari(tester, 'siswa');
+      await _pilih(tester, 'peran-program', 'filter-peran-program-fasilitator');
+      await _pilih(tester, 'program', 'filter-program-b1');
+      await tester.tap(find.text('Citra Siswa'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Bimbel UTBK 2027'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bimbel UTBK 2027'));
+      await tester.pumpAndSettle();
+      expect(find.text('Editor program'), findsOneWidget);
+      expect(router.state.uri.toString(), '/admin/program/b1?tab=pendaftar&bagian=fasilitator%2Fs2');
+
+      router.go('/admin/pengguna');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'siswa');
+      expect(_label(tester, 'program'), 'Program: Bimbel UTBK 2027');
+      expect(_label(tester, 'peran-program'), 'Peran: Fasilitator');
+      expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+      expect(find.text('Citra Siswa'), findsOneWidget);
+      expect(find.text('Budi Siswa'), findsNothing);
+
+      // "Tampilkan semua" juga mengosongkan yang diingat.
+      await _cari(tester, 'tidak ada orangnya');
+      await tester.tap(find.text('Tampilkan semua'));
+      await tester.pumpAndSettle();
+      router.go('/admin/program/b1');
+      await tester.pumpAndSettle();
+      router.go('/admin/pengguna');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
+    });
+
+    testWidgets('akun lain tidak mewarisi pencarian dan filternya', (tester) async {
+      final akun = StreamController<User?>();
+      // Tidak ditunggu: close() baru selesai bila alirannya sempat didengar.
+      addTearDown(() => unawaited(akun.close()));
+      akun.add(UserPalsu('admin1'));
+      final router = _router();
+      await _pasang(tester, router: router, akun: akun.stream);
+      await _cari(tester, 'budi');
+      await _pilih(tester, 'peran-akun', 'filter-peran-akun-siswa');
+      router.go('/admin/program/b1');
+      await tester.pumpAndSettle();
+      akun.add(UserPalsu('admin2'));
+      await tester.pumpAndSettle();
+      router.go('/admin/pengguna');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(_label(tester, 'peran-akun'), 'Peran akun');
+      expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
+    });
+
+    for (final (pilihan, cocok, tidak) in [('filter-program-b1', 'Budi Siswa', 'Ani Admin'), ('filter-program-belum', 'Ani Admin', 'Budi Siswa')]) {
+      testWidgets('$pilihan: selama pendaftaran dibaca ulang tidak ada kartu dan tidak ditulis "Tidak ada yang cocok"', (tester) async {
+        final baca = <Completer<List<PendaftarProgram>>>[];
+        final router = _router();
+        await _pasang(tester, router: router, pendaftaran: () {
+          baca.add(Completer());
+          if (baca.length == 1) baca.first.complete(_pendaftaran);
+          return baca.last.future;
+        });
+        await _pilih(tester, 'program', pilihan);
+        router.go('/admin/program/b1');
+        await tester.pumpAndSettle();
+        router.go('/admin/pengguna');
+        await tester.pumpAndSettle();
+        void belumBisaDinilai() {
+          expect(find.text('Tidak ada yang cocok'), findsNothing);
+          expect(find.textContaining('Menampilkan '), findsNothing);
+          expect(find.textContaining('Ekspor ('), findsNothing);
+          expect(find.text(cocok), findsNothing);
+          expect(find.text(tidak), findsNothing);
+        }
+
+        expect(find.text('Memuat pendaftaran program...'), findsOneWidget);
+        belumBisaDinilai();
+        baca.last.completeError(Exception('unavailable'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Pendaftaran program gagal dimuat: '), findsOneWidget);
+        belumBisaDinilai();
+        await tester.tap(find.text('Coba lagi'));
+        await tester.pump();
+        baca.last.complete(_pendaftaran);
+        await tester.pumpAndSettle();
+        expect(find.text(cocok), findsOneWidget);
+        expect(find.text(tidak), findsNothing);
+      });
+    }
+
+    testWidgets('tanpa filter pendaftaran, akunnya langsung tampil selagi pendaftaran dibaca', (tester) async {
+      final tunda = Completer<List<PendaftarProgram>>();
+      await _pasang(tester, pendaftaran: () => tunda.future);
+      expect(find.text('Memuat pendaftaran program...'), findsOneWidget);
+      expect(find.text('Budi Siswa'), findsOneWidget);
+      expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget);
+      tunda.complete(_pendaftaran);
+      await tester.pumpAndSettle();
+      expect(find.text('Memuat pendaftaran program...'), findsNothing);
+    });
+  });
+
   testWidgets('ketuk kartu: detail profil dan pendaftaran', (tester) async {
     await _pasang(tester);
     await tester.tap(find.text('Budi Siswa'));
@@ -410,11 +645,18 @@ void main() {
     for (final skala in skalaTeks) {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
         await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: skala);
+        expect(tester.takeException(), isNull);
         await _pilih(tester, 'program', 'filter-program-b1');
         await _pilih(tester, 'peran-program', 'filter-peran-program-fasilitator');
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        if (lebar >= 600) return;
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tutup filter'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'dilipat lagi dengan dua chip aktif');
       });
     }
   }

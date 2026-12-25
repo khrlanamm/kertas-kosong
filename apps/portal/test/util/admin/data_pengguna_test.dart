@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kabar.dart' show IsianKabar, OpsiKabar;
 import 'package:portal/data/bimbel/model_program.dart';
@@ -120,6 +121,19 @@ void main() {
       expect(f.denganStatus(StatusPendaftar.menunggu).status, isNull);
       expect(f.denganJenis(JenisProgram.bimbel).belumMendaftar, isFalse);
       expect(f.jumlahAktif, 1);
+    });
+
+    test('"Belum diisi": pilihan-pilihannya menjumlah ke semua akun, juga bila ada nilai lama yang tidak dikenal (A-213)', () {
+      Pengguna akun(String uid, String jenjang, String jenisKelamin) =>
+          Pengguna(uid: uid, nama: uid, email: '$uid@contoh.id', peran: Peran.siswa, jenjang: jenjang, jenisKelamin: jenisKelamin);
+      final g = gabungPengguna([akun('a', 'sma', 'perempuan'), akun('b', '', ''), akun('c', 'mahasiswa', 'L'), akun('d', 's2', 'lakiLaki')], const [], const []);
+      int jumlah(Iterable<FilterPengguna> pilihan) => pilihan.fold(0, (n, f) => n + f.hitung(g));
+      const f = FilterPengguna();
+      expect(jumlah([for (final j in [...Kontrak.daftarJenjang, '']) f.denganJenjang(j)]), 4);
+      expect(jumlah([for (final j in [...Kontrak.daftarJenisKelamin, '']) f.denganJenisKelamin(j)]), 4);
+      expect(f.denganJenjang('').terapkan(g).map((b) => b.uid), ['b', 'c']);
+      expect(f.denganJenisKelamin('').terapkan(g).map((b) => b.uid), ['b', 'c']);
+      expect(f.denganJenjang('').jumlahAktif, 1);
     });
 
     test('hitung untuk angka pilihan, kosong menyisakan kata cari', () {

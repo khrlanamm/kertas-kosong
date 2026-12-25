@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/model.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/admin/data_pengguna.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart' show LapisanDialog;
@@ -107,7 +108,7 @@ class DetailPengguna extends ConsumerWidget {
                           ? null
                           : () {
                               Navigator.of(context).pop();
-                              context.go('/admin/program/${d.programId}?tab=pendaftar');
+                              context.go(Rute.adminProgramEditor(d.programId, langkah: 'pendaftar', bagian: '${d.peran.nilai}/${p.uid}'));
                             },
                     ),
                   ),

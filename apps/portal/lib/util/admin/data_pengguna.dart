@@ -1,3 +1,4 @@
+import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_anggota.dart';
 import '../../data/bimbel/model_program.dart';
 import '../../data/model.dart';
@@ -82,6 +83,10 @@ bool cocokCariAkun(Pengguna p, String cari) {
   return cocokCari(kolom, nomor) || cocokCari(kolom, buangPemisahNoHp(cari));
 }
 
+/// Isi profil [isi] cocok dengan [pilihan] filter: null berarti semua, kosong berarti belum diisi. Nilai lama yang tidak ada di
+/// [dikenal] ikut dihitung belum diisi, jadi angka semua pilihan selalu menjumlah ke semua akun.
+bool _pilihanCocok(String? pilihan, String isi, List<String> dikenal) => pilihan == null || (pilihan.isEmpty ? !dikenal.contains(isi) : isi == pilihan);
+
 /// Filter menu Pengguna. Filter pendaftaran berlaku bersama pada SATU pendaftaran: akun cocok bila punya setidaknya satu
 /// pendaftaran yang memenuhi semuanya. Lingkupnya satu dari empat, dijaga oleh [denganProgram], [denganJenis], dan
 /// [denganBelumMendaftar] supaya kombinasinya selalu masuk akal:
@@ -91,7 +96,7 @@ bool cocokCariAkun(Pengguna p, String cari) {
 /// - akun yang belum mendaftar program apa pun ([belumMendaftar]; filter pendaftaran lain kosong).
 /// [peran] hanya ada di lingkup bimbel (seminar selalu peserta); memilih peran saat lingkupnya semua program mempersempit
 /// lingkup ke semua bimbel. Filter akun ([peranAkun], [jenjang], [jenisKelamin],
-/// [adaFoto], [cari]) memeriksa profil akun.
+/// [adaFoto], [cari]) memeriksa profil akun; [jenjang] dan [jenisKelamin] yang kosong ('') berarti belum diisi.
 class FilterPengguna {
   const FilterPengguna({
     this.cari = '',
@@ -205,8 +210,8 @@ class FilterPengguna {
 
   bool akunCocok(Pengguna p) =>
       (peranAkun == null || p.peran == peranAkun) &&
-      (jenjang == null || p.jenjang == jenjang) &&
-      (jenisKelamin == null || p.jenisKelamin == jenisKelamin) &&
+      _pilihanCocok(jenjang, p.jenjang, Kontrak.daftarJenjang) &&
+      _pilihanCocok(jenisKelamin, p.jenisKelamin, Kontrak.daftarJenisKelamin) &&
       (adaFoto == null || p.adaFoto == adaFoto) &&
       cocokCariAkun(p, cari);
 

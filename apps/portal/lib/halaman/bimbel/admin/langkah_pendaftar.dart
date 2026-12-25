@@ -22,7 +22,7 @@ import 'pendaftar/panel_detail.dart';
 import 'pendaftar/providers_pendaftar.dart';
 import 'pendaftar/ringkasan_keputusan.dart';
 import 'pendaftar/saring.dart';
-import 'widget_program.dart' show KepalaLangkah, programBacaSaja;
+import 'widget_program.dart' show KepalaLangkah, PermintaanBagian, programBacaSaja;
 
 /// Langkah "Pendaftar": daftar pendaftar per peran dengan pencarian dan saringan, panel detail, keputusan tunggal dan massal,
 /// pembagian kelas otomatis, dan ekspor CSV. Program seminar menampilkan satu daftar.
@@ -31,9 +31,12 @@ import 'widget_program.dart' show KepalaLangkah, programBacaSaja;
 /// banyak 3000), yang dihitung kuota. Pendaftar yang ditolak tidak dibatasi kuota dan bisa banyak, jadi hanya dimuat (paling
 /// banyak 300) saat saringan "Tidak diterima" dibuka. Hasil yang memenuhi batas berarti sisanya tidak terbaca; spanduk memberi tahu.
 class LangkahPendaftar extends ConsumerStatefulWidget {
-  const LangkahPendaftar({super.key, required this.programId});
+  const LangkahPendaftar({super.key, required this.programId, this.bagian});
 
   final String programId;
+
+  /// Satu pendaftar yang diminta dibuka, `{peran}/{uid}` (dari detail akun di menu Pengguna); null bila tidak ada.
+  final PermintaanBagian? bagian;
 
   @override
   ConsumerState<LangkahPendaftar> createState() => _LangkahPendaftarState();
@@ -58,6 +61,32 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   /// Bilah aksi massal di layar.
   final GlobalKey _kunciMassal = GlobalKey(debugLabel: 'bilah-massal');
 
+  /// Pendaftar yang panelnya dibuka sekali begitu daftarnya termuat (lihat [LangkahPendaftar.bagian]).
+  String? _bukaUid;
+
+  @override
+  void initState() {
+    super.initState();
+    _terapkanBagian();
+  }
+
+  @override
+  void didUpdateWidget(LangkahPendaftar lama) {
+    super.didUpdateWidget(lama);
+    if (widget.bagian?.nomor != lama.bagian?.nomor) _terapkanBagian();
+  }
+
+  /// Pilih tab peran pendaftar yang ditunjuk alamat dan siapkan panelnya. Bentuk atau peran yang tidak dikenal diabaikan.
+  void _terapkanBagian() {
+    final bagian = widget.bagian?.bagian ?? '';
+    for (final r in PeranProgram.values) {
+      final awal = '${r.nilai}/';
+      if (!bagian.startsWith(awal) || bagian.length == awal.length) continue;
+      if (r != _peran) _gantiPeran(r);
+      _bukaUid = bagian.substring(awal.length);
+    }
+  }
+
   @override
   void dispose() {
     _cariCtl.dispose();
@@ -75,14 +104,15 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   }
 
   void _pilihPeran(PeranProgram p) {
-    if (p == _peran) return;
-    setState(() {
-      _peran = p;
-      _kelas = kelasSemua;
-      _dipilih.clear();
-      _hasil = null;
-      _kabar = null;
-    });
+    if (p != _peran) setState(() => _gantiPeran(p));
+  }
+
+  void _gantiPeran(PeranProgram p) {
+    _peran = p;
+    _kelas = kelasSemua;
+    _dipilih.clear();
+    _hasil = null;
+    _kabar = null;
   }
 
   /// Ubah pencarian, filter status, atau filter kelas. Pilihannya dikosongkan seperti saat mengganti peran (A-212): centang yang
@@ -648,6 +678,12 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       urutan: _urutan,
     );
     final urutanUid = [for (final d in daftar) d.uid];
+    if (_bukaUid case final uid?) {
+      _bukaUid = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) bukaPanelDetail(context, programId: widget.programId, uid: uid, urutan: urutanUid);
+      });
+    }
     final tampilKelas = p.bimbel && _peran == PeranProgram.peserta;
     final ditolakDibuka = _status == StatusPendaftar.ditolak;
     final sasaran = bacaSaja ? const <PendaftarProgram>[] : [for (final d in daftar) if (_dipilih.contains(d.uid)) d];

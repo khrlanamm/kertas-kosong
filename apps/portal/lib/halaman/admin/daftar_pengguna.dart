@@ -36,8 +36,14 @@ class HalamanDaftarPengguna extends ConsumerStatefulWidget {
 }
 
 class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
-  final _cari = TextEditingController();
-  FilterPengguna _filter = const FilterPengguna();
+  late final TextEditingController _cari;
+  bool _filterBuka = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cari = TextEditingController(text: ref.read(filterPenggunaProvider).cari);
+  }
 
   @override
   void dispose() {
@@ -67,14 +73,15 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     }
   }
 
-  void _reset() => setState(() {
-    _cari.clear();
-    _filter = const FilterPengguna();
-  });
+  void _atur(FilterPengguna filter) => ref.read(filterPenggunaProvider.notifier).atur(filter);
 
   @override
   Widget build(BuildContext context) {
     final semua = ref.watch(semuaPenggunaProvider);
+    // Kata cari yang berganti dari luar kolomnya: "Tampilkan semua", atau akun lain masuk.
+    ref.listen(filterPenggunaProvider.select((f) => f.cari), (_, cari) {
+      if (cari != _cari.text) _cari.text = cari;
+    });
     return Scaffold(
       appBar: AppBar(title: const Text('Pengguna'), actions: const [MenuAkun()]),
       body: semua.when(
@@ -100,8 +107,10 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     final program = programAsync.value ?? const <ProgramBimbel>[];
     final gabung = gabungPengguna(daftar, pendaftar, program);
 
-    final filter = _filter.denganCari(_cari.text);
-    final hasil = filter.terapkan(gabung);
+    final filter = ref.watch(filterPenggunaProvider);
+    // Selama pendaftarannya belum ada, semua akun tampak belum mendaftar: filter pendaftaran belum bisa dinilai.
+    final belumBisaDinilai = (filter.adaFilterPendaftaran || filter.belumMendaftar) && !(pendaftaranAsync.hasValue && programAsync.hasValue);
+    final hasil = belumBisaDinilai ? const <BarisPengguna>[] : filter.terapkan(gabung);
 
     final kepala = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,7 +119,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
           key: const ValueKey('cari-pengguna'),
           controller: _cari,
           label: 'Cari nama, kontak, sekolah, kota',
-          padaUbah: () => setState(() {}),
+          padaUbah: () => _atur(filter.denganCari(_cari.text)),
         ),
         const SizedBox(height: Jarak.s3),
         BarisFilterPengguna(
@@ -118,7 +127,10 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
           semua: gabung,
           program: program,
           pendaftaranSiap: !pendaftaranAsync.isLoading && !programAsync.isLoading,
-          padaUbah: (f) => setState(() => _filter = f.denganCari('')),
+          programSiap: programAsync.hasValue,
+          padaUbah: _atur,
+          buka: _filterBuka,
+          padaBuka: (v) => setState(() => _filterBuka = v),
         ),
         if (pendaftaranAsync.isLoading || programAsync.isLoading) ...[
           const SizedBox(height: Jarak.s2),
@@ -144,25 +156,27 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
             pesan: 'Pendaftaran yang dimuat mencapai batas ${Kontrak.batasPendaftarSemuaMaks}. Sebagian pendaftaran mungkin tidak tampil.',
           ),
         ],
-        const SizedBox(height: Jarak.s2),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Jarak.s2,
-          runSpacing: Jarak.s2,
-          children: [
-            RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
-            FilledButton.tonalIcon(
-              key: const ValueKey('ekspor-pengguna'),
-              // Tanpa daftar program atau pendaftaran, lembar Pendaftaran akan kosong tanpa penjelasan.
-              onPressed: hasil.isEmpty || !pendaftaranAsync.hasValue || !programAsync.hasValue || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, filter),
-              icon: const Icon(Icons.download_outlined),
-              label: Text('Ekspor (${hasil.length})'),
-            ),
-          ],
-        ),
-        const SizedBox(height: Jarak.s3),
-        if (hasil.isEmpty) KosongSaring(padaReset: _reset, pesan: 'Coba kata lain atau hapus filter.'),
+        if (!belumBisaDinilai) ...[
+          const SizedBox(height: Jarak.s2),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
+            children: [
+              RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
+              FilledButton.tonalIcon(
+                key: const ValueKey('ekspor-pengguna'),
+                // Tanpa daftar program atau pendaftaran, lembar Pendaftaran akan kosong tanpa penjelasan.
+                onPressed: hasil.isEmpty || !pendaftaranAsync.hasValue || !programAsync.hasValue || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, filter),
+                icon: const Icon(Icons.download_outlined),
+                label: Text('Ekspor (${hasil.length})'),
+              ),
+            ],
+          ),
+          const SizedBox(height: Jarak.s3),
+          if (hasil.isEmpty) KosongSaring(padaReset: () => _atur(const FilterPengguna()), pesan: 'Coba kata lain atau hapus filter.'),
+        ],
       ],
     );
     // Bisa ratusan akun: dibangun malas, satu kartu per pengguna; foto dimuat hanya untuk kartu yang tampil.
