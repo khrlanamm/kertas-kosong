@@ -458,7 +458,7 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
       if (lama.uji !== true && akhirFaseTersimpan !== null && sekarangMs < akhirFaseMs(akhirFaseTersimpan)) {
         return gagal(PESAN_BELUM_LEWAT_FASE, "failed-precondition");
       }
-    } else if (gabung.status === "draf" && jenis === "bimbel" && punyaPendaftar(lama)) {
+    } else if (gabung.status === "draf" && punyaPendaftar(lama)) {
       return gagal("Program yang sudah punya pendaftar tidak bisa dikembalikan ke draf.", "failed-precondition");
     }
   }

@@ -213,7 +213,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final sekarang = ref.read(jamServerProvider).sekarang();
     final akhir = p.fase.isEmpty ? null : p.fase.last.akhir;
     final belumLewat = !p.uji && p.bimbel && akhir != null && sekarang.isBefore(akhir);
-    final adaPendaftar = p.bimbel && !p.penghitung.kosong;
+    final adaPendaftar = !p.penghitung.kosong;
     return KartuBagian(
       judul: 'Status program',
       ikon: Icons.flag_outlined,

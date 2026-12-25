@@ -1339,15 +1339,19 @@ describe("simpan: transisi status", () => {
       });
     }
 
-    test("bimbel tanpa pendaftar boleh kembali ke draf; seminar boleh walau berpendaftar (perilaku lama)", async () => {
+    test("tanpa pendaftar boleh kembali ke draf, bimbel maupun seminar; seminar yang masih punya pendaftar ditolak (A-210)", async () => {
       const bimbel = await semaiProgram(idBaru("draf-kosong"), { status: "terbit", jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 });
       sah("simpan", await simpan(admin, { programId: bimbel, perubahan: { status: "draf" } }));
+      assert.equal((await bacaProgram(bimbel)).status, "draf");
+
       const seminar = await semaiProgram(idBaru("draf-seminar"), { jumlahPendaftar: 3 }, SEMINAR_LAMA);
-      assert.equal((await bacaProgram(seminar)).status, "terbit");
+      const sebelum = await bacaProgram(seminar);
+      assert.equal(sebelum.status, "terbit");
+      await harapkan(simpan(admin, { programId: seminar, perubahan: { status: "draf" } }), "failed-precondition", "Program yang sudah punya pendaftar tidak bisa dikembalikan ke draf.");
+      assert.deepEqual(await bacaProgram(seminar), sebelum);
+      await tulis(`program/${seminar}`, { jumlahPendaftar: 0 });
       sah("simpan", await simpan(admin, { programId: seminar, perubahan: { status: "draf" } }));
-      const data = await bacaProgram(seminar);
-      assert.equal(data.status, "draf");
-      assert.equal(data.jumlahPendaftar, 3, "penghitung seminar tidak tersentuh");
+      assert.equal((await bacaProgram(seminar)).status, "draf");
     });
   });
 

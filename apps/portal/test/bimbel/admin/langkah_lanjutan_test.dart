@@ -421,13 +421,21 @@ void main() {
     expect(_tombol('Salin program'), findsNothing);
   });
 
-  testWidgets('seminar: tanpa salin dan turunkan rekaman; boleh kembali ke draf walau ada pendaftar', (tester) async {
+  testWidgets('seminar: tanpa salin dan turunkan rekaman; kembali ke draf hanya selama belum ada pendaftar, sama dengan bimbel (A-210)', (tester) async {
+    const alasan = 'Sudah ada pendaftar, jadi program tidak bisa dikembalikan ke draf.';
     await _pasang(tester, programSeminar());
     expect(_tombol('Salin program'), findsNothing);
     expect(_tombol('Turunkan rekaman'), findsNothing);
-    expect(_aktif(tester, 'Kembalikan ke draf'), isTrue);
-    expect(_tombol('Tandai selesai'), findsOneWidget);
+    expect(_aktif(tester, 'Kembalikan ke draf'), isFalse);
+    expect(find.text(alasan), findsOneWidget);
     expect(_aktif(tester, 'Tandai selesai'), isTrue);
+
+    final kosong = programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'jumlahPendaftar': 0});
+    final r = await _pasang(tester, kosong);
+    expect(find.text(alasan), findsNothing);
+    await ketuk(tester, _tombol('Kembalikan ke draf'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Kembalikan ke draf'));
+    expect(r.panggilan.single.perubahan, {'status': 'draf'});
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {

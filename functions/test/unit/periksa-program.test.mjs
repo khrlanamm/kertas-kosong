@@ -979,9 +979,11 @@ describe("periksaProgram: transisi status", () => {
       });
     }
 
-    test("seminar boleh walau berpendaftar (perilaku lama)", () => {
-      const h = harusOk(periksa(lamaSeminar({ jumlahPendaftar: 25 }), { status: "draf" }));
-      assert.equal(h.dokumenBaru.status, "draf");
+    test("seminar mengikuti aturan yang sama: ditolak selama punya pendaftar, boleh sesudah pendaftar terakhirnya dihapus (A-210)", () => {
+      harusGagal(periksa(lamaSeminar({ jumlahPendaftar: 1 }), { status: "draf" }), "Program yang sudah punya pendaftar tidak bisa dikembalikan ke draf.", "failed-precondition");
+      for (const jumlahPendaftar of [0, undefined]) {
+        assert.equal(harusOk(periksa(lamaSeminar({ jumlahPendaftar }), { status: "draf" })).dokumenBaru.status, "draf");
+      }
     });
   });
 
