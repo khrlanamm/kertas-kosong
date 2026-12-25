@@ -21,6 +21,7 @@ import 'package:portal/util/bimbel/jam_server.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaTinggalkanPengerjaan;
 
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
+import '../bimbel/bantu/fixture_bimbel.dart' show authPalsu;
 import '../bimbel/rute/bantu_rute.dart' show skalaBuilder;
 
 // Pembantu bersama tes halaman tryout siswa: server dan dokumen pengerjaan tiruan, jam yang bisa digeser, dan halamannya.
@@ -259,6 +260,7 @@ const String alamatDetail = '/ujian/u1';
 const String alamatKerjakan = '/ujian/u1/kerjakan/pu';
 
 /// Pasang halaman tryout siswa di [lokasi], dengan rute seperti di aplikasinya. Dengan [jam], semua jamnya mengikuti jam tiruan itu.
+/// Tanpa [uid] tidak ada akun yang masuk; [konteks] keanggotaan programnya.
 Future<GoRouter> pasangTryout(
   WidgetTester tester, {
   required String lokasi,
@@ -270,6 +272,8 @@ Future<GoRouter> pasangTryout(
   Stream<Ujian?>? ujian,
   Stream<List<Sesi>>? sesi,
   Pengguna? pengguna,
+  String? uid,
+  KonteksSaya? konteks,
   double lebar = 390,
   double tinggi = 844,
   double skala = 1,
@@ -300,10 +304,10 @@ Future<GoRouter> pasangTryout(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
-        authProvider.overrideWith((ref) => Stream.value(null)),
+        authPalsu(uid),
         penggunaProvider.overrideWith((ref) => Stream.value(pengguna)),
         sesiSayaProvider.overrideWith((ref) => sesi ?? Stream.value(const <Sesi>[])),
-        konteksSayaProvider.overrideWithValue(const AsyncData<KonteksSaya?>(null)),
+        konteksSayaProvider.overrideWithValue(AsyncData<KonteksSaya?>(konteks)),
         detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 6, 1))),
         ujianTerbitProvider.overrideWith((ref) => daftar ?? Stream.value(const <Ujian>[])),
         ujianProvider.overrideWith((ref, id) => ujian ?? Stream.value(ujianContoh)),
