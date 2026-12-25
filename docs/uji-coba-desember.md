@@ -122,7 +122,7 @@ Langkah:
 2. Setelah terkirim, buka **Ubah data**: berkas tersimpan bisa dilihat, dan menyimpan tanpa memilih berkas baru berhasil.
 3. Admin membuka panel detail pendaftar di langkah **Pendaftar**: profil sesuai statusnya, dan tiap unggahan terbuka lewat **Lihat berkas**.
 4. Admin menekan **Unduh CSV** dan membuka berkasnya di Google Sheets: ada nomor WhatsApp saat mendaftar dan jawaban angka panjang seperti NISN (nol di depan tidak hilang), alamat, tanggal lahir, dan satu kolom per pertanyaan; isian yang diawali `=` tampil sebagai teks.
-5. Ganti Foto Profil di halaman **Profil**: pilih foto ponsel tegak, geser dan perbesar di dialog **Potong foto**, tekan **Pakai foto**, lalu simpan. Admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan, melihat foto baru yang persegi dan tidak miring, lalu menekan **Unduh foto**: berkasnya JPEG 1080 x 1080.
+5. Ganti Foto Profil di halaman **Profil**: pilih foto ponsel tegak, geser dan perbesar di dialog **Potong foto**, tekan **Pakai foto**, lalu simpan. Ulangi di ponsel kecil dengan ukuran huruf terbesar: **Batal** dan **Pakai foto** tetap terlihat, dan menyeret fotonya tidak menggulir dialog. Admin membuka **Tampilkan foto** di pendaftar program yang masih berjalan, melihat foto baru yang persegi dan tidak miring, lalu menekan **Unduh foto**: berkasnya JPEG 1080 x 1080.
 6. Admin mengubah centang status peserta menjadi hanya **Gap Year**: pendaftar lama tetap terdaftar, akun SMA baru ditolak.
 7. Admin menyalin program (S12): salinan membawa centang status, pertanyaan, dan gambar penjelasnya.
 8. Seminar uji dengan absen dibuka: orang baru daftar di tempat dan diminta profil lengkap serta jawaban wajib.
@@ -351,7 +351,7 @@ Centang:
 Langkah:
 
 1. Admin menekan **Hapus pendaftar** pada akun tentor (ketik HAPUS, tekan **Hapus data**).
-2. Peserta membuka `/data-saya`: tekan **Unduh data saya**, lalu **Keluar dari program** (ketik judul program).
+2. Peserta membuka `/data-saya`: tekan **Unduh data saya**, lalu **Keluar dari program** (ketik KELUAR). Isi dialognya menyebut jawaban formulir kabar ikut terhapus dan hasil tryout tetap ada.
 3. Akun lain (peserta kedua atau fasilitator) menekan **Hapus akun saya** (ketik HAPUS). Sebelumnya buka portal dengan akun yang sama di perangkat kedua.
 4. Di Firebase Console, buka Storage dan telusuri folder `foto/<id program>/`: folder milik ketiga akun tadi (foto pendaftaran dan berkas jawaban) harus hilang. Cek juga di Firestore bahwa `keanggotaan` dan `skor` milik mereka hilang.
 5. Admin mencoba menghapus akunnya sendiri.
