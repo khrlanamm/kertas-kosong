@@ -2,6 +2,8 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
+import 'penyaring_pelanggaran.dart';
+
 /// Pengawasan tryout di browser.
 ///
 /// Browser tidak bisa benar-benar mencegah tangkapan layar (itu fitur sistem operasi), jadi
@@ -16,7 +18,7 @@ class Pengawas {
   final _pendengar = <(web.EventTarget, String, JSFunction)>[];
   bool _wajibLayarPenuh = false;
   bool _aktif = false;
-  DateTime _terakhirFokus = DateTime.fromMillisecondsSinceEpoch(0);
+  final _penyaring = PenyaringPelanggaran();
 
   bool get didukungLayarPenuh => web.document.fullscreenEnabled;
   bool get layarPenuh => web.document.fullscreenElement != null;
@@ -27,13 +29,15 @@ class Pengawas {
     _pendengar.add((target, jenis, f));
   }
 
-  /// Pindah tab dan blur jendela sering terjadi bersamaan; catat sekali saja.
+  /// Satu-satunya jalan mencatat: satu perbuatan sering tiba sebagai beberapa kejadian.
+  void _catat(String jenis) {
+    if (_penyaring.catat(jenis, DateTime.now())) onPelanggaran(jenis);
+  }
+
+  /// Soal selalu ditutup, juga bila kejadiannya tidak dicatat lagi.
   void _kehilanganFokus(String jenis) {
     onFokus(false);
-    final sekarang = DateTime.now();
-    if (sekarang.difference(_terakhirFokus) < const Duration(milliseconds: 1500)) return;
-    _terakhirFokus = sekarang;
-    onPelanggaran(jenis);
+    _catat(jenis);
   }
 
   void mulai({bool wajibLayarPenuh = false}) {
@@ -50,38 +54,37 @@ class Pengawas {
     for (final jenis in ['copy', 'cut']) {
       _dengar(web.document, jenis, (e) {
         e.preventDefault();
-        onPelanggaran('salin');
+        _catat('salin');
       });
     }
-    _dengar(web.window, 'beforeprint', (_) => onPelanggaran('cetak'));
+    _dengar(web.window, 'beforeprint', (_) => _catat('cetak'));
     _dengar(web.document, 'fullscreenchange', (_) {
-      if (_wajibLayarPenuh && !layarPenuh) {
-        onFokus(false);
-        onPelanggaran('keluarLayarPenuh');
-      }
+      if (_wajibLayarPenuh && !layarPenuh) _kehilanganFokus('keluarLayarPenuh');
     });
     _dengar(web.document, 'keydown', (e) {
       final k = e as web.KeyboardEvent;
       final tombol = k.key.toLowerCase();
       final modifikasi = k.ctrlKey || k.metaKey;
+      void larang(String jenis) {
+        k.preventDefault();
+        // Selama tombol ditahan browser mengirim keydown berulang; satu penekanan adalah satu perbuatan.
+        if (!k.repeat) _catat(jenis);
+      }
+
       if (tombol == 'f12' || (modifikasi && k.shiftKey && ['i', 'j', 'c'].contains(tombol))) {
-        k.preventDefault();
-        onPelanggaran('alatPengembang');
+        larang('alatPengembang');
       } else if (modifikasi && ['c', 'x'].contains(tombol)) {
-        k.preventDefault();
-        onPelanggaran('salin');
+        larang('salin');
       } else if (modifikasi && tombol == 'p') {
-        k.preventDefault();
-        onPelanggaran('cetak');
+        larang('cetak');
       } else if (modifikasi && ['s', 'u'].contains(tombol)) {
-        k.preventDefault();
-        onPelanggaran('pintasan');
+        larang('pintasan');
       }
     });
     _dengar(web.document, 'keyup', (e) {
       final k = e as web.KeyboardEvent;
       if (k.key == 'PrintScreen') {
-        onPelanggaran('tangkapLayar');
+        _catat('tangkapLayar');
         // Kosongkan clipboard supaya hasil tangkapan tidak langsung bisa ditempel (bila diizinkan browser).
         web.window.navigator.clipboard.writeText('').toDart.ignore();
       }
