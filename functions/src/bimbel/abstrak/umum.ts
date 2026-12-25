@@ -356,7 +356,7 @@ export interface SumberMentahSkor {
  * skor belum ada atau hitungan bertahap tidak konsisten. Skor dibuat bila ada sumber (absen, koreksi, atau abstrak
  * diterima, termasuk yang sedang ditinjau); peserta tanpa skor dan tanpa sumber (abstrak ditolak) tetap tanpa skor,
  * sama dengan skor yang dibuat saat absen atau koreksi pertama (bagian 4.10). Skor lama yang tidak lagi punya sumber
- * ditulis ulang sebagai nol, kecuali skor contoh (`uji: true`).
+ * ditulis ulang sebagai nol, kecuali skor contoh (`uji: true`), yang milik peserta data contoh tidak pernah dibangun ulang.
  */
 export function susunSkorSetelahTinjau(m: {
   uid: string;
