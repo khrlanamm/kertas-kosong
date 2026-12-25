@@ -45,6 +45,7 @@ Future<PerekamSimpan> _pasang(
 );
 
 ProgramBimbel get _terbitAsli => programUbah(timpa: {'uji': false, 'status': 'terbit'});
+ProgramBimbel get _selesaiAsli => programUbah(timpa: {'uji': false, 'status': 'selesai'});
 
 void main() {
   setUpAll(siapkanLokal);
@@ -462,6 +463,27 @@ void main() {
     expect(p.data.containsKey('pertemuanId'), isFalse);
     expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramTurunkanRekaman}'], reason: 'hanya turunkan rekaman');
     expect(find.text('5 rekaman diturunkan.'), findsOneWidget);
+  });
+
+  testWidgets('turunkan rekaman: abstrak yang ikut terhenti disebut selama program berjalan saja (A-210)', (tester) async {
+    await _pasang(tester, _terbitAsli, sekarang: _sebelumAkhir);
+    expect(
+      find.text(
+        'Mengosongkan tautan rekaman semua pertemuan dari portal; peserta juga tidak bisa lagi mengirim abstrak untuk pertemuan itu. Tidak bisa '
+        'dikembalikan otomatis.',
+      ),
+      findsOneWidget,
+    );
+    await ketuk(tester, _tombol('Turunkan rekaman'));
+    expect(dalamDialog('Peserta tidak bisa lagi menontonnya dan tidak bisa lagi mengirim abstrak untuk pertemuan itu.'), findsOneWidget);
+
+    for (final (keadaan, p, sekarang) in [('selesai', _selesaiAsli, _sebelumAkhir), ('lewat tanggal berakhir', _terbitAsli, _akhirProgram)]) {
+      await _pasang(tester, p, bacaSaja: p.status == StatusProgram.selesai, sekarang: sekarang);
+      expect(find.text('Mengosongkan tautan rekaman semua pertemuan dari portal. Tidak bisa dikembalikan otomatis.'), findsOneWidget, reason: keadaan);
+      await ketuk(tester, _tombol('Turunkan rekaman'));
+      expect(dalamDialog('Peserta tidak bisa lagi menontonnya. Tautannya tidak bisa dikembalikan otomatis.'), findsOneWidget, reason: keadaan);
+      expect(find.textContaining('abstrak'), findsNothing, reason: keadaan);
+    }
   });
 
   testWidgets('galat server pada aksi ditampilkan sebagai pesan Indonesia', (tester) async {

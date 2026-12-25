@@ -55,6 +55,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
 
   ProgramBimbel get _p => widget.konteks.program;
 
+  /// Peserta masih bisa mengirim abstrak, yang mensyaratkan rekaman pertemuannya.
+  bool get _masihBerjalan => _p.aktif(ref.read(jamServerProvider).sekarang());
+
   /// Jalankan [aksi] dengan semua tombol dinonaktifkan selama proses.
   Future<T?> _jalankan<T>(Future<T?> Function() aksi) async {
     setState(() => _sibuk = true);
@@ -166,7 +169,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final ya = await konfirmasi(
       context,
       judul: 'Turunkan semua rekaman?',
-      isi: 'Tautan rekaman di semua pertemuan program ini dikosongkan dari portal. Peserta tidak bisa lagi menontonnya dan tautan tidak bisa dikembalikan otomatis.',
+      isi:
+          'Tautan rekaman di semua pertemuan program ini dikosongkan dari portal. Peserta tidak bisa lagi menontonnya'
+          '${_masihBerjalan ? ' dan tidak bisa lagi mengirim abstrak untuk pertemuan itu' : ''}. Tautannya tidak bisa dikembalikan otomatis.',
       ya: 'Turunkan rekaman',
       bahaya: true,
     );
@@ -308,7 +313,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
         (garis) => _blok(
           garisAtas: garis,
           judul: 'Turunkan rekaman',
-          keterangan: 'Mengosongkan tautan rekaman semua pertemuan dari portal. Tidak bisa dikembalikan otomatis.',
+          keterangan:
+              'Mengosongkan tautan rekaman semua pertemuan dari portal'
+              '${_masihBerjalan ? '; peserta juga tidak bisa lagi mengirim abstrak untuk pertemuan itu' : ''}. Tidak bisa dikembalikan otomatis.',
           tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _turunkanRekaman, icon: const Icon(Icons.videocam_off_outlined), label: const Text('Turunkan rekaman')),
         ),
     ];
