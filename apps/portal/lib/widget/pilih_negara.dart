@@ -1,12 +1,43 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tema.dart';
-import '../util/bimbel/validasi.dart' show rapiTeks;
 import 'umum.dart' show NamaDialog;
 
-/// Bentuk teks untuk mencocokkan pencarian: tanpa beda huruf besar, tanda petik, dan aksen, jadi "cote d'ivoire" menemukan
+/// Nama lain yang lazim diketik, huruf kecil, berkunci nama baku di `assets/negara.json`.
+const Map<String, List<String>> namaLainNegara = {
+  'Amerika Serikat': ['usa', 'amrik', 'united states'],
+  'Arab Saudi': ['saudi arabia'],
+  'Belanda': ['netherlands', 'holland'],
+  'Filipina': ['philippines'],
+  'Hong Kong DAK Tiongkok': ['hongkong'],
+  'Inggris Raya': ['uk', 'england', 'britania', 'united kingdom'],
+  'Jepang': ['japan'],
+  'Jerman': ['germany'],
+  'Kamboja': ['cambodia'],
+  'Korea Selatan': ['korsel', 'south korea'],
+  'Makau DAK Tiongkok': ['macau', 'macao'],
+  'Mesir': ['egypt'],
+  'Prancis': ['perancis', 'france'],
+  'Rusia': ['russia'],
+  'Selandia Baru': ['new zealand'],
+  'Singapura': ['singapore'],
+  'Swiss': ['switzerland'],
+  'Tiongkok': ['cina', 'china'],
+  'Turki': ['turkiye', 'türkiye'],
+  'Uni Emirat Arab': ['uea', 'uae', 'dubai', 'abu dhabi'],
+  'Yordania': ['jordan'],
+};
+
+final RegExp _spasi = RegExp(r'\s+');
+
+/// [negara] tampil untuk ketikan [q]: namanya memuat ketikan itu, atau salah satu [namaLainNegara] diawali ketikan itu. Huruf
+/// besar, spasi, bentuk tanda petik, dan aksen diabaikan: "hongkong" menemukan Hong Kong, dan "cote d'ivoire" menemukan
 /// "Côte d’Ivoire" (satu-satunya nama beraksen di daftar).
-String kunciCariNegara(String s) => rapiTeks(s).toLowerCase().replaceAll('’', "'").replaceAll('ô', 'o');
+bool cocokNegara(String negara, String q) {
+  String rapat(String s) => s.toLowerCase().replaceAll(_spasi, '').replaceAll('’', "'").replaceAll('ô', 'o');
+  final cari = rapat(q);
+  return rapat(negara).contains(cari) || (namaLainNegara[negara] ?? const []).any((n) => rapat(n).startsWith(cari));
+}
 
 /// Kolom "Negara": tampak seperti kolom isian dan membuka dialog berisi kotak cari dan daftar. Dialog dipakai supaya hampir
 /// dua ratus negara bisa dicari, juga saat keyboard ponsel terbuka.
@@ -109,8 +140,7 @@ class _DialogNegaraState extends State<_DialogNegara> {
   Widget build(BuildContext context) {
     final ukuran = MediaQuery.sizeOf(context);
     final sempit = ukuran.width < 600 || ukuran.height < 500;
-    final q = kunciCariNegara(_cari.text);
-    final tampil = [for (final n in widget.daftar) if (q.isEmpty || kunciCariNegara(n).contains(q)) n];
+    final tampil = [for (final n in widget.daftar) if (cocokNegara(n, _cari.text)) n];
     // Hanya satu baris di atas daftar, supaya daftarnya tetap terlihat saat keyboard memakan setengah layar.
     final isi = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
