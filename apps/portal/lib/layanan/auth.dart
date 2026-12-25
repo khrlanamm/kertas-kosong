@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../util/bimbel/draf_form.dart';
+import 'batas_tulis.dart' show lupakanTertunda;
 
 /// Hasil pengiriman email verifikasi untuk akun yang sedang masuk. [belumTahu]: tidak dikirim dari tab ini.
 enum KirimVerifikasi { belumTahu, mengirim, terkirim, gagal }
@@ -21,6 +22,7 @@ class LayananAuth {
   Stream<User?> get perubahan => _auth.authStateChanges().asyncMap((akun) async {
     if (akun == null) {
       hapusSemuaDrafForm(penyimpanDraf);
+      lupakanTertunda();
       kirimVerifikasiStatus.value = _hasilKirim = KirimVerifikasi.belumTahu;
     } else {
       _baruKeluar = false;

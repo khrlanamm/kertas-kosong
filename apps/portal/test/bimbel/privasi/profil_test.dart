@@ -340,6 +340,22 @@ void main() {
         expect(h.auth.keluarDipanggil, 1);
       });
 
+      testWidgets('$nama selagi ada simpanan yang belum terkirim: bertanya, karena keluar menghapusnya', (tester) async {
+        final h = await _pasang(tester);
+        tulisanTertunda.value = 1;
+        addTearDown(() => tulisanTertunda.value = 0);
+        await tekan(tester);
+        expect(find.text('Ada perubahan yang belum terkirim ke server. Keluar sekarang akan menghapusnya.'), findsOneWidget);
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        expect(h.auth.keluarDipanggil, 0);
+
+        await tekan(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+        await tester.pumpAndSettle();
+        expect(h.auth.keluarDipanggil, 1);
+      });
+
       testWidgets('$nama tanpa perubahan: langsung keluar', (tester) async {
         final h = await _pasang(tester);
         await tekan(tester);
