@@ -67,22 +67,29 @@ class IsiProgram extends ConsumerWidget {
           ref.invalidate(keanggotaanSayaProvider);
         },
       ),
-      data: (t) => t == null
-          ? ListView(
-              children: const [
-                Lebar(
-                  maks: 640,
-                  child: Kosong(
-                    ikon: Icons.help_outline,
-                    judul: 'Program belum bisa dibuka',
-                    pesan: 'Program ini sedang disiapkan atau sudah dihapus panitia. Coba lagi nanti.',
-                  ),
-                ),
-              ],
-            )
-          : pembangun(context, t),
+      data: (t) => t == null ? const ProgramTakTerbaca() : pembangun(context, t),
     );
   }
+}
+
+/// Program yang tidak bisa dibaca akun ini: masih draf, sedang dihapus, atau sudah tidak ada. Tanpa "Coba lagi", karena diulang pun
+/// jawabannya sama.
+class ProgramTakTerbaca extends StatelessWidget {
+  const ProgramTakTerbaca({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    children: const [
+      Lebar(
+        maks: 640,
+        child: Kosong(
+          ikon: Icons.help_outline,
+          judul: 'Program belum bisa dibuka',
+          pesan: 'Program ini sedang disiapkan atau sudah dihapus panitia. Coba lagi nanti.',
+        ),
+      ),
+    ],
+  );
 }
 
 class _BelumTerdaftar extends StatelessWidget {

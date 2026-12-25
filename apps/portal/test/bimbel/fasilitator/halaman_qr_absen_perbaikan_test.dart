@@ -735,4 +735,26 @@ void main() {
       expect(find.text('Abstrak Budi S. diterima (+5 poin).'), findsOneWidget);
     });
   });
+
+  group('program yang tidak bisa dibaca (A-214)', () {
+    const izin = GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+    const tidakAda = GalatBimbel(kode: 'not-found', pesan: 'Data tidak ditemukan.');
+
+    for (final (nama, kunci, galat) in [
+      ('program ditolak', KunciRepo.program(idProgramContoh), izin),
+      ('program tidak ada', KunciRepo.program(idProgramContoh), tidakAda),
+      ('pertemuan ditolak', KunciRepo.pertemuan(idProgramContoh), izin),
+    ]) {
+      testWidgets('$nama: keterangan yang sama dengan halaman pertemuan, tanpa Coba lagi', (tester) async {
+        final env = _terbuka();
+        env.repo.gagal(kunci, galat);
+        await env.pasang(tester);
+        expect(find.text('Program belum bisa dibuka'), findsOneWidget);
+        expect(find.text('Program ini sedang disiapkan atau sudah dihapus panitia. Coba lagi nanti.'), findsOneWidget);
+        expect(find.text('Coba lagi'), findsNothing);
+        expect(find.byType(BackButton), findsOneWidget);
+        expect(find.byType(KodeQr), findsNothing);
+      });
+    }
+  });
 }

@@ -16,6 +16,7 @@ import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/latar_program.dart' show ProgramTakTerbaca;
 import '../../../widget/latar.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -178,10 +179,10 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
 
     Widget badan;
     if (semua.hasError) {
-      badan = PesanGalat(GalatBimbel.dari(semua.error!).pesan, ulangi: () => ref.invalidate(pertemuanProgramProvider(pid)));
+      badan = _galatMuat(semua.error!, () => ref.invalidate(pertemuanProgramProvider(pid)));
       _diizinkan = false;
     } else if (program.hasError) {
-      badan = PesanGalat(GalatBimbel.dari(program.error!).pesan, ulangi: () => ref.invalidate(programBimbelProvider(pid)));
+      badan = _galatMuat(program.error!, () => ref.invalidate(programBimbelProvider(pid)));
       _diizinkan = false;
     } else if (!semua.hasValue || !program.hasValue) {
       badan = const MemuatDiam('Memuat pertemuan...');
@@ -259,6 +260,12 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
               ),
       ),
     );
+  }
+
+  /// Galat memuat program atau pertemuannya. Penolakan tetap sama bila diulang, jadi hanya galat lain yang diberi "Coba lagi".
+  Widget _galatMuat(Object galat, VoidCallback ulangi) {
+    final g = GalatBimbel.dari(galat);
+    return g.kode == 'permission-denied' || g.kode == 'not-found' ? const ProgramTakTerbaca() : PesanGalat(g.pesan, ulangi: ulangi);
   }
 
   /// "Coba lagi" pada galat akses: buka ulang sumber aslinya (keanggotaan, program, slot). Provider turunan seperti
