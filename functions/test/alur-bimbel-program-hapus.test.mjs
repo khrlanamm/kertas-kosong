@@ -530,6 +530,26 @@ describe("hapusProgram: penghapusan bersih", () => {
     assert.equal(await ada(`program/${s.pid}`), false);
   });
 
+  test("tryout yang dilepas dan belum ditutup kembali menjadi draf, jadi tidak terbuka untuk akun di luar program; yang sudah ditutup tetap terbit (A-210)", async () => {
+    const s = await semaiProgram(idProgram());
+    const ujianTutup = `u-${s.pid}-tutup`;
+    await dbAdmin.doc(`ujian/${ujianTutup}`).set({ ...(await data(`ujian/${s.ujianLepas}`)), judul: "Tryout Tutup", tutup: new Date(Date.now() - 60_000) });
+    const mulai = (akun) => akun.panggil("mulaiSubtes", { ujianId: s.ujianLepas, subtesId: "pu" });
+    await harapGalat(mulai(biasa), "permission-denied", "Tryout ini khusus peserta bimbel yang sudah diterima.");
+
+    const hasil = await hapus(admin, { programId: s.pid, konfirmasi: s.judul, hapusUjianIds: [s.ujianHapus] });
+    assert.deepEqual(hasil.dilepas, [s.ujianLepas, ujianTutup].sort());
+    const [lepas, tutup] = [await data(`ujian/${s.ujianLepas}`), await data(`ujian/${ujianTutup}`)];
+    assert.deepEqual([lepas.programId, lepas.status], [null, "draf"]);
+    assert.deepEqual([tutup.programId, tutup.status], [null, "terbit"]);
+    await harapGalat(mulai(biasa), "failed-precondition", "Tryout ini belum dibuka.");
+
+    // Isi dan hasil pengerjaannya utuh.
+    assert.deepEqual([lepas.judul, lepas.jumlahSoal], ["Tryout Lepas", { pu: 5 }]);
+    assert.deepEqual(await idDi(`ujian/${s.ujianLepas}/soal`), ["s1", "s2"]);
+    assert.equal(await ada(`sesi/${s.ujianLepas}_${s.uidA}/pengerjaan/pu`), true);
+  });
+
   test("program bukan uji berstatus selesai dengan dataDihapus layak dihapus", async () => {
     const s = await semaiProgram(idProgram(), { uji: false, status: "selesai", dataDihapus: true });
     const hasil = await hapus(admin, { programId: s.pid, konfirmasi: s.judul, hapusUjianIds: [s.ujianHapus, s.ujianLepas] });

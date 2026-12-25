@@ -516,6 +516,10 @@ void main() {
     expect(find.text('• 120 catatan absen'), findsOneWidget);
     expect(find.textContaining('3 butir bank soal terkait'), findsOneWidget);
     expect(find.text('Tryout Satu'), findsOneWidget);
+    expect(
+      dalamDialog('Bila masih terbit dan belum ditutup, tryout itu kembali menjadi draf supaya tidak terbuka untuk semua akun.'),
+      findsOneWidget,
+    );
     await ketuk(tester, find.text('Tryout Satu'));
     await ketuk(tester, find.widgetWithText(FilledButton, 'Lanjut'));
     expect(find.textContaining('Hapus program "Bimbel UTBK Angkatan Contoh"?'), findsOneWidget);

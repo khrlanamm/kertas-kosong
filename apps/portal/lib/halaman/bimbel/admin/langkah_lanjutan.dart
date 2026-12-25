@@ -512,7 +512,10 @@ class _DialogPratinjauHapusState extends State<_DialogPratinjauHapus> {
               const SizedBox(height: Jarak.s4),
               Text('Tryout yang terhubung dengan program ini', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: Jarak.s1),
-              const Text('Centang tryout yang ikut dihapus bersama soal dan hasil pengerjaannya. Yang tidak dicentang hanya dilepas dari program.'),
+              const Text(
+                'Centang tryout yang ikut dihapus bersama soal dan hasil pengerjaannya. Yang tidak dicentang tetap ada tetapi dilepas dari program. '
+                'Bila masih terbit dan belum ditutup, tryout itu kembali menjadi draf supaya tidak terbuka untuk semua akun.',
+              ),
               for (final t in tryout)
                 CheckboxListTile(
                   value: _dipilih.contains(t.ujianId),

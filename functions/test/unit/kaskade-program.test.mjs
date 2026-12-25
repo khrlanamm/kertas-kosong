@@ -342,6 +342,29 @@ describe("rencanakanUjian", () => {
   });
 });
 
+describe("perubahanLepasUjian (A-210)", () => {
+  const SEKARANG = Date.parse("2027-04-10T03:00:00Z");
+  const waktu = (ms) => ({ toMillis: () => ms });
+
+  test("tryout terbit yang belum ditutup kembali menjadi draf; tutup yang tidak terbaca dianggap belum lewat", () => {
+    for (const tutup of [waktu(SEKARANG + 1), SEKARANG + 1, null, undefined, "2020-01-01"]) {
+      assert.deepEqual(K.perubahanLepasUjian({ status: "terbit", tutup }, SEKARANG), { programId: null, status: "draf" }, String(tutup));
+    }
+  });
+
+  test("tryout yang sudah ditutup, masih draf, atau tanpa status hanya dilepas", () => {
+    for (const data of [
+      { status: "terbit", tutup: waktu(SEKARANG) },
+      { status: "terbit", tutup: SEKARANG - 1 },
+      { status: "draf", tutup: waktu(SEKARANG + 1) },
+      {},
+      undefined,
+    ]) {
+      assert.deepEqual(K.perubahanLepasUjian(data, SEKARANG), { programId: null }, JSON.stringify(data));
+    }
+  });
+});
+
 describe("jumlahSoalDariPeta, potong, jalankanParalel", () => {
   test("jumlahSoalDariPeta menjumlah nilai peta dan mengabaikan nilai tak sah", () => {
     assert.equal(K.jumlahSoalDariPeta({ pu: 30, pk: 20 }), 50);
