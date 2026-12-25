@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding, Wi
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
+import '../../layanan/bimbel/galat_bimbel.dart';
 
 // Jam server untuk semua logika waktu fitur bimbel (kontrak bagian 8.9 dan A-37): `DateTime.now() + selisih`, dengan selisih
 // diukur lewat callable `waktuServer`. Jam perangkat peserta tidak dipercaya untuk absen, hitung mundur, dan jendela buka.
@@ -54,7 +55,9 @@ const Duration jedaSelarasJam = Duration(minutes: 10);
 
 /// Jeda sebelum mencoba lagi bila penyelarasan gagal: 5, 15, lalu 30 detik (seterusnya 30 detik) sampai berhasil.
 /// Sesudah berhasil jadwalnya kembali ke [jedaSelarasJam]. Tanpa ini satu kegagalan awal (cold start fungsi, jaringan
-/// buruk) membiarkan jam perangkat yang meleset dipakai sampai 10 menit.
+/// buruk) membiarkan jam perangkat yang meleset dipakai sampai 10 menit. Jawaban `unauthenticated` tidak memakai jeda ini:
+/// tab yang sudah keluar akun akan ditolak terus, jadi ia ikut [jedaSelarasJam], dan `PortalApp` menyelaraskan begitu ada
+/// akun yang masuk.
 const List<Duration> jedaUlangSelarasJam = [Duration(seconds: 5), Duration(seconds: 15), Duration(seconds: 30)];
 
 /// Jam perangkat; diganti di tes.
@@ -111,16 +114,13 @@ class JamServerNotifier extends Notifier<JamServer> {
     try {
       await jam.selaraskan(() => ref.read(fungsiBimbelProvider).waktuServer());
       berhasil = true;
-    } catch (_) {
-      // Jaringan putus atau server menolak: pertahankan selisih lama dan coba lagi sebentar lagi.
+      _gagalBerturut = 0;
+    } catch (e) {
+      // Pertahankan selisih lama dan coba lagi menurut [jedaUlangSelarasJam].
+      _gagalBerturut = GalatBimbel.dari(e).kode == 'unauthenticated' ? 0 : _gagalBerturut + 1;
     }
     if (!ref.mounted) return;
-    if (berhasil) {
-      _gagalBerturut = 0;
-      ref.notifyListeners();
-    } else {
-      _gagalBerturut++;
-    }
+    if (berhasil) ref.notifyListeners();
     _jadwalkan();
   }
 
@@ -133,6 +133,13 @@ class JamServerNotifier extends Notifier<JamServer> {
   /// Selaraskan sekarang juga (mis. setelah koneksi pulih atau tab kembali aktif). Tidak melempar. Dipanggil saat
   /// penyelarasan sedang berjalan: menunggu yang itu, tidak mengirim permintaan kedua.
   Future<void> selaraskanSekarang() => _selaraskan(state);
+
+  /// Selaraskan begitu ada akun yang masuk. Penyelarasan yang sedang berjalan mungkin berangkat sebelum akunnya terbaca dan
+  /// akan ditolak, jadi itu ditunggu lalu diulang. Tidak melempar.
+  Future<void> selaraskanSesudahMasuk() async {
+    await _sedangJalan;
+    if (ref.mounted) await _selaraskan(state);
+  }
 
   /// Panggil [panggil], lalu bila jawabannya memuat jam server ([jamServerMs] > 0) pakai itu menyelaraskan jam dengan
   /// cara yang sama seperti `waktuServer`. Berguna untuk callable yang jawabannya sudah membawa jam server (mis. `kodeAbsen`):

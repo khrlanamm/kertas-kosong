@@ -10,6 +10,7 @@ import 'layanan/bimbel/lapor_foto.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
+import 'util/bimbel/jam_server.dart' show jamServerProvider;
 import 'util/judul_tab.dart' show namaPortal;
 import 'util/siap.dart';
 import 'widget/penanda_lambat.dart';
@@ -81,9 +82,12 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       _lepas();
       unawaited(_kirimSiap());
     });
-    // Laporan unggah foto yang dulu gagal terkirim karena koneksi putus dikirim begitu akunnya terbaca lagi.
     ref.listen(authProvider.select((a) => a.value?.uid), (_, uid) {
-      if (uid != null) unawaited(ref.read(pelaporFotoProvider).kirimTertunda());
+      if (uid == null) return;
+      // Laporan unggah foto yang dulu gagal terkirim karena koneksi putus dikirim begitu akunnya terbaca lagi.
+      unawaited(ref.read(pelaporFotoProvider).kirimTertunda());
+      // Tanpa akun, server menolak menyebut jamnya dan jadwal berikutnya bisa 10 menit lagi.
+      if (ref.exists(jamServerProvider)) unawaited(ref.read(jamServerProvider.notifier).selaraskanSesudahMasuk());
     });
     return MaterialApp.router(
       // Judul sebelum halaman pertama tampil; selanjutnya `ikutiJudulTab` (rute.dart) menyebut halamannya.
