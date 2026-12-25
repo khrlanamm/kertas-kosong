@@ -21,7 +21,7 @@ SoalPeserta soalUntukPratinjau(Soal s) => SoalPeserta(
 /// Input jawaban untuk semua tipe soal.
 ///
 /// Jika [onUbah] null, tampil hanya-baca. Jika [kunci] diisi, jawaban benar dan salah ditandai
-/// (dipakai di pembahasan dan pratinjau admin).
+/// (dipakai di pembahasan dan pratinjau admin). Tautan di dalam pilihan hanya aktif di tampilan hanya-baca.
 class InputJawaban extends StatelessWidget {
   const InputJawaban({super.key, required this.soal, required this.jawaban, this.onUbah, this.kunci});
 
@@ -158,7 +158,10 @@ class _KartuOpsi extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Padding(padding: const EdgeInsets.only(top: 4), child: Konten(teks, soal: true)),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Konten(teks, soal: true, tautanAktif: onTap == null),
+                  ),
                 ),
                 if (status != null)
                   Padding(
@@ -217,7 +220,7 @@ class _TabelBs extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
                 children: [
-                  Expanded(child: Konten(soal.pernyataan[i].teks, soal: true)),
+                  Expanded(child: Konten(soal.pernyataan[i].teks, soal: true, tautanAktif: onUbah == null)),
                   for (final nilai in [true, false])
                     SizedBox(
                       width: kolom,

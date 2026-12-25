@@ -21,7 +21,8 @@ import 'rumus_lebar.dart';
 ///   dan gambar yang bisa diganti diam-diam oleh pihak luar); pembaca hanya melihat pemberitahuan dan, bila alamatnya
 ///   `https`, tombol untuk membukanya sendiri.
 /// - Tautan HANYA skema `https` (bukan `javascript:`, `data:`, `http:`, `mailto:`), host ditampilkan di samping teks tautan,
-///   dan dibuka di tab baru.
+///   dan dibuka di tab baru. Alamat polos `http://` dan `www.` dinaikkan ke https ([keHttps]); alamat `mailto:`, `tel:`, dan
+///   `http://` di balik label tetap ditulis supaya terbaca ([alamatTertulis]).
 /// - HTML mentah tidak ditafsirkan; tampil sebagai teks.
 /// - Teks lebih panjang dari [batasPanjang] dipotong.
 abstract final class KebijakanKonten {
@@ -55,6 +56,27 @@ abstract final class KebijakanKonten {
     if (host.isEmpty || !host.contains('.') || host.startsWith('.') || host.endsWith('.')) return null;
     if (host.contains(':') || host.contains('%') || host.contains('@') || hostBerbentukAngka(host) || _punycode.hasMatch(host)) return null;
     return u;
+  }
+
+  /// Bentuk https dari alamat polos `http://` atau `www.`; alamat lain dikembalikan apa adanya.
+  static String keHttps(String alamat) {
+    final rendah = alamat.toLowerCase();
+    if (rendah.startsWith('http://')) return 'https://${alamat.substring('http://'.length)}';
+    return rendah.startsWith('www.') ? 'https://$alamat' : alamat;
+  }
+
+  static final RegExp _terbaca = RegExp(r'^[\x21-\x7e]{1,100}$');
+
+  /// Alamat yang tidak boleh dibuka dari label tautannya tetapi berguna dibaca: isi `mailto:` dan `tel:` sampai sebelum "?", serta
+  /// alamat `http://` dan `www.` apa adanya. Null untuk skema lain dan untuk alamat yang terlalu panjang atau tidak terbaca.
+  static String? alamatTertulis(String url) {
+    final rendah = url.toLowerCase();
+    final alamat = switch (rendah) {
+      _ when rendah.startsWith('mailto:') || rendah.startsWith('tel:') => url.substring(url.indexOf(':') + 1).split('?').first,
+      _ when rendah.startsWith('http://') || rendah.startsWith('www.') => url,
+      _ => '',
+    };
+    return _terbaca.hasMatch(alamat) ? alamat : null;
   }
 
   /// Ada segmen `.` atau `..` (setelah dekode) yang dapat dipakai menyeberang folder.
@@ -103,7 +125,7 @@ const int barisBantuanMarkdown = 12;
 ///
 /// Aman untuk masukan tak tepercaya: lihat [KebijakanKonten].
 class Konten extends StatelessWidget {
-  const Konten(this.teks, {super.key, this.style, this.bucket, this.soal = false});
+  const Konten(this.teks, {super.key, this.style, this.bucket, this.soal = false, this.tautanAktif = true});
 
   final String teks;
   final TextStyle? style;
@@ -111,6 +133,10 @@ class Konten extends StatelessWidget {
   /// Isi soal: pertanyaan, bacaan, pilihan, pernyataan, atau pembahasan. Yang berlaku sebagai format hanya yang ada di dialog Format
   /// teks soal; tanda lain, misalnya "- 5" dan "2*3*4", tampil apa adanya ([amankanMarkdown]).
   final bool soal;
+
+  /// False selama mengerjakan tryout: tautan dan alamat hanya teks. Membukanya memindahkan peserta ke tab lain, yang dicatat pengawasan
+  /// sebagai pelanggaran.
+  final bool tautanAktif;
 
   /// Bucket Storage yang dianggap milik sendiri; bawaan [Konfigurasi.storageBucket]. Diubah hanya di tes.
   final String? bucket;
@@ -121,8 +147,11 @@ class Konten extends StatelessWidget {
 
   static Future<bool> _bukaDiTabBaru(Uri u) => launchUrl(u, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
 
-  static void _bukaTautan(String url) {
-    final u = KebijakanKonten.tautanAman(url);
+  /// Dipanggil paketnya dengan alamat apa adanya, juga saat gambar di dalam label tautan diketuk. Gambar itu tidak melewati [_tautan],
+  /// jadi aturannya diperiksa lagi: hanya alamat polos, yang [judul]-nya alamat itu sendiri, yang dinaikkan ke https.
+  static void _bukaTautan(String url, String judul) {
+    final https = KebijakanKonten.keHttps(url);
+    final u = KebijakanKonten.tautanAman(KebijakanKonten.keHttps(judul) == https ? https : url);
     if (u == null) return;
     pembuka(u);
   }
@@ -150,7 +179,7 @@ class Konten extends StatelessWidget {
     } else if (KebijakanKonten.gambarTepercaya(url, bucket: bucket)) {
       isi = GambarJaringan(url, lebar: lebar, tinggi: tinggi);
     } else {
-      return _GambarLuar(url: url);
+      return _GambarLuar(url: url, bisaDibuka: tautanAktif);
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
@@ -159,18 +188,9 @@ class Konten extends StatelessWidget {
   }
 
   InlineSpan _tautan(LinkBuildDetails d) {
-    final u = KebijakanKonten.tautanAman(d.url);
-    // Skema selain https: hanya teksnya (gaya biasa, bukan tautan). Pengait kosong diperlukan karena gpt_markdown menegaskan
-    // bahwa setiap tautan punya sasaran sentuh; sentuhannya tidak melakukan apa pun.
-    if (u == null) {
-      final biasa = d.config.style ?? DefaultTextStyle.of(d.context).style;
-      // Label yang memuat gambar dipertahankan (gambarnya tetap lewat pemeriksaan sendiri); label teks digambar biasa.
-      final adaWidget = d.labelSpans.any((s) => s.toPlainText() != s.toPlainText(includePlaceholders: false));
-      if (adaWidget) {
-        return TappableTextSpan.wrapping(children: d.labelSpans, style: biasa, mouseCursor: SystemMouseCursors.basic, onTap: () {});
-      }
-      return TappableTextSpan(text: d.label, style: biasa, mouseCursor: SystemMouseCursors.basic, onTap: () {});
-    }
+    // Alamat polos terlihat utuh, jadi "www." dan "http://" boleh dinaikkan ke https. Tautan berlabel tidak: labelnya bisa menutupi alamat.
+    final u = KebijakanKonten.tautanAman(d.isAutolink ? KebijakanKonten.keHttps(d.url) : d.url);
+    if (u == null || !tautanAktif) return _tautanMati(d, u?.host ?? KebijakanKonten.alamatTertulis(d.url));
     final span = d.defaultSpan();
     // Tautan otomatis sudah menampilkan alamatnya sendiri.
     if (d.isAutolink) return span;
@@ -188,6 +208,19 @@ class Konten extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Tautan yang tidak bisa dibuka: teks biasa, dengan [alamat] dalam kurung bila labelnya belum memuatnya. TappableTextSpan tanpa onTap
+  /// cukup bagi paketnya dan tidak dibacakan sebagai tautan.
+  InlineSpan _tautanMati(LinkBuildDetails d, String? alamat) {
+    final biasa = d.config.style ?? DefaultTextStyle.of(d.context).style;
+    final tambahan = d.isAutolink || alamat == null || d.label.contains(alamat) ? '' : ' ($alamat)';
+    // Label yang memuat gambar dipertahankan (gambarnya tetap lewat pemeriksaan sendiri); label teks digambar biasa.
+    final adaWidget = d.labelSpans.any((s) => s.toPlainText() != s.toPlainText(includePlaceholders: false));
+    if (adaWidget) {
+      return TappableTextSpan.wrapping(children: [...d.labelSpans, TextSpan(text: tambahan)], style: biasa, mouseCursor: SystemMouseCursors.basic);
+    }
+    return TappableTextSpan(text: '${d.label}$tambahan', style: biasa, mouseCursor: SystemMouseCursors.basic);
   }
 
   /// Paket rumus merekam gambar tiap rumus lebih dulu. Di peramban, rekaman yang hanya berisi satu goresan ("\$x\$", "\$1\$")
@@ -209,6 +242,8 @@ class Konten extends StatelessWidget {
     // goresan di tepi atas rumus.
     latex: LatexStyle(scrollBlockHorizontally: false),
     table: TableStyle(borderColor: Warna.garisTegas, headerBackground: Warna.tinta50),
+    // Kepala bawaannya berbahasa Inggris ("Code", "Copy code").
+    codeBlock: CodeBlockStyle(showLanguageLabel: false, showCopyButton: false),
   );
 
   @override
@@ -225,7 +260,8 @@ class Konten extends StatelessWidget {
       styleSheet: _gayaMarkdown,
       // HTML mentah tidak ditafsirkan: tampil sebagai teks.
       html: false,
-      onLinkTap: (url, judul) => _bukaTautan(url),
+      autolink: tautanAktif,
+      onLinkTap: tautanAktif ? _bukaTautan : null,
       inlineLinkBuilder: _tautan,
       imageBuilder: _gambar,
     );
@@ -241,15 +277,16 @@ class Konten extends StatelessWidget {
   }
 }
 
-/// Pengganti gambar dari situs luar: pemberitahuan dan, bila alamatnya https yang sah, tombol untuk membukanya sendiri.
+/// Pengganti gambar dari situs luar: pemberitahuan dan, bila [bisaDibuka] dan alamatnya https yang sah, tombol untuk membukanya sendiri.
 class _GambarLuar extends StatelessWidget {
-  const _GambarLuar({required this.url});
+  const _GambarLuar({required this.url, required this.bisaDibuka});
 
   final String url;
+  final bool bisaDibuka;
 
   @override
   Widget build(BuildContext context) {
-    final aman = KebijakanKonten.tautanAman(url);
+    final aman = bisaDibuka ? KebijakanKonten.tautanAman(url) : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
       child: Wrap(

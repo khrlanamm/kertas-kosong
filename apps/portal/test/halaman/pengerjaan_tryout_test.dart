@@ -12,6 +12,7 @@ import 'package:portal/halaman/siswa/pengerjaan.dart' show nomorLanjut;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart' show KeadaanPengerjaan, maksJejak;
 import 'package:portal/util/pengawas.dart' show Pengawas;
+import 'package:portal/widget/konten.dart';
 
 import '../bimbel/bantu/bantu_telusur.dart' show teksDibangun;
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
@@ -819,6 +820,41 @@ void main() {
       );
       await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: FungsiTryoutPalsu(data), lebar: lebar);
       expect(teksDibangun(tester), containsAll(['Hasil dari 2*3*4', '> 5', '- 5', '+ 5']), reason: 'lebar $lebar');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('tautan di bacaan, soal, dan pilihan tidak membuka tab lain: itu tercatat sebagai pelanggaran (A-226)', (tester) async {
+    final dibuka = <Uri>[];
+    final asli = Konten.pembuka;
+    Konten.pembuka = (u) async {
+      dibuka.add(u);
+      return true;
+    };
+    addTearDown(() => Konten.pembuka = asli);
+    for (final lebar in [390.0, 1280.0]) {
+      final fungsi = FungsiTryoutPalsu(
+        dataPengerjaan(
+          soal: const [
+            SoalPeserta(
+              id: 's1',
+              tipe: TipeSoal.pg,
+              teks: 'Lihat https://contoh.id/soal dulu',
+              stimulusId: 'b1',
+              opsi: [Opsi('A', '[artikel](https://contoh.id/pilihan)'), Opsi('B', 'Pilihan B')],
+            ),
+          ],
+          stimulus: const {'b1': StimulusPeserta('Bacaan', 'Sumber: https://contoh.id/bacaan')},
+        ),
+      );
+      final repo = RepoTryoutPalsu();
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, repo: repo, lebar: lebar);
+      for (final alamat in ['https://contoh.id/bacaan', 'https://contoh.id/soal', 'artikel']) {
+        await tester.tapOnText(find.textRange.ofSubstring(alamat));
+        await tester.pumpAndSettle();
+        expect(dibuka, isEmpty, reason: '$alamat, lebar $lebar');
+      }
+      expect(repo.nilai, ['A'], reason: 'mengetuk tulisan pilihan memilihnya');
       await tester.pumpWidget(const SizedBox());
     }
   });
