@@ -227,6 +227,43 @@ void main() {
       expect(find.text('Hadir Ani Lestari dihapus.'), findsOneWidget);
     });
 
+    testWidgets('dua orang bernama sama: baris Sudah hadir dan dialog Hapus hadir menyebut sekolah masing-masing (A-214)', (tester) async {
+      final hadir = (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.kode);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'dihapus': true}, aksi: Kontrak.aksiKelolaPresensiHapusHadirSeminar);
+      await _pasang(
+        tester,
+        repo: _repo(
+          pendaftar: [
+            pendaftarSeminar(uid: 'u-1', nama: 'Gilang Prakoso', sekolah: 'SMA Contoh 1', hadir: hadir),
+            pendaftarSeminar(uid: 'u-2', nama: 'Gilang Prakoso', sekolah: 'MA Contoh 2', hadir: hadir),
+            pendaftarSeminar(uid: 'u-3', nama: 'Hana Putri', sekolah: '', hadir: hadir),
+          ],
+        ),
+        fungsi: fungsi,
+      );
+      await ketuk(tester, find.byKey(const ValueKey('saring-hadir-sudah')));
+      Finder baris(String uid) => find.byKey(ValueKey('hadir-$uid'));
+      Finder di(Finder induk, String teks) => find.descendant(of: induk, matching: find.text(teks));
+      for (final (uid, sekolah) in [('u-1', 'SMA Contoh 1'), ('u-2', 'MA Contoh 2')]) {
+        expect(di(baris(uid), sekolah), findsOneWidget);
+        expect(di(baris(uid), 'Hadir 08.10 WIB'), findsOneWidget);
+      }
+      expect(find.byIcon(Icons.school_outlined), findsNWidgets(2), reason: 'tanpa sekolah tidak ada keterangan kosong');
+
+      // Sertifikat yang sudah disiapkan tetap sah: hadir bisa ditandai lagi, sedangkan pencabutan tidak bisa dibatalkan.
+      const akibat =
+          'akan tercatat belum hadir di seminar ini. Kamu bisa menandainya hadir lagi nanti. Sertifikat yang sudah disiapkan untuknya '
+          'tidak ikut dicabut. Cabut di langkah Sertifikat bila ia memang tidak hadir.';
+      for (final (uid, siapa) in [('u-2', 'Gilang Prakoso (MA Contoh 2)'), ('u-3', 'Hana Putri')]) {
+        await ketuk(tester, di(baris(uid), 'Hapus hadir'));
+        expect(find.text('$siapa $akibat'), findsOneWidget);
+        await ketuk(tester, di(find.byType(AlertDialog), 'Batal'));
+      }
+      await ketuk(tester, di(baris('u-2'), 'Hapus hadir'));
+      await ketuk(tester, di(find.byType(AlertDialog), 'Hapus hadir'));
+      expect(_presensi(fungsi, Kontrak.aksiKelolaPresensiHapusHadirSeminar).single.data['uid'], 'u-2');
+    });
+
     testWidgets('galat tandai hadir tampil sebagai pesan', (tester) async {
       final fungsi = FakeFungsiBimbel()
         ..aturGalat(Kontrak.callableKelolaPresensi, const GalatBimbel(kode: 'failed-precondition', pesan: 'Pendaftar belum diterima.'), aksi: Kontrak.aksiKelolaPresensiHadirSeminar);

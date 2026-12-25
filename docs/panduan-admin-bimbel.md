@@ -280,27 +280,29 @@ Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan taut
 ### 9.3 Absen QR
 
 1. Di kartu pertemuan tekan **Buka layar QR**. Admin bisa membukanya dari langkah **Pemantauan**.
-2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Pertemuan yang belum berjadwal tidak bisa dibuka.
+2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Layarnya boleh disiapkan lebih awal: tombolnya menyala sendiri begitu waktunya tiba, tanpa memuat ulang halaman. Pertemuan yang belum berjadwal tidak bisa dibuka.
 3. Layar menampilkan kode QR besar, kode 6 digit di bawahnya ("Atau ketik kode ini"), dan hitung mundur pergantian kode. Kode berganti tiap 60 detik (bawaan, bisa diubah di langkah **Poin**). Absen tetap terbuka 120 menit sejak dibuka (bawaan).
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen lalu mengetik kode 6 digit.
-5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama") atau tombol Kembali; layar QR tetap terbuka, dan bonus atau catatan yang belum disimpan tetap ada.
+5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Di laptop dan proyektor QR-nya setinggi layar dan kodenya ada di sampingnya. Tekan F11 supaya browser memenuhi layar; QR ikut membesar. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama") atau tombol Kembali; layar QR tetap terbuka, dan bonus atau catatan yang belum disimpan tetap ada.
 6. **Putar ulang kode** mematikan kode yang sedang tampil. Pakai bila kode bocor atau peserta terkunci karena terlalu banyak percobaan. Yang sudah absen tidak terpengaruh.
 7. **Tutup absen** menghentikan absen. Yang sudah absen tetap tercatat.
+
+Bila sambungan laptop putus selama absen dibuka, layar QR memperingatkan dan menyebut sampai pukul berapa kode yang tampil masih berlaku. Artinya ada di bagian 17, "Koneksi lambat atau putus".
 
 ### 9.4 Daftar hadir, bonus, dan hadir manual
 
 Di bawah QR ada **Daftar hadir** yang terisi langsung:
 
 - Tiap baris menunjukkan nama, kelas asal, waktu absen, dan poin dasar, dengan label "Lintas kelas" bila peserta absen di kelas lain dan "Dicatat manual" bila ditambahkan panitia.
-- Isi kolom **Bonus** (0 sampai bonus maksimal, bawaan 5), lalu tekan **Simpan bonus**. Nilai bonus bersifat mutlak: mengisi 3 berarti bonusnya 3, bukan ditambah 3.
-- **Tambah hadir manual**: ketik awal nama peserta (paling sedikit 2 huruf), tekan **Cari**, lalu **Catat hadir** pada nama yang tepat. Pakai hanya untuk peserta yang tidak bisa memindai.
+- Isi kolom **Bonus** (0 sampai bonus maksimal, bawaan 5), lalu tekan **Simpan bonus**. Nilai bonus bersifat mutlak: mengisi 3 berarti bonusnya 3, bukan ditambah 3. Bila ada angka yang salah, layar menggulir ke barisnya dan menyebut nama pesertanya. Belum ada bonus yang disimpan sampai angka itu dibetulkan dan **Simpan bonus** ditekan lagi.
+- **Tambah hadir manual**: ketik nama depan peserta (paling sedikit 2 huruf), tekan **Cari**, lalu **Catat hadir** pada nama yang tepat. Bila banyak yang bernama depan sama, tambahkan huruf pertama nama keduanya, misalnya "Siti A". Nama lengkap juga boleh diketik: portal mencarinya sebagai nama singkat dan menyebut nama yang dipakai. Pakai hanya untuk peserta yang tidak bisa memindai.
 - **Hapus hadir** menghapus catatan hadir yang salah dan mengembalikan poinnya.
 
-Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari saat kelas dimulai sampai 14 hari setelah kelas selesai (sama dengan masa abstrak). Admin tanpa batas waktu.
+Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari saat kelas dimulai sampai 14 hari setelah kelas selesai (sama dengan masa abstrak). Di luar waktu itu tombolnya mati, dan layarnya menyebut kapan bisa dipakai. Admin tanpa batas waktu. Sesudah program selesai atau berakhir daftarnya hanya bisa dibaca, juga oleh admin.
 
 ### 9.5 Abstrak
 
-Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima.
+Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
 
 ### 9.6 Absen seminar
 
@@ -315,11 +317,11 @@ Sebelum hari acara:
 Di hari acara:
 
 1. Buka langkah **Absen**, lalu tekan **Buka absen**. Absen terbuka 4 jam sejak dibuka. Baris keadaan di atas tombol menunjukkan sampai jam berapa.
-2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas atau tombol Kembali; layar QR tetap terbuka. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
+2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Tekan F11 supaya browser memenuhi layar; QR ikut membesar. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas atau tombol Kembali; layar QR tetap terbuka. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
 3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat panitia), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
 5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
-6. Hadir yang salah: buka filter **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
+6. Hadir yang salah: buka filter **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi. Baris dan jendela konfirmasinya menyebut sekolah atau kampusnya, supaya dua orang bernama sama tidak tertukar. Sertifikat yang sudah disiapkan untuk orang itu tidak ikut dicabut; cabut di langkah **Sertifikat** bila ia memang tidak hadir (bagian 21).
 7. Bila kode bocor ke luar ruangan, tekan **Putar ulang kode**. Kode lama langsung mati; yang sudah hadir tidak terpengaruh.
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
 9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya). Berkas ini tidak memuat nomor WhatsApp, username Instagram, alamat, atau tanggal lahir; data lengkap ada di CSV langkah **Pendaftar**.
@@ -631,6 +633,8 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 | Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung. | Halaman belum termuat sesudah 10 detik. Periksa Wi-Fi atau data seluler. Halaman tidak perlu dimuat ulang. |
 | Server belum menjawab. Masih menunggu... | Jawaban server lebih lama dari 15 detik. Tunggu sampai pesan itu hilang; jangan menutup tab. |
 | Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi. | Portal berhenti menunggu. Server mungkin sudah mengerjakannya, jadi lihat dulu hasilnya di layar sebelum mengulang. |
+| Kode baru belum bisa diambil. (di layar QR) | Kode yang tampil tetap berlaku sampai pukul yang disebut, jadi peserta masih bisa absen. Periksa Wi-Fi laptopnya; portal mencoba lagi sendiri. Selama itu daftar hadirnya mungkin belum terbaru. |
+| Kode belum bisa dimuat. (di layar QR) | Tidak ada kode yang masih berlaku: yang tadi tampil sudah habis, atau kode pertamanya belum sempat diambil. Sambungkan lagi internetnya, lalu tekan **Coba lagi**. Bila Wi-Fi-nya belum pulih, buka layar QR yang sama di perangkat lain, misalnya ponsel dengan data seluler: kodenya sama. |
 | Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Browser bertanya dulu bila tabnya ditutup sebelum itu. Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
 
 ### Lain-lain
@@ -742,7 +746,7 @@ Langkah kerja:
 
 1. Buka langkah **Sertifikat** di editor program. Isi **Templat nomor**, misalnya `{n}/KK/UTBK/2027`. Portal mengganti `{n}` dengan nomor urut tiga digit (001, 002, dan seterusnya). Biarkan **Sertifikat bisa dibuka** mati dulu, lalu tekan **Simpan**. Pengaturan ini tetap bisa diubah setelah program ditandai selesai.
 2. Bila peserta wajib mengisi survei dulu, buat formulir di langkah **Kabar** (bagian 20) dan nyalakan **Wajib diisi sebelum sertifikat dibuka**. Pemeriksaan ini dilakukan server, jadi tidak bisa dilewati.
-3. Di **Siapkan sertifikat**, isi **Minimal hadir** (bimbel), periksa centangan, dan pilih **Tanggal terbit**. **Pilih semua** dan **Kosongkan** membantu memilih cepat.
+3. Di **Siapkan sertifikat**, isi **Minimal hadir** (bimbel), periksa centangan, dan pilih **Tanggal terbit**. **Pilih semua** dan **Kosongkan** membantu memilih cepat. Sekolah atau kampus tampil di tiap baris, juga saat memeriksa nomor, dan bisa dicari, supaya dua orang bernama sama tidak tertukar.
 4. Tekan **Periksa nomor**. Portal mengisi nomor dari templat dan melewati nomor yang sudah dipakai, termasuk nomor sertifikat yang dicabut. Tekan ikon **Ubah baris** untuk mengganti nomor, nama, peran, atau keterangan satu orang, misalnya "Tentor Penalaran Umum". Nomor yang dipakai dua kali ditolak.
 5. Tekan **Siapkan**. Portal mengirim paling banyak 100 orang sekali kirim dan mengulang sampai selesai. Program draf belum bisa menyiapkan sertifikat.
 6. Di **Sertifikat yang sudah disiapkan**, tekan **Unduh CSV**. Berkasnya berpemisah koma dengan kolom `nomor`, `nama`, `peran`, `keterangan`, `periode`, `tanggal_terbit`, `url_verifikasi`, `kode`, dan `url_berkas`. Sertifikat yang dicabut tidak ikut.

@@ -155,14 +155,17 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
       builder: (context, box) {
         final lebar = box.maxWidth >= lebarDuaKolomQr;
         // Sisi QR: di layar lebar menurut tinggi (kartu QR, kode, dan angka hadir muat tanpa digulir), di ponsel menurut
-        // lebar layar dikurangi jarak tepi dan bingkai kartu.
+        // lebar layar dikurangi jarak tepi dan bingkai kartu. Layar bersama punya rumus sendiri (panel_kode.dart), dengan ruang
+        // untuk angka hadir di bawah kartu.
         final mendatar = _bersama && layarBersamaMendatar(box);
         final ukuranQr = mendatar
             ? ukuranQrMendatar(box, bawah: 70)
+            : _bersama
+            ? ukuranQrTegak(box, bawah: 70)
             : lebar
-            ? (box.maxHeight - (_bersama ? 460 : 300)).clamp(240.0, 480.0)
+            ? (box.maxHeight - 300).clamp(240.0, 480.0)
             : (box.maxWidth - 2 * Jarak.s4 - lebarKartuKode(0)).clamp(180.0, 300.0);
-        final kode = _bagianKode(p, k, ukuranQr, mendatar: mendatar);
+        final kode = _bagianKode(p, k, ukuranQr, lebarKolom: mendatar ? lebarKolomKode(box, ukuranQr) : null);
 
         if (_bersama) {
           return Stack(
@@ -260,7 +263,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
     );
   }
 
-  Widget _bagianKode(ProgramBimbel p, ({bool terbuka, int bukaKe}) k, double ukuranQr, {bool mendatar = false}) {
+  Widget _bagianKode(ProgramBimbel p, ({bool terbuka, int bukaKe}) k, double ukuranQr, {double? lebarKolom}) {
     if (!k.terbuka) {
       final pernah = k.bukaKe > 0;
       final pesan = p.status == StatusProgram.draf
@@ -275,12 +278,12 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         child: Kosong(ikon: pernah ? Icons.lock_clock_outlined : Icons.qr_code_2, judul: pernah ? 'Absen ditutup' : 'Absen belum dibuka', pesan: pesan),
       );
     }
-    return kartuKodeTerbuka(k, ukuranQr, mendatar: mendatar);
+    return kartuKodeTerbuka(k, ukuranQr, lebarKolom: lebarKolom, denganPeringatan: _bersama);
   }
 
   static const _penjelasanLayarBersama =
       'Mode layar bersama hanya menampilkan QR, kode, dan jumlah yang hadir, tanpa nama peserta, jadi aman untuk proyektor. '
-      'Pantau daftar hadir dari perangkat lain.';
+      'Pantau daftar hadir dari perangkat lain. Tekan F11 supaya browser memenuhi layar; QR ikut membesar.';
 
   Future<void> _jelaskanLayarBersama() => showDialog<void>(
     context: context,
@@ -360,6 +363,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
               ),
             ],
             if (galatAksi != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: galatAksi!, umumkan: true)],
+            if (peringatanKode(k) case final peringatan?) ...[const SizedBox(height: Jarak.s3), peringatan],
           ],
         ),
       ),

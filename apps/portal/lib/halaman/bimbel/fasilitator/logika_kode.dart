@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../data/bimbel/model_presensi.dart';
 
 // Logika murni layar QR: kode mana yang tampil sekarang, kapan berganti, dan kapan daftar kode perlu diambil ulang dari
@@ -29,6 +31,9 @@ class TampilanKode {
   /// Detik sampai kode berganti, dibulatkan ke atas (tidak pernah di bawah 1 selama kode berlaku).
   int get sisaDetik => (sisaMs / 1000).ceil().clamp(1, 1 << 30);
 
+  /// Saatnya berganti sudah tiba, tetapi penggantinya belum ada di daftar. Server masih menerima kode ini satu periode lagi.
+  bool get tanpaPengganti => sisaMs == 0 && !berikutnyaSiap;
+
   /// Bagian periode yang sudah lewat, 0..1.
   double get kemajuan => periodeMs <= 0 ? 1 : (1 - sisaMs / periodeMs).clamp(0.0, 1.0);
 
@@ -49,6 +54,10 @@ TampilanKode? tampilanKode(KodeAbsen kode, int sekarangMs) {
   final berikutnya = kode.daftar.any((d) => d.mulaiMs == gantiMs);
   return TampilanKode(jendela: j, sisaMs: (gantiMs - sekarangMs).clamp(0, periodeMs), periodeMs: periodeMs, berikutnyaSiap: berikutnya);
 }
+
+/// Sampai kapan [kode] masih memuat kode yang diterima server: akhir jendela terakhirnya, atau batas absen bila lebih dulu.
+DateTime kodeBerlakuSampai(KodeAbsen kode) =>
+    DateTime.fromMillisecondsSinceEpoch(math.min(kode.absenSampaiMs, kode.daftar.fold(0, (ms, j) => math.max(ms, j.berlakuSampaiMs))));
 
 /// Alasan daftar kode perlu diambil ulang.
 enum AlasanAmbilKode { belumAda, bukaKeBeda, hampirHabis, usang }

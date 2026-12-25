@@ -233,7 +233,9 @@ Langkah dan hasil:
 | Kunci percobaan | Ketik 5 kode 6 digit yang salah berturut-turut | "Terlalu banyak percobaan. Coba lagi dalam 5 menit." Kode yang benar pun ditolak selama kunci. Admin menekan **Reset kunci percobaan** (kolom ID dikosongkan) di langkah **Pemantauan**, dan peserta bisa absen lagi. |
 | Kunci menetap | Ulangi 5 tebakan salah sebanyak tiga kali pada satu pembukaan, menunggu tiap jeda kunci 5 menit (sekitar 10 menit) | "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen." Fasilitator menekan **Putar ulang kode**, dan peserta bisa absen lagi. |
 | Bukan peserta | Akun tentor atau fasilitator, atau akun tanpa kelas, mencoba absen | "Hanya peserta program ini yang bisa absen." dan "Kelasmu belum ditentukan panitia." |
-| Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. Kembali di browser atau ponsel hanya menutup mode ini; layar QR tetap terbuka. |
+| Disiapkan lebih awal | Fasilitator membuka layar QR pertemuan yang mulai sekitar 65 menit lagi, lalu membiarkannya terbuka tanpa disentuh | **Buka absen** dan **Tambah hadir manual** mati, dengan kalimat mulai kapan bisa dipakai. **Buka absen** menyala sendiri 60 menit sebelum kelas, dan **Tambah hadir manual** saat kelas dimulai. |
+| Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet. Ulangi di laptop yang tersambung ke proyektor, tekan F11, lalu minta seorang peserta memindai dari kursi paling belakang | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. Di laptop kodenya ada di samping QR, keduanya terlihat tanpa menggulir, dan QR membesar sesudah F11. Kembali di browser atau ponsel hanya menutup mode ini; layar QR tetap terbuka. |
+| Sambungan putus | Selama absen dibuka, matikan Wi-Fi laptop fasilitator, biarkan sekitar 8 menit, lalu nyalakan lagi | Paling lama sekitar 3 menit kemudian tampil "Kode baru belum bisa diambil." dengan jam berlakunya, dan peserta masih bisa absen dengan kode yang tampil. Sesudah jam itu QR diganti "Kode belum bisa dimuat." dan **Coba lagi**. Begitu tersambung, QR dan daftar hadir kembali sendiri. |
 
 Catatan: salah memindai QR (token) tidak dihitung sebagai tebakan; hanya kode 6 digit yang dihitung. Kode berlaku sekitar 1 sampai 2 menit sejak tampil (kode berganti tiap 60 detik).
 
@@ -249,14 +251,16 @@ Centang:
 - [ ] Kunci percobaan dan reset
 - [ ] Kunci menetap dan putar ulang kode
 - [ ] Akun bukan peserta ditolak
-- [ ] Mode layar bersama
+- [ ] Layar QR disiapkan lebih awal: tombolnya menyala sendiri
+- [ ] Mode layar bersama, dipindai dari kursi paling belakang
+- [ ] Sambungan putus: peringatan, lalu QR kembali sendiri
 
 ### S7. Bonus, peringkat, klasemen, lencana
 
 Langkah:
 
-1. Di layar QR, fasilitator mengisi **Bonus** 3 untuk satu peserta dan menekan **Simpan bonus**. Coba nilai di atas bonus maksimal.
-2. Fasilitator menambah peserta lain lewat **Tambah hadir manual**, lalu menekan **Hapus hadir** pada satu catatan.
+1. Di layar QR, fasilitator mengisi **Bonus** 3 untuk satu peserta dan menekan **Simpan bonus**. Coba nilai di atas bonus maksimal pada baris yang sudah tergulir keluar layar.
+2. Fasilitator menambah peserta lain lewat **Tambah hadir manual** dengan mengetik nama lengkapnya, lalu menekan **Hapus hadir** pada satu catatan.
 3. Peserta membuka `/peringkat`: tab **Semua**, kelas A, kelas B, baris "Kamu", dan **Klasemen kelas**. Peserta membuka `/beranda` untuk melihat poin dan **Lencana**.
 4. Admin memberi **Koreksi poin** positif lalu mencoba koreksi yang membuat poin negatif. Lalu menekan **Hitung ulang peringkat**.
 5. Admin mengganti **Nama di papan peringkat** menjadi **Lengkap**, menyimpan, menunggu hitung ulang selesai, lalu mengembalikannya.
@@ -264,8 +268,8 @@ Langkah:
 
 Hasil yang diharapkan:
 
-- Bonus tersimpan dan poin peserta bertambah; nilai di atas maksimal ditolak dengan "Bonus harus bilangan bulat 0 sampai 5." Menyimpan angka yang sama dua kali tidak menambah poin dua kali.
-- Hadir manual ditandai "Dicatat manual"; **Hapus hadir** mengembalikan poin.
+- Bonus tersimpan dan poin peserta bertambah; nilai di atas maksimal ditolak dengan "Bonus Siti A. harus bilangan bulat 0 sampai 5. Belum ada bonus yang disimpan." (dengan nama pesertanya), dan layar menggulir ke barisnya. Menyimpan angka yang sama dua kali tidak menambah poin dua kali.
+- Nama lengkap menemukan orangnya, dengan keterangan bahwa portal memakai nama singkat. Hadir manual ditandai "Dicatat manual"; **Hapus hadir** mengembalikan poin.
 - Peringkat dan klasemen kelas sesuai penjumlahan poin; poin yang sama berarti peringkat yang sama.
 - Lencana yang relevan terbuka: Hadir perdana, Dapat bonus, dan Lintas kelas.
 - Koreksi positif tampil di riwayat peserta; koreksi yang membuat poin negatif ditolak. **Hitung ulang peringkat** melaporkan peserta yang diperiksa dan diperbaiki.

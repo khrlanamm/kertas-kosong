@@ -98,6 +98,11 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                     ),
                   ),
                 ),
+                if (widget.bacaSaja && menunggu.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 32 + Jarak.s3, top: Jarak.s1),
+                    child: Text('Program sudah selesai, jadi hanya panitia yang bisa meninjaunya.', style: tema.textTheme.bodySmall),
+                  ),
                 const SizedBox(height: Jarak.s4),
                 if (menunggu.isEmpty)
                   const Kosong(ikon: Icons.task_alt_outlined, judul: 'Tidak ada abstrak menunggu', pesan: 'Abstrak dari peserta yang tidak hadir akan muncul di sini.')
