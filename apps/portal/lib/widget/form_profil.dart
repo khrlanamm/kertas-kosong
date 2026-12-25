@@ -17,6 +17,7 @@ import '../util/bimbel/gambar.dart' show FotoSiap;
 import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
+import '../util/tanggal_lahir.dart';
 import 'bimbel/foto_akun.dart';
 import 'umum.dart' show LabelKolom, pembungkusTanggal, periksaUlangIsian, tampilkanPesanDi, tunjukkanDiLayar;
 import 'pilih_negara.dart';
@@ -511,16 +512,25 @@ class _FormProfilState extends ConsumerState<FormProfil> {
 
   Future<void> _pilihTanggal() async {
     final sekarang = _sekarang();
-    final awal = Fase.tanggal(_tanggalLahir) ?? DateTime(sekarang.year - 17, 1, 1);
-    final batasAwal = DateTime(sekarang.year - Kontrak.batasUsiaPesertaMaks);
-    final batasAkhir = DateTime(sekarang.year - Kontrak.batasUsiaPesertaMin, 12, 31);
+    final tahun = tahunWib(sekarang);
+    final termuda = tahun - Kontrak.batasUsiaPesertaMin;
+    final tertua = tahun - Kontrak.batasUsiaPesertaMaks;
+    // Tanpa tanggal yang sah kolomnya kosong: tanggal karangan akan tersimpan hanya dengan menekan OKE.
+    final awal = tanggalLahirValid(_tanggalLahir, sekarang) ? Fase.tanggal(_tanggalLahir) : null;
     final t = await showDatePicker(
       context: context,
-      initialDate: awal.isBefore(batasAwal) ? batasAwal : (awal.isAfter(batasAkhir) ? batasAkhir : awal),
-      firstDate: batasAwal,
-      lastDate: batasAkhir,
+      initialDate: awal,
+      // Bulan yang dibuka di mode kalender bila belum ada tanggal; bawaannya hari ini, di luar batas.
+      currentDate: awal == null ? DateTime(tahun - 17) : null,
+      firstDate: DateTime(tertua),
+      lastDate: DateTime(termuda, 12, 31),
       initialEntryMode: DatePickerEntryMode.input,
+      calendarDelegate: const KalenderTanggalLahir(),
+      keyboardType: TextInputType.number,
       helpText: 'Tanggal lahir',
+      fieldLabelText: 'Tanggal lahir (hh/bb/tttt)',
+      errorFormatText: 'Tulis seperti 15/08/2008.',
+      errorInvalidText: 'Tahun lahir harus $tertua sampai $termuda.',
       builder: pembungkusTanggal,
     );
     if (t != null && mounted) setState(() => _tanggalLahir = DateFormat('yyyy-MM-dd').format(t));

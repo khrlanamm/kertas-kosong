@@ -15,6 +15,7 @@ import 'package:portal/halaman/siswa/profil.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/versi_portal.dart';
 import 'package:portal/widget/bilah_atas.dart';
@@ -96,6 +97,7 @@ Future<_Pasangan> _pasang(
   Override? wilayah,
   bool asetAsli = false,
   bool tunggu = true,
+  DateTime? sekarang,
 }) async {
   final urutan = <String>[];
   final lama = FungsiLamaPalsu();
@@ -116,7 +118,7 @@ Future<_Pasangan> _pasang(
       repoProvider.overrideWithValue(repo),
       fungsiBimbelProvider.overrideWithValue(fungsi),
       if (!asetAsli) wilayah ?? wilayahProvider.overrideWith((ref) => wilayahContoh),
-      jamTetap(_kini),
+      jamTetap(sekarang ?? _kini),
       penyimpanDrafProvider.overrideWithValue(PenyimpanDrafMemori()),
     ],
     lebar: lebar,
@@ -201,8 +203,17 @@ Future<void> _adaPesan(WidgetTester tester, List<String> daftar) async {
   }
 }
 
+/// Tema dan font portal, untuk tes yang mengukur teks.
+void _pakaiTemaPortal() {
+  temaUji = buatTema();
+  addTearDown(() => temaUji = null);
+}
+
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await muatFontPortal();
+  });
 
   test('versi portal bawaan adalah dev bila tidak diisi saat build', () {
     expect(versiPortal, 'dev');
@@ -702,6 +713,97 @@ void main() {
       await _simpan(tester);
       expect(h.repo.disimpan.single.profil.minat, hasLength(1));
     });
+  });
+
+  group('dialog Tanggal lahir', () {
+    final isian = find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextFormField));
+    String isi(WidgetTester tester) => tester.widget<TextFormField>(isian).controller!.text;
+
+    /// Buka dialognya dari profil yang tanggal lahirnya [tersimpan].
+    Future<_Pasangan> buka(WidgetTester tester, {String tersimpan = '', DateTime? sekarang, double lebar = 390, double skala = 1}) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(tanggalLahir: tersimpan), sekarang: sekarang, lebar: lebar, skala: skala);
+      await _ketuk(tester, _kunci('profil-tanggal-lahir-$tersimpan'));
+      expect(isian, findsOneWidget);
+      return h;
+    }
+
+    Future<void> oke(WidgetTester tester) async {
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('belum diisi: kolomnya kosong, OK tanpa mengetik ditolak, dan Batal membiarkannya kosong', (tester) async {
+      await buka(tester);
+      expect(isi(tester), isEmpty);
+      expect(tester.widget<EditableText>(find.descendant(of: isian, matching: find.byType(EditableText))).keyboardType, TextInputType.number);
+      await oke(tester);
+      expect(isian, findsOneWidget, reason: 'dialog tetap terbuka');
+      expect(find.text('Tulis seperti 15/08/2008.'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih tanggal'), findsOneWidget);
+    });
+
+    testWidgets('belum diisi, mode kalender: dibuka 17 tahun yang lalu, dan OK tanpa memilih hari membiarkannya kosong', (tester) async {
+      await buka(tester);
+      await tester.tap(find.byTooltip('Switch to calendar'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('January 2010'), findsOneWidget);
+      await oke(tester);
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(find.text('Pilih tanggal'), findsOneWidget);
+    });
+
+    testWidgets('sudah diisi: dialog berisi tanggal itu beserta tahunnya', (tester) async {
+      await buka(tester, tersimpan: '2005-01-20');
+      expect(isi(tester), '20/01/2005');
+      expect(find.text('20 Jan 2005'), findsOneWidget);
+      await oke(tester);
+      expect(find.text('20 Januari 2005'), findsOneWidget);
+    });
+
+    testWidgets('angka saja cukup: 15082008 menjadi 15 Agustus 2008', (tester) async {
+      final h = await buka(tester);
+      await tester.enterText(isian, '15082008');
+      await tester.pump();
+      expect(isi(tester), '15/08/2008');
+      await oke(tester);
+      expect(find.text('15 Agustus 2008'), findsOneWidget);
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.tanggalLahir, '2008-08-15');
+    });
+
+    testWidgets('tahun dua angka dan tahun di luar batas ditolak dengan sebabnya', (tester) async {
+      await buka(tester);
+      await tester.enterText(isian, '15/08/08');
+      await oke(tester);
+      expect(find.text('Tulis seperti 15/08/2008.'), findsOneWidget);
+      await tester.enterText(isian, '15/08/2020');
+      await oke(tester);
+      expect(find.text('Tahun lahir harus 1947 sampai 2015.'), findsOneWidget);
+    });
+
+    testWidgets('batas tahun mengikuti tanggal WIB, sama dengan pemeriksaan profil', (tester) async {
+      // Masih 31 Desember 2026 di UTC, sudah 1 Januari 2027 di WIB.
+      await buka(tester, sekarang: DateTime.utc(2026, 12, 31, 18));
+      await tester.enterText(isian, '15/08/2015');
+      await oke(tester);
+      expect(find.text('15 Agustus 2015'), findsOneWidget);
+    });
+
+    for (final (lebar, skala) in const [(320.0, 1.0), (360.0, 1.3), (320.0, 2.0)]) {
+      testWidgets('label dan pesan galatnya utuh di layar ${lebar.toInt()} skala $skala', (tester) async {
+        _pakaiTemaPortal();
+        await buka(tester, lebar: lebar, skala: skala);
+        await tester.enterText(isian, '15/08/2020');
+        await oke(tester);
+        expect(tester.takeException(), isNull);
+        for (final teks in ['Tanggal lahir (hh/bb/tttt)', 'Tahun lahir harus 1947 sampai 2015.']) {
+          expect(paragraf(tester, find.text(teks)).didExceedMaxLines, isFalse, reason: teks);
+        }
+      });
+    }
   });
 
   group('tanda isian yang salah', () {
