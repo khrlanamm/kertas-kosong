@@ -594,6 +594,16 @@ void main() {
       ]));
     });
 
+    testWidgets('catatan server sesudah keputusan menyebut mapel dan kelas, bukan id slot', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      programPutuskan(p.fungsi, peringatan: {'p2': 'Dikeluarkan dari slot A_pu, B_pu.'});
+      await bukaDetail(tester, 'p2');
+      await ketukDi(tester, find.text('Kembalikan ke menunggu'));
+      await tester.tap(dalamAlert(find.text('Kembalikan')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('berhasil. Catatan: Dikeluarkan dari PU kelas A, PU kelas B.'), findsOneWidget);
+    });
+
     testWidgets('galat satu orang dari server tampil di panel', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       programPutuskan(p.fungsi, gagal: {'p1': 'Kuota penuh; naikkan kuota dulu.'});
@@ -712,7 +722,7 @@ void main() {
 
     testWidgets('galat satu baris tidak membatalkan yang lain dan baris gagal tetap terpilih', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
-      programPutuskan(p.fungsi, gagal: {'p3': 'Orang ini sudah terdaftar di program lain.'}, peringatan: {'p1': 'Skor dibangun ulang.'});
+      programPutuskan(p.fungsi, gagal: {'p3': 'Orang ini sudah terdaftar di program lain.'}, peringatan: {'p1': 'Dikeluarkan dari slot A_pu.'});
       await ketukDi(tester, pilih('p1'));
       await ketukDi(tester, pilih('p3'));
       await ketukDi(tester, find.descendant(of: find.byKey(const ValueKey('batang-massal')), matching: find.text('Terima')));
@@ -721,7 +731,7 @@ void main() {
       final banner = find.byKey(const ValueKey('hasil-massal'));
       expect(find.descendant(of: banner, matching: find.textContaining('Terima: 1 berhasil, 1 gagal.')), findsOneWidget);
       expect(find.descendant(of: banner, matching: find.textContaining('Dewi Lestari: Orang ini sudah terdaftar di program lain.')), findsOneWidget);
-      expect(find.descendant(of: banner, matching: find.textContaining('Catatan untuk Siti Aminah: Skor dibangun ulang.')), findsOneWidget);
+      expect(find.descendant(of: banner, matching: find.textContaining('Catatan untuk Siti Aminah: Dikeluarkan dari PU kelas A.')), findsOneWidget);
       expect(find.text('1 dipilih'), findsOneWidget);
     });
 

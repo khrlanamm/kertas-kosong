@@ -6,6 +6,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart';
+import '../../../util/bimbel/sebutan_id.dart';
 import '../../../widget/spanduk.dart';
 import 'jadwal/kesiapan_provider.dart';
 
@@ -113,7 +114,7 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
         final terbuka = ref.watch(kesiapanTerbukaProvider(id)) ?? t.adaBlokir;
         return _Panel(
           tampilan: t,
-          sudahTerbit: program.terbit,
+          program: program,
           terbuka: terbuka,
           memuatUlang: kesiapan.isLoading,
           padaLipat: () => ref.read(kesiapanTerbukaProvider(id).notifier).atur(!terbuka),
@@ -158,7 +159,7 @@ class _KartuKecil extends StatelessWidget {
 class _Panel extends StatelessWidget {
   const _Panel({
     required this.tampilan,
-    required this.sudahTerbit,
+    required this.program,
     required this.terbuka,
     required this.memuatUlang,
     required this.padaLipat,
@@ -169,9 +170,7 @@ class _Panel extends StatelessWidget {
   });
 
   final TampilanKesiapan tampilan;
-
-  /// Program sudah terbit: statusnya tidak menyebut "siap terbit", supaya tidak dikira belum tayang.
-  final bool sudahTerbit;
+  final ProgramBimbel program;
   final bool terbuka;
   final bool memuatUlang;
   final VoidCallback padaLipat;
@@ -184,6 +183,8 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final t = tampilan;
+    // Status program yang sudah terbit tidak menyebut "siap terbit", supaya tidak dikira belum tayang.
+    final sudahTerbit = program.terbit;
     final (ikon, nada, status) = t.siap
         ? (Icons.check_circle, Nada.sukses, sudahTerbit ? 'Tidak ada masalah' : 'Siap terbit')
         : t.adaBlokir
@@ -274,7 +275,8 @@ class _Panel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final g in grup) _Grup(key: Key('grup-kesiapan-${g.langkah}'), langkah: g, aktif: g.langkah == langkahAktif, padaLangkah: padaLangkah),
+                    for (final g in grup)
+                      _Grup(key: Key('grup-kesiapan-${g.langkah}'), langkah: g, program: program, aktif: g.langkah == langkahAktif, padaLangkah: padaLangkah),
                   ],
                 ),
               ),
@@ -366,9 +368,10 @@ class _Panel extends StatelessWidget {
 
 /// Satu langkah editor di panel: kepala grup (status, label, jumlah, tombol "Buka (langkah)") dan butirnya.
 class _Grup extends StatelessWidget {
-  const _Grup({super.key, required this.langkah, required this.aktif, required this.padaLangkah});
+  const _Grup({super.key, required this.langkah, required this.program, required this.aktif, required this.padaLangkah});
 
   final LangkahTampil langkah;
+  final ProgramBimbel program;
 
   /// Langkah ini yang sedang dibuka di editor.
   final bool aktif;
@@ -417,7 +420,7 @@ class _Grup extends StatelessWidget {
                 ),
             ],
           ),
-          for (final b in langkah.butir) _Butir(butir: b, padaLangkah: padaLangkah),
+          for (final b in langkah.butir) _Butir(butir: b, program: program, padaLangkah: padaLangkah),
         ],
       ),
     );
@@ -426,9 +429,10 @@ class _Grup extends StatelessWidget {
 
 /// Satu butir: baris rapat berikon. Butir Pendaftaran yang menyangkut satu peran bisa diketuk untuk membuka tab perannya.
 class _Butir extends StatelessWidget {
-  const _Butir({required this.butir, required this.padaLangkah});
+  const _Butir({required this.butir, required this.program, required this.padaLangkah});
 
   final TombolPerbaiki butir;
+  final ProgramBimbel program;
   final BukaLangkah padaLangkah;
 
   @override
@@ -457,7 +461,7 @@ class _Butir extends StatelessWidget {
                       text: blokir ? 'Harus diperbaiki: ' : 'Sebaiknya diperbaiki: ',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    TextSpan(text: butir.pesan),
+                    TextSpan(text: pesanRamah(butir.pesan, program)),
                   ],
                 ),
                 style: tema.bodyMedium?.copyWith(color: nada.teks),

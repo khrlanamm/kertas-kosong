@@ -8,6 +8,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilBuatPertemuan;
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart' show geserTanggal;
+import '../../../util/bimbel/sebutan_id.dart';
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/pertanyaan.dart' show GalatPertanyaan;
 import '../../../widget/spanduk.dart';
@@ -749,7 +750,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
               nada: h.peringatan.isEmpty ? Nada.sukses : Nada.peringatan,
               pesan: [
                 '${h.dibuat} pertemuan dibuat, ${h.ada} sudah ada${h.dihapus > 0 ? ', ${h.dihapus} dihapus' : ''}.',
-                ...h.peringatan,
+                for (final w in h.peringatan) pesanRamah(w, p),
               ].join('\n'),
             ),
           ],

@@ -99,7 +99,7 @@ void main() {
       await _buka(tester, tab: 'poin');
       await _munculkanSemuaSpanduk(tester);
       expect(find.byType(PanelKesiapan), findsOneWidget);
-      expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
+      expect(find.textContaining('Tersimpan, dengan catatan:'), findsOneWidget);
       expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget, reason: 'panel kesiapan terbuka (header tinggi)');
 
       keyboardTerbuka(tester, 280);
@@ -128,7 +128,7 @@ void main() {
       await tester.pumpAndSettle();
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
-      expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
+      expect(find.textContaining('Tersimpan, dengan catatan:'), findsOneWidget);
       expect(find.text('Belum disimpan'), findsWidgets);
       // Kolom yang difokus tadi digulir ke atas keyboard, jadi isi masih tergulir: panel kesiapan kembali di paling atas.
       await tester.drag(find.byType(LangkahPoin), const Offset(0, 3000));
@@ -216,7 +216,7 @@ void main() {
       await _munculkanSemuaSpanduk(tester);
       keyboardTerbuka(tester, 280);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget, reason: 'layar lebar punya ruang, header tidak diciutkan');
+      expect(find.textContaining('Tersimpan, dengan catatan:'), findsOneWidget, reason: 'layar lebar punya ruang, header tidak diciutkan');
       expect(tester.takeException(), isNull);
     });
 
@@ -245,7 +245,7 @@ void main() {
       await tester.pumpAndSettle();
       await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
       expect(find.byType(PanelKesiapan), findsNothing);
-      expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
+      expect(find.textContaining('Tersimpan, dengan catatan:'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -259,7 +259,7 @@ void main() {
     testWidgets('ponsel tanpa keyboard: header tetap lengkap', (tester) async {
       await _buka(tester, tab: 'poin', tinggi: 844, lebar: 390);
       await _munculkanSemuaSpanduk(tester);
-      expect(find.textContaining('Tersimpan, dengan catatan dari server'), findsOneWidget);
+      expect(find.textContaining('Tersimpan, dengan catatan:'), findsOneWidget);
       expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

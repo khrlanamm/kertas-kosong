@@ -65,6 +65,8 @@ ProgramBimbel programContohPanel({
   status: status,
   judul: 'Program Uji',
   pertemuanDibuat: true,
+  mapel: const [Mapel(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU')],
+  fase: const [Fase(no: 1, nama: 'Fase 1')],
   aturanPerPeran: {PeranProgram.peserta: AturanPeran(jenjang: jenjang)},
 );
 
@@ -391,6 +393,29 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('buka-langkah-pendaftaran')));
       await tester.tap(find.byKey(const Key('buka-langkah-pendaftaran')));
       expect(r.dibuka, [('pendaftaran', 'tentor')]);
+    });
+
+    testWidgets('slot dan pertemuan disebut dengan mapel, kelas, dan fasenya; peserta tanpa kelas membuka langkah Pendaftar', (tester) async {
+      final s = siapkan({
+        'tahap': Kontrak.tahapKesiapanMulaiKelas,
+        'blokir': <Object?>[],
+        'peringatan': [
+          butir('slotTanpaTentor', '1 slot belum punya tentor: A_pu.', 'penempatan'),
+          butir('pertemuanTanpaMeet', '1 pertemuan fase 1 belum punya tautan Meet: A_pu_1.', 'jadwal'),
+          butir('pesertaTanpaKelas', '2 peserta diterima belum mendapat kelas. Tekan Bagi kelas otomatis di langkah Pendaftar.', 'pendaftar'),
+        ],
+      });
+      final r = PerekamLangkah();
+      await tampil(tester, s, padaLangkah: r.call);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lipat-kesiapan')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1 slot belum punya tentor: PU kelas A.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('belum punya tautan Meet: PU kelas A Fase 1.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('A_pu', findRichText: true), findsNothing);
+      await tester.ensureVisible(find.text('Buka Pendaftar'));
+      await tester.tap(find.text('Buka Pendaftar'));
+      expect(r.dibuka, [('pendaftar', null)]);
     });
 
     testWidgets('langkah tak dikenal dari server dialihkan ke info', (tester) async {

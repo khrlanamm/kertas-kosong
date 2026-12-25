@@ -13,6 +13,7 @@ import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilAturSlot;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/penempatan.dart';
+import '../../../util/bimbel/sebutan_id.dart';
 import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -445,7 +446,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     ];
     laporBerubah(jumlahBerubah > 0);
     final bisaSaran = aktif && hitungSelKosong(urut) > 0;
-    String ramah(String pesan) => pesanRamah(pesan, [..._papan.isi.values], p);
+    String ramah(String pesan) => pesanRamah(pesan, p);
     // Simpan menunggu sel yang juga diubah orang lain, jadi barisnya tampil di filter mana pun.
     final barisTampil = [
       for (final b in matriksBaris)
@@ -556,7 +557,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
                     nada: Nada.sukses,
                     pesan: [
                       'Tersimpan.',
-                      if (_hasilSimpan!.peringatan.isNotEmpty) 'Catatan dari server:',
+                      if (_hasilSimpan!.peringatan.isNotEmpty) 'Catatan:',
                       for (final w in _hasilSimpan!.peringatan) '• ${ramah(w)}',
                     ].join('\n'),
                     aksi: TextButton(key: const ValueKey('tutup-hasil-simpan'), onPressed: () => setState(() => _hasilSimpan = null), child: const Text('Tutup')),

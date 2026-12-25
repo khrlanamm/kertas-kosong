@@ -614,8 +614,8 @@ void main() {
     await ketuk(tester, _simpan);
     expect(find.byType(Spanduk), findsNothing);
 
-    await selaras({'dibuat': 0, 'ada': 42, 'dihapus': 0, 'peringatan': ['Kelas B tidak bisa dihapus karena sudah punya data.']});
-    expect(hasil().pesan, '0 pertemuan dibuat, 42 sudah ada.\nKelas B tidak bisa dihapus karena sudah punya data.');
+    await selaras({'dibuat': 0, 'ada': 42, 'dihapus': 0, 'peringatan': ['Kelas B tidak bisa dihapus karena sudah punya data.', 'Slot A_pu tidak bisa dihapus karena masih punya tentor atau fasilitator.']});
+    expect(hasil().pesan, '0 pertemuan dibuat, 42 sudah ada.\nKelas B tidak bisa dihapus karena sudah punya data.\nPU kelas A tidak bisa dihapus karena masih punya tentor atau fasilitator.');
     expect(hasil().nada, Nada.peringatan);
   });
 

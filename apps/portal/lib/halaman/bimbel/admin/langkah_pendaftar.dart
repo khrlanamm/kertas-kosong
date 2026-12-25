@@ -9,6 +9,7 @@ import '../../../data/model.dart' show StatusPendaftar;
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/sebutan_id.dart';
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
 import '../../../widget/spanduk.dart';
@@ -366,7 +367,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
   }
 
-  Widget _spandukHasil() {
+  Widget _spandukHasil(ProgramBimbel p) {
     final r = _hasil;
     if (r == null && _kabar == null) return const SizedBox.shrink();
     final tutup = TextButton(
@@ -385,9 +386,9 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     const batas = 20;
     final baris = <String>[
       r.kalimat,
-      for (final g in r.galat.take(batas)) '• ${g.nama}: ${g.pesan}',
+      for (final g in r.galat.take(batas)) '• ${g.nama}: ${pesanRamah(g.pesan, p)}',
       if (r.galat.length > batas) '… dan ${r.galat.length - batas} lainnya.',
-      for (final g in r.peringatan.take(batas)) '• Catatan untuk ${g.nama}: ${g.pesan}',
+      for (final g in r.peringatan.take(batas)) '• Catatan untuk ${g.nama}: ${pesanRamah(g.pesan, p)}',
     ];
     return Semantics(
       liveRegion: true,
@@ -524,7 +525,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
               ],
             ),
           ),
-        _spandukHasil(),
+        _spandukHasil(p),
         _pilihSemuaBaris(daftar, bacaSaja),
         const SizedBox(height: Jarak.s2),
         Text('Menampilkan ${daftar.length} dari ${peranIni.length} pendaftar.', style: Theme.of(context).textTheme.bodySmall),

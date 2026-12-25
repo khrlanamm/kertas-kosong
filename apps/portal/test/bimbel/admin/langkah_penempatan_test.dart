@@ -273,14 +273,14 @@ void main() {
       expect(find.byKey(const ValueKey('peringatan-lunak')), findsOneWidget);
       expect(find.byKey(const ValueKey('peringatan-keras')), findsNothing);
       // Peringatan lunak terlipat: hanya judul dan jumlahnya.
-      expect(find.textContaining('Kelas A, PK belum punya tentor.'), findsNothing);
+      expect(find.textContaining('PK kelas A belum punya tentor.'), findsNothing);
       expect(find.textContaining(RegExp(r'^Tampilkan \d+ peringatan$')), findsOneWidget);
       await ketukDi(tester, find.byKey(const ValueKey('lipat-peringatan-lunak')));
-      expect(find.textContaining('Kelas A, PK belum punya tentor.'), findsOneWidget);
+      expect(find.textContaining('PK kelas A belum punya tentor.'), findsOneWidget);
       expect(find.textContaining('A_pk'), findsNothing);
       expect(find.text('Belum diisi'), findsNWidgets(14 + 7));
       await ketukDi(tester, find.byKey(const ValueKey('lipat-peringatan-lunak')));
-      expect(find.textContaining('Kelas A, PK belum punya tentor.'), findsNothing);
+      expect(find.textContaining('PK kelas A belum punya tentor.'), findsNothing);
     });
 
     testWidgets('saringan mapel: semua, belum lengkap, dan diubah', (tester) async {
@@ -513,7 +513,7 @@ void main() {
       await pasang(tester, _widget, siapkan: isi(slot: slot), tinggi: 3000);
       expect(find.byKey(const ValueKey('peringatan-keras')), findsOneWidget);
       expect(find.textContaining('Harus diperbaiki sebelum disimpan (1)'), findsOneWidget);
-      expect(find.textContaining('Gita Contoh belum diterima sebagai tentor, jadi belum bisa ditempatkan di kelas A, PU.'), findsOneWidget);
+      expect(find.textContaining('Gita Contoh belum diterima sebagai tentor, jadi belum bisa ditempatkan di PU kelas A.'), findsOneWidget);
       await pilihOrang(tester, 'A_pk', 'dedi');
       expect(find.text('Belum disimpan (1 sel)'), findsOneWidget);
       expect(aktif(tester, 'Simpan penempatan'), isFalse);
@@ -536,7 +536,7 @@ void main() {
       await tester.pumpAndSettle();
       final baris = find.byKey(const ValueKey('orang-A_pk-dedi'));
       expect(find.descendant(of: baris, matching: find.text('Dedi Contoh')), findsOneWidget);
-      expect(find.textContaining('Dedi Contoh tidak lagi diterima sebagai tentor. Hapus dari kelas A, PK.'), findsOneWidget);
+      expect(find.textContaining('Dedi Contoh tidak lagi diterima sebagai tentor. Hapus dari PK kelas A.'), findsOneWidget);
       expect(find.textContaining('dedi'), findsNothing, reason: 'uid tidak pernah tampil');
       expect(aktif(tester, 'Simpan penempatan'), isFalse);
       await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pk-dedi')));
@@ -574,7 +574,7 @@ void main() {
       ];
       final p = await pasang(tester, _widget, siapkan: isi(slot: slot), tinggi: 3000);
       expect(find.text(takDikenal), findsNWidgets(3));
-      expect(find.textContaining('$takDikenal tidak lagi diterima sebagai tentor. Hapus dari kelas A, PK.'), findsOneWidget);
+      expect(find.textContaining('$takDikenal tidak lagi diterima sebagai tentor. Hapus dari PK kelas A.'), findsOneWidget);
       expect(find.textContaining('acak'), findsNothing);
       // Sel yang bentrok dengan orang tak dikenal juga tidak menyebut uid.
       await pilihOrang(tester, 'B_pk', 'dedi');
@@ -719,7 +719,7 @@ void main() {
       expect(find.descendant(of: banner, matching: find.textContaining('Tersimpan.')), findsOneWidget);
       expect(find.text('Penempatan disimpan.'), findsOneWidget);
       expect(find.textContaining('slot diperbarui'), findsNothing);
-      expect(find.descendant(of: banner, matching: find.textContaining('Kelas A, PM belum punya tentor.')), findsOneWidget);
+      expect(find.descendant(of: banner, matching: find.textContaining('Catatan:\n• PM kelas A belum punya tentor.')), findsOneWidget);
       expect(find.textContaining('Belum disimpan'), findsNothing);
       expect(aktif(tester, 'Simpan penempatan'), isFalse);
       expect(find.text('Tentor 2/14'), findsOneWidget);

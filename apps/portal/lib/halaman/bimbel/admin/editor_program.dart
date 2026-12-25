@@ -10,6 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart' show tambahButirJenjang;
+import '../../../util/bimbel/sebutan_id.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
@@ -619,7 +620,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         const SizedBox(height: Jarak.s3),
         Spanduk(
           nada: Nada.peringatan,
-          pesan: 'Tersimpan, dengan catatan dari server:\n${_peringatan.map((e) => '• $e').join('\n')}',
+          pesan: 'Tersimpan, dengan catatan:\n${_peringatan.map((e) => '• ${pesanRamah(e, p)}').join('\n')}',
           aksi: TextButton(onPressed: () => setState(() => _peringatan = const []), child: const Text('Tutup catatan')),
         ),
       ],
