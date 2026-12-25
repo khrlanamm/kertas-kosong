@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import 'package:portal/data/model.dart';
@@ -1052,6 +1053,23 @@ void main() {
       await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Bonus 1 peserta belum disimpan.'));
     });
 
+    testWidgets('bonus belum disimpan tetap bisa disimpan sesudah Mode layar bersama ditutup', (tester) async {
+      final u = await buka(tester);
+      u.dunia.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 1}, aksi: Kontrak.aksiKelolaPresensiBonus);
+      await tester.ensureVisible(bonus);
+      await tester.enterText(bonus, '3');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Mode layar bersama'));
+      await tester.tap(find.byTooltip('Keluar dari mode layar bersama'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan bonus (1)'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(u.dunia.fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiBonus), hasLength(1));
+      expect(find.text('Bonus disimpan untuk 1 peserta.'), findsOneWidget);
+      await _backLangsung(tester, u.sebelum);
+    });
+
     testWidgets('bonus dan catatan peninjau sekaligus: tombol kembali bertanya satu kali, dan Batal tetap menjaga keduanya', (tester) async {
       final u = await buka(tester);
       await tester.ensureVisible(bonus);
@@ -1086,10 +1104,43 @@ void main() {
       await tester.enterText(catatan, 'Tambahkan contoh soalnya.');
       await tester.pumpAndSettle();
       await ketuk(tester, find.text('Mode layar bersama'));
+      expect(_adaTanda(tester), isTrue, reason: 'browser tetap bertanya sebelum tabnya ditutup');
       await tester.tap(find.byTooltip('Keluar dari mode layar bersama'));
       await tester.pumpAndSettle();
       diLayarQr(tester, bersama: false);
       await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Tambahkan contoh soalnya.'));
+    });
+
+    testWidgets('catatan peninjau di bagian "Sudah ditinjau" tetap dijaga sesudah bagian itu dilipat', (tester) async {
+      final u = await buka(tester);
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, [
+        fasil.buatAbstrak('uid-peserta-1', pertemuanId: p.id, status: StatusAbstrak.ditolak, catatan: 'Terlalu pendek.'),
+      ]);
+      await tester.pumpAndSettle();
+      final lipat = find.text('Sudah ditinjau (1)');
+      await ketuk(tester, lipat);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Terlalu pendek, tambahkan contoh.');
+      await tester.pumpAndSettle();
+      await ketuk(tester, lipat);
+      expect(catatan, findsNothing);
+      expect(_adaTanda(tester), isTrue);
+      await _keEntri(tester, u.sebelum);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      await ketuk(tester, lipat);
+      expect(find.text('Terlalu pendek, tambahkan contoh.'), findsOneWidget);
+    });
+
+    testWidgets('abstrak yang catatannya sedang ditulis hilang dari daftar: tidak ada lagi yang ditanyakan', (tester) async {
+      final u = await buka(tester);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Ringkas lagi.');
+      await tester.pumpAndSettle();
+      expect(_adaTanda(tester), isTrue);
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, []);
+      await tester.pumpAndSettle();
+      await _backLangsung(tester, u.sebelum);
     });
 
     testWidgets('catatan peninjau abstrak: Back peramban bertanya dulu', (tester) async {

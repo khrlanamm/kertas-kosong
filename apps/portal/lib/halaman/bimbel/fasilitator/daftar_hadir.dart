@@ -45,8 +45,9 @@ class PengendaliBonus extends ChangeNotifier {
   /// Bonus sedang dikirim, atau catatan hadir sedang dihapus.
   bool get sibuk => _sibuk;
 
-  /// Simpan semua bonus yang berubah; null bila tidak ada yang bisa disimpan.
-  VoidCallback? get simpan => _simpan;
+  /// Simpan semua bonus yang berubah; null bila tidak ada yang bisa disimpan. Yang dijalankan selalu milik daftar hadir yang
+  /// sedang tampil: daftarnya dibangun ulang sesudah Mode layar bersama ditutup.
+  VoidCallback? get simpan => _simpan == null ? null : () => _simpan?.call();
 
   void _atur({required int berubah, required bool sibuk, required VoidCallback? simpan}) {
     final ganti = berubah != _berubah || sibuk != _sibuk || (simpan == null) != (_simpan == null);
@@ -98,6 +99,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
 
   @override
   void dispose() {
+    widget.pengendali?._simpan = null;
     _cari.dispose();
     super.dispose();
   }
