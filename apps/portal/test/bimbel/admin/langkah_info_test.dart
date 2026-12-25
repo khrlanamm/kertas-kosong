@@ -264,6 +264,16 @@ void main() {
     });
   });
 
+  testWidgets('teks yang lolos batas ketikan tetapi melewati batas server ditandai kelebihannya (A-210)', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programDraf())));
+    final kelebihan = find.textContaining('Kelebihan');
+    // Kolomnya menghitung satu emoji satu karakter, server dua: 4.997 huruf dan 3 emoji = 5.000 karakter di layar, 5.003 di server.
+    await isi(tester, _kolom('Deskripsi dan syarat'), '${'a' * 4997}\u{1F600}\u{1F600}\u{1F600}');
+    expect(find.text('Kelebihan 3 karakter. Satu emoji bisa dihitung dua atau lebih.'), findsOneWidget);
+    await isi(tester, _kolom('Deskripsi dan syarat'), '${'a' * 4994}\u{1F600}\u{1F600}\u{1F600}');
+    expect(kelebihan, findsNothing);
+  });
+
   for (final (lebar, tinggi) in ukuranLayar) {
     for (final skala in skalaTeks) {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala (bimbel dan seminar)', (tester) async {

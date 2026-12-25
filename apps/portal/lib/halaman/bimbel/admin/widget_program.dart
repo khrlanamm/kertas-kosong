@@ -645,6 +645,8 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
       ],
     );
     final teks = widget.controller.text;
+    // [TextField.maxLength] menghitung satu emoji sebagai satu karakter, server menghitung satuan UTF-16.
+    final kelebihan = teks.length - widget.maks;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -657,7 +659,14 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
             minLines: widget.minBaris,
             maxLines: 14,
             maxLength: widget.maks,
-            decoration: InputDecoration(label: LabelKolom(widget.label), helperText: bantuanMarkdown, helperMaxLines: barisBantuanMarkdown, alignLabelWithHint: true),
+            decoration: InputDecoration(
+              label: LabelKolom(widget.label),
+              helperText: bantuanMarkdown,
+              helperMaxLines: barisBantuanMarkdown,
+              errorText: kelebihan > 0 ? 'Kelebihan $kelebihan karakter. Satu emoji bisa dihitung dua atau lebih.' : null,
+              errorMaxLines: 3,
+              alignLabelWithHint: true,
+            ),
             onChanged: (_) {
               widget.padaUbah?.call();
               setState(() {});
