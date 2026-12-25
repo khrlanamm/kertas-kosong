@@ -64,12 +64,12 @@ class BarisFilterPengguna extends StatelessWidget {
         _ChipFilter(
           kunci: 'peran-akun',
           label: 'Peran akun',
-          aktif: f.peranAkun == null ? null : 'Peran akun: ${f.peranAkun == Peran.admin ? 'Admin' : 'Siswa'}',
+          aktif: f.peranAkun == null ? null : 'Peran akun: ${f.peranAkun!.label}',
           padaHapus: () => padaUbah(f.denganPeranAkun(null)),
           menu: [
             _ItemFilter('filter-peran-akun-semua', 'Semua peran', n(f.denganPeranAkun(null)), f.peranAkun == null, () => padaUbah(f.denganPeranAkun(null))),
-            for (final (r, l) in const [(Peran.siswa, 'Siswa'), (Peran.admin, 'Admin')])
-              _ItemFilter('filter-peran-akun-${r.name}', l, n(f.denganPeranAkun(r)), f.peranAkun == r, () => padaUbah(f.denganPeranAkun(r))),
+            for (final r in Peran.values)
+              _ItemFilter('filter-peran-akun-${r.name}', r.label, n(f.denganPeranAkun(r)), f.peranAkun == r, () => padaUbah(f.denganPeranAkun(r))),
           ],
         ),
         _ChipFilter(

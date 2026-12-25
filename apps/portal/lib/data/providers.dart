@@ -31,6 +31,17 @@ class Penghitung extends Notifier<int> {
 
 final verifikasiEmailProvider = NotifierProvider<Penghitung, int>(Penghitung.new);
 
+/// `true` selama akun ini dihapus dari Data saya. Server menghapus profilnya jauh sebelum menjawab, dan selama itu akun tanpa
+/// profil bukan akun baru: gerbang tidak menyuruhnya melengkapi profil lagi (A-197).
+class AkunSedangDihapus extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void atur(bool nilai) => state = nilai;
+}
+
+final akunSedangDihapusProvider = NotifierProvider<AkunSedangDihapus, bool>(AkunSedangDihapus.new);
+
 /// Profil pengguna yang sedang masuk. `null` jika belum masuk atau profil belum dibuat.
 final penggunaProvider = StreamProvider<Pengguna?>((ref) {
   final user = ref.watch(authProvider).value;

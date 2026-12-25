@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_bank.dart' show SoalBank;
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/model.dart' show JenisProgram;
@@ -9,6 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesanDi;
+import 'aksi_akun.dart' show akibatTulisan;
 import 'dialog_ketik.dart';
 
 /// Kata yang harus diketik untuk menghapus satu pendaftaran.
@@ -19,10 +21,13 @@ const String kataHapusPendaftaran = 'HAPUS';
 /// tombol "Keluar dari program" tidak ada untuknya; tanpa tombol ini mereka hanya bisa menghapus datanya (foto wajah, alamat,
 /// tanggal lahir, berkas) dengan menghapus seluruh akun (kontrak 8.2, A-76, A-219).
 class AksiHapusPendaftaran extends ConsumerStatefulWidget {
-  const AksiHapusPendaftaran({super.key, required this.pendaftar, this.program, this.padaSelesai});
+  const AksiHapusPendaftaran({super.key, required this.pendaftar, this.program, required this.soal, this.padaSelesai});
 
   final PendaftarProgram pendaftar;
   final ProgramBimbel? program;
+
+  /// Semua soal bank yang ditulis pemilik akun; null bila belum atau gagal dimuat.
+  final List<SoalBank>? soal;
 
   /// Dipanggil sesudah server menghapus, untuk menyegarkan data di layar.
   final VoidCallback? padaSelesai;
@@ -47,7 +52,8 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
                 'catatan hadir, jawaban formulir kabar, dan sertifikat) dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang '
                 'terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data di profilmu tetap ada.'
           : 'Pendaftaranmu di $nama dan semua datanya di program itu (foto, alamat, nomor HP, tanggal lahir, jawaban dan berkas '
-                'yang kamu unggah, dan lainnya) dihapus permanen dan tidak bisa dikembalikan. Akunmu dan data di profilmu tetap ada.',
+                'yang kamu unggah, dan lainnya) dihapus permanen dan tidak bisa dikembalikan.'
+                '${akibatTulisan(widget.soal, tentor: p.peran == PeranProgram.tentor, program: p.programId)} Akunmu dan data di profilmu tetap ada.',
       ya: 'Hapus pendaftaran',
       kata: kataHapusPendaftaran,
     );

@@ -59,7 +59,7 @@ Satu kode Flutter (Riverpod dan go_router) untuk web, lalu Android dari kode yan
 
 ### Peran akun: siswa dan admin
 
-Peran akun disimpan di dokumen `pengguna/{uid}`, kolom `peran`, bernilai `siswa` atau `admin`. Akun baru otomatis siswa. Admin pertama ditetapkan dengan `functions/scripts/jadikan-admin.mjs`; setelah itu admin lain diatur dari menu Pengguna di portal. Hak admin baru berlaku setelah email akunnya terverifikasi (A-222).
+Peran akun disimpan di dokumen `pengguna/{uid}`, kolom `peran`, bernilai `siswa` atau `admin`. Nilai `siswa` berarti akun yang bukan admin, termasuk tentor dan fasilitator, jadi di layar namanya **Anggota** (`Peran.label`, A-197). Akun baru otomatis `siswa`. Admin pertama ditetapkan dengan `functions/scripts/jadikan-admin.mjs`; setelah itu admin lain diatur dari menu Pengguna di portal. Hak admin baru berlaku setelah email akunnya terverifikasi (A-222).
 
 Admin ditentukan oleh dokumen itu, bukan oleh custom claim. Rules Firestore dan Storage (fungsi `admin()`) dan fungsi di server (`wajibAdmin` di `functions/src/akses.ts`) membaca dokumen `pengguna/{uid}` pada setiap pemeriksaan. `admin()` juga menuntut email terverifikasi, seperti `wajibTerverifikasi` yang dijalankan fungsi sebelum `wajibAdmin`. Akibatnya perubahan peran berlaku langsung tanpa keluar-masuk, dan pemeriksaan admin memakai satu atau dua pembacaan dokumen. Hanya ada satu tingkat admin (superadmin).
 

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/privasi/aksi_akun.dart' show akibatSoal;
 import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show namaMapel;
 
 import '../bantu/fake_repo_bimbel.dart';
@@ -200,6 +201,99 @@ void main() {
         ]));
       });
     }
+  });
+
+  // Server menghapus draf dan soal perlu revisi, dan melepas nama dari yang lain (kontrak 8.10). Tulisan itu hasil kerja, jadi
+  // tentornya diberi tahu sebelum terlambat.
+  group('nasib soal bank dan materi di dialog penghapusan', () {
+    SoalBank soal(StatusBank status, {String id = 's', String pid = idProgramContoh}) => SoalBank.dariMap(id, {'status': status.nilai, 'programId': pid});
+    const ikut = 'soal bank milikmu yang masih draf atau perlu revisi ikut terhapus; ajukan dulu bila masih ingin dipakai panitia.';
+    const tetap = 'Soal yang sudah diajukan atau disetujui tetap ada tanpa namamu.';
+    const materi = 'Materi yang kamu unggah tetap ada tanpa namamu.';
+    Finder diDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
+
+    Future<void> batal(WidgetTester tester) async {
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+    }
+
+    test('akibatSoal', () {
+      expect(akibatSoal(const []), '');
+      expect(akibatSoal([soal(StatusBank.draf), soal(StatusBank.perluRevisi)]), '2 $ikut');
+      expect(akibatSoal([soal(StatusBank.disetujui)]), tetap);
+      expect(akibatSoal([soal(StatusBank.diajukan), soal(StatusBank.draf)]), '1 $ikut $tetap');
+    });
+
+    void isiSoalDuaProgram(FakeRepoBimbel repo) {
+      _isiTentor(repo, soal: false);
+      repo.isiBankSoalSaya(uidSaya, [
+        soal(StatusBank.draf, id: 's1'),
+        soal(StatusBank.perluRevisi, id: 's2'),
+        soal(StatusBank.draf, id: 's3', pid: 'prog-lama'),
+        soal(StatusBank.disetujui, id: 's4'),
+      ]);
+    }
+
+    testWidgets('Keluar dari program menghitung soal program itu, Hapus akun menghitung semuanya', (tester) async {
+      await pasangDataSaya(tester, isi: isiSoalDuaProgram);
+      await _tekan(tester, _tombol('Keluar dari program'));
+      expect(diDialog('dibuka atau diverifikasi lagi. 2 $ikut $tetap $materi Hasil tryoutmu'), findsOneWidget);
+      await batal(tester);
+      await _tekan(tester, _tombol('Hapus akun saya'));
+      expect(diDialog('tidak bisa dikembalikan. 3 $ikut $tetap'), findsOneWidget);
+    });
+
+    testWidgets('Hapus pendaftaran ini di program lama menghitung soal program lama itu', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) {
+          isiSoalDuaProgram(repo);
+          repo
+            ..isiProgram('prog-lama', programContoh(id: 'prog-lama'))
+            ..isiPendaftarSaya('prog-lama', uidSaya, pendaftarPeserta(pid: 'prog-lama', peran: PeranProgram.tentor));
+        },
+        pendaftaranLama: [pendaftarLama('prog-lama')],
+      );
+      await _tekan(tester, _tombol('Hapus pendaftaran ini'));
+      expect(diDialog('1 $ikut $materi'), findsOneWidget);
+      expect(diDialog(tetap), findsNothing);
+    });
+
+    testWidgets('daftar soal gagal dimuat: tentor tetap diberi tahu, tanpa jumlah', (tester) async {
+      await pasangDataSaya(
+        tester,
+        isi: (repo) {
+          _isiTentor(repo);
+          repo.gagal(KunciRepo.bankSoalSaya(uidSaya), Exception('x'));
+        },
+      );
+      for (final tombol in ['Keluar dari program', 'Hapus akun saya']) {
+        await _tekan(tester, _tombol(tombol));
+        expect(diDialog('Soal bank milikmu yang masih draf atau perlu revisi ikut terhapus. $tetap'), findsOneWidget, reason: tombol);
+        await batal(tester);
+      }
+    });
+
+    testWidgets('peserta tidak melihat kalimat soal dan materi', (tester) async {
+      await pasangDataSaya(tester, isi: isiLengkap);
+      for (final tombol in ['Keluar dari program', 'Hapus akun saya']) {
+        await _tekan(tester, _tombol(tombol));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(diDialog('oal bank'), findsNothing);
+        expect(diDialog('Materi'), findsNothing);
+        await batal(tester);
+      }
+    });
+
+    testWidgets('muat di layar 320x568 dengan teks terbesar', (tester) async {
+      await pasangDataSaya(tester, isi: isiSoalDuaProgram, lebar: 320, tinggi: 568, skala: 2.0);
+      for (final tombol in ['Keluar dari program', 'Hapus akun saya']) {
+        await _tekan(tester, _tombol(tombol));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await batal(tester);
+      }
+    });
   });
 
   group('unduhan JSON', () {

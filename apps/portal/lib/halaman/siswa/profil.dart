@@ -225,7 +225,7 @@ class _KepalaProfil extends StatelessWidget {
               ],
               Text(p.email, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
               const SizedBox(height: Jarak.s2),
-              Label(p.admin ? 'Admin' : (labelJenjang[p.jenjang] ?? 'Siswa'), nada: p.admin ? Nada.sorot : Nada.info),
+              Label(p.admin ? p.peran.label : (labelJenjang[p.jenjang] ?? p.peran.label), nada: p.admin ? Nada.sorot : Nada.info),
             ],
           ),
         ),
