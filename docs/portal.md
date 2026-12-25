@@ -204,12 +204,24 @@ Format UTBK-SNBT 2026 memakai tiga bentuk soal: pilihan ganda lima opsi, pilihan
 | Tabel benar/salah | Setiap pernyataan dijawab dengan salah satu dari dua kolom. Label kolom bisa Benar/Salah, Ya/Tidak, Sesuai/Tidak Sesuai, Mendukung/Tidak Mendukung, atau Fakta/Opini | Semua baris tepat |
 | Isian singkat | Ketik angka, kata, atau frasa | Cocok dengan salah satu jawaban yang diterima |
 
-Untuk isian angka:
-- "2,5", "2.5", dan "5/2" dianggap sama;
-- admin bisa memberi toleransi, misalnya ±0,01;
-- admin bisa memasukkan beberapa jawaban yang diterima.
+Untuk isian angka, yang dibandingkan adalah nilainya, bukan tulisannya:
 
-Untuk isian teks, huruf besar/kecil dan spasi berlebih diabaikan.
+| Ditulis | Dibaca |
+|---|---|
+| "2,5", "2.5", "5/2" | 2,5 |
+| "3 1/2" | 3,5 |
+| "1.250.000", "1 250 000" | 1250000 |
+| "1.250" | 1250 atau 1,25; benar bila salah satunya sama dengan kunci |
+| "12 50", "3 5/2", "1,250.5", "5 cm", "25%" | tidak terbaca, dinilai salah |
+
+- Semua bentuk tanda minus dari papan ketik ponsel, Word, atau PDF dibaca sebagai minus.
+- Selama mengetik, peserta melihat arti jawabannya di bawah kolom, misalnya "Terbaca sebagai 3,5." Jawaban yang tidak terbaca diberi keterangan merah, dan konfirmasi **Kumpulkan subtes** menyebut nomor soalnya. Peserta tetap bisa mengumpulkan.
+- Admin bisa memberi toleransi, misalnya 0,01, dan memasukkan beberapa jawaban yang diterima, satu per baris.
+- Setiap kunci harus punya tepat satu arti. Kunci "1.250" ditolak; tulis 1250 atau 1,25. Di bawah kolom kunci tertulis bagaimana tiap baris terbaca.
+
+Isian kata tidak membedakan huruf besar atau kecil, spasi berlebih, bentuk petik, dan titik di akhir. Jadi "Jum’at" sama dengan "Jum'at", dan "surabaya." sama dengan "Surabaya". Bentuk tanda hubung juga tidak dibedakan, tetapi "anak anak" dan "anak-anak" berbeda. Tambahkan variasi seperti itu di baris kunci sendiri.
+
+Cara membaca isian dicatat server di tiap pengerjaan (`pengerjaan.aturanIsian`). Subtes yang dimulai sebelum A-221 tetap dinilai dengan cara lama, juga saat **Hitung ulang skor** ditekan, jadi skor tryout lama tidak berubah. Subtes lama yang dibuka ulang admin memakai cara baru.
 
 Seperti UTBK, setiap soal bernilai 1 atau 0 tanpa nilai minus.
 
@@ -299,6 +311,7 @@ Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak di
   - bacaan di samping soal (di HP bisa dilipat);
   - daftar nomor soal, dengan tombol **Kumpulkan subtes** (konfirmasi yang sama dengan tombol di bilah bawah);
   - tanda ragu-ragu;
+  - isian angka menampilkan artinya di bawah kolom (bagian 6), dan papan ketik tidak mengoreksi isian sendiri;
   - jawaban tersimpan otomatis; bila gagal, di ponsel tampil ikon awan bertooltip **Gagal menyimpan. Coba lagi** yang mencoba ulang saat diketuk;
   - pengumpulan otomatis saat waktu habis.
 - Galat memuat daftar atau detail tryout tampil sebagai pesan Indonesia dengan **Coba lagi**; subtes tanpa soal punya tombol kembali ke detail tryout.
