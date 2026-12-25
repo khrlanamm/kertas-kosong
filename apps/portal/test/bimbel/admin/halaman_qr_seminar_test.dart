@@ -305,9 +305,9 @@ void main() {
       await maju(const Duration(minutes: 3));
       expect(find.byType(KodeQr), findsOneWidget);
       // Jam tes 08.00 WIB: jendela terakhir mulai 08.05 dan diterima sampai 08.07.
-      expect(find.textContaining('Kode yang tampil tetap berlaku sampai pukul 08.07 WIB.'), findsOneWidget);
+      expect(find.textContaining('QR dan kode di layar ini tetap berganti dan masih bisa dipakai sampai pukul 08.07 WIB.'), findsOneWidget);
       await ketuk(tester, _tombol('Mode layar bersama'));
-      expect(find.textContaining('Kode yang tampil tetap berlaku sampai pukul 08.07 WIB.'), findsOneWidget);
+      expect(find.textContaining('QR dan kode di layar ini tetap berganti dan masih bisa dipakai sampai pukul 08.07 WIB.'), findsOneWidget);
 
       await maju(const Duration(minutes: 4));
       expect(find.byType(KodeQr), findsNothing);

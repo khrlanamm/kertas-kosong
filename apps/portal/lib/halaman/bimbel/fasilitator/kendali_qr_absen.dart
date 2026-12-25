@@ -215,7 +215,8 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// Kode server yang berarti menolak: absennya sudah ditutup atau aksesnya dicabut dari perangkat lain.
   static const Set<String> _ditolak = {'failed-precondition', 'permission-denied', 'not-found', 'unauthenticated'};
 
-  /// QR masih tampil, tetapi daftar kode yang baru gagal diambil: sebabnya, sampai kapan kode yang tampil berlaku, dan "Coba lagi".
+  /// QR masih tampil, tetapi daftar kode yang baru gagal diambil: sebabnya, sampai kapan QR dan kodenya masih bisa dipakai (satu kode
+  /// 6 digit sendiri hanya berlaku 1 sampai 2 menit), dan "Coba lagi".
   /// Null bila tidak ada yang perlu diperingatkan. Di tampilan biasa tempatnya di kartu kendali, karena di bawah kartu QR ia jatuh di
   /// luar layar laptop.
   Widget? peringatanKode(({bool terbuka, int bukaKe}) k) {
@@ -227,7 +228,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       umumkan: true,
       pesan: [
         'Kode baru belum bisa diambil. ${galat.pesan}',
-        if (!_ditolak.contains(galat.kode)) 'Kode yang tampil tetap berlaku sampai pukul ${formatJam(kodeBerlakuSampai(sah))}.',
+        if (!_ditolak.contains(galat.kode)) 'QR dan kode di layar ini tetap berganti dan masih bisa dipakai sampai pukul ${formatJam(kodeBerlakuSampai(sah))}.',
         if (galat.jawabanHilang) 'Daftar hadir mungkin belum terbaru.',
       ].join(' '),
       aksi: _cobaLagi(k.bukaKe),

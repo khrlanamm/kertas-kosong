@@ -287,7 +287,7 @@ Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan taut
 6. **Putar ulang kode** mematikan kode yang sedang tampil. Pakai bila kode bocor atau peserta terkunci karena terlalu banyak percobaan. Yang sudah absen tidak terpengaruh.
 7. **Tutup absen** menghentikan absen. Yang sudah absen tetap tercatat.
 
-Bila sambungan laptop putus selama absen dibuka, layar QR memperingatkan dan menyebut sampai pukul berapa kode yang tampil masih berlaku. Artinya ada di bagian 17, "Koneksi lambat atau putus".
+Bila sambungan laptop putus selama absen dibuka, layar QR memperingatkan dan menyebut sampai pukul berapa QR dan kodenya masih bisa dipakai. Artinya ada di bagian 17, "Koneksi lambat atau putus".
 
 ### 9.4 Daftar hadir, bonus, dan hadir manual
 
@@ -637,7 +637,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 | Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung. | Halaman belum termuat sesudah 10 detik. Periksa Wi-Fi atau data seluler. Halaman tidak perlu dimuat ulang. |
 | Server belum menjawab. Masih menunggu... | Jawaban server lebih lama dari 15 detik. Tunggu sampai pesan itu hilang; jangan menutup tab. |
 | Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi. | Portal berhenti menunggu. Server mungkin sudah mengerjakannya, jadi lihat dulu hasilnya di layar sebelum mengulang. |
-| Kode baru belum bisa diambil. (di layar QR) | Kode yang tampil tetap berlaku sampai pukul yang disebut, jadi peserta masih bisa absen. Periksa Wi-Fi laptopnya; portal mencoba lagi sendiri. Selama itu daftar hadirnya mungkin belum terbaru. |
+| Kode baru belum bisa diambil. (di layar QR) | QR dan kode di layar tetap berganti dan bisa dipakai sampai pukul yang disebut, jadi peserta masih bisa absen. Kode 6 digit yang dicatat atau ditempel di chat tetap hanya berlaku 1 sampai 2 menit. Periksa Wi-Fi laptopnya; portal mencoba lagi sendiri. Selama itu daftar hadirnya mungkin belum terbaru. |
 | Kode belum bisa dimuat. (di layar QR) | Tidak ada kode yang masih berlaku: yang tadi tampil sudah habis, atau kode pertamanya belum sempat diambil. Sambungkan lagi internetnya, lalu tekan **Coba lagi**. Bila Wi-Fi-nya belum pulih, buka layar QR yang sama di perangkat lain, misalnya ponsel dengan data seluler: kodenya sama. |
 | Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Browser bertanya dulu bila tabnya ditutup sebelum itu. Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
 

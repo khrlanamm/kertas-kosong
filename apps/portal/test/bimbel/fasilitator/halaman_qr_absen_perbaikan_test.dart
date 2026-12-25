@@ -772,7 +772,7 @@ void main() {
   group('kode baru tidak bisa diambil selagi QR tampil (A-214)', () {
     // Jam server tes 01.10.10: daftar pertama memuat jendela 01.10 sampai 01.15, dan yang terakhir diterima sampai 01.17 (08.17 WIB).
     const putus =
-        'Kode baru belum bisa diambil. ${GalatBimbel.pesanTakTerjangkau} Kode yang tampil tetap berlaku sampai pukul 08.17 WIB. '
+        'Kode baru belum bisa diambil. ${GalatBimbel.pesanTakTerjangkau} QR dan kode di layar ini tetap berganti dan masih bisa dipakai sampai pukul 08.17 WIB. '
         'Daftar hadir mungkin belum terbaru.';
 
     testWidgets('sambungan putus: QR tetap tampil dengan batas berlakunya, lalu kartu galat, lalu pulih lewat Coba lagi', (tester) async {
@@ -852,7 +852,7 @@ void main() {
       await env.pasang(tester);
       env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
       await env.maju(tester, const Duration(minutes: 3));
-      expect(find.textContaining('tetap berlaku sampai pukul 08.15 WIB.'), findsOneWidget);
+      expect(find.textContaining('masih bisa dipakai sampai pukul 08.15 WIB.'), findsOneWidget);
     });
 
     testWidgets('ditolak server: alasannya tampil tanpa menjanjikan kode yang tampil masih berlaku', (tester) async {
@@ -869,7 +869,9 @@ void main() {
       env.fungsi.aturGalat(Kontrak.callableKodeAbsen, const GalatBimbel(kode: 'internal', pesan: 'Terjadi kesalahan di server. Coba lagi.'));
       await env.maju(tester, const Duration(minutes: 3));
       expect(
-        find.text('Kode baru belum bisa diambil. Terjadi kesalahan di server. Coba lagi. Kode yang tampil tetap berlaku sampai pukul 08.17 WIB.'),
+        find.text(
+          'Kode baru belum bisa diambil. Terjadi kesalahan di server. Coba lagi. QR dan kode di layar ini tetap berganti dan masih bisa dipakai sampai pukul 08.17 WIB.',
+        ),
         findsOneWidget,
       );
     });
@@ -954,7 +956,7 @@ void main() {
       env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
       await env.maju(tester, const Duration(minutes: 3));
       expect(tester.getRect(find.byType(KodeQr)), qr);
-      final peringatan = find.ancestor(of: find.textContaining('Kode yang tampil tetap berlaku'), matching: find.byType(Spanduk));
+      final peringatan = find.ancestor(of: find.textContaining('masih bisa dipakai sampai pukul'), matching: find.byType(Spanduk));
       expect(tester.getRect(peringatan).left, greaterThan(qr.right));
       expect(tester.getRect(peringatan).bottom, lessThanOrEqualTo(qr.bottom));
       expect(tester.getRect(find.text('123 459')).top, greaterThanOrEqualTo(qr.top));
