@@ -417,6 +417,11 @@ const BoxConstraints batasDialog = BoxConstraints(minWidth: 280, maxWidth: 560);
 /// selnya mengikuti layar.
 Widget pembungkusTanggal(BuildContext context, Widget? child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!);
 
+/// `builder` setiap `showTimePicker`: 24 jam, dengan batas skala [pembungkusTanggal], karena angka lingkar dalam dan luar muka
+/// jamnya bertumpuk mulai 1,5 kali.
+Widget pembungkusJam(BuildContext context, Widget? child) =>
+    MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: pembungkusTanggal(context, child));
+
 /// Isi AlertDialog yang bergulir, dengan pesan galat yang tetap terlihat tepat di atas tombol. Pakai dengan `scrollable: false`.
 /// Pesannya paling tinggi seperempat ruang isi, selebihnya bergulir sendiri: di ponsel mendatar dengan teks besar satu pesan bisa
 /// lebih tinggi daripada layarnya.

@@ -226,7 +226,7 @@ Future<DateTime?> pilihWaktuWib(BuildContext context, DateTime? awal) async {
     context: context,
     initialTime: TimeOfDay(hour: wib.hour, minute: wib.minute),
     helpText: 'Pilih jam (WIB)',
-    builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    builder: pembungkusJam,
   );
   return jam == null ? null : dariWib(tanggal, jam);
 }
@@ -246,6 +246,7 @@ class TombolTanggal extends StatelessWidget {
   Widget build(BuildContext context) {
     final teks = nilai == null || nilai!.isEmpty ? 'belum dipilih' : tanggalIndonesia(nilai!);
     return Semantics(
+      container: true,
       button: true,
       label: '$label, $teks',
       excludeSemantics: true,
@@ -276,6 +277,7 @@ class TombolWaktu extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Semantics(
+          container: true,
           button: true,
           label: '$label, $teks',
           excludeSemantics: true,

@@ -72,6 +72,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
         listenable: _gulir,
         builder: (context, _) => _gulir.hasClients && _gulir.offset > 600
             ? FloatingActionButton.small(
+                shape: bentukMengambang(Sudut.rSedang),
                 tooltip: 'Ke daftar nomor',
                 onPressed: _keDaftarNomor,
                 child: const Icon(Icons.arrow_upward),

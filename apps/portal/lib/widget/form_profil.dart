@@ -522,6 +522,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
         initialValue: _tanggalLahir,
         validator: (_) => cekTanggalLahir(_tanggalLahir, _sekarang()),
         builder: (f) => Semantics(
+          container: true,
           button: true,
           label: 'Tanggal lahir',
           child: InkWell(

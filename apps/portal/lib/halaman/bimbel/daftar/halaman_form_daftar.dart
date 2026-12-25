@@ -702,10 +702,13 @@ class _BarisIndeks extends StatelessWidget {
     final n = galat;
     final keadaan = n == null ? '' : (n == 0 ? ', tidak ada galat' : ', $n isian perlu diperbaiki');
     return Semantics(
+      container: true,
       button: true,
       selected: aktif,
       label: 'Bagian $nomor: ${bagian.judul}$keadaan',
+      // excludeSemantics membuang aksi tap milik InkWell, jadi aksinya dipasang lagi lewat onTap.
       excludeSemantics: true,
+      onTap: () => padaPilih(bagian),
       // Sorotan bagian aktif: latar tinta muda dan garis tepi (bukan warna saja), judul lebih tebal.
       child: InkWell(
         key: ValueKey('indeks-${bagian.name}'),

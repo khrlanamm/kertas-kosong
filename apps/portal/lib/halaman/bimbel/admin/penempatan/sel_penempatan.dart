@@ -150,6 +150,7 @@ class SelPenempatan extends StatelessWidget {
               const SizedBox(height: Jarak.s2),
               // excludeSemantics membuang aksi tap milik tombol, jadi aksinya dipasang lagi lewat onTap.
               Semantics(
+                container: true,
                 button: true,
                 label: '$label orang untuk $judul',
                 excludeSemantics: true,

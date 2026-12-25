@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/semantics.dart';
@@ -7,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/halaman/bimbel/admin/jadwal/kerangka_dialog.dart';
 import 'package:portal/halaman/bimbel/admin/penempatan/sel_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
+
+import '../bantu/bantu_telusur.dart';
 
 // Tombol yang membungkus dirinya dengan Semantics(excludeSemantics: true) membuang aksi tap milik tombol itu, jadi kontrol
 // suara, Switch Access, dan pembaca layar tidak bisa mengaktifkannya (tes widget berbasis pointer tidak melihatnya). Tes ini
@@ -122,6 +125,49 @@ void main() {
       final data = _data(_berlabel('Buka, belum diatur'));
       expect(data.hasAction(SemanticsAction.tap), isFalse);
       expect(data.flagsCollection.isEnabled, Tristate.isFalse);
+    });
+  });
+
+  group('satu-satunya aksi di kartunya: simpulnya tetap sebesar tombolnya', () {
+    // Tanpa simpul sendiri, tombolnya menyatu dengan kartu: pembaca layar ponsel mengetuk titik tengah kartu, bukan tombolnya.
+    Future<void> periksa(WidgetTester tester, Widget tombol, Pattern label) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pasang(
+        tester,
+        Card(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [const Text('Program berakhir'), const Text('Sesudah tanggal ini program tidak bisa diubah.'), tombol, const SizedBox(height: 80)],
+          ),
+        ),
+      );
+      final simpul = _berlabel(label);
+      expect(simpul, findsOneWidget);
+      expect(kotakSimpul(simpul.evaluate().single), rectMoreOrLessEquals(tester.getRect(find.byType(OutlinedButton))));
+    }
+
+    _ujiSemantik('TombolTanggal', (tester) => periksa(tester, TombolTanggal(label: 'Berakhir', nilai: null, padaPilih: () {}), 'Berakhir, belum dipilih'));
+    _ujiSemantik('TombolWaktu', (tester) => periksa(tester, TombolWaktu(label: 'Buka', nilai: null, padaPilih: () {}), 'Buka, belum diatur'));
+    _ujiSemantik(
+      'TombolIsian',
+      (tester) => periksa(tester, TombolIsian(label: 'Tanggal', nilai: null, ikon: Icons.event_outlined, padaTekan: () {}), 'Tanggal: belum dipilih'),
+    );
+
+    test('setiap Semantics(button: true) di lib punya simpul sendiri', () {
+      final pembungkus = RegExp(r'(?<![A-Za-z0-9_])Semantics\(\s*(?:container: true,\s*)?button: true');
+      var jumlah = 0;
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
+        for (final m in pembungkus.allMatches(isi)) {
+          jumlah++;
+          expect(m[0], contains('container: true'), reason: '${f.path}: ${isi.substring(m.start, m.start + 120)}');
+        }
+      }
+      expect(jumlah, RegExp(r'\bbutton: true').allMatches([
+        for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')))
+          f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n'),
+      ].join('\n')).length, reason: 'ada `button: true` yang bukan argumen pertama Semantics, jadi tidak ikut diperiksa');
     });
   });
 

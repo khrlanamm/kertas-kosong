@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../widget/umum.dart' show pembungkusTanggal;
+import '../../../../widget/umum.dart' show pembungkusJam, pembungkusTanggal;
 import '../widget_program.dart' show hurufJudulTanggalMaks;
 
 /// Memilih satu tanggal kalender. Semua tanggal di sini adalah tanggal WIB yang diwakili `DateTime.utc(y, m, d)`
@@ -65,8 +65,5 @@ Future<TimeOfDay?> pilihJamBawaan(BuildContext context, {required TimeOfDay awal
   helpText: bantuan,
   cancelText: 'Batal',
   confirmText: 'Pilih',
-  builder: (context, anak) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-    child: anak!,
-  ),
+  builder: pembungkusJam,
 );

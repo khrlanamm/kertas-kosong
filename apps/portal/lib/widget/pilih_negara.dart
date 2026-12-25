@@ -53,6 +53,7 @@ class _KolomNegaraState extends State<KolomNegara> {
         }
 
         return Semantics(
+          container: true,
           button: true,
           child: InkWell(
             focusNode: _fokus,

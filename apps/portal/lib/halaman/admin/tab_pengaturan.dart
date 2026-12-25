@@ -143,7 +143,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       context: context,
       initialTime: TimeOfDay(hour: wib.hour, minute: wib.minute),
       helpText: 'Pilih jam (WIB)',
-      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+      builder: pembungkusJam,
     );
     if (jam == null) return null;
     return dariWib(tanggal, jam);

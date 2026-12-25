@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/tema.dart';
@@ -9,6 +10,13 @@ import 'package:portal/widget/kepala_halaman.dart';
 import 'package:portal/widget/latar.dart';
 import 'package:portal/widget/spanduk.dart';
 import 'package:portal/widget/umum.dart';
+
+/// Kontras dua warna menurut WCAG.
+double kontras(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  final terang = la > lb ? la : lb, gelap = la > lb ? lb : la;
+  return (terang + 0.05) / (gelap + 0.05);
+}
 
 /// Widget bersama di bawah tema asli (`buatTema`): tidak meluap di ponsel sempit dengan teks dua kali lipat, dan semua tombol
 /// punya sasaran sentuh minimal 48 dp.
@@ -134,6 +142,7 @@ void main() {
       'TextButton': (f) => TextButton(focusNode: f, onPressed: () {}, child: const Text('Kirim')),
       'IconButton': (f) => IconButton(focusNode: f, onPressed: () {}, tooltip: 'Tutup', icon: const Icon(Icons.close)),
       'ChoiceChip': (f) => ChoiceChip(focusNode: f, selected: false, onSelected: (_) {}, label: const Text('Semua')),
+      'FloatingActionButton.extended': (f) => FloatingActionButton.extended(focusNode: f, onPressed: () {}, icon: const Icon(Icons.add), label: const Text('Buat tryout')),
     };
 
     /// Garis tepi kendali [w] sebelum dan sesudah mendapat fokus.
@@ -170,6 +179,49 @@ void main() {
       });
     }
 
+    /// Warna latar dan teks satu ruas tombol bersambung sebelum dan sesudah mendapat fokus.
+    Future<((Color, Color), (Color, Color))> warnaRuas(WidgetTester tester, String ruas) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buatTema(),
+          home: Scaffold(
+            body: Center(
+              child: SegmentedButton<int>(
+                segments: const [ButtonSegment(value: 0, label: Text('Info')), ButtonSegment(value: 1, label: Text('Formulir'))],
+                selected: const {0},
+                onSelectionChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      (Color, Color) baca() {
+        final bahan = tester.widget<Material>(find.ancestor(of: find.text(ruas), matching: find.byType(Material)).first);
+        return (bahan.color ?? Colors.transparent, tester.renderObject<RenderParagraph>(find.descendant(of: find.text(ruas), matching: find.byType(RichText))).text.style!.color!);
+      }
+
+      final biasa = baca();
+      Focus.of(tester.element(find.text(ruas))).requestFocus();
+      await tester.pumpAndSettle();
+      return (biasa, baca());
+    }
+
+    for (final ruas in ['Info', 'Formulir']) {
+      testWidgets('SegmentedButton, ruas $ruas: latarnya berganti tegas saat difokus lewat papan ketik', (tester) async {
+        FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+        final ((latarBiasa, _), (latarFokus, teksFokus)) = await warnaRuas(tester, ruas);
+        // Ruas yang tidak dipilih tembus ke latar halaman.
+        expect(kontras(latarFokus, latarBiasa.a == 0 ? Warna.kertas : latarBiasa), greaterThanOrEqualTo(3), reason: 'garis tepinya milik semua ruas bersama, jadi penandanya latar');
+        expect(kontras(teksFokus, latarFokus), greaterThanOrEqualTo(4.5));
+      });
+
+      testWidgets('SegmentedButton, ruas $ruas: tidak berubah di layar sentuh', (tester) async {
+        FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
+        final (biasa, fokus) = await warnaRuas(tester, ruas);
+        expect(fokus, biasa);
+      });
+    }
+
     testWidgets('butir menu: fokusnya mengikuti tetikus, jadi tanpa garis tebal', (tester) async {
       FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
       await tester.pumpWidget(
@@ -199,13 +251,6 @@ void main() {
   });
 
   test('teks tiap nada berkontras minimal 4,5:1 di atas latarnya', () {
-    double luminans(Color c) => c.computeLuminance();
-    double kontras(Color a, Color b) {
-      final la = luminans(a), lb = luminans(b);
-      final terang = la > lb ? la : lb, gelap = la > lb ? lb : la;
-      return (terang + 0.05) / (gelap + 0.05);
-    }
-
     for (final n in Nada.values) {
       expect(
         kontras(n.teks, n.latar),

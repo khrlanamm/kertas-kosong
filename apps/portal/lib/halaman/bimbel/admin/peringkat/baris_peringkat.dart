@@ -69,6 +69,7 @@ class BarisPeringkat extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: Semantics(
+                container: true,
                 button: true,
                 label: 'Koreksi poin $nama',
                 excludeSemantics: true,

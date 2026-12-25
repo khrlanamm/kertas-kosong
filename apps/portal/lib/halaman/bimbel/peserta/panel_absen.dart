@@ -352,6 +352,7 @@ class PilihanPertemuan extends StatelessWidget {
   // pembungkus ini wajib memasang `onTap` sendiri. Tanpa itu pembaca layar, kontrol suara, dan Switch Access tidak bisa memilih.
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     button: true,
     selected: terpilih,
     inMutuallyExclusiveGroup: true,

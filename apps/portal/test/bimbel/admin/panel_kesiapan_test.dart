@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -573,6 +575,22 @@ void main() {
       await tester.tap(lipat);
       await tester.pumpAndSettle();
       expect(s.jumlahPanggilan, 2);
+    });
+
+    testWidgets('kepala panel satu tombol bagi pembaca layar: nama, keadaan terlipat, dan aksinya di simpul yang sama', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final s = siapkan(hasilPeringatan());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      final kepala = find.semantics.byPredicate((n) => !n.isMergedIntoParent && n.getSemanticsData().label.startsWith('Kesiapan program.'));
+      Tristate terbuka() => kepala.evaluate().single.getSemanticsData().flagsCollection.isExpanded;
+      expect(terbuka(), Tristate.isFalse);
+      for (final sesudah in [Tristate.isTrue, Tristate.isFalse]) {
+        tester.semantics.tap(kepala);
+        await tester.pumpAndSettle();
+        expect(terbuka(), sesudah);
+      }
+      semantik.dispose();
     });
 
     testWidgets('pilihan admin diingat saat panel dipasang ulang, dan terpisah per program', (tester) async {

@@ -333,6 +333,7 @@ class _DaftarPeringatanState extends State<DaftarPeringatan> {
             const SizedBox(height: Jarak.s2),
             for (final b in tampil)
               Semantics(
+                container: true,
                 button: true,
                 label: teks(b),
                 excludeSemantics: true,

@@ -204,7 +204,7 @@ class _Panel extends StatelessWidget {
     ];
     final ringkasan = [for (final g in grup) '${g.label} ${g.jumlah}'].join(' · ');
 
-    final kepala = InkWell(
+    final tombolLipat = InkWell(
       key: const Key('lipat-kesiapan'),
       borderRadius: terbuka ? const BorderRadius.vertical(top: Radius.circular(Sudut.besar)) : Sudut.rBesar,
       onTap: padaLipat,
@@ -213,6 +213,7 @@ class _Panel extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s2, Jarak.s2, Jarak.s2),
           child: Semantics(
+            container: true,
             button: true,
             expanded: terbuka,
             label:
@@ -264,6 +265,9 @@ class _Panel extends StatelessWidget {
         ),
       ),
     );
+
+    // Aksi ketuk milik InkWell dan namanya di dalam menjadi satu tombol bagi pembaca layar.
+    final kepala = MergeSemantics(child: tombolLipat);
 
     final isi = !terbuka || grup.isEmpty
         ? null
@@ -490,6 +494,7 @@ class _Butir extends StatelessWidget {
     return MergeSemantics(
       key: kunci,
       child: Semantics(
+        container: true,
         button: true,
         child: InkWell(
           borderRadius: Sudut.rSedang,

@@ -88,6 +88,7 @@ class TombolIsian extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     button: true,
     label: '$label: ${nilai ?? 'belum dipilih'}',
     excludeSemantics: true,
