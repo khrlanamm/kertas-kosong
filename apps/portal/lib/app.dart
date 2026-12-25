@@ -95,7 +95,7 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       title: Konfigurasi.namaPortal,
       debugShowCheckedModeBanner: false,
       theme: buatTema(),
-      routerConfig: router,
+      routerConfig: ref.watch(konfigurasiRuteProvider),
       // Penjaga untuk semua halaman, dipasang di atas navigator (kegunaannya di kelas masing-masing). Popup kabar juga di sini supaya
       // berlaku untuk seminar, yang tidak memakai AnggotaShell.
       builder: (context, child) => PenjagaKeyboard(

@@ -52,6 +52,11 @@ class PenandaSuntingan {
   /// lingkupnya sama dengan [lokasi].
   bool adaDi(String lokasi) => _pemilik.values.any((l) => l == null || l == lokasi);
 
+  /// Seperti [adaDi], tetapi hanya isian di dialog di atas halamannya ([LaporIsianDialog.diDialog]).
+  bool adaDialogDi(String lokasi) => _pemilik.entries.any((e) => (e.value == null || e.value == lokasi) && _diDialog(e.key));
+
+  static bool _diDialog(Object pemilik) => pemilik is LaporIsianDialog && pemilik.diDialog;
+
   /// [pemilik] (State editor) melaporkan keadaannya saat ini. [lingkup] = `matchedLocation` rute editornya; null bila
   /// tanda berlaku di rute mana pun.
   void atur(Object pemilik, bool berubah, {String? lingkup}) {
@@ -87,54 +92,54 @@ final pengerjaanBerjalanProvider = Provider<PenandaSuntingan>((ref) => PenandaSu
 /// email belum terverifikasi, profil atau keanggotaan hilang), pengguna memang tidak boleh lagi di sini, jadi keluar tanpa
 /// dialog. Tombol kembali editor sudah bertanya sendiri dan melepas tandanya sebelum bernavigasi, jadi tidak ada dialog ganda.
 ///
-/// Halaman yang tetap terbuka di tujuan juga tidak bertanya ([_tetapTerbuka]).
+/// Halaman yang tetap terbuka di tujuan juga tidak bertanya ([_tetapTerbuka]); dialog di atasnya dijaga [tanyaTutupDialog].
 ///
 /// Tanpa perubahan jawabannya langsung `true`, bukan Future: go_router menunda pindah halaman selama menunggu Future, dan pindah
 /// menu yang biasa tidak boleh ikut tertunda.
-FutureOr<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) => _tanya(
-  context,
-  state,
-  suntinganBelumDisimpanProvider,
-  judul: 'Buang perubahan?',
-  isi: 'Perubahan yang belum disimpan akan hilang.',
-  ya: 'Buang',
-);
+FutureOr<bool> tanyaBuangSuntingan(BuildContext context, GoRouterState state) =>
+    _tanya(context, state, suntinganBelumDisimpanProvider, _buangPerubahan);
 
 /// `GoRoute.onExit` pengerjaan subtes: Back peramban atau usapan kembali tidak boleh diam-diam mengeluarkan peserta selagi
 /// waktunya berjalan. Aturan pengalihannya sama dengan [tanyaBuangSuntingan].
-FutureOr<bool> tanyaTinggalkanPengerjaan(BuildContext context, GoRouterState state) => _tanya(
-  context,
-  state,
-  pengerjaanBerjalanProvider,
+FutureOr<bool> tanyaTinggalkanPengerjaan(BuildContext context, GoRouterState state) => _tanya(context, state, pengerjaanBerjalanProvider, (
   judul: 'Tinggalkan pengerjaan?',
   isi: 'Waktu subtes tetap berjalan. Jawaban yang sudah tersimpan tidak hilang, dan kamu bisa melanjutkan selama waktunya masih ada.',
   ya: 'Tinggalkan',
-);
+));
 
-FutureOr<bool> _tanya(
-  BuildContext context,
-  GoRouterState state,
-  Provider<PenandaSuntingan> sumber, {
-  required String judul,
-  required String isi,
-  required String ya,
-}) {
+typedef _Pertanyaan = ({String judul, String isi, String ya});
+
+const _Pertanyaan _buangPerubahan = (judul: 'Buang perubahan?', isi: 'Perubahan yang belum disimpan akan hilang.', ya: 'Buang');
+
+FutureOr<bool> _tanya(BuildContext context, GoRouterState state, Provider<PenandaSuntingan> sumber, _Pertanyaan pertanyaan) {
   final penanda = ProviderScope.containerOf(context, listen: false).read(sumber);
   if (!penanda.adaDi(state.matchedLocation)) return true;
-  return _tahan(context, state, penanda, judul: judul, isi: isi, ya: ya);
+  return _tahan(context, state, penanda, pertanyaan);
 }
 
-Future<bool> _tahan(
-  BuildContext context,
-  GoRouterState state,
-  PenandaSuntingan penanda, {
-  required String judul,
-  required String isi,
-  required String ya,
-}) async {
-  final router = GoRouter.maybeOf(context);
+Future<bool> _tahan(BuildContext context, GoRouterState state, PenandaSuntingan penanda, _Pertanyaan pertanyaan) async {
   if (await _tanpaTahan(context, state) || !context.mounted) return true;
-  return await penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true)) || _tetapDiSini(router);
+  return _ajukan(context, penanda, pertanyaan);
+}
+
+Future<bool> _ajukan(BuildContext context, PenandaSuntingan penanda, _Pertanyaan p) async {
+  final router = GoRouter.maybeOf(context);
+  return await penanda.tanya(() => konfirmasi(context, judul: p.judul, isi: p.isi, ya: p.ya, bahaya: true)) || _tetapDiSini(router);
+}
+
+/// Penjaga halaman teratas yang akan tertutup halaman lain tetapi tetap terbuka di bawahnya (`jagaPopup`). Isian di halamannya sendiri
+/// tidak hilang, jadi yang dijaga hanya yang ada di atasnya: isian di dialog ditanyakan, dan Kembali browser menutup lapisan lebih
+/// dulu seperti di [tutupLapisanAtauTanya].
+FutureOr<bool> tanyaTutupDialog(BuildContext context, GoRouterState state) {
+  final wadah = ProviderScope.containerOf(context, listen: false);
+  final router = GoRouter.of(context);
+  final lapisan = wadah.read(lapisanTerbukaProvider);
+  if (browserSudahPindah(router) && lapisan.adaDi(state.matchedLocation)) {
+    lapisan.tutupDi(state.matchedLocation);
+    return _tetapDiSini(router);
+  }
+  final penanda = wadah.read(suntinganBelumDisimpanProvider);
+  return penanda.adaDialogDi(state.matchedLocation) ? _ajukan(context, penanda, _buangPerubahan) : true;
 }
 
 /// Jawaban `onExit` bila halamannya tetap terbuka. Kembali browser sudah memasang judul halaman tujuannya di tab.
@@ -184,6 +189,9 @@ mixin LaporIsianDialog<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// Lingkup tandanya (`matchedLocation`). Ganti bila isian ini bagian dari halaman yang alamatnya sudah diketahui.
   String? get lingkupIsian => _lingkup;
+
+  /// Isian ini ada di dialog, bukan di halamannya sendiri: ikut tertutup begitu halaman lain terbuka (`tutupPopupSaatPindah`).
+  bool get diDialog => mounted && ModalRoute.of(context)?.settings is! Page;
 
   @override
   void initState() {

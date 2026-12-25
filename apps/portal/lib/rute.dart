@@ -161,6 +161,9 @@ final ruteProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+/// [ruteProvider] seperti yang dipasang di aplikasi: dialog berisian juga dijaga bila halamannya hanya tertutup halaman lain.
+final konfigurasiRuteProvider = Provider<RouterConfig<RouteMatchList>>((ref) => jagaPopup(ref.watch(ruteProvider), tanyaTutupDialog));
+
 /// Tabel rute tanpa pengalihan; dipisah supaya tes bisa memeriksa kecocokannya dengan `Rute.*`.
 List<RouteBase> tabelRute() => [
   GoRoute(path: Rute.akar, builder: (context, state) => const HalamanMemuat()),

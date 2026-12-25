@@ -226,7 +226,7 @@ Future<_Dunia> _mulai(
       retry: (jumlah, galat) => null,
       overrides: [...dunia.overrides, ...tambahan],
       child: Consumer(
-        builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(ruteProvider), builder: skalaBuilder(skala)),
+        builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(konfigurasiRuteProvider), builder: skalaBuilder(skala)),
       ),
     ),
   );
