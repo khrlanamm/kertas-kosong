@@ -18,7 +18,7 @@ import 'bantu_tryout.dart';
 
 final _ujian = _buatUjian();
 
-Ujian _buatUjian({bool terbit = false, bool ditutup = false, DateTime? skorDihitung}) => Ujian(
+Ujian _buatUjian({bool terbit = false, bool ditutup = false, DateTime? skorDihitung, Map<String, int> jumlahSoal = const {'pu': 1, 'pk': 1}}) => Ujian(
   id: 'u1',
   judul: 'Tryout Contoh',
   terbit: terbit,
@@ -29,7 +29,7 @@ Ujian _buatUjian({bool terbit = false, bool ditutup = false, DateTime? skorDihit
     Subtes(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU', durasiDetik: 1800, targetSoal: 1),
     Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200, targetSoal: 20),
   ],
-  jumlahSoal: const {'pu': 1, 'pk': 1},
+  jumlahSoal: jumlahSoal,
 );
 
 Soal _soal(String id, String subtes, String teks, {String pembahasan = ''}) => Soal(
@@ -314,6 +314,46 @@ void main() {
       await aksiSubtes(tester, 'Pindah ke bawah');
       expect(tanya, findsNothing);
       expect(repo.subtesDisimpan, hasLength(1));
+    });
+  });
+
+  group('menghapus subtes tanpa soal (A-224)', () {
+    final ujian = _buatUjian(jumlahSoal: const {'pk': 1});
+    const bacaan = [
+      Stimulus(id: 'b1', subtesId: 'pu', judul: 'Bacaan satu'),
+      Stimulus(id: 'b2', subtesId: 'pk', judul: 'Bacaan subtes lain'),
+      Stimulus(id: 'b3', subtesId: 'pu', judul: 'Bacaan dua'),
+    ];
+
+    Future<RepoTryoutPalsu> hapus(WidgetTester tester, List<Stimulus>? stimulus) async {
+      final repo = RepoTryoutPalsu(const [], ujian: ujian)..stimulus = stimulus;
+      await _pasang(tester, ujian: ujian, repo: repo, lebar: 1280, tinggi: 800);
+      await aksiSubtes(tester, 'Hapus');
+      return repo;
+    }
+
+    testWidgets('bacaan di dalamnya disebut dan ikut terhapus', (tester) async {
+      final repo = await hapus(tester, bacaan);
+      expect(find.text('Subtes Penalaran Umum dan 2 bacaan di dalamnya akan dihapus permanen.'), findsOneWidget);
+      await jawab(tester, 'Hapus');
+      final (:sisa, bacaan: dihapus) = repo.subtesDihapus.single;
+      expect(sisa, ['pk']);
+      expect(dihapus, ['b1', 'b3']);
+    });
+
+    testWidgets('tanpa bacaan: kalimatnya tetap', (tester) async {
+      final repo = await hapus(tester, bacaan.sublist(1, 2));
+      expect(find.text('Subtes Penalaran Umum akan dihapus.'), findsOneWidget);
+      await jawab(tester, 'Hapus');
+      expect(repo.subtesDihapus.single.bacaan, isEmpty);
+    });
+
+    testWidgets('daftar bacaannya belum termuat: tidak ada yang dihapus', (tester) async {
+      final repo = await hapus(tester, null);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Daftar bacaan belum termuat. Coba lagi sebentar.'), findsOneWidget);
+      expect(repo.subtesDihapus, isEmpty);
+      expect(repo.subtesDisimpan, isEmpty);
     });
   });
 

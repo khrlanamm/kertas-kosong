@@ -84,8 +84,27 @@ class _TabSoalState extends ConsumerState<TabSoal> {
       tampilkanPesan(context, 'Hapus dulu semua soal di ${s.nama}.', galat: true);
       return;
     }
-    final ya = await konfirmasi(context, judul: 'Hapus subtes?', isi: 'Subtes ${s.nama} akan dihapus.', ya: 'Hapus', bahaya: true);
-    if (ya) await _simpanSubtes(_u.subtes.where((t) => t.id != s.id).toList());
+    // Bacaan tanpa subtes tidak bisa dibuka lagi dari layar mana pun, jadi ikut dihapus dan disebut dulu.
+    final bacaan = ref.read(stimulusProvider(_u.id)).value?.where((b) => b.subtesId == s.id).map((b) => b.id).toList();
+    if (bacaan == null) {
+      tampilkanPesan(context, 'Daftar bacaan belum termuat. Coba lagi sebentar.', galat: true);
+      return;
+    }
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus subtes?',
+      isi: bacaan.isEmpty
+          ? 'Subtes ${s.nama} akan dihapus.'
+          : 'Subtes ${s.nama} dan ${bacaan.length} bacaan di dalamnya akan dihapus permanen.',
+      ya: 'Hapus',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    try {
+      await ref.read(repoProvider).hapusSubtes(_u.id, _u.subtes.where((t) => t.id != s.id).toList(), bacaan);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, pesanGagal('Gagal menghapus subtes', e), galat: true);
+    }
   }
 
   Future<void> _pindahSubtes(int i, int arah) async {
