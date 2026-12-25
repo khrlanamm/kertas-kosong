@@ -10,6 +10,7 @@ import 'package:portal/data/olahan_skor.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/olahan_skor/kartu_olahan_skor.dart';
 import 'package:portal/halaman/admin/tab_hasil.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/tema.dart' show Warna, buatTema;
 
@@ -20,7 +21,7 @@ import 'olahan_contoh.dart';
 
 // Tab Hasil tryout: kolom "#" tetap peringkat walau tabel diurutkan ulang, cari nama atau sekolah, chip "Belum selesai" dan
 // "Ada pelanggaran" berhitungan, penjelasan skor di balik ikon info, dan galat ramah dengan Coba lagi. Tombol Bantu peserta, Skor,
-// dan Pelanggaran ada di layar tanpa menggeser tabel.
+// dan Pelanggaran ada di layar tanpa menggeser tabel; skor cara lama bisa ditarik.
 
 final _ujian = ujianContoh();
 
@@ -376,6 +377,7 @@ void main() {
       );
       expect(find.textContaining('Skor terbit 2 Mei 2027'), findsOneWidget);
       expect(find.textContaining('Skor dihitung 2 Mei'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Tarik skor'), findsOneWidget, reason: 'hanya di kartu pratinjau');
     });
   });
 
@@ -393,6 +395,69 @@ void main() {
     expect(find.textContaining('skor berbobot (200-1000)'), findsOneWidget);
     await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung'));
     expect(find.text('Skor 25 peserta sudah dihitung.'), findsOneWidget);
+  });
+
+  group('metode bobot: skornya langsung tampil ke peserta, dan bisa ditarik (A-224)', () {
+    final tarik = find.widgetWithText(OutlinedButton, 'Tarik skor');
+    Ujian ujian({DateTime? skorDihitung, MetodeSkor skorMetode = MetodeSkor.bobot}) => Ujian(
+      id: 'u1',
+      judul: 'Tryout Contoh',
+      terbit: true,
+      buka: DateTime.utc(2027, 5, 1),
+      tutup: DateTime.utc(2027, 5, 2),
+      subtes: _ujian.subtes,
+      skorDihitung: skorDihitung,
+      skorMetode: skorMetode,
+    );
+
+    Future<FungsiSkorPalsu> pasang(WidgetTester tester, Ujian u) async {
+      final fungsi = FungsiSkorPalsu()..pratinjau = false;
+      await _pasang(
+        tester,
+        ujian: u,
+        sumber: [
+          sesiUjianProvider.overrideWith((ref, id) => Stream.value(_tiga)),
+          olahanSkorProvider.overrideWith((ref, id) => Stream.value(OlahanSkor.dariMap(olahanContoh()))),
+          fungsiProvider.overrideWithValue(fungsi),
+        ],
+      );
+      return fungsi;
+    }
+
+    testWidgets('dialog Hitung menyebut berapa peserta yang langsung melihatnya, dan skor yang diganti', (tester) async {
+      await pasang(tester, ujian());
+      expect(tarik, findsNothing);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung skor'));
+      expect(find.textContaining('Skor langsung tampil ke 3 peserta, tanpa pratinjau. Kamu bisa menghitung ulang'), findsOneWidget);
+      expect(find.textContaining('akan diganti'), findsNothing);
+
+      // Metodenya diganti sesudah skor IRT terbit.
+      await pasang(tester, ujian(skorDihitung: DateTime.utc(2027, 5, 2, 4), skorMetode: MetodeSkor.irt));
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Hitung ulang skor'));
+      expect(find.textContaining('Skor Estimasi skala UTBK (IRT) yang sekarang tampil akan diganti.'), findsOneWidget);
+    });
+
+    testWidgets('Tarik skor bertanya dulu; Batal tidak menarik apa pun', (tester) async {
+      final fungsi = await pasang(tester, ujian(skorDihitung: DateTime.utc(2027, 5, 2, 4)));
+      await _ketuk(tester, tarik);
+      expect(find.text('Tarik skor?'), findsOneWidget);
+      expect(find.textContaining('Skor dihapus dari halaman semua peserta, dan jumlah benarnya tetap ada.'), findsOneWidget);
+      await _ketuk(tester, find.text('Batal'));
+      expect(fungsi.panggilan, isEmpty);
+      await _ketuk(tester, tarik);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Tarik'));
+      expect(fungsi.panggilan, ['tarik u1']);
+      expect(find.text('Skor 25 peserta ditarik.'), findsOneWidget);
+    });
+
+    testWidgets('gagal ditarik: alasannya tampil dan bisa dicoba lagi', (tester) async {
+      final fungsi = await pasang(tester, ujian(skorDihitung: DateTime.utc(2027, 5, 2, 4)));
+      fungsi.galat = const GalatBimbel(kode: 'failed-precondition', pesan: 'Skor sedang dihitung.');
+      await _ketuk(tester, tarik);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Tarik'));
+      expect(find.text('Skor sedang dihitung.'), findsOneWidget);
+      expect(tester.widget<OutlinedButton>(tarik).onPressed, isNotNull);
+    });
   });
 
   testWidgets('merilis pembahasan menyebut peserta yang masih mengerjakan', (tester) async {

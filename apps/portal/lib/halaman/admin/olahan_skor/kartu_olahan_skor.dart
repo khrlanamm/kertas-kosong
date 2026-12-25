@@ -18,6 +18,17 @@ import 'peserta_olahan.dart';
 import 'rincian_olahan.dart';
 import 'teks_olahan.dart';
 
+/// Tanya sebelum skor yang sudah tampil ke peserta ditarik, untuk kedua metode skor.
+Future<bool> konfirmasiTarikSkor(BuildContext context) => konfirmasi(
+  context,
+  judul: 'Tarik skor?',
+  isi:
+      'Skor dihapus dari halaman semua peserta, dan jumlah benarnya tetap ada. '
+      'Poin yang sudah diberikan sebagai hadiah dan kabar yang sudah dikirim tidak ikut berubah.',
+  ya: 'Tarik',
+  bahaya: true,
+);
+
 enum _Aksi { terbitkan, tahan, tarik, unduh }
 
 /// Pratinjau skor metode IRT di tab Hasil (A-189): periksa, lalu terbitkan, tahan, atau tarik. Peserta tidak melihat apa pun dari
@@ -88,15 +99,7 @@ class _KartuOlahanSkorState extends ConsumerState<KartuOlahanSkor> {
   }
 
   Future<void> _tarik() async {
-    final ya = await konfirmasi(
-      context,
-      judul: 'Tarik skor?',
-      isi:
-          'Skor dihapus dari halaman semua peserta, dan jumlah benarnya tetap ada. '
-          'Poin yang sudah diberikan sebagai hadiah dan kabar yang sudah dikirim tidak ikut berubah.',
-      ya: 'Tarik',
-      bahaya: true,
-    );
+    final ya = await konfirmasiTarikSkor(context);
     if (!ya || !mounted) return;
     await _jalankan(_Aksi.tarik, () async {
       final n = await ref.read(fungsiProvider).tarikSkor(widget.ujian.id);

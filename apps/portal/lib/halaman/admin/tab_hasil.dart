@@ -55,6 +55,7 @@ class TabHasil extends ConsumerStatefulWidget {
 
 class _TabHasilState extends ConsumerState<TabHasil> {
   bool _menghitung = false;
+  bool _menarik = false;
   final _cari = TextEditingController();
   _SaringHasil _saring = _SaringHasil.semua;
   _Urut _urut = _Urut.peringkat;
@@ -115,7 +116,9 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     ),
   );
 
-  Future<void> _hitung(OlahanSkor? olahan) async {
+  /// [jumlah] peserta di tabel.
+  Future<void> _hitung(OlahanSkor? olahan, int jumlah) async {
+    final u = widget.ujian;
     final ya = await konfirmasi(
       context,
       judul: 'Hitung skor?',
@@ -126,14 +129,18 @@ class _TabHasilState extends ConsumerState<TabHasil> {
               if (olahan?.keadaan == KeadaanOlahan.ditahan) 'Pratinjau yang sedang ditahan akan diganti, termasuk catatannya.',
               if (olahan?.dariDeveloper ?? false) 'Hasil olahan developer akan diganti dengan hitungan portal.',
             ].join(' ')
-          : 'Semua jawaban dinilai ulang dengan kunci terbaru, lalu skor berbobot (200-1000) dihitung dari tingkat kesulitan '
-                'tiap soal. Proses ini bisa diulang kapan saja, misalnya setelah memperbaiki kunci.',
+          : [
+              'Semua jawaban dinilai ulang dengan kunci terbaru, lalu skor berbobot (200-1000) dihitung dari tingkat kesulitan tiap soal.',
+              'Skor langsung tampil ke $jumlah peserta, tanpa pratinjau.',
+              if (u.skorDihitung != null) 'Skor ${u.skorMetode.label} yang sekarang tampil akan diganti.',
+              'Kamu bisa menghitung ulang, misalnya setelah memperbaiki kunci.',
+            ].join(' '),
       ya: 'Hitung',
     );
     if (!ya || !mounted) return;
     setState(() => _menghitung = true);
     try {
-      final hasil = await ref.read(fungsiProvider).hitungSkor(widget.ujian.id);
+      final hasil = await ref.read(fungsiProvider).hitungSkor(u.id);
       if (mounted) {
         tampilkanPesan(
           context,
@@ -146,6 +153,21 @@ class _TabHasilState extends ConsumerState<TabHasil> {
       if (mounted) tampilkanPesan(context, pesanGalat(e), galat: true);
     } finally {
       if (mounted) setState(() => _menghitung = false);
+    }
+  }
+
+  /// Hanya untuk metode bobot, yang tidak punya kartu pratinjau. Juga untuk skor IRT yang metodenya sudah diganti ke bobot.
+  Future<void> _tarik() async {
+    final ya = await konfirmasiTarikSkor(context);
+    if (!ya || !mounted) return;
+    setState(() => _menarik = true);
+    try {
+      final n = await ref.read(fungsiProvider).tarikSkor(widget.ujian.id);
+      if (mounted) tampilkanPesan(context, 'Skor $n peserta ditarik.');
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, pesanGalat(e), galat: true);
+    } finally {
+      if (mounted) setState(() => _menarik = false);
     }
   }
 
@@ -234,13 +256,21 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                 Tooltip(
                   message: tutup ? '' : 'Bisa dihitung setelah tryout ditutup (${formatTanggalSingkat(u.tutup)}).',
                   child: FilledButton.icon(
-                    onPressed: tutup && !_menghitung && daftar.isNotEmpty ? () => _hitung(olahan) : null,
+                    onPressed: tutup && !_menghitung && !_menarik && daftar.isNotEmpty ? () => _hitung(olahan, daftar.length) : null,
                     icon: _menghitung
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.calculate_outlined),
                     label: Text(u.skorDihitung == null && olahan == null ? 'Hitung skor' : 'Hitung ulang skor'),
                   ),
                 ),
+                if (!_irt && u.skorDihitung != null)
+                  OutlinedButton.icon(
+                    onPressed: _menghitung || _menarik ? null : _tarik,
+                    icon: _menarik
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.undo),
+                    label: const Text('Tarik skor'),
+                  ),
                 OutlinedButton.icon(
                   onPressed: daftar.isEmpty
                       ? null
