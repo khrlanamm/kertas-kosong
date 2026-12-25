@@ -148,6 +148,20 @@ void main() {
       }
     });
 
+    for (final skala in [1.35, 1.5, 2.0]) {
+      testWidgets('nama program terbaca utuh sampai tahunnya di ponsel 360 dp, skala teks $skala', (tester) async {
+        const judul = 'Bimbel Ayo Kuliah 2027';
+        await _bukaBertema(tester, judul: judul, lebar: 360, skala: skala);
+        expect(tester.renderObject<RenderParagraph>(find.text(judul)).didExceedMaxLines, isFalse);
+        final bilah = tester.getRect(find.byType(AppBar));
+        expect(bilah.height, 56);
+        final teks = tester.getRect(find.text(judul));
+        expect(teks.top, greaterThanOrEqualTo(bilah.top));
+        expect(teks.bottom, lessThanOrEqualTo(bilah.bottom));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('layar lebar: satu bilah atas selebar layar di atas rel; rel tanpa logo', (tester) async {
       final router = await _bukaBertema(tester, lebar: 1280);
       expect(find.byType(AppBar), findsOneWidget);

@@ -153,7 +153,7 @@ class AnggotaShell extends ConsumerWidget {
 /// Merek bertulisan didahulukan (permintaan pemilik). Bila nama program tidak lagi punya ruang yang layak di sampingnya
 /// (ponsel umumnya), nama program disembunyikan di ponsel karena beranda sudah menampilkannya; di layar lebar merek yang
 /// mengalah menjadi tanda kertas saja. [paksaRingkas] (teks diperbesar di atas 1,3 atau layar di bawah 360 dp) selalu
-/// memakai tanda kertas saja supaya muat di tinggi bilah, dan nama program tetap tampil.
+/// memakai tanda kertas saja supaya nama program tetap punya ruang dan tampil.
 class JudulBilahAnggota extends StatelessWidget {
   const JudulBilahAnggota({super.key, required this.judul, required this.lebar, required this.paksaRingkas, this.tujuan = Rute.beranda});
 
@@ -182,11 +182,11 @@ class JudulBilahAnggota extends StatelessWidget {
               Container(width: 1, height: 24, margin: const EdgeInsets.only(left: Jarak.s1), color: Warna.garis),
             const SizedBox(width: Jarak.s2),
             Expanded(
-              // Ponsel: judul program yang panjang boleh dua baris dengan huruf sedikit lebih kecil, bukan langsung terpotong.
-              // Teks yang diperbesar tetap satu baris supaya muat di tinggi bilah.
+              // Ponsel: judul program yang panjang boleh dua baris, bukan langsung terpotong. AppBar membatasi pembesaran judulnya
+              // 1,34, jadi dua baris selalu muat di tinggi bilah.
               child: Text(
                 judul,
-                maxLines: !lebar && MediaQuery.textScalerOf(context).scale(1) < 1.3 ? 2 : 1,
+                maxLines: lebar ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
               ),
