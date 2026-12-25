@@ -279,7 +279,7 @@ Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan taut
 
 ### 9.3 Absen QR
 
-1. Di kartu pertemuan tekan **Buka layar QR**. Admin bisa membukanya dari langkah **Pemantauan**.
+1. Di kartu pertemuan tekan **Buka layar QR**. Admin membukanya dari langkah **Pemantauan**, di baris pertemuannya, misalnya saat fasilitatornya berhalangan.
 2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Layarnya boleh disiapkan lebih awal: tombolnya menyala sendiri begitu waktunya tiba, tanpa memuat ulang halaman. Pertemuan yang belum berjadwal tidak bisa dibuka.
 3. Layar menampilkan kode QR besar, kode 6 digit di bawahnya ("Atau ketik kode ini"), dan hitung mundur pergantian kode. Kode berganti tiap 60 detik (bawaan, bisa diubah di langkah **Poin**). Absen tetap terbuka 120 menit sejak dibuka (bawaan).
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen lalu mengetik kode 6 digit.
@@ -293,16 +293,17 @@ Bila sambungan laptop putus selama absen dibuka, layar QR memperingatkan dan men
 
 Di bawah QR ada **Daftar hadir** yang terisi langsung:
 
-- Tiap baris menunjukkan nama, kelas asal, waktu absen, dan poin dasar, dengan label "Lintas kelas" bila peserta absen di kelas lain dan "Dicatat manual" bila ditambahkan panitia.
+- Tiap baris menunjukkan nama, kelas asal, waktu absen, dan poin dasar, dengan label "Lintas kelas" bila peserta absen di kelas lain dan "Dicatat manual" bila ditambahkan panitia. Dua peserta sekelas yang nama singkatnya sama ditulis dengan beberapa huruf tambahan, misalnya "Alya Rah." dan "Alya Ram.", supaya bonusnya tidak tertukar. Di papan peringkat namanya tetap singkat.
 - Isi kolom **Bonus** (0 sampai bonus maksimal, bawaan 5), lalu tekan **Simpan bonus**. Nilai bonus bersifat mutlak: mengisi 3 berarti bonusnya 3, bukan ditambah 3. Bila ada angka yang salah, layar menggulir ke barisnya dan menyebut nama pesertanya. Belum ada bonus yang disimpan sampai angka itu dibetulkan dan **Simpan bonus** ditekan lagi.
-- **Tambah hadir manual**: ketik nama depan peserta (paling sedikit 2 huruf), tekan **Cari**, lalu **Catat hadir** pada nama yang tepat. Bila banyak yang bernama depan sama, tambahkan huruf pertama nama keduanya, misalnya "Siti A". Nama lengkap juga boleh diketik: portal mencarinya sebagai nama singkat dan menyebut nama yang dipakai. Pakai hanya untuk peserta yang tidak bisa memindai.
+- **Tambah hadir manual**: ketik nama depan peserta (paling sedikit 2 huruf), tekan **Cari**, lalu **Catat hadir** pada nama yang tepat. Bila banyak yang bernama depan sama, tambahkan huruf pertama nama keduanya, misalnya "Siti A". Paling banyak 20 nama yang tampil. Nama lengkap juga boleh diketik: portal mencarinya sebagai nama singkat dan menyebut nama yang dipakai. Pakai hanya untuk peserta yang tidak bisa memindai.
 - **Hapus hadir** menghapus catatan hadir yang salah dan mengembalikan poinnya.
+- Orang yang pendaftarannya diubah menjadi tidak diterima bertanda **Bukan peserta lagi**. Bonusnya tidak bisa diisi, tetapi hadirnya bisa dihapus supaya tidak ikut terhitung.
 
 Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari saat kelas dimulai sampai 14 hari setelah kelas selesai (sama dengan masa abstrak). Di luar waktu itu tombolnya mati, dan layarnya menyebut kapan bisa dipakai. Admin tanpa batas waktu. Sesudah program selesai atau berakhir daftarnya hanya bisa dibaca, juga oleh admin.
 
 ### 9.5 Abstrak
 
-Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
+Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima, begitu juga abstrak orang yang pendaftarannya tidak lagi diterima; yang terakhir ini cukup ditolak supaya tidak menunggu terus. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
 
 ### 9.6 Absen seminar
 
@@ -342,10 +343,11 @@ Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertut
 
 Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada tautan Meet (hanya sampai program berakhir), sudah ada rekaman, absen pernah dibuka, dan absen terbuka sekarang. Di bawahnya tabel **Kehadiran per pertemuan**:
 
-- Filter dengan **Fase**, **Kelas**, dan **Mapel**.
+- Yang paling atas adalah pertemuan yang sedang berlangsung atau absennya terbuka, lalu yang lain hari ini, yang akan datang, yang sudah lewat, dan terakhir yang belum dijadwalkan.
+- Filter dengan **Fase**, **Kelas**, dan **Mapel**. **Belum lengkap** hanya menampilkan pertemuan yang masih kurang sesuatu, supaya kamu tahu siapa yang perlu diingatkan: "Meet belum ada" sebelum kelasnya selesai, "Rekaman belum ada" dan "Absen belum pernah dibuka" sesudahnya.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
-- **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV. Berkas kehadiran memuat waktu absen tiap peserta.
-- Di tiap baris: **Buka layar QR**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Reset menghapus kunci peserta yang terkunci karena terlalu banyak salah kode. Kolom ID peserta boleh dikosongkan: kosong berarti semua peserta di pertemuan itu.
+- **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV yang urut menurut waktu kelasnya. Berkas kehadiran memuat waktu absen tiap peserta.
+- Di tiap baris: **Buka layar QR** (pertemuan yang sudah dijadwalkan), **Lihat pertemuan**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Bila fasilitatornya berhalangan, di layar QR kamu bisa membuka absen, mencatat hadir manual, memberi bonus, dan meninjau abstrak (bagian 9.3 sampai 9.5). Reset menghapus kunci semua peserta di pertemuan itu yang terkunci karena terlalu banyak salah kode.
 
 ### 10.2 Peringkat dan koreksi poin
 

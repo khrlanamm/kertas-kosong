@@ -71,7 +71,7 @@ Menu **Program** menampilkan semua program, tombol **Program baru** (pilih **Bim
 | **Penempatan** | menempatkan tentor dan fasilitator di slot kelas dan mapel, filter mapel (**Belum lengkap**, **Diubah**), peringatan ringan yang dilipat |
 | **Jadwal** | jadwal tiap pertemuan, isian cepat, peringatan bentrok (tiga dulu, sisanya lewat **Lihat semua**), tanda **Bentrok** dan **Di luar fase** di selnya, dan **Geser dengan alasan** untuk satu pertemuan berjadwal (selnya bertanda **Digeser**, riwayatnya ada di dialog sel) |
 | **Poin** | poin hadir, lintas kelas, bonus, kode QR, lama absen, abstrak |
-| **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan (mulai di fase hari ini), reset kunci percobaan |
+| **Pemantauan** | hitungan kesiapan, kehadiran per pertemuan (mulai di fase hari ini, yang berlangsung dan hari ini di atas, filter **Belum lengkap**), jalan ke layar QR dan halaman pertemuannya, reset kunci percobaan |
 | **Peringkat** | papan peringkat (dengan kolom Hadiah), koreksi poin, hitung ulang |
 | **Hadiah** | kampanye poin: penerima dan poinnya, isi dari peringkat tryout, ubah, batalkan |
 | **Kabar** | kabar program dan formulir (juga untuk program selesai), difilter menurut status dan jenis: info atau formulir, popup, waktu tayang, sasaran peran dan kelas, penyusun pertanyaan yang bisa diciutkan (termasuk skala 1-5), templat survei menurut jenis program, syarat sertifikat (`formulir.syaratSertifikat`), sisipkan peringkat tryout, terbitkan, tarik, hapus, tab **Hasil** dengan ringkasan pilihan dan rata-rata skala, berkas jawaban, CSV |
@@ -539,7 +539,7 @@ gcloud firestore databases restore --source-backup=<nama-backup> --destination-d
 
 ## 11. Absen QR, ringkas
 
-Di layar QR, daftar hadir bisa dicari menurut nama. Bonus yang diubah memunculkan bilah bawah **Simpan bonus** dengan jumlah bonus yang diubah, misalnya "Simpan bonus (3)", dan meninggalkan layar sebelum menyimpan meminta konfirmasi. Angka yang salah menggulir ke barisnya dan menyebut nama pesertanya; belum ada bonus yang terkirim.
+Di layar QR, daftar hadir bisa dicari menurut nama. Peserta sekelas yang nama tampilnya sama ditulis dengan nama yang sedikit lebih panjang dari server (`namaPembedaProvider`, A-215). Bonus yang diubah memunculkan bilah bawah **Simpan bonus** dengan jumlah bonus yang diubah, misalnya "Simpan bonus (3)", dan meninggalkan layar sebelum menyimpan meminta konfirmasi. Angka yang salah menggulir ke barisnya dan menyebut nama pesertanya; belum ada bonus yang terkirim.
 
 Fasilitator membuka absen di layar QR; QR berganti tiap 60 detik (bawaan, diatur di langkah Poin) dan kode 6 digit di bawahnya berganti bersamaan. Server menerima kode jendela sekarang dan sebelumnya, jadi sebuah kode berlaku sekitar 1 sampai 2 menit. Lima kode 6 digit salah berturut-turut mengunci peserta lima menit, dengan paling banyak 15 tebakan per pembukaan; salah memindai QR tidak dihitung. Peserta yang hadir tetap bisa meneruskan tangkapan layar atau membacakan kode selama masih berlaku; ini tidak bisa dicegah sepenuhnya, dan pengendalinya (putar ulang kode, tutup absen, hadir manual, waktu absen di ekspor) dijelaskan di [panduan-admin-bimbel.md](panduan-admin-bimbel.md).
 
