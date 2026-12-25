@@ -26,6 +26,9 @@ class _PenyimpanRusak extends PenyimpanDraf {
 
   @override
   void hapusBerawalan(String awalan) => throw StateError('diblokir');
+
+  @override
+  List<String> kunciBerawalan(String awalan) => throw StateError('diblokir');
 }
 
 IsianForm _peserta({DateTime? sekarang, Pengguna? akun}) =>

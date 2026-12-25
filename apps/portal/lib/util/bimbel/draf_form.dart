@@ -8,7 +8,8 @@ import 'draf_form_stub.dart' if (dart.library.js_interop) 'draf_form_web.dart' a
 /// harus diberikan sadar setiap kali). Semua metode aman: penyimpanan yang gagal atau rusak dibaca sebagai "tidak ada draf".
 ///
 /// Isinya data pribadi dan komputer bisa dipakai orang lain, jadi draf tidak boleh tinggal selamanya: dihapus saat keluar akun
-/// dan hapus akun, dan paling lama [umurDrafMaks].
+/// dan hapus akun, dan paling lama [umurDrafMaks] (diperiksa saat formulirnya dibuka, dan saat portal dibuka lewat
+/// [sapuDrafKedaluwarsa]).
 /// - Formulir pendaftaran ([kunciDrafForm]): pengalaman, mapel, dan jawaban pertanyaan, di `localStorage`; dihapus juga saat
 ///   keluar program.
 /// - Formulir profil ([kunciDrafProfil], A-196): di `sessionStorage`, jadi hanya terbaca di tab itu dan hilang bersama tabnya.
@@ -23,6 +24,9 @@ abstract class PenyimpanDraf {
 
   /// Hapus semua kunci yang berawalan [awalan].
   void hapusBerawalan(String awalan);
+
+  /// Semua kunci yang berawalan [awalan].
+  List<String> kunciBerawalan(String awalan);
 }
 
 /// Penyimpan nyata: penyimpanan browser di web, tidak menyimpan apa pun di platform lain.
@@ -40,6 +44,9 @@ class PenyimpanDrafBrowser extends PenyimpanDraf {
 
   @override
   void hapusBerawalan(String awalan) => platform.hapusDrafBerawalanPlatform(awalan);
+
+  @override
+  List<String> kunciBerawalan(String awalan) => platform.kunciDrafBerawalanPlatform(awalan);
 }
 
 /// Penyimpan di memori; dipakai tes.
@@ -59,6 +66,9 @@ class PenyimpanDrafMemori extends PenyimpanDraf {
 
   @override
   void hapusBerawalan(String awalan) => isi.removeWhere((kunci, _) => kunci.startsWith(awalan));
+
+  @override
+  List<String> kunciBerawalan(String awalan) => [for (final kunci in isi.keys) if (kunci.startsWith(awalan)) kunci];
 }
 
 final penyimpanDrafProvider = Provider<PenyimpanDraf>((ref) => const PenyimpanDrafBrowser());
@@ -106,13 +116,43 @@ Map<String, Object?>? bacaDrafForm(PenyimpanDraf penyimpan, String kunci, {DateT
   }
 }
 
+/// Buang draf pendaftaran semua akun yang lebih tua dari [umurDrafMaks], rusak, atau tanpa stempel waktu. Dipanggil sekali saat
+/// portal dibuka: [bacaDrafForm] hanya memeriksa draf formulir yang sedang dibuka, jadi draf lain akan tinggal terus.
+///
+/// Jam server belum diketahui saat itu, jadi bawaannya jam perangkat. Stempel dari masa depan dibiarkan: di perangkat yang jamnya
+/// tertinggal, draf yang baru ditulis pun tampak seperti itu.
+void sapuDrafKedaluwarsa(PenyimpanDraf penyimpan, {DateTime? sekarang}) {
+  final kini = sekarang ?? DateTime.now();
+  try {
+    for (final kunci in penyimpan.kunciBerawalan(awalanKunciDraf)) {
+      final stempel = _stempel(penyimpan.baca(kunci));
+      if (stempel == null || _umurMs(stempel, kini) > umurDrafMaks.inMilliseconds) penyimpan.hapus(kunci);
+    }
+  } catch (_) {
+    // Diabaikan: penyimpanan yang gagal dibaca tidak boleh menahan portal.
+  }
+}
+
+/// Stempel waktu di draf [mentah]; null bila draf itu tidak terbaca atau tanpa stempel yang sah.
+int? _stempel(String? mentah) {
+  try {
+    final v = jsonDecode(mentah ?? '');
+    final stempel = v is Map ? v[_kunciStempel] : null;
+    return stempel is int ? stempel : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 const String _kunciStempel = 't';
+
+int _umurMs(int stempel, DateTime sekarang) => sekarang.millisecondsSinceEpoch - stempel;
 
 /// [stempel] = milidetik sejak epoch saat draf ditulis; null berarti draf lama tanpa stempel.
 bool _kedaluwarsa(Object? stempel, DateTime sekarang) {
   if (stempel == null) return false;
   if (stempel is! int) return true;
-  final umur = sekarang.millisecondsSinceEpoch - stempel;
+  final umur = _umurMs(stempel, sekarang);
   return umur > umurDrafMaks.inMilliseconds || umur < -_selisihJamMaks.inMilliseconds;
 }
 

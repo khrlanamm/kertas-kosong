@@ -24,6 +24,8 @@ class _PenyimpanTertutup extends PenyimpanDraf {
   void hapus(String kunci) {}
   @override
   void hapusBerawalan(String awalan) {}
+  @override
+  List<String> kunciBerawalan(String awalan) => const [];
 }
 
 void main() {

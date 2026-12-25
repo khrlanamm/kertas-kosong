@@ -32,20 +32,18 @@ void hapusDrafPlatform(String kunci) {
   }
 }
 
-/// Hapus semua kunci yang berawalan [awalan]. Kunci dikumpulkan dulu baru dihapus: menghapus sambil
-/// mengiterasi menggeser nomor urut kunci, sehingga sebagian kunci terlewat.
-void hapusDrafBerawalanPlatform(String awalan) {
+/// Semua kunci yang berawalan [awalan], sebagai daftar tersendiri: menghapus sambil mengiterasi penyimpanan menggeser nomor urut
+/// kunci, sehingga sebagian kunci terlewat.
+List<String> kunciDrafBerawalanPlatform(String awalan) {
   try {
     final simpan = _tempat(awalan);
-    final kunci = <String>[];
-    for (var i = 0; i < simpan.length; i++) {
-      final k = simpan.key(i);
-      if (k != null && k.startsWith(awalan)) kunci.add(k);
-    }
-    for (final k in kunci) {
-      simpan.removeItem(k);
-    }
+    return [
+      for (var i = 0; i < simpan.length; i++)
+        if (simpan.key(i) case final k? when k.startsWith(awalan)) k,
+    ];
   } catch (_) {
-    // Diabaikan.
+    return const [];
   }
 }
+
+void hapusDrafBerawalanPlatform(String awalan) => kunciDrafBerawalanPlatform(awalan).forEach(hapusDrafPlatform);
