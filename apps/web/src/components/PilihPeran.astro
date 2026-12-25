@@ -22,6 +22,9 @@ const lompat = [
   { href: "#fasilitator", judul: "Fasilitator", isi: "Mendampingi kelas. Khusus anggota Divisi Acara dan Fasilitator K3." },
 ];
 
+/** Jarak gulir blok pertama tiap panel: tabnya (dua baris di HP) tetap terlihat di bawah bilah atas. */
+const awalPanel = "scroll-mt-72 lg:scroll-mt-52";
+
 const seminar = daftarPeran("seminar");
 const seminarSelesai = "lokasiSampai" in seminar ? seminar.lokasiSampai : seminar.tutup;
 const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
@@ -47,7 +50,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
 
   <!-- Siswa -->
   <div role="tabpanel" id="panel-siswa" aria-labelledby="tab-siswa" class="peran-panel aktif">
-    <div id="siswa" class="scroll-mt-52"></div>
+    <div id="siswa" class={awalPanel}></div>
     <div {...saat({ sampai: seminarSelesai })} class="mb-8 rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)] sm:flex sm:items-center sm:justify-between sm:gap-8">
       <div>
         <h2 class="text-lg font-bold">Ikut Seminar Ayo Kuliah 2027</h2>
@@ -56,7 +59,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
       </div>
       <a href={seminar.info.href} class="tombol-kedua mt-4 shrink-0 sm:mt-0">Lihat info seminar</a>
     </div>
-    <div id="peserta" class="grid scroll-mt-52 grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr]">
+    <div id="peserta" class="grid scroll-mt-28 grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr]">
       <div>
         <h2 class="text-2xl font-extrabold">Menjadi peserta bimbel</h2>
         <p class="mt-2 text-lg text-slate-600">{pesertaBimbel.sasaran}</p>
@@ -85,7 +88,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
 
   <!-- Relawan -->
   <div role="tabpanel" id="panel-relawan" aria-labelledby="tab-relawan" class="peran-panel">
-    <nav id="relawan" aria-label="Peran relawan" class="grid scroll-mt-52 grid-cols-1 gap-3 sm:grid-cols-2">
+    <nav id="relawan" aria-label="Peran relawan" class:list={[awalPanel, "grid grid-cols-1 gap-3 sm:grid-cols-2"]}>
       {
         lompat.map(({ href, judul, isi }) => (
           <a href={href} class="flex items-center justify-between gap-3 rounded-2xl border border-tinta-200 px-[min(1.25rem,5.6vw)] py-3 transition-colors hover:border-tinta-300 hover:bg-tinta-50">
@@ -98,7 +101,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
         ))
       }
     </nav>
-    <div id="relawan-alumni" class="mt-3 scroll-mt-52 rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
+    <div id="relawan-alumni" class="mt-3 scroll-mt-24 rounded-2xl bg-kertas p-[min(1.25rem,5.6vw)]">
       <h2 class="text-lg font-bold">Alumni K3? Ayo ikut mendampingi</h2>
       <ul class="mt-2 grid grid-cols-1 gap-x-8 gap-y-3 text-slate-700 lg:grid-cols-[1.6fr_1fr_1fr]">
         <li>
@@ -123,7 +126,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
         </li>
       </ul>
     </div>
-    <div id="tentor" class="mt-8 scroll-mt-52">
+    <div id="tentor" class="mt-8 scroll-mt-24">
       <p class="tulisan text-2xl text-tinta-600">{tentor.kutipan}</p>
       <h2 class="mt-1 text-2xl font-extrabold">Menjadi tentor relawan</h2>
       <p class="mt-2 max-w-2xl text-lg text-slate-600">{tentor.ajakan}</p>
@@ -174,7 +177,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
         )
       }
     </div>
-    <div id="fasilitator" class="mt-10 scroll-mt-52 border-t border-tinta-100 pt-8">
+    <div id="fasilitator" class="mt-10 scroll-mt-16 border-t border-tinta-100 pt-8">
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
         <div>
           <h2 class="text-2xl font-extrabold">Menjadi fasilitator</h2>
@@ -233,7 +236,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
 
   <!-- Donatur -->
   <div role="tabpanel" id="panel-donatur" aria-labelledby="tab-donatur" class="peran-panel">
-    <div id="donasi" class="grid scroll-mt-52 grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+    <div id="donasi" class:list={[awalPanel, "grid grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center"]}>
       <div>
         <h2 class="text-2xl font-extrabold">Berdonasi</h2>
         <p class="mt-2 text-lg text-slate-600">{donasi.isi}</p>
@@ -261,7 +264,7 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
 
   <!-- Mitra -->
   <div role="tabpanel" id="panel-mitra" aria-labelledby="tab-mitra" class="peran-panel">
-    <div id="kolaborasi" class="max-w-2xl scroll-mt-52">
+    <div id="kolaborasi" class:list={[awalPanel, "max-w-2xl"]}>
       <h2 class="text-2xl font-extrabold">Berkolaborasi</h2>
       <p class="mt-2 text-lg text-slate-600">{kolaborasi}</p>
       <p class="mt-3 text-slate-600">

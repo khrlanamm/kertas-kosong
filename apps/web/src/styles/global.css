@@ -404,7 +404,8 @@ html:not(.js) [data-judul]::before {
   html.js .stabilo {
     background-size: 100% 42% !important;
   }
-  html.js [role="tabpanel"] {
+  /* `:is(.aktif, *)` menyamakan kekhususan dengan aturan `:not(.aktif)` di atas, supaya semua panel tercetak. */
+  html.js [role="tabpanel"]:is(.aktif, *) {
     display: block;
     animation: none !important;
   }
