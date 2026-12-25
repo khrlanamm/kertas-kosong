@@ -238,8 +238,15 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   /// Isi draf yang sekarang tersimpan; null bila formulir ini tidak punya draf.
   String? _tandaDraf;
 
-  /// Keterangan di atas formulir sesudah isiannya dipulihkan dari draf.
-  String? _dipulihkan;
+  /// Ada isian yang dipulihkan dari draf, dan ada foto yang tidak ikut pulih.
+  bool _isianPulih = false;
+  bool _fotoHilang = false;
+
+  /// Keterangan di atas formulir sesudah isiannya dipulihkan dari draf; null bila tidak ada lagi yang perlu disebut.
+  String? get _keteranganPulih {
+    final foto = _fotoHilang && _fotoBaru == null;
+    return _isianPulih || foto ? 'Isianmu yang belum disimpan dipulihkan.${foto ? ' Foto perlu dipilih lagi.' : ''}' : null;
+  }
 
   @override
   void initState() {
@@ -288,9 +295,9 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     _kota = pilihan('kota', _kota);
     _jenjang = pilihan('jenjang', _jenjang);
     _kelas = pilihan('kelas', _kelas);
-    final foto = draf['foto'] == true;
-    // Hanya persetujuan yang sempat dicentang: tidak ada yang dipulihkan.
-    if (foto || _tanda() != _tandaTersimpan) _dipulihkan = 'Isianmu yang belum disimpan dipulihkan.${foto ? ' Foto perlu dipilih lagi.' : ''}';
+    _fotoHilang = draf['foto'] == true;
+    // Sama bila hanya persetujuan atau foto yang sempat diisi: tidak ada yang dipulihkan.
+    _isianPulih = _tanda() != _tandaTersimpan;
   }
 
   /// Dipanggil setiap isian berubah: perbarui drafnya, dan kabari halaman ([FormProfil.onBerubah]) bila ada tidaknya perubahan
@@ -450,7 +457,10 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       _menungguServer = false;
     }
     if (mounted) {
-      setState(() => _tandaTertunda = _dipulihkan = null);
+      setState(() {
+        _tandaTertunda = null;
+        _isianPulih = _fotoHilang = false;
+      });
     } else if (_drafDitinggal != null && _penyimpanDraf.baca(_kunciDraf) == _drafDitinggal) {
       // Berbeda berarti formulir yang dibuka sesudahnya sudah menulis drafnya sendiri.
       hapusDrafForm(_penyimpanDraf, _kunciDraf);
@@ -1038,7 +1048,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_dipulihkan != null) ...[Spanduk(ikon: Icons.restore, pesan: _dipulihkan), const SizedBox(height: Jarak.s4)],
+          if (_keteranganPulih case final pesan?) ...[Spanduk(ikon: Icons.restore, pesan: pesan), const SizedBox(height: Jarak.s4)],
           _subjudul('Foto profil', atas: 0),
           FormField<bool>(
             validator: (_) => _adaFoto ? null : 'Foto profil wajib diunggah.',

@@ -1370,6 +1370,20 @@ void main() {
       expect(find.textContaining(_dipulihkan), findsNothing);
     });
 
+    testWidgets('foto yang hilang diminta sampai dipilih lagi', (tester) async {
+      for (final alamat in [null, 'Jalan Contoh Nomor 2']) {
+        final draf = PenyimpanDrafMemori();
+        await _pasang(tester, pengguna: penggunaLengkap(), draf: draf);
+        await _pilihFoto(tester);
+        if (alamat != null) await _isi(tester, 'profil-alamat', alamat);
+        await _pasang(tester, pengguna: penggunaLengkap(), draf: _muatUlang(draf));
+        expect(find.text('$_dipulihkan Foto perlu dipilih lagi.'), findsOneWidget);
+        await _pilihFoto(tester);
+        expect(find.textContaining('Foto perlu dipilih lagi'), findsNothing);
+        expect(find.text(_dipulihkan), alamat == null ? findsNothing : findsOneWidget);
+      }
+    });
+
     testWidgets('profil lama: perubahannya pulih, tanpa menyebut foto, dan keluar halaman tetap bertanya', (tester) async {
       final draf = PenyimpanDrafMemori();
       await _pasang(tester, pengguna: penggunaLengkap(), draf: draf);
