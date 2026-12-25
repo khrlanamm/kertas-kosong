@@ -19,8 +19,9 @@ export const dampakBimbel = {
     { angka: "58", label: "tentor relawan dari 36 kampus" },
     { angka: "32", label: "fasilitator relawan" },
     { angka: "290", label: "sesi kelas daring, sekitar 350 jam" },
-    // Hapus baris ini, juga kalimat dan tautan YouTube di pages/dampak.astro, saat rekaman 2026 diturunkan:
-    // paling lambat 12 April 2027, yaitu 12 bulan setelah program berakhir.
+    // Hapus baris ini saat rekaman 2026 diturunkan, paling lambat 12 April 2027 (12 bulan setelah program berakhir). Hapus juga
+    // kalimat rekaman 2026 di pages/dampak.astro (beserta tautannya), faqRekaman di data/bimbel.ts, dan butir Rekaman kelas di
+    // pages/privasi.astro.
     { angka: "42", label: "rekaman kelas Bimbel 2026 di YouTube, sekitar 60 jam" },
     { angka: "140", label: "siswa hadir di dua seminar terakhir" },
   ],

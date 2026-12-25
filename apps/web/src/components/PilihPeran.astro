@@ -1,5 +1,5 @@
 ---
-import { emailKemitraan, waDengan } from "../config/site";
+import { emailKemitraan, site, waDengan } from "../config/site";
 import { pesertaBimbel } from "../data/bimbel";
 import { panduanRelawan } from "../data/panduan";
 import { daftarPeran, kuotaPenuh } from "../data/pendaftaran";
@@ -107,12 +107,15 @@ const waMitra = waDengan("Halo K3, kami ingin bekerja sama dengan K3. Kami dari 
         <li>
           <strong class="font-semibold text-slate-900">Bantu di Konsultasi Jurusan.</strong>{" "}
           Peserta bisa bertanya kepadamu tentang kampus dan jurusanmu. Kamu memilih kontak yang ditampilkan, dan bisa minta datamu dihapus kapan saja lewat{" "}
-          <a href="/kontak" class={tautan}>email</a>.
+          <a href={`mailto:${site.social.email}`} class={tautan}>email ke {site.social.email}</a>.
           {
             waKonsultasi && (
-              <a href={waKonsultasi} target="_blank" rel="noopener noreferrer" class="tombol-kedua mt-3 flex w-fit">
-                <Icon name="MessageCircle" class="size-4" /> Aku bersedia
-              </a>
+              <>
+                {" "}Bersedia? Kirim nama, kampus, dan jurusanmu ke sekretariat.
+                <a href={waKonsultasi} target="_blank" rel="noopener noreferrer" class="tombol-kedua mt-3 flex w-fit">
+                  <Icon name="MessageCircle" class="size-4" /> Kabari lewat WhatsApp
+                </a>
+              </>
             )
           }
         </li>

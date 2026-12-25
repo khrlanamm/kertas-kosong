@@ -4,6 +4,9 @@ import PageHero from "../components/PageHero.astro";
 import { site } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
+// Hapus kalimat rekaman angkatan 2026 di butir Rekaman kelas saat rekamannya diturunkan, paling lambat 12 April 2027 (daftar
+// tempatnya di data/dampak.ts).
+
 /** Daftar isi, urut menurut halaman. Setiap id harus ada di sebuah h2 di bawah. */
 const bagian = [
   { id: "siapa-kami", judul: "Siapa kami" },
@@ -48,8 +51,8 @@ const bagian = [
       <li class="flex gap-3">
         <Icon name="Eye" class="mt-1 size-5 shrink-0 text-tinta-500" />
         <span>
-          Foto profil, alamat, dan nomor HP hanya dilihat kamu dan panitia. Rekaman kelas, nama tampil, poin, dan waktu hadir
-          bisa dilihat semua akun portal.{" "}
+          Foto profil, alamat, dan nomor HP hanya dilihat kamu dan panitia. Di bimbel, rekaman kelas, nama tampil, poin, dan waktu
+          hadir bisa dilihat semua akun portal.{" "}
           <a href="#siapa-melihat" class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Siapa yang bisa melihat</a>
         </span>
       </li>
@@ -64,8 +67,9 @@ const bagian = [
       <li class="flex gap-3">
         <Icon name="ShieldCheck" class="mt-1 size-5 shrink-0 text-tinta-500" />
         <span>
-          Kamu bisa keluar dari program atau menghapus akun kapan saja. Permintaan lewat email kami tindak lanjuti paling
-          lambat 3 × 24 jam.{" "}
+          Kamu bisa keluar dari program bimbel atau menghapus akun kapan saja. Pendaftaran seminar bisa kamu batalkan sendiri
+          selama pendaftaran masih dibuka dan kamu belum tercatat hadir. Permintaan lewat email kami tindak lanjuti paling lambat
+          3 × 24 jam.{" "}
           <a href="#hak-kamu" class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Hak kamu</a>
         </span>
       </li>
@@ -463,6 +467,8 @@ const bagian = [
           <strong>Keluar dari program</strong> kapan saja tanpa menghapus akun. Pendaftaran, keanggotaan, absen, poin,
           abstrak, koreksi poin, hadiah poin, jawaban formulir, sertifikat, salinan foto profil, dan jawaban pendaftaran
           beserta berkasnya di program itu ikut terhapus. Foto profil dan data pendaftaran di profil tetap tersimpan sampai akun dihapus.
+          Pendaftaran seminar bisa kamu batalkan sendiri selama pendaftaran masih dibuka dan kamu belum tercatat hadir. Sesudah itu,
+          minta panitia menghapusnya lewat email di atas, atau hapus akunmu.
         </li>
         <li>
           <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,

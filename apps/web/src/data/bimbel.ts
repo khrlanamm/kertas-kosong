@@ -201,7 +201,7 @@ export const untukOrangTua = [
   },
   {
     judul: "Rekaman kelas",
-    isi: "Kelas direkam. Wajah dan suara anak bisa ikut terekam bila kamera atau mikrofonnya menyala. Rekaman bisa ditonton semua akun portal, termasuk yang bukan peserta. Bapak/Ibu bisa meminta rekaman yang memuat anaknya diturunkan lewat email.",
+    isi: `Kelas direkam. Wajah dan suara anak bisa ikut terekam bila kamera atau mikrofonnya menyala. Rekaman bisa ditonton semua akun portal, termasuk yang bukan peserta. Bapak/Ibu bisa meminta panitia menghapus rekaman yang memuat anaknya. Kirim email ke ${site.social.email}.`,
   },
 ];
 
@@ -214,7 +214,7 @@ const tautanEmail = { href: `mailto:${site.social.email}`, label: `Email ${site.
  */
 export const faqGratis = {
   q: "Apakah bimbel dan seminarnya gratis?",
-  a: `Ya, gratis dari daftar sampai selesai, tanpa biaya apa pun. Tentor dan fasilitatornya relawan, dan kegiatannya didanai dari donasi berbagai pihak. Kalau ada yang meminta uang pendaftaran atas nama K3, jangan kirim dan laporkan ke ${site.social.email}.`,
+  a: `Ya, gratis dari daftar sampai selesai, tanpa biaya apa pun. Tentor dan fasilitatornya relawan, dan kegiatannya didanai dari donasi berbagai pihak. Kalau ada yang meminta uang pendaftaran atas nama K3, jangan kirim uangnya. Laporkan ke ${site.social.email}.`,
   tautan: [tautanEmail],
 };
 
@@ -246,6 +246,7 @@ export const faqSatuPeran = {
   tautan: [{ href: "/kontak", label: "Hubungi panitia" }],
 };
 
+/** Hapus kalimat rekaman angkatan 2026 saat rekamannya diturunkan, paling lambat 12 April 2027 (daftar tempatnya di data/dampak.ts). */
 export const faqRekaman = {
   q: "Siapa yang bisa melihat rekaman kelas?",
   a: "Semua akun yang sudah masuk ke portal dengan email terverifikasi, termasuk yang bukan peserta program. Dengan begitu peserta bisa belajar dari kelas lain. Sebagian rekaman angkatan 2026 terbuka di YouTube dan bisa ditonton siapa saja. Rekaman angkatan 2027 hanya dibagikan lewat portal. Rekaman memuat wajah dan suara pengajar dan peserta, jadi kami meminta persetujuan saat pendaftaran, dan persetujuan orang tua atau wali untuk peserta di bawah 18 tahun. Rekaman diturunkan paling lambat 12 bulan setelah program berakhir. Ingin rekaman diturunkan lebih awal? Hubungi panitia lewat email.",

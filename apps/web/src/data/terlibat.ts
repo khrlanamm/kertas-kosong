@@ -88,7 +88,7 @@ export const faqTerlibat = [
   faqRekaman,
   {
     q: "Donasi dipakai untuk apa?",
-    a: "Untuk baju Lebaran bagi anak yatim dan piatu lewat Gerakan 1000 Baju Lebaran, dan untuk program pendidikan K3. Donasi yang terkumpul pada 2024 sampai 2026 tertulis di halaman Ayo Berbagi.",
+    a: "Untuk baju Lebaran bagi anak yatim dan piatu lewat Gerakan 1000 Baju Lebaran, dan untuk program pendidikan K3. Donasi juga diarahkan kepada perempuan yang menjadi tulang punggung keluarga. Donasi yang terkumpul pada 2024 sampai 2026 tertulis di halaman Ayo Berbagi.",
     tautan: [{ href: "/program/ayo-berbagi#donasi", label: "Lihat donasi yang terkumpul" }],
   },
   faqHapusData,

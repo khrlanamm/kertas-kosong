@@ -23,13 +23,17 @@ const tahun = [...new Set(capaian.map((c) => c.tahun))];
     <p>
       Fokus kami adalah hasil nyata yang dirasakan individu, keluarga, dan masyarakat luas. Angka Ayo Kuliah 2024-2026
       dihitung dari jadwal, absensi, dan formulir pendaftaran. Angka lain ditampilkan per tahun.
-      Relawan dihitung per angkatan, dan pendamping 2024 termasuk fasilitator.
     </p>
   </PageHero>
 
   <section class="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20">
     <SectionHeading eyebrow="Ayo Kuliah 2024-2026" title="Tiga tahun bimbel dan seminar gratis" />
     <StatGrid items={dampakBimbel.angka} class="mt-8" />
+
+    <p class="mt-4 text-slate-600">
+      Jumlah tentor dan fasilitator adalah gabungan tiga angkatan, jadi relawan yang ikut lebih dari satu angkatan dihitung di
+      setiap angkatan. Fasilitator 2024 waktu itu disebut pendamping.
+    </p>
 
     <!-- Hapus paragraf ini saat rekaman 2026 diturunkan, paling lambat 12 April 2027 (lihat angka rekaman di data/dampak.ts). -->
     <p class="mt-4 text-slate-600">
