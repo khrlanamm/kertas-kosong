@@ -9,7 +9,7 @@
 
 dart2js 3.13.3 salah mengompilasi variabel lokal yang dipakai closure dan diisi di dalam `catch` sesudah `await`: sesudah blok `try` nilainya dibaca dari tempat yang salah. Di `halaman_absen.dart` akibatnya id program terbaca sebagai galat, jadi permintaan absen tidak pernah dikirim. `flutter test` berjalan di Dart VM dan tidak melihat cacat ini.
 
-Pemeriksaan program seminar sekarang ada di fungsi tersendiri yang mengembalikan galatnya. `apps/portal/tool/periksa-kompilasi.mjs` memindai hasil build dan menggagalkan deploy bila bentuk yang salah itu muncul lagi.
+Pemeriksaan program seminar sekarang ada di fungsi tersendiri yang mengembalikan galatnya. `apps/portal/tool/periksa-kompilasi.mjs` memindai hasil build dan menggagalkan deploy bila bentuk yang salah itu muncul lagi. Belakangan ternyata cacatnya juga mengenai `try` tanpa `await` dan variabel yang hanya kadang diisi di dalam `try`; lihat [portal.md](portal.md) bagian 10.
 
 ## Pemeriksaan manual
 
