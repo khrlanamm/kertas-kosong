@@ -62,9 +62,10 @@ abstract final class TeksPersetujuan {
 
   static const String seminarDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String seminarData =
-      'Data profilku (nama, nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, dan pendidikan) serta jawaban dan berkas yang kukirim di formulir '
-      'ini disimpan untuk mengelola seminar. Yang bisa melihatnya hanya panitia. Data ini ikut terhapus bila aku membatalkan '
-      'pendaftaran atau menghapus akun.';
+      'Data profilku (nama, nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, dan pendidikan), foto profil, serta jawaban dan berkas yang '
+      'kukirim di formulir ini disimpan untuk mengelola seminar. Yang bisa melihatnya hanya panitia. Foto dan berkas hanya bisa dibuka '
+      'olehku dan panitia. Data ini ikut terhapus bila aku membatalkan pendaftaran atau menghapus akun, dan dihapus otomatis 2 tahun '
+      'setelah program berakhir.';
 
   // ---------------------------------------------------------------------------------------------
   // Tentor dan fasilitator
