@@ -19,6 +19,9 @@ versi="$(date +%Y-%m-%d-%H%M)-$(git rev-parse --short HEAD)"
 rm -rf build/web
 flutter build web --release --dart-define-from-file=env/produksi.json --dart-define=VERSI_PORTAL="$versi"
 test -f build/web/main.dart.js
+# Tab yang masih terbuka membandingkan versinya dengan berkas ini (lib/widget/penjaga_versi.dart).
+printf '{"versi":"%s"}\n' "$versi" > build/web/versi.json
+test -s build/web/versi.json
 # Tes portal berjalan di Dart VM, jadi cacat dart2js hanya terlihat di hasil kompilasi (lihat berkasnya).
 node tool/periksa-kompilasi.mjs build/web/main.dart.js
 echo "Portal produksi siap, VERSI_PORTAL=$versi"

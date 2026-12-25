@@ -17,6 +17,7 @@ import 'widget/penanda_lambat.dart';
 import 'widget/penjaga_akun.dart';
 import 'widget/penjaga_keyboard.dart';
 import 'widget/penjaga_tulis.dart';
+import 'widget/penjaga_versi.dart';
 
 class PortalApp extends ConsumerStatefulWidget {
   const PortalApp({super.key});
@@ -100,8 +101,11 @@ class _PortalAppState extends ConsumerState<PortalApp> {
       builder: (context, child) => PenjagaKeyboard(
         child: PenjagaAkun(
           child: PenjagaTulis(
-            child: PenandaLambat(
-              child: PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
+            child: PenjagaVersi(
+              router: router,
+              child: PenandaLambat(
+                child: PenjagaKabar(router: router, child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         ),

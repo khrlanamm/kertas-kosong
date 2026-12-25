@@ -199,3 +199,20 @@ describe("apps/portal/web/index.html: tanpa JavaScript", () => {
     assert.match(tanpaSkrip(badan), /memerlukan JavaScript[\s\S]*href="https:\/\/kertaskosong\.id\/bimbel"/);
   });
 });
+
+describe("apps/portal/tool/build-produksi.sh: versi yang terpasang", () => {
+  const skrip = baca("apps/portal/tool/build-produksi.sh");
+
+  test("versi.json berisi versi yang sama dengan VERSI_PORTAL dan ditulis sesudah build", () => {
+    const build = skrip.search(/^flutter build web .*--dart-define=VERSI_PORTAL="\$versi"$/m);
+    const tulis = skrip.search(/^printf '\{"versi":"%s"\}\\n' "\$versi" > build\/web\/versi\.json$/m);
+    const periksa = skrip.search(/^test -s build\/web\/versi\.json$/m);
+    assert.ok(build > 0 && build < tulis && tulis < periksa, "urutan: flutter build, tulis versi.json, lalu periksa isinya");
+  });
+
+  test("versi.json tidak pernah diambil dari simpanan browser", () => {
+    const portal = firebase.hosting.find((h) => h.site === "kertas-kosong-portal");
+    const umum = portal.headers.find((h) => h.source === "**");
+    assert.equal(umum.headers.find((h) => h.key === "Cache-Control")?.value, "no-cache");
+  });
+});
