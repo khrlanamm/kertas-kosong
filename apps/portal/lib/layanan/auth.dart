@@ -1,6 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../util/bimbel/draf_form.dart';
+
+/// Hasil pengiriman email verifikasi untuk akun yang sedang masuk. [belumTahu]: tidak dikirim dari tab ini.
+enum KirimVerifikasi { belumTahu, mengirim, terkirim, gagal }
 
 class LayananAuth {
   LayananAuth(this._auth, {this.penyimpanDraf = const PenyimpanDrafBrowser()});
@@ -13,13 +17,15 @@ class LayananAuth {
 
   /// Perubahan status masuk. Begitu tidak ada akun yang masuk, semua draf formulir di browser ini dihapus juga: sesi bisa
   /// berakhir tanpa tombol Keluar (token dicabut, akun dihapus dari perangkat lain, keluar di tab lain). Begitu ada akun
-  /// yang masuk lagi, tanda [baruKeluar] dihapus.
+  /// yang masuk lagi, tanda [baruKeluar] dan [daftarLagi] dihapus.
   Stream<User?> get perubahan => _auth.authStateChanges().asyncMap((akun) async {
     if (akun == null) {
       hapusSemuaDrafForm(penyimpanDraf);
+      kirimVerifikasiStatus.value = KirimVerifikasi.belumTahu;
     } else {
       _baruKeluar = false;
       _akunHilang = false;
+      _daftarLagi = false;
       await _selaraskanToken(akun);
     }
     return akun;
@@ -46,10 +52,17 @@ class LayananAuth {
 
   Future<void> masukEmail(String email, String sandi) => _auth.signInWithEmailAndPassword(email: email.trim(), password: sandi);
 
+  /// Buat akun lalu kirim email verifikasinya. Email yang gagal terkirim tidak dilempar, karena akunnya sudah jadi: router sudah
+  /// memindahkan orang ke halaman verifikasi, dan di sana kegagalannya tampil lewat [kirimVerifikasiStatus].
   Future<void> daftarEmail(String email, String sandi, {String? lanjutUrl}) async {
     final kredensial = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: sandi);
     final akun = kredensial.user;
-    if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl);
+    if (akun == null) return;
+    try {
+      await _kirimVerifikasiKe(akun, lanjutUrl);
+    } catch (e) {
+      debugPrint('Email verifikasi belum terkirim: $e');
+    }
   }
 
   Future<void> kirimVerifikasi({String? lanjutUrl}) async {
@@ -57,9 +70,23 @@ class LayananAuth {
     if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl);
   }
 
+  /// Didengarkan halaman verifikasi, yang bisa sudah tampil sebelum pengiriman pertama selesai.
+  final ValueNotifier<KirimVerifikasi> kirimVerifikasiStatus = ValueNotifier(KirimVerifikasi.belumTahu);
+
+  Future<void> _kirimVerifikasiKe(User akun, String? lanjutUrl) async {
+    kirimVerifikasiStatus.value = KirimVerifikasi.mengirim;
+    try {
+      await _kirimEmailVerifikasi(akun, lanjutUrl);
+      kirimVerifikasiStatus.value = KirimVerifikasi.terkirim;
+    } catch (_) {
+      kirimVerifikasiStatus.value = KirimVerifikasi.gagal;
+      rethrow;
+    }
+  }
+
   /// Email verifikasi dengan tombol "Lanjutkan" ke [lanjutUrl]. Domain yang belum diizinkan di Firebase Auth tidak boleh
   /// menggagalkan pendaftaran: email dikirim tanpa tautan balik.
-  Future<void> _kirimVerifikasiKe(User akun, String? lanjutUrl) async {
+  Future<void> _kirimEmailVerifikasi(User akun, String? lanjutUrl) async {
     if (lanjutUrl == null) return akun.sendEmailVerification();
     try {
       await akun.sendEmailVerification(ActionCodeSettings(url: lanjutUrl));
@@ -108,9 +135,21 @@ class LayananAuth {
   /// HP, alamat, data wali) dan komputer bisa dipakai orang berikutnya. Semua jalur keluar lewat sini, jadi satu tempat cukup.
   Future<void> keluar() => _keluar(ingatTujuan: false);
 
-  /// Keluar di tengah pendaftaran (mis. salah email): sama dengan [keluar], tetapi router tetap membawa tautan pendaftaran
-  /// supaya akun berikutnya sampai di formulir yang sama.
+  /// Keluar di tengah pendaftaran: sama dengan [keluar], tetapi router tetap membawa tautan pendaftaran supaya akun berikutnya
+  /// sampai di formulir yang sama.
   Future<void> keluarTetapKeTujuan() => _keluar(ingatTujuan: true);
+
+  /// Keluar karena salah menulis email, untuk membuat akun lagi: halaman masuk terbuka di mode Daftar ([daftarLagi]).
+  /// [tetapKeTujuan] seperti [keluarTetapKeTujuan].
+  Future<void> keluarUntukDaftarLagi({required bool tetapKeTujuan}) async {
+    _daftarLagi = true;
+    try {
+      await _keluar(ingatTujuan: tetapKeTujuan);
+    } catch (_) {
+      _daftarLagi = false;
+      rethrow;
+    }
+  }
 
   Future<void> _keluar({required bool ingatTujuan}) async {
     hapusSemuaDrafForm(penyimpanDraf);
@@ -135,18 +174,35 @@ class LayananAuth {
   /// sendiri, bukan dari halaman akun sebelumnya. Tanda hanya hidup di tab ini: alamat QR absen yang dibuka sesudah keluar
   /// memuat halaman baru, jadi tujuannya tetap terbawa.
   bool get baruKeluar => _baruKeluar || _akunHilang;
+
+  bool _daftarLagi = false;
+
+  /// True sejak [keluarUntukDaftarLagi] sampai akun berikutnya masuk.
+  bool get daftarLagi => _daftarLagi;
 }
 
 /// Akun email dan kata sandi harus memverifikasi emailnya. Akun Google sudah diverifikasi Google.
 bool perluVerifikasiEmail(User akun) => !akun.emailVerified && akun.providerData.any((p) => p.providerId == 'password');
 
-/// Pesan galat autentikasi dalam bahasa Indonesia.
-String pesanGalatAuth(Object e) {
-  if (e is! FirebaseAuthException) return 'Terjadi kesalahan. Coba lagi.';
-  return switch (e.code) {
+/// Yang sedang dikerjakan orang saat galat autentikasi datang: kode yang sama bisa berarti lain.
+enum AksiAuth { masuk, google, daftar, aturUlang, verifikasi }
+
+/// Pesan galat autentikasi [e] dalam bahasa Indonesia, menurut [aksi]. Kodenya hanya ditulis di konsol browser.
+String pesanGalatAuth(Object e, {required AksiAuth aksi}) {
+  if (e is! FirebaseAuthException) return pesanKodeAuth('', aksi);
+  debugPrint('Galat auth saat ${aksi.name}: ${e.code}');
+  return pesanKodeAuth(e.code, aksi);
+}
+
+/// Kalimat untuk satu kode galat Firebase Auth.
+String pesanKodeAuth(String kode, AksiAuth aksi) {
+  return switch (kode) {
     'invalid-email' => 'Format email tidak valid.',
     'user-disabled' => 'Akun ini dinonaktifkan.',
-    'user-not-found' || 'wrong-password' || 'invalid-credential' => 'Email atau kata sandi salah.',
+    'user-not-found' || 'wrong-password' || 'invalid-credential' when aksi == AksiAuth.masuk =>
+      'Email atau kata sandi salah. Kalau akunmu dibuat dengan Google, pakai tombol "Masuk dengan Google".',
+    'user-not-found' when aksi == AksiAuth.aturUlang => 'Belum ada akun dengan email ini. Periksa ejaannya, atau tekan Daftar.',
+    'user-token-expired' => 'Sesi masukmu sudah berakhir. Masuk lagi.',
     'email-already-in-use' => 'Email ini sudah terdaftar. Silakan masuk.',
     'weak-password' => 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter.',
     'too-many-requests' => 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
@@ -154,6 +210,6 @@ String pesanGalatAuth(Object e) {
     'popup-blocked' => 'Jendela masuk diblokir browser. Izinkan pop-up untuk situs ini.',
     'network-request-failed' => 'Koneksi bermasalah. Periksa internet kamu.',
     'account-exists-with-different-credential' => 'Email ini sudah terdaftar dengan cara masuk lain.',
-    _ => 'Gagal masuk (${e.code}).',
+    _ => 'Belum berhasil. Muat ulang halaman, lalu coba lagi.',
   };
 }

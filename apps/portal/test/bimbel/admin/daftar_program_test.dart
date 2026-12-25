@@ -320,8 +320,7 @@ void main() {
       }
     }
 
-    // Kembali yang hanya mengganti langkah (?tab=) bukan pindah halaman: dialognya tetap terbuka, tetapi langkah Lanjutan sudah dilepas.
-    testWidgets('Salin program dari langkah Lanjutan, lalu Kembali ke langkah sebelumnya: salinannya tetap dibuka', (tester) async {
+    testWidgets('Salin program dari langkah Lanjutan, lalu Kembali ke langkah sebelumnya', (tester) async {
       final riwayat = RiwayatPeramban(tester);
       final fungsi = fungsiEditor();
       final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSalin);
@@ -337,12 +336,11 @@ void main() {
       await tester.pumpAndSettle();
       await riwayat.kembali(router);
       await tester.pumpAndSettle();
-      expect(router.state.uri.queryParameters['tab'], 'info');
-      expect(find.widgetWithText(FilledButton, 'Menyalin'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
       tahan.complete({'programId': 'salinan-1'});
       await tester.pumpAndSettle();
-      expect(router.state.uri.path, '/admin/program/salinan-1');
-      expect(find.text('Program disalin sebagai draf.'), findsOneWidget);
+      expect(find.text('Program "Bimbel UTBK Angkatan Contoh (salinan)" sudah dibuat sebagai draf. Buka dari daftar program.'), findsOneWidget);
+      expect(router.state.uri.toString(), '$alamat?tab=info');
     });
   });
 

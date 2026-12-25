@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import 'package:portal/data/model.dart';
@@ -17,6 +18,7 @@ import 'package:portal/halaman/admin/pengguna/detail_pengguna.dart';
 import 'package:portal/halaman/admin/pengguna/penyedia_pengguna.dart' show semuaPendaftaranAdminProvider;
 import 'package:portal/halaman/auth/masuk.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
+import 'package:portal/halaman/bimbel/admin/langkah_info.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/panel_detail.dart';
 import 'package:portal/halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
@@ -70,6 +72,9 @@ class _LayananAuthPalsu implements LayananAuth {
 
   @override
   bool get baruKeluar => false;
+
+  @override
+  bool get daftarLagi => false;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -1052,6 +1057,23 @@ void main() {
       await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Bonus 1 peserta belum disimpan.'));
     });
 
+    testWidgets('bonus belum disimpan tetap bisa disimpan sesudah Mode layar bersama ditutup', (tester) async {
+      final u = await buka(tester);
+      u.dunia.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 1}, aksi: Kontrak.aksiKelolaPresensiBonus);
+      await tester.ensureVisible(bonus);
+      await tester.enterText(bonus, '3');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Mode layar bersama'));
+      await tester.tap(find.byTooltip('Keluar dari mode layar bersama'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan bonus (1)'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(u.dunia.fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiBonus), hasLength(1));
+      expect(find.text('Bonus disimpan untuk 1 peserta.'), findsOneWidget);
+      await _backLangsung(tester, u.sebelum);
+    });
+
     testWidgets('bonus dan catatan peninjau sekaligus: tombol kembali bertanya satu kali, dan Batal tetap menjaga keduanya', (tester) async {
       final u = await buka(tester);
       await tester.ensureVisible(bonus);
@@ -1086,10 +1108,43 @@ void main() {
       await tester.enterText(catatan, 'Tambahkan contoh soalnya.');
       await tester.pumpAndSettle();
       await ketuk(tester, find.text('Mode layar bersama'));
+      expect(_adaTanda(tester), isTrue, reason: 'browser tetap bertanya sebelum tabnya ditutup');
       await tester.tap(find.byTooltip('Keluar dari mode layar bersama'));
       await tester.pumpAndSettle();
       diLayarQr(tester, bersama: false);
       await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Tambahkan contoh soalnya.'));
+    });
+
+    testWidgets('catatan peninjau di bagian "Sudah ditinjau" tetap dijaga sesudah bagian itu dilipat', (tester) async {
+      final u = await buka(tester);
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, [
+        fasil.buatAbstrak('uid-peserta-1', pertemuanId: p.id, status: StatusAbstrak.ditolak, catatan: 'Terlalu pendek.'),
+      ]);
+      await tester.pumpAndSettle();
+      final lipat = find.text('Sudah ditinjau (1)');
+      await ketuk(tester, lipat);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Terlalu pendek, tambahkan contoh.');
+      await tester.pumpAndSettle();
+      await ketuk(tester, lipat);
+      expect(catatan, findsNothing);
+      expect(_adaTanda(tester), isTrue);
+      await _keEntri(tester, u.sebelum);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      await ketuk(tester, lipat);
+      expect(find.text('Terlalu pendek, tambahkan contoh.'), findsOneWidget);
+    });
+
+    testWidgets('abstrak yang catatannya sedang ditulis hilang dari daftar: tidak ada lagi yang ditanyakan', (tester) async {
+      final u = await buka(tester);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Ringkas lagi.');
+      await tester.pumpAndSettle();
+      expect(_adaTanda(tester), isTrue);
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, []);
+      await tester.pumpAndSettle();
+      await _backLangsung(tester, u.sebelum);
     });
 
     testWidgets('catatan peninjau abstrak: Back peramban bertanya dulu', (tester) async {
@@ -1248,6 +1303,81 @@ void main() {
     testWidgets('layar lebar: Back peramban bertanya sebelum meninggalkan editor', (tester) async {
       final sebelum = await buka(tester, lebar: 1280);
       await _backBertanya(tester, sebelum: sebelum, isian: find.text(catatan));
+    });
+  });
+
+  // Langkah editor hanya berbeda di `?tab=`, jadi onExit rutenya tidak dipanggil: editornya sendiri yang menjaga.
+  group('Kembali ke langkah sebelumnya di editor program', () {
+    const info = '/admin/program/$idProgramContoh';
+
+    testWidgets('detail pendaftar di ponsel: Kembali hanya menutup detailnya; Kembali berikutnya baru ke langkah sebelumnya', (tester) async {
+      final dunia = await _mulai(tester, admin: true, tinggi: 1600, awal: info);
+      dunia.repo
+        ..isiPendaftarProgram(idProgramContoh, [buatPeserta('p1')])
+        ..isiCatatanInternal(idProgramContoh, 'p1', null);
+      final sebelum = _entri(tester);
+      await ketuk(tester, find.byKey(const ValueKey('langkah-pendaftar')));
+      final langkah = _lokasi(tester);
+      await ketuk(tester, find.byKey(const ValueKey('baris-p1')));
+      expect(find.byType(PanelDetailPendaftar), findsOneWidget);
+
+      await _keEntri(tester, sebelum);
+      expect(find.byType(PanelDetailPendaftar), findsNothing);
+      expect(_lokasi(tester), langkah);
+      expect(find.byKey(const ValueKey('baris-p1')), findsOneWidget);
+
+      await _keEntri(tester, sebelum);
+      expect(_lokasi(tester), info);
+      expect(find.byKey(const ValueKey('baris-p1')), findsNothing);
+      expect(find.byType(LangkahInfo), findsOneWidget);
+    });
+
+    testWidgets('dialog berisian: bertanya dulu; Batal mempertahankan dialog dan langkahnya, Buang menutup dialognya', (tester) async {
+      await _mulai(
+        tester,
+        admin: true,
+        awal: info,
+        tambahan: [semuaPenggunaProvider.overrideWith((ref) => Stream.value(const []))],
+      );
+      final sebelum = _entri(tester);
+      await ketuk(tester, find.byKey(const ValueKey('langkah-sertifikat')));
+      final langkah = _lokasi(tester);
+      await ketuk(tester, find.text('Tambahan'));
+      await ketuk(tester, tombolBank('Tambah sertifikat tambahan'));
+      final nama = find.byKey(const ValueKey('tambahan-nama'));
+      await tester.enterText(nama, 'Dr. Andi Contoh');
+      await tester.pumpAndSettle();
+
+      await _keEntri(tester, sebelum);
+      expect(find.text('Pindah langkah?'), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      expect(find.text('Dr. Andi Contoh'), findsOneWidget);
+      expect(_lokasi(tester), langkah);
+
+      await _keEntri(tester, sebelum);
+      await _jawab(tester, 'Buang dan pindah');
+      expect(nama, findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(_lokasi(tester), info);
+      expect(find.byType(LangkahInfo), findsOneWidget);
+      expect(_adaTanda(tester), isFalse);
+    });
+
+    testWidgets('dialog tanpa tulisan ikut tertutup, tidak mengambang di langkah lain', (tester) async {
+      await _mulai(
+        tester,
+        admin: true,
+        awal: info,
+        tambahan: [semuaPenggunaProvider.overrideWith((ref) => Stream.value(const []))],
+      );
+      final sebelum = _entri(tester);
+      await ketuk(tester, find.byKey(const ValueKey('langkah-sertifikat')));
+      await ketuk(tester, find.text('Tambahan'));
+      await ketuk(tester, tombolBank('Tambah sertifikat tambahan'));
+      expect(find.byKey(const ValueKey('tambahan-nama')), findsOneWidget);
+      await _backLangsung(tester, sebelum);
+      expect(find.byKey(const ValueKey('tambahan-nama')), findsNothing);
+      expect(find.byType(LangkahInfo), findsOneWidget);
     });
   });
 

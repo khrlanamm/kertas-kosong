@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/layanan/batas_tulis.dart';
@@ -152,5 +153,21 @@ void main() {
   test('tulisan yang berhasil dan yang ditolak diteruskan apa adanya', () async {
     expect(await batasiTulis(Future.value(7)), 7);
     await expectLater(batasiTulis(Future<void>.error(StateError('ditolak'))), throwsStateError);
+  });
+
+  test('pesanGagal menyebut sebabnya; tulisan yang hanya tertunda tidak disebut gagal', () {
+    const ditolak = GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+    expect(pesanGagal('Gagal menyimpan', ditolak), 'Gagal menyimpan: Kamu tidak punya izin untuk melakukan ini.');
+    expect(pesanGagal('Gagal menyimpan', StateError('x')), 'Gagal menyimpan: ${GalatBimbel.pesanUmum}');
+    expect(pesanGagal('Gagal menyimpan', GalatTertunda(Future.value())), galatTulisTertunda.pesan);
+  });
+
+  test('simpanan Firestore yang tidak selesai selalu dikabarkan lewat pesanGagal', () {
+    final langsung = RegExp(r"'(Gagal (menyimpan|membuat|menghapus|mengubah)[^'\$]*|Gagal: |\$gagal: )\$\{GalatBimbel\.dari");
+    final pelanggar = [
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')))
+        if (langsung.hasMatch(f.readAsStringSync())) f.path,
+    ];
+    expect(pelanggar, isEmpty);
   });
 }

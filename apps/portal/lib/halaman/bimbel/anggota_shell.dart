@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,6 +103,10 @@ class AnggotaShell extends ConsumerWidget {
     void pilih(int i) => context.go(menu[i].rute);
 
     if (!lebar) {
+      // Label terpanjang ("Perpustakaan") butuh 78 dp pada ukuran huruf tema. Di tujuan yang lebih sempit hurufnya mengecil, juga
+      // bila teks ponsel diperbesar (NavigationBar membatasinya 1,3), supaya katanya tidak patah dan ikonnya tetap sejajar.
+      final skala = math.min(MediaQuery.textScalerOf(context).scale(11.5) / 11.5, 1.3);
+      final pasLabel = math.min(1.0, lebarLayar / menu.length / (78 * skala));
       return Scaffold(
         appBar: bilahAtas,
         body: child,
@@ -108,13 +114,10 @@ class AnggotaShell extends ConsumerWidget {
           position: DecorationPosition.foreground,
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
           child: NavigationBar(
-            // Label terpanjang ("Perpustakaan") pas selebar 390 dp; di layar yang lebih sempit hurufnya ikut mengecil, bukan patah.
-            labelTextStyle: lebarLayar >= 390
-                ? null
-                : WidgetStateProperty.resolveWith((s) {
-                    final gaya = Theme.of(context).navigationBarTheme.labelTextStyle?.resolve(s);
-                    return gaya?.copyWith(fontSize: (gaya.fontSize ?? 11.5) * lebarLayar / 390);
-                  }),
+            labelTextStyle: WidgetStateProperty.resolveWith((s) {
+              final gaya = Theme.of(context).navigationBarTheme.labelTextStyle?.resolve(s);
+              return gaya?.copyWith(fontSize: (gaya.fontSize ?? 11.5) * pasLabel);
+            }),
             selectedIndex: terpilih,
             onDestinationSelected: pilih,
             destinations: [
@@ -130,6 +133,8 @@ class AnggotaShell extends ConsumerWidget {
         children: [
           NavigationRail(
             selectedIndex: terpilih,
+            // Ponsel besar mendatar: enam butir lebih tinggi daripada layarnya.
+            scrollable: true,
             labelType: NavigationRailLabelType.all,
             backgroundColor: Colors.white,
             onDestinationSelected: pilih,
@@ -148,7 +153,7 @@ class AnggotaShell extends ConsumerWidget {
 /// Merek bertulisan didahulukan (permintaan pemilik). Bila nama program tidak lagi punya ruang yang layak di sampingnya
 /// (ponsel umumnya), nama program disembunyikan di ponsel karena beranda sudah menampilkannya; di layar lebar merek yang
 /// mengalah menjadi tanda kertas saja. [paksaRingkas] (teks diperbesar di atas 1,3 atau layar di bawah 360 dp) selalu
-/// memakai tanda kertas saja supaya muat di tinggi bilah, dan nama program tetap tampil.
+/// memakai tanda kertas saja supaya nama program tetap punya ruang dan tampil.
 class JudulBilahAnggota extends StatelessWidget {
   const JudulBilahAnggota({super.key, required this.judul, required this.lebar, required this.paksaRingkas, this.tujuan = Rute.beranda});
 
@@ -177,11 +182,11 @@ class JudulBilahAnggota extends StatelessWidget {
               Container(width: 1, height: 24, margin: const EdgeInsets.only(left: Jarak.s1), color: Warna.garis),
             const SizedBox(width: Jarak.s2),
             Expanded(
-              // Ponsel: judul program yang panjang boleh dua baris dengan huruf sedikit lebih kecil, bukan langsung terpotong.
-              // Teks yang diperbesar tetap satu baris supaya muat di tinggi bilah.
+              // Ponsel: judul program yang panjang boleh dua baris, bukan langsung terpotong. AppBar membatasi pembesaran judulnya
+              // 1,34, jadi dua baris selalu muat di tinggi bilah.
               child: Text(
                 judul,
-                maxLines: !lebar && MediaQuery.textScalerOf(context).scale(1) < 1.3 ? 2 : 1,
+                maxLines: lebar ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
               ),

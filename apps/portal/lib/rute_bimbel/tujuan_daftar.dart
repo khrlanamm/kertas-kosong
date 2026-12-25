@@ -5,12 +5,16 @@ import 'tentukan_redirect.dart' show layak;
 
 /// Keterangan satu tautan pendaftaran.
 class TujuanDaftar {
-  const TujuanDaftar({required this.judul, this.langkahAkhir = 'Isi formulir'});
+  const TujuanDaftar({required this.judul, this.langkahAkhir = 'Isi formulir', this.masukDulu = false});
 
   final String judul;
 
   /// Nama langkah ketiga, sesudah akun dan profil.
   final String langkahAkhir;
+
+  /// Halaman masuk terbuka di mode Masuk, bukan Daftar: yang memindai QR absen seminar biasanya sudah mendaftar, dan kodenya
+  /// berganti tiap menit.
+  final bool masukDulu;
 }
 
 const Set<String> _peran = {'peserta', 'tentor', 'fasilitator'};
@@ -29,7 +33,7 @@ TujuanDaftar? tujuanDaftar(String? ke) {
     ['daftar', final p] when _peran.contains(p) => TujuanDaftar(judul: 'Daftar sebagai $p'),
     ['program', _] => const TujuanDaftar(judul: 'Daftar program'),
     ['absen'] when (uri.queryParameters['p'] ?? '').isNotEmpty && !uri.queryParameters.containsKey('s') =>
-      const TujuanDaftar(judul: 'Absen seminar', langkahAkhir: 'Absen'),
+      const TujuanDaftar(judul: 'Absen seminar', langkahAkhir: 'Absen', masukDulu: true),
     _ => null,
   };
 }

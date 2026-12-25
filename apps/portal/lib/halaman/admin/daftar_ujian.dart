@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/batas_tulis.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../util/saring.dart';
@@ -53,7 +54,7 @@ class _HalamanDaftarUjianState extends ConsumerState<HalamanDaftarUjian> {
           );
       if (mounted) context.go('/admin/ujian/$id');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal membuat tryout: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) tampilkanPesan(context, pesanGagal('Gagal membuat tryout', e), galat: true);
     }
   }
 

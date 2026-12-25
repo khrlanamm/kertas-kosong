@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/widget/penjaga_keyboard.dart';
@@ -66,6 +67,38 @@ void main() {
     await _bukaDialog(tester, penjaga: true);
     expect(_kolomTerlihat(tester), isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tombol di atas kolom mati bersama kolomnya saat menyimpan: kolomnya tidak menahan fokus', (tester) async {
+    aturLayar(tester, 390, _tinggiLayar);
+    final kolom = FocusNode();
+    final tombol = FocusNode();
+    addTearDown(kolom.dispose);
+    addTearDown(tombol.dispose);
+    var sibuk = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => PenjagaKeyboard(child: child!),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => Column(
+              children: [
+                TextButton(focusNode: tombol, onPressed: sibuk ? null : () => setState(() => sibuk = true), child: const Text('Simpan')),
+                TextField(focusNode: kolom, enabled: !sibuk),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Judul baru');
+    tombol.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(sibuk, isTrue);
+    expect(kolom.hasFocus, isFalse, reason: 'kolom mati yang memegang fokus tidak bisa disunting lagi di web');
+    expect(find.text('Judul baru'), findsOneWidget);
   });
 
   testWidgets('tanpa kolom yang difokus: tidak ada yang digulir dan tidak ada galat', (tester) async {

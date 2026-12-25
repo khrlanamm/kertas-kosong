@@ -139,7 +139,7 @@ Rules baru memblokir tulis langsung admin dari klien ke `program`, `pendaftar` (
 firebase deploy --only firestore:rules,storage,hosting:kertas-kosong-portal
 ```
 
-`firebase deploy` menjalankan `predeploy` situs portal, yaitu `apps/portal/tool/build-produksi.sh`. Skrip itu menolak `produksi.json` yang menyalakan `PAKAI_EMULATOR`, menghapus `apps/portal/build/web`, membangun portal dengan `VERSI_PORTAL` berisi tanggal dan sha pendek, lalu memindai hasilnya ([portal.md](portal.md) bagian 10; butuh `npm install` di `functions`). Pastikan log deploy memuat keluaran `flutter build` dan baris "Portal produksi siap"; bila tidak ada, portal yang terunggah bukan build baru. Jangan menulis perintah predeploy yang memuat `=` langsung di `firebase.json`: Firebase CLI melewatinya tanpa galat, dan pada 3 Desember 2026 build emulator lama dari `build/web` ikut terunggah sehingga portal produksi tersambung ke emulator.
+`firebase deploy` menjalankan `predeploy` situs portal, yaitu `apps/portal/tool/build-produksi.sh`. Skrip itu menolak `produksi.json` yang menyalakan `PAKAI_EMULATOR`, menghapus `apps/portal/build/web`, membangun portal dengan `VERSI_PORTAL` berisi tanggal dan sha pendek, menulis nilai yang sama ke `versi.json` supaya tab yang masih terbuka tahu ada versi baru, lalu memindai hasilnya ([portal.md](portal.md) bagian 10; butuh `npm install` di `functions`). Pastikan log deploy memuat keluaran `flutter build` dan baris "Portal produksi siap"; bila tidak ada, portal yang terunggah bukan build baru. Jangan menulis perintah predeploy yang memuat `=` langsung di `firebase.json`: Firebase CLI melewatinya tanpa galat, dan pada 3 Desember 2026 build emulator lama dari `build/web` ikut terunggah sehingga portal produksi tersambung ke emulator.
 
 ### Langkah 4: verifikasi
 
@@ -202,12 +202,14 @@ Tidak boleh ada galat tak terduga. Fungsi `retensi` mencatat tiap hari pukul 03:
 ```sh
 curl -sI https://kertas-kosong.web.app/cbt
 curl -sI https://kertas-kosong-portal.web.app/
+curl -s https://kertas-kosong-portal.web.app/versi.json
 curl -s https://kertas-kosong.web.app/ayo-terlibat | grep -o 'https://kertas-kosong-portal.web.app/daftar/[a-z]*' | sort -u
 curl -s https://kertas-kosong.web.app/privasi | grep -c -i rekaman
 ```
 
 - `/cbt` harus menjawab 302 dengan `location` ke `https://kertas-kosong-portal.web.app`.
 - Header portal harus memuat `cache-control: no-cache`, `x-frame-options: DENY`, `permissions-policy`, dan `content-security-policy-report-only` (CSP masih mode lapor).
+- `versi.json` harus memuat versi dari baris "Portal produksi siap" di log deploy. Bila jawabannya HTML, berkasnya tidak ikut terunggah.
 - Halaman `/ayo-terlibat` harus memuat tiga tautan daftar: peserta, tentor, dan fasilitator.
 - Halaman `/privasi` harus memuat kata "rekaman" (hitungannya lebih dari 0).
 - Website menyajikan HTML dengan cache satu jam, jadi peramban yang baru berkunjung bisa masih menampilkan versi lama sampai dimuat ulang paksa. Periksa dengan `curl` sebelum menyimpulkan bahwa deploy gagal.
@@ -215,7 +217,7 @@ curl -s https://kertas-kosong.web.app/privasi | grep -c -i rekaman
 ### Di peramban dan ponsel
 
 - Buka portal di jendela penyamaran (incognito) dan muat ulang paksa dua kali. Masuk sebagai admin dan buka `/admin/program`.
-- Ponsel yang pernah membuka portal lama: buka portal, lalu periksa **Versi portal** di halaman Profil (`/profil`). Bila masih versi lama atau "dev", tutup semua tab portal lalu buka lagi, atau hapus data situs di pengaturan peramban.
+- Ponsel yang pernah membuka portal lama: buka portal, lalu periksa **Versi portal** di halaman Profil (`/profil`). Bila masih versi lama atau "dev", tutup semua tab portal lalu buka lagi, atau hapus data situs di pengaturan peramban. Tab yang masih terbuka sejak sebelum rilis menampilkan "Versi baru portal tersedia." begitu aktif lagi; kecuali pada rilis pertama yang memuat fitur itu (A-195), jadi minta relawan memuat ulang tab portalnya sekali.
 - Storage: di Firebase Console, buka Storage dan pastikan folder `foto/` tidak menyisakan berkas sesudah uji dan pembersihan (hanya berkas milik program asli yang boleh ada).
 - Jalankan lagi pemeriksaan di bagian 3 sesudah uji Desember dan pembersihannya.
 

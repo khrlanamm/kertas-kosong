@@ -24,11 +24,12 @@ import '../bimbel/bantu/fake_fungsi_bimbel.dart';
 // satu. Tanpa nama, mesin web membuang semua teks yang menyatu ke simpul dialognya. AlertDialog sudah mengurusnya sendiri.
 // Semantik menyala secara bawaan di `testWidgets`.
 
-/// Simpul yang memberi nama rute (dialog) kepada pembaca layar.
-SemanticsFinder _dialogBernama(String judul) => find.semantics.byPredicate((n) {
-  final f = n.flagsCollection;
-  return f.namesRoute && f.scopesRoute && n.label == judul;
-}, describeMatch: (_) => 'dialog bernama "$judul"');
+/// Simpul berperan dialog yang bernama [judul]. Namanya harus di simpul itu sendiri: simpul lain yang bernama di dalamnya diabaikan
+/// mesin web, dan pembaca layar hanya menyebut "dialog".
+SemanticsFinder _dialogBernama(String judul) => find.semantics.byPredicate(
+  (n) => n.role == SemanticsRole.dialog && n.flagsCollection.namesRoute && n.label == judul,
+  describeMatch: (_) => 'dialog bernama "$judul"',
+);
 
 SemanticsFinder _judulTerbaca(String judul) =>
     find.semantics.byPredicate((n) => n.label == judul && n.flagsCollection.isHeader, describeMatch: (_) => 'judul "$judul"');
@@ -185,7 +186,7 @@ void main() {
     await _pasang(tester, (c) => tampilkanPotongFoto(c, pratinjau: (bytes: bukanGambar, lebar: 400, tinggi: 300, tipe: 'image/jpeg'), sisiTerpendek: 3024));
     final data = dataPenggeser();
     expect(data.label, 'Perbesaran foto');
-    expect(data.value, 'Perbesar 1.0 kali');
+    expect(data.value, 'Perbesaran foto 1,0 kali', reason: 'mesin web tidak menulis label penggeser, hanya nilainya');
     expect(data.hasAction(SemanticsAction.increase), isTrue);
   });
 

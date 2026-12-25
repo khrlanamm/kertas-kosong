@@ -720,6 +720,22 @@ void main() {
       expect(find.text('2 dipilih'), findsNothing);
     });
 
+    testWidgets('pesan hasil ditutup begitu pendaftar berikutnya dicentang, supaya bilah aksinya tidak tertutup', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), lebar: 390, tinggi: 844);
+      programPutuskan(p.fungsi);
+      final bilah = find.byKey(const ValueKey('batang-massal'));
+      await tester.scrollUntilVisible(pilih('p1'), 300, scrollable: find.byType(Scrollable).first);
+      await ketukDi(tester, pilih('p1'));
+      await ketukDi(tester, find.descendant(of: bilah, matching: find.text('Terima')));
+      await tester.tap(dalamAlert(find.text('Terima')));
+      await tester.pumpAndSettle();
+      expect(bilah, findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+      await ketukDi(tester, pilih('p3'));
+      expect(find.descendant(of: bilah, matching: find.text('Terima')).hitTestable(), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing, reason: 'pesannya di dasar layar, tepat di atas bilah yang baru muncul');
+    });
+
     testWidgets('galat satu baris tidak membatalkan yang lain dan baris gagal tetap terpilih', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       programPutuskan(p.fungsi, gagal: {'p3': 'Orang ini sudah terdaftar di program lain.'}, peringatan: {'p1': 'Dikeluarkan dari slot A_pu.'});

@@ -84,6 +84,12 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     });
   }
 
+  /// Bilah aksi massal akan muncul di dasar layar: tutup pesan yang sedang tampil di sana. Letak pesan ditentukan saat ditampilkan,
+  /// jadi pesan hasil keputusan tadi menutupi tombolnya.
+  void _tutupPesanDiDasar() {
+    if (_kunciMassal.currentContext == null) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  }
+
   void _ubahPilihan(String uid) {
     if (_dipilih.contains(uid)) {
       setState(() => _dipilih.remove(uid));
@@ -93,10 +99,12 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       _pesan('Paling banyak ${Kontrak.batasPutuskanMaks} pendaftar sekali proses.', galat: true);
       return;
     }
+    _tutupPesanDiDasar();
     setState(() => _dipilih.add(uid));
   }
 
   void _pilihSemua(List<PendaftarProgram> daftar, bool semua) {
+    if (semua) _tutupPesanDiDasar();
     setState(() {
       if (!semua) {
         _dipilih.removeAll([for (final d in daftar) d.uid]);

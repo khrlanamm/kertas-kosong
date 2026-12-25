@@ -9,6 +9,7 @@ import '../../data/bimbel/model_program.dart';
 import '../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, programAdminProvider;
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/batas_tulis.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../util/admin/data_pengguna.dart';
@@ -61,7 +62,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
       await ref.read(repoProvider).aturPeran(p.uid, peran);
       if (mounted) tampilkanPesan(context, 'Peran ${p.nama} diubah.');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal mengubah peran: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) tampilkanPesan(context, pesanGagal('Gagal mengubah peran', e), galat: true);
     }
   }
 

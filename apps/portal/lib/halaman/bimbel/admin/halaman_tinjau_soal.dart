@@ -12,6 +12,7 @@ import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart' show programAdminProvider;
 import '../../../data/model.dart' show Stimulus;
 import '../../../data/providers.dart' show authProvider, penggunaProvider;
+import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_bank.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -252,7 +253,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     } catch (e) {
       if (!mounted) return false;
       if (giliran == _giliran) setState(() => _sibuk = false);
-      _pesan('$gagal: ${GalatBimbel.dari(e).pesan}', galat: true);
+      _pesan(pesanGagal(gagal, e), galat: true);
       return false;
     }
   }

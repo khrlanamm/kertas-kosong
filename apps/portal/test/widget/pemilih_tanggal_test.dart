@@ -3,13 +3,14 @@ import 'dart:io';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/halaman/bimbel/admin/jadwal/pemilih_waktu.dart' show pilihJamBawaan;
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show pilihTanggalWib;
 import 'package:portal/tema.dart';
 
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 
 // Pemilih tanggal bawaan memperbesar angkanya sampai dua kali, sedangkan lebar selnya mengikuti layar: di ponsel dengan teks
-// besar tanggal 20 sampai 31 terpotong menjadi "2" atau "3".
+// besar tanggal 20 sampai 31 terpotong menjadi "2" atau "3". Muka jam 24 jam sama: angka lingkar dalam dan luarnya bertumpuk.
 
 void main() {
   setUpAll(muatFontPortal);
@@ -40,8 +41,28 @@ void main() {
     });
   }
 
-  test('setiap pemilih tanggal di lib membatasi skala teksnya', () {
-    final pemakaian = RegExp(r'(?<![A-Za-z0-9_])showDate(Range)?Picker\(');
+  testWidgets('pemilih jam: 24 jam, dan angkanya diperbesar paling banyak 1,3 kali', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buatTema(),
+        builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)), child: child!),
+        home: Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(onPressed: () => pilihJamBawaan(c, awal: const TimeOfDay(hour: 19, minute: 0)), child: const Text('buka')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('buka'));
+    await tester.pumpAndSettle();
+    final data = MediaQuery.of(tester.element(find.byType(TimePickerDialog)));
+    expect(data.textScaler.scale(10), 13);
+    expect(data.alwaysUse24HourFormat, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('setiap pemilih tanggal dan jam di lib membatasi skala teksnya', () {
+    final pemakaian = RegExp(r'(?<![A-Za-z0-9_])show(Date(?:Range)?|Time)Picker\(');
     var jumlah = 0;
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
       final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
@@ -55,9 +76,9 @@ void main() {
           if (isi[i] == ')') dalam--;
           i++;
         }
-        expect(isi.substring(m.end, i), contains('builder: pembungkusTanggal'), reason: f.path);
+        expect(isi.substring(m.end, i), contains(m[1] == 'Time' ? 'builder: pembungkusJam' : 'builder: pembungkusTanggal'), reason: f.path);
       }
     }
-    expect(jumlah, greaterThanOrEqualTo(5));
+    expect(jumlah, greaterThanOrEqualTo(8));
   });
 }

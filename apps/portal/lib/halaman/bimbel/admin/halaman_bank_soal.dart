@@ -330,6 +330,7 @@ class _KartuModul extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
+            container: true,
             button: true,
             child: InkWell(
               onTap: padaDaftar,

@@ -568,7 +568,7 @@ Lihat pesan yang tampil di layar peserta:
 | Kamu belum terdaftar di seminar ini. | Absen seminar: akun belum mendaftar. Selama absen dibuka, peserta menekan **Daftar di tempat** (bagian 9.6). |
 | Pendaftaranmu belum diterima panitia. | Absen seminar: pendaftar masih menunggu. Terima di langkah **Pendaftar**, lalu minta peserta absen lagi, atau tekan **Tandai hadir** di langkah **Absen**. |
 
-Bila peserta tidak bisa masuk: periksa apakah ia membuka dari browser di dalam aplikasi lain (bagian 16), atau belum melengkapi profil. Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
+Bila peserta tidak bisa masuk: periksa apakah ia membuka dari browser di dalam aplikasi lain (bagian 16), belum melengkapi profil, atau memakai cara masuk yang lain dari saat mendaftar (Google atau email dan kata sandi). Layar absen mencoba kirim ulang sampai 3 kali bila jaringan terganggu.
 
 ### Tombol Meet tidak aktif
 
@@ -628,6 +628,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 - Tombol **Tandai selesai** mati: program belum melewati fase terakhir. Cara menutup lebih awal ada di bagian 11.1.
 - "... paling banyak N karakter (satu emoji bisa dihitung dua atau lebih).": teksnya melewati batas server walau penghitung di bawah isiannya belum penuh. Persingkat teksnya atau kurangi emojinya.
 - "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi.": tabnya masih memakai portal versi lama. Salin dulu isian yang panjang, lalu muat ulang.
+- "Versi baru portal tersedia. Simpan dulu isianmu, lalu muat ulang.": portal baru saja diperbarui selagi tabnya terbuka. Simpan yang sedang diisi, lalu tekan **Muat ulang**. **Nanti** menundanya 3 jam. Peserta tidak melihatnya selagi mengerjakan subtes atau absen.
 - Nama di peringkat belum sesuai pengaturan: tekan **Hitung ulang peringkat**.
 
 ## 18. Kontak dan eskalasi

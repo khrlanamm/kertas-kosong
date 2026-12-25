@@ -8,6 +8,7 @@ import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/providers_bimbel.dart' show keanggotaanSayaProvider;
 import '../../../data/model.dart' show Stimulus;
 import '../../../data/providers.dart' show authProvider, penggunaProvider;
+import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_bank.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -140,7 +141,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _sibuk = false);
-      tampilkanPesan(context, 'Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
+      tampilkanPesan(context, pesanGagal('Gagal menyimpan', e), galat: true);
     }
   }
 
@@ -164,7 +165,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _sibuk = false);
-      tampilkanPesan(context, 'Gagal menghapus: ${GalatBimbel.dari(e).pesan}', galat: true);
+      tampilkanPesan(context, pesanGagal('Gagal menghapus', e), galat: true);
     }
   }
 

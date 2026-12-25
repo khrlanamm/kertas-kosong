@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/aliran_dokumen.dart' show samaIsi;
-import '../../layanan/batas_tulis.dart' show galatTulisTertunda, tungguTulis;
+import '../../layanan/batas_tulis.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
@@ -147,7 +147,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       context: context,
       initialTime: TimeOfDay(hour: wib.hour, minute: wib.minute),
       helpText: 'Pilih jam (WIB)',
-      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+      builder: pembungkusJam,
     );
     if (jam == null) return null;
     return dariWib(tanggal, jam);
@@ -218,7 +218,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     } catch (e) {
       if (mounted) {
         _laporkan();
-        _pesan('Gagal menyimpan: ${GalatBimbel.dari(e).pesan}', galat: true);
+        _pesan(pesanGagal('Gagal menyimpan', e), galat: true);
       }
     } finally {
       if (mounted) setState(() => _sibuk = _tertunda = false);
@@ -311,7 +311,7 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
       await repo.perbaruiUjian(u.id, {'status': terbit ? 'terbit' : 'draf'});
       if (mounted) _pesan(terbit ? 'Tryout diterbitkan.' : 'Tryout dijadikan draf.');
     } catch (e) {
-      if (mounted) _pesan('Gagal: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) _pesan(pesanGagal(terbit ? 'Gagal menerbitkan' : 'Gagal menjadikan draf', e), galat: true);
     }
   }
 

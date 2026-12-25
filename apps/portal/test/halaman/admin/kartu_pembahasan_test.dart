@@ -7,6 +7,7 @@ import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/kartu_pembahasan.dart';
 import 'package:portal/halaman/admin/tab_pengaturan.dart';
+import 'package:portal/layanan/batas_tulis.dart';
 
 import '../../bimbel/bantu/fixture_bimbel.dart' show jamTetap;
 import '../../bimbel/rute/bantu_rute.dart';
@@ -121,6 +122,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Gagal menyimpan: Kamu tidak punya izin'), findsOneWidget);
     expect(tester.widget<ButtonStyleButton>(_rilis).onPressed, isNotNull);
+  });
+
+  testWidgets('koneksi terputus: perubahannya tidak disebut gagal, karena terkirim sendiri sesudah tersambung', (tester) async {
+    final repo = await _pasang(tester, KartuPembahasan(ujian: _ujian(dirilis: true), tutup: true));
+    repo.galatPerbarui = GalatTertunda(Future.value());
+    await tester.tap(_tarik);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Tarik'));
+    await tester.pumpAndSettle();
+    expect(find.text(galatTulisTertunda.pesan), findsOneWidget);
+    expect(find.textContaining('Gagal'), findsNothing);
   });
 
   group('simpan Pengaturan', () {
