@@ -226,7 +226,7 @@ Future<_Dunia> _mulai(
       retry: (jumlah, galat) => null,
       overrides: [...dunia.overrides, ...tambahan],
       child: Consumer(
-        builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(ruteProvider), builder: skalaBuilder(skala)),
+        builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(konfigurasiRuteProvider), builder: skalaBuilder(skala)),
       ),
     ),
   );
@@ -511,6 +511,42 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(PopupMenuItem<String>, butir));
       await tester.pumpAndSettle();
+    }
+
+    for (final gagal in [false, true]) {
+      testWidgets('keluar dari program lewat Beranda: keanggotaannya hilang sebelum server menjawab, ${gagal ? 'galatnya' : 'pesannya'} tetap tampil', (tester) async {
+        final dunia = await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+        expect(_jalur(tester), '/beranda');
+        await menuAkun(tester, 'Data saya');
+        final keluar = find.widgetWithText(OutlinedButton, 'Keluar dari program');
+        await tester.ensureVisible(keluar);
+        await tester.tap(keluar);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'KELUAR');
+        await tester.pump();
+        final jawab = dunia.fungsi.tahan(Kontrak.callableKeluarProgram);
+        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+        await tester.pump();
+
+        dunia.repo.isiKeanggotaan(uidPesertaContoh, null);
+        await tester.pumpAndSettle();
+        expect(_jalur(tester), '/daftar', reason: 'gerbang menutup Beranda beserta Data saya di atasnya');
+        expect(find.byType(SnackBar), findsNothing);
+        if (gagal) {
+          jawab.completeError(const GalatBimbel(kode: 'internal', pesan: 'Server sedang sibuk. Coba lagi.'));
+        } else {
+          jawab.complete({'keluar': true});
+        }
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            gagal
+                ? 'Server sedang sibuk. Coba lagi. Bila pendaftarannya sudah tidak ada di Data saya, hubungi panitia supaya sisa datanya ikut dihapus.'
+                : 'Kamu sudah keluar dari program.',
+          ),
+          findsOneWidget,
+        );
+      });
     }
 
     testWidgets('akun tanpa profil: Data saya yang dibuka langsung atau dimuat ulang tidak berubah menjadi formulir profil', (tester) async {

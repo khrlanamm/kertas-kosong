@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/layanan/auth.dart';
+import 'package:portal/layanan/batas_tulis.dart' show tulisanTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
@@ -162,9 +163,12 @@ void main() {
       expect(draf.isi, hasLength(6));
 
       // Akun hilang (token dicabut, akun dihapus di perangkat lain, keluar di tab lain).
+      tulisanTertunda.value = 1;
+      addTearDown(() => tulisanTertunda.value = 0);
       auth.perubahan.add(null);
       await pumpEventQueue();
       expect(draf.isi.keys, ['tema']);
+      expect(tulisanTertunda.value, 0, reason: 'akun berikutnya tidak ditanya soal simpanan akun ini');
       expect(diterima, [uidSaya, null], reason: 'aliran asli tetap diteruskan apa adanya');
       expect(auth.keluarDipanggil, 0);
     });

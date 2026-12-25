@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -12,6 +15,7 @@ import 'bantu_daftar.dart';
 
 // Draf di halaman formulir: draf yang terlalu tua tidak dipulihkan, draf baru diberi stempel jam server, dan catatan
 // "disimpan di browser ini" dengan tombol Hapus draf selalu terlihat selama ada draf (bukan hanya saat draf dipulihkan).
+// Saat mengubah pendaftaran, draf tidak menimpa data yang dikirim sesudahnya, dan Hapus draf mengembalikan data tersimpan.
 
 final String _kunci = kunciDrafForm(uid: uidPesertaContoh, programId: idProgramContoh, peran: 'peserta');
 
@@ -21,11 +25,11 @@ class _MemoriTolakTulis extends PenyimpanDrafMemori {
   void tulis(String kunci, String nilai) {}
 }
 
-Future<Pasangan> _pasang(WidgetTester tester, {PenyimpanDrafMemori? draf}) {
-  final p = programDaftar();
+Future<Pasangan> _pasang(WidgetTester tester, {PenyimpanDrafMemori? draf, PendaftarProgram? saya, ProgramBimbel? program}) {
+  final p = program ?? programDaftar();
   final repo = FakeRepoBimbel()
     ..isiProgram(p.id, p)
-    ..isiPendaftarSaya(p.id, uidPesertaContoh, null);
+    ..isiPendaftarSaya(p.id, uidPesertaContoh, saya);
   final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': 'menunggu'});
   return pasangDaftar(
     tester,
@@ -37,11 +41,22 @@ Future<Pasangan> _pasang(WidgetTester tester, {PenyimpanDrafMemori? draf}) {
   );
 }
 
-String _draf({required DateTime ditulis}) => jsonEncode({
+String _draf({required DateTime ditulis, String jawaban = 'Draf jawaban'}) => jsonEncode({
   'v': 2,
   't': ditulis.millisecondsSinceEpoch,
-  'teks': {'asal': 'Draf jawaban'},
+  'teks': {'asal': jawaban},
 });
+
+/// Pendaftaran akun uji yang dikirim pada [dikirim] dan terakhir disentuh (juga oleh panitia) pada [diperbarui].
+PendaftarProgram _tersimpan({required DateTime dikirim, DateTime? diperbarui}) {
+  final data = Map<String, dynamic>.from(kasusSah('pendaftar').firstWhere((k) => k.nama == 'peserta dewasa gap year, diterima berkelas').data);
+  final isi = Map<String, dynamic>.from(data['data'] as Map);
+  isi['setuju'] = {...isi['setuju'] as Map, 'pada': Timestamp.fromDate(dikirim)};
+  isi['isian'] = {
+    'asal': {'teks': 'Jawaban tersimpan'},
+  };
+  return PendaftarProgram.dariMap(uidPesertaContoh, {...data, 'data': isi, 'diperbarui': Timestamp.fromDate(diperbarui ?? dikirim)}, programIdInduk: idProgramContoh);
+}
 
 Finder get _kolom => find.descendant(of: find.byKey(const ValueKey('pertanyaan-asal')), matching: find.byType(TextField));
 
@@ -78,6 +93,46 @@ void main() {
     });
   });
 
+  group('draf saat mengubah pendaftaran', () {
+    final dikirim = waktuBuka.subtract(const Duration(days: 2));
+
+    testWidgets('lebih tua dari pengiriman terakhir: diabaikan dan dihapus dari browser', (tester) async {
+      final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 3)))});
+      await _pasang(tester, draf: draf, saya: _tersimpan(dikirim: dikirim));
+      expect(_isiKolom(tester), 'Jawaban tersimpan');
+      expect(banner, findsNothing);
+      expect(draf.isi, isEmpty);
+    });
+
+    testWidgets('lebih baru: dipulihkan, juga bila panitia baru saja menulis catatan', (tester) async {
+      final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 1)))});
+      await _pasang(tester, draf: draf, saya: _tersimpan(dikirim: dikirim, diperbarui: waktuBuka.subtract(const Duration(hours: 1))));
+      expect(_isiKolom(tester), 'Draf jawaban');
+      expect(banner, findsOneWidget);
+    });
+
+    testWidgets('jawaban yang dikosongkan di draf tetap kosong', (tester) async {
+      final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 1)), jawaban: '')});
+      await _pasang(tester, draf: draf, saya: _tersimpan(dikirim: dikirim));
+      expect(_isiKolom(tester), isEmpty);
+      expect(banner, findsOneWidget);
+    });
+
+    testWidgets('Hapus draf mengembalikan jawaban tersimpan, dan drafnya benar-benar hilang', (tester) async {
+      final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka.subtract(const Duration(days: 1)))});
+      await _pasang(tester, draf: draf, saya: _tersimpan(dikirim: dikirim));
+      await ketuk(tester, find.text('Hapus draf'));
+      expect(_isiKolom(tester), 'Jawaban tersimpan');
+      expect(draf.isi, isEmpty);
+      expect(banner, findsNothing);
+      expect(find.text('Draf dihapus. Isian kembali ke data yang terakhir tersimpan.'), findsOneWidget);
+
+      await _ketik(tester, 'Jawaban baru');
+      expect(draf.isi.containsKey(_kunci), isTrue);
+      expect(banner, findsOneWidget);
+    });
+  });
+
   group('menyimpan draf', () {
     testWidgets('draf yang ditulis diberi stempel waktu jam server', (tester) async {
       final draf = PenyimpanDrafMemori();
@@ -101,13 +156,33 @@ void main() {
       expect(find.textContaining('komputer bersama'), findsOneWidget);
       expect(find.textContaining('7 hari'), findsOneWidget);
       expect(find.text('Hapus draf'), findsOneWidget);
+      expect(find.textContaining('tidak ikut tersimpan'), findsNothing);
     });
 
-    testWidgets('draf yang dipulihkan tetap ditandai sebagai dipulihkan', (tester) async {
-      final draf = PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka)});
-      await _pasang(tester, draf: draf);
-      expect(find.text('Isian terakhirmu dipulihkan dari draf di browser ini.'), findsOneWidget);
-      expect(find.text('Hapus draf'), findsOneWidget);
+    testWidgets('draf yang dipulihkan ditandai, dan menyebut apa yang harus diisi lagi', (tester) async {
+      const centang = 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. Hapus draf bila';
+      const berkas = 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. Hapus draf bila';
+      final berberkas = programDaftar(
+        timpa: {
+          'pendaftaran': {
+            'peserta': {
+              'info': '',
+              'pertanyaan': [
+                {'id': 'asal', 'label': 'Asal info', 'jenis': 'teks', 'wajib': false},
+                {'id': 'bukti', 'label': 'Bukti', 'jenis': 'berkas', 'wajib': true},
+              ],
+              'jenjang': ['sma'],
+            },
+          },
+        },
+      );
+      for (final (program, kalimat, bukan) in [(programDaftar(), centang, berkas), (berberkas, berkas, centang)]) {
+        await _pasang(tester, draf: PenyimpanDrafMemori({_kunci: _draf(ditulis: waktuBuka)}), program: program);
+        expect(find.text('Isian terakhirmu dipulihkan dari draf di browser ini.'), findsOneWidget);
+        expect(find.textContaining(kalimat), findsOneWidget);
+        expect(find.textContaining(bukan), findsNothing);
+        expect(find.text('Hapus draf'), findsOneWidget);
+      }
     });
 
     testWidgets('Hapus draf pada draf yang baru diketik menghapusnya dari browser dan menyembunyikan catatan', (tester) async {

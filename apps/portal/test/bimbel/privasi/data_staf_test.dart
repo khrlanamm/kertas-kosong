@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/privasi/aksi_akun.dart' show akibatSoal;
 import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show namaMapel;
 
@@ -207,7 +208,9 @@ void main() {
   // tentornya diberi tahu sebelum terlambat.
   group('nasib soal bank dan materi di dialog penghapusan', () {
     SoalBank soal(StatusBank status, {String id = 's', String pid = idProgramContoh}) => SoalBank.dariMap(id, {'status': status.nilai, 'programId': pid});
-    const ikut = 'soal bank milikmu yang masih draf atau perlu revisi ikut terhapus; ajukan dulu bila masih ingin dipakai panitia.';
+    const hilang = 'soal bank milikmu yang masih draf atau perlu revisi ikut terhapus';
+    const ikut = '$hilang; ajukan dulu bila masih ingin dipakai panitia.';
+    const simpan = '$hilang; isinya bisa kamu simpan dulu lewat Unduh data saya.';
     const tetap = 'Soal yang sudah diajukan atau disetujui tetap ada tanpa namamu.';
     const materi = 'Materi yang kamu unggah tetap ada tanpa namamu.';
     Finder diDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
@@ -218,14 +221,19 @@ void main() {
     }
 
     test('akibatSoal', () {
-      expect(akibatSoal(const []), '');
-      expect(akibatSoal([soal(StatusBank.draf), soal(StatusBank.perluRevisi)]), '2 $ikut');
-      expect(akibatSoal([soal(StatusBank.disetujui)]), tetap);
-      expect(akibatSoal([soal(StatusBank.diajukan), soal(StatusBank.draf)]), '1 $ikut $tetap');
+      expect(akibatSoal(const [], bisaAjukan: true), '');
+      expect(akibatSoal([soal(StatusBank.draf), soal(StatusBank.perluRevisi)], bisaAjukan: true), '2 $ikut');
+      expect(akibatSoal([soal(StatusBank.draf), soal(StatusBank.perluRevisi)], bisaAjukan: false), '2 $simpan');
+      expect(akibatSoal([soal(StatusBank.disetujui)], bisaAjukan: false), tetap);
+      expect(akibatSoal([soal(StatusBank.diajukan), soal(StatusBank.draf)], bisaAjukan: true), '1 $ikut $tetap');
     });
 
     void isiSoalDuaProgram(FakeRepoBimbel repo) {
       _isiTentor(repo, soal: false);
+      repo.isiKeanggotaan(
+        uidSaya,
+        const Keanggotaan(uid: uidSaya, programId: idProgramContoh, peran: PeranProgram.tentor, status: StatusPendaftar.diterima, mapel: ['pu'], nama: 'Rani Contoh'),
+      );
       repo.isiBankSoalSaya(uidSaya, [
         soal(StatusBank.draf, id: 's1'),
         soal(StatusBank.perluRevisi, id: 's2'),
@@ -258,6 +266,28 @@ void main() {
       expect(diDialog('1 $ikut $materi'), findsOneWidget);
       expect(diDialog(tetap), findsNothing);
     });
+
+    // Halaman Soal saya hanya membuka pengajuan bagi tentor yang diterima, punya mapel, dan programnya masih berjalan.
+    for (final (nama, ubah) in <(String, void Function(FakeRepoBimbel))>[
+      ('programnya sudah selesai', (repo) => repo.isiProgram(idProgramContoh, ProgramBimbel.dariMap(idProgramContoh, {...kasusSah('program').first.data, 'status': 'selesai'}))),
+      ('ia dikembalikan ke menunggu', (repo) => repo.isiKeanggotaan(uidSaya, anggotaMenunggu(PeranProgram.tentor, uid: uidSaya))),
+      ('mapelnya sudah dilepas', (repo) => repo.isiKeanggotaan(uidSaya, anggotaDiterima(PeranProgram.tentor, uid: uidSaya))),
+    ]) {
+      testWidgets('$nama: soal tidak bisa diajukan lagi, jadi yang disarankan menyimpan isinya', (tester) async {
+        await pasangDataSaya(
+          tester,
+          isi: (repo) {
+            isiSoalDuaProgram(repo);
+            ubah(repo);
+          },
+        );
+        for (final (tombol, jumlah) in [('Keluar dari program', 2), ('Hapus akun saya', 3)]) {
+          await _tekan(tester, _tombol(tombol));
+          expect(diDialog('$jumlah $simpan $tetap'), findsOneWidget, reason: tombol);
+          await batal(tester);
+        }
+      });
+    }
 
     testWidgets('daftar soal gagal dimuat: tentor tetap diberi tahu, tanpa jumlah', (tester) async {
       await pasangDataSaya(

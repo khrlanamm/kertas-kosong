@@ -25,6 +25,23 @@ void main() {
     expect(cari('HONG KONG'), ['Hong Kong DAK Tiongkok']);
     expect(cari('selandiabaru'), ['Selandia Baru']);
     expect(cari("cote d'ivoire"), hasLength(1));
+    for (final (ketikan, negara) in const [
+      ('hongaria', 'Hungaria'),
+      ('Turkey', 'Turki'),
+      ('Canada', 'Kanada'),
+      ('Italy', 'Italia'),
+      ('Spain', 'Spanyol'),
+      ('Brazil', 'Brasil'),
+      ('Mexico', 'Meksiko'),
+      ('Sweden', 'Swedia'),
+      ('Norway', 'Norwegia'),
+      ('Morocco', 'Maroko'),
+      ('Yemen', 'Yaman'),
+      ('Czech', 'Ceko'),
+    ]) {
+      expect(cari(ketikan), [negara], reason: ketikan);
+    }
+    expect(cari('Ireland'), contains('Irlandia'));
   });
 
   test('nama lain dicocokkan dari depannya saja, supaya hasilnya tidak bercampur', () {

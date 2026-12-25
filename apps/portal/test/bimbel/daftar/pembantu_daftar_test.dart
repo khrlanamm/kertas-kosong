@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show TextSelection;
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart' show OpsiKabar;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/teks_persetujuan.dart';
@@ -26,6 +27,9 @@ class _PenyimpanRusak extends PenyimpanDraf {
 
   @override
   void hapusBerawalan(String awalan) => throw StateError('diblokir');
+
+  @override
+  List<String> kunciBerawalan(String awalan) => throw StateError('diblokir');
 }
 
 IsianForm _peserta({DateTime? sekarang, Pengguna? akun}) =>
@@ -105,6 +109,12 @@ void main() {
       expect(keadaanPeran(penuh, PeranProgram.tentor, waktuBuka), KeadaanPeran.penuh);
       expect(keadaanPeran(penuh, PeranProgram.tentor, waktuSesudahTutup), KeadaanPeran.ditutup);
       expect(keadaanPeran(programJendela(tentorTerisi: 13), PeranProgram.tentor, waktuBuka), KeadaanPeran.dibuka);
+    });
+
+    test('kuota penuh tidak membatasi yang sudah terdaftar, hanya periodenya (sama dengan server)', () {
+      final penuh = programJendela(tentorTerisi: 14);
+      expect(keadaanPeran(penuh, PeranProgram.tentor, waktuBuka, baru: false), KeadaanPeran.dibuka);
+      expect(keadaanPeran(penuh, PeranProgram.tentor, waktuSesudahTutup, baru: false), KeadaanPeran.ditutup);
     });
 
     test('belum diatur untuk peran tanpa periode', () {
@@ -271,6 +281,45 @@ void main() {
       expect(b.setujuData, isFalse);
       a.dispose();
       b.dispose();
+    });
+
+    test('draf saat mengubah pendaftaran: yang dikosongkan di draf ikut kosong; kembaliKe memulihkan yang tersimpan', () {
+      const pilih = Pertanyaan(id: 'p', label: 'Pilih', jenis: JenisPertanyaanDaftar.pilihan, opsi: [OpsiKabar(id: 'a', label: 'A')]);
+      const baru = Pertanyaan(id: 'baru', label: 'Baru', wajib: false, maks: 100);
+      final saya = PendaftarProgram.dariMap(uidTentorContoh, {
+        'peran': 'tentor',
+        'data': {
+          'pilihanMapel': ['pu'],
+          'pengalaman': 'Tersimpan',
+          'isian': {
+            'asal': {'teks': 'Dari teman'},
+            'p': {
+              'pilihan': ['a'],
+            },
+            'baru': {'teks': 'Sudah dijawab'},
+          },
+        },
+      });
+      final f = IsianForm(peran: PeranProgram.tentor, seminar: false, sekarang: () => waktuBuka)
+        ..pertanyaan = const [_asal, pilih, baru]
+        ..isiDariPendaftar(saya)
+        ..setujuData = true;
+      List<Object?> isi() => [f.pengalaman.text, ...f.pilihanMapel, f.jawaban('asal').text, f.pilihan['p'], f.jawaban('baru').text];
+      expect(isi(), ['Tersimpan', 'pu', 'Dari teman', 'a', 'Sudah dijawab']);
+
+      const draf = {'v': 2, 'pengalaman': '', 'mapel': <String>[], 'teks': {'asal': ''}, 'pilihan': <String, String>{}};
+      expect(f.daripadaDraf(draf), isFalse);
+      expect(isi(), ['Tersimpan', 'pu', 'Dari teman', 'a', 'Sudah dijawab']);
+      expect(f.daripadaDraf(draf, timpa: true), isTrue);
+      expect(isi(), ['', '', null, 'Sudah dijawab'], reason: 'pertanyaan yang tidak ada di draf dibiarkan');
+
+      var kabar = 0;
+      f.addListener(() => kabar++);
+      f.kembaliKe(saya);
+      expect(isi(), ['Tersimpan', 'pu', 'Dari teman', 'a', 'Sudah dijawab']);
+      expect(f.setujuData, isTrue);
+      expect(kabar, greaterThan(0));
+      f.dispose();
     });
 
     test('draf rusak atau bentuk lama diabaikan tanpa melempar', () {

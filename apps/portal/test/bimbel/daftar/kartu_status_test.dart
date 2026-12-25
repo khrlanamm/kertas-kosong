@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_presensi.dart' show CaraHadir;
 import 'package:portal/data/model.dart' show JenisProgram;
 import 'package:portal/halaman/bimbel/daftar/form/kartu_status.dart';
+
+import '../bantu/bantu_seminar.dart';
 
 // Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama (server: GALAT_DITOLAK). Keputusan pemilik
 // no. 9 di docs/rilis-bimbel.md: aturan itu diumumkan lewat pesan status, bersama jalan untuk menghubungi panitia.
@@ -20,6 +23,12 @@ void main() {
       expect(pesan, contains('hubungi panitia'));
     });
   }
+
+  test('seminar diterima: sebelum hadir ditunggu di acara, sesudah hadir diberi terima kasih', () {
+    expect(pesanStatusDaftar(_pendaftar('diterima', jenis: 'seminar'), JenisProgram.seminar), 'Kamu sudah terdaftar. Sampai jumpa di acara!');
+    final hadir = pendaftarSeminar(uid: 'u1', nama: 'Ani', hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.manual));
+    expect(pesanStatusDaftar(hadir, JenisProgram.seminar), 'Kamu sudah hadir. Terima kasih sudah datang.');
+  });
 
   test('status lain tidak menyebut larangan mendaftar lagi', () {
     for (final status in ['menunggu', 'diterima']) {

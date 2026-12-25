@@ -185,7 +185,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
 
   Widget _pertanyaan(Pertanyaan q) {
     final aktif = !widget.nonaktif;
-    // FormField menyambungkan galat tiap pertanyaan ke Form: tampil saat kirim atau setelah pengguna mengisi sesuatu.
+    // FormField menyambungkan galat tiap pertanyaan ke Form: tampil sejak kirim ditolak, lalu mengikuti isian terkini.
     return FormField<int>(
       key: ValueKey('pertanyaan-${q.id}'),
       initialValue: 0,
@@ -195,8 +195,9 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
           if (f.mounted) f.didChange((f.value ?? 0) + 1);
         }
 
-        // Pilihan berkas yang ditolak langsung terlihat, tanpa menunggu tombol kirim.
-        final galat = _isian.galatPilihBerkas[q.id] ?? f.errorText;
+        // Pilihan berkas yang ditolak langsung terlihat, tanpa menunggu tombol kirim. Kalimat validator (yang dibacakan Form) menyebut
+        // nama pertanyaannya; di bawah isian cukup yang singkat.
+        final galat = _isian.galatPilihBerkas[q.id] ?? (f.hasError ? _isian.cekJawabanSingkat(q) : null);
         final Widget isi = switch (q.jenis) {
           JenisPertanyaanDaftar.teks => IsianTeks(
             controller: _isian.jawaban(q.id),
@@ -223,6 +224,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
         return BlokPertanyaan(
           label: q.label,
           wajib: q.wajib,
+          salah: galat != null,
           keterangan: q.keterangan.isEmpty && q.ilustrasi == null
               ? null
               : Column(
@@ -245,13 +247,14 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
       JudulBagian(BagianForm.pertanyaan.judul, keterangan: 'Yang bertanda * wajib diisi.'),
       for (final (i, q) in _isian.pertanyaan.indexed) ...[
         if (i > 0) const SizedBox(height: Jarak.s6),
+        SizedBox(key: _isian.jangkar('tanya/${q.id}'), height: 0),
         _pertanyaan(q),
       ],
-      if (_isian.cekTotalBerkas() case final g?)
-        Padding(
-          padding: const EdgeInsets.only(top: Jarak.s3),
-          child: Text(g, style: gayaGalat(context)),
-        ),
+      if (_isian.cekTotalBerkas() case final g?) ...[
+        const SizedBox(height: Jarak.s3),
+        SizedBox(key: _isian.jangkar('berkas-total'), height: 0),
+        Text(g, style: gayaGalat(context)),
+      ],
     ],
   );
 }

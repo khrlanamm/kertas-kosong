@@ -71,6 +71,8 @@ void main() {
       for (final peran in ['Peserta', 'Tentor', 'Fasilitator']) {
         expect(find.text('Daftar sebagai $peran'), findsOneWidget);
       }
+      // Yang dibatasi hanya program bimbel: pendaftar seminar tidak boleh mengira ia tidak bisa ikut.
+      expect(find.textContaining('satu program bimbel yang sedang berjalan. Peserta seminar tetap boleh ikut bimbel.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -109,6 +111,19 @@ void main() {
       expect(find.text('Pendaftaran sudah ditutup.'), findsOneWidget);
       expect(find.text('Kuota sudah penuh.'), findsOneWidget);
       expect(find.textContaining('Daftar sebagai'), findsNothing);
+    });
+
+    testWidgets('kuota penuh: yang sudah terdaftar tetap bisa mengubah dan membatalkan, orang baru tidak bisa mendaftar', (tester) async {
+      final penuh = programDaftar(timpa: {'jumlahPendaftar': 200, 'seleksi': 'otomatis'});
+      for (final status in ['menunggu', 'diterima']) {
+        await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(penuh, saya: pendaftarStatus(status)));
+        expect(find.text('Ubah data'), findsNWidgets(2), reason: '$status: kartu status dan kartu peserta');
+        expect(find.text('Batalkan pendaftaran'), findsOneWidget, reason: status);
+        expect(find.text('Kuota sudah penuh.'), findsNothing, reason: status);
+      }
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(penuh));
+      expect(find.text('Kuota sudah penuh.'), findsOneWidget);
+      expect(find.text('Daftar sebagai Peserta'), findsNothing);
     });
 
     testWidgets('program selesai: tidak membuka pendaftaran', (tester) async {
@@ -210,6 +225,17 @@ void main() {
       await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s, saya: pendaftarStatus('diterima')));
       expect(find.textContaining('Sampai jumpa di acara'), findsOneWidget);
       expect(find.text('Batalkan pendaftaran'), findsOneWidget);
+    });
+
+    testWidgets('kuota penuh: yang sudah terdaftar tetap bisa mengubah dan melepas kursinya, orang baru tidak bisa mendaftar', (tester) async {
+      final s = seminar({'kuota': 3});
+      await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s, saya: pendaftarStatus('diterima')));
+      expect(find.text('Ubah data'), findsOneWidget);
+      expect(find.text('Batalkan pendaftaran'), findsOneWidget);
+      expect(find.text('Kuota sudah penuh.'), findsNothing);
+      await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s));
+      expect(find.text('Kuota sudah penuh.'), findsOneWidget);
+      expect(find.text('Daftar seminar'), findsNothing);
     });
 
     testWidgets('status tidak diterima seminar: alasan dan Buka profil, tanpa tombol daftar', (tester) async {

@@ -240,6 +240,7 @@ Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
 /// disertakan dan namanya dicatat di `bagianGagalDimuat`.
 /// [adaFotoAkun] = ada foto profil (A-141); null bila belum bisa diketahui (kunci itu tidak ditulis).
 String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String versiPortal, bool? adaFotoAkun}) {
+  final catatanLain = d.catatanProgramLain;
   final peta = <String, Object?>{
     'judul': 'Data saya di ${Konfigurasi.namaPortal}',
     'diunduhPada': _waktu(waktu),
@@ -247,7 +248,7 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     'versiKebijakan': Kontrak.versiKebijakan,
     'catatan':
         'Berkas ini dibuat di perangkatmu dari data yang tampil di halaman Data saya. Foto dan isi berkas yang kamu unggah tidak '
-        'disertakan; yang ikut hanya keterangannya.${d.pernahPesertaLain ? ' $catatanProgramLain' : ''}',
+        'disertakan; yang ikut hanya keterangannya.${catatanLain == null ? '' : ' $catatanLain'}',
     if (d.pengguna.hasValue) 'profil': d.pengguna.value == null ? null : _profil(d.pengguna.value!),
     'adaFotoAkun': ?adaFotoAkun,
     if (d.keanggotaan.hasValue) 'keanggotaan': d.anggota == null ? null : _keanggotaan(d.anggota!),

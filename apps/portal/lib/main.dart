@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
 import 'konfigurasi.dart';
+import 'util/bimbel/draf_form.dart';
 import 'util/pembaca_layar.dart';
 import 'util/siap.dart';
 
@@ -28,6 +29,7 @@ Future<void> main() async {
     beriTahuPortalGagal();
     rethrow;
   }
+  sapuDrafKedaluwarsa(const PenyimpanDrafBrowser());
   // Tanpa percobaan ulang otomatis: Riverpod 3 mengulang provider yang gagal sampai 10 kali secara bawaan.
   runApp(ProviderScope(retry: (jumlah, galat) => null, child: const PortalApp()));
 }

@@ -20,6 +20,12 @@ String pesanWajibKabar(String label) => 'Pertanyaan "$label" wajib diisi.';
 
 String pesanTeksPanjangKabar(String label, int maks) => 'Jawaban "$label" maksimal $maks karakter.';
 
+/// Galat yang ditulis tepat di bawah isiannya. Pertanyaannya tidak diulang: label yang panjang akan mendorong "wajib diisi" keluar dari
+/// tiga baris yang tersedia.
+const String pesanWajibSingkat = 'Wajib diisi.';
+
+String pesanTeksPanjangSingkat(int maks) => 'Maksimal $maks karakter.';
+
 const String pesanSatuPilihanKabar = 'Pertanyaan ini hanya boleh dijawab satu pilihan.';
 
 // ---------------------------------------------------------------------------------------------
@@ -234,7 +240,8 @@ Set<String> pertanyaanTampil(FormulirKabar f, Map<String, List<String>> pilihan)
   return tampil;
 }
 
-/// Galat isian per id pertanyaan, hanya untuk pertanyaan yang tampil (urutan dan pesan sama dengan `putuskanIsian` server).
+/// Galat isian per id pertanyaan, hanya untuk pertanyaan yang tampil. Urutan dan aturannya sama dengan `putuskanIsian` server; kalimatnya
+/// lebih pendek karena tampil di bawah isiannya ([pesanWajibSingkat]).
 /// [berkasAda] = pertanyaan berkas yang punya berkas baru atau berkas tersimpan.
 Map<String, String> galatIsianKabar(
   FormulirKabar f, {
@@ -250,19 +257,19 @@ Map<String, String> galatIsianKabar(
       case JenisPertanyaan.teks:
         final t = normalTeksPanjang(teks[p.id] ?? '');
         if (t.length > p.maksTeks) {
-          galat[p.id] = pesanTeksPanjangKabar(p.label, p.maksTeks);
+          galat[p.id] = pesanTeksPanjangSingkat(p.maksTeks);
         } else if (p.wajib && t.isEmpty) {
-          galat[p.id] = pesanWajibKabar(p.label);
+          galat[p.id] = pesanWajibSingkat;
         }
       case JenisPertanyaan.pilihan:
         final d = pilihan[p.id] ?? const <String>[];
         if (!p.banyak && d.length > 1) {
           galat[p.id] = pesanSatuPilihanKabar;
         } else if (p.wajib && d.isEmpty) {
-          galat[p.id] = pesanWajibKabar(p.label);
+          galat[p.id] = pesanWajibSingkat;
         }
       case JenisPertanyaan.berkas:
-        if (p.wajib && !berkasAda.contains(p.id)) galat[p.id] = pesanWajibKabar(p.label);
+        if (p.wajib && !berkasAda.contains(p.id)) galat[p.id] = pesanWajibSingkat;
     }
   }
   return galat;

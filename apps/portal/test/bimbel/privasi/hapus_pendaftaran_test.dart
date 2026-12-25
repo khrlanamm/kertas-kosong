@@ -255,7 +255,7 @@ void main() {
       });
     }
 
-    testWidgets('dialog seminar menyebut catatan hadir dan sertifikat yang ikut hilang; dialog bimbel tidak berubah', (tester) async {
+    testWidgets('dialog seminar dan bimbel menyebut semua yang ikut hilang, dan yang tetap ada', (tester) async {
       await pasangBanyak(tester, FakeFungsiBimbel(), statusSeminar: StatusPendaftar.diterima);
       final judulSeminar = programContoh(nama: 'seminar lama dengan kuota besar', id: _pidSeminar).judul;
 
@@ -275,8 +275,18 @@ void main() {
       await tester.pumpAndSettle();
 
       await _tekan(tester, _tombol('Hapus pendaftaran ini').first);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('dan semua datanya di program itu (foto, alamat,')), findsOneWidget);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('catatan hadir')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining(
+            'Pendaftaranmu di $_judulTolak akan dihapus. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, foto dan '
+            'berkas pendaftaran, jawaban formulir kabar beserta berkasnya, dan sertifikatmu di program ini dihapus permanen dan tidak bisa '
+            'dikembalikan. Sertifikat yang terhapus tidak bisa dibuka atau diverifikasi lagi. Hasil tryoutmu tetap tersimpan sampai akunmu dihapus. '
+            'Akunmu dan data di profilmu tetap ada.',
+          ),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('dialog seminar muat di layar terkecil dengan teks terbesar', (tester) async {

@@ -12,6 +12,7 @@ const String _sesudahDitolak = 'Kamu tidak bisa mendaftar lagi di program ini. B
 String pesanStatusDaftar(PendaftarProgram saya, JenisProgram jenis) {
   if (jenis == JenisProgram.seminar) {
     return switch (saya.status) {
+      StatusPendaftar.diterima when saya.hadir != null => 'Kamu sudah hadir. Terima kasih sudah datang.',
       StatusPendaftar.diterima => 'Kamu sudah terdaftar. Sampai jumpa di acara!',
       StatusPendaftar.menunggu => 'Pendaftaranmu sudah masuk dan sedang diverifikasi panitia.',
       StatusPendaftar.ditolak => 'Mohon maaf, pendaftaranmu di program ini tidak diterima. $_sesudahDitolak',

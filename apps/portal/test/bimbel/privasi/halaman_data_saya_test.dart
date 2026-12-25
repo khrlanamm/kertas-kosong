@@ -497,13 +497,18 @@ void main() {
     const kalimat =
         'Poin, riwayat hadir, koreksi poin, hadiah poin, dan abstrak dari program bimbel lain yang pernah kamu ikuti belum tampil di sini '
         'dan belum ikut terunduh. Kamu bisa memintanya lewat halaman kontak.';
+    // Yang ditolak bisa saja pernah diterima, dan pendaftarannya tidak mencatat itu.
+    const bersyarat =
+        'Bila kamu pernah diterima di program bimbel lain, poin, riwayat hadir, koreksi poin, hadiah poin, dan abstrakmu di sana belum tampil '
+        'di sini dan belum ikut terunduh. Kamu bisa memintanya lewat halaman kontak.';
 
     for (final (nama, lain, disebut) in [
-      ('bimbel', pendaftarPeserta(pid: 'prog-lama'), true),
-      ('seminar', pendaftarPeserta(pid: 'prog-lama', jenis: JenisProgram.seminar), false),
-      ('bimbel sebagai tentor', pendaftarPeserta(pid: 'prog-lama', peran: PeranProgram.tentor), false),
+      ('bimbel', pendaftarPeserta(pid: 'prog-lama'), kalimat),
+      ('bimbel yang menolaknya', pendaftarPeserta(pid: 'prog-lama', status: StatusPendaftar.ditolak), bersyarat),
+      ('seminar', pendaftarPeserta(pid: 'prog-lama', jenis: JenisProgram.seminar), null),
+      ('bimbel sebagai tentor', pendaftarPeserta(pid: 'prog-lama', peran: PeranProgram.tentor), null),
     ]) {
-      testWidgets('$nama: data yang belum terbaca ${disebut ? 'disebut di layar dan di unduhan' : 'tidak ada, jadi tidak disebut'}', (tester) async {
+      testWidgets('$nama: data yang belum terbaca ${disebut != null ? 'disebut di layar dan di unduhan' : 'tidak ada, jadi tidak disebut'}', (tester) async {
         final h = await pasangDataSaya(
           tester,
           isi: (repo) {
@@ -514,11 +519,12 @@ void main() {
           },
           pendaftaranLama: [pendaftarLama('prog-lama')],
         );
-        expect(find.text(kalimat), disebut ? findsOneWidget : findsNothing);
+        expect(find.text(kalimat), disebut == kalimat ? findsOneWidget : findsNothing);
+        expect(find.text(bersyarat), disebut == bersyarat ? findsOneWidget : findsNothing);
         await _tekan(tester, _tombol('Unduh data saya'));
         final j = jsonDecode(h.unduhan.daftar.single.isi) as Map<String, dynamic>;
         expect(j['pendaftaranLain'], hasLength(1));
-        expect(j['catatan'], disebut ? contains(kalimat) : isNot(contains('halaman kontak')));
+        expect(j['catatan'], disebut != null ? endsWith(' $disebut') : isNot(contains('halaman kontak')));
       });
     }
   });

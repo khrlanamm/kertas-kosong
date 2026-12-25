@@ -184,6 +184,13 @@ void main() {
       expect(find.textContaining('Daftar sebagai'), findsNothing);
     });
 
+    testWidgets('kuota penuh: Ubah data tetap ada', (tester) async {
+      final repo = _repoDengan([programDaftar(timpa: {'jumlahPendaftar': 200})])..isiPendaftarSaya(_pid, uidPesertaContoh, pendaftarStatus('menunggu'));
+      await pasangDaftar(tester, repo: repo);
+      expect(find.text('Menunggu verifikasi'), findsOneWidget);
+      expect(find.text('Ubah data'), findsOneWidget);
+    });
+
     testWidgets('jendela sudah ditutup: tidak ada Ubah data', (tester) async {
       final repo = _repoDengan([programDaftar()])..isiPendaftarSaya(_pid, uidPesertaContoh, pendaftarStatus('menunggu'));
       await pasangDaftar(tester, repo: repo, sekarang: waktuSesudahTutup);

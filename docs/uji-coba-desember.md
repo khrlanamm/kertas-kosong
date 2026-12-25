@@ -99,7 +99,7 @@ Negatif:
 - Berkas PDF dipilih sebagai Foto Profil, atau gambar dipilih untuk pertanyaan **Unggah PDF**: ditolak saat dipilih.
 - Berkas PDF lebih dari 2 MB ditolak saat dipilih.
 - Mendaftar sebelum **Buka** atau sesudah **Tutup**: "Pendaftaran peserta belum dibuka." dan "Pendaftaran peserta sudah ditutup."
-- Mengirim tanpa mencentang persetujuan atau tanpa jawaban wajib: formulir menolak.
+- Mengirim tanpa mencentang persetujuan atau tanpa jawaban wajib: formulir menolak, menggulir ke isian pertama yang salah, dan menulis daftarnya di atas tombol kirim. Mengetuk satu baris daftar itu membawa ke isiannya. Sebelum tombol kirim ditekan, isian yang masih kosong tidak ditandai merah.
 - Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: berhasil, dan bisa mendaftar lagi.
 
 Centang:
@@ -147,14 +147,14 @@ Langkah:
 2. Langkah **Penempatan**: tekan **Saran penempatan** atau pilih manual (tentor di kelas A mapel PU, fasilitator mapel PU), lalu **Simpan penempatan**.
 3. Masuk sebagai tiap peran dan buka `/beranda`: peserta melihat kelasnya, tentor melihat "Slot mengajarmu", fasilitator melihat "Beranda fasilitator".
 4. Admin menekan **Tolak** pada fasilitator yang sudah ditempatkan, lalu cek langkah **Penempatan**: slotnya kosong lagi. Terima kembali dan tempatkan lagi.
-5. Uji kuota: turunkan kuota peserta sama dengan jumlah pendaftar, lalu minta akun lain mendaftar.
+5. Uji kuota: turunkan kuota peserta sama dengan jumlah pendaftar, lalu minta akun lain mendaftar dan satu pendaftar lama menekan **Ubah data**.
 6. Uji "ditolak lengket": **Tolak** satu peserta, biarkan akun itu mendaftar ulang. Lalu admin menekan **Hapus pendaftar** (ketik HAPUS) dan akun itu mendaftar ulang.
 
 Hasil yang diharapkan:
 
 - Peserta berkelas melihat kelasnya; tentor dan fasilitator melihat slotnya.
 - Menolak orang yang sudah ditempatkan mengeluarkannya dari slot dan dari akses kelas.
-- Kuota penuh menolak pendaftar baru dengan "Kuota pendaftaran sudah penuh."
+- Kuota penuh menolak pendaftar baru dengan "Kuota pendaftaran sudah penuh." Pendaftar lama tetap bisa menyimpan perubahannya.
 - Peserta yang ditolak mendapat "Pendaftaranmu di program ini tidak diterima." saat mendaftar ulang; setelah **Hapus pendaftar** ia bisa mendaftar lagi.
 - Bagian "Kesiapan program" mengurangi peringatan seiring penempatan selesai.
 
@@ -460,7 +460,7 @@ Hasil yang diharapkan:
 
 - Langkah 2: popup "Libur akhir pekan" muncul sekali di beranda dan tidak muncul lagi setelah **Mengerti**, juga setelah dimuat ulang dan di ponsel lain dengan akun yang sama.
 - Langkah 4: popup formulir hilang setelah **Nanti** selama sesi itu, tidak muncul di halaman tryout, dan muncul lagi setelah portal dimuat ulang.
-- Langkah 5: muncul "Pertanyaan "Status SNBP" wajib diisi."; "Kampus" dan "Bukti" baru tampil setelah memilih Ya; berkas `.txt` tidak bisa dipilih atau ditolak dengan pesan jenis berkas; kiriman berhasil dan popup formulir tidak muncul lagi.
+- Langkah 5: muncul "Wajib diisi." di bawah "Status SNBP"; "Kampus" dan "Bukti" baru tampil setelah memilih Ya; berkas `.txt` tidak bisa dipilih atau ditolak dengan pesan jenis berkas; kiriman berhasil dan popup formulir tidak muncul lagi.
 - Langkah 6: peserta kelas B, tentor, dan akun bukan anggota tidak melihat formulir itu di `/kabar`, di hitungan lonceng, maupun sebagai popup. Lonceng menghitung kabar baru dan kembali nol setelah `/kabar` dibuka.
 - Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban, dan daftar **Belum mengisi** memuat peserta kelas A lain.
 - Langkah 8: jawaban lama terisi, berkas lama tetap tersimpan, dan hasil admin menampilkan kampus baru.
@@ -545,6 +545,9 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Ponsel, akun admin: salin nomor seorang peserta dari WhatsApp, lalu tempel di kolom cari menu **Pengguna**: akunnya tampil. Buka pendaftarannya, tutup detailnya, lalu tekan Kembali: kata carinya masih ada
 - [ ] Ponsel: ubah alamat di Profil tanpa menyimpan, lalu muat ulang tabnya: alamat itu kembali dengan tulisan "Isianmu yang belum disimpan dipulihkan." Sesudah tabnya ditutup dan Profil dibuka di tab baru, yang tampil alamat yang tersimpan
 - [ ] Ponsel: pilih foto baru di Profil, nyalakan mode pesawat, tekan **Simpan perubahan**, dan tunggu sampai muncul "Koneksi lambat atau terputus." Matikan mode pesawat: data dan fotonya tersimpan sendiri tanpa menekan tombol lagi
+- [ ] Ponsel: isi sebagian formulir pendaftaran termasuk satu berkas, lalu muat ulang tabnya: jawaban teks dan pilihannya kembali, dan keterangan di atas formulir menyebut berkas dan centang persetujuan yang perlu diisi lagi
+- [ ] Ubah pendaftaran di laptop dan simpan, lalu buka **Ubah data** di ponsel yang masih menyimpan draf yang lebih lama: yang tampil isian dari laptop
+- [ ] Ponsel, seminar uji dengan absen dibuka dan pendaftaran sudah ditutup: tekan **Daftar seminar** lalu segera nyalakan mode pesawat. Sesudah tersambung lagi, layarnya menawarkan **Absen sekarang** bila pendaftarannya tersimpan, atau formulirnya masih terisi dan bisa dikirim lagi
 - [ ] Buka Profil di dua perangkat dengan akun yang sama. Ganti nomor WhatsApp di perangkat pertama dan simpan, lalu ganti alamat di perangkat kedua dan simpan: nomor yang baru tetap tersimpan
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
