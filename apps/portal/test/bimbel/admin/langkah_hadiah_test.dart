@@ -204,6 +204,19 @@ void main() {
     expect(_tombol('Buat kampanye'), findsOneWidget);
   });
 
+  testWidgets('poin ribuan ditulis dengan titik; kolom isiannya tetap tanpa titik (A-216)', (tester) async {
+    final hadiah = [_hadiah('kam-a', 'u-ani', 1000), _hadiah('kam-a', 'u-budi', 1000), _hadiah('kam-a', 'u-citra', 30)];
+    await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara', penerima: 3, total: 2030)], hadiah: {'kam-a': hadiah}));
+    expect(find.textContaining('3 penerima · 2.030 poin'), findsOneWidget);
+    await ketuk(tester, find.text('Juara'));
+    expect(find.textContaining('Total 2.030 poin.'), findsOneWidget);
+    expect(_isiKolom(tester, _kolomPenerima('u-ani', 'Poin')), '1000');
+
+    await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara', batal: true, penerima: 3, total: 2030)], hadiah: {'kam-a': hadiah}));
+    await ketuk(tester, find.text('Juara'));
+    expect(find.text('Pembatalan belum selesai. 3 penerima (2.030 poin) masih dihitung di peringkat. Tekan Lanjutkan pembatalan.'), findsOneWidget);
+  });
+
   testWidgets('buat kampanye: judul, tambah dua peserta, isi poin, simpan mengirim kampanyeSimpan lalu hadiahAtur', (tester) async {
     final fungsi = _fungsiSimpan();
     await _pasang(tester, repo: _repo(), fungsi: fungsi);

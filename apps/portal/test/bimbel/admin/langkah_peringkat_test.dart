@@ -201,6 +201,29 @@ void main() {
       expect(find.text('Koreksi disimpan. Poin Eka L. sekarang 0 (asli -10).'), findsOneWidget);
     });
 
+    testWidgets('poin ribuan ditulis dengan titik di layar, dan tanpa titik di CSV (A-216)', (tester) async {
+      final unduh = _Unduhan();
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 1030}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      final papan = [
+        Skor.dariMap('u1', {'nama': 'Eka L.', 'kelas': 'A', 'poin': 2030, 'hadir': 3, 'hadiah': 2000}),
+        Skor.dariMap('u2', {'nama': 'Fani M.', 'kelas': 'A', 'poin': -1015, 'hadir': 1, 'koreksi': -1025}),
+      ];
+      await _pasang(tester, repo: _repo(skor: papan), fungsi: fungsi, unduhan: unduh);
+      expect(_diBaris('u1', '2.030 poin'), findsOneWidget);
+      expect(_diBaris('u1', 'Hadiah 2.000'), findsOneWidget);
+      expect(_diBaris('u2', '(asli -1.015)'), findsOneWidget);
+      expect(_diBaris('u2', 'Koreksi -1.025'), findsOneWidget);
+      await ketuk(tester, _tombol('Unduh CSV'));
+      expect([for (final b in petaCsv(unduh.berkas.single.isi)) b['Total poin']], ['2030', '-1015']);
+
+      await ketuk(tester, _koreksiUntuk('u1'));
+      expect(_diDialog('Poin sekarang: 2.030'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '-1000');
+      await isi(tester, _kolom('Alasan'), 'Salah catat');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(find.text('Koreksi disimpan. Poin Eka L. sekarang 1.030.'), findsOneWidget);
+    });
+
     testWidgets('nama kosong tampil "(tanpa nama)" dan kelas kosong "Tanpa kelas"', (tester) async {
       await _pasang(tester, repo: _repo(skor: [Skor.dariMap('u1', {'nama': '  ', 'poin': 5})]));
       expect(find.text('(tanpa nama)'), findsOneWidget);
@@ -879,7 +902,7 @@ void main() {
           'Kelas KelasSangatPanjang · di papan: Wolfeschlegelsteinhausenbergerdorff Muhammad Abdurrahman Panjang Sekali · '
               'wolfeschlegelsteinhausenbergerdorff.muhammad@sekolah-contoh.sch.id',
           '(asli -7)',
-          'Koreksi -1000',
+          'Koreksi -1.000',
           'Belum punya poin (1)',
           'Peserta Baru',
         ]));

@@ -8,6 +8,7 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../tema.dart';
+import '../../../../util/waktu.dart' show formatAngka;
 import '../../../../widget/bilah_aksi.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
@@ -306,7 +307,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     if (_sibuk) return 'Sedang menarik hadiah dari peringkat...';
     if (_dasar.isNotEmpty) {
       final poin = _dasar.fold<int>(0, (j, h) => j + h.poin);
-      return 'Pembatalan belum selesai. ${_dasar.length} penerima ($poin poin) masih dihitung di peringkat. Tekan Lanjutkan pembatalan.';
+      return 'Pembatalan belum selesai. ${_dasar.length} penerima (${formatAngka(poin)} poin) masih dihitung di peringkat. Tekan Lanjutkan pembatalan.';
     }
     if (_batalBelumTuntas) return 'Pembatalan belum selesai. Tekan Lanjutkan pembatalan untuk menuntaskannya.';
     return 'Kampanye ini sudah dibatalkan. Hadiahnya tidak lagi dihitung di peringkat.';
@@ -375,7 +376,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
         Text('Penerima (${kini.length})', style: tema.titleMedium),
         const SizedBox(height: Jarak.s1),
         if (!_dibatalkan || kini.isNotEmpty)
-          Text('Total $total poin.${_dibatalkan ? '' : ' Nilai yang diisi adalah poin akhir tiap penerima, bukan tambahan.'}', style: tema.bodySmall),
+          Text('Total ${formatAngka(total)} poin.${_dibatalkan ? '' : ' Nilai yang diisi adalah poin akhir tiap penerima, bukan tambahan.'}', style: tema.bodySmall),
         const SizedBox(height: Jarak.s2),
         if (!_dibatalkan || _dasar.isNotEmpty)
           Wrap(

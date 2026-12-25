@@ -4,6 +4,7 @@ import '../../../../data/bimbel/model_presensi.dart';
 import '../../../../data/bimbel/model_program.dart' show TampilNama;
 import '../../../../util/bimbel/peringkat.dart';
 import '../../../../util/saring.dart' show cocokCari;
+import '../../../../util/waktu.dart' show formatAngka;
 import '../hadiah/susunan_hadiah.dart' show pesertaDiterima;
 import '../pemantauan/hitungan.dart' show barisCsvBerangka;
 import '../pendaftar/saring.dart' show IdentitasPeserta;
@@ -36,7 +37,7 @@ String keteranganPeserta(Skor skor, IdentitasPeserta? id) {
 }
 
 /// Poin untuk dialog dan pesan admin. Papan peserta menampilkan poin negatif sebagai 0, jadi angka aslinya ikut ditulis: "0 (asli -15)".
-String teksPoinAdmin(int poin) => poin < 0 ? '0 (asli $poin)' : '$poin';
+String teksPoinAdmin(int poin) => poin < 0 ? '0 (asli ${formatAngka(poin)})' : formatAngka(poin);
 
 /// Saring papan menurut [kueri] pada nama di papan, nama lengkap, dan email. Kueri kosong = semua. Nomor peringkat tidak berubah
 /// karena penyaringan.

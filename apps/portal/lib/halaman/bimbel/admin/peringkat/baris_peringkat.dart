@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/bimbel/model_presensi.dart' show Skor;
 import '../../../../tema.dart';
+import '../../../../util/waktu.dart' show formatAngka;
 import '../pendaftar/saring.dart' show IdentitasPeserta;
 import 'susunan_peringkat.dart';
 
@@ -24,7 +25,7 @@ class BarisPeringkat extends StatelessWidget {
     final skor = baris.skor;
     final tema = Theme.of(context).textTheme;
     final nama = namaPeserta(skor, identitas);
-    final koreksi = skor.koreksi > 0 ? '+${skor.koreksi}' : '${skor.koreksi}';
+    final koreksi = '${skor.koreksi > 0 ? '+' : ''}${formatAngka(skor.koreksi)}';
     return Card(
       margin: const EdgeInsets.only(bottom: Jarak.s2),
       child: Padding(
@@ -61,13 +62,13 @@ class BarisPeringkat extends StatelessWidget {
               runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('${skor.poinTampil} poin', style: tema.titleMedium),
-                if (skor.poin < 0) Text('(asli ${skor.poin})', style: tema.bodySmall?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w600)),
+                Text('${formatAngka(skor.poinTampil)} poin', style: tema.titleMedium),
+                if (skor.poin < 0) Text('(asli ${formatAngka(skor.poin)})', style: tema.bodySmall?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w600)),
                 Text('Hadir ${skor.hadir}', style: tema.bodySmall),
                 Text('Lintas kelas ${skor.lintas}', style: tema.bodySmall),
-                Text('Bonus ${skor.bonus}', style: tema.bodySmall),
-                Text('Abstrak ${skor.abstrak}', style: tema.bodySmall),
-                Text('Hadiah ${skor.hadiah}', style: tema.bodySmall),
+                Text('Bonus ${formatAngka(skor.bonus)}', style: tema.bodySmall),
+                Text('Abstrak ${formatAngka(skor.abstrak)}', style: tema.bodySmall),
+                Text('Hadiah ${formatAngka(skor.hadiah)}', style: tema.bodySmall),
                 Text('Koreksi $koreksi', style: tema.bodySmall),
               ],
             ),
