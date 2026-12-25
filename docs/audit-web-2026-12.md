@@ -3,7 +3,7 @@
 Pemeriksaan seluruh website (`apps/web`) pada 24 dan 25 Desember 2026, lalu perbaikannya. Dokumen ini mencatat setiap temuan dan statusnya.
 
 - Branch: `fitur/audit-web` (rilis 1, tayang 25 Desember 2026), `fitur/audit-web-2` (rilis 2), dan `fitur/portal-nama` (portal).
-- Selesai: 178 dari 222 temuan di dokumen ini. 6 temuan lain menyangkut data orang, uang, atau keamanan email. Repo ini publik, jadi keenamnya hanya diserahkan ke pemilik.
+- Selesai: 179 dari 222 temuan di dokumen ini. 6 temuan lain menyangkut data orang, uang, atau keamanan email. Repo ini publik, jadi keenamnya hanya diserahkan ke pemilik.
 
 ## Cara memeriksa
 
@@ -306,13 +306,13 @@ Yang sudah baik sejak awal: tidak ada error di konsol, tidak ada tautan rusak, t
 
 ## 17. Google di luar web
 
-0 dari 5 selesai.
+1 dari 5 selesai.
 
 - [ ] `seo-1` (sedang, semua) Aset milik sendiri belum menautkan situs (blog lama dan video YouTube). _(menunggu)_ Baris tautan di blog lama dan deskripsi video diisi pemilik.
 - [ ] `seo-9` (sedang, semua) Belum ada tautan dari sekolah mitra dan media lokal. _(menunggu)_ Pemilik meminta SMAN 1 Kembangbahu lebih dulu.
 - [ ] `seo-10` (kecil, semua) Profil resmi perlu nama, situs, dan kota yang sama. _(sebagian)_ Google Play, LinkedIn, dan YouTube sudah menautkan kertaskosong.id, dan website menautkan balik Google Play. Bio Instagram diubah pemilik.
 - [ ] `seo-11` (kecil, /kontak) Google Business Profile kemungkinan tidak memenuhi syarat, Wikidata perlu sumber dulu. _(tidak dikerjakan)_ Google Business Profile butuh alamat yang menerima tamu, dan Wikidata butuh sumber lebih dulu.
-- [ ] `seo-17` (sedang, /kegiatan/seminar-ayo-kuliah-2027, /bimbel, /daftar) Minta pengindeksan halaman 2027 sebelum pendaftaran dibuka.
+- [x] `seo-17` (sedang, /kegiatan/seminar-ayo-kuliah-2027, /bimbel, /daftar) Minta pengindeksan halaman 2027 sebelum pendaftaran dibuka. Diminta 25 Desember 2026; cek lagi sekitar 8 Januari 2027.
 
 ## 18. Butuh bahan atau keputusan pemilik
 

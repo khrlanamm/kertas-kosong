@@ -36,7 +36,7 @@ Tahap pertama dari audit website. Semua temuan dan statusnya ada di [audit-web-2
 - [x] `/donasi` membuka tab donasi.
 - [x] `/`, `/og.jpg`, dan satu berkas `/_astro/` menjawab 200 dengan `Cache-Control` yang benar.
 - [x] 29 halaman di produksi sama persis dengan hasil build.
-- [ ] Minta pengindeksan di Search Console untuk `/galeri`, `/karya-digital`, `/kegiatan`, `/kegiatan/bimbel-ayo-kuliah-2027`, `/privasi`, `/tentang`, dan `/twibbon/ayo-kuliah-2027`.
+- [x] Pengindeksan diminta di Search Console pada 25 Desember 2026 untuk `/galeri`, `/karya-digital`, `/kegiatan`, `/kegiatan/bimbel-ayo-kuliah-2027`, `/privasi`, `/tentang`, dan `/twibbon/ayo-kuliah-2027`. Halaman twibbon ternyata sudah terindeks; enam lainnya belum. Cek lagi sekitar 8 Januari 2027.
 - [ ] Buka menu, `/daftar`, dan halaman seminar di iPhone dan Android sungguhan.
 
 ## Belum diuji
