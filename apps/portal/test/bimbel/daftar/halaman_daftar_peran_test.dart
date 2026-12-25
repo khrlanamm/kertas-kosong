@@ -121,11 +121,24 @@ void main() {
     expect(find.textContaining('dibuka 10 Mar 2027'), findsOneWidget);
   });
 
-  testWidgets('sudah ditutup: pesan belum dibuka tanpa tanggal', (tester) async {
+  testWidgets('sudah ditutup: ditulis sudah ditutup, dengan Instagram untuk angkatan berikutnya', (tester) async {
     final repo = _repo([programDaftar()]);
     await pasangDaftar(tester, lokasi: '/daftar/peserta', repo: repo, sekarang: waktuSesudahTutup);
-    expect(find.text('Pendaftaran peserta belum dibuka'), findsOneWidget);
-    expect(find.text('Pantau Instagram kami untuk kabar terbaru'), findsOneWidget);
+    expect(find.text('Pendaftaran peserta sudah ditutup'), findsOneWidget);
+    expect(find.text('Ikuti Instagram kami untuk kabar angkatan berikutnya.'), findsOneWidget);
+    expect(find.text('Pantau Instagram kami'), findsOneWidget);
+    expect(find.textContaining('belum dibuka'), findsNothing);
+  });
+
+  testWidgets('satu program sudah ditutup, program lain akan dibuka: tanggal bukanya yang ditulis', (tester) async {
+    final repo = _repo([
+      programJendela(tutupTentor: DateTime.utc(2027, 1, 20, 1)),
+      programJendela(id: 'prog-dua', bukaTentor: DateTime.utc(2027, 3, 10, 1), tutupTentor: DateTime.utc(2027, 3, 20, 1)),
+    ]);
+    await pasangDaftar(tester, lokasi: '/daftar/tentor', repo: repo);
+    expect(find.text('Pendaftaran tentor belum dibuka'), findsOneWidget);
+    expect(find.textContaining('dibuka 10 Mar 2027'), findsOneWidget);
+    expect(find.textContaining('sudah ditutup'), findsNothing);
   });
 
   testWidgets('memuat: indikator dan pesan', (tester) async {
