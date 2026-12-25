@@ -84,8 +84,8 @@ String? periksaGambarBank(String nama, String? ekstensi, Uint8List data) {
   return null;
 }
 
-/// Pesan galat bila isi butir melebihi batas kontrak (bagian 7 butir 12 dan skema), atau null. Hanya batas panjang; kelengkapan
-/// soal diperiksa terpisah (`SoalBank.periksa`).
+/// Pesan galat bila isi butir melebihi batas kontrak (bagian 7 butir 12 dan skema), atau null. Hanya batas panjang dan jumlah;
+/// kelengkapan soal diperiksa terpisah (`SoalBank.periksa`).
 String? periksaBatasBank(SoalBank b) {
   final s = b.soal;
   if (s.teks.length > Kontrak.batasBankTeksMaks) return 'Teks soal terlalu panjang (maksimal ${Kontrak.batasBankTeksMaks} karakter).';
@@ -95,6 +95,13 @@ String? periksaBatasBank(SoalBank b) {
   if (s.opsi.any((o) => o.teks.length > Kontrak.batasBankOpsiMaks) || s.pernyataan.any((o) => o.teks.length > Kontrak.batasBankOpsiMaks)) {
     return 'Ada pilihan atau pernyataan yang terlalu panjang (maksimal ${Kontrak.batasBankOpsiMaks} karakter).';
   }
+  // Batas jumlah dan panjang berikut sama dengan butirSoalSah, kunciSoalSah, dan labelBs di firestore.rules (A-222).
+  if (s.opsi.length > 20 || s.pernyataan.length > 20) return 'Paling banyak 20 pilihan atau pernyataan.';
+  final jawaban = s.kunciIsian.jawaban;
+  if (jawaban.length > 20 || jawaban.any((j) => j.length > 100)) {
+    return 'Jawaban yang diterima paling banyak 20 baris, masing-masing paling panjang 100 karakter.';
+  }
+  if (s.labelBs.any((l) => l.length > 50)) return 'Label kolom terlalu panjang (maksimal 50 karakter).';
   final st = b.stimulus;
   if (st != null) {
     if (st.judul.length > 200) return 'Judul bacaan terlalu panjang (maksimal 200 karakter).';

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, Timestamp } from "firebase/firestore";
+import { collection, collectionGroup, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, Timestamp } from "firebase/firestore";
 
 let env;
 
@@ -15,7 +15,12 @@ const profil = (email, peran = "siswa") => ({
   kelas: "XII",
   kota: "Lamongan",
   setujuData: true,
+  dibuat: serverTimestamp(),
+  diperbarui: serverTimestamp(),
 });
+
+/** Perubahan profil seperti yang dikirim portal: selalu dengan waktu server, jadi penolakan di bawah ini karena isinya. */
+const perubahan = (isi) => ({ ...isi, diperbarui: serverTimestamp() });
 
 before(async () => {
   const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(":");
@@ -74,18 +79,18 @@ test("profil menyimpan persetujuan orang tua; kunci lama dan penanda foto ditola
   const db = env.authenticatedContext("siswa3", { email: "siswa3@contoh.id" }).firestore();
   const ref = doc(db, "pengguna/siswa3");
   await assertSucceeds(setDoc(ref, { ...profil("siswa3@contoh.id"), setujuWali: true, versiPersetujuan: "2026-12-08" }));
-  await assertFails(updateDoc(ref, { wali: { nama: "Ibu", noHp: "081211112222" } }));
-  await assertFails(updateDoc(ref, { setujuWali: "ya" }));
-  await assertFails(updateDoc(ref, { adaFoto: true }));
+  await assertFails(updateDoc(ref, perubahan({ wali: { nama: "Ibu", noHp: "081211112222" } })));
+  await assertFails(updateDoc(ref, perubahan({ setujuWali: "ya" })));
+  await assertFails(updateDoc(ref, perubahan({ adaFoto: true })));
 });
 
 test("siswa tidak bisa menaikkan perannya, admin bisa mengatur peran", async () => {
   await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "pengguna/siswa1"), profil("siswa1@contoh.id")));
-  await assertFails(updateDoc(doc(siswa(), "pengguna/siswa1"), { peran: "admin" }));
-  await assertSucceeds(updateDoc(doc(siswa(), "pengguna/siswa1"), { nama: "Nama Baru" }));
+  await assertFails(updateDoc(doc(siswa(), "pengguna/siswa1"), perubahan({ peran: "admin" })));
+  await assertSucceeds(updateDoc(doc(siswa(), "pengguna/siswa1"), perubahan({ nama: "Nama Baru" })));
   await assertFails(getDoc(doc(siswa(), "pengguna/siswa2")));
-  await assertSucceeds(updateDoc(doc(admin(), "pengguna/siswa2"), { peran: "admin" }));
-  await assertFails(updateDoc(doc(admin(), "pengguna/siswa2"), { nama: "Diubah admin" }));
+  await assertSucceeds(updateDoc(doc(admin(), "pengguna/siswa2"), perubahan({ peran: "admin" })));
+  await assertFails(updateDoc(doc(admin(), "pengguna/siswa2"), perubahan({ nama: "Diubah admin" })));
 });
 
 test("soal dan kunci hanya bisa dibaca admin", async () => {

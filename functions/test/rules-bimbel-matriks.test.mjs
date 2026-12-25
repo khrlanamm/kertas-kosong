@@ -785,6 +785,97 @@ for (const a of SEMUA) {
   serangan("bank_soal: fasilitator tidak bisa membuat", "fasilitator", false, buatSoal("x14", soalBaru({ uid: "fasA", mapel: "pk" })));
   serangan("bank_soal: peserta tidak bisa membuat", "peserta", false, buatSoal("x15", soalBaru({ uid: "pesertaA" })));
   serangan("bank_soal: admin boleh menyetujui", "admin", true, ubah("bank_soal/b-tentorApu-diajukan", { status: "disetujui", ditinjauOleh: "admin1", diperbarui: stempel() }));
+
+  // Bentuk dan ukuran isi larik dan peta (A-222). Rules tidak punya perulangan dan satu permintaan hanya boleh menghitung 1.000
+  // ekspresi, jadi batasnya berlaku untuk jumlah isi, bukan per butir. Soal terberat yang SAH di bawah ini menjaga anggarannya.
+  const BESAR = "x".repeat(300_000);
+  const idButir = (h, i) => `${h}${String(i).padStart(8, "x")}`;
+  const butir = (n, h = "o", isi = "Teks pilihan") => Array.from({ length: n }, (_, i) => ({ id: idButir(h, i), teks: isi }));
+  const lengkap = (lain = {}) => ({
+    ...soalBaru({ uid: "tentorApu" }),
+    opsi: butir(5),
+    pernyataan: [],
+    labelBs: [],
+    kunci: idButir("o", 0),
+    stimulus: null,
+    kelompok: "",
+    tingkat: "",
+    ...lain,
+  });
+  const bs = (n, isi = "Pernyataan") => ({
+    tipe: "bs",
+    opsi: [],
+    pernyataan: butir(n, "p", isi),
+    labelBs: ["Benar", "Salah"],
+    kunci: Object.fromEntries(Array.from({ length: n }, (_, i) => [idButir("p", i), i % 2 === 0])),
+  });
+  const isian = (kunci) => ({ tipe: "isian", opsi: [], kunci });
+  const penuh = { stimulus: { judul: "J".repeat(200), teks: "t".repeat(5000) }, pembahasan: "p".repeat(5000), teks: "s".repeat(5000), kelompok: "k".repeat(100), tingkat: "sulit" };
+  const sah = {
+    "pilihan ganda 5 pilihan": {},
+    "pilihan ganda draf tanpa kunci": { kunci: "" },
+    "pilihan ganda 20 pilihan x 1.000 huruf beraksen, bacaan dan pembahasan penuh": { ...penuh, opsi: butir(20, "o", "\u00e9".repeat(1000)) },
+    "pilihan ganda majemuk 20 pilihan 20 kunci": { tipe: "pgk", opsi: butir(20), kunci: butir(20).map((o) => o.id) },
+    "pilihan ganda majemuk draf tanpa kunci": { tipe: "pgk", kunci: [] },
+    "benar salah 3 pernyataan": bs(3),
+    "benar salah draf tanpa kunci": { ...bs(3), kunci: {} },
+    "benar salah 20 pernyataan x 1.000 huruf beraksen, bacaan dan pembahasan penuh, langsung diajukan": { ...penuh, ...bs(20, "\u00e9".repeat(1000)), status: "diajukan" },
+    "isian angka": isian({ jawaban: ["12", "12,0"], numerik: true, toleransi: 0.5 }),
+    "isian draf kosong": isian({ jawaban: [], numerik: true, toleransi: 0 }),
+    "isian 20 jawaban x 100 huruf": isian({ jawaban: Array(20).fill("j".repeat(100)), numerik: false, toleransi: 0 }),
+  };
+  for (const [nama, isi] of Object.entries(sah)) {
+    serangan(`bank_soal: isi sah diterima: ${nama}`, T, true, buatSoal("isi", lengkap(isi)));
+  }
+  const tidakSah = {
+    "21 pilihan": { opsi: butir(21) },
+    "pilihan berupa teks polos": { opsi: ["a", "b"] },
+    "pilihan null": { opsi: [null] },
+    "pilihan berkunci asing": { opsi: [{ id: "a", teks: "x", catatan: "y" }] },
+    "pilihan berisi 300.000 huruf": { opsi: [{ id: "a", teks: BESAR }] },
+    "pilihan ke-20 berisi 300.000 huruf": { opsi: [...butir(19), { id: "z", teks: BESAR }] },
+    "opsi bukan larik": { opsi: { a: "x" } },
+    "21 pernyataan": { ...bs(3), pernyataan: butir(21, "p") },
+    "pernyataan berisi 300.000 huruf": { ...bs(3), pernyataan: [{ id: "a", teks: BESAR }] },
+    "label tabel berupa angka": { ...bs(3), labelBs: [1, 2] },
+    "label tabel berisi 300.000 huruf": { ...bs(3), labelBs: ["Benar", BESAR] },
+    "label tabel ke-2 51 huruf": { ...bs(3), labelBs: ["Benar", "s".repeat(51)] },
+    "3 label tabel": { ...bs(3), labelBs: ["a", "b", "c"] },
+    "kunci pilihan ganda berisi 300.000 huruf": { kunci: BESAR },
+    "kunci pilihan ganda berupa angka": { kunci: 1 },
+    "kunci majemuk 21 butir": { tipe: "pgk", kunci: butir(21).map((o) => o.id) },
+    "kunci majemuk berisi 300.000 huruf": { tipe: "pgk", kunci: [BESAR] },
+    "kunci benar salah berupa teks": { ...bs(3), kunci: { a: "ya" } },
+    "kunci benar salah 21 butir": { ...bs(3), kunci: bs(21).kunci },
+    // Firestore sendiri membatasi nama kunci peta sampai 1.500 bita.
+    "kunci benar salah 20 id x 1.000 huruf": { ...bs(3), kunci: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`${i}`.padStart(1000, "x"), true])) },
+    "isian bertoleransi teks": isian({ jawaban: ["1"], numerik: true, toleransi: "x" }),
+    "isian tanpa penanda angka": isian({ jawaban: ["1"], toleransi: 0 }),
+    "isian 21 jawaban": isian({ jawaban: Array(21).fill("1"), numerik: true, toleransi: 0 }),
+    "isian berjawaban 300.000 huruf": isian({ jawaban: [BESAR], numerik: true, toleransi: 0 }),
+    "isian berkunci asing": isian({ jawaban: ["1"], numerik: true, toleransi: 0, catatan: "y" }),
+  };
+  for (const [nama, isi] of Object.entries(tidakSah)) {
+    serangan(`bank_soal: isi tidak sah ditolak: ${nama}`, T, false, buatSoal("isi", lengkap(isi)));
+  }
+  // Soal lama yang bentuknya rusak: penulisnya bisa menyimpan ulang seluruh isinya (seperti formulir portal), admin tetap bebas.
+  const isiSaja = (isi) => {
+    const d = lengkap(isi);
+    for (const k of ["mapel", "programId", "penulisUid", "penulisNama", "dibuat"]) delete d[k];
+    return d;
+  };
+  const soalLama = (status, isi, jalankan) => async (db) => {
+    await env.withSecurityRulesDisabled((k) =>
+      setDoc(doc(k.firestore(), "bank_soal/lama"), { ...lengkap({ status, ...isi }), dibuat: Timestamp.now(), diperbarui: Timestamp.now() }),
+    );
+    kotor = true;
+    return jalankan(db);
+  };
+  const rusak = { opsi: [{ id: 1, teks: BESAR }], kunci: { a: 1 } };
+  serangan("bank_soal: penulis menyimpan ulang soal lama yang rusak", T, true, soalLama("perlu_revisi", rusak, ubah("bank_soal/lama", isiSaja({ status: "diajukan" }))));
+  serangan("bank_soal: soal lama yang rusak tidak bisa disimpan apa adanya", T, false, soalLama("draf", rusak, ubah("bank_soal/lama", { teks: "Diubah", diperbarui: stempel() })));
+  serangan("bank_soal: admin meminta revisi soal lama yang rusak", "admin", true, soalLama("diajukan", rusak, ubah("bank_soal/lama", { status: "perlu_revisi", catatanAdmin: "Perbaiki pilihannya.", ditinjauOleh: "admin1", ditinjauPada: stempel(), diperbarui: stempel() })));
+  serangan("bank_soal: penulis mengubah soal terberat", T, true, soalLama("draf", bs(20, "p".repeat(1000)), ubah("bank_soal/lama", isiSaja({ ...penuh, ...bs(20, "\u00e9".repeat(1000)), status: "diajukan" }))));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1086,38 +1177,85 @@ const tunjukBaru = (programId = "progSemK") => ({ programId, diperbarui: stempel
   serangan("eskalasi: tentor tidak menambah mapel di keanggotaan", "tentor", false, ubah("keanggotaan/tentorApu", { mapel: ["pu", "pk", "pm"] }));
   serangan("eskalasi: tentor tidak memindahkan programId di keanggotaan", "tentor", false, ubah("keanggotaan/tentorApu", { programId: ID.lain }));
   serangan("eskalasi: akun baru tidak membuat keanggotaan diterima", "sahBukanAnggota", false, buat("keanggotaan/sah1", { uid: "sah1", programId: ID.utama, peran: "tentor", status: "diterima", mapel: ["pu"] }));
-  serangan("eskalasi: peserta tidak menjadikan diri admin lewat pengguna", "peserta", false, ubah("pengguna/pesertaA", { peran: "admin" }));
-  serangan("eskalasi: kunci baru di pengguna ditolak", "peserta", false, ubah("pengguna/pesertaA", { keanggotaan: { programId: ID.utama, peran: "tentor" } }));
-  serangan("eskalasi: kunci slot di pengguna ditolak", "tentor", false, ubah("pengguna/tentorApu", { slot: ["A_pu", "B_pu"] }));
+  // Perubahan profil seperti yang dikirim portal: selalu dengan waktu server, jadi penolakannya karena isinya.
+  const ubahProfil = (uid, isi) => ubah(`pengguna/${uid}`, { ...isi, diperbarui: stempel() });
+  serangan("eskalasi: peserta tidak menjadikan diri admin lewat pengguna", "peserta", false, ubahProfil("pesertaA", { peran: "admin" }));
+  serangan("eskalasi: kunci baru di pengguna ditolak", "peserta", false, ubahProfil("pesertaA", { keanggotaan: { programId: ID.utama, peran: "tentor" } }));
+  serangan("eskalasi: kunci slot di pengguna ditolak", "tentor", false, ubahProfil("tentorApu", { slot: ["A_pu", "B_pu"] }));
 
   // Profil per jenjang (A-160) dan penanda foto milik server (A-162).
   const akunBaru = (uid) => (e) => e.authenticatedContext(uid, { email: `${uid}@contoh.id`, email_verified: true }).firestore();
-  const profilBaru = (uid, ubahan = {}) => ({ ...profilLengkap("sma"), email: `${uid}@contoh.id`, peran: "siswa", ...ubahan });
-  serangan("profil: pemilik menyimpan profilnya", "peserta", true, ubah("pengguna/pesertaA", { nama: "Nama Baru" }));
+  const profilBaru = (uid, ubahan = {}, jenjang = "sma") => ({ ...profilLengkap(jenjang), email: `${uid}@contoh.id`, peran: "siswa", dibuat: stempel(), diperbarui: stempel(), ...ubahan });
+  serangan("profil: pemilik menyimpan profilnya", "peserta", true, ubahProfil("pesertaA", { nama: "Nama Baru" }));
   for (const jenjang of ["sma", "gapYear", "s1", "s2"]) {
-    serangan(`profil: akun baru membuat profil lengkap jenjang ${jenjang}`, akunBaru("baru1"), true, buat("pengguna/baru1", { ...profilLengkap(jenjang), email: "baru1@contoh.id", peran: "siswa" }));
+    serangan(`profil: akun baru membuat profil lengkap jenjang ${jenjang}`, akunBaru("baru1"), true, buat("pengguna/baru1", profilBaru("baru1", {}, jenjang)));
   }
   serangan("profil: akun baru tidak membuat profil dengan adaFoto", akunBaru("baru1"), false, buat("pengguna/baru1", profilBaru("baru1", { adaFoto: true })));
-  serangan("profil: pemilik tidak menandai adaFoto sendiri", "tentor", false, ubah("pengguna/tentorApu", { adaFoto: true }));
-  serangan("profil: pemilik tidak mengubah adaFoto", "peserta", false, ubah("pengguna/pesertaA", { adaFoto: false }));
-  serangan("profil: pemilik tidak menghapus adaFoto", "peserta", false, ubah("pengguna/pesertaA", { adaFoto: deleteField() }));
-  serangan("profil: kunci lama dihapus saat menyimpan bentuk baru", akunBaru("lama1"), true, ubah("pengguna/lama1", { ...profilLengkap("sma"), wali: deleteField(), eligibleSnbp: deleteField(), nomorSnbp: deleteField() }));
-  serangan("profil: kunci lama yang dibiarkan ditolak", akunBaru("lama1"), false, ubah("pengguna/lama1", profilLengkap("sma")));
-  serangan("profil: data kuliah dengan kunci asing ditolak", "peserta", false, ubah("pengguna/pesertaA", { s1: { ...profilLengkap("s1").s1, nim: "1" } }));
-  serangan("profil: data kuliah bukan peta ditolak", "peserta", false, ubah("pengguna/pesertaA", { s2: "Universitas Contoh" }));
-  serangan("profil: lebih dari 3 minat ditolak", "peserta", false, ubah("pengguna/pesertaA", { minat: Array(4).fill({ kampus: "A", jurusan: "B" }) }));
-  serangan("profil: kode pos 6 digit ditolak", "peserta", false, ubah("pengguna/pesertaA", { kodePos: "123456" }));
-  serangan("profil: pemilik mengisi username Instagram", "peserta", true, ubah("pengguna/pesertaA", { instagram: "a".repeat(30) }));
-  serangan("profil: username Instagram 31 karakter ditolak", "peserta", false, ubah("pengguna/pesertaA", { instagram: "a".repeat(31) }));
-  serangan("profil: username Instagram bukan teks ditolak", "peserta", false, ubah("pengguna/pesertaA", { instagram: 1 }));
+  serangan("profil: pemilik tidak menandai adaFoto sendiri", "tentor", false, ubahProfil("tentorApu", { adaFoto: true }));
+  serangan("profil: pemilik tidak mengubah adaFoto", "peserta", false, ubahProfil("pesertaA", { adaFoto: false }));
+  serangan("profil: pemilik tidak menghapus adaFoto", "peserta", false, ubahProfil("pesertaA", { adaFoto: deleteField() }));
+  serangan("profil: kunci lama dihapus saat menyimpan bentuk baru", akunBaru("lama1"), true, ubahProfil("lama1", { ...profilLengkap("sma"), wali: deleteField(), eligibleSnbp: deleteField(), nomorSnbp: deleteField() }));
+  serangan("profil: kunci lama yang dibiarkan ditolak", akunBaru("lama1"), false, ubahProfil("lama1", profilLengkap("sma")));
+  serangan("profil: data kuliah dengan kunci asing ditolak", "peserta", false, ubahProfil("pesertaA", { s1: { ...profilLengkap("s1").s1, nim: "1" } }));
+  serangan("profil: data kuliah bukan peta ditolak", "peserta", false, ubahProfil("pesertaA", { s2: "Universitas Contoh" }));
+  serangan("profil: lebih dari 3 minat ditolak", "peserta", false, ubahProfil("pesertaA", { minat: Array(4).fill({ kampus: "A", jurusan: "B" }) }));
+  serangan("profil: kode pos 6 digit ditolak", "peserta", false, ubahProfil("pesertaA", { kodePos: "123456" }));
+  serangan("profil: pemilik mengisi username Instagram", "peserta", true, ubahProfil("pesertaA", { instagram: "a".repeat(30) }));
+  serangan("profil: username Instagram 31 karakter ditolak", "peserta", false, ubahProfil("pesertaA", { instagram: "a".repeat(31) }));
+  serangan("profil: username Instagram bukan teks ditolak", "peserta", false, ubahProfil("pesertaA", { instagram: 1 }));
   // Jenis kelamin (A-176): dua nilai saja; akun lama tanpa kolom ini tetap bisa menyimpan profil.
   for (const jk of ["lakiLaki", "perempuan"]) {
-    serangan(`profil: pemilik mengisi jenis kelamin ${jk}`, "peserta", true, ubah("pengguna/pesertaA", { jenisKelamin: jk }));
+    serangan(`profil: pemilik mengisi jenis kelamin ${jk}`, "peserta", true, ubahProfil("pesertaA", { jenisKelamin: jk }));
   }
   for (const jk of ["L", "laki-laki", "", "lainnya", 1, true]) {
-    serangan(`profil: jenis kelamin ${JSON.stringify(jk)} ditolak`, "peserta", false, ubah("pengguna/pesertaA", { jenisKelamin: jk }));
+    serangan(`profil: jenis kelamin ${JSON.stringify(jk)} ditolak`, "peserta", false, ubahProfil("pesertaA", { jenisKelamin: jk }));
   }
   serangan("profil: akun baru membuat profil dengan jenis kelamin", akunBaru("baru1"), true, buat("pengguna/baru1", profilBaru("baru1", { jenisKelamin: "perempuan" })));
+  // Isi minat dan waktu server (A-222): paling banyak 3 butir {kampus, jurusan} berupa teks, seluruhnya paling banyak 600 karakter.
+  const minat = (n, kampus = "Universitas Contoh", jurusan = "Teknik Informatika") => Array.from({ length: n }, () => ({ kampus, jurusan }));
+  const minatSah = {
+    "tidak ada butir": [],
+    "satu butir": minat(1),
+    "tiga butir": minat(3),
+    "tiga butir penuh (100 huruf beraksen)": minat(3, "\u00e9".repeat(100), "\u00f1".repeat(100)),
+  };
+  for (const [nama, isi] of Object.entries(minatSah)) {
+    serangan(`profil: minat diterima: ${nama}`, "peserta", true, ubahProfil("pesertaA", { minat: isi }));
+    serangan(`profil: minat diterima saat membuat profil: ${nama}`, akunBaru("baru1"), true, buat("pengguna/baru1", profilBaru("baru1", { minat: isi })));
+  }
+  const minatTidakSah = {
+    "berisi angka": [{ kampus: 1, jurusan: 2 }],
+    "berisi angka di ketiga butirnya": Array(3).fill({ kampus: 1, jurusan: 2 }),
+    "berisi angka di butir ke-3": [...minat(2), { kampus: 1, jurusan: "B" }],
+    "berupa teks": ["Universitas Contoh"],
+    "berupa null": [null],
+    "bukan larik": { kampus: "A", jurusan: "B" },
+    "kunci asing": [{ kampus: "A", jurusan: "B", catatan: "C" }],
+    "tanpa jurusan": [{ kampus: "A" }],
+    "seluruh isinya 601 karakter": [{ kampus: "a".repeat(600), jurusan: "b" }],
+    "berisi 300.000 huruf": [{ kampus: "a".repeat(300_000), jurusan: "b" }],
+  };
+  for (const [nama, isi] of Object.entries(minatTidakSah)) {
+    serangan(`profil: minat ditolak: ${nama}`, "peserta", false, ubahProfil("pesertaA", { minat: isi }));
+  }
+  const waktuPalsu = { "waktu klien": Timestamp.fromMillis(Date.now() - 60_000), "tahun 2099": Timestamp.fromMillis(Date.UTC(2099, 0, 1)), teks: "x" };
+  for (const [nama, nilai] of Object.entries(waktuPalsu)) {
+    serangan(`profil: dibuat berisi ${nama} ditolak`, akunBaru("baru1"), false, buat("pengguna/baru1", profilBaru("baru1", { dibuat: nilai })));
+    serangan(`profil: diperbarui berisi ${nama} ditolak saat dibuat`, akunBaru("baru1"), false, buat("pengguna/baru1", profilBaru("baru1", { diperbarui: nilai })));
+    serangan(`profil: diperbarui berisi ${nama} ditolak saat diubah`, "peserta", false, ubah("pengguna/pesertaA", { nama: "Nama Baru", diperbarui: nilai }));
+  }
+  serangan("profil: menyimpan tanpa diperbarui ditolak", "peserta", false, ubah("pengguna/pesertaA", { nama: "Nama Baru" }));
+  // Dokumen lama yang minatnya rusak: portal menulis ulang seluruh minat (atau menghapusnya), dan admin tetap mengatur perannya.
+  const profilLama = (jalankan) => async (db) => {
+    await env.withSecurityRulesDisabled((k) =>
+      setDoc(doc(k.firestore(), "pengguna/rusak1"), { nama: "Contoh Rusak", email: "rusak1@contoh.id", peran: "siswa", minat: [{ kampus: 1 }], setujuData: true, dibuat: "x" }),
+    );
+    kotor = true;
+    return jalankan(db);
+  };
+  serangan("profil: dokumen lama berminat rusak disimpan ulang pemiliknya", akunBaru("rusak1"), true, profilLama(ubahProfil("rusak1", profilLengkap("sma"))));
+  serangan("profil: dokumen lama berminat rusak berpindah ke jenjang kuliah", akunBaru("rusak1"), true, profilLama(ubahProfil("rusak1", { ...profilLengkap("s1"), minat: deleteField() })));
+  serangan("profil: admin mengubah peran akun yang profilnya rusak", "admin", true, profilLama(ubahProfil("rusak1", { peran: "admin" })));
   serangan("eskalasi: peserta tidak memasukkan diri ke slot", "peserta", false, ubah(P(ID.utama, "slot/A_pu"), { tentorUid: ["tentorApu", "pesertaA"] }));
   serangan("eskalasi: tentor tidak memasukkan diri ke slot lain", "tentor", false, ubah(P(ID.utama, "slot/B_pu"), { tentorUid: ["tentorBpu", "tentorApu"] }));
   serangan("eskalasi: peserta tidak mengubah status pendaftarnya", "peserta", false, ubah(P(ID.utama, "pendaftar/pesertaA"), { status: "diterima", kelas: "B" }));
@@ -1254,7 +1392,7 @@ serangan("berkasSertifikat: pemilik tidak membaca tautan berkasnya langsung", "p
     kasus(K, a, "delete", false, hapus(sendiri), { tulis: true, sasaran: "milik sendiri" });
   }
 
-  const profil = (uid) => ({ ...profilLengkap("sma"), email: `${uid}@contoh.id`, peran: "siswa" });
+  const profil = (uid) => ({ ...profilLengkap("sma"), email: `${uid}@contoh.id`, peran: "siswa", dibuat: stempel(), diperbarui: stempel() });
   /** Satu tes dengan penanda `akunDihapus/terhapus1` yang sudah ada; `langkah` dijalankan sebagai `uid`. */
   const uji = (nama, uid, harap, langkah) =>
     test(`redteam: akun terhapus: ${nama} | keadaan khusus | ${harap ? "boleh" : "ditolak"}`, async () => {

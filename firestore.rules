@@ -55,6 +55,16 @@ service cloud.firestore {
         && opsional(k, 'tahunMasuk', 4);
     }
 
+    // Minat profil: paling banyak 3 butir {kampus, jurusan} berupa teks, seluruh isinya paling banyak 3 x 200 karakter (A-222).
+    // Diperiksa sekaligus, bukan per butir: lihat catatan di butirSoalSah.
+    function minatSah(l) {
+      let k = {'kampus': '', 'jurusan': ''};
+      let b = l.concat([k, k, k]);
+      return l.size() <= 3
+        && b[0].keys().concat(b[1].keys()).concat(b[2].keys()).hasOnly(['kampus', 'jurusan'])
+        && (b[0].kampus + b[0].jurusan + b[1].kampus + b[1].jurusan + b[2].kampus + b[2].jurusan).size() <= 600;
+    }
+
     // Profil akun (A-160): rules hanya memeriksa bentuk dan ukuran. Kelengkapan per jenjang diperiksa server
     // (functions/src/profil.ts) saat mendaftar. `adaFoto` hanya ditulis server (lihat create dan update di /pengguna).
     // `jenisKelamin` (A-176) wajib di formulir Profil, tetapi boleh tidak ada supaya akun lama tetap bisa disimpan.
@@ -78,7 +88,7 @@ service cloud.firestore {
         && opsional(d, 'kelas', 3)
         && opsional(d, 'tahunLulus', 4)
         && opsional(d, 'versiPersetujuan', 20)
-        && (!('minat' in d) || (d.minat is list && d.minat.size() <= 3))
+        && (!('minat' in d) || minatSah(d.minat))
         && (!('s1' in d) || kuliahSah(d.s1))
         && (!('s2' in d) || kuliahSah(d.s2))
         && (!('setujuWali' in d) || d.setujuWali is bool)
@@ -252,16 +262,37 @@ service cloud.firestore {
         && (d.jenis != 'berkas' || ('path' in d && d.path != '' && 'nama' in d && d.nama.size() >= 1 && 'ukuran' in d));
     }
 
+    // Pilihan dan pernyataan soal bank (A-222): paling banyak 20 butir, tiap butir hanya {id, teks}, dan seluruh isinya paling
+    // banyak 20 x (20 + 1000) karakter. Rules tidak punya perulangan dan satu permintaan hanya boleh menghitung 1.000 ekspresi:
+    // memeriksa butir satu per satu melewati batas itu untuk soal yang sah. Jadi daftarnya diganjal peta kosong sampai 20 butir,
+    // lalu semua kunci dan semua nilai diperiksa sekaligus. Butir yang bukan peta membuat keys() gagal, dan itu berarti ditolak.
+    function butirSoalSah(daftar) {
+      let b = daftar.concat([{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}]);
+      return daftar.size() <= 20
+        && b[0].keys().concat(b[1].keys()).concat(b[2].keys()).concat(b[3].keys()).concat(b[4].keys()).concat(b[5].keys()).concat(b[6].keys()).concat(b[7].keys()).concat(b[8].keys()).concat(b[9].keys()).concat(b[10].keys()).concat(b[11].keys()).concat(b[12].keys()).concat(b[13].keys()).concat(b[14].keys()).concat(b[15].keys()).concat(b[16].keys()).concat(b[17].keys()).concat(b[18].keys()).concat(b[19].keys())
+          .hasOnly(['id', 'teks'])
+        && b[0].values().concat(b[1].values()).concat(b[2].values()).concat(b[3].values()).concat(b[4].values()).concat(b[5].values()).concat(b[6].values()).concat(b[7].values()).concat(b[8].values()).concat(b[9].values()).concat(b[10].values()).concat(b[11].values()).concat(b[12].values()).concat(b[13].values()).concat(b[14].values()).concat(b[15].values()).concat(b[16].values()).concat(b[17].values()).concat(b[18].values()).concat(b[19].values())
+          .join('').size() <= 20400;
+    }
+
+    // Kunci jawaban soal bank per tipe (A-222). Panjangnya juga dibatasi untuk jumlah isinya.
+    function kunciSoalSah(tipe, k) {
+      return (tipe == 'pg' && teks(k, 20))
+        || (tipe == 'pgk' && k is list && k.size() <= 20 && k.join('').size() <= 400)
+        || (tipe == 'bs' && k is map && k.size() <= 20 && k.keys().join('').size() <= 400 && k.values().hasOnly([true, false]))
+        || (tipe == 'isian' && k is map && k.keys().hasOnly(['jawaban', 'numerik', 'toleransi'])
+          && k.jawaban is list && k.jawaban.size() <= 20 && k.jawaban.join('').size() <= 2000
+          && k.numerik is bool && k.get('toleransi', 0) is number);
+    }
+
     // Isi soal bank (bentuk soal tryout, lihat penilaian.ts). Kolom lain (admin) tidak diperiksa di sini.
     function bankIsiValid(d) {
       return d.tipe in ['pg', 'pgk', 'bs', 'isian']
         && teks(d.teks, 5000) && d.teks.size() >= 1
-        && ((d.tipe == 'pg' && d.kunci is string)
-          || (d.tipe == 'pgk' && d.kunci is list)
-          || (d.tipe in ['bs', 'isian'] && d.kunci is map))
-        && (!('opsi' in d) || (d.opsi is list && d.opsi.size() <= 20))
-        && (!('pernyataan' in d) || (d.pernyataan is list && d.pernyataan.size() <= 20))
-        && (!('labelBs' in d) || (d.labelBs is list && d.labelBs.size() <= 2))
+        && kunciSoalSah(d.tipe, d.kunci)
+        && butirSoalSah(d.get('opsi', []).concat(d.get('pernyataan', [])))
+        && (!('labelBs' in d) || (d.labelBs is list && (d.labelBs.size() == 0
+          || (d.labelBs.size() <= 2 && teks(d.labelBs[0], 50) && (d.labelBs.size() == 1 || teks(d.labelBs[1], 50))))))
         && opsional(d, 'pembahasan', 5000)
         && opsional(d, 'kelompok', 100)
         && opsional(d, 'tingkat', 50)
@@ -366,6 +397,8 @@ service cloud.firestore {
         && request.resource.data.peran == 'siswa'
         && request.resource.data.email == request.auth.token.email
         && !('adaFoto' in request.resource.data)
+        && request.resource.data.dibuat == request.time
+        && request.resource.data.diperbarui == request.time
         && profilValid(request.resource.data)
         // Akun yang baru dihapus (A-219): token di perangkat lain masih berlaku sampai sekitar satu jam. Penandanya ditulis
         // `hapusAkunSaya`, disapu `retensi` setelah 1 hari, dan sengaja tanpa rule sendiri.
@@ -375,6 +408,7 @@ service cloud.firestore {
       allow update: if masuk() && (
         (request.auth.uid == uid
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran', 'email', 'dibuat', 'adaFoto'])
+          && request.resource.data.diperbarui == request.time
           && profilValid(request.resource.data))
         || (admin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['peran', 'diperbarui'])
