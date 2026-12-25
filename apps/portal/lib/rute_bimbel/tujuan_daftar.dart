@@ -30,6 +30,8 @@ String? _namaProgram(String id) {
   return '${m[1] == 'seminar' ? 'Seminar' : 'Bimbel'} Ayo Kuliah ${m[2]}';
 }
 
+List<String> _segmen(Uri uri) => [for (final s in uri.pathSegments) if (s.isNotEmpty) s];
+
 /// [ke] sebagai tautan pendaftaran, atau null bila bukan (atau tidak aman dipakai sebagai tujuan kembali).
 ///
 /// Bentuknya: formulir (`/program/:id/daftar/:peran`), tombol di website (`/daftar/:peran`), halaman program yang tautannya
@@ -38,8 +40,7 @@ String? _namaProgram(String id) {
 TujuanDaftar? tujuanDaftar(String? ke) {
   if (!layak(ke)) return null;
   final uri = Uri.parse(ke!);
-  final segmen = [for (final s in uri.pathSegments) if (s.isNotEmpty) s];
-  return switch (segmen) {
+  return switch (_segmen(uri)) {
     ['program', final id, 'daftar', final p] when _peran.contains(p) =>
       TujuanDaftar(judul: ['Daftar sebagai $p', ?_namaProgram(id)].join(' ')),
     ['daftar', final p] when _peran.contains(p) => TujuanDaftar(judul: 'Daftar sebagai $p'),
@@ -49,6 +50,10 @@ TujuanDaftar? tujuanDaftar(String? ke) {
     _ => null,
   };
 }
+
+/// [ke] menuju halaman absen, seminar maupun kelas. Kelas bukan [tujuanDaftar], tetapi orangnya tetap perlu membaca bahwa
+/// sesudah masuk ia kembali ke absennya.
+bool tujuanAbsen(String? ke) => layak(ke) && _segmen(Uri.parse(ke!)).join('/') == 'absen';
 
 /// Alamat lengkap yang dibawa email verifikasi supaya tombol "Lanjutkan" kembali ke pendaftaran. Null bila [ke] bukan tautan
 /// pendaftaran atau [basis] bukan halaman web. Token QR (`k`) tidak ikut, karena alamat ini tersimpan di email.

@@ -162,8 +162,8 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
         const SizedBox(height: Jarak.s2),
         Text(
           switch (_tujuan) {
+            _ when tujuanAbsen(widget.ke) => _daftar ? 'Buat akun dulu untuk absen.' : 'Masuk untuk absen.',
             null => _daftar ? 'Buat akun untuk mengikuti seminar, bimbel, dan tryout.' : 'Masuk untuk mengikuti seminar, bimbel, dan tryout.',
-            _ when masukDulu => _daftar ? 'Buat akun dulu untuk absen.' : 'Masuk untuk absen.',
             _ => _daftar ? 'Buat akun dulu untuk melanjutkan pendaftaran.' : 'Masuk untuk melanjutkan pendaftaran.',
           },
           textAlign: rata,
