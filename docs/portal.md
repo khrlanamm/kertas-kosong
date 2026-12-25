@@ -607,7 +607,8 @@ Aturan yang sama berlaku di semua halaman (A-193, A-194). Halaman baru memakai p
 | Kejadian | Yang terjadi | Pembantu |
 |---|---|---|
 | Akun, profil, keanggotaan, atau program berubah selagi halaman terbuka | Halaman tetap, kecuali gerbang memang melarangnya | `tentukanRedirect`, `periksaGerbang` di `rute.dart` |
-| Gerbang memindahkan halaman | Alamat di riwayat browser diganti, jadi Kembali tidak singgah di `/memuat` atau `/masuk` | `periksaGerbang` |
+| Gerbang memindahkan halaman | Alamat di riwayat browser diganti, jadi Kembali tidak singgah di `/memuat` atau `/masuk`. Alamat lama yang dibuka Kembali tetapi sekarang ditolak gerbang ikut diganti, jadi Kembali tidak terkunci di satu halaman | `periksaGerbang`, `gantiEntriRiwayat` |
+| Menu halaman yang sedang terbuka ditekan, atau menu yang pertanyaannya dijawab **Batal** | Riwayat browser tetap, tanpa entri kembar yang membuat Kembali tidak berbuat apa-apa | `jagaRiwayat` |
 | Halaman dengan perubahan yang belum disimpan ditinggalkan lewat menu atau tombol Kembali | Dialog **Buang perubahan?** | `suntinganBelumDisimpanProvider`, `onExit: tanyaBuangSuntingan` |
 | Dialog atau kotak isian yang memuat tulisan ditutup, atau halaman di belakangnya ditinggalkan | Dialog **Buang perubahan?**. Menutup formulir kabar bertanya **Tutup formulir?**, dan menutup detail pendaftar **Buang catatan?** | `LaporIsianDialog` di `suntingan_belum_disimpan.dart` |
 | Kembali ditekan di Mode layar bersama, atau di detail pendaftar dan detail pengguna yang memenuhi layar ponsel | Hanya mode atau detail itu yang tertutup; Kembali berikutnya baru meninggalkan halamannya | `LapisanTerbuka`, `LapisanDialog`, `onExit: tutupLapisanAtauTanya` |
@@ -616,12 +617,13 @@ Aturan yang sama berlaku di semua halaman (A-193, A-194). Halaman baru memakai p
 | **Muat ulang** ditekan di spanduk versi baru selagi ada perubahan yang belum disimpan | Dialog **Muat ulang sekarang?**; browser tidak bertanya sekali lagi | `PenjagaVersi`, `lepasSemuaTahan` |
 | **Keluar** ditekan selagi ada perubahan yang belum disimpan | Dialog **Keluar tanpa menyimpan?** | `keluarAkun` |
 | Subtes tryout yang sedang dikerjakan ditinggalkan | Dialog **Tinggalkan pengerjaan?**. Tab yang ditutup tidak ditanyakan: jawabannya tersimpan sendiri dan waktu tetap berjalan | `pengerjaanBerjalanProvider`, `onExit: tanyaTinggalkanPengerjaan` |
-| Halaman berganti | Judul tab menyebut halamannya di depan nama portal, misalnya "Jadwal", "QR seminar", atau "Admin: Pendaftar" | `judulTab`, `ikutiJudulTab` |
+| Halaman berganti | Judul tab menyebut halamannya di depan nama portal, misalnya "Jadwal", "QR seminar", atau "Admin: Pendaftar". Begitu Kembali ditekan, browser memakai judul halaman yang dituju; bila halamannya tetap, judulnya dipasang lagi | `judulTab`, `ikutiJudulTab`, `ulangJudulTab` |
 
 Untuk pengembang:
 
 - Editor baru melapor ke `suntinganBelumDisimpanProvider` (`atur` saat isiannya berubah, `lepas` di `dispose`) dan rutenya diberi `onExit: tanyaBuangSuntingan`. Pertanyaan browser dan pertanyaan **Keluar** ikut berlaku tanpa kode tambahan.
 - Dialog baru yang memuat tulisan memakai mixin `LaporIsianDialog`: `laporIsian` dari pendengar kolomnya (bukan dari `build`), `tanyaBuangIsian` di tombol Batal, dan `tutupIsian` untuk menutupnya. `Navigator.pop` sesudah menunggu server bisa menutup pertanyaan yang sedang terbuka di atas dialog, bukan dialognya. Dialog dengan satu atau dua isian pendek tidak perlu.
+- `onExit` yang bisa menahan halaman memakai `tanyaBuangSuntingan`, `tanyaTinggalkanPengerjaan`, atau `tutupLapisanAtauTanya`, bukan fungsi sendiri: ketiganya juga memasang lagi judul tab.
 - `PopScope` hanya menangkap tombol kembali di dalam portal, Esc, dan ketukan di luar dialog. Kembali di browser atau ponsel hanya bisa ditahan `onExit` di `rute.dart`.
 - Detail yang memenuhi layar ponsel (`Dialog.fullscreen`) dibungkus `LapisanDialog`, dan rute halamannya memakai `tutupLapisanAtauTanya`.
 - `onExit` dan `tutupPopupSaatPindah` tidak dipanggil bila hanya query alamatnya yang berganti. Halaman yang isinya mengikuti query, seperti editor program, menjaga tulisan dan dialognya sendiri.
@@ -629,4 +631,4 @@ Untuk pengembang:
 - Halaman tempat popup kabar boleh muncul (`rutePopupKabar`) wajib punya `onExit`, karena formulirnya bisa sedang diisi di sana; tesnya menolak yang belum.
 - Router sengaja tidak memakai `refreshListenable`. Setiap penyegaran membuat go_router memanggil `onExit` semua halaman yang dibuka dengan `push`, seolah halaman itu ditinggalkan.
 - Rute baru mendapat nama di `apps/portal/lib/util/judul_tab.dart`; tesnya menolak rute tanpa nama. Judul tidak memuat nama program, tryout, atau orang, dan tidak memuat kode sertifikat, karena browser menyimpannya di riwayat.
-- Safari di iPhone tidak bertanya saat tab ditutup atau dibuang. Sesudah **Keluar**, Kembali ke halaman anggota yang lama membuka `/masuk` lagi.
+- Safari di iPhone tidak bertanya saat tab ditutup atau dibuang. Sesudah **Keluar**, Kembali ke halaman anggota yang lama membuka `/masuk` lagi, satu kali untuk setiap halaman lama; sesudah itu Kembali meninggalkan portal.

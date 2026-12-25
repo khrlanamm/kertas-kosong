@@ -74,6 +74,25 @@ const Map<String, String> _langkahProgram = {
   'lanjutan': 'Lanjutan',
 };
 
+/// Judul halaman teratas [router]. Halaman yang dibuka dengan push hanya terlihat di `router.state`, bukan di alamat dasar.
+String _judulHalaman(GoRouter router) => router.routerDelegate.currentConfiguration.isEmpty ? namaPortal : judulTab(router.state.uri);
+
+/// Dua frame: alamat baru dikirim ke browser sesudah frame pertama, dan browser memberi judul ke entri riwayat yang sedang aktif.
+/// Judul yang dipasang lebih awal akan menempel ke halaman sebelumnya.
+void _sesudahAlamat(VoidCallback pasang) => WidgetsBinding.instance.addPostFrameCallback((_) {
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) => pasang())
+    ..scheduleFrame();
+});
+
+/// Pasang judul halaman yang tampil sekali lagi, walau halamannya tidak berganti. Begitu Kembali ditekan, browser memakai judul
+/// entri yang dituju, tetapi halamannya bisa tetap (Batal, atau hanya lapisannya yang ditutup) atau dialihkan gerbang.
+void ulangJudulTab(GoRouter router) => _sesudahAlamat(() {
+  // Judul yang sama dengan yang terakhir dipasang diabaikan browser.
+  pasangJudulPeramban('');
+  pasangJudulPeramban(_judulHalaman(router));
+});
+
 /// Ganti judul tab browser setiap kali halaman teratas [router] berganti. Mengembalikan pelepas pendengar.
 VoidCallback ikutiJudulTab(GoRouter router) {
   final delegasi = router.routerDelegate;
@@ -82,20 +101,13 @@ VoidCallback ikutiJudulTab(GoRouter router) {
 
   void pasang() {
     if (!hidup) return;
-    // Halaman yang dibuka dengan push hanya terlihat di `router.state`, bukan di alamat dasar.
-    final baru = delegasi.currentConfiguration.isEmpty ? namaPortal : judulTab(router.state.uri);
+    final baru = _judulHalaman(router);
     if (baru == judul) return;
     judul = baru;
     pasangJudulPeramban(baru);
   }
 
-  // Dua frame: alamat baru dikirim ke browser sesudah frame pertama, dan browser memberi judul ke entri riwayat yang sedang
-  // aktif. Judul yang dipasang lebih awal akan menempel ke halaman sebelumnya.
-  void jadwalkan() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) => pasang())
-      ..scheduleFrame();
-  });
+  void jadwalkan() => _sesudahAlamat(pasang);
 
   delegasi.addListener(jadwalkan);
   return () {

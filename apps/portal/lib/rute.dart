@@ -55,6 +55,7 @@ import 'tema.dart';
 import 'util/profil.dart';
 import 'util/bimbel/suntingan_belum_disimpan.dart';
 import 'util/judul_tab.dart';
+import 'util/riwayat_browser.dart';
 import 'util/tutup_popup.dart';
 import 'widget/umum.dart';
 
@@ -116,9 +117,19 @@ final ruteProvider = Provider<GoRouter>((ref) {
     );
   }
 
-  final router = GoRouter(
+  late final GoRouter router;
+  router = GoRouter(
     initialLocation: Rute.akar,
-    redirect: (context, state) => putuskan(state.uri),
+    redirect: (context, state) {
+      final tujuan = putuskan(state.uri);
+      // Alamat lama yang dibuka Kembali tetapi sekarang ditolak gerbang ikut diganti. Bila tujuannya ditambahkan sesudahnya, Kembali
+      // berikutnya membuka alamat lama itu lagi, dan orangnya terkunci di halaman yang sama.
+      if (tujuan != null && browserSudahPindah(router)) {
+        gantiEntriRiwayat(router);
+        ulangJudulTab(router);
+      }
+      return tujuan;
+    },
     routes: tabelRute(),
     errorBuilder: (context, state) => const _HalamanTidakDitemukan(),
   );
@@ -129,10 +140,10 @@ final ruteProvider = Provider<GoRouter>((ref) {
   // sebagai `/`, yang selalu dialihkan).
   void periksaGerbang() {
     if (putuskan(router.routerDelegate.currentConfiguration.uri) == null) return;
-    // `Router.neglect`: gerbang mengganti alamat di riwayat browser. Tanpa ini /memuat dan /masuk tertinggal di sana, dan tombol
-    // Kembali dari halaman tujuan mendarat di gerbang yang langsung melempar ke halaman yang sama lagi.
-    final konteks = router.routerDelegate.navigatorKey.currentContext;
-    konteks == null ? router.refresh() : Router.neglect(konteks, router.refresh);
+    // Tanpa ini /memuat dan /masuk tertinggal di riwayat browser, dan tombol Kembali dari halaman tujuan mendarat di gerbang yang
+    // langsung melempar ke halaman yang sama lagi.
+    gantiEntriRiwayat(router);
+    router.refresh();
   }
 
   ref
@@ -142,6 +153,7 @@ final ruteProvider = Provider<GoRouter>((ref) {
     ..listen(konteksSayaProvider, (_, _) => periksaGerbang());
   ref.onDispose(tutupPopupSaatPindah(router));
   ref.onDispose(ikutiJudulTab(router));
+  ref.onDispose(jagaRiwayat(router));
   ref.onDispose(router.dispose);
   return router;
 });
