@@ -427,7 +427,7 @@ void main() {
     expect(find.text('30'), findsWidgets);
     // Rani dan Dito sama-sama 30 poin di belakang Ayu (50): peringkat 2, seri.
     expect(find.text('2'), findsWidgets);
-    expect(find.text('dari 4 peserta'), findsOneWidget);
+    expect(find.text('dari 4 peserta di papan'), findsOneWidget);
     // Kelas A (60 poin) di belakang kelas B (70 poin). Klasemen lengkap hanya di halaman Peringkat.
     expect(find.text('Urutan kelas A'), findsOneWidget);
     expect(find.text('dari 2 kelas · 60 poin'), findsOneWidget);
@@ -442,13 +442,13 @@ void main() {
     isiBeranda(repo, peringkat: banyak);
     await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
     expect(find.text('300+'), findsOneWidget);
-    expect(find.text('dari 300+ peserta'), findsOneWidget);
+    expect(find.text('dari 300+ peserta di papan'), findsOneWidget);
     expect(find.text('Dihitung dari 300 skor teratas.'), findsOneWidget);
     // Segarkan: nilai baru diambil.
     repo.isiPeringkat(idProgramContoh, [skorUji('u1', 'Ayu P.', 'B', 50), skorUji(uidPesertaContoh, 'Rani C.', 'A', 60)]);
     await ketuk(tester, find.byTooltip('Segarkan peringkat'));
     expect(find.text('300+'), findsNothing);
-    expect(find.text('dari 2 peserta'), findsOneWidget);
+    expect(find.text('dari 2 peserta di papan'), findsOneWidget);
   });
 
   group('peringkat dipakai lagi selama 5 menit (A-215)', () {
@@ -476,7 +476,7 @@ void main() {
     testWidgets('kembali ke beranda tidak membaca ulang semua skor; sesudah 5 menit dibaca lagi', (tester) async {
       final (repo, pergiLaluKembali) = await buka(tester);
       await pergiLaluKembali();
-      expect(find.text('dari 4 peserta'), findsOneWidget);
+      expect(find.text('dari 4 peserta di papan'), findsOneWidget);
       expect(dibaca(repo), 1);
       await tester.pump(const Duration(minutes: 5));
       expect(dibaca(repo), 1, reason: 'selama beranda terbuka tidak dibaca ulang sendiri');
@@ -490,7 +490,7 @@ void main() {
       await ketuk(tester, find.byTooltip('Segarkan peringkat'));
       expect(dibaca(repo), 2);
       await pergiLaluKembali();
-      expect(find.text('dari 2 peserta'), findsOneWidget);
+      expect(find.text('dari 2 peserta di papan'), findsOneWidget);
       expect(dibaca(repo), 2);
     });
 
@@ -521,7 +521,7 @@ void main() {
       expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
       repo.isiPeringkat(idProgramContoh, [skorUji(uidPesertaContoh, 'Rani C.', 'A', 60)]);
       await pergiLaluKembali();
-      expect(find.text('dari 1 peserta'), findsOneWidget);
+      expect(find.text('dari 1 peserta di papan'), findsOneWidget);
     });
   });
 
@@ -559,15 +559,72 @@ void main() {
     expect(router.state.uri.path, '/peringkat');
   });
 
+  testWidgets('lencana abstrak dihitung dari abstrak yang diterima, juga bila poinnya 0 (A-199)', (tester) async {
+    for (final (status, diraih) in [(StatusAbstrak.diterima, 5), (StatusAbstrak.diajukan, 4), (StatusAbstrak.ditolak, 4)]) {
+      final repo = FakeRepoBimbel();
+      // Poin abstrak program diatur 0: skornya tidak bertambah walau abstraknya diterima.
+      isiBeranda(repo, abstrak: [_abstrak('A_pbm_1', status)]);
+      await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      expect(find.text('$diraih dari 7 lencana diraih.'), findsOneWidget, reason: status.name);
+    }
+  });
+
+  testWidgets('lencana: abstrak yang gagal dimuat tampil sebagai galat dengan Coba lagi, bukan hitungan yang kurang (A-199)', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo);
+    repo.gagal(KunciRepo.abstrakSaya(idProgramContoh, uidPesertaContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    expect(find.textContaining('lencana diraih'), findsNothing);
+    // Lencana dan Poin terbaru sama-sama membutuhkannya; bagian lain tetap tampil.
+    expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNWidgets(2));
+    expect(find.text('Coba lagi'), findsNWidgets(2));
+    expect(find.text('Poin kamu'), findsOneWidget);
+    repo.isiAbstrakSaya(idProgramContoh, uidPesertaContoh, const []);
+    await tester.pumpAndSettle();
+    expect(find.text('4 dari 7 lencana diraih.'), findsOneWidget);
+    expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+  });
+
   testWidgets('tim pengajar kelas sendiri: tentor dan fasilitator, dan yang belum ditentukan', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo);
     await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
     expect(find.textContaining('Budi Contoh'), findsOneWidget);
     expect(find.textContaining('Citra Contoh'), findsOneWidget);
-    expect(find.textContaining('belum ditentukan'), findsWidgets);
+    // Slot PPU belum punya siapa pun: satu baris di akhir, bukan "Tentor: belum ditentukan" dan "Fasilitator: belum ditentukan".
+    expect(find.text('Belum ditentukan: PPU.'), findsOneWidget);
+    expect(find.textContaining('belum ditentukan'), findsNothing);
     // Slot kelas B tidak tampil.
     expect(find.textContaining('Dewi Lain'), findsNothing);
+  });
+
+  testWidgets('tim pengajar menurut urutan mapel program, dan mapel yang kosong digabung di baris terakhir (A-199)', (tester) async {
+    final repo = FakeRepoBimbel();
+    const orang = Orang(uid: 't1', nama: 'Budi Contoh');
+    // Urutan dokumen menurut kode slot, seperti dari Firestore.
+    isiBeranda(repo, slot: const [
+      Slot(id: 'A_lbe', kelas: 'A', mapel: 'lbe', tentor: [orang], tentorUid: ['t1']),
+      Slot(id: 'A_pbm', kelas: 'A', mapel: 'pbm'),
+      Slot(id: 'A_pk', kelas: 'A', mapel: 'pk', fasilitator: [Orang(uid: 'f1', nama: 'Citra Contoh')], fasilitatorUid: ['f1']),
+      Slot(id: 'A_ppu', kelas: 'A', mapel: 'ppu'),
+      Slot(id: 'A_pu', kelas: 'A', mapel: 'pu', tentor: [orang], tentorUid: ['t1']),
+    ]);
+    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    final awal = tester.getTopLeft(find.text('Tim pengajar kelas A')).dy;
+    double baris(String teks) => [for (final e in find.text(teks).evaluate()) tester.getTopLeft(find.byWidget(e.widget)).dy].firstWhere((y) => y > awal);
+    final urutan = [baris('Penalaran Umum'), baris('Pengetahuan Kuantitatif'), baris('Literasi dalam Bahasa Inggris'), baris('Belum ditentukan: PPU, PBM.')];
+    expect(urutan, orderedEquals([...urutan]..sort()));
+    // Yang baru punya salah satunya tetap satu bagian dengan keterangan untuk yang kosong.
+    expect(find.textContaining('Tentor: belum ditentukan'), findsOneWidget);
+    expect(find.textContaining('Fasilitator: belum ditentukan'), findsNWidgets(2));
+  });
+
+  testWidgets('tim pengajar: semua slot masih kosong ditulis belum diumumkan (A-199)', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo, slot: const [Slot(id: 'A_pu', kelas: 'A', mapel: 'pu'), Slot(id: 'A_ppu', kelas: 'A', mapel: 'ppu')]);
+    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    expect(find.text('Tim pengajar kelasmu belum diumumkan.'), findsOneWidget);
+    expect(find.textContaining('elum ditentukan'), findsNothing);
   });
 
   testWidgets('tim pengajar kosong', (tester) async {

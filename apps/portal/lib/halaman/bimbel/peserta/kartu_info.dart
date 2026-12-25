@@ -18,15 +18,13 @@ import 'widget_peserta.dart';
 
 // Bagian beranda peserta yang bersifat informasi: tim pengajar, rekaman terbaru, cara absen, dan panduan program.
 
-String _namaTim(List<Orang> orang) {
-  final nama = [
-    for (final o in orang)
-      if (o.nama.trim().isNotEmpty) o.nama.trim(),
-  ];
-  return nama.isEmpty ? 'belum ditentukan' : nama.join(', ');
-}
+String _namaTim(List<Orang> orang) => [
+  for (final o in orang)
+    if (o.nama.trim().isNotEmpty) o.nama.trim(),
+].join(', ');
 
-/// (e) Tim pengajar kelas sendiri: tentor dan fasilitator tiap mapel.
+/// (e) Tim pengajar kelas sendiri: tentor dan fasilitator tiap mapel, menurut urutan mapel program. Mapel yang belum punya keduanya
+/// disebut bersama di baris terakhir.
 class KartuTim extends ConsumerWidget {
   const KartuTim({super.key, required this.konteks, required this.program});
 
@@ -46,20 +44,36 @@ class KartuTim extends ConsumerWidget {
         pesanMemuat: 'Memuat tim pengajar',
         ulangi: () => ref.invalidate(slotProgramProvider(konteks.programId)),
         data: (daftar) {
+          final urutan = [for (final m in program.mapel) m.id];
+          int posisi(Slot s) => urutan.contains(s.mapel) ? urutan.indexOf(s.mapel) : urutan.length;
           final milik = [
             for (final s in daftar)
-              if (s.kelas == konteks.kelas) s,
-          ];
-          if (milik.isEmpty) return const TeksKosong(Icons.person_search_outlined, 'Tim pengajar kelasmu belum diumumkan.');
+              if (s.kelas == konteks.kelas) (mapel: s.mapel, posisi: posisi(s), tentor: _namaTim(s.tentor), fasilitator: _namaTim(s.fasilitator)),
+          ]..sort((a, b) => a.posisi != b.posisi ? a.posisi.compareTo(b.posisi) : a.mapel.compareTo(b.mapel));
+          final terisi = [for (final m in milik) if (m.tentor.isNotEmpty || m.fasilitator.isNotEmpty) m];
+          final kosong = [for (final m in milik) if (m.tentor.isEmpty && m.fasilitator.isEmpty) program.mapelId(m.mapel)?.tampil ?? m.mapel];
+          if (terisi.isEmpty) return const TeksKosong(Icons.person_search_outlined, 'Tim pengajar kelasmu belum diumumkan.');
+          Widget baris(String peran, String nama) => Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: '$peran: ', style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                TextSpan(text: nama.isEmpty ? 'belum ditentukan' : nama),
+              ],
+            ),
+          );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < milik.length; i++) ...[
+              for (final (i, m) in terisi.indexed) ...[
                 if (i > 0) const Divider(height: Jarak.s5),
-                Text(program.namaMapel(milik[i].mapel), style: tema.titleSmall),
+                Text(program.namaMapel(m.mapel), style: tema.titleSmall),
                 const SizedBox(height: Jarak.s1),
-                Text.rich(TextSpan(children: [TextSpan(text: 'Tentor: ', style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600)), TextSpan(text: _namaTim(milik[i].tentor))])),
-                Text.rich(TextSpan(children: [TextSpan(text: 'Fasilitator: ', style: tema.bodyMedium?.copyWith(fontWeight: FontWeight.w600)), TextSpan(text: _namaTim(milik[i].fasilitator))])),
+                baris('Tentor', m.tentor),
+                baris('Fasilitator', m.fasilitator),
+              ],
+              if (kosong.isNotEmpty) ...[
+                const Divider(height: Jarak.s5),
+                Text('Belum ditentukan: ${kosong.join(', ')}.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
               ],
             ],
           );

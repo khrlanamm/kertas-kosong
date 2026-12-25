@@ -301,8 +301,9 @@ class _KartuKelas extends StatelessWidget {
           ),
           const SizedBox(height: Jarak.s2),
           Text('${formatAngka(total)} poin', style: tema.angka),
-          Text('$jumlah peserta', style: tema.bodySmall),
-          Text('Rata-rata ${formatAngka(rata, desimal: 1)} poin', style: tema.bodySmall),
+          // Yang dihitung hanya peserta yang ada di papan: peserta yang belum punya catatan poin tidak ada di sini.
+          Text('$jumlah peserta di papan peringkat', style: tema.bodySmall),
+          Text('Rata-rata ${formatAngka(rata, desimal: 1)} poin per peserta di papan', style: tema.bodySmall),
         ],
       ),
     );
