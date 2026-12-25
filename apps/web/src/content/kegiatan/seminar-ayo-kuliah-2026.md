@@ -4,7 +4,7 @@ judulSeo: Seminar Ayo Kuliah 2026 di SMAN 1 Dukun, Gresik
 jenis: seminar
 tanggal: 2026-01-24
 lokasi: SMAN 1 Dukun, Gresik
-ringkasan: Seminar gratis untuk siswa SMA dan sederajat tentang alasan kuliah, kuliah dengan beasiswa, dan strategi memilih jurusan.
+ringkasan: Seminar gratis untuk siswa SMA dan sederajat tentang alasan kuliah, beasiswa, dan strategi memilih jurusan.
 poster: ../../assets/foto/seminar/seminar-2026-foto-bersama-aula.jpg
 posterAlt: Foto bersama peserta dan panitia Seminar Ayo Kuliah 2026 di aula SMAN 1 Dukun, Gresik
 foto:
@@ -16,7 +16,7 @@ foto:
     alt: Sambutan di podium, disaksikan pemateri dan panitia
 ---
 
-Seminar Ayo Kuliah 2026 bertema **Bersama Menata Diri untuk Mengejar Mimpi**. Seminar ini terbuka gratis untuk siswa SMA dan sederajat, dan peserta mendapat sertifikat serta materi.
+Seminar Ayo Kuliah 2026 diadakan Komunitas Kertas Kosong (K3) dengan tema **Bersama Menata Diri untuk Mengejar Mimpi**. Seminar ini terbuka gratis untuk siswa SMA dan sederajat, dan peserta mendapat sertifikat serta materi.
 
 ## Materi
 

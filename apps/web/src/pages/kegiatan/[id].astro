@@ -6,6 +6,7 @@ import Breadcrumb from "../../components/Breadcrumb.astro";
 import Icon from "../../components/Icon.astro";
 import StatusKegiatan from "../../components/StatusKegiatan.astro";
 import TombolDaftar from "../../components/TombolDaftar.astro";
+import { daftarPeran, kapanDaftar } from "../../data/pendaftaran";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { formatTanggal, formatWaktuLengkap, getKegiatan, labelJenis, rentangKegiatan, tautanKalender, type Kegiatan } from "../../lib/kegiatan";
 import { saat } from "../../lib/waktu";
@@ -40,7 +41,7 @@ const pratinjau =
     : undefined;
 
 const alamat = new URL(`/kegiatan/${kegiatan.id}`, Astro.site).href;
-const bagikan = `https://wa.me/?text=${encodeURIComponent(`${judul}\n\n${deskripsi ?? ringkasan}\n\n${alamat}`)}`;
+const bagikan = `https://wa.me/?text=${encodeURIComponent(`${judul}\n\n${deskripsi ?? ringkasan}\n\n${daftarSebagai ? "Info dan pendaftaran: " : ""}${alamat}`)}`;
 
 const selesai = (k: Kegiatan) => rentangKegiatan(k).akhir;
 // Setelah kegiatan ini selesai, arahkan pembaca ke kegiatan yang masih akan datang.
@@ -88,7 +89,7 @@ const tahunLain = jenis === "lainnya" ? [] : lain.filter((k) => k.data.jenis ===
               {lokasi}
               {
                 peta && (
-                  <a href={peta} target="_blank" rel="noopener noreferrer" class="mt-0.5 block font-semibold text-tinta-700 underline underline-offset-2">
+                  <a href={peta} target="_blank" rel="noopener noreferrer" class="block py-1 font-semibold text-tinta-700 underline underline-offset-2">
                     Buka di Google Maps
                   </a>
                 )
@@ -139,6 +140,11 @@ const tahunLain = jenis === "lainnya" ? [] : lain.filter((k) => k.data.jenis ===
                     <p class="text-sm text-slate-600">
                       {formatWaktuLengkap(k)}, {k.data.lokasi}
                     </p>
+                    {k.data.daftarSebagai && (
+                      <p {...saat({ sampai: daftarPeran(k.data.daftarSebagai).tutup })} class="text-sm font-semibold text-slate-800">
+                        Pendaftaran {kapanDaftar(k.data.daftarSebagai)}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -170,9 +176,15 @@ const tahunLain = jenis === "lainnya" ? [] : lain.filter((k) => k.data.jenis ===
         {
           foto.length > 0 && (
             <ul class="mt-8 grid grid-cols-2 gap-3">
-              {foto.map(({ src, alt }) => (
+              {foto.map(({ src, alt }, i) => (
                 <li class="first:col-span-full">
-                  <Image src={src} alt={alt} widths={[360, 640]} sizes="(min-width: 768px) 27vw, 50vw" class="aspect-[4/3] w-full rounded-xl object-cover" />
+                  <Image
+                    src={src}
+                    alt={alt}
+                    widths={i === 0 ? [640, 800, 1200] : [360, 640]}
+                    sizes={i === 0 ? "(min-width: 1024px) 512px, (min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 27vw, 50vw"}
+                    class="aspect-[4/3] w-full rounded-xl object-cover"
+                  />
                 </li>
               ))}
             </ul>

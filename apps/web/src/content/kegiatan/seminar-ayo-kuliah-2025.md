@@ -12,7 +12,7 @@ foto:
     alt: Sesi materi di depan peserta
 ---
 
-Seminar Ayo Kuliah 2025 bertema **Membangun Asa, Menggapai Cita**.
+Seminar Ayo Kuliah 2025 diadakan Komunitas Kertas Kosong (K3) dengan tema **Membangun Asa, Menggapai Cita**.
 
 ## Materi
 

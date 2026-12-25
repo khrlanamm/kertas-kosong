@@ -154,7 +154,7 @@ export const pesertaBimbel = {
   sasaran: "Siswa kelas XII SMA, SMK, dan sederajat, serta lulusan (gap year) yang akan mengikuti UTBK-SNBT.",
   syarat: [
     `Punya akun Google atau email yang sudah diverifikasi untuk masuk ke ${site.portalNama}.`,
-    "Melengkapi profil: data diri, alamat, pendidikan, nomor HP, dan foto profil. Peserta di bawah 18 tahun juga butuh izin orang tua atau wali.",
+    "Melengkapi profil: data diri, alamat, pendidikan, nomor HP, username Instagram, pilihan kampus dan jurusan, dan foto profil. Peserta di bawah 18 tahun juga butuh izin orang tua atau wali.",
     "Menjawab pertanyaan pendaftaran, misalnya surat motivasi.",
     "Berkomitmen mengikuti rangkaian bimbingan sampai selesai dan menyepakati kontrak belajar.",
   ],
@@ -169,7 +169,7 @@ export const pesertaBimbel = {
   ],
   seleksi:
     "Seleksi dilakukan panitia. Tergantung programnya, pendaftar peserta ditinjau panitia satu per satu atau diterima otomatis selama kuota masih ada.",
-  jadwal: `Pendaftaran peserta angkatan 2027 dibuka ${kapanDaftar("peserta")}, dan pendaftaran tentor ${kapanDaftar("tentor")}. Fasilitator diisi anggota Divisi Acara dan Fasilitator K3 lewat tautan dari panitia. Yang lolos diumumkan di portal pada ${pengumumanBimbel}.`,
+  jadwal: `Pendaftaran peserta angkatan 2027 dibuka ${kapanDaftar("peserta")}, dan pendaftaran tentor ${kapanDaftar("tentor")}. Posisi fasilitator khusus untuk anggota Divisi Acara dan Fasilitator K3. Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada ${pengumumanBimbel}.`,
 };
 
 /**
@@ -188,17 +188,17 @@ export const faqSiapaBoleh = {
 
 export const faqKapanDibuka = {
   q: "Kapan pendaftaran dibuka?",
-  a: `Untuk angkatan 2027, pendaftaran peserta dibuka ${kapanDaftar("peserta")}, dan pendaftaran tentor ${kapanDaftar("tentor")}. Fasilitator diisi anggota Divisi Acara dan Fasilitator K3 lewat tautan dari panitia. Hasilnya diumumkan di portal pada ${pengumumanBimbel}. Untuk angkatan berikutnya, tanggalnya diumumkan di Instagram @komunitaskertaskosong dan di portal.`,
+  a: `Untuk angkatan 2027, pendaftaran peserta dibuka ${kapanDaftar("peserta")}, dan pendaftaran tentor ${kapanDaftar("tentor")}. Posisi fasilitator khusus untuk anggota Divisi Acara dan Fasilitator K3. Hasil seleksi diumumkan di portal pada ${pengumumanBimbel}. Untuk angkatan berikutnya, tanggalnya diumumkan di Instagram @komunitaskertaskosong dan di portal.`,
 };
 
 export const faqCaraDaftar = {
   q: "Bagaimana cara mendaftar dan apa saja yang diisi?",
-  a: `Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat ${site.portalNama} dengan akun Google atau email yang sudah diverifikasi. Pertama lengkapi profil sekali: data diri, alamat, pendidikan, nomor HP, dan foto profil. Lalu isi formulir program: pertanyaan dari panitia, misalnya surat motivasi atau unggahan berkas, dan persetujuan. Tentor dan fasilitator juga memilih mapel. Peserta di bawah 18 tahun butuh izin orang tua atau wali. Foto profil di pendaftaran dan berkas yang kamu unggah hanya bisa dilihat kamu dan panitia.`,
+  a: `Semua pendaftaran, untuk peserta, tentor, dan fasilitator, lewat ${site.portalNama} dengan akun Google atau email yang sudah diverifikasi. Pertama lengkapi profil sekali: data diri, alamat, pendidikan, nomor HP, username Instagram, dan foto profil. Siswa dan gap year juga mengisi pilihan kampus dan jurusan. Lalu isi formulir program: pertanyaan dari panitia, misalnya surat motivasi atau unggahan berkas, dan persetujuan. Tentor dan fasilitator juga memilih mapel. Peserta di bawah 18 tahun butuh izin orang tua atau wali. Foto profil di pendaftaran dan berkas yang kamu unggah hanya bisa dilihat kamu dan panitia.`,
 };
 
 export const faqSeleksi = {
   q: "Bagaimana proses seleksinya?",
-  a: "Seleksi dilakukan panitia. Tentor dan fasilitator selalu ditinjau panitia satu per satu, dan calon tentor juga diwawancarai. Untuk peserta, tergantung programnya: ada yang ditinjau panitia, ada yang diterima otomatis selama kuota masih ada. Selama masih menunggu tinjauan, jawabanmu bisa diubah. Pendaftar yang tidak diterima tidak bisa mendaftar lagi di program yang sama. Bila ada kekeliruan, hubungi panitia. Statusmu bisa kamu lihat di portal.",
+  a: "Seleksi dilakukan panitia. Tentor dan fasilitator selalu ditinjau panitia satu per satu, dan calon tentor juga diwawancarai. Untuk peserta, tergantung programnya: ada yang ditinjau panitia, ada yang diterima otomatis selama kuota masih ada. Jawabanmu bisa diubah selama pendaftaran masih dibuka. Setelah ditutup, hubungi panitia bila ada yang perlu diperbaiki. Pendaftar yang tidak diterima tidak bisa mendaftar ulang di angkatan yang sama. Statusmu bisa kamu lihat di portal.",
 };
 
 export const faqSatuPeran = {

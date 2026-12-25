@@ -41,6 +41,10 @@ export const site = {
     pendaftaranSeminar: portal && `${portal}/program/seminar-ayo-kuliah-2027`,
     /** Pemeriksa keaslian sertifikat dan surat memakai kode di dokumen. */
     verifikasi: portal && `${portal}/v`,
+    /** Aplikasi K3 di Google Play, dan halaman pengembangnya. */
+    playPengembang: "https://play.google.com/store/apps/dev?id=8448452347956018679",
+    playMandu: "https://play.google.com/store/apps/details?id=com.khrlanamm.mandu",
+    playSabuSaku: "https://play.google.com/store/apps/details?id=com.sabu.saku",
   },
 
   /** Media sosial dan kontak. Yang kosong tidak ditampilkan. */
@@ -63,6 +67,9 @@ export const nomorWhatsapp = site.social.whatsapp
 /** Tautan WhatsApp sekretariat dengan pesan awal, supaya obrolan tidak dimulai kosong. Kosong bila nomornya kosong. */
 export const waDengan = (pesan: string): string =>
   site.social.whatsapp && `${site.social.whatsapp}?text=${encodeURIComponent(pesan)}`;
+
+/** Tautan email kemitraan dengan subjek yang diminta di halaman Kontak. */
+export const emailKemitraan = `mailto:${site.social.email}?subject=${encodeURIComponent("Kemitraan - [nama instansi]")}`;
 
 export interface MenuUtama {
   href: string;

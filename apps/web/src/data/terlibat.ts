@@ -14,13 +14,13 @@ export const tentor = {
     "Literasi dalam Bahasa Inggris",
   ],
   syarat: [
-    "Mahasiswa atau lulusan perguruan tinggi (D3, D4, S1, atau S2) yang menguasai minimal satu mapel UTBK-SNBT.",
+    "Mahasiswa atau lulusan perguruan tinggi (D3, D4, S1, atau S2) yang menguasai minimal satu mapel UTBK-SNBT. Di profil portal, D3 dan D4 memilih status S1.",
     "Saat mendaftar, kamu memilih satu sampai tiga mapel menurut prioritas, lalu panitia menempatkanmu di satu mapel.",
     "Memiliki semangat berbagi dan jiwa kerelawanan.",
     "Punya laptop atau komputer dan internet yang stabil.",
     "Bersedia mengikuti seluruh rangkaian program, dari technical meeting dan Pembukaan sampai Fase 3 selesai.",
     "Bersedia mengajar secara daring lewat Google Meet dan tampil di rekaman kelas.",
-    "Melengkapi profil di portal: data diri, alamat, nomor HP, pendidikan, dan foto profil.",
+    "Melengkapi profil di portal: data diri, alamat, nomor HP, username Instagram, pendidikan, dan foto profil.",
   ],
   didapat:
     "Sertifikat relawan, pengalaman mengajar, jejaring, dan merchandise. Tentor didampingi fasilitator di setiap kelas dan bisa menulis soal ke bank soal. Panitia meninjau soal itu, lalu soal yang disetujui bisa dipakai di tryout.",
@@ -30,7 +30,7 @@ export const tentor = {
 
 export const fasilitator = {
   ajakan:
-    "Fasilitator menjaga kelas daring berjalan lancar: memasang tautan Google Meet, menampilkan kode QR absen, dan mendampingi tentor. Posisi ini diisi anggota Divisi Acara dan Fasilitator K3. Dari luar divisi? Daftar jadi tentor.",
+    "Fasilitator menjaga kelas daring berjalan lancar: memasang tautan Google Meet, menampilkan kode QR absen, dan mendampingi tentor. Posisi ini diisi anggota Divisi Acara dan Fasilitator K3. Dari luar divisi? Lihat peran tentor.",
   tugas: [
     "Memasang tautan Google Meet dan tautan rekaman untuk setiap pertemuan.",
     "Membuka absen dan menampilkan kode QR di layar kelas, lengkap dengan kode 6 digit untuk peserta yang tidak bisa memindai.",
@@ -42,11 +42,11 @@ export const fasilitator = {
     "Bersedia mendampingi kelas secara daring lewat Google Meet dan tampil di rekaman kelas.",
     "Bersedia mengikuti seluruh rangkaian program, dari fase pertama sampai terakhir.",
     "Punya perangkat dan koneksi internet yang stabil untuk menampilkan kode QR saat kelas.",
-    "Melengkapi profil di portal: data diri, alamat, nomor HP, pendidikan, dan foto profil, serta memilih mapel yang ingin didampingi.",
+    "Melengkapi profil di portal: data diri, alamat, nomor HP, username Instagram, pendidikan, dan foto profil, serta memilih mapel yang ingin didampingi.",
   ],
   didapat: "Sertifikat relawan, pengalaman mengelola kelas daring, dan grup untuk saling membantu.",
   alur: ["Daftar di portal", "Seleksi panitia", "Pengumuman", "Technical meeting"],
-  jadwal: `Pendaftaran angkatan 2027: ${kapanDaftar("fasilitator")}. Pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
+  jadwal: `Kuota fasilitator angkatan 2027 sudah penuh. Pengumuman ${pengumumanBimbel}, technical meeting 7 Februari 2027.`,
 };
 
 export const donasi = {
@@ -61,8 +61,8 @@ export const faqTerlibat = [
   faqGratis,
   faqSiapaBoleh,
   {
-    q: "Apakah saya harus alumni K3 untuk jadi relawan?",
-    a: "Tidak. Tentor berasal dari berbagai kampus dan daerah di Indonesia.",
+    q: "Apakah saya harus alumni K3 untuk jadi tentor?",
+    a: "Tidak. Tentor berasal dari berbagai kampus, di Indonesia dan luar negeri. Yang khusus anggota Divisi Acara dan Fasilitator K3 hanya posisi fasilitator.",
   },
   faqCaraDaftar,
   faqSeleksi,

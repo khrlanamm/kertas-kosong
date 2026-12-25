@@ -14,17 +14,18 @@ const lalu = kegiatan.filter((k) => !mendatang.includes(k));
 
 <BaseLayout
   title="Kegiatan: Seminar dan Bimbel Ayo Kuliah"
+  judulSeo={`Seminar dan Bimbel Ayo Kuliah | ${site.name}`}
   description={`Jadwal dan dokumentasi Seminar Ayo Kuliah, Bimbel Ayo Kuliah, dan kegiatan lain ${site.name} di Lamongan, Gresik, dan daring.`}
 >
   <PageHero eyebrow="Kegiatan" title="Seminar, bimbel, dan kabar komunitas">
-    <p>Jadwal kegiatan yang akan datang, dan dokumentasi yang sudah berlangsung sejak 2024.</p>
+    <p>Jadwal kegiatan yang akan datang dan dokumentasi kegiatan sejak 2024.</p>
   </PageHero>
 
   {
     kegiatan.length > 0 ? (
       <>
         <section data-kegiatan-bagian hidden={mendatang.length === 0} class="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
-          <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Akan datang</h2>
+          <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Sedang dan akan berlangsung</h2>
           <div data-kegiatan class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {mendatang.map((item) => (
               <KegiatanCard kegiatan={item} />
@@ -32,7 +33,7 @@ const lalu = kegiatan.filter((k) => !mendatang.includes(k));
           </div>
         </section>
         <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Sudah berlangsung</h2>
+          <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Sudah selesai</h2>
           <div data-kegiatan-lalu class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {lalu.map((item) => (
               <KegiatanCard kegiatan={item} />

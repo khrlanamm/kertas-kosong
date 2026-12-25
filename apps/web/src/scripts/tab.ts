@@ -17,9 +17,14 @@ document.querySelectorAll<HTMLElement>('[role="tablist"]').forEach((daftar) => {
     daftar.dispatchEvent(new CustomEvent("ganti-tab", { detail: terpilih, bubbles: true }));
   };
 
-  /** Tautan seperti /ayo-terlibat#donasi membuka panel yang berisi #donasi. */
+  /**
+   * Tautan seperti /ayo-terlibat#donasi membuka panel yang berisi #donasi.
+   * Alamat pendek /donasi menaruh parameter pelacak dari Instagram atau Facebook di belakang tanda pagar
+   * (#donasi?fbclid=...), jadi bagian itu dibuang dulu.
+   */
   const dariTautan = () => {
-    const el = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    const [id] = location.hash.slice(1).split(/[?&]/);
+    const el = id ? document.getElementById(decodeURIComponent(id)) : null;
     const panel = el?.closest('[role="tabpanel"]');
     const terkait = tab.find((t) => t.getAttribute("aria-controls") === panel?.id);
     if (el && terkait) {

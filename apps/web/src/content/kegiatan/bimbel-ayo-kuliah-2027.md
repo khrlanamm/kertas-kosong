@@ -18,7 +18,7 @@ Bimbel Ayo Kuliah 2027 adalah bimbel gratis persiapan UTBK-SNBT. Kelas berlangsu
 
 - Peserta: dibuka **31 Desember 2026 sampai 31 Januari 2027** di [halaman daftar](/daftar), untuk siswa kelas XII dan lulusan SMA/sederajat (gap year).
 - Tentor: dibuka **23 Desember 2026 sampai 23 Januari 2027**, lalu wawancara dan seleksi berkas pada 24 sampai 31 Januari 2027.
-- Fasilitator diisi anggota Divisi Acara dan Fasilitator K3 lewat tautan dari panitia.
+- Fasilitator: khusus untuk anggota Divisi Acara dan Fasilitator K3. Kuotanya sudah penuh.
 - Peserta, tentor, dan fasilitator yang lolos diumumkan di portal pada **1 Februari 2027**.
 - Ingin mengajar? Lihat [peran tentor](/ayo-terlibat#tentor) dan baca [Panduan Relawan](/panduan-relawan).
 

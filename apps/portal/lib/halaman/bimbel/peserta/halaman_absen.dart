@@ -203,25 +203,30 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
       _memeriksaJenis = true;
       _galat = null;
     });
-    ProgramBimbel? program;
-    Object? galat;
-    try {
-      program = await ref.read(programBimbelProvider(pid).future);
-    } catch (e) {
-      galat = e;
-    }
+    final galat = await _periksaSeminar(pid);
     if (!mounted) return;
-    setState(() => _memeriksaJenis = false);
-    if (galat != null || program == null || program.bimbel) {
-      setState(() {
-        _galat = galat != null
-            ? GalatBimbel.dari(galat)
-            : const GalatBimbel(kode: 'invalid-argument', pesan: 'Kode tidak valid atau sudah kedaluwarsa.', alasan: AlasanAbsen.kodeTidakValid);
+    setState(() {
+      _memeriksaJenis = false;
+      if (galat != null) {
+        _galat = galat;
         _galatDariToken = true;
-      });
-      return;
-    }
+      }
+    });
+    if (galat != null) return;
     await _kirim(programId: pid, pertemuanId: null, token: _token);
+  }
+
+  /// null bila program [pid] sebuah seminar; selain itu galat yang ditampilkan. Dipisah supaya galatnya tidak diisi dari dalam
+  /// `catch` ke variabel yang juga dipakai closure `setState`: dart2js salah mengompilasi bentuk itu, dan pindai QR seminar
+  /// selalu ditolak di peramban walau tesnya lulus (lihat tool/periksa-kompilasi.mjs).
+  Future<GalatBimbel?> _periksaSeminar(String pid) async {
+    try {
+      final program = await ref.read(programBimbelProvider(pid).future);
+      if (program != null && !program.bimbel) return null;
+      return const GalatBimbel(kode: 'invalid-argument', pesan: 'Kode tidak valid atau sudah kedaluwarsa.', alasan: AlasanAbsen.kodeTidakValid);
+    } catch (e) {
+      return GalatBimbel.dari(e);
+    }
   }
 
   /// Satu kiriman ([pertemuanId] null: absen seminar). Tombol dan kirim ulang manual tidak menggandakan karena

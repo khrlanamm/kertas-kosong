@@ -5,6 +5,7 @@ import GrafikTryout from "../../components/GrafikTryout.astro";
 import Icon from "../../components/Icon.astro";
 import PageHero from "../../components/PageHero.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
+import { site } from "../../config/site";
 import { daftarPeran, pendaftaranSelesai } from "../../data/pendaftaran";
 import { kegiatanAyoKuliah, seminar } from "../../data/program";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -19,7 +20,7 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
 
 <BaseLayout
   title="Ayo Kuliah: Seminar dan Bimbel Gratis untuk Siswa SMA"
-  judulSeo="Ayo Kuliah: Seminar dan Bimbel Gratis untuk Siswa SMA"
+  judulSeo={`Ayo Kuliah: Seminar dan Bimbel | ${site.name}`}
   description="Ayo Kuliah adalah jembatan bagi siswa berprestasi menuju perguruan tinggi: seminar, bimbel gratis, tryout, konsultasi, home visit, dan pendampingan tes."
   {...await pratinjauFoto("seminar/seminar-2026-foto-bersama-aula.jpg", "Foto bersama peserta dan panitia Seminar Ayo Kuliah 2026 di aula SMAN 1 Dukun, Gresik")}
 >
