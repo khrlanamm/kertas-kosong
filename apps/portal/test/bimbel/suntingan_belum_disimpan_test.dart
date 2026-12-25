@@ -1368,22 +1368,26 @@ void main() {
     const info = '/admin/program/$idProgramContoh';
 
     testWidgets('detail pendaftar di ponsel: Kembali hanya menutup detailnya; Kembali berikutnya baru ke langkah sebelumnya', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
       final dunia = await _mulai(tester, admin: true, tinggi: 1600, awal: info);
       dunia.repo
         ..isiPendaftarProgram(idProgramContoh, [buatPeserta('p1')])
         ..isiCatatanInternal(idProgramContoh, 'p1', null);
-      final sebelum = _entri(tester);
       await ketuk(tester, find.byKey(const ValueKey('langkah-pendaftar')));
       final langkah = _lokasi(tester);
+      expect(riwayat.judul.last, judulTab(Uri.parse(langkah)));
       await ketuk(tester, find.byKey(const ValueKey('baris-p1')));
       expect(find.byType(PanelDetailPendaftar), findsOneWidget);
 
-      await _keEntri(tester, sebelum);
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
       expect(find.byType(PanelDetailPendaftar), findsNothing);
       expect(_lokasi(tester), langkah);
       expect(find.byKey(const ValueKey('baris-p1')), findsOneWidget);
+      expect(riwayat.judul.last, 'Admin: Pendaftar | Portal Bimbel Ayo Kuliah');
 
-      await _keEntri(tester, sebelum);
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
       expect(_lokasi(tester), info);
       expect(find.byKey(const ValueKey('baris-p1')), findsNothing);
       expect(find.byType(LangkahInfo), findsOneWidget);
