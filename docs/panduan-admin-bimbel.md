@@ -459,12 +459,15 @@ Tentor menulis soal di menu **Soal saya** (**Soal baru**), menyimpannya sebagai 
 
 Admin juga bisa menyumbang soal. Di menu **Bank soal**, tekan **Soal baru**, pilih **Mapel soal** (tidak bisa diubah setelah disimpan; sudah terisi bila tombolnya ditekan dari daftar satu mapel), isi soalnya, lalu tekan **Simpan draf** atau **Simpan dan setujui**. Soal buatan admin tidak terikat program dan tidak perlu diajukan. Draf boleh setengah jadi; buka draf itu untuk **Ubah isi**, **Setujui**, atau **Hapus soal**. Soal yang disetujui harus lengkap.
 
+Isi soal ditulis dengan cara yang sama di bank soal dan di editor tryout. Tombol **Bantuan** di atas kolomnya menyebut semua format yang berlaku: tebal, miring, daftar, tabel, gambar, dan rumus. Tanda lain tampil apa adanya, jadi `2*3*4`, `> 5`, `- 5`, dan `(1)____` bisa ditulis langsung. Pratinjau di editor selebar ponsel: rumus yang panjang dan kalimat di dalam tabel terlipat sama seperti di ponsel peserta.
+
 Soal diperiksa dengan cara yang sama saat diajukan, disetujui, dan disimpan di editor tryout:
 
 - Pilihan atau pernyataan yang kosong ditolak, dan pesannya menyebut letaknya, misalnya "Pilihan E masih kosong. Isi, atau hapus pilihan itu." Soal baru selalu punya lima pilihan, jadi hapus yang tidak dipakai.
 - Dua pilihan yang isinya sama ditolak, misalnya "Pilihan A dan C isinya sama. Ubah salah satunya." Peserta yang memilih kembaran kunci akan dinilai salah. Huruf besar dibedakan, jadi soal ejaan tetap bisa dibuat.
 - Kunci isian angka harus jelas artinya. "1.250" ditolak karena bisa berarti 1250 atau 1,25: tulis ribuan tanpa titik, atau desimal dengan koma. Di bawah kolom kunci tertulis bagaimana tiap baris terbaca. Cara portal membaca jawaban peserta ada di [portal.md](portal.md) bagian 6.
 - **Toleransi** harus berupa angka 0 atau lebih, juga di draf. Isi 0 atau kosongkan bila jawabannya harus persis.
+- Gambar dari situs lain ditolak, juga di draf dan di bacaan, dengan pesan "Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar." Simpan dulu gambarnya di perangkatmu, lalu tekan **Gambar**.
 
 ### 15.1 Melihat semua soal
 
@@ -508,7 +511,7 @@ Tryout harus sudah dibuat di menu **Tryout**.
 1. Di **Bank soal**, ketuk nama mapel atau **Daftar** pada kartunya. Daftar soal mapel itu tampil urut nomor.
 2. Centang soal yang sudah disetujui, atau tekan **Pilih yang disetujui** untuk mencentang semua yang sedang tampil sesudah filter dan pencarian. Filter **Belum dipakai** membantu menghindari soal yang pernah keluar. Centang tetap ada saat membuka mapel lain, jadi soal dari beberapa mapel bisa disalin sekaligus. **Kosongkan** menghapus semua centang.
 3. Tekan **Salin ke tryout**, lalu pilih **Tryout tujuan**. **Subtes tujuan** tiap mapel terisi sendiri bila tryout punya subtes yang sama; ganti bila perlu, atau pilih **Jangan salin mapel ini**. Jendela itu menunjukkan isi subtes sebelum dan sesudah disalin terhadap targetnya, dan memperingatkan bila soal pernah dipakai di tryout lain atau tryoutnya sudah terbit.
-4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati. Soal yang sudah ada di tryout itu juga dilewati, begitu pula soal isian angka lama yang kuncinya tidak terbaca atau bisa berarti dua angka, misalnya "1.250"; perbaiki kuncinya di bank soal, lalu salin lagi. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
+4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati, begitu juga soal lama yang gambarnya masih dari situs lain ("Gambar dari situs luar tidak tampil di portal. Unggah gambarnya."). Soal yang sudah ada di tryout itu juga dilewati, begitu pula soal isian angka lama yang kuncinya tidak terbaca atau bisa berarti dua angka, misalnya "1.250"; perbaiki kuncinya di bank soal, lalu salin lagi. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
 
 Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout, dan sebaliknya.
 
