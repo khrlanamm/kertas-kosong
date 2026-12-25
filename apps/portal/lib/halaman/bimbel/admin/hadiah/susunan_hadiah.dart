@@ -66,6 +66,14 @@ String? galatPoin(int? poin) {
 String? galatCatatan(String catatan) =>
     catatan.trim().length > Kontrak.batasHadiahCatatanMaks ? 'Maksimal ${Kontrak.batasHadiahCatatanMaks} karakter.' : null;
 
+/// Pesan Simpan bila poin penerima bernama [nama] (urut daftar) belum sah: tiga nama pertama, lalu banyaknya yang lain.
+String pesanPenerimaSalah(List<String> nama) {
+  const maks = 3;
+  final lain = nama.length - maks;
+  return 'Poin ${nama.length} penerima belum benar: ${nama.take(maks).join(', ')}${lain > 0 ? ', dan $lain lainnya' : ''}. '
+      'Isi 1 sampai ${Kontrak.batasHadiahPoinMaks}.';
+}
+
 /// Galat judul dan keterangan kampanye (sama dengan batas server), atau daftar kosong.
 List<String> galatKepala({required String judul, required String keterangan}) => [
   if (judul.trim().length < Kontrak.batasKampanyeJudulMin) 'Judul kampanye minimal ${Kontrak.batasKampanyeJudulMin} karakter.',

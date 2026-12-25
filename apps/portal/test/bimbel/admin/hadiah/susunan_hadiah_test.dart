@@ -57,6 +57,12 @@ void main() {
     });
   });
 
+  test('pesanPenerimaSalah menyebut paling banyak tiga nama (A-225)', () {
+    expect(pesanPenerimaSalah(['Alya']), 'Poin 1 penerima belum benar: Alya. Isi 1 sampai 1000.');
+    expect(pesanPenerimaSalah(['Alya', 'Bagas', 'Citra']), 'Poin 3 penerima belum benar: Alya, Bagas, Citra. Isi 1 sampai 1000.');
+    expect(pesanPenerimaSalah(['Alya', 'Bagas', 'Citra', 'Dimas', 'Eka']), 'Poin 5 penerima belum benar: Alya, Bagas, Citra, dan 2 lainnya. Isi 1 sampai 1000.');
+  });
+
   test('galatPoin, galatCatatan, galatKepala mengikuti batas kontrak', () {
     expect(galatPoin(null), 'Isi poin.');
     expect(galatPoin(0), 'Minimal 1.');

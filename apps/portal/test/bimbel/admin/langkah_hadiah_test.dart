@@ -11,6 +11,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_hadiah.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/bilah_aksi.dart' show BilahAksi;
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -68,10 +69,10 @@ class _RepoHitung extends FakeRepoBimbel {
   }
 }
 
-_RepoHitung _repo({List<Kampanye>? kampanye, Map<String, List<Hadiah>> hadiah = const {}}) {
+_RepoHitung _repo({List<Kampanye>? kampanye, Map<String, List<Hadiah>> hadiah = const {}, List<PendaftarProgram>? pendaftar}) {
   final r = _RepoHitung()
     ..isiProgram(_pid, programUbah())
-    ..isiPendaftarProgram(_pid, _pendaftar)
+    ..isiPendaftarProgram(_pid, pendaftar ?? _pendaftar)
     ..isiKampanye(_pid, kampanye ?? const []);
   for (final e in hadiah.entries) {
     r.isiHadiahKampanye(_pid, e.key, e.value);
@@ -157,6 +158,18 @@ Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder _kolomPenerima(String uid, String label) => find.descendant(of: find.byKey(ValueKey('penerima-$uid')), matching: _kolom(label));
 
 String _isiKolom(WidgetTester tester, Finder f) => tester.widget<TextField>(f).controller!.text;
+
+/// Bagian layar yang terlihat memuat [f] seluruhnya, di bawah bilah atas.
+void _terlihat(WidgetTester tester, Finder f, {String? reason}) {
+  final kotak = tester.getRect(f);
+  expect(kotak.top, greaterThanOrEqualTo(tester.getRect(find.byType(BilahAksi)).bottom - 1), reason: reason);
+  expect(kotak.bottom, lessThanOrEqualTo(tester.view.physicalSize.height), reason: reason);
+}
+
+Future<void> _gulirKeBawah(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, -9000));
+  await tester.pumpAndSettle();
+}
 
 /// Pilih tryout contoh di dialog yang terbuka.
 Future<void> _pilihTryout(WidgetTester tester) async {
@@ -369,7 +382,7 @@ void main() {
     await ketuk(tester, _tombol('Buat kampanye'));
     await isi(tester, _kolom('Judul kampanye'), 'ab');
     await ketuk(tester, _tombol('Simpan kampanye'));
-    expect(find.text('Judul kampanye minimal 3 karakter.'), findsOneWidget);
+    expect(find.text('Judul kampanye minimal 3 karakter.'), findsNWidgets(2), reason: 'di kolomnya dan di pesan bawah');
     expect(fungsi.panggilan, isEmpty);
     await isi(tester, _kolom('Judul kampanye'), 'Juara');
     await ketuk(tester, _tombol('Simpan kampanye'));
@@ -505,6 +518,66 @@ void main() {
       expect(find.text('Koneksi terputus.'), findsOneWidget);
       await ketuk(tester, find.text('Coba lagi'));
       expect(find.byKey(const ValueKey('calon-u-budi')), findsOneWidget);
+    });
+  });
+
+  group('Simpan selalu memberi tahu yang salah (A-225)', () {
+    final banyak = [for (var i = 1; i <= 30; i++) _peserta('u-$i', 'Peserta ${'$i'.padLeft(2, '0')}')];
+    _RepoHitung repo30() => _repo(
+      pendaftar: banyak,
+      kampanye: [_kampanye('kam-a', 'Juara', penerima: 30, total: 300)],
+      hadiah: {'kam-a': [for (final p in banyak) _hadiah('kam-a', p.uid, 10)]},
+    );
+
+    testWidgets('penerima tanpa poin di luar layar: pesannya menyebut nama, dan barisnya digulirkan ke layar', (tester) async {
+      final fungsi = _fungsiSimpan();
+      await _pasang(tester, repo: repo30(), fungsi: fungsi);
+      await ketuk(tester, find.text('Juara'));
+      await isi(tester, _kolomPenerima('u-25', 'Poin'), '');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 9000));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(const ValueKey('penerima-u-25'))).top, greaterThan(844), reason: 'prasyarat: di luar layar');
+      await tester.tap(_tombol('Simpan kampanye'));
+      await tester.pumpAndSettle();
+      expect(find.text('Poin 1 penerima belum benar: Peserta 25. Isi 1 sampai 1000.'), findsOneWidget);
+      _terlihat(tester, find.byKey(const ValueKey('penerima-u-25')));
+      expect(fungsi.panggilan, isEmpty);
+    });
+
+    testWidgets('judul salah sesudah menggulir ke bawah: pesannya tampil dan kolomnya terlihat lagi', (tester) async {
+      final fungsi = _fungsiSimpan();
+      await _pasang(tester, repo: repo30(), fungsi: fungsi);
+      await ketuk(tester, find.text('Juara'));
+      await isi(tester, _kolom('Judul kampanye'), 'ab');
+      await _gulirKeBawah(tester);
+      await tester.tap(_tombol('Simpan kampanye'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SnackBar, 'Judul kampanye minimal 3 karakter.'), findsOneWidget);
+      _terlihat(tester, _kolom('Judul kampanye'));
+      expect(fungsi.panggilan, isEmpty);
+    });
+
+    testWidgets('galat server dan orang yang dilewati terlihat walau daftarnya sudah digulir', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..aturGalat(Kontrak.callableKelolaPresensi, const GalatBimbel(kode: 'aborted', pesan: 'Sebagian hadiah belum tersimpan. Kirim ulang.'), aksi: Kontrak.aksiKelolaPresensiHadiahAtur);
+      await _pasang(tester, repo: repo30(), fungsi: fungsi);
+      await ketuk(tester, find.text('Juara'));
+      await isi(tester, _kolomPenerima('u-30', 'Poin'), '20');
+      await _gulirKeBawah(tester);
+      await tester.tap(_tombol('Simpan kampanye'));
+      await tester.pumpAndSettle();
+      _terlihat(tester, find.text('Sebagian hadiah belum tersimpan. Kirim ulang.'));
+
+      fungsi.atur(Kontrak.callableKelolaPresensi, {
+        'diperbarui': 0,
+        'dilewati': [
+          {'uid': 'u-30', 'alasan': 'Bukan peserta yang diterima di program ini.'},
+        ],
+      }, aksi: Kontrak.aksiKelolaPresensiHadiahAtur);
+      await _gulirKeBawah(tester);
+      await tester.tap(_tombol('Simpan kampanye'));
+      await tester.pumpAndSettle();
+      _terlihat(tester, find.text('1 orang dilewati'));
     });
   });
 

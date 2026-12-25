@@ -53,6 +53,8 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
   List<BarisPenerima> _baris = [];
   final Map<String, TextEditingController> _poin = {};
   final Map<String, TextEditingController> _catatan = {};
+  final Map<String, GlobalKey> _kunciBaris = {};
+  final GlobalKey _kunciAtas = GlobalKey();
 
   /// Hadiah tersimpan yang terakhir diikuti [_baris]. Perubahan dihitung terhadap ini, bukan terhadap aliran langsung: hadiah
   /// dari perangkat lain yang belum masuk ke baris akan terbaca sebagai dikeluarkan di sini.
@@ -162,11 +164,32 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     });
   }
 
+  /// Perlihatkan puncak isian. Judul, galat kirim, dan orang yang dilewati ada di sana, sedangkan tombol Simpan tetap terlihat saat
+  /// daftar penerima digulir.
+  void _keAtas() => _tunjukkan(_kunciAtas, posisi: 0);
+
+  /// Sesudah frame berikutnya: tanda merah dan spanduk yang baru muncul ikut dihitung.
+  void _tunjukkan(GlobalKey? kunci, {required double posisi}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => tunjukkanDiLayar(kunci?.currentContext, posisi: posisi));
+
   Future<void> _simpan() async {
     if (_sibuk) return;
     setState(() => _dicoba = true);
-    if (galatKepala(judul: _judul.text, keterangan: _keterangan.text).isNotEmpty) return;
-    if (_barisKini.any((b) => galatPoin(b.poin) != null || galatCatatan(b.catatan) != null)) return;
+    final salahKepala = galatKepala(judul: _judul.text, keterangan: _keterangan.text);
+    if (salahKepala.isNotEmpty) {
+      tampilkanPesan(context, salahKepala.first, galat: true);
+      _keAtas();
+      return;
+    }
+    final salah = [
+      for (final b in _barisKini)
+        if (galatPoin(b.poin) != null || galatCatatan(b.catatan) != null) b,
+    ];
+    if (salah.isNotEmpty) {
+      tampilkanPesan(context, pesanPenerimaSalah([for (final b in salah) b.nama]), galat: true);
+      _tunjukkan(_kunciBaris[salah.first.uid], posisi: 0.3);
+      return;
+    }
     setState(() {
       _sibuk = true;
       _galatKirim = null;
@@ -202,12 +225,14 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
         _aturBaris([for (final b in _barisKini) if (!lewat.contains(b.uid) || adaTersimpan.contains(b.uid)) b]);
       });
       tampilkanPesan(context, ubah.isEmpty ? 'Kampanye disimpan.' : 'Kampanye disimpan. ${hasil.diperbarui} penerima diperbarui.');
+      if (_dilewati.isNotEmpty) _keAtas();
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _sibuk = false;
         _galatKirim = GalatBimbel.dari(e).pesan;
       });
+      _keAtas();
     }
   }
 
@@ -237,6 +262,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
         widget.padaSelesai();
       } else {
         setState(() => _galatKirim = 'Sebagian hadiah belum ditarik (${h.ditarik} sudah). Tekan tombol pembatalan lagi untuk melanjutkan.');
+        _keAtas();
       }
     } catch (e) {
       if (!mounted) return;
@@ -244,6 +270,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
         _sibuk = false;
         _galatKirim = GalatBimbel.dari(e).pesan;
       });
+      _keAtas();
     }
   }
 
@@ -337,7 +364,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
         if (kini.isEmpty)
           const Kosong(ikon: Icons.redeem_outlined, judul: 'Belum ada penerima', pesan: 'Tambah peserta satu per satu atau ambil dari peringkat tryout.')
         else
-          for (final b in kini) _barisPenerima(b),
+          for (final b in kini) KeyedSubtree(key: _kunciBaris.putIfAbsent(b.uid, GlobalKey.new), child: _barisPenerima(b)),
       ],
     );
   }
@@ -514,6 +541,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
           child: Lebar(
             maks: _lebarIsi,
             child: Column(
+              key: _kunciAtas,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ..._hasilKirim(),
