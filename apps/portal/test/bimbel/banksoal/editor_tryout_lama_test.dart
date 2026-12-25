@@ -192,6 +192,21 @@ void main() {
       expect(tester.getTopLeft(find.descendant(of: pratinjau, matching: find.byType(Konten)).first).dx, tester.getTopLeft(pratinjau).dx, reason: 'rata kiri');
     });
 
+    testWidgets('gambar dari situs luar menahan Simpan, di bagian mana pun (A-226)', (tester) async {
+      const pesan = 'Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.';
+      for (final kolom in ['Pertanyaan', 'Pilihan C', 'Pembahasan (tampil setelah dirilis)']) {
+        final repo = await _pasang(tester, 's1');
+        await _isi(tester, kolom, 'Lihat ![grafik](https://i.imgur.com/contoh.png)');
+        await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(find.text(pesan), findsOneWidget, reason: kolom);
+        expect(repo.disimpan, isEmpty, reason: kolom);
+        await tutupPesan(tester);
+        await _isi(tester, kolom, 'Lihat ![grafik](https://kertaskosong.id/gambar/contoh.png)');
+        await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(repo.disimpan, hasLength(1), reason: kolom);
+      }
+    });
+
     testWidgets('mengganti tipe, tabel benar/salah, dan isian membawa kuncinya', (tester) async {
       final repo = await _pasang(tester, 's2');
       await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
@@ -472,7 +487,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.unggahan.single.ujianId, 'u1');
       expect(repo.unggahan.single.mime, 'image/png');
-      expect(c.text, contains('![gambar](https://contoh.id/soal/u1/grafik.png)'));
+      expect(c.text, contains('![gambar](https://kertaskosong.id/soal/u1/grafik.png)'));
     });
 
     testWidgets('batas lama 2 MB: tepat 2 MB masih diterima, lebih ditolak dengan pesan lama', (tester) async {

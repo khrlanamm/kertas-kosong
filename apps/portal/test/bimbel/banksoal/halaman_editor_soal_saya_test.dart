@@ -283,6 +283,17 @@ void main() {
       expect(h.tulis.tulisan.single.payload['kunci'], {'jawaban': ['12'], 'numerik': true, 'toleransi': 0.5});
     });
 
+    testWidgets('gambar dari situs luar menahan Simpan draf dan Ajukan (A-226)', (tester) async {
+      final h = await _pasang(tester, 's1', soal: [_draf()]);
+      await isiKolom(tester, 'Pertanyaan', 'Lihat ![grafik](https://i.imgur.com/contoh.png)');
+      for (final t in ['Simpan draf', 'Ajukan']) {
+        await ketuk(tester, tombolBank(t));
+        expect(find.text('Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.'), findsOneWidget, reason: t);
+        expect(h.tulis.tulisan, isEmpty, reason: t);
+        await tutupPesan(tester);
+      }
+    });
+
     testWidgets('perlu revisi: catatan admin tampil dan soal bisa diajukan ulang', (tester) async {
       final h = await _pasang(tester, 's7', soal: [_revisi()]);
       expect(find.text('Perlu revisi'), findsOneWidget);
@@ -375,7 +386,7 @@ void main() {
       expect(_terakhir!.tulis.unggahan.single.uid, uidTentorContoh);
       expect(_terakhir!.tulis.unggahan.single.nama, 'diagram.png');
       final teks = tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text;
-      expect(teks, contains('![gambar](https://contoh.id/bank/gambar.png)'));
+      expect(teks, contains('![gambar](https://kertaskosong.id/bank/gambar.png)'));
     });
 
     testWidgets('jpeg dan webp valid juga diterima', (tester) async {

@@ -242,6 +242,27 @@ void main() {
       expect(h.tulis.tulisan, isEmpty);
     });
 
+    testWidgets('soal bergambar dari situs luar tidak disetujui, juga bila gambarnya di bacaan (A-226)', (tester) async {
+      const luar = '![grafik](https://i.imgur.com/contoh.png)';
+      for (final timpa in [
+        {'teks': 'Lihat $luar'},
+        {'pembahasan': luar},
+        {
+          'stimulus': {'judul': 'Teks A', 'teks': luar},
+        },
+      ]) {
+        final h = await _pasang(tester, 'g1', soal: [butirLengkap('g1', StatusBank.diajukan, timpa: timpa)]);
+        await tester.tap(tombolBank('Setujui'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Soal ini belum bisa disetujui. Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.'),
+          findsOneWidget,
+          reason: '$timpa',
+        );
+        expect(h.tulis.tulisan, isEmpty, reason: '$timpa');
+      }
+    });
+
     testWidgets('galat tulis: pesan Indonesia dan tombol aktif lagi', (tester) async {
       final tulis = FakeTulisBank()..galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
       await _pasang(tester, 'd1', soal: _semua, tulis: tulis);
@@ -752,6 +773,24 @@ void main() {
       await ketuk(tester, tombolBank('Simpan perubahan'));
       expect(find.text('Teks soal masih kosong.'), findsOneWidget);
       expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('gambar dari situs luar menahan semua tombol simpan (A-226)', (tester) async {
+      for (final (timpa, tombol) in [
+        (const {'status': 'diajukan'}, ['Simpan perubahan']),
+        ({'programId': null, 'penulisUid': uidAdminContoh, 'penulisNama': 'Admin Contoh'}, ['Simpan draf', 'Simpan dan setujui']),
+      ]) {
+        final h = await _pasang(tester, 'g1', soal: [butirBank('pilihan ganda draf', id: 'g1', timpa: timpa)]);
+        await tester.tap(tombolBank('Ubah isi'));
+        await tester.pumpAndSettle();
+        await isiKolom(tester, 'Pertanyaan', 'Lihat ![grafik](https://i.imgur.com/contoh.png)');
+        for (final t in tombol) {
+          await ketuk(tester, tombolBank(t));
+          expect(find.text('Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.'), findsOneWidget, reason: t);
+          expect(h.tulis.tulisan, isEmpty, reason: t);
+          await tutupPesan(tester);
+        }
+      }
     });
 
     testWidgets('toleransi yang tidak terbaca menahan semua tombol simpan (A-221)', (tester) async {

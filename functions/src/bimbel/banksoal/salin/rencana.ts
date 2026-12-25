@@ -101,12 +101,12 @@ export function susunRencana(m: MasukanRencana): HasilRencana {
       continue;
     }
 
-    // Gambar: bank sendiri disalin (lewat `gambarBaru`), https luar dibiarkan, selebihnya ditolak.
+    // Gambar: bank sendiri disalin (lewat `gambarBaru`), situs sendiri dibiarkan, selebihnya ditolak.
     const dipakaiButir = new Set<string>();
     let alasanGambar: string | null = null;
     const ubahUrl = (url: string): string | null => {
       const k = klasifikasiGambar(url, m.konteks);
-      if (k.jenis === "luar") return url;
+      if (k.jenis === "situs") return url;
       if (k.jenis === "ditolak") {
         alasanGambar ??= alasanDitolak(k.alasan);
         return null;

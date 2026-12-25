@@ -14,6 +14,7 @@ import '../../../layanan/bimbel/tulis_bank.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../util/teks_soal.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -109,7 +110,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     }
     final status = ajukan ? StatusBank.diajukan : StatusBank.draf;
     final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel, status: status);
-    final masalah = periksaSebelumSimpanBank(butir, lengkap: ajukan) ?? _kontrol.soal.galatToleransi;
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: ajukan) ?? _kontrol.soal.galatToleransi ?? masalahGambarLuar(butir.semuaIsi);
     if (masalah != null) {
       tampilkanPesan(context, masalah, galat: true);
       return;

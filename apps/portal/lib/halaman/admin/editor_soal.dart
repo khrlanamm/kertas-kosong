@@ -10,6 +10,7 @@ import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/angka_isian.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../util/teks_soal.dart';
 import '../../util/template.dart';
 import '../../widget/bilah_nomor.dart';
 import '../../widget/editor_konten.dart';
@@ -219,7 +220,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   /// Simpan soal. [lanjut] membuka soal baru berikutnya, [keSoal] membuka soal itu; selain itu kembali ke daftar soal.
   Future<void> _simpan({bool lanjut = false, String? keSoal}) async {
     final soal = _bentukSoal();
-    final masalah = soal.periksa() ?? _kontrol.galatToleransi;
+    final masalah = soal.periksa() ?? _kontrol.galatToleransi ?? masalahGambarLuar(soal.semuaIsi);
     if (masalah != null) {
       tampilkanPesan(context, masalah, galat: true);
       return;

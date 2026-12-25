@@ -141,7 +141,7 @@ class RepoTryoutPalsu implements Repo {
   @override
   Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {
     unggahan.add((ujianId: ujianId, nama: namaBerkas, mime: tipeMime, ukuran: data.length));
-    return 'https://contoh.id/soal/$ujianId/$namaBerkas';
+    return 'https://kertaskosong.id/soal/$ujianId/$namaBerkas';
   }
 
   Future<void> tutup() => _ujianBaru.close();

@@ -18,6 +18,7 @@ import '../../../layanan/bimbel/tulis_bank.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../util/teks_soal.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bilah_nomor.dart';
@@ -263,7 +264,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 
   /// Setujui [soal]. [lanjut] true: pindah ke soal berikutnya yang menunggu keputusan. Bila tidak ada lagi, kembali ke daftar.
   Future<void> _setujui(SoalBank soal, {bool lanjut = false}) async {
-    final masalah = soal.periksa();
+    final masalah = soal.periksa() ?? masalahGambarLuar(soal.semuaIsi);
     if (masalah != null) {
       _pesan('Soal ini belum bisa disetujui. $masalah', galat: true);
       return;
@@ -323,7 +324,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     final k = _kontrol;
     if (k == null) return;
     final butir = k.bentuk(id: soal.id, mapel: soal.mapel, status: soal.status);
-    final masalah = periksaSebelumSimpanBank(butir, lengkap: true) ?? k.soal.galatToleransi;
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: true) ?? k.soal.galatToleransi ?? masalahGambarLuar(butir.semuaIsi);
     if (masalah != null) {
       _pesan(masalah, galat: true);
       return;
@@ -344,7 +345,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     }
     final status = setujui ? StatusBank.disetujui : StatusBank.draf;
     final butir = k.bentuk(id: lama?.id ?? '', mapel: mapel, status: status);
-    final masalah = periksaSebelumSimpanBank(butir, lengkap: setujui) ?? k.soal.galatToleransi;
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: setujui) ?? k.soal.galatToleransi ?? masalahGambarLuar(butir.semuaIsi);
     if (masalah != null) {
       _pesan(masalah, galat: true);
       return;

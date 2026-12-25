@@ -52,7 +52,7 @@ class FakeTulisBank implements TulisBank {
   Completer<void>? tahan;
 
   /// URL yang dikembalikan unggahan gambar.
-  String urlGambar = 'https://contoh.id/bank/gambar.png';
+  String urlGambar = 'https://kertaskosong.id/bank/gambar.png';
 
   Future<void> _lalu() async {
     final t = tahan;

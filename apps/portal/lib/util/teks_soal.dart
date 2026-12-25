@@ -1,3 +1,4 @@
+import '../konfigurasi.dart';
 import '../widget/konten.dart' show KebijakanKonten;
 import 'teks_markdown.dart';
 
@@ -33,7 +34,8 @@ const Map<String, String> _simbol = {
   'Delta': 'Δ',
 };
 
-final RegExp _gambar = RegExp(r'!\[[^\]]*\]\(([^)]*)\)');
+/// Grup 1 alamatnya, tanpa judul yang boleh menyusul di belakangnya.
+final RegExp _gambar = RegExp(r'!\[[^\]]*\]\(\s*([^)\s]*)[^)]*\)');
 
 /// Baris kepala, baris pemisah, lalu isinya. Baris ber-"|" tanpa baris pemisah bukan tabel (nilai mutlak).
 final RegExp _tabel = RegExp(r'^[^\n]*\|[^\n]*\n(?=[^\n]*\|)[ \t:|]*-[ \t:|-]*$(?:\n[^\n]*\|[^\n]*)*', multiLine: true);
@@ -75,6 +77,18 @@ String polosSoal(String teks) => amankanMarkdown(teks.replaceAll(_gambar, '[gamb
 List<String> alamatGambar(String teks) => [
   ...{
     for (final m in _gambar.allMatches(teks))
-      if (m[1]!.trim() case final alamat when KebijakanKonten.gambarTepercaya(alamat)) alamat,
+      if (KebijakanKonten.gambarTepercaya(m[1]!)) m[1]!,
   },
 ];
+
+/// Pesan bila ada gambar di [teks] yang tidak akan tampil karena disimpan di situs luar ([KebijakanKonten]); null bila tidak ada.
+/// Diperiksa halaman editor sebelum menyimpan: penulisnya sendiri mungkin mengira gambarnya cuma belum termuat.
+String? masalahGambarLuar(Iterable<String> teks) {
+  bool tampil(String alamat) =>
+      KebijakanKonten.asetSendiri(alamat) != null ||
+      KebijakanKonten.gambarTepercaya(alamat) ||
+      // Unggahan di emulator Storage beralamat http://127.0.0.1, yang memang tidak bisa tampil.
+      (Konfigurasi.pakaiEmulator && alamat.startsWith('http://${Konfigurasi.hostEmulator}:'));
+  final semuaTampil = teks.every((t) => _gambar.allMatches(t).every((m) => tampil(m[1]!)));
+  return semuaTampil ? null : 'Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.';
+}

@@ -55,5 +55,22 @@ void main() {
     expect(alamatGambar('![grafik]($situs/a.png) lalu ![120x80]( $situs/b.png ) dan ![]($situs/a.png)'), ['$situs/a.png', '$situs/b.png']);
     expect(alamatGambar('![](https://contoh.com/pelacak.gif) ![](http://kertaskosong.id/c.png) [tautan]($situs/d.png)'), isEmpty);
     expect(alamatGambar('Soal tanpa gambar'), isEmpty);
+    expect(alamatGambar('![g]($situs/a.png "Grafik penjualan")'), ['$situs/a.png'], reason: 'judul di belakang alamat bukan bagian alamatnya');
+  });
+
+  test('gambar dari situs luar disebut sebelum disimpan (A-226)', () {
+    const pesan = 'Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.';
+    const sendiri = '![g](https://kertaskosong.id/gambar/a.png)';
+    for (final tampil in const ['', 'Soal tanpa gambar', sendiri, '![](https://kertas-kosong.web.app/a.png)', '![g](assets/a.png)', '[tautan](https://contoh.com/a.png)']) {
+      expect(masalahGambarLuar([tampil]), isNull, reason: tampil);
+    }
+    for (final luar in const [
+      '![g](https://i.imgur.com/a.png)',
+      '![](http://kertaskosong.id/a.png)',
+      '![g](https://kertaskosong.id.contoh.com/a.png)',
+      '$sendiri ![g](https://contoh.com/a.png "Judul")',
+    ]) {
+      expect(masalahGambarLuar(['Soal', luar]), pesan, reason: luar);
+    }
   });
 }

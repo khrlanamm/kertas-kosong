@@ -8,6 +8,7 @@ import '../../data/providers.dart';
 import '../../layanan/batas_tulis.dart';
 import '../../tema.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../util/teks_soal.dart';
 import '../../widget/editor_konten.dart';
 import '../../widget/umum.dart';
 
@@ -41,6 +42,8 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
   bool _sibuk = false;
   bool _dicoba = false;
 
+  String? get _galatIsi => _teks.text.trim().isEmpty ? 'Isi bacaan wajib diisi.' : masalahGambarLuar([_teks.text]);
+
   bool get _berubah => _judul.text != (widget.lama?.judul ?? '') || _teks.text != (widget.lama?.teks ?? '');
 
   @override
@@ -67,7 +70,7 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
   }
 
   Future<void> _simpan() async {
-    if (_judul.text.trim().isEmpty || _teks.text.trim().isEmpty) {
+    if (_judul.text.trim().isEmpty || _galatIsi != null) {
       // Snackbar tertutup dialog, jadi pesannya ditulis di dalam dialog.
       setState(() => _dicoba = true);
       return;
@@ -124,10 +127,10 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
             ),
             const SizedBox(height: 12),
             EditorKonten(controller: _teks, label: 'Isi bacaan', ujianId: widget.ujianId, minBaris: 8, onChanged: () => setState(() {})),
-            if (_dicoba && _teks.text.trim().isEmpty)
+            if (_galatIsi case final galat? when _dicoba)
               Padding(
                 padding: const EdgeInsets.only(top: Jarak.s1),
-                child: Semantics(liveRegion: true, child: const Text('Isi bacaan wajib diisi.', style: TextStyle(color: Warna.salah))),
+                child: Semantics(liveRegion: true, child: Text(galat, style: const TextStyle(color: Warna.salah))),
               ),
           ],
         ),
