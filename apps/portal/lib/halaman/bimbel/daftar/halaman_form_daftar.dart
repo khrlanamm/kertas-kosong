@@ -139,14 +139,11 @@ class _FormDaftarIsi extends ConsumerStatefulWidget {
 /// Layar selebar ini atau lebih menampilkan indeks bagian di kanan formulir.
 const double lebarIndeksBagian = 1000;
 
-/// Ringkasan galat per bagian, seperti hasil [IsianForm.ringkasanGalatPerBagian].
-typedef GalatBagian = ({BagianForm bagian, String pesan});
-
 class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   final _form = GlobalKey<FormState>();
   late final IsianForm _isian;
 
-  /// Jangkar tiap bagian (tepi atas kartunya), untuk menggulir ke bagian yang galat.
+  /// Jangkar tiap bagian (tepi atas kartunya), untuk menggulir ke bagian yang dipilih di indeks.
   final Map<BagianForm, GlobalKey> _kunciBagian = {for (final b in BagianForm.values) b: GlobalKey(debugLabel: 'bagian-${b.name}')};
 
   /// Ditetapkan sekali saat dibuka: pendaftaran yang baru terkirim tidak mengubah judul layar menjadi "Perbarui".
@@ -163,7 +160,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   /// Draf itu sudah ada sebelum formulir dibuka dan isinya dipulihkan.
   bool _drafDipulihkan = false;
 
-  /// Sudah pernah menekan kirim. Sejak itu ringkasan galat dan tanda di indeks bagian mengikuti isian terkini.
+  /// Sudah pernah menekan kirim. Sejak itu tanda merah di isian, ringkasan galat, dan tanda di indeks bagian mengikuti isian terkini.
   bool _sudahKirim = false;
 
   /// Layar lebar: Scrollable formulir, untuk menentukan bagian yang sedang dibaca.
@@ -208,6 +205,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     // Profil berubah (mis. baru disimpan di halaman Profil) atau panitia mengubah pertanyaan: formulir ikut yang terbaru.
     _isian.akun = widget.profil;
     _isian.pertanyaan = widget.program.aturan(widget.peran).pertanyaan;
+    if (_sudahKirim) periksaUlangIsian(_form);
   }
 
   /// Buka Profil di atas formulir ini; Profil kembali ke sini (pop) setelah disimpan.
@@ -220,6 +218,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (!mounted) return;
     if (_hasil == null) _adaDraf = tulisDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, _isian.keDraf(), sekarang: _sekarang);
     setState(() {});
+    if (_sudahKirim) periksaUlangIsian(_form);
   }
 
   @override
@@ -253,8 +252,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         _sudahKirim = true;
         _galatServer = null;
       });
-      // Bawa ke bagian pertama yang galat setelah pesan galat di kolom-kolomnya selesai dibangun.
-      if (galat.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _keBagian(galat.first.bagian));
+      // Bawa ke isian pertama yang salah setelah pesan galat di kolom-kolomnya selesai dibangun.
+      if (galat.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _keKolom(galat.first));
+      tampilkanPesan(
+        context,
+        galat.isEmpty
+            ? 'Masih ada isian yang belum lengkap atau belum benar.'
+            : 'Ada ${galat.length} isian yang perlu diperbaiki. Daftarnya ada di atas tombol $_labelKirim.',
+        galat: true,
+      );
       return;
     }
     setState(() {
@@ -296,24 +302,24 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     }
   }
 
-  /// Gulir sampai tepi atas kartu [bagian] berada sedikit di bawah tepi atas layar, tanpa animasi bila pengguna meminta
-  /// gerakan dikurangi.
+  /// Gulir sampai tepi atas kartu [bagian] berada sedikit di bawah tepi atas layar.
   void _keBagian(BagianForm bagian) {
-    if (!mounted) return;
-    final konteks = _kunciBagian[bagian]?.currentContext;
-    if (konteks == null) return;
-    setState(() {
-      _bagianAktif = bagian;
-      _aktifDisematkan = true;
-    });
-    final redup = MediaQuery.of(context).disableAnimations;
-    Scrollable.ensureVisible(
-      konteks,
-      alignment: 0.05,
-      duration: redup ? Duration.zero : const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-    );
+    _sorotBagian(bagian);
+    tunjukkanDiLayar(_kunciBagian[bagian]?.currentContext, posisi: 0.05);
   }
+
+  /// Gulir ke isian yang salah. Fokus ketik tidak dipindah: di ponsel keyboardnya akan menutup separuh layar tepat saat orang perlu
+  /// membaca apa yang salah.
+  void _keKolom(GalatBagian g) {
+    if (!mounted) return;
+    _sorotBagian(g.bagian);
+    tunjukkanDiLayar(_isian.jangkar(g.kolom).currentContext ?? _kunciBagian[g.bagian]?.currentContext);
+  }
+
+  void _sorotBagian(BagianForm bagian) => setState(() {
+    _bagianAktif = bagian;
+    _aktifDisematkan = true;
+  });
 
   /// Bagian aktif = bagian terakhir yang tepi atasnya sudah melewati seperempat atas layar formulir. Di ujung bawah gulir,
   /// bagian terakhir yang terlihat, supaya bagian pendek di akhir formulir tetap bisa aktif.
@@ -335,6 +341,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (aktif != _bagianAktif) setState(() => _bagianAktif = aktif);
     return false;
   }
+
+  String get _labelKirim => _ubah ? 'Simpan perubahan' : (_seminar ? 'Daftar seminar' : 'Kirim pendaftaran');
 
   String get _judul => _ubah ? 'Perbarui pendaftaran' : (_seminar ? 'Daftar seminar' : 'Daftar sebagai ${widget.peran.label}');
 
@@ -456,7 +464,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     return Spanduk(key: const ValueKey('galat-server'), nada: Nada.bahaya, umumkan: true, labelIkon: 'Galat', judul: pesan, aksi: aksi);
   }
 
-  /// Ringkasan galat tepat di atas tombol kirim. Tiap baris adalah tombol yang membawa ke bagiannya.
+  /// Ringkasan galat tepat di atas tombol kirim. Tiap baris adalah tombol yang membawa ke isiannya. Tidak dibacakan sendiri: jumlahnya
+  /// sudah disebut pesan bawah saat kirim ditolak, dan ringkasan ini berubah setiap kali satu isian dibetulkan.
   Widget _ringkasanGalat(BuildContext context, List<GalatBagian> galat) {
     final gaya = TextButton.styleFrom(
       alignment: Alignment.centerLeft,
@@ -469,7 +478,6 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     return Spanduk(
       key: const ValueKey('ringkasan-galat'),
       nada: Nada.bahaya,
-      umumkan: true,
       judul: galat.length == 1 ? 'Ada 1 isian yang perlu diperbaiki:' : 'Ada ${galat.length} isian yang perlu diperbaiki:',
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -477,7 +485,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
           for (final g in galat)
             TextButton(
               style: gaya,
-              onPressed: () => _keBagian(g.bagian),
+              onPressed: () => _keKolom(g),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -534,7 +542,6 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
 
     final formulir = Form(
       key: _form,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -588,7 +595,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
                       Text('Mengirim'),
                     ],
                   )
-                : Text(_ubah ? 'Simpan perubahan' : (_seminar ? 'Daftar seminar' : 'Kirim pendaftaran')),
+                : Text(_labelKirim),
           ),
           const SizedBox(height: Jarak.s10),
         ],

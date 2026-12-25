@@ -59,6 +59,7 @@ class BagianPersetujuan extends StatelessWidget {
           children: [
             KotakSetuju(
               key: const ValueKey('setuju-data'),
+              jangkar: isian.jangkar('setuju-data'),
               judul: seminar ? TeksPersetujuan.seminarDataJudul : (peserta ? TeksPersetujuan.pesertaDataJudul : TeksPersetujuan.stafDataJudul),
               teks: seminar ? TeksPersetujuan.seminarData : (peserta ? TeksPersetujuan.pesertaData : TeksPersetujuan.stafData),
               nilai: isian.setujuData,
@@ -68,6 +69,7 @@ class BagianPersetujuan extends StatelessWidget {
             if (!seminar)
               KotakSetuju(
                 key: const ValueKey('setuju-rekaman'),
+                jangkar: isian.jangkar('setuju-rekaman'),
                 judul: peserta ? TeksPersetujuan.pesertaRekamanJudul : TeksPersetujuan.stafRekamanJudul,
                 teks: peserta ? TeksPersetujuan.pesertaRekaman : TeksPersetujuan.stafRekaman,
                 nilai: isian.setujuRekaman,
@@ -77,6 +79,7 @@ class BagianPersetujuan extends StatelessWidget {
             if (peserta)
               KotakSetuju(
                 key: const ValueKey('setuju-kontrak'),
+                jangkar: isian.jangkar('setuju-kontrak'),
                 judul: TeksPersetujuan.pesertaKontrakJudul,
                 teks: TeksPersetujuan.pesertaKontrak,
                 nilai: isian.setujuKontrak,
@@ -95,6 +98,7 @@ class BagianPersetujuan extends StatelessWidget {
               ),
               KotakSetuju(
                 key: const ValueKey('setuju-kesanggupan'),
+                jangkar: isian.jangkar('setuju-kesanggupan'),
                 judul: TeksPersetujuan.stafKesanggupanJudul,
                 teks: TeksPersetujuan.stafKesanggupan,
                 nilai: isian.kesanggupan,
@@ -106,6 +110,7 @@ class BagianPersetujuan extends StatelessWidget {
             if (isian.anak)
               KotakSetuju(
                 key: const ValueKey('setuju-izin-orang-tua'),
+                jangkar: isian.jangkar('setuju-izin-orang-tua'),
                 judul: TeksPersetujuan.izinOrangTuaJudul,
                 teks: TeksPersetujuan.izinOrangTua,
                 nilai: isian.izinOrangTua,

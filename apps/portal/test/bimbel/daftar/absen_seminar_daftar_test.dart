@@ -7,6 +7,7 @@ import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
 
 import '../bantu/bantu_seminar.dart';
+import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -72,6 +73,8 @@ void main() {
       await tester.ensureVisible(kolom);
       await tester.enterText(kolom, 'Poster');
       await tester.pumpAndSettle();
+      // Selama tampil, pesan kiriman yang ditolak menutupi tombol kirim.
+      await tutupPesan(tester);
       await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
       expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram).single.data['isian'], {
         'asal': {'teks': 'Poster'},

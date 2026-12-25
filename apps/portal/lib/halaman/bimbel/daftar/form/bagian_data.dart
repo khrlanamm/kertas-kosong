@@ -37,6 +37,7 @@ class BagianStaf extends StatelessWidget {
               'dan panitia mengutamakan pilihanmu sesuai urutan ini. Untuk mengubah urutan, lepas centang lalu centang lagi.',
         ),
         const SizedBox(height: Jarak.s2),
+        SizedBox(key: isian.jangkar('mapel'), height: 0),
         FormField<List<String>>(
           key: ValueKey('isian-mapel-${isian.pilihanMapel.join(',')}'),
           initialValue: isian.pilihanMapel,
@@ -76,6 +77,7 @@ class BagianStaf extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Jarak.s5),
+        SizedBox(key: isian.jangkar('pengalaman'), height: 0),
         kolomTeks(
           kunci: const ValueKey('isian-pengalaman'),
           controller: isian.pengalaman,
@@ -85,6 +87,7 @@ class BagianStaf extends StatelessWidget {
           minBaris: 3,
           maksBaris: 8,
           validator: (_) => isian.cekPengalaman(),
+          galatLangsung: true,
           aktif: !nonaktif,
         ),
       ],

@@ -339,7 +339,7 @@ void main() {
     });
   });
 
-  group('isian formulir sama dengan putuskanIsian server', () {
+  group('isian formulir sama dengan putuskanIsian server, dengan kalimat yang lebih pendek', () {
     const f = _formulirSederhana;
 
     test('pertanyaan bersyarat tampil hanya bila rujukannya dipilih', () {
@@ -348,24 +348,24 @@ void main() {
       expect(pertanyaanTampil(f, const {'status': ['tidak']}), {'status', 'saran', 'minat'});
     });
 
-    test('wajib: pilihan kosong, teks kosong, spasi saja, atau karakter tak terlihat saja ditolak dengan label pertanyaan', () {
-      expect(galatIsianKabar(f, teks: const {}, pilihan: const {}), {'status': 'Pertanyaan "Status SNBP" wajib diisi.'});
+    test('wajib: pilihan kosong, teks kosong, spasi saja, atau karakter tak terlihat saja ditolak, tanpa mengulang pertanyaannya', () {
+      expect(galatIsianKabar(f, teks: const {}, pilihan: const {}), {'status': 'Wajib diisi.'});
       for (final kosong in ['   ', '\u200B\u200B\u200B']) {
-        expect(galatIsianKabar(f, teks: {'kampus': kosong}, pilihan: const {'status': ['ya']}), {'kampus': 'Pertanyaan "Kampus" wajib diisi.'});
+        expect(galatIsianKabar(f, teks: {'kampus': kosong}, pilihan: const {'status': ['ya']}), {'kampus': 'Wajib diisi.'});
       }
       expect(galatIsianKabar(f, teks: const {}, pilihan: const {'status': ['tidak']}), isEmpty, reason: 'wajib tersembunyi tidak ditagih');
     });
 
     test('panjang teks dan satu pilihan', () {
-      expect(galatIsianKabar(f, teks: {'kampus': 'x' * 51}, pilihan: const {'status': ['ya']}), {'kampus': 'Jawaban "Kampus" maksimal 50 karakter.'});
+      expect(galatIsianKabar(f, teks: {'kampus': 'x' * 51}, pilihan: const {'status': ['ya']}), {'kampus': 'Maksimal 50 karakter.'});
       expect(galatIsianKabar(f, teks: {'kampus': 'x' * 50}, pilihan: const {'status': ['ya']}), isEmpty);
-      expect(galatIsianKabar(f, teks: {'saran': 'y' * 301}, pilihan: const {'status': ['tidak']}), {'saran': 'Jawaban "Saran" maksimal 300 karakter.'});
+      expect(galatIsianKabar(f, teks: {'saran': 'y' * 301}, pilihan: const {'status': ['tidak']}), {'saran': 'Maksimal 300 karakter.'});
       expect(galatIsianKabar(f, teks: const {}, pilihan: const {'status': ['ya', 'tidak']})['status'], 'Pertanyaan ini hanya boleh dijawab satu pilihan.');
     });
 
     test('berkas wajib dihitung dari berkas baru atau tersimpan', () {
       final wajib = FormulirKabar(pertanyaan: [const PertanyaanKabar(id: 'bukti', label: 'Bukti', jenis: JenisPertanyaan.berkas, wajib: true)]);
-      expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}), {'bukti': 'Pertanyaan "Bukti" wajib diisi.'});
+      expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}), {'bukti': 'Wajib diisi.'});
       expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}, berkasAda: {'bukti'}), isEmpty);
     });
 

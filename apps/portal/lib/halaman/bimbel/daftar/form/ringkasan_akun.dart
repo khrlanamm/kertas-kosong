@@ -80,6 +80,7 @@ class BagianDataAkun extends StatelessWidget {
         ),
         if (galat != null) ...[
           const SizedBox(height: Jarak.s3),
+          SizedBox(key: isian.jangkar('akun'), height: 0),
           Spanduk(
             key: const ValueKey('akun-belum-lengkap'),
             nada: Nada.bahaya,
