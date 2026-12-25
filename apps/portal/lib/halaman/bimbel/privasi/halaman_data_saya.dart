@@ -168,7 +168,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                     Text(
                       'Di sini kamu bisa melihat data akunmu yang tersimpan di Portal Bimbel, mengunduh salinannya, dan menghapusnya: profil, '
                       'keanggotaan, pendaftaran beserta foto dan berkas yang kamu unggah, poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, '
-                      'jawaban formulir kabar, catatan baca kabar, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
+                      'sertifikat, jawaban formulir kabar, catatan baca kabar, dan hasil tryout. Bagi tentor dan fasilitator ada juga '
                       'nama di daftar tim pengajar. Soal bank yang kamu tulis ikut ditampilkan. Materi yang kamu tulis sebagai tentor belum tampil di sini; lihat di halaman Materi '
                       'tiap pertemuan. Kebijakan privasi versi ${Kontrak.versiKebijakan}.',
                     ),
@@ -300,6 +300,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                           key: ValueKey('hapus-pendaftaran-${lain[i].programId}'),
                           pendaftar: lain[i],
                           program: d.programLain[lain[i].programId],
+                          soal: d.soalBank.value,
                           padaSelesai: () {
                             if (mounted) muatUlangPendaftaran(ref, uid: lain[i].uid, programId: lain[i].programId);
                           },
@@ -353,7 +354,7 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                 judul: 'Kelola datamu',
                 ikon: Icons.manage_accounts_outlined,
                 keterangan: 'Tindakan di bawah ini tidak bisa dibatalkan.',
-                child: AksiAkun(anggota: k, program: d.program, admin: d.admin, profilMemuat: d.pengguna.isLoading, kunciHapus: _kunci['hapus-akun']),
+                child: AksiAkun(anggota: k, program: d.program, soal: d.soalBank.value, admin: d.admin, profilMemuat: d.pengguna.isLoading, kunciHapus: _kunci['hapus-akun']),
               ),
             ],
           ),

@@ -491,6 +491,23 @@ void main() {
     });
   });
 
+  testWidgets('Keluar dari program dan Hapus akun menyebut semua yang terhapus, juga jawaban formulir kabar, dan yang tetap ada', (tester) async {
+    Finder diDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
+    await pasangDataSaya(tester, isi: isiLengkap);
+    expect(find.textContaining('poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, sertifikat, '), findsOneWidget, reason: 'kalimat pembuka');
+    expect(find.textContaining('jawaban formulir kabar beserta berkasnya'), findsNWidgets(2), reason: 'penjelasan Keluar dan Hapus akun');
+    expect(find.textContaining('Profilmu (termasuk nomor HP, alamat, dan foto profil) dan hasil tryoutmu tetap sampai akun dihapus.'), findsOneWidget);
+
+    await _tekan(tester, _tombol('Keluar dari program'));
+    expect(diDialog('foto dan berkas pendaftaran, jawaban formulir kabar beserta berkasnya, dan sertifikatmu di program ini dihapus permanen'), findsOneWidget);
+    expect(diDialog('Hasil tryoutmu tetap tersimpan sampai akunmu dihapus. Akunmu dan data di profilmu tetap ada.'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+
+    await _tekan(tester, _tombol('Hapus akun saya'));
+    expect(diDialog('foto profil, jawaban dan berkas pendaftaran, jawaban formulir kabar beserta berkasnya, sertifikat, dan hasil tryoutmu dihapus permanen'), findsOneWidget);
+  });
+
   group('keluar dari program', () {
     testWidgets('konfirmasi dengan kata pendek KELUAR (nama program ada di isi dialog), memanggil keluarProgram, lalu ke /daftar', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKeluarProgram, {'keluar': true});
