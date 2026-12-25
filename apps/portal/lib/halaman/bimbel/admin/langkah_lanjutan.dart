@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/model.dart' show StatusPendaftar;
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilPratinjauHapus;
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart';
@@ -48,6 +49,8 @@ class LangkahLanjutan extends ConsumerStatefulWidget {
 }
 
 class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
+  static const String _tetapBisaDiatur = 'Kabar, formulir, dan sertifikat tetap bisa diatur.';
+
   bool _sibuk = false;
 
   ProgramBimbel get _p => widget.konteks.program;
@@ -114,12 +117,25 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     tampilkanPesan(context, galat ?? 'Program dikembalikan ke draf.', galat: galat != null);
   }
 
-  Future<void> _selesai() async {
+  /// Isi dialog Tandai selesai: yang tetap bisa diatur sesudahnya, lalu yang tertutup bersama programnya. [menunggu] = pendaftar yang
+  /// belum diputuskan.
+  String _akibatSelesai(int menunggu) {
+    final waktu = _p.waktuAcara.trim();
+    return [
+      'Program yang selesai tidak bisa dibuka lagi. Pendaftaran ditutup dan isian program menjadi hanya-baca. $_tetapBisaDiatur'
+          '${_p.bimbel ? ' Peserta tetap bisa melihat peringkat akhir.' : ''}',
+      _p.bimbel
+          ? 'Abstrak yang belum ditinjau sesudah ini hanya bisa ditinjau admin, dari layar QR pertemuannya.'
+          : 'Absen yang masih dibuka ikut ditutup; daftar hadir masih bisa diperbaiki.${waktu.isEmpty ? '' : ' Waktu acara seminar ini: $waktu.'}',
+      if (menunggu > 0) 'Masih ada $menunggu pendaftar yang menunggu keputusan. Sesudah ini mereka tidak bisa diterima lagi.',
+    ].join('\n\n');
+  }
+
+  Future<void> _selesai(int menunggu) async {
     final ya = await konfirmasiKetik(
       context,
       judul: 'Tandai program selesai?',
-      isi:
-          'Program yang selesai tidak bisa diubah atau dibuka lagi. Pendaftaran ditutup dan semua isian menjadi hanya-baca.${_p.bimbel ? ' Peserta tetap bisa melihat peringkat akhir.' : ''}',
+      isi: _akibatSelesai(menunggu),
       ya: 'Tandai selesai',
       kata: _p.judul,
     );
@@ -214,6 +230,11 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final akhir = p.fase.isEmpty ? null : p.fase.last.akhir;
     final belumLewat = !p.uji && p.bimbel && akhir != null && sekarang.isBefore(akhir);
     final adaPendaftar = !p.penghitung.kosong;
+    final bisaSelesai = p.status == StatusProgram.terbit && !bacaSaja && !belumLewat;
+    // Untuk dialog Tandai selesai; 0 selama daftarnya belum datang.
+    final menunggu = !bisaSelesai
+        ? 0
+        : ref.watch(pendaftarProgramProvider(p.id)).value?.where((d) => d.status == StatusPendaftar.menunggu).length ?? 0;
     return KartuBagian(
       judul: 'Status program',
       ikon: Icons.flag_outlined,
@@ -238,14 +259,16 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
             _blok(
               garisAtas: true,
               judul: 'Tandai selesai',
-              keterangan: 'Menutup program untuk selamanya: tidak bisa diubah atau dibuka lagi.${p.bimbel ? ' Anggota tetap bisa melihat peringkat akhir.' : ''}',
+              keterangan:
+                  'Menutup program untuk selamanya: tidak bisa dibuka lagi dan isiannya menjadi hanya-baca. $_tetapBisaDiatur'
+                  '${p.bimbel ? ' Anggota tetap bisa melihat peringkat akhir.' : ''}',
               alasan: belumLewat
                   ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Bila ingin menutup lebih awal, ubah dulu tanggal '
                         'selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.'
                   : null,
               tombol: FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: Warna.salah),
-                onPressed: _sibuk || belumLewat ? null : _selesai,
+                onPressed: _sibuk || belumLewat ? null : () => _selesai(menunggu),
                 icon: const Icon(Icons.flag_outlined),
                 label: const Text('Tandai selesai'),
               ),

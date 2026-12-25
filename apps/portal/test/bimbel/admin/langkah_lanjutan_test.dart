@@ -2,12 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/admin/langkah_lanjutan.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
+import '../bantu/bantu_seminar.dart' show pendaftarSeminar;
 import '../bantu/fixture_bimbel.dart' show idProgramContoh;
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
@@ -22,6 +25,7 @@ Future<PerekamSimpan> _pasang(
   WidgetTester tester,
   ProgramBimbel p, {
   FakeFungsiBimbel? fungsi,
+  FakeRepoBimbel? repo,
   PerekamSimpan? perekam,
   bool bacaSaja = false,
   DateTime? sekarang,
@@ -32,6 +36,7 @@ Future<PerekamSimpan> _pasang(
   tester,
   (r) => LangkahLanjutan(konteks: r.konteks(p, bacaSaja: bacaSaja)),
   fungsi: fungsi,
+  repo: repo,
   perekam: perekam,
   sekarang: sekarang ?? _akhirProgram,
   lebar: lebar,
@@ -250,6 +255,57 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('dialog Tandai selesai menyebut akibatnya (A-210)', () {
+    final seminar = programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'waktuAcara': 'Sabtu, 6 Maret 2027'});
+
+    Future<void> buka(WidgetTester tester, ProgramBimbel p, {List<PendaftarProgram>? pendaftar}) async {
+      final repo = FakeRepoBimbel();
+      if (pendaftar != null) repo.isiPendaftarProgram(p.id, pendaftar);
+      await _pasang(tester, p, repo: repo);
+      await ketuk(tester, _tombol('Tandai selesai'));
+      expect(find.text('Tandai program selesai?'), findsOneWidget);
+    }
+
+    testWidgets('bimbel: yang masih bisa diatur, peringkat akhir, dan abstrak yang belum ditinjau', (tester) async {
+      await buka(tester, _terbitAsli);
+      expect(dalamDialog('Program yang selesai tidak bisa dibuka lagi.'), findsOneWidget);
+      expect(dalamDialog('Kabar, formulir, dan sertifikat tetap bisa diatur.'), findsOneWidget);
+      expect(dalamDialog('Peserta tetap bisa melihat peringkat akhir.'), findsOneWidget);
+      expect(dalamDialog('Abstrak yang belum ditinjau sesudah ini hanya bisa ditinjau admin, dari layar QR pertemuannya.'), findsOneWidget);
+      expect(dalamDialog('Absen yang masih dibuka'), findsNothing);
+      expect(dalamDialog('Waktu acara'), findsNothing);
+      expect(dalamDialog('menunggu keputusan'), findsNothing);
+    });
+
+    testWidgets('seminar: absen ikut ditutup dan waktu acaranya disebut; tanpa kalimat bimbel', (tester) async {
+      await buka(tester, seminar);
+      expect(dalamDialog('Kabar, formulir, dan sertifikat tetap bisa diatur.'), findsOneWidget);
+      expect(dalamDialog('Absen yang masih dibuka ikut ditutup; daftar hadir masih bisa diperbaiki.'), findsOneWidget);
+      expect(dalamDialog('Waktu acara seminar ini: Sabtu, 6 Maret 2027.'), findsOneWidget);
+      expect(dalamDialog('peringkat'), findsNothing);
+      expect(dalamDialog('Abstrak'), findsNothing);
+    });
+
+    testWidgets('seminar tanpa waktu acara: kalimat waktunya tidak ada', (tester) async {
+      await buka(tester, programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'waktuAcara': ''}));
+      expect(dalamDialog('Absen yang masih dibuka ikut ditutup'), findsOneWidget);
+      expect(dalamDialog('Waktu acara'), findsNothing);
+    });
+
+    for (final (jenis, p) in [('bimbel', _terbitAsli), ('seminar', seminar)]) {
+      testWidgets('$jenis: jumlah pendaftar yang menunggu disebut hanya bila ada', (tester) async {
+        final menunggu = [
+          for (final i in [1, 2]) pendaftarSeminar(uid: 'uid-$i', nama: 'Pendaftar $i', status: StatusPendaftar.menunggu),
+        ];
+        final diterima = pendaftarSeminar(uid: 'uid-3', nama: 'Pendaftar 3');
+        await buka(tester, p, pendaftar: [...menunggu, diterima]);
+        expect(dalamDialog('Masih ada 2 pendaftar yang menunggu keputusan. Sesudah ini mereka tidak bisa diterima lagi.'), findsOneWidget);
+        await buka(tester, p, pendaftar: [diterima]);
+        expect(dalamDialog('menunggu keputusan'), findsNothing);
+      });
+    }
   });
 
   testWidgets('tandai selesai: harus mengetik judul, lalu mengirim status dan konfirmasi', (tester) async {

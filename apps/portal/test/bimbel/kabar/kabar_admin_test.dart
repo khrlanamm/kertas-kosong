@@ -10,7 +10,7 @@ import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pembu
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 
-import '../admin/bantu_langkah.dart' show isi, ketuk;
+import '../admin/bantu_langkah.dart' show isi, ketuk, programUbah;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -140,6 +140,38 @@ void main() {
     expect(find.byKey(const ValueKey('kabar-admin-draf-info')), findsOneWidget);
     expect(find.byKey(const ValueKey('kabar-admin-survei')), findsOneWidget);
     expect(find.textContaining('Menampilkan'), findsNothing);
+  });
+
+  group('program yang sudah tidak berjalan (A-210)', () {
+    final draf = Kabar(id: 'draf-info', programId: idProgramContoh, judul: 'Libur nasional', mulai: DateTime.utc(2027, 3, 20));
+
+    for (final (jenis, nama) in [('bimbel', null), ('seminar', 'seminar lama dengan kuota besar')]) {
+      testWidgets('$jenis selesai: kabar tetap bisa dibuat, diterbitkan, dan ditarik', (tester) async {
+        final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
+        await _pasang(tester, program: programUbah(nama: nama, id: idProgramContoh, timpa: {'status': 'selesai'}), kabar: [_survei(), draf], fungsi: fungsi);
+        expect(find.textContaining('Tetap bisa dibuat setelah program selesai.'), findsOneWidget);
+
+        await ketuk(tester, find.text('Survei kepuasan'));
+        expect(_aktif(tester, 'Tarik'), isTrue);
+        await ketuk(tester, find.text('Daftar kabar'));
+        await ketuk(tester, find.text('Libur nasional'));
+        expect(_aktif(tester, 'Terbitkan'), isTrue);
+        await ketuk(tester, find.text('Daftar kabar'));
+
+        await ketuk(tester, find.text('Buat kabar'));
+        await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Survei alumni');
+        await ketuk(tester, find.text('Simpan'));
+        expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan).single.data['judul'], 'Survei alumni');
+      });
+    }
+
+    testWidgets('sedang dihapus: kabar hanya bisa dibaca', (tester) async {
+      await _pasang(tester, program: programUbah(id: idProgramContoh, timpa: {'status': 'dihapus'}), kabar: [_survei()]);
+      expect(find.text('Buat kabar'), findsNothing);
+      await ketuk(tester, find.text('Survei kepuasan'));
+      expect(_aktif(tester, 'Tarik'), isFalse);
+      expect(_aktif(tester, 'Simpan'), isFalse);
+    });
   });
 
   group('perubahan belum disimpan', () {

@@ -449,7 +449,7 @@ void main() {
   testWidgets('selesai: banner, semua isian nonaktif, dan tanpa tombol Simpan', (tester) async {
     await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'));
     final spanduk = tester.widget<Text>(find.textContaining('sudah selesai dan tidak bisa diubah lagi')).data!;
-    for (final masihBisa in ['sertifikat', 'koreksi', 'hadiah poin', 'hitung ulang peringkat', 'menurunkan rekaman']) {
+    for (final masihBisa in ['kabar dan formulir', 'sertifikat', 'Konsultasi Jurusan', 'koreksi', 'hadiah poin', 'hitung ulang peringkat', 'menurunkan rekaman']) {
       expect(spanduk, contains(masihBisa));
     }
     expect(spanduk, isNot(contains('daftar hadir')));
@@ -493,10 +493,12 @@ void main() {
     }
   });
 
-  testWidgets('seminar selesai: banner menyebut sertifikat dan daftar hadir, bukan aksi bimbel', (tester) async {
+  testWidgets('seminar selesai: banner menyebut kabar, sertifikat, Konsultasi Jurusan, dan daftar hadir, bukan aksi bimbel', (tester) async {
     await _buka(tester, programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'status': 'selesai'}));
     final spanduk = tester.widget<Text>(find.textContaining('sudah selesai dan tidak bisa diubah lagi')).data!;
-    expect(spanduk, allOf(contains('sertifikat'), contains('daftar hadir')));
+    for (final masihBisa in ['kabar dan formulir', 'sertifikat', 'Konsultasi Jurusan', 'daftar hadir']) {
+      expect(spanduk, contains(masihBisa));
+    }
     expect(spanduk, allOf(isNot(contains('rekaman')), isNot(contains('poin')), isNot(contains('peringkat'))));
   });
 

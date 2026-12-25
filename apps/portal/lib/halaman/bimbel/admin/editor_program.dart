@@ -604,8 +604,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
           pesan: dihapus
               ? 'Program sedang dihapus. Isian tidak bisa diubah.'
               : p.bimbel
-              ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Yang masih bisa: sertifikat, koreksi dan hadiah poin, hitung ulang peringkat, dan menurunkan rekaman.'
-              : 'Program ini sudah selesai dan tidak bisa diubah lagi. Yang masih bisa: sertifikat dan daftar hadir.',
+              ? 'Program ini sudah selesai dan tidak bisa diubah lagi. Yang masih bisa: kabar dan formulir, sertifikat, Konsultasi Jurusan, koreksi dan '
+                    'hadiah poin, hitung ulang peringkat, dan menurunkan rekaman.'
+              : 'Program ini sudah selesai dan tidak bisa diubah lagi. Yang masih bisa: kabar dan formulir, sertifikat, Konsultasi Jurusan, dan '
+                    'daftar hadir.',
         ),
       ],
       // Selama dihapus, dokumennya berubah oleh penghapusan itu sendiri.
