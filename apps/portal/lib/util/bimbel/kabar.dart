@@ -429,12 +429,20 @@ List<String> galatPerubahanTerkunci(
   return g;
 }
 
-/// Tabel Markdown peringkat tryout: kolom Peringkat, Nama, dan Skor.
+/// Teks dari orang lain sebagai isi Markdown: tampil persis seperti diketik. Kurung biasa dan `[` TIDAK diberi garis miring
+/// (`\(` dan `\[` memulai rumus); spasi lebar nol memutus alamat polos dan `<...>`.
+String teksPolosMarkdown(String s) => s
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim()
+    .replaceAllMapped(RegExp(r'[\\`*_\]!<>#|~{}$&]'), (m) => '\\${m[0]}')
+    .replaceAllMapped(RegExp(r'://|www\.|@|<', caseSensitive: false), (m) => '${m[0]![0]}\u200B${m[0]!.substring(1)}');
+
+/// Tabel Markdown peringkat tryout: kolom Peringkat, Nama, dan Skor. Nama diisi peserta sendiri, jadi ditulis sebagai teks polos.
 String tabelPeringkatMarkdown(List<({int peringkat, String nama, String skor})> baris) {
   String sel(String s) => s.replaceAll('|', r'\|').replaceAll('\n', ' ');
   return [
     '| Peringkat | Nama | Skor |',
     '| ---: | --- | ---: |',
-    for (final b in baris) '| ${b.peringkat} | ${sel(b.nama)} | ${sel(b.skor)} |',
+    for (final b in baris) '| ${b.peringkat} | ${teksPolosMarkdown(b.nama)} | ${sel(b.skor)} |',
   ].join('\n');
 }
