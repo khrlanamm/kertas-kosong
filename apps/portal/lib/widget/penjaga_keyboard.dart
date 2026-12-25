@@ -9,6 +9,10 @@ import 'package:material_ui/material_ui.dart';
 /// animasi jarak (`Dialog.insetAnimationDuration`), jadi kolom yang tadinya terlihat berakhir di bawah keyboard dan pengguna
 /// mengetik tanpa melihat isiannya (temuan audit Safari iOS 2026-12-05, dialog "Program baru"). Penjaga ini memeriksa sekali
 /// lagi setelah [jeda], memakai `scrollPadding` kolom itu, jadi tombol yang sengaja diberi ruang di bawah kolom ikut terlihat.
+///
+/// Penjaga ini juga melepas fokus yang jatuh ke isian mati. Tombol Simpan di bilah atas mati lebih dulu daripada kolom di
+/// bawahnya, jadi fokusnya kembali ke kolom yang di bingkai yang sama ikut mati. Di web dengan pembaca layar, kolom itu tidak
+/// bisa disunting lagi sesudah simpanannya selesai.
 class PenjagaKeyboard extends StatefulWidget {
   const PenjagaKeyboard({super.key, required this.child, this.jeda = const Duration(milliseconds: 300)});
 
@@ -29,6 +33,7 @@ class _PenjagaKeyboardState extends State<PenjagaKeyboard> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addListener(_lepasFokusMati);
   }
 
   @override
@@ -40,8 +45,14 @@ class _PenjagaKeyboardState extends State<PenjagaKeyboard> with WidgetsBindingOb
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    FocusManager.instance.removeListener(_lepasFokusMati);
     _tunda?.cancel();
     super.dispose();
+  }
+
+  void _lepasFokusMati() {
+    final fokus = FocusManager.instance.primaryFocus;
+    if (fokus != null && !fokus.canRequestFocus) fokus.unfocus();
   }
 
   @override

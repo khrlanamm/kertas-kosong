@@ -29,14 +29,15 @@ Future<void> _pasang(WidgetTester tester, Widget isi, {double lebar = 390, doubl
   );
 }
 
-/// Kolom isian dan tombol "Simpan" yang bertanya lewat [konfirmasi] dulu, seperti editor kabar. [matikan]: kolomnya mati begitu
-/// dijawab ya (sedang menyimpan).
+/// Kolom isian dan tombol "Simpan" yang bertanya lewat [konfirmasi] dulu, seperti editor kabar. [matikan]: kolom dan tombolnya
+/// mati begitu dijawab ya (sedang menyimpan). [tombolDiAtas]: tombolnya ada di bilah atas, jadi mati lebih dulu daripada kolomnya.
 class _FormulirBertanya extends StatefulWidget {
-  const _FormulirBertanya({required this.fokusKolom, required this.fokusTombol, required this.matikan});
+  const _FormulirBertanya({required this.fokusKolom, required this.fokusTombol, required this.matikan, this.tombolDiAtas = false});
 
   final FocusNode fokusKolom;
   final FocusNode fokusTombol;
   final bool matikan;
+  final bool tombolDiAtas;
 
   @override
   State<_FormulirBertanya> createState() => _FormulirBertanyaState();
@@ -55,12 +56,11 @@ class _FormulirBertanyaState extends State<_FormulirBertanya> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      TextField(focusNode: widget.fokusKolom, enabled: !_sibuk, decoration: const InputDecoration(labelText: 'Judul')),
-      TextButton(focusNode: widget.fokusTombol, onPressed: _sibuk ? null : _simpan, child: const Text('Simpan kabar')),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final kolom = TextField(focusNode: widget.fokusKolom, enabled: !_sibuk, decoration: const InputDecoration(labelText: 'Judul'));
+    final tombol = TextButton(focusNode: widget.fokusTombol, onPressed: _sibuk ? null : _simpan, child: const Text('Simpan kabar'));
+    return Column(children: widget.tombolDiAtas ? [tombol, kolom] : [kolom, tombol]);
+  }
 }
 
 void main() {
@@ -139,6 +139,37 @@ void main() {
       expect(berfokus, isFalse, reason: 'mesin teks web gagal menyunting kolom yang fokusnya dipulihkan tepat saat dimatikan');
       expect(tester.takeException(), isNull);
       expect(find.text('Judul baru'), findsOneWidget);
+    });
+
+    /// Isi kolomnya, pindah ke tombolnya (Tab, atau ketukan yang memindahkan fokus saat pembaca layar menyala), lalu tekan.
+    Future<_FormulirBertanyaState> bukaDariTombol(WidgetTester tester, {required bool matikan}) async {
+      await _pasang(tester, _FormulirBertanya(fokusKolom: kolom, fokusTombol: tombol, matikan: matikan, tombolDiAtas: true));
+      await tester.enterText(find.byType(TextField), 'Judul baru');
+      tombol.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Simpan perubahan?'), findsOneWidget);
+      return tester.state<_FormulirBertanyaState>(find.byType(_FormulirBertanya));
+    }
+
+    testWidgets('fokusnya sudah di tombol, lalu tombol dan kolom dimatikan bersama: kolomnya tidak pernah berfokus', (tester) async {
+      final s = await bukaDariTombol(tester, matikan: true);
+      var berfokus = false;
+      kolom.addListener(() => berfokus = berfokus || kolom.hasFocus);
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(s.jawaban, isTrue);
+      expect(berfokus, isFalse, reason: 'tombol yang mati mengembalikan fokus ke kolom sebelumnya, yang ikut mati: di web kolomnya terkunci');
+      expect(find.text('Judul baru'), findsOneWidget);
+    });
+
+    testWidgets('dijawab ya dan tombolnya tetap aktif: pemakai papan ketik kembali ke tombol itu', (tester) async {
+      final s = await bukaDariTombol(tester, matikan: false);
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      expect(s.jawaban, isTrue);
+      expect(tombol.hasPrimaryFocus, isTrue);
     });
 
     testWidgets('dijawab Batal: kolom yang tadi diketik mendapat fokusnya lagi', (tester) async {

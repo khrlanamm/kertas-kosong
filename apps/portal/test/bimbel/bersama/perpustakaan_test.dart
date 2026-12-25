@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +97,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_1');
       expect(find.text('detail A_pu_1'), findsOneWidget);
+    });
+
+    testWidgets('bagi pembaca layar judul hanya seluas barisnya, dan tombol materi menyebut terbuka atau tertutup', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, pertemuan: [pertemuanUji('A', 'pu', 1, mulai: DateTime.utc(2027, 2, 2, 3), selesai: DateTime.utc(2027, 2, 2, 4), rekaman: rekamanYoutube)]);
+      const judul = 'Sesi PU A fase 1';
+      final simpul = find.semantics.byLabel(RegExp(judul)).evaluate().single;
+      expect(kotakSimpul(simpul), rectMoreOrLessEquals(tester.getRect(find.ancestor(of: find.text(judul), matching: find.byType(InkWell)).first)));
+      Tristate terbuka(String label) {
+        final data = tester.getSemantics(find.text(label)).getSemanticsData();
+        expect((data.label, data.flagsCollection.isButton), (label, true));
+        return data.flagsCollection.isExpanded;
+      }
+
+      expect(terbuka('Materi dan kehadiran'), Tristate.isFalse);
+      await _bukaBagian(tester, judul);
+      expect(terbuka('Tutup materi dan kehadiran'), Tristate.isTrue);
+      semantik.dispose();
     });
 
     testWidgets('kosong ramah bila belum ada rekaman', (tester) async {

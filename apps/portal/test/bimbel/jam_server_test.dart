@@ -1,12 +1,20 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState, Directionality, SizedBox, Text, TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:portal/app.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
+import 'package:portal/data/providers.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/rute.dart';
 import 'package:portal/util/bimbel/jam_server.dart';
 
 import 'bantu/fake_fungsi_bimbel.dart';
+import 'bantu/fixture_bimbel.dart';
 
 /// Jam perangkat palsu yang bisa digeser dan membaca urutan nilai: tiap pembacaan mengambil nilai berikutnya bila ada.
 class JamPalsu {
@@ -20,6 +28,8 @@ class JamPalsu {
     return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
   }
 }
+
+const _belumMasuk = GalatBimbel(kode: 'unauthenticated', pesan: 'Silakan masuk terlebih dahulu.');
 
 void main() {
   group('JamServer', () {
@@ -268,6 +278,79 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(panggilan(), 7);
       c.dispose();
+    });
+
+    testWidgets('tanpa akun yang masuk: jawaban `unauthenticated` dicoba lagi sesudah 10 menit, bukan tiap 30 detik', (tester) async {
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableWaktuServer, _belumMasuk);
+      final c = buat(fungsi, JamPalsu(1000000));
+      int panggilan() => fungsi.panggilanUntuk(Kontrak.callableWaktuServer).length;
+      c.read(jamServerProvider);
+      await tester.pump();
+      expect(panggilan(), 1);
+      await tester.pump(const Duration(minutes: 9, seconds: 59));
+      expect(panggilan(), 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(panggilan(), 2);
+      await c.read(jamServerProvider.notifier).selaraskanSekarang();
+      expect(panggilan(), 3, reason: 'begitu ada akun yang masuk, tidak menunggu jadwal');
+
+      // Sebab lain kembali ke jeda 5, 15, lalu 30 detik.
+      fungsi.aturGalat(Kontrak.callableWaktuServer, const GalatBimbel(kode: 'unavailable', pesan: 'x'));
+      await tester.pump(jedaSelarasJam);
+      expect(panggilan(), 4);
+      await tester.pump(const Duration(seconds: 5));
+      expect(panggilan(), 5);
+      await tester.pump(const Duration(seconds: 15));
+      expect(panggilan(), 6);
+      await tester.pump(const Duration(seconds: 30));
+      expect(panggilan(), 7);
+      c.dispose();
+    });
+
+    testWidgets('PortalApp: akun yang baru masuk langsung menyelaraskan jam', (tester) async {
+      final akun = StreamController<User?>();
+      addTearDown(akun.close);
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableWaktuServer, _belumMasuk);
+      final router = GoRouter(routes: [GoRoute(path: '/', builder: (context, state) => const SizedBox())]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ruteProvider.overrideWithValue(router),
+            authProvider.overrideWith((ref) => akun.stream),
+            penggunaProvider.overrideWith((ref) => Stream.value(null)),
+            fungsiBimbelProvider.overrideWithValue(fungsi),
+          ],
+          child: const PortalApp(),
+        ),
+      );
+      int panggilan() => fungsi.panggilanUntuk(Kontrak.callableWaktuServer).length;
+      akun.add(UserPalsu('uid-1'));
+      await tester.pumpAndSettle();
+      expect(panggilan(), 0, reason: 'belum ada halaman yang memakai jam server');
+
+      final jam = ProviderScope.containerOf(tester.element(find.byType(PortalApp))).read(jamServerProvider.notifier);
+      await tester.pumpAndSettle();
+      expect(panggilan(), 1);
+      akun.add(null);
+      await tester.pumpAndSettle();
+      expect(panggilan(), 1, reason: 'keluar akun bukan alasan bertanya');
+      akun.add(UserPalsu('uid-2'));
+      await tester.pumpAndSettle();
+      expect(panggilan(), 2);
+
+      // Permintaan yang berangkat sebelum akunnya terbaca, misalnya karena tab aktif lagi saat jendela masuk Google ditutup.
+      akun.add(null);
+      final tahan = fungsi.tahan(Kontrak.callableWaktuServer);
+      unawaited(jam.selaraskanSekarang());
+      await tester.pump();
+      expect(panggilan(), 3);
+      akun.add(UserPalsu('uid-3'));
+      await tester.pump();
+      tahan.completeError(_belumMasuk);
+      fungsi.atur(Kontrak.callableWaktuServer, {'sekarangMs': 5000});
+      await tester.pumpAndSettle();
+      expect(panggilan(), 4, reason: 'yang ditolak itu diulang, tidak menunggu 10 menit');
     });
 
     testWidgets('kembali ke tab menyelaraskan ulang di luar jadwal', (tester) async {

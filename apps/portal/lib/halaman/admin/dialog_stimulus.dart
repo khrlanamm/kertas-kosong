@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
-import '../../layanan/bimbel/galat_bimbel.dart';
+import '../../layanan/batas_tulis.dart';
 import '../../tema.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../widget/editor_konten.dart';
@@ -84,7 +84,7 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
     } catch (e) {
       if (mounted) {
         setState(() => _sibuk = false);
-        tampilkanPesan(context, 'Gagal menyimpan bacaan. ${GalatBimbel.dari(e).pesan}', galat: true);
+        tampilkanPesan(context, pesanGagal('Gagal menyimpan bacaan', e), galat: true);
       }
     }
   }

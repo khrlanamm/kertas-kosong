@@ -7,8 +7,8 @@
 //   3 Membuka portal       aplikasi Dart dijalankan
 //   4 Memeriksa akunmu     frame pertama Flutter tergambar (`flutter-first-frame`); akun, profil, dan konteks dibaca
 // Flutter mengirim `portal-siap` saat halaman tujuan pertama tampil (lib/util/siap.dart): bilah melompat ke 100%, lalu
-// layar memudar dan dihapus. `muat-gagal`, atau galat skrip portal sebelum frame pertama, menampilkan pesan gagal dan tombol
-// "Muat ulang".
+// layar memudar dan dihapus. `muat-gagal`, galat skrip portal, atau unduhan yang ditolak sebelum frame pertama menampilkan pesan
+// gagal dan tombol "Muat ulang". Waktu saja tidak pernah berarti gagal: tahap yang lama tidak berganti hanya memberi tombolnya.
 (() => {
   const layar = document.getElementById("layar-muat");
   if (!layar) return;
@@ -19,9 +19,12 @@
   const label = ambil("muat-label");
   const langkah = ambil("muat-langkah");
   const lambat = ambil("muat-lambat");
+  const buntu = ambil("muat-buntu");
+  const teksBuntu = ambil("muat-buntu-teks");
   const kemajuan = ambil("muat-kemajuan");
   const gagal = ambil("muat-gagal");
   const tombolUlang = ambil("muat-ulang");
+  const tombolUlangBuntu = ambil("muat-ulang-buntu");
 
   // Rentang persen tiap tahap. Di dalam tahap, bilah merayap mendekati batas atasnya: setiap `paruh` milidetik sisa jaraknya
   // tinggal separuh, jadi bilah terus bergerak tanpa pernah mencapai batas sebelum tahap berikutnya datang.
@@ -34,6 +37,9 @@
   const JUMLAH_TAHAP = 4;
   const DETAK_MS = 200;
   const LAMBAT_MS = 12000;
+  // Tombol "Muat ulang" ditawarkan bila satu tahap tidak berganti selama ini; pemuatannya tetap berjalan. Tahap 1 paling lama:
+  // main.dart.js dan canvaskit.wasm diunduh bersamaan, dan memuat ulang di tengahnya mengulang dari nol.
+  const BUNTU_MS = { 1: 90000, 2: 40000, 3: 40000 };
   // Jika `portal-siap` tidak pernah datang, layar tetap dihapus sekian lama setelah frame pertama.
   const CADANGAN_MS = 15000;
   const kurangiGerak = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -42,6 +48,7 @@
   let persen = 0;
   let tuntas = false;
   let galat = false;
+  let pewaktuBuntu = 0;
 
   const gambar = () => {
     // Bilah penuh digeser, bukan diskalakan, supaya ujung bulatnya tidak gepeng.
@@ -58,7 +65,16 @@
     if (label.textContent !== data.label) label.textContent = data.label;
     langkah.textContent = `Langkah ${n} dari ${JUMLAH_TAHAP}`;
     gambar();
+    buntu.hidden = true;
+    clearTimeout(pewaktuBuntu);
+    if (BUNTU_MS[n]) pewaktuBuntu = setTimeout(tawarkanMuatUlang, BUNTU_MS[n]);
   };
+
+  function tawarkanMuatUlang() {
+    const awal = tahap === 1 ? "Unduhan pertama bisa lebih dari satu menit di jaringan lambat. " : "";
+    teksBuntu.textContent = `${awal}Kalau tetap berhenti di sini, tekan Muat ulang.`;
+    buntu.hidden = false;
+  }
 
   const merayap = () => {
     const data = TAHAP[tahap];
@@ -92,7 +108,17 @@
     const sasaran = e.target;
     if (sasaran instanceof HTMLScriptElement && dariPortal(sasaran.src)) tampilkanGagal();
   };
-  const lepasPendengarGalat = () => window.removeEventListener("error", saatGalat, true);
+  // Pemuat skrip Firebase dan CanvasKit membuang penolakan unduhannya: `await` yang menunggunya tidak pernah selesai, dan hanya
+  // `unhandledrejection` yang memberi tahu. Penolakan dari luar portal (ekstensi browser) bisa salah terbaca; layarnya tetap
+  // tertutup sendiri begitu `portal-siap` datang.
+  const GALAT_UNDUH = new Set(["TypeError", "CompileError", "LinkError", "AbortError", "NetworkError"]);
+  const saatDitolak = (e) => {
+    if (GALAT_UNDUH.has(e.reason?.name)) tampilkanGagal();
+  };
+  const lepasPendengarGalat = () => {
+    window.removeEventListener("error", saatGalat, true);
+    window.removeEventListener("unhandledrejection", saatDitolak);
+  };
 
   const saatTahap = (e) => aturTahap(Number(e.detail));
   const saatGagal = () => tampilkanGagal();
@@ -105,6 +131,7 @@
   const lepasSemua = () => {
     clearInterval(detak);
     clearTimeout(pesanLambat);
+    clearTimeout(pewaktuBuntu);
     clearTimeout(cadangan);
     lepasPendengarGalat();
     window.removeEventListener("muat-tahap", saatTahap);
@@ -112,6 +139,7 @@
     window.removeEventListener("portal-siap", tuntaskan);
     window.removeEventListener("flutter-first-frame", saatFramePertama);
     tombolUlang.removeEventListener("click", muatUlang);
+    tombolUlangBuntu.removeEventListener("click", muatUlang);
   };
 
   // Portal siap: bilah penuh sebentar, layar memudar, lalu dihapus. Setelah ini tidak ada yang bisa memunculkannya lagi.
@@ -140,6 +168,7 @@
     galat = true;
     clearInterval(detak);
     clearTimeout(pesanLambat);
+    clearTimeout(pewaktuBuntu);
     kemajuan.hidden = true;
     gagal.hidden = false;
     tombolUlang.focus({ preventScroll: true });
@@ -150,11 +179,13 @@
   }
 
   window.addEventListener("error", saatGalat, true);
+  window.addEventListener("unhandledrejection", saatDitolak);
   window.addEventListener("muat-tahap", saatTahap);
   window.addEventListener("muat-gagal", saatGagal);
   window.addEventListener("portal-siap", tuntaskan);
   window.addEventListener("flutter-first-frame", saatFramePertama, { once: true });
   tombolUlang.addEventListener("click", muatUlang);
+  tombolUlangBuntu.addEventListener("click", muatUlang);
 
   aturTahap(1);
 })();

@@ -242,6 +242,15 @@ void main() {
       expect(tester.getSize(find.byKey(const ValueKey('indeks-akun'))).height, greaterThanOrEqualTo(48));
     });
 
+    testWidgets('baris indeks bisa diaktifkan pembaca layar', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, lebar: 1280, tinggi: 800);
+      tester.semantics.tap(find.semantics.byLabel(RegExp(r'^Bagian \d+: Persetujuan')));
+      await tester.pumpAndSettle();
+      expect(_atasDiViewport(tester, _kartuBerjudul('Persetujuan')), inInclusiveRange(0, 100));
+      semantik.dispose();
+    });
+
     testWidgets('bagian yang sedang dibaca disorot: bagian pertama, lalu ikut gulir dan ketukan', (tester) async {
       final semantik = tester.ensureSemantics();
       await _pasang(tester, lebar: 1280, tinggi: 800);

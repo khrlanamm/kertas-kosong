@@ -745,8 +745,6 @@ class _KotakNomor extends StatelessWidget {
       button: true,
       selected: aktif,
       label: 'Soal $nomor, ${terisi ? 'terjawab' : 'belum dijawab'}${ragu ? ', ragu-ragu' : ''}',
-      excludeSemantics: true,
-      onTap: onTap,
       child: Material(
       color: latar,
       shape: RoundedRectangleBorder(
@@ -756,19 +754,21 @@ class _KotakNomor extends StatelessWidget {
       child: InkWell(
         borderRadius: Sudut.rKecil,
         onTap: onTap,
-        child: SizedBox(
-          width: 42,
-          height: 42,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Text(
-                '$nomor',
-                style: TextStyle(fontWeight: FontWeight.w700, color: warnaTeks),
-              ),
-              // Ragu-ragu tetapi sudah dijawab: centang kecil, karena warna kuning menutupi tanda terjawab.
-              if (ragu && terisi) const Positioned(top: 2, right: 2, child: Icon(Icons.check, size: 12, color: Warna.tinta950)),
-            ],
+        child: ExcludeSemantics(
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Text(
+                  '$nomor',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: warnaTeks),
+                ),
+                // Ragu-ragu tetapi sudah dijawab: centang kecil, karena warna kuning menutupi tanda terjawab.
+                if (ragu && terisi) const Positioned(top: 2, right: 2, child: Icon(Icons.check, size: 12, color: Warna.tinta950)),
+              ],
+            ),
           ),
         ),
       ),

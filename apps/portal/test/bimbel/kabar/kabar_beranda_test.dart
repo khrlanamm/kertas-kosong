@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
 
+import '../bantu/bantu_telusur.dart' show kotakSimpul;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -193,6 +195,28 @@ void main() {
       expect(_jalur(h.router), Rute.kabar);
       expect(h.repo.bacaanDitulis, isEmpty);
     });
+
+    for (final jumlah in [1, 2]) {
+      testWidgets('dibacakan per baris: judul kartu, tiap kabar, dan Lihat semua kabar terpisah, $jumlah kabar', (tester) async {
+        final semantik = tester.ensureSemantics();
+        final kabar = [for (var i = 1; i <= jumlah; i++) _kabar('k$i', _maret(20 + i))];
+        await _pasangKartu(tester, umum: kabar);
+        for (final k in kabar) {
+          final baris = find.semantics.byLabel(RegExp('Info ${k.id}')).evaluate().single;
+          expect(kotakSimpul(baris), rectMoreOrLessEquals(tester.getRect(_baris(k))), reason: 'sasaran ${k.id} sebesar barisnya');
+          expect(baris.label, isNot(contains(_judul)));
+          final isi = <String>[];
+          void kumpulkan(SemanticsNode n) => n.visitChildren((anak) {
+            isi.add(anak.label);
+            kumpulkan(anak);
+            return true;
+          });
+          kumpulkan(baris);
+          expect(isi, isNot(contains('Lihat semua kabar')), reason: 'tombol lain di dalam tombol tidak ditemukan pembaca layar');
+        }
+        semantik.dispose();
+      });
+    }
 
     for (final (lebar, tinggi) in ukuranLayar) {
       for (final skala in skalaTeks) {

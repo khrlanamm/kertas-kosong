@@ -51,10 +51,10 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   /// Bonus yang belum disimpan di daftar hadir: tombol simpannya menempel di bilah bawah, dan meninggalkan halaman bertanya
   /// dulu (PopScope di sini, onExit rute untuk Back peramban dan menu).
   final PengendaliBonus _bonus = PengendaliBonus();
-  late final PenandaSuntingan _penanda;
 
-  /// Catatan peninjau abstrak yang belum dikirim ([DaftarAbstrak] melaporkannya sendiri ke penjaga rute).
+  /// Catatan peninjau abstrak yang belum dikirim.
   final Map<String, String> _catatanAbstrak = {};
+  late final PenandaSuntingan _penanda;
   late final LapisanTerbuka _lapisan;
 
   /// Wake lock sudah diminta (hanya setelah akses terbukti, supaya orang lain tidak menahan layar).
@@ -88,8 +88,11 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   /// Keluar dari Mode layar bersama: tombol di pojoknya, atau Back peramban (Back berikutnya baru meninggalkan layar QR).
   void _tutupBersama() => setState(() => _bersama = false);
 
+  /// Dilaporkan dari sini, bukan dari daftarnya: tulisannya tetap ada selama daftarnya tersembunyi.
+  void _lapor() => _penanda.atur(this, _bonus.berubah > 0 || _catatanAbstrak.isNotEmpty, lingkup: _alamat);
+
   void _bonusBerubah() {
-    _penanda.atur(this, _bonus.berubah > 0, lingkup: _alamat);
+    _lapor();
     if (mounted) setState(() {});
   }
 
@@ -295,7 +298,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             ? [
                 DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir, pengendali: _bonus),
                 const SizedBox(height: Jarak.s8),
-                DaftarAbstrak(program: program, pertemuan: p, catatanDitulis: _catatanAbstrak, bacaSaja: berakhir),
+                DaftarAbstrak(program: program, pertemuan: p, catatanDitulis: _catatanAbstrak, padaCatatan: _lapor, bacaSaja: berakhir),
               ]
             : const <Widget>[];
 

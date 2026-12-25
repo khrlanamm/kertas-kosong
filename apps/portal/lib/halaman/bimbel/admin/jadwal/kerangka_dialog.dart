@@ -87,36 +87,30 @@ class TombolIsian extends StatelessWidget {
   final VoidCallback? padaTekan;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: '$label: ${nilai ?? 'belum dipilih'}',
-    excludeSemantics: true,
-    // excludeSemantics membuang aksi tap dan status aktif milik tombol, jadi keduanya dipasang lagi di sini.
-    enabled: padaTekan != null,
-    onTap: padaTekan,
-    child: OutlinedButton(
-      onPressed: padaTekan,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
-        alignment: Alignment.centerLeft,
-        shape: RoundedRectangleBorder(borderRadius: Sudut.rSedang),
-      ),
-      child: Row(
-        children: [
-          Icon(ikon, size: 20),
-          const SizedBox(width: Jarak.s3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label, style: Theme.of(context).textTheme.labelSmall),
-                Text(nilai ?? 'Pilih', style: const TextStyle(fontWeight: FontWeight.w600)),
-              ],
-            ),
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: padaTekan,
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(52),
+      alignment: Alignment.centerLeft,
+      shape: RoundedRectangleBorder(borderRadius: Sudut.rSedang),
+    ),
+    child: Row(
+      children: [
+        Icon(ikon, size: 20),
+        const SizedBox(width: Jarak.s3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, semanticsLabel: '$label: ${nilai ?? 'belum dipilih'}', style: Theme.of(context).textTheme.labelSmall),
+              ExcludeSemantics(
+                child: Text(nilai ?? 'Pilih', style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

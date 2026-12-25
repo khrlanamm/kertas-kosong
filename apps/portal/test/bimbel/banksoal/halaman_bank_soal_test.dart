@@ -123,6 +123,21 @@ void main() {
       expect(find.descendant(of: find.byKey(const ValueKey('modul-pu')), matching: find.text('Belum ada soal')), findsOneWidget);
     });
 
+    testWidgets('kepala kartu: simpul tombolnya hanya sebesar kepala, jadi titik tengahnya membuka daftar mapel, bukan sebuah soal', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, lebar: 390, tinggi: 844);
+      final pk = find.byKey(const ValueKey('modul-pk'));
+      await tester.ensureVisible(pk);
+      await tester.pumpAndSettle();
+      final kepala = find.semantics.byPredicate((n) => n.flagsCollection.isButton && n.label.startsWith('Pengetahuan Kuantitatif'));
+      expect(kepala, findsOne);
+      expect(
+        kotakSimpul(kepala.evaluate().single),
+        rectMoreOrLessEquals(tester.getRect(find.ancestor(of: find.descendant(of: pk, matching: find.text('Pengetahuan Kuantitatif')), matching: find.byType(InkWell)).first)),
+      );
+      semantik.dispose();
+    });
+
     testWidgets('kotak nomor: status dan pemakaian dibaca pembaca layar, titik hanya untuk yang dipakai', (tester) async {
       final semantik = tester.ensureSemantics();
       await _pasang(tester);

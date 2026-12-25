@@ -86,8 +86,11 @@ class KartuBagian extends StatelessWidget {
         ],
       ),
     );
+    // semanticContainer: false: tiap teks, baris, dan tombol di dalam kartu dibacakan sendiri menurut urutannya. Dengan bawaan Card,
+    // semua teksnya menjadi satu kalimat panjang, dan satu-satunya baris yang bisa ditekan membungkus judul serta tautan kartunya.
     final kartu = penekanan
         ? Card(
+            semanticContainer: false,
             clipBehavior: Clip.antiAlias,
             shape: const RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: Warna.tinta200)),
             child: DecoratedBox(
@@ -98,7 +101,7 @@ class KartuBagian extends StatelessWidget {
               child: isi,
             ),
           )
-        : Card(child: isi);
+        : Card(semanticContainer: false, child: isi);
     return jarakBawah > 0 ? Padding(padding: EdgeInsets.only(bottom: jarakBawah), child: kartu) : kartu;
   }
 }

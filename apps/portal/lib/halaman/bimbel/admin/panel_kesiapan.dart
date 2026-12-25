@@ -211,66 +211,68 @@ class _Panel extends StatelessWidget {
     final ringkasan = [for (final g in grup) '${g.label} ${g.jumlah}'].join(' · ');
     const tandaGagal = 'Pemeriksaan ulang gagal';
 
-    final kepala = InkWell(
-      key: const Key('lipat-kesiapan'),
-      borderRadius: terbuka ? const BorderRadius.vertical(top: Radius.circular(Sudut.besar)) : Sudut.rBesar,
-      onTap: padaLipat,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s2, Jarak.s2, Jarak.s2),
-          child: Semantics(
-            button: true,
-            expanded: terbuka,
-            label:
-                'Kesiapan program. $status. ${hitungan.isEmpty ? 'Tidak ada butir.' : '$hitungan.'}${ringkasan.isEmpty ? '' : ' $ringkasan.'} '
-                '${gagalUlang == null ? '' : '$tandaGagal. '}${terbuka ? 'Tekan untuk melipat.' : 'Tekan untuk membuka.'}',
-            excludeSemantics: true,
-            child: Row(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: nada.latar,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: nada.garis),
+    final kepala = Semantics(
+      container: true,
+      button: true,
+      expanded: terbuka,
+      label:
+          'Kesiapan program. $status. ${hitungan.isEmpty ? 'Tidak ada butir.' : '$hitungan.'}${ringkasan.isEmpty ? '' : ' $ringkasan.'} '
+          '${gagalUlang == null ? '' : '$tandaGagal. '}${terbuka ? 'Tekan untuk melipat.' : 'Tekan untuk membuka.'}',
+      child: InkWell(
+        key: const Key('lipat-kesiapan'),
+        borderRadius: terbuka ? const BorderRadius.vertical(top: Radius.circular(Sudut.besar)) : Sudut.rBesar,
+        onTap: padaLipat,
+        child: ExcludeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s2, Jarak.s2, Jarak.s2),
+              child: Row(
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: nada.latar,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: nada.garis),
+                    ),
+                    child: Icon(ikon, size: 16, color: nada.ikon),
                   ),
-                  child: Icon(ikon, size: 16, color: nada.ikon),
-                ),
-                const SizedBox(width: Jarak.s3),
-                Expanded(
-                  child: Wrap(
-                    spacing: Jarak.s3,
-                    runSpacing: 2,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text('Kesiapan program', style: tema.titleSmall),
-                      Text(
-                        status,
-                        key: const Key('status-kesiapan'),
-                        style: tema.bodyMedium?.copyWith(color: nada.teks, fontWeight: FontWeight.w700),
-                      ),
-                      if (hitungan.isNotEmpty) Text(hitungan, key: const Key('hitungan-kesiapan'), style: tema.bodySmall),
-                      if (ringkasan.isNotEmpty)
+                  const SizedBox(width: Jarak.s3),
+                  Expanded(
+                    child: Wrap(
+                      spacing: Jarak.s3,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('Kesiapan program', style: tema.titleSmall),
                         Text(
-                          ringkasan,
-                          key: const Key('ringkasan-kesiapan'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+                          status,
+                          key: const Key('status-kesiapan'),
+                          style: tema.bodyMedium?.copyWith(color: nada.teks, fontWeight: FontWeight.w700),
                         ),
-                      if (gagalUlang != null)
-                        Text(
-                          tandaGagal,
-                          style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700),
-                        ),
-                    ],
+                        if (hitungan.isNotEmpty) Text(hitungan, key: const Key('hitungan-kesiapan'), style: tema.bodySmall),
+                        if (ringkasan.isNotEmpty)
+                          Text(
+                            ringkasan,
+                            key: const Key('ringkasan-kesiapan'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+                          ),
+                        if (gagalUlang != null)
+                          Text(
+                            tandaGagal,
+                            style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: Jarak.s2),
-                Icon(terbuka ? Icons.expand_less : Icons.expand_more, color: Warna.teksRedup),
-              ],
+                  const SizedBox(width: Jarak.s2),
+                  Icon(terbuka ? Icons.expand_less : Icons.expand_more, color: Warna.teksRedup),
+                ],
+              ),
             ),
           ),
         ),
@@ -510,6 +512,7 @@ class _Butir extends StatelessWidget {
     return MergeSemantics(
       key: kunci,
       child: Semantics(
+        container: true,
         button: true,
         child: InkWell(
           borderRadius: Sudut.rSedang,

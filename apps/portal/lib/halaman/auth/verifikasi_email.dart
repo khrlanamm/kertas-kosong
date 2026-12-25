@@ -1,4 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +7,7 @@ import '../../data/providers.dart';
 import '../../layanan/auth.dart';
 import '../../rute_bimbel/tujuan_daftar.dart';
 import '../../tema.dart';
+import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
 import 'kerangka_gerbang.dart';
 import 'langkah_daftar.dart';
@@ -21,17 +23,30 @@ class HalamanVerifikasiEmail extends ConsumerStatefulWidget {
   ConsumerState<HalamanVerifikasiEmail> createState() => _HalamanVerifikasiEmailState();
 }
 
-class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail> {
+class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail> with WidgetsBindingObserver {
   bool _sibuk = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _periksaDiam());
+    WidgetsBinding.instance
+      ..addObserver(this)
+      ..addPostFrameCallback((_) => _periksaDiam());
   }
 
-  /// Orang yang kembali dari tautan di email membuka halaman ini dengan data akun lama di perangkat: periksa sekali tanpa
-  /// menunggu tombol.
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_periksaDiam());
+  }
+
+  /// Orang yang membuka tautan di email kembali ke sini dengan data akun lama di perangkat, di halaman baru atau di tab yang tadi
+  /// ditinggalkan: periksa sekali tanpa menunggu tombol.
   Future<void> _periksaDiam() async {
     if (!mounted) return;
     try {
@@ -46,10 +61,8 @@ class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail>
     setState(() => _sibuk = true);
     try {
       await aksi();
-    } on FirebaseAuthException catch (e) {
-      if (mounted) tampilkanPesan(context, pesanGalatAuth(e), galat: true);
-    } catch (_) {
-      if (mounted) tampilkanPesan(context, 'Terjadi kesalahan. Coba lagi.', galat: true);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, pesanGalatAuth(e, aksi: AksiAuth.verifikasi), galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -97,11 +110,28 @@ class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail>
               child: Text('Cek email kamu', textAlign: TextAlign.center, style: tema.headlineSmall),
             ),
             const SizedBox(height: Jarak.s2),
-            Text(
-              'Kami mengirim tautan verifikasi ke $email. Tekan tautan itu, lalu kembali ke sini. '
-              'Jika tidak ada di kotak masuk, periksa folder Spam.',
-              textAlign: TextAlign.center,
-              style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
+            ValueListenableBuilder(
+              valueListenable: ref.watch(layananAuthProvider).kirimVerifikasiStatus,
+              builder: (context, status, _) {
+                final gagal = status == KirimVerifikasi.gagal;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      gagal
+                          ? 'Kami perlu memastikan $email milikmu.'
+                          : 'Kami mengirim tautan verifikasi ke $email. Tekan tautan itu, lalu kembali ke sini. '
+                                'Jika tidak ada di kotak masuk, periksa folder Spam.',
+                      textAlign: TextAlign.center,
+                      style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
+                    ),
+                    if (gagal) ...const [
+                      SizedBox(height: Jarak.s4),
+                      Spanduk(nada: Nada.bahaya, umumkan: true, pesan: 'Email verifikasi belum terkirim. Tekan "Kirim ulang email".'),
+                    ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: Jarak.s6),
             FilledButton(
@@ -115,12 +145,7 @@ class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail>
             ),
             const SizedBox(height: Jarak.s2),
             TextButton(
-              onPressed: _sibuk
-                  ? null
-                  : () {
-                      final auth = ref.read(layananAuthProvider);
-                      tujuan == null ? auth.keluar() : auth.keluarTetapKeTujuan();
-                    },
+              onPressed: _sibuk ? null : () => ref.read(layananAuthProvider).keluarUntukDaftarLagi(tetapKeTujuan: tujuan != null),
               child: const Text('Salah email? Keluar dan daftar lagi', textAlign: TextAlign.center),
             ),
           ],

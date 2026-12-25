@@ -63,41 +63,41 @@ class KotakNomor extends StatelessWidget {
       button: onTap != null,
       selected: aktif || centang,
       label: 'Soal $nomor, $keterangan${redup ? ', tidak cocok dengan filter' : ''}',
-      excludeSemantics: true,
-      onTap: onTap,
       child: Material(
         color: latar,
         shape: RoundedRectangleBorder(borderRadius: Sudut.rKecil, side: garis),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox.square(
-            dimension: ukuran,
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$nomor',
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(fontWeight: aktif ? FontWeight.w800 : FontWeight.w700, height: 1.2, color: warnaAngka),
-                    ),
-                    if (gambar != null || titik)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (gambar != null) Icon(gambar, size: 12, color: warnaIkon),
-                          if (titik)
-                            Padding(
-                              padding: EdgeInsets.only(left: gambar == null ? 0 : 3),
-                              child: TitikPakai(warna: centang ? Colors.white : (redup ? Warna.tinta300 : Warna.tinta900)),
-                            ),
-                        ],
+          child: ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: ukuran,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$nomor',
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(fontWeight: aktif ? FontWeight.w800 : FontWeight.w700, height: 1.2, color: warnaAngka),
                       ),
-                  ],
+                      if (gambar != null || titik)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (gambar != null) Icon(gambar, size: 12, color: warnaIkon),
+                            if (titik)
+                              Padding(
+                                padding: EdgeInsets.only(left: gambar == null ? 0 : 3),
+                                child: TitikPakai(warna: centang ? Colors.white : (redup ? Warna.tinta300 : Warna.tinta900)),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

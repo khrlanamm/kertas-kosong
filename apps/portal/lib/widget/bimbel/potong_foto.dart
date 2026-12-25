@@ -155,7 +155,8 @@ class _PotongFotoState extends State<PotongFoto> {
                   value: (1 / _p.sisi).clamp(1.0, _perbesaranMaks),
                   min: 1,
                   max: bisaPerbesar ? _perbesaranMaks : 1.001,
-                  semanticFormatterCallback: (v) => 'Perbesar ${v.toStringAsFixed(1)} kali',
+                  // Mesin web hanya menulis nilainya di penggeser, bukan label di atas, jadi nilainya menyebut namanya juga.
+                  semanticFormatterCallback: (v) => 'Perbesaran foto ${v.toStringAsFixed(1).replaceAll('.', ',')} kali',
                   onChanged: bisaPerbesar ? (v) => setState(() => _ubahSisi(1 / v)) : null,
                 ),
               ),

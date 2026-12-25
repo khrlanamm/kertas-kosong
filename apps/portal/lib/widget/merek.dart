@@ -156,22 +156,22 @@ class MerekTautan extends StatelessWidget {
       container: true,
       link: true,
       label: labelSemantik,
-      onTap: ketuk,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: keterangan,
-        child: InkWell(
-          onTap: ketuk,
-          excludeFromSemantics: true,
-          borderRadius: Sudut.rKecil,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _bantalan, vertical: Jarak.s1),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: MerekPortal(ukuran: ukuran, tampilTeks: !ringkas),
+      child: InkWell(
+        onTap: ketuk,
+        borderRadius: Sudut.rKecil,
+        // Tooltip di dalam: isinya sudah termasuk label, jadi tidak dibacakan dua kali.
+        child: ExcludeSemantics(
+          child: Tooltip(
+            message: keterangan,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _bantalan, vertical: Jarak.s1),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: MerekPortal(ukuran: ukuran, tampilTeks: !ringkas),
+                ),
               ),
             ),
           ),

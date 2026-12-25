@@ -417,6 +417,11 @@ const BoxConstraints batasDialog = BoxConstraints(minWidth: 280, maxWidth: 560);
 /// selnya mengikuti layar.
 Widget pembungkusTanggal(BuildContext context, Widget? child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!);
 
+/// `builder` setiap `showTimePicker`: 24 jam, dengan batas skala [pembungkusTanggal], karena angka lingkar dalam dan luar muka
+/// jamnya bertumpuk mulai 1,5 kali.
+Widget pembungkusJam(BuildContext context, Widget? child) =>
+    MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: pembungkusTanggal(context, child));
+
 /// Isi AlertDialog yang bergulir, dengan pesan galat yang tetap terlihat tepat di atas tombol. Pakai dengan `scrollable: false`.
 /// Pesannya paling tinggi seperempat ruang isi, selebihnya bergulir sendiri: di ponsel mendatar dengan teks besar satu pesan bisa
 /// lebih tinggi daripada layarnya.
@@ -451,7 +456,8 @@ class IsiDialogBergulir extends StatelessWidget {
 
 /// Anak LANGSUNG setiap `Dialog(` dan `Dialog.fullscreen(`: memberi dialog itu nama untuk pembaca layar, dan membuat tiap teks
 /// di dalamnya terbaca sendiri. Tanpa ini teksnya menyatu ke simpul dialog yang tidak bernama, dan mesin web membuangnya.
-/// AlertDialog tidak memerlukannya karena sudah memasang pembungkus yang sama.
+/// AlertDialog tidak memerlukannya karena sudah memasang pembungkusnya sendiri. Tanpa `scopesRoute`: dengan itu namanya menempel di
+/// simpul lain di dalam dialog, dan pembaca layar hanya menyebut "dialog".
 class NamaDialog extends StatelessWidget {
   const NamaDialog({super.key, required this.judul, required this.child});
 
@@ -459,7 +465,7 @@ class NamaDialog extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true, label: judul, child: child);
+  Widget build(BuildContext context) => Semantics(namesRoute: true, explicitChildNodes: true, label: judul, child: child);
 }
 
 /// Konfirmasi untuk tindakan yang tidak bisa dibatalkan: pengguna harus mengetik [kata] (huruf besar atau kecil sama saja).
@@ -535,11 +541,13 @@ class _DialogKetikState extends State<_DialogKetik> {
 /// Fokus awalnya di tombol [tidak]: Tab dan Escape sampai ke dialog, juga saat pembaca layar menyala, dan Enter yang tidak sengaja
 /// tidak menjalankan tindakannya.
 Future<bool> konfirmasi(BuildContext context, {required String judul, required String isi, String ya = 'Ya', String tidak = 'Batal', bool bahaya = false}) async {
-  // Ketukan pembaca layar tidak melepas fokus kolom yang sedang diketik. Bila dibiarkan, fokus itu dipulihkan saat dialog
-  // tertutup, tepat ketika pemakai mematikan kolomnya untuk menyimpan, dan di web isi kolomnya hilang.
+  // Lepas fokus halaman beserta riwayatnya selama dialog terbuka. Bila dibiarkan, fokusnya dipulihkan saat dialog tertutup, ke
+  // kolom yang tadi diketik atau ke tombol yang lalu mengembalikannya ke kolom itu, tepat ketika pemakai mematikan keduanya untuk
+  // menyimpan. Di web isi kolom itu hilang, atau kolomnya tidak bisa disunting lagi.
   final fokus = FocusManager.instance.primaryFocus;
-  final isian = fokus?.context?.findAncestorWidgetOfExactType<EditableText>() == null ? null : fokus;
-  isian?.unfocus();
+  final asal = fokus is FocusScopeNode ? null : fokus;
+  final dariKolom = asal?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+  asal?.unfocus();
   final hasil = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -557,7 +565,7 @@ Future<bool> konfirmasi(BuildContext context, {required String judul, required S
       ],
     ),
   );
-  if (hasil ?? false) return true;
-  if (isian?.context?.mounted ?? false) isian?.requestFocus();
-  return false;
+  final setuju = hasil ?? false;
+  if (!(setuju && dariKolom) && (asal?.context?.mounted ?? false)) asal?.requestFocus();
+  return setuju;
 }

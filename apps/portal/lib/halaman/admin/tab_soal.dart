@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/batas_tulis.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
 import '../../util/template.dart';
@@ -52,7 +53,7 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     try {
       await ref.read(repoProvider).simpanSubtes(_u.id, daftar);
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal menyimpan subtes: ${GalatBimbel.dari(e).pesan}', galat: true);
+      if (mounted) tampilkanPesan(context, pesanGagal('Gagal menyimpan subtes', e), galat: true);
     }
   }
 

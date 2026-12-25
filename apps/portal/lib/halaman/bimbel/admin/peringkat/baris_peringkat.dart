@@ -68,13 +68,10 @@ class BarisPeringkat extends StatelessWidget {
             const SizedBox(height: Jarak.s1),
             Align(
               alignment: Alignment.centerRight,
-              child: Semantics(
-                button: true,
-                label: 'Koreksi poin $nama',
-                excludeSemantics: true,
-                enabled: padaKoreksi != null,
-                onTap: padaKoreksi,
-                child: OutlinedButton.icon(onPressed: padaKoreksi, icon: const Icon(Icons.tune), label: const Text('Koreksi poin')),
+              child: OutlinedButton.icon(
+                onPressed: padaKoreksi,
+                icon: const Icon(Icons.tune),
+                label: Text('Koreksi poin', semanticsLabel: 'Koreksi poin $nama'),
               ),
             ),
           ],
