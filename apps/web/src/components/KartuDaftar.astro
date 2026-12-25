@@ -136,6 +136,10 @@ const kartu = pendaftaran
     background: var(--color-slate-100);
     color: var(--color-slate-600);
   }
+  /* Fokus hanya mengenai judul, jadi browser diminta menggulir sampai isi kartu di bawahnya ikut terlihat. */
+  .kartu-daftar [data-daftar-tautan] {
+    scroll-margin-block: 5rem 20rem;
+  }
   /* Tautan judul menutup seluruh kartu, jadi garis fokusnya juga mengelilingi kartu. */
   .kartu-daftar [data-daftar-tautan]:focus-visible {
     outline: none;
