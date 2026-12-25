@@ -575,8 +575,9 @@ class Soal {
         // Kunci yang bukan angka tidak pernah cocok saat dinilai sebagai angka: semua peserta dinilai salah.
         if (kunciIsian.numerik) {
           for (final j in terisi) {
-            if (keAngkaIsian(j) == null) return 'Kunci "$j" bukan angka. Perbaiki, atau matikan "Jawaban berupa angka".';
-            if (miripRibuan(j)) return 'Kunci "$j" terbaca sebagai desimal. Tulis ribuan tanpa titik (${j.replaceAll('.', '')}) atau desimal dengan koma.';
+            if (bukanAngka(j)) return 'Kunci "$j" bukan angka. Perbaiki, atau matikan "Jawaban berupa angka".';
+            // Kunci bermakna ganda ikut membenarkan jawaban yang salah.
+            if (bacaAngkaIsian(j).length > 1) return 'Kunci "$j" bisa berarti ${tulisBacaan(j)}. Tulis ribuan tanpa titik, atau desimal dengan koma.';
           }
         }
     }

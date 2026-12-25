@@ -321,7 +321,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     final k = _kontrol;
     if (k == null) return;
     final butir = k.bentuk(id: soal.id, mapel: soal.mapel, status: soal.status);
-    final masalah = periksaSebelumSimpanBank(butir, lengkap: true);
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: true) ?? k.soal.galatToleransi;
     if (masalah != null) {
       _pesan(masalah, galat: true);
       return;
@@ -342,7 +342,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     }
     final status = setujui ? StatusBank.disetujui : StatusBank.draf;
     final butir = k.bentuk(id: lama?.id ?? '', mapel: mapel, status: status);
-    final masalah = periksaSebelumSimpanBank(butir, lengkap: setujui);
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: setujui) ?? k.soal.galatToleransi;
     if (masalah != null) {
       _pesan(masalah, galat: true);
       return;

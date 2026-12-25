@@ -194,6 +194,52 @@ void main() {
       expect(repo.disimpan.single.kunciIsian.toleransi, 0.5);
     });
 
+    testWidgets('toleransi yang tidak terbaca ditandai dan menahan Simpan; kosong berarti 0 (A-221)', (tester) async {
+      const galat = 'Toleransi harus berupa angka 0 atau lebih.';
+      for (final isi in ['setengah', '-0,5', '1.250']) {
+        final repo = await _pasang(tester, 's3');
+        await _isi(tester, 'Toleransi (±)', isi);
+        expect(find.text(galat), findsOneWidget, reason: isi);
+        await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(repo.disimpan, isEmpty, reason: isi);
+      }
+      final repo = await _pasang(tester, 's3');
+      await _isi(tester, 'Toleransi (±)', '');
+      expect(find.text(galat), findsNothing);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan.single.kunciIsian.toleransi, 0);
+    });
+
+    testWidgets('toleransi yang tidak tampil tidak menahan Simpan (A-221)', (tester) async {
+      final repo = await _pasang(tester, 's3');
+      await _isi(tester, 'Toleransi (±)', 'setengah');
+      await _ketuk(tester, find.text('Jawaban berupa angka'));
+      expect(find.text('Tidak membedakan huruf besar atau kecil, spasi berlebih, bentuk petik, dan titik di akhir.'), findsOneWidget);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan.single.kunciIsian.numerik, isFalse);
+    });
+
+    testWidgets('toleransi yang sangat kecil tetap sama sesudah soalnya dibuka dan disimpan lagi (A-221)', (tester) async {
+      final repo = await _pasang(tester, 's3', soal: const [
+        Soal(id: 's3', subtesId: 'pk', urutan: 5, tipe: TipeSoal.isian, teks: '?', kunciIsian: KunciIsian(jawaban: ['12'], toleransi: 0.0000001)),
+      ]);
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Toleransi (±)')).controller!.text, '0,0000001');
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(repo.disimpan.single.kunciIsian.toleransi, 0.0000001);
+    });
+
+    testWidgets('kunci angka: cara membacanya tertulis di bawah kolomnya (A-221)', (tester) async {
+      final repo = await _pasang(tester, 's3');
+      const kolom = 'Jawaban yang diterima (satu per baris)';
+      await _isi(tester, kolom, '1250\n3/4\n');
+      expect(find.text('Terbaca sebagai: 1250; 0,75'), findsOneWidget);
+      await _isi(tester, kolom, '1.250\ndua');
+      expect(find.text('Terbaca sebagai: 1250 atau 1,25; "dua" bukan angka'), findsOneWidget);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(find.textContaining('Kunci "1.250" bisa berarti 1250 atau 1,25.'), findsOneWidget);
+      expect(repo.disimpan, isEmpty);
+    });
+
     testWidgets('pilihan jawaban bisa ditambah dan dihapus; kunci pgk dicentang', (tester) async {
       final repo = await _pasang(tester, 's1');
       await _ketuk(tester, find.text('Pilihan ganda kompleks'));

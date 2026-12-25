@@ -268,6 +268,21 @@ void main() {
       expect(h.lokasi, '/soal-saya');
     });
 
+    testWidgets('toleransi yang tidak terbaca menahan Simpan draf dan Ajukan (A-221)', (tester) async {
+      final isian = butirBank('pilihan ganda draf', id: 's1', timpa: {'tipe': 'isian', 'kunci': {'jawaban': ['12'], 'numerik': true, 'toleransi': 0}});
+      final h = await _pasang(tester, 's1', soal: [isian]);
+      await isiKolom(tester, 'Toleransi (±)', 'setengah');
+      for (final tombol in ['Simpan draf', 'Ajukan']) {
+        await ketuk(tester, tombolBank(tombol));
+        expect(find.text('Toleransi harus berupa angka 0 atau lebih.'), findsWidgets, reason: tombol);
+        expect(find.text('Ajukan soal ini?'), findsNothing);
+        expect(h.tulis.tulisan, isEmpty, reason: tombol);
+      }
+      await isiKolom(tester, 'Toleransi (±)', '0,5');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(h.tulis.tulisan.single.payload['kunci'], {'jawaban': ['12'], 'numerik': true, 'toleransi': 0.5});
+    });
+
     testWidgets('perlu revisi: catatan admin tampil dan soal bisa diajukan ulang', (tester) async {
       final h = await _pasang(tester, 's7', soal: [_revisi()]);
       expect(find.text('Perlu revisi'), findsOneWidget);

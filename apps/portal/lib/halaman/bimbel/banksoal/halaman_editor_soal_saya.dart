@@ -108,7 +108,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     }
     final status = ajukan ? StatusBank.diajukan : StatusBank.draf;
     final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel, status: status);
-    final masalah = periksaSebelumSimpanBank(butir, lengkap: ajukan);
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: ajukan) ?? _kontrol.soal.galatToleransi;
     if (masalah != null) {
       tampilkanPesan(context, masalah, galat: true);
       return;
