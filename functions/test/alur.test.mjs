@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { initializeApp, deleteApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
-import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { connectFirestoreEmulator, deleteField, doc, getDoc, getFirestore, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
@@ -216,6 +216,7 @@ async function peserta(id, nama) {
   const k = klien(`${id}-${nama}`);
   const uid = await daftar(k, `${id}-${nama}-${Date.now()}@contoh.id`, nama);
   return {
+    uid,
     panggil: k.panggil,
     mulai: (subtesId) => k.panggil("mulaiSubtes", { ujianId: id, subtesId }),
     jawab: (subtesId, pilihan) => updateDoc(doc(k.db, `sesi/${id}_${uid}/pengerjaan/${subtesId}`), { [`jawaban.${subtesId}1`]: pilihan }),
@@ -307,4 +308,31 @@ test("mengumpulkan ulang subtes yang selesai hanya menyebut jumlah benar yang me
   const hasil = { semuaSelesai: true, benar: 1, jumlah: 1, kosong: 0 };
   assert.deepEqual(await p.kumpul("pm"), hasil);
   assert.deepEqual(await p.kumpul("pm"), hasil);
+});
+
+test("isian dinilai dengan aturan saat subtesnya dimulai, juga di Hitung skor berulang dan di pembahasan (A-221)", async () => {
+  await semaiTryout("isian", { tampilkanPembahasan: true });
+  await seed(async (db) => {
+    for (const s of ["pu", "pm"]) {
+      await setDoc(doc(db, `ujian/isian/soal/${s}1`), { subtesId: s, urutan: 1, tipe: "isian", teks: "?", kunci: { jawaban: ["3,5"], numerik: true } });
+    }
+  });
+  const p = await peserta("isian", "peserta");
+  await p.mulai("pu");
+  // Pengerjaan yang dimulai sebelum aturan 2 tidak punya kolom ini.
+  await seed((db) => updateDoc(doc(db, `sesi/isian_${p.uid}/pengerjaan/pu`), { aturanIsian: deleteField() }));
+  await p.jawab("pu", "3 1/2");
+  assert.equal((await p.kumpul("pu")).benar, 0);
+  await p.mulai("pm");
+  await p.jawab("pm", "3 1/2");
+  assert.equal((await p.kumpul("pm")).benar, 1);
+
+  await tutupTryout("isian");
+  for (let kali = 1; kali <= 2; kali++) {
+    await admin.panggil("hitungSkor", { ujianId: "isian" });
+    const { hasil } = await p.sesi();
+    assert.deepEqual([hasil.pu.benar, hasil.pm.benar], [0, 1], `Hitung skor ke-${kali}`);
+  }
+  const { soal } = await p.panggil("pembahasan", { ujianId: "isian" });
+  assert.deepEqual(soal.map((s) => [s.id, s.benar]), [["pu1", false], ["pm1", true]]);
 });
