@@ -18,11 +18,12 @@ import 'pemantauan/penyedia.dart';
 import 'pendaftar/providers_pendaftar.dart' show identitasPesertaProvider;
 import 'peringkat/baris_peringkat.dart';
 import 'peringkat/dialog_koreksi.dart';
+import 'peringkat/dialog_riwayat.dart';
 import 'peringkat/penyedia_peringkat.dart';
 import 'peringkat/susunan_peringkat.dart';
 import 'widget_program.dart' show KepalaLangkah;
 
-/// Langkah "Peringkat" editor program: papan peringkat seluruh peserta, koreksi poin, hitung ulang, dan ekspor CSV.
+/// Langkah "Peringkat" editor program: papan peringkat seluruh peserta, riwayat dan koreksi poin, hitung ulang, dan ekspor CSV.
 /// Skor dibaca sekali (maksimal 300 peserta); segarkan dengan tombol "Segarkan". Nama lengkap dan email berasal dari daftar pendaftar,
 /// karena dua peserta bisa punya nama papan yang sama (A-216). Selama daftar itu belum termuat, papannya memakai nama papan. Dari
 /// daftar yang sama, peserta yang belum punya skor tampil di bawah papan.
@@ -231,7 +232,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
     );
   }
 
-  Widget _daftar(List<Skor> skor) {
+  Widget _daftar(ProgramBimbel program, List<Skor> skor) {
     final identitas = ref.watch(identitasPesertaProvider(widget.programId));
     final papan = susunPapan(skor);
     final tampil = saringPapan(papan, _cari.text, identitas);
@@ -263,6 +264,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
               key: ValueKey('peringkat-${b.skor.uid}'),
               baris: b,
               identitas: identitas[b.skor.uid],
+              padaRiwayat: () => tampilkanDialogRiwayat(context, program: program, skor: b.skor, identitas: identitas[b.skor.uid]),
               padaKoreksi: _sibuk ? null : () => _koreksi(b.skor),
             ),
         if (tanpaSkorTampil.isNotEmpty) ...[
@@ -302,7 +304,7 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
               skor.when(
                 loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: Jarak.s8), child: Memuat(pesan: 'Memuat peringkat...')),
                 error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: _segarkan),
-                data: _daftar,
+                data: (skor) => _daftar(p, skor),
               ),
             ],
           ),

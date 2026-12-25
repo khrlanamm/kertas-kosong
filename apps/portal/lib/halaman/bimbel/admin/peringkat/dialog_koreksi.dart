@@ -124,7 +124,7 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
             const SizedBox(height: Jarak.s2),
             Text('Poin sekarang: ${teksPoinAdmin(widget.skor.poin)}'),
             const SizedBox(height: Jarak.s1),
-            const Text('Koreksi tercatat dengan alasannya. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
+            const Text('Koreksi tercatat, dan peserta membaca alasannya di Riwayat poin. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
             const SizedBox(height: Jarak.s4),
             TextField(
               controller: _delta,
@@ -151,7 +151,8 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: 'Alasan',
-                helperText: 'Minimal ${Kontrak.batasKoreksiAlasanMin} karakter.',
+                helperText: 'Minimal ${Kontrak.batasKoreksiAlasanMin} karakter. Peserta membaca alasan ini.',
+                helperMaxLines: 3,
                 errorText: _dicoba ? _galatAlasan : null,
                 errorMaxLines: 3,
               ),

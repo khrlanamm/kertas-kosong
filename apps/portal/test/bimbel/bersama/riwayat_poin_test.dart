@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/halaman/bimbel/bersama/halaman_riwayat_poin.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
@@ -92,6 +93,18 @@ void main() {
       expect(total(angka), findsOneWidget, reason: '$delta');
       expect(find.textContaining('Jumlah catatan'), findsNothing, reason: '$delta');
     }
+  });
+
+  testWidgets('peserta tidak melihat siapa panitia yang memberi hadiah atau koreksi (A-216)', (tester) async {
+    await _pasang(
+      tester,
+      hadiah: [Hadiah(id: 'kam-1_$_uid', uid: _uid, kampanyeId: 'kam-1', judul: 'Juara', poin: 5, olehUid: 'u-rina', waktu: DateTime.utc(2027, 3, 5))],
+      koreksi: [Koreksi(id: 'k1', uid: _uid, delta: -3, alasan: 'Salah catat', olehUid: 'u-rina', waktu: DateTime.utc(2027, 3, 4))],
+      tambahan: (r) => r.isiProfilTerbaru('u-rina', Pengguna.dariMap('u-rina', const {'nama': 'Rina Panitia'})),
+    );
+    expect(find.text('Salah catat'), findsOneWidget);
+    expect(find.textContaining('Oleh'), findsNothing);
+    expect(find.textContaining('Rina'), findsNothing);
   });
 
   testWidgets('saringan jenis dan Tampilkan lebih banyak', (tester) async {

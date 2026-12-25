@@ -5,14 +5,16 @@ import '../../../../tema.dart';
 import '../pendaftar/saring.dart' show IdentitasPeserta;
 import 'susunan_peringkat.dart';
 
-/// Satu peserta di papan peringkat admin: peringkat, nama lengkap, kelas, nama di papan, email, poin, rincian, dan tombol koreksi.
+/// Satu peserta di papan peringkat admin: peringkat, nama lengkap, kelas, nama di papan, email, poin, rincian, tombol riwayat, dan
+/// tombol koreksi.
 class BarisPeringkat extends StatelessWidget {
-  const BarisPeringkat({super.key, required this.baris, required this.identitas, required this.padaKoreksi});
+  const BarisPeringkat({super.key, required this.baris, required this.identitas, required this.padaRiwayat, required this.padaKoreksi});
 
   final BarisPapan baris;
 
   /// Null: yang tampil nama di papannya saja.
   final IdentitasPeserta? identitas;
+  final VoidCallback padaRiwayat;
 
   /// Null menonaktifkan tombol (mis. perhitungan ulang sedang berjalan).
   final VoidCallback? padaKoreksi;
@@ -70,7 +72,18 @@ class BarisPeringkat extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Jarak.s1),
-            Align(alignment: Alignment.centerRight, child: _TombolKoreksi(nama: nama, pada: padaKoreksi)),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s1,
+                children: [
+                  TextButton.icon(onPressed: padaRiwayat, icon: const Icon(Icons.history), label: Text('Riwayat poin', semanticsLabel: 'Riwayat poin $nama')),
+                  _TombolKoreksi(nama: nama, pada: padaKoreksi),
+                ],
+              ),
+            ),
           ],
         ),
       ),

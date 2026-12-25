@@ -45,6 +45,7 @@ class EntriPoin {
     this.poinBonus = 0,
     this.judul = '',
     this.catatan = '',
+    this.olehUid,
   });
 
   final JenisPoin jenis;
@@ -76,6 +77,9 @@ class EntriPoin {
 
   /// Catatan hadiah atau catatan peninjau abstrak.
   final String catatan;
+
+  /// Admin yang memberi hadiah atau koreksi; null untuk kehadiran dan abstrak. Hanya ditampilkan di layar admin.
+  final String? olehUid;
 }
 
 /// Gabungkan semua sumber poin menjadi riwayat, terbaru di atas (tanpa waktu di bawah). Hanya abstrak `diterima` yang
@@ -123,8 +127,9 @@ List<EntriPoin> susunRiwayatPoin({
           judulPertemuan: judulPertemuan(a.pertemuanId),
           catatan: a.catatan,
         ),
-    for (final h in hadiah) EntriPoin(jenis: JenisPoin.hadiah, id: h.id, poin: h.poin, waktu: h.waktu, judul: h.judul, catatan: h.catatan),
-    for (final k in koreksi) EntriPoin(jenis: JenisPoin.koreksi, id: k.id, poin: k.delta, waktu: k.waktu, judul: k.alasan),
+    for (final h in hadiah)
+      EntriPoin(jenis: JenisPoin.hadiah, id: h.id, poin: h.poin, waktu: h.waktu, judul: h.judul, catatan: h.catatan, olehUid: h.olehUid),
+    for (final k in koreksi) EntriPoin(jenis: JenisPoin.koreksi, id: k.id, poin: k.delta, waktu: k.waktu, judul: k.alasan, olehUid: k.olehUid),
   ];
   hasil.sort((a, b) {
     final wa = a.waktu, wb = b.waktu;

@@ -10,12 +10,15 @@ import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
 import 'package:portal/halaman/bimbel/admin/peringkat/baris_peringkat.dart';
 import 'package:portal/halaman/bimbel/admin/peringkat/susunan_peringkat.dart';
 import 'package:portal/data/bimbel/model_program.dart' show TampilNama;
+import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/widget/bimbel/bersama/riwayat_poin.dart' show BarisEntriPoin;
 
 import '../bantu/bantu_csv.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../bersama/bantu_bersama.dart' show absenUji;
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 import 'pendaftar/bantu_seleksi.dart' show buatPeserta, buatStaf;
@@ -62,6 +65,18 @@ class _RepoPendaftarGagalDulu extends FakeRepoBimbel {
   @override
   Stream<List<PendaftarProgram>> pantauPendaftarProgram(String pid) {
     if (_pernahDibuka) return Stream.value(pendaftar);
+    _pernahDibuka = true;
+    return Stream.error(GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+  }
+}
+
+/// Repo yang koreksi poinnya gagal dimuat pada langganan pertama, dengan sebab yang sama.
+class _RepoKoreksiGagalDulu extends FakeRepoBimbel {
+  bool _pernahDibuka = false;
+
+  @override
+  Stream<List<Koreksi>> pantauKoreksiSaya(String pid, String uid) {
+    if (_pernahDibuka) return Stream.value(const []);
     _pernahDibuka = true;
     return Stream.error(GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
   }
@@ -362,7 +377,94 @@ void main() {
     });
   });
 
+  group('riwayat poin satu peserta (A-216)', () {
+    const uid = 'u-budi';
+    FakeRepoBimbel repoRiwayat({List<Absen>? absen}) => _repo(pendaftar: _pendaftar())
+      ..isiPertemuan(_pid, const [])
+      ..isiAbsenSaya(_pid, uid, absen ?? [absenUji('A_pu_1', uid, bonus: 5)])
+      ..isiAbstrakSaya(_pid, uid, [
+        Abstrak(id: 'A_pu_1_$uid', uid: uid, pertemuanId: 'A_pu_1', status: StatusAbstrak.diterima, poin: 5, ditinjauPada: DateTime.utc(2027, 3, 2, 9)),
+      ])
+      ..isiHadiahSaya(_pid, uid, [
+        Hadiah(id: 'kam-1_$uid', uid: uid, kampanyeId: 'kam-1', judul: 'Juara Tryout', poin: 25, olehUid: uidAdminContoh, waktu: DateTime.utc(2027, 3, 3)),
+      ])
+      ..isiKoreksiSaya(_pid, uid, [
+        Koreksi(id: 'k1', uid: uid, delta: -3, alasan: 'Salah catat', olehUid: 'u-rina', waktu: DateTime.utc(2027, 3, 4)),
+        Koreksi(id: 'k2', uid: uid, delta: 2, alasan: 'Membantu panitia', olehUid: 'u-hilang', waktu: DateTime.utc(2027, 3, 5)),
+      ])
+      ..isiProfilTerbaru('u-rina', Pengguna.dariMap('u-rina', const {'nama': 'Rina Panitia', 'email': 'rina@contoh.id'}));
+    Finder riwayat(String uid) => find.descendant(of: find.byKey(ValueKey('peringkat-$uid')), matching: find.text('Riwayat poin'));
+    Finder entri(String kunci, String teks) => find.descendant(of: find.byKey(ValueKey('entri-$kunci')), matching: find.text(teks));
+
+    testWidgets('memuat semua sumber poin peserta itu beserta siapa yang memberi koreksi dan hadiah', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, repo: repoRiwayat(), tinggi: 2400);
+      expect(find.bySemanticsLabel('Riwayat poin Budi Santoso'), findsOneWidget);
+      await ketuk(tester, riwayat(uid));
+      expect(_diDialog('Riwayat poin Budi Santoso'), findsOneWidget);
+      expect(_diDialog('1 kali hadir'), findsOneWidget);
+      // 10 dasar + 5 bonus + 5 abstrak + 25 hadiah - 3 + 2 koreksi.
+      expect(_diDialog('44'), findsOneWidget);
+      expect(_diDialog('Abstrak'), findsWidgets);
+      expect(entri('hadiah-kam-1_$uid', 'Oleh kamu'), findsOneWidget);
+      expect(entri('koreksi-k1', 'Oleh Rina Panitia'), findsOneWidget);
+      expect(entri('koreksi-k2', 'Oleh admin lain'), findsOneWidget, reason: 'profilnya belum termuat atau akunnya sudah tidak ada');
+      expect(find.descendant(of: find.byKey(const ValueKey('entri-hadir-A_pu_1_$uid')), matching: find.textContaining('Oleh')), findsNothing);
+      await ketuk(tester, _diDialog('Tutup'));
+      expect(find.byType(AlertDialog), findsNothing);
+      semantik.dispose();
+    });
+
+    testWidgets('catatan panjang dibuka bertahap, dan yang kosong dikatakan', (tester) async {
+      final repo = repoRiwayat()
+        ..isiHadiahSaya(_pid, uid, [for (var i = 0; i < 40; i++) Hadiah(id: 'kam-${i}_$uid', uid: uid, kampanyeId: 'kam-$i', judul: 'Hadiah $i', poin: 1, waktu: DateTime.utc(2027, 3, 6, 0, i))]);
+      await _pasang(tester, repo: repo, tinggi: 2400);
+      await ketuk(tester, riwayat(uid));
+      expect(find.byType(BarisEntriPoin), findsNWidgets(30));
+      await ketuk(tester, _diDialog('Tampilkan lebih banyak (14 lagi)'));
+      expect(find.byType(BarisEntriPoin), findsNWidgets(44));
+      expect(find.textContaining('Tampilkan lebih banyak'), findsNothing);
+      await ketuk(tester, _diDialog('Tutup'));
+
+      repo
+        ..isiAbsenSaya(_pid, uid, const [])
+        ..isiAbstrakSaya(_pid, uid, const [])
+        ..isiHadiahSaya(_pid, uid, const [])
+        ..isiKoreksiSaya(_pid, uid, const []);
+      await ketuk(tester, riwayat(uid));
+      expect(_diDialog('Belum ada poin yang tercatat.'), findsOneWidget);
+    });
+
+    testWidgets('gagal dimuat: pesan dan Coba lagi', (tester) async {
+      final repo = _RepoKoreksiGagalDulu()
+        ..isiProgram(_pid, programUbah())
+        ..isiPeringkat(_pid, _papan())
+        ..isiPendaftarProgram(_pid, _pendaftar())
+        ..isiPertemuan(_pid, const [])
+        ..isiAbsenSaya(_pid, uid, [absenUji('A_pu_1', uid, bonus: 5)])
+        ..isiAbstrakSaya(_pid, uid, const [])
+        ..isiHadiahSaya(_pid, uid, const []);
+      await _pasang(tester, repo: repo);
+      await ketuk(tester, riwayat(uid));
+      expect(_diDialog(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      await ketuk(tester, _diDialog('Coba lagi'));
+      expect(_diDialog(GalatBimbel.pesanTakTerjangkau), findsNothing);
+      expect(_diDialog('1 kali hadir'), findsOneWidget);
+      expect(_diDialog('15'), findsOneWidget);
+    });
+  });
+
   group('koreksi poin', () {
+    testWidgets('dialognya mengatakan bahwa peserta membaca alasannya (A-216)', (tester) async {
+      await _pasang(tester, repo: _repo());
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      expect(
+        _diDialog('Koreksi tercatat, dan peserta membaca alasannya di Riwayat poin. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
+        findsOneWidget,
+      );
+      expect(_diDialog('Minimal 3 karakter. Peserta membaca alasan ini.'), findsOneWidget);
+    });
+
     testWidgets('mengirim delta, alasan, dan idKoreksi; menampilkan poin hasilnya dan menyegarkan papan', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 45}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
       final repo = _repo();
@@ -749,7 +851,20 @@ void main() {
           _skor('u-panjang', 'Wolfeschlegelsteinhausenbergerdorff Muhammad Abdurrahman Panjang Sekali', -7, kelas: 'KelasSangatPanjang', hadir: 12, lintas: 3, bonus: 15, abstrak: 10, koreksi: -1000),
           ..._papan(),
         ];
-        await _pasang(tester, repo: _repo(skor: panjang), fungsi: fungsi, lebar: lebar, tinggi: tinggi, skala: skala);
+        const namaPanjang = 'Wolfeschlegelsteinhausenbergerdorff Muhammad Abdurrahman Panjang Sekali bin Abdullah';
+        final repo = _repo(
+          skor: panjang,
+          pendaftar: [
+            buatPeserta('u-panjang', nama: namaPanjang, status: 'diterima', kelas: 'KelasSangatPanjang', email: 'wolfeschlegelsteinhausenbergerdorff.muhammad@sekolah-contoh.sch.id'),
+            buatPeserta('u-baru', nama: 'Peserta Baru', status: 'diterima', kelas: 'A'),
+          ],
+        )
+          ..isiPertemuan(_pid, const [])
+          ..isiAbsenSaya(_pid, 'u-panjang', [absenUji('A_pu_1', 'u-panjang', bonus: 15)])
+          ..isiAbstrakSaya(_pid, 'u-panjang', const [])
+          ..isiHadiahSaya(_pid, 'u-panjang', const [])
+          ..isiKoreksiSaya(_pid, 'u-panjang', [Koreksi(id: 'k1', uid: 'u-panjang', delta: -1000, alasan: 'Alasan yang cukup panjang supaya barisnya terlipat', olehUid: uidAdminContoh)]);
+        await _pasang(tester, repo: repo, fungsi: fungsi, lebar: lebar, tinggi: tinggi, skala: skala);
         // Telusuri papan bertahap: peringkat pertama sampai baris terakhir yang namanya sangat panjang.
         final h = await telusuriSemua(tester);
         expect(h.teks, containsAll([
@@ -760,12 +875,19 @@ void main() {
           'Ani P.',
           '55 poin',
           'Dewi K.',
-          'Wolfeschlegelsteinhausenbergerdorff Muhammad Abdurrahman Panjang Sekali',
-          'Kelas KelasSangatPanjang',
+          namaPanjang,
+          'Kelas KelasSangatPanjang · di papan: Wolfeschlegelsteinhausenbergerdorff Muhammad Abdurrahman Panjang Sekali · '
+              'wolfeschlegelsteinhausenbergerdorff.muhammad@sekolah-contoh.sch.id',
           '(asli -7)',
           'Koreksi -1000',
+          'Belum punya poin (1)',
+          'Peserta Baru',
         ]));
         await gulirKeAwal(tester);
+        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('peringkat-u-panjang')), matching: find.text('Riwayat poin')));
+        expect(_diDialog('Riwayat poin $namaPanjang'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await ketuk(tester, _diDialog('Tutup'));
         await ketuk(tester, _koreksiUntuk('u-panjang'));
         await isi(tester, _kolom('Perubahan poin'), '0');
         await ketuk(tester, find.text('Simpan koreksi'));
@@ -786,7 +908,9 @@ void main() {
       expect(tester.getSize(_tombol(teks)).height, greaterThanOrEqualTo(48), reason: teks);
     }
     expect(tester.getSize(_koreksiUntuk('u-ani')).height, greaterThan(0));
-    final tombolKoreksi = find.ancestor(of: _koreksiUntuk('u-ani'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
-    expect(tester.getSize(tombolKoreksi).height, greaterThanOrEqualTo(48));
+    for (final teks in ['Koreksi poin', 'Riwayat poin']) {
+      final tombol = find.ancestor(of: _diBaris('u-ani', teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+      expect(tester.getSize(tombol).height, greaterThanOrEqualTo(48), reason: teks);
+    }
   });
 }
