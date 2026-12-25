@@ -646,12 +646,11 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     final t = await showDatePicker(
       context: context,
       initialDate: awal,
-      // Bulan yang dibuka di mode kalender bila belum ada tanggal; bawaannya hari ini, di luar batas.
-      currentDate: awal == null ? DateTime(tahun - 17) : null,
+      currentDate: DateTime(tahun),
       firstDate: DateTime(tertua),
       lastDate: DateTime(termuda, 12, 31),
       initialEntryMode: DatePickerEntryMode.input,
-      calendarDelegate: const KalenderTanggalLahir(),
+      calendarDelegate: KalenderTanggalLahir(tahunIni: tahun),
       keyboardType: TextInputType.number,
       helpText: 'Tanggal lahir',
       fieldLabelText: 'Tanggal lahir (hh/bb/tttt)',

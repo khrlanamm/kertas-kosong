@@ -936,6 +936,23 @@ void main() {
       expect(find.text('Pilih tanggal'), findsOneWidget);
     });
 
+    testWidgets('belum diisi, mode kalender: tidak ada tanggal yang ditandai sebagai hari ini, dan bulannya bisa diganti', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await buka(tester);
+      await tester.tap(find.byTooltip('Switch to calendar'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp('January 1, 2010')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Today')), findsNothing);
+      semantik.dispose();
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(find.text('February 2010'), findsOneWidget);
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+      await oke(tester);
+      expect(find.text('15 Februari 2010'), findsOneWidget);
+    });
+
     testWidgets('sudah diisi: dialog berisi tanggal itu beserta tahunnya', (tester) async {
       await buka(tester, tersimpan: '2005-01-20');
       expect(isi(tester), '20/01/2005');
