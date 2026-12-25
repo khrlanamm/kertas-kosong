@@ -224,6 +224,16 @@ void main() {
       expect(find.text('Absen belum dibuka atau sudah ditutup. Tunggu panitia membukanya.'), findsOneWidget);
     });
 
+    testWidgets('seminar sudah selesai: dijelaskan, tanpa kolom kode dan tanpa "Tunggu panitia" (A-199)', (tester) async {
+      final router = await _pasang(tester, lokasi: _lokasiKode, repo: _repo(program: seminarContoh(timpa: {'status': 'selesai'})));
+      expect(find.text('Seminar ini sudah selesai'), findsOneWidget);
+      expect(find.text('Absen tidak dibuka lagi. Bila kamu hadir tetapi belum tercatat, hubungi panitia.'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.textContaining('Tunggu panitia'), findsNothing);
+      await ketuk(tester, _tombol('Ke beranda'));
+      expect(router.state.uri.path, '/beranda');
+    });
+
     testWidgets('kode salah: kata panitia', (tester) async {
       final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableAbsen, _galat(AlasanAbsen.kodeTidakValid));
       await _pasang(tester, lokasi: _lokasiKode, repo: _repo(), fungsi: fungsi);

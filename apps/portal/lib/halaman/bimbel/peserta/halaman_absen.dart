@@ -421,6 +421,14 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
         aksi: FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
       );
     }
+    if (_seminarEfektif && program?.status == StatusProgram.selesai) {
+      return Kosong(
+        ikon: Icons.flag_outlined,
+        judul: 'Seminar ini sudah selesai',
+        pesan: 'Absen tidak dibuka lagi. Bila kamu hadir tetapi belum tercatat, hubungi panitia.',
+        aksi: FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
+      );
+    }
     final form = _formKode(pid, program, anggota);
     // Anggota bimbel tanpa p: seminar yang absennya dibuka tampil di bawah formulir pertemuan.
     if (widget.programId == null && pid != null) {

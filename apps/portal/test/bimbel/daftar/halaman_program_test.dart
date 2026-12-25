@@ -131,6 +131,7 @@ void main() {
       expect(find.text('Program ini sudah tidak membuka pendaftaran.'), findsOneWidget);
       expect(find.text('Pendaftaran sudah ditutup.'), findsNWidgets(3));
       expect(find.textContaining('Daftar sebagai'), findsNothing);
+      expect(find.text('Selesai'), findsOneWidget);
     });
 
     testWidgets('menunggu: status, Buka beranda, Ubah data hanya di kartu perannya, dan Batalkan pendaftaran', (tester) async {
@@ -212,6 +213,16 @@ void main() {
       expect(find.text('Tentor'), findsNothing);
       expect(find.text('Struktur program'), findsNothing);
       expect(find.text('Daftar seminar'), findsOneWidget);
+    });
+
+    testWidgets('seminar selesai: berlabel Selesai, tanpa sisa kuota, dan tidak lagi berkata sampai jumpa (A-199)', (tester) async {
+      final s = seminar({'status': 'selesai'});
+      await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s, saya: pendaftarStatus('diterima')));
+      expect(find.text('Selesai'), findsOneWidget);
+      expect(find.text('Seminar ini sudah selesai.'), findsOneWidget);
+      expect(find.textContaining('Sampai jumpa'), findsNothing);
+      expect(find.textContaining('Kuota'), findsNothing);
+      expect(find.text('Daftar seminar'), findsNothing);
     });
 
     testWidgets('Daftar seminar membuka formulir seminar', (tester) async {

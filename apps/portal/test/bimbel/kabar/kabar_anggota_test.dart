@@ -7,11 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
+import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/kabar/formulir_kabar.dart';
 import 'package:portal/halaman/kabar/halaman_kabar.dart';
 import 'package:portal/halaman/kabar/penjaga_kabar.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/widget/bilah_atas.dart';
@@ -20,6 +22,7 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import '../bersama/bantu_bersama.dart' show aturLayar, siapkanLokal;
+import '../peserta/bantu_peserta.dart' show programTimpaUji;
 import 'bantu_kabar.dart';
 
 // Kabar untuk anggota: popup dari PenjagaKabar (rute yang dikecualikan, Nanti, Mengerti, formulir yang sudah diisi, satu
@@ -27,6 +30,22 @@ import 'bantu_kabar.dart';
 
 typedef _Pasangan = ({GoRouter router, FakeRepoBimbel repo, FakeFungsiBimbel fungsi});
 
+/// Pesan penerimaan peserta (A-183): pengumuman dengan tombol konfirmasi.
+final _penerimaan = Kabar(
+  id: 'penerimaan-peserta',
+  programId: idProgramContoh,
+  judul: 'Selamat, kamu diterima',
+  isi: 'Gabung grup WhatsApp peserta.',
+  jenis: JenisKabar.formulir,
+  popup: true,
+  mulai: DateTime.utc(2027, 3, 1),
+  status: StatusKabar.terbit,
+  sasaran: const SasaranKabar(peran: ['peserta']),
+  formulir: const FormulirKabar(labelKonfirmasi: 'Sudah bergabung grup'),
+  sumber: Kontrak.sumberKabarPenerimaan,
+);
+
+/// [programnya] = isi daftar program terbit dan selesai (bawaan: program contoh); [programGagal]: daftarnya gagal dimuat.
 Future<_Pasangan> _pasang(
   WidgetTester tester, {
   List<Kabar> umum = const [],
@@ -39,6 +58,8 @@ Future<_Pasangan> _pasang(
   bool penjaga = true,
   PemilihBerkasJawaban? pemilih,
   FakeFungsiBimbel? fungsi,
+  bool programGagal = false,
+  ProgramBimbel? programnya,
 }) async {
   aturLayar(tester, 1280, 1000);
   final repo = FakeRepoBimbel()
@@ -47,6 +68,11 @@ Future<_Pasangan> _pasang(
     ..isiKabarProgram(idProgramContoh, program)
     ..isiJawabanSaya(idProgramContoh, uidPesertaContoh, jawaban)
     ..isiBacaanKabar(uidPesertaContoh, bacaan);
+  if (programGagal) {
+    repo.gagal(KunciRepo.programTerbit, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+  } else {
+    repo.isiProgramTerbit([programnya ?? programContoh()]);
+  }
   repo.jamBacaan = () => sekarangKabar;
   addTearDown(repo.tutup);
   final f = fungsi ?? FakeFungsiBimbel();
@@ -143,21 +169,8 @@ void main() {
     });
 
     testWidgets('pesan penerimaan pengumuman (A-183): popup dengan tombol berlabel admin, konfirmasi mengirim isian kosong', (tester) async {
-      final terima = Kabar(
-        id: 'penerimaan-peserta',
-        programId: idProgramContoh,
-        judul: 'Selamat, kamu diterima',
-        isi: 'Gabung grup WhatsApp peserta.',
-        jenis: JenisKabar.formulir,
-        popup: true,
-        mulai: DateTime.utc(2027, 3, 1),
-        status: StatusKabar.terbit,
-        sasaran: const SasaranKabar(peran: ['peserta']),
-        formulir: const FormulirKabar(labelKonfirmasi: 'Sudah bergabung grup'),
-        sumber: Kontrak.sumberKabarPenerimaan,
-      );
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': true, 'diperbaruiMs': 1}, aksi: Kontrak.aksiKelolaKabarJawab);
-      await _pasang(tester, program: [terima], fungsi: fungsi);
+      await _pasang(tester, program: [_penerimaan], fungsi: fungsi);
       expect(find.descendant(of: _dialog, matching: find.text('Selamat, kamu diterima')), findsOneWidget);
       expect(find.descendant(of: _dialog, matching: find.text('Kirim jawaban')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('konfirmasi-kabar')));
@@ -166,6 +179,23 @@ void main() {
       expect(p.data['id'], 'penerimaan-peserta');
       expect(p.data['isian'], isEmpty);
       expect(find.text('Terima kasih, sudah dikonfirmasi.'), findsOneWidget);
+    });
+
+    testWidgets('pesan penerimaan berhenti muncul dan dihitung sesudah programnya selesai, tetapi tetap ada di halaman Kabar (A-199)', (tester) async {
+      final selesai = programTimpaUji({'status': 'selesai'});
+      final h = await _pasang(tester, program: [_penerimaan], programnya: selesai);
+      expect(_dialog, findsNothing);
+      expect(find.byTooltip('Kabar'), findsOneWidget, reason: 'lonceng nol');
+      await _ke(tester, h.router, Rute.kabar);
+      expect(find.text('Selamat, kamu diterima'), findsOneWidget);
+      // Survei program yang selesai tetap muncul: dulu ia antre di belakang pesan penerimaan.
+      await _pasang(tester, program: [_penerimaan, formulirKabar('survei')], programnya: selesai);
+      expect(find.descendant(of: _dialog, matching: find.text('Formulir survei')), findsOneWidget);
+    });
+
+    testWidgets('daftar program gagal dimuat: pesan penerimaan tetap muncul', (tester) async {
+      await _pasang(tester, program: [_penerimaan], programGagal: true);
+      expect(find.descendant(of: _dialog, matching: find.text('Selamat, kamu diterima')), findsOneWidget);
     });
 
     testWidgets('formulir yang sudah diisi tidak muncul sebagai popup', (tester) async {
@@ -201,6 +231,31 @@ void main() {
       await _ke(tester, h.router, Rute.beranda);
       expect(_dialog, findsNothing);
       expect(h.repo.bacaanDitulis, isEmpty);
+    });
+
+    testWidgets('popup yang terbit sesudah Lewati semua tetap muncul; yang tadi antre tidak (A-199)', (tester) async {
+      final antre = [infoKabar('b', mulai: DateTime.utc(2027, 3, 24)), infoKabar('a', mulai: DateTime.utc(2027, 3, 22))];
+      final h = await _pasang(tester, umum: antre);
+      await tester.tap(find.text('Lewati semua'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      h.repo.isiKabarProgram(idProgramContoh, [_penerimaan]);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _dialog, matching: find.text('Selamat, kamu diterima')), findsOneWidget);
+      expect(find.text('Lewati semua'), findsNothing, reason: 'tidak ada lagi yang antre di belakangnya');
+      await tester.tap(find.text('Nanti'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+    });
+
+    testWidgets('Lewati semua dari formulir juga menahan yang antre di belakangnya', (tester) async {
+      final h = await _pasang(tester, program: [formulirKabar('f1', mulai: DateTime.utc(2027, 3, 20))], umum: [infoKabar('i1')]);
+      expect(find.text('Formulir f1'), findsOneWidget);
+      await tester.tap(find.text('Lewati semua'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      await _ke(tester, h.router, Rute.jadwal);
+      expect(_dialog, findsNothing);
     });
 
     testWidgets('satu popup saja: tanpa Lewati semua', (tester) async {

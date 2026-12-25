@@ -112,7 +112,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ..._kepala(context, p),
+                    ..._kepala(context, p, sekarang),
                     // Status pendaftaran yang gagal dimuat bukan "belum mendaftar": diberi tahu dengan "Coba lagi".
                     if (sayaAsync.hasError) ...[
                       const SizedBox(height: Jarak.s4),
@@ -133,10 +133,17 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     );
   }
 
-  List<Widget> _kepala(BuildContext context, ProgramBimbel p) {
+  List<Widget> _kepala(BuildContext context, ProgramBimbel p, DateTime sekarang) {
     final tema = Theme.of(context);
     return [
-      Align(alignment: Alignment.centerLeft, child: Label(p.jenis.label, nada: Nada.info)),
+      Wrap(
+        spacing: Jarak.s2,
+        runSpacing: Jarak.s1,
+        children: [
+          Label(p.jenis.label, nada: Nada.info),
+          if (p.sudahBerakhir(sekarang)) const Label('Selesai', nada: Nada.info),
+        ],
+      ),
       const SizedBox(height: Jarak.s3),
       Semantics(header: true, child: TeksStabilo(p.judul, style: tema.textTheme.headlineSmall)),
       if (p.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), _Deskripsi(teks: p.deskripsi)],
@@ -197,6 +204,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     return KartuStatusDaftar(
       saya: saya,
       jenis: p.jenis,
+      selesai: p.sudahBerakhir(sekarang),
       aksi: (anggota || bisaUbah || bisaBatal)
           ? Wrap(
               spacing: Jarak.s2,
@@ -289,7 +297,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
               if (p.tempat.isNotEmpty) _Baris(Icons.place_outlined, p.tempat),
               if (aturan.periodeDiatur)
                 _Baris(Icons.how_to_reg_outlined, 'Pendaftaran ${formatRentangSingkat(aturan.buka!, aturan.tutup!)}'),
-              if (kuota.isNotEmpty) _Baris(Icons.groups_outlined, kuota),
+              if (kuota.isNotEmpty && aktif) _Baris(Icons.groups_outlined, kuota),
             ],
           ),
         ),
