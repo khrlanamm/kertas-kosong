@@ -129,9 +129,9 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
             TextField(
               controller: _delta,
               enabled: !_sibuk,
-              // Papan angka iPhone tidak punya tanda minus.
+              // Papan angka iPhone tidak punya tanda minus. Koma dan titik dibiarkan terketik lalu ditolak, seperti `formatterAngka`.
               keyboardType: TextInputType.text,
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-]'))],
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+,.\-]'))],
               decoration: InputDecoration(
                 labelText: 'Perubahan poin',
                 helperText: 'Bilangan bulat selain 0, paling banyak ${Kontrak.batasKoreksiDeltaMaks}. Contoh: 5 atau -3.',

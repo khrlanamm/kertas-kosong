@@ -540,6 +540,20 @@ void main() {
       expect(find.text('Alasan minimal 3 karakter.'), findsNothing);
     });
 
+    testWidgets('koma dan titik tampil seperti yang diketik lalu ditolak, tidak dibuang diam-diam (A-216)', (tester) async {
+      final fungsi = FakeFungsiBimbel();
+      await _pasang(tester, repo: _repo(), fungsi: fungsi);
+      await ketuk(tester, _koreksiUntuk('u-budi'));
+      await isi(tester, _kolom('Alasan'), 'Nilai kuis');
+      for (final teks in ['2,5', '-2.5']) {
+        await isi(tester, _kolom('Perubahan poin'), teks);
+        expect(tester.widget<TextField>(_kolom('Perubahan poin')).controller!.text, teks);
+        await ketuk(tester, find.text('Simpan koreksi'));
+        expect(find.text('Isi bilangan bulat, mis. 5 atau -3.'), findsOneWidget, reason: teks);
+      }
+      expect(fungsi.panggilanUntuk(Kontrak.callableKelolaPresensi), isEmpty);
+    });
+
     testWidgets('alasan dibatasi 200 karakter', (tester) async {
       await _pasang(tester, repo: _repo());
       await ketuk(tester, _koreksiUntuk('u-budi'));
