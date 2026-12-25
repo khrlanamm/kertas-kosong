@@ -6,6 +6,7 @@ import { programAktif, type ProgramPeran } from "../peran.js";
 import { uraiPertemuanAtauGalat } from "../peranSlot.js";
 import { kelasDari } from "../pendaftar/umum.js";
 import { ms, refProgram, wajibBimbel } from "../program/umum.js";
+import { siapkanSkor, terapkanSkor } from "../skor.js";
 import { KOLEKSI, type KeluaranAbstrakKirim, type MasukanAbstrakKirim } from "../skema.js";
 import {
   PESAN,
@@ -28,6 +29,9 @@ import {
  * absen, dan masih dalam `poin.abstrakHari` hari sejak selesai. Satu dokumen per (pertemuan, uid) dengan id
  * `{pertemuanId}_{uid}`: dibuat bila belum ada, diubah selama belum `diterima` (yang `ditolak` kembali `diajukan`).
  *
+ * Peserta yang belum punya `skor` mendapatkannya di transaksi yang sama: peninjau membaca nama tampil dari sana (invarian 12), dan
+ * pengirim abstrak yang paling lazim justru belum pernah hadir (A-215). Isinya dibangun dari sumbernya, jadi nol bila memang belum ada.
+ *
  * Semua pembacaan dan keputusan ada di satu transaksi, jadi peninjauan yang serentak (`tinjau`) tidak bisa
  * terlewat: abstrak yang sudah `diterima` selalu terkunci. Jam hanya dari server. Keluaran `{status}`.
  */
@@ -48,12 +52,13 @@ export async function kirim(req: CallableRequest): Promise<unknown> {
     const refProg = refProgram(db, programId);
     const refPertemuan = refProg.collection(KOLEKSI.pertemuan).doc(pertemuanId);
     const refAbstrak = refProg.collection(KOLEKSI.abstrak).doc(idAbstrak(pertemuanId, uid));
-    const [sProgram, sAnggota, sPertemuan, sAbsen, sAbstrak] = await tx.getAll(
+    const [sProgram, sAnggota, sPertemuan, sAbsen, sAbstrak, sSkor] = await tx.getAll(
       refProg,
       db.collection(KOLEKSI.keanggotaan).doc(uid),
       refPertemuan,
       refProg.collection(KOLEKSI.absen).doc(idAbsen(pertemuanId, uid)),
       refAbstrak,
+      refProg.collection(KOLEKSI.skor).doc(uid),
     );
 
     // Pemanggil diperiksa PALING DULU, dari dokumen yang sudah dibaca: orang luar mendapat jawaban yang sama apa pun keadaan
@@ -80,13 +85,14 @@ export async function kirim(req: CallableRequest): Promise<unknown> {
     });
     if (pelanggaran !== null) throw new HttpsError(pelanggaran.kode, pelanggaran.pesan);
 
-    if (sAbstrak.exists) {
-      const terkunci = periksaBolehUbah(sAbstrak.get("status"));
-      if (terkunci !== null) throw new HttpsError(terkunci.kode, terkunci.pesan);
-      tx.update(refAbstrak, ubahanKirimUlang(isi));
-    } else {
-      tx.create(refAbstrak, dokumenAbstrakBaru({ uid, pertemuanId, ...isi, dibuat: FieldValue.serverTimestamp() }));
-    }
+    const terkunci = sAbstrak.exists ? periksaBolehUbah(sAbstrak.get("status")) : null;
+    if (terkunci !== null) throw new HttpsError(terkunci.kode, terkunci.pesan);
+    // Bacaan terakhir: sesudah tulisan pertama, transaksi tidak boleh membaca lagi.
+    const rencanaSkor = sSkor.exists ? null : await siapkanSkor(tx, db, programId, uid, { program, anggota: peserta, buatBilaKosong: true });
+
+    if (sAbstrak.exists) tx.update(refAbstrak, ubahanKirimUlang(isi));
+    else tx.create(refAbstrak, dokumenAbstrakBaru({ uid, pertemuanId, ...isi, dibuat: FieldValue.serverTimestamp() }));
+    if (rencanaSkor !== null) terapkanSkor(tx, rencanaSkor);
     return "diajukan" as const;
   });
 

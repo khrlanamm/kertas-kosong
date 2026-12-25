@@ -645,7 +645,15 @@ test("kirim: membuat dokumen tanpa nama, mengubah selama diajukan, satu dokumen 
   assert.equal(d1.ditinjauOlehUid, null);
   assert.equal(d1.ditinjauPada, null);
   assert.ok(Math.abs(ms(d1.dibuat) - Date.now()) < 5 * MENIT, "`dibuat` adalah jam server");
-  assert.equal(await bacaSkor(P, p1.uid), undefined, "mengirim abstrak tidak menyentuh skor");
+  const skorNol = (nama) => ({ nama, kelas: "A", poin: 0, hadir: 0, lintas: 0, bonus: 0, abstrak: 0, hadiah: 0, koreksi: 0 });
+  const isiSkor = async (uid) => {
+    const { uid: milik, diperbarui, ...isi } = await bacaSkor(P, uid);
+    assert.equal(milik, uid);
+    return isi;
+  };
+  assert.deepEqual(await isiSkor(p1.uid), skorNol("Siti A."), "skor nol dibuat supaya peninjau melihat nama tampilnya (A-215)");
+  assert.deepEqual(S.periksaBentukDokumen("skor", await bacaSkor(P, p1.uid), p1.uid), []);
+  const skorPertama = await bacaSkor(P, p1.uid);
 
   // Ubah selama diajukan: teks diganti, tautan yang tidak dikirim dikosongkan, `dibuat` tetap, tetap satu dokumen.
   const r2 = await kirim(p1, P, "A_pu_1", TEKS_LAIN);
@@ -668,8 +676,32 @@ test("kirim: membuat dokumen tanpa nama, mengubah selama diajukan, satu dokumen 
   assert.deepEqual(semua, [`A_pu_1_${p1.uid}`, `A_pu_1_${p2.uid}`, `A_pu_2_${p1.uid}`].sort());
   assert.equal((await bacaAbstrak(P, "A_pu_1", p2.uid)).teks, TEKS, "dokumen peserta lain tidak tersentuh");
   assert.equal((await bacaAbstrak(P, "A_pu_1", p1.uid)).teks, TEKS_LAIN, "dokumen peserta ini tidak tersentuh");
-  assert.equal(await bacaSkor(P, p1.uid), undefined);
-  assert.equal(await bacaSkor(P, p2.uid), undefined);
+  assert.deepEqual(await bacaSkor(P, p1.uid), skorPertama, "kiriman berikutnya tidak menyentuh skor");
+  assert.deepEqual(await isiSkor(p2.uid), skorNol("Budi S."));
+});
+
+test("kirim: skor yang sudah ada tidak disentuh, yang hilang dibangun ulang dari sumbernya, dan kiriman yang ditolak tidak membuat skor (A-215)", async () => {
+  const P = "abs-skor-pertama";
+  const [p1, p2, p3] = peserta;
+  await semai(P, {
+    peserta: [{ uid: p1.uid }, { uid: p2.uid, nama: "Budi Santoso" }, { uid: p3.uid }],
+    pertemuan: [["A_pu_1", {}], ["A_pu_2", { linkRekaman: "" }], ["A_ppu_1", {}]],
+    absen: [{ uid: p2.uid, pertemuanId: "A_ppu_1", poinBonus: 2 }],
+    koreksi: [{ uid: p2.uid, delta: 3 }],
+    skor: [{ uid: p1.uid, hadir: 4, poin: 40 }],
+  });
+  const awal = await bacaSkor(P, p1.uid);
+  assert.deepEqual(await kirim(p1, P, "A_pu_1"), { status: "diajukan" });
+  assert.deepEqual(await bacaSkor(P, p1.uid), awal);
+
+  assert.deepEqual(await kirim(p2, P, "A_pu_1"), { status: "diajukan" });
+  const skor = await skorSesuaiSumber(P, p2.uid, "skor hilang padahal ada absen dan koreksi");
+  assert.deepEqual({ nama: skor.nama, kelas: skor.kelas, hadir: skor.hadir, poin: skor.poin }, { nama: "Budi S.", kelas: "A", hadir: 1, poin: 15 });
+
+  await harusGagal(kirim(p3, P, "A_pu_2"), "failed-precondition", "Rekaman belum tersedia.", "syarat belum terpenuhi");
+  await tulis([[`program/${P}/abstrak/A_pu_1_${p3.uid}`, dokAbstrak({ uid: p3.uid, pertemuanId: "A_pu_1", status: "diterima", poin: 5 })]]);
+  await harusGagal(kirim(p3, P, "A_pu_1"), "failed-precondition", PESAN_DITERIMA, "abstrak terkunci");
+  assert.equal(await bacaSkor(P, p3.uid), undefined);
 });
 
 test("kirim: abstrak diterima terkunci; ditolak boleh dikirim ulang dan kembali diajukan tanpa jejak tinjauan lama", async () => {
@@ -920,6 +952,34 @@ test("tinjau: yang diterima harus milik peserta diterima program ini; abstrak ha
   assert.equal(await bacaSkor(P, tentor.uid), undefined);
 });
 
+test("tinjau: abstrak milik orang yang bukan peserta lagi bisa ditolak supaya antreannya bersih, tanpa menyentuh skor (A-215)", async () => {
+  const P = "abs-bukan-peserta-lagi";
+  const [, p2, p3, p4] = peserta;
+  await semai(P, {
+    peserta: [{ uid: p2.uid, status: "menunggu" }, { uid: p3.uid, programId: "program-lain" }, { uid: p4.uid, tanpaKeanggotaan: true }],
+    pertemuan: [["A_pu_1", {}]],
+    abstrak: [
+      { uid: p2.uid, pertemuanId: "A_pu_1" },
+      { uid: p3.uid, pertemuanId: "A_pu_1" },
+      { uid: p4.uid, pertemuanId: "A_pu_1", status: "diterima", poin: 5 },
+    ],
+    skor: [{ uid: p4.uid, hadir: 0, abstrak: 5, poin: 5 }],
+  });
+  const awal = await keadaan(P);
+  for (const [pelaku, p, catatan] of [[fasil, p2, "Pendaftarannya tidak diterima."], [fasil, p3], [admin, p4]]) {
+    const r = await tinjau(pelaku, P, "A_pu_1", p.uid, "ditolak", catatan);
+    assert.deepEqual(r, { poin: 0 });
+    keluaranSah("tinjau", r);
+    const [a] = await abstrakSah(P, p.uid);
+    assert.deepEqual(
+      { status: a.status, poin: a.poin, catatan: a.catatan, oleh: a.ditinjauOlehUid },
+      { status: "ditolak", poin: 0, catatan: catatan ?? "", oleh: pelaku.uid },
+    );
+  }
+  assert.deepEqual((await keadaan(P)).skor, awal.skor, "tidak ada skor yang dibuat, diubah, atau dihapus");
+  await harusGagal(tinjau(fasilLain, P, "A_pu_1", p2.uid, "ditolak"), "permission-denied", "Hanya fasilitator kelas ini yang bisa meninjau abstrak.", "fasilitator slot lain tetap tidak boleh");
+});
+
 // ---------------------------------------------------------------------------------------------
 // Balapan: keadaan akhir konsisten, galat hanya yang sah
 // ---------------------------------------------------------------------------------------------
@@ -952,34 +1012,6 @@ test("balapan: beberapa tinjau 'diterima' serentak (admin dan fasilitator) membe
 
 test("balapan: tinjau diterima dan ditolak bergantian serentak berakhir konsisten (poin abstrak = poin skor)", async () => {
   const [p1] = peserta;
-test("tinjau: abstrak milik orang yang bukan peserta lagi bisa ditolak supaya antreannya bersih, tanpa menyentuh skor (A-215)", async () => {
-  const P = "abs-bukan-peserta-lagi";
-  const [, p2, p3, p4] = peserta;
-  await semai(P, {
-    peserta: [{ uid: p2.uid, status: "menunggu" }, { uid: p3.uid, programId: "program-lain" }, { uid: p4.uid, tanpaKeanggotaan: true }],
-    pertemuan: [["A_pu_1", {}]],
-    abstrak: [
-      { uid: p2.uid, pertemuanId: "A_pu_1" },
-      { uid: p3.uid, pertemuanId: "A_pu_1" },
-      { uid: p4.uid, pertemuanId: "A_pu_1", status: "diterima", poin: 5 },
-    ],
-    skor: [{ uid: p4.uid, hadir: 0, abstrak: 5, poin: 5 }],
-  });
-  const awal = await keadaan(P);
-  for (const [pelaku, p, catatan] of [[fasil, p2, "Pendaftarannya tidak diterima."], [fasil, p3], [admin, p4]]) {
-    const r = await tinjau(pelaku, P, "A_pu_1", p.uid, "ditolak", catatan);
-    assert.deepEqual(r, { poin: 0 });
-    keluaranSah("tinjau", r);
-    const [a] = await abstrakSah(P, p.uid);
-    assert.deepEqual(
-      { status: a.status, poin: a.poin, catatan: a.catatan, oleh: a.ditinjauOlehUid },
-      { status: "ditolak", poin: 0, catatan: catatan ?? "", oleh: pelaku.uid },
-    );
-  }
-  assert.deepEqual((await keadaan(P)).skor, awal.skor, "tidak ada skor yang dibuat, diubah, atau dihapus");
-  await harusGagal(tinjau(fasilLain, P, "A_pu_1", p2.uid, "ditolak"), "permission-denied", "Hanya fasilitator kelas ini yang bisa meninjau abstrak.", "fasilitator slot lain tetap tidak boleh");
-});
-
   for (let putaran = 0; putaran < 3; putaran++) {
     const P = `abs-balap-bolak-balik-${putaran}`;
     await semai(P, {
@@ -1140,6 +1172,7 @@ test("balapan: tinjau 'diterima' dan putuskan 'ditolak' serentak tidak meninggal
     assert.equal(a.poin, a.status === "diterima" ? 5 : 0);
     // Setelah penolakan, meninjau ditolak dengan pesan kontrak dan tidak menghidupkan skor.
     await harusGagal(tinjau(fasil, P, "A_pu_1", p1.uid, "diterima"), "not-found", "Peserta tidak ditemukan.", "setelah ditolak");
+    assert.deepEqual(await tinjau(fasil, P, "A_pu_1", p1.uid, "ditolak"), { poin: 0 }, "antreannya tetap bisa dibersihkan");
     assert.equal(await bacaSkor(P, p1.uid), undefined);
   }
 });
@@ -1170,4 +1203,3 @@ test("balapan: tinjau dan keluarProgram serentak tidak meninggalkan abstrak, sko
     assert.equal((await alur.bacaKoleksi(`program/${P}/abstrak`)).filter((d) => d.uid === p1.uid).length, 0, `putaran ${putaran}: abstrak terhapus`);
   }
 });
-    assert.deepEqual(await tinjau(fasil, P, "A_pu_1", p1.uid, "ditolak"), { poin: 0 }, "antreannya tetap bisa dibersihkan");
