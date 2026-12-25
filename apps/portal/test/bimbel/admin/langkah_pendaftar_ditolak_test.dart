@@ -261,6 +261,61 @@ void main() {
       expect(find.text('Pendaftar tidak ditemukan. Mungkin datanya sudah dihapus.'), findsOneWidget);
     });
 
+    group('daftar yang terpotong batas: orangnya dibaca langsung (B7-t03)', () {
+      final penuh = [for (var i = 0; i < Kontrak.kueriPendaftarDitolak.limit; i++) _ditolak('t$i', nama: 'Ditolak $i', menit: i % 50)];
+      final hilang = find.text('Pendaftar tidak ditemukan. Mungkin datanya sudah dihapus.');
+
+      /// Panel milik x1, yang tidak ada di antara 300 pendaftar ditolak yang termuat; dibuka seperti dari alamat detail akun.
+      Future<_Dunia> buka(WidgetTester tester) async {
+        final d = await _pasang(
+          tester,
+          ditolak: penuh,
+          isi: Builder(
+            builder: (context) => TextButton(onPressed: () => bukaPanelDetail(context, programId: pid, uid: 'x1', urutan: const []), child: const Text('Buka panel')),
+          ),
+        );
+        d.repo.isiCatatanInternal(pid, 'x1', null);
+        await tester.tap(find.text('Buka panel'));
+        // Tanpa pumpAndSettle: selama orangnya dibaca, indikator memuatnya berputar terus.
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.byType(PanelDetailPendaftar), findsOneWidget);
+        return d;
+      }
+
+      testWidgets('yang ditolak di luar 300 yang termuat tetap tampil di panelnya', (tester) async {
+        final d = await buka(tester);
+        expect(hilang, findsNothing, reason: 'daftarnya terpotong, jadi belum tentu datanya dihapus');
+        expect(find.text('Memuat pendaftar'), findsOneWidget);
+        d.repo.isiPendaftarSaya(pid, 'x1', _ditolak('x1', nama: 'Xena Ditolak'));
+        await tester.pumpAndSettle();
+        expect(find.text('Xena Ditolak'), findsWidgets);
+        expect(find.text('Kembalikan ke menunggu'), findsOneWidget);
+      });
+
+      testWidgets('datanya memang tidak ada: baru disebut tidak ditemukan', (tester) async {
+        final d = await buka(tester);
+        expect(hilang, findsNothing);
+        d.repo.isiPendaftarSaya(pid, 'x1', null);
+        await tester.pumpAndSettle();
+        expect(hilang, findsOneWidget);
+      });
+
+      testWidgets('gagal dibaca: pesan dengan Coba lagi', (tester) async {
+        final d = await buka(tester);
+        d.repo.gagal(KunciRepo.pendaftarSaya(pid, 'x1'), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+        await tester.pumpAndSettle();
+        expect(hilang, findsNothing);
+        expect(find.textContaining('Pendaftar belum bisa dimuat.'), findsOneWidget);
+        await ketukDi(tester, find.text('Coba lagi'));
+        expect(find.textContaining('Pendaftar belum bisa dimuat.'), findsOneWidget, reason: 'sumbernya masih gagal');
+        d.repo.isiPendaftarSaya(pid, 'x1', _ditolak('x1', nama: 'Xena Ditolak'));
+        await tester.pumpAndSettle();
+        expect(find.text('Xena Ditolak'), findsWidgets);
+      });
+    });
+
     testWidgets('galat membaca daftar ditolak di panel: pesan dengan Coba lagi, bukan "tidak ditemukan"', (tester) async {
       final d = await _pasang(tester);
       await bukaDetail(tester, 'p1');

@@ -377,7 +377,13 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
     // Pendaftar yang baru ditolak keluar dari daftar aktif (kueri terpisah) dan masuk ke daftar ditolak, yang baru dimuat
     // saat dibutuhkan: dari saringan "Tidak diterima", atau tepat setelah admin menolak pendaftar di panel ini.
     final ditolakAsync = dAktif == null && aktifAsync.hasValue && !aktifAsync.hasError ? ref.watch(pendaftarDitolakProgramProvider(widget.programId)) : null;
-    final d = dAktif ?? _cari(ditolakAsync?.value ?? const <PendaftarProgram>[], _uid);
+    final dTermuat = dAktif ?? _cari(ditolakAsync?.value ?? const <PendaftarProgram>[], _uid);
+    // Daftar yang mencapai batasnya tidak memuat semua orang: yang tidak ada di sana belum tentu dihapus, jadi dibaca langsung.
+    final terpotong =
+        (aktifAsync.value?.length ?? 0) >= Kontrak.kueriPendaftarAktif.limit || (ditolakAsync?.value?.length ?? 0) >= Kontrak.kueriPendaftarDitolak.limit;
+    final kunciSatu = (programId: widget.programId, uid: _uid);
+    final satuAsync = dTermuat == null && ditolakAsync?.value != null && terpotong ? ref.watch(satuPendaftarProvider(kunciSatu)) : null;
+    final d = dTermuat ?? satuAsync?.value;
     final sempit = MediaQuery.sizeOf(context).width < 600;
 
     const judul = 'Detail pendaftar';
@@ -402,6 +408,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
           'Pendaftar yang tidak diterima belum bisa dimuat. ${GalatBimbel.dari(ditolakAsync.error!).pesan}',
           ulangi: () => ref.invalidate(pendaftarDitolakProgramProvider(widget.programId)),
         );
+      } else if (satuAsync != null && satuAsync.hasError) {
+        keadaan = PesanGalat('Pendaftar belum bisa dimuat. ${GalatBimbel.dari(satuAsync.error!).pesan}', ulangi: () => ref.invalidate(satuPendaftarProvider(kunciSatu)));
+      } else if (satuAsync != null && !satuAsync.hasValue) {
+        keadaan = const Memuat(pesan: 'Memuat pendaftar');
       } else if (programAsync.hasError) {
         keadaan = PesanGalat(GalatBimbel.dari(programAsync.error!).pesan, ulangi: () => ref.invalidate(programBimbelProvider(widget.programId)));
       } else if (!programAsync.hasValue) {

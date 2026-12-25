@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../data/model.dart' show Pengguna;
 import '../../../../layanan/bimbel/repo_bimbel.dart' show CatatanInternal;
@@ -9,11 +10,17 @@ import '../../../../util/unduh.dart';
 
 Duration? _tanpaUlang(int percobaan, Object galat) => null;
 
-/// Kunci catatan internal satu pendaftar.
-typedef KunciCatatan = ({String programId, String uid});
+/// Kunci satu pendaftar.
+typedef KunciPendaftar = ({String programId, String uid});
+
+/// Satu pendaftar dari dokumennya sendiri; null bila tidak ada. Untuk orang yang tidak termuat karena daftarnya terpotong batas.
+final satuPendaftarProvider = StreamProvider.autoDispose.family<PendaftarProgram?, KunciPendaftar>(
+  (ref, kunci) => ref.watch(repoBimbelProvider).pantauPendaftarSaya(kunci.programId, kunci.uid),
+  retry: _tanpaUlang,
+);
 
 /// Catatan internal satu pendaftar (hanya admin); null bila belum ada. Dilepas saat panel detail ditutup.
-final catatanInternalPendaftarProvider = StreamProvider.autoDispose.family<CatatanInternal?, KunciCatatan>(
+final catatanInternalPendaftarProvider = StreamProvider.autoDispose.family<CatatanInternal?, KunciPendaftar>(
   (ref, kunci) => ref.watch(repoBimbelProvider).pantauCatatanInternal(kunci.programId, kunci.uid),
   retry: _tanpaUlang,
 );
