@@ -92,6 +92,14 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
     widget.onChanged?.call();
   }
 
+  /// Tabel contoh, dengan satu baris kosong di atasnya bila ada tulisan sebelum kursor.
+  void _sisipkanTabel() {
+    final c = widget.controller;
+    final sebelum = c.selection.isValid ? c.selection.textBefore(c.text) : c.text;
+    final jarak = sebelum.trim().isEmpty || sebelum.endsWith('\n\n') ? '' : (sebelum.endsWith('\n') ? '\n' : '\n\n');
+    _sisipkan('$jarak| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n');
+  }
+
   /// Pemeriksa bawaan editor tryout: maksimal 2 MB.
   static String? _periksaBawaan(String nama, String? ekstensi, Uint8List data) =>
       data.length > 2 * 1024 * 1024 ? 'Ukuran gambar maksimal 2 MB.' : null;
@@ -164,12 +172,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
             children: [
               _Alat(besar: widget.sasaranBesar, ikon: Icons.image_outlined, label: _mengunggah ? 'Mengunggah...' : 'Gambar', onTap: _mengunggah ? null : _unggahGambar),
               _Alat(besar: widget.sasaranBesar, ikon: Icons.functions, label: 'Rumus', onTap: () => _sisipkan(r'$\frac{a}{b}$')),
-              _Alat(
-                besar: widget.sasaranBesar,
-                ikon: Icons.table_chart_outlined,
-                label: 'Tabel',
-                onTap: () => _sisipkan('\n| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n'),
-              ),
+              _Alat(besar: widget.sasaranBesar, ikon: Icons.table_chart_outlined, label: 'Tabel', onTap: _sisipkanTabel),
               _Alat(besar: widget.sasaranBesar, ikon: Icons.help_outline, label: 'Bantuan', onTap: () => bantuanFormat(context)),
               _Alat(
                 besar: widget.sasaranBesar,

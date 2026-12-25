@@ -10,6 +10,7 @@ import 'package:portal/halaman/admin/editor_soal.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/editor_konten.dart';
+import 'package:portal/widget/konten.dart';
 
 import '../../halaman/admin/bantu_tryout.dart';
 import '../rute/bantu_rute.dart';
@@ -479,6 +480,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.unggahan, isEmpty);
       expect(find.text('Ukuran gambar maksimal 2 MB.'), findsOneWidget);
+    });
+
+    testWidgets('tombol Tabel sesudah kalimat: pratinjaunya langsung menampilkan tabel (A-226)', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pasangEditor(tester, null, c);
+      await tester.enterText(find.byType(TextField), 'Perhatikan tabel.');
+      await tester.tap(find.text('Tabel'));
+      await tester.pump();
+      await tester.tap(find.text('Pratinjau'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Table), findsOneWidget);
+      expect(find.descendant(of: find.byType(Konten), matching: find.textContaining('|', findRichText: true)), findsNothing);
+      expect(find.descendant(of: find.byType(Konten), matching: find.textContaining('Perhatikan tabel.', findRichText: true)), findsWidgets);
+    });
+
+    testWidgets('tombol Tabel hanya menambah baris baru yang masih kurang (A-226)', (tester) async {
+      const tabel = '| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n';
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pasangEditor(tester, null, c);
+      for (final (sebelum, sesudah) in const [
+        ('', tabel),
+        ('Perhatikan tabel.', 'Perhatikan tabel.\n\n$tabel'),
+        ('Perhatikan tabel.\n', 'Perhatikan tabel.\n\n$tabel'),
+        ('Perhatikan tabel.\n\n', 'Perhatikan tabel.\n\n$tabel'),
+      ]) {
+        c.value = TextEditingValue(text: sebelum, selection: TextSelection.collapsed(offset: sebelum.length));
+        await tester.tap(find.text('Tabel'));
+        await tester.pump();
+        expect(c.text, sesudah);
+      }
     });
 
     testWidgets('Bantuan menyebut tanda yang tampil apa adanya, kurung kurawal, dan persen (A-226)', (tester) async {

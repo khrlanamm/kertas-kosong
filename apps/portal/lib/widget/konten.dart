@@ -241,7 +241,8 @@ class Konten extends StatelessWidget {
     // Rumus yang lebar dilipat, dikecilkan, atau digeser oleh [rumusSebaris] dan [rumusBlok]. Penggulung bawaan paketnya memotong
     // goresan di tepi atas rumus.
     latex: LatexStyle(scrollBlockHorizontally: false),
-    table: TableStyle(borderColor: Warna.garisTegas, headerBackground: Warna.tinta50),
+    // Kalimat di dalam sel dilipat, jadi semua kolom selalu terlihat.
+    table: TableStyle(borderColor: Warna.garisTegas, headerBackground: Warna.tinta50, overflow: TableOverflow.wrap),
     // Kepala bawaannya berbahasa Inggris ("Code", "Copy code").
     codeBlock: CodeBlockStyle(showLanguageLabel: false, showCopyButton: false),
   );

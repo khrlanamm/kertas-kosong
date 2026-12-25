@@ -7,6 +7,7 @@ import 'package:portal/widget/konten.dart';
 import 'package:val_latex_flutter/val_latex_flutter.dart' show Math;
 
 import '../bimbel/bantu/bantu_telusur.dart';
+import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import 'bantu_konten.dart';
 import 'gambar_palsu.dart';
 
@@ -575,6 +576,66 @@ void main() {
         expect(teksDibangun(tester).where((t) => t.contains('rule') || t.contains('0em')), isEmpty, reason: tulisan);
         expect(tester.takeException(), isNull, reason: tulisan);
       }
+    });
+  });
+
+  group('tabel melipat kalimat di dalam selnya (A-226)', () {
+    setUpAll(muatFontPortal);
+
+    const kalimat =
+        'Penulis berpendapat bahwa ruang terbuka hijau di kota perlu ditambah supaya warganya lebih sehat dan tidak mudah lelah.';
+
+    Future<void> pasang(WidgetTester tester, Konten konten, {required double lebar, double skala = 1}) async {
+      tester.view.physicalSize = Size(lebar, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_bungkus(konten, skala: skala));
+      await tester.pump();
+    }
+
+    for (final lebar in const [390.0, 320.0]) {
+      for (final skala in const [1.0, 2.0]) {
+        testWidgets('ketiga kolomnya terlihat di layar ${lebar.toInt()}, skala $skala', (tester) async {
+          await pasang(
+            tester,
+            const Konten('| Aspek | Teks A | Teks B |\n|---|---|---|\n| Sikap | $kalimat | $kalimat |\n| Akhir | sel | terakhir |', soal: true),
+            lebar: lebar,
+            skala: skala,
+          );
+          expect(tester.takeException(), isNull);
+          expect(geserMendatar, findsNothing);
+          final konten = tester.getRect(find.byType(Konten));
+          expect(tester.getRect(find.byType(Table)).right, lessThanOrEqualTo(konten.right + 0.5));
+          for (final sel in ['Teks B', 'terakhir']) {
+            final kotak = tester.getRect(find.textContaining(sel, findRichText: true));
+            expect(kotak.left, greaterThanOrEqualTo(konten.left), reason: sel);
+            expect(kotak.right, lessThanOrEqualTo(konten.right + 0.5), reason: sel);
+          }
+        });
+      }
+    }
+
+    testWidgets('di layar lebar tabel pendek tetap selebar isinya', (tester) async {
+      await pasang(tester, const Konten('| a | b |\n|---|---|\n| 1 | 2 |'), lebar: 1280);
+      expect(tester.getSize(find.byType(Table)).width, lessThan(300));
+    });
+
+    testWidgets('sel berisi rumus lebar dan gambar', (tester) async {
+      await pasang(
+        tester,
+        const Konten(
+          r'| Rumus | Gambar |'
+          '\n|---|---|\n'
+          r'| $(x+1)^2 = x^2+2x+1$ | ![g](https://contoh.id/a.png) |'
+          '\n'
+          r'| $\frac{2x^3-5x^2+7x-11}{x^2+3x+2}$ | teks |',
+          soal: true,
+        ),
+        lebar: 320,
+      );
+      expect(tester.takeException(), isNull);
+      periksaRumusMuat(tester);
+      expect(geserMendatar, findsNothing);
     });
   });
 }
