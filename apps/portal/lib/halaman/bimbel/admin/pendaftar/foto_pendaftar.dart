@@ -143,18 +143,26 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
             children: [
               OutlinedButton.icon(
                 key: ValueKey('unduh-foto-${widget.uid}'),
-                onPressed: () => _unduh(bytes),
+                onPressed: _memuat ? null : () => _unduh(bytes),
                 icon: const Icon(Icons.download_outlined),
                 label: const Text('Unduh foto'),
               ),
               if (widget.adaFoto && _catatan == null)
                 TextButton(
                   key: ValueKey('ganti-sumber-foto-${widget.uid}'),
-                  onPressed: () => _muat(saatDaftar: !_saatDaftar),
-                  child: Text(_saatDaftar ? 'Lihat foto profil terbaru' : 'Lihat foto saat mendaftar'),
+                  onPressed: _memuat ? null : () => _muat(saatDaftar: !_saatDaftar),
+                  child: Text(
+                    _memuat
+                        ? 'Memuat foto...'
+                        : _saatDaftar
+                        ? 'Lihat foto profil terbaru'
+                        : 'Lihat foto saat mendaftar',
+                  ),
                 ),
             ],
           ),
+          // Foto yang tampil dan sumbernya tidak berganti bila foto yang satunya gagal dimuat.
+          if (_galat != null) Padding(padding: const EdgeInsets.only(top: Jarak.s2), child: _BarisGalat('Foto itu tidak bisa ditampilkan. $_galat')),
         ] else if (_memuat)
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -165,18 +173,7 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
             ],
           )
         else ...[
-          if (_galat != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Jarak.s2),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.error_outline, size: 18, color: Warna.salah),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(_galat!, style: const TextStyle(color: Warna.salah))),
-                ],
-              ),
-            ),
+          if (_galat != null) Padding(padding: const EdgeInsets.only(bottom: Jarak.s2), child: _BarisGalat(_galat!)),
           OutlinedButton.icon(
             onPressed: _muat,
             icon: const Icon(Icons.photo_outlined),
@@ -186,4 +183,24 @@ class _FotoPendaftarState extends ConsumerState<FotoPendaftar> {
       ],
     );
   }
+}
+
+class _BarisGalat extends StatelessWidget {
+  const _BarisGalat(this.pesan);
+
+  final String pesan;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ExcludeSemantics(child: Icon(Icons.error_outline, size: 18, color: Warna.salah)),
+        const SizedBox(width: 6),
+        Expanded(child: Text(pesan, style: const TextStyle(color: Warna.salah))),
+      ],
+    ),
+  );
 }

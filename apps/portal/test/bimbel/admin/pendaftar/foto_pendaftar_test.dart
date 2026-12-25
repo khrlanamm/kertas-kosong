@@ -8,6 +8,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
 import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import 'package:portal/halaman/bimbel/admin/pendaftar/foto_pendaftar.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart' show GalatBimbel;
 
 import '../../bantu/fake_fungsi_bimbel.dart';
 import 'bantu_seleksi.dart' show pngKecilBase64;
@@ -17,8 +18,8 @@ import 'bantu_seleksi.dart' show pngKecilBase64;
 
 typedef _Unduhan = ({String nama, Uint8List data, String mime});
 
-Future<List<_Unduhan>> _pasang(WidgetTester tester, {Object? galatUnduh, String tipe = 'image/png'}) async {
-  final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'tipe': tipe, 'base64': pngKecilBase64});
+Future<List<_Unduhan>> _pasang(WidgetTester tester, {Object? galatUnduh, String tipe = 'image/png', FakeFungsiBimbel? fungsiFoto}) async {
+  final fungsi = fungsiFoto ?? (FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, {'tipe': tipe, 'base64': pngKecilBase64}));
   final unduhan = <_Unduhan>[];
   await tester.pumpWidget(
     ProviderScope(
@@ -72,6 +73,41 @@ void main() {
     await tester.tap(_unduh);
     await tester.pumpAndSettle();
     expect(find.text('Foto belum bisa diunduh. Coba lagi.'), findsOneWidget);
+  });
+
+  testWidgets('beralih ke foto saat mendaftar: tombol mati selama memuat, dan kegagalannya tampil di bawah foto yang masih terlihat', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableAmbilFoto, {
+        'foto': [
+          {'uid': 'p1', 'status': 'ada', 'tipe': 'image/png', 'base64': pngKecilBase64},
+        ],
+      }, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
+    await _pasang(tester, fungsiFoto: fungsi);
+    await tester.tap(find.text('Tampilkan foto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto profil terbaru'), findsOneWidget);
+
+    final jawaban = fungsi.tahan(Kontrak.callableAmbilFoto);
+    final ganti = find.byKey(const ValueKey('ganti-sumber-foto-p1'));
+    bool aktif(Finder tombol) => tester.widget<ButtonStyleButton>(tombol).onPressed != null;
+    await tester.tap(ganti);
+    await tester.pump();
+    expect(find.text('Memuat foto...'), findsOneWidget);
+    expect((aktif(ganti), aktif(_unduh)), (false, false));
+
+    jawaban.completeError(const GalatBimbel(kode: 'not-found', pesan: 'Foto tidak ditemukan.'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto itu tidak bisa ditampilkan. Foto tidak ditemukan.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Foto Siti Aminah Putri'), findsOneWidget);
+    expect(find.text('Foto profil terbaru'), findsOneWidget, reason: 'yang tampil masih foto yang tadi');
+    expect((aktif(ganti), aktif(_unduh)), (true, true));
+
+    // Dicoba lagi dan berhasil: galatnya hilang.
+    fungsi.atur(Kontrak.callableAmbilFoto, {'tipe': 'image/png', 'base64': pngKecilBase64});
+    await tester.tap(ganti);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tidak bisa ditampilkan'), findsNothing);
+    expect(find.text('Foto saat mendaftar'), findsOneWidget);
   });
 
   group('namaBerkasFotoPendaftar', () {
