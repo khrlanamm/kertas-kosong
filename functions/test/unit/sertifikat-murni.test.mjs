@@ -4,8 +4,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { susunPerubahanSalinan } from "../../lib/bimbel/program/bawaan.js";
-import { PESAN_SERTIFIKAT_BENTUK, PESAN_SERTIFIKAT_TEMPLAT, hanyaSertifikat, periksaPengaturanSertifikat } from "../../lib/bimbel/program/periksaProgram.js";
+import { PESAN_SERTIFIKAT_BENTUK, PESAN_SERTIFIKAT_TEMPLAT, hanyaSetelahSelesai, periksaPengaturanSertifikat } from "../../lib/bimbel/program/periksaProgram.js";
 import * as M from "../../lib/bimbel/sertifikat/murni.js";
 import * as S from "../../lib/bimbel/skema.js";
 
@@ -87,35 +86,17 @@ describe("nomor dan templat nomor", () => {
     assert.ok(S.templatNomorValid("{n}" + "x".repeat(47)), "tepat 50 karakter");
   });
 
-  test("periksaPengaturanSertifikat dan hanyaSertifikat (A-150)", () => {
+  test("periksaPengaturanSertifikat dan hanyaSetelahSelesai (A-150, A-210)", () => {
     assert.equal(periksaPengaturanSertifikat({ templatNomor: "{n}/KK/2027", terbuka: true }), null);
     assert.equal(periksaPengaturanSertifikat({ templatNomor: "KK/2027", terbuka: false }), PESAN_SERTIFIKAT_TEMPLAT);
     for (const salah of [null, "x", [], { templatNomor: "{n}" }, { templatNomor: "{n}", terbuka: "ya" }, { templatNomor: "{n}", terbuka: true, lain: 1 }]) {
       assert.equal(periksaPengaturanSertifikat(salah), PESAN_SERTIFIKAT_BENTUK, JSON.stringify(salah));
     }
-    assert.ok(hanyaSertifikat({ sertifikat: {} }));
-    assert.ok(hanyaSertifikat({ sertifikat: {}, judul: undefined }));
-    assert.ok(!hanyaSertifikat({ sertifikat: {}, judul: "x" }));
-    assert.ok(!hanyaSertifikat({}));
-  });
-
-  test("salin menyalin templat dengan terbuka false; sumber tanpa pengaturan tidak menambahkannya", () => {
-    const sumber = {
-      jenis: "seminar",
-      judul: "Seminar",
-      deskripsi: "",
-      status: "selesai",
-      waktuAcara: "Sabtu",
-      fase: [],
-      kelas: [],
-      mapel: [],
-      sertifikat: { templatNomor: "{n}/SEM/2027", terbuka: true },
-    };
-    const salin = susunPerubahanSalinan(sumber, "Seminar baru", "2027-06-07");
-    if (salin.ok) {
-      assert.deepEqual(salin.perubahan.sertifikat, { templatNomor: "{n}/SEM/2027", terbuka: false });
-      const tanpa = susunPerubahanSalinan({ ...sumber, sertifikat: undefined }, "Seminar baru", "2027-06-07");
-      assert.equal(tanpa.ok && "sertifikat" in tanpa.perubahan, false);
+    for (const boleh of [{ sertifikat: {} }, { sertifikat: {}, judul: undefined }, { konsultasi: false }, { konsultasi: true, sertifikat: {} }]) {
+      assert.ok(hanyaSetelahSelesai(boleh), JSON.stringify(boleh));
+    }
+    for (const tidak of [{ sertifikat: {}, judul: "x" }, { konsultasi: true, judul: "x" }, { konsultasi: undefined }, {}]) {
+      assert.ok(!hanyaSetelahSelesai(tidak), JSON.stringify(tidak));
     }
   });
 });

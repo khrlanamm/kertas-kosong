@@ -388,7 +388,7 @@ void main() {
   });
 
   testWidgets('fase tersimpan yang baru dihapus: fase baru menunggu penghapusannya disimpan', (tester) async {
-    const tahan = 'Simpan dulu penghapusan fase, baru tambah fase baru.';
+    const tahan = 'Simpan atau kembalikan dulu fase yang dihapus, baru tambah fase baru.';
     final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
     await ketuk(tester, find.byTooltip('Hapus fase 3'));
     await ketuk(tester, _tambahFase);
@@ -410,6 +410,45 @@ void main() {
     await ketuk(tester, find.byTooltip('Hapus fase 3'));
     await ketuk(tester, _tambahFase);
     expect(_kolom('Nama fase 3'), findsOneWidget);
+  });
+
+  testWidgets('fase tersimpan yang dihapus bisa dikembalikan beserta isiannya, juga sesudah server menolak penghapusannya', (tester) async {
+    Finder kembalikan(int no) => find.widgetWithText(TextButton, 'Kembalikan fase $no');
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await isi(tester, _kolom('Nama fase 3'), 'Simulasi');
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    await ketuk(tester, find.byTooltip('Hapus fase 2'));
+    expect(find.text('2 fase dihapus begitu kamu menekan Simpan.'), findsOneWidget);
+    r.hasil = 'Fase 2 tidak bisa dihapus atau dipindah karena fase itu atau sesudahnya sudah punya data.';
+    await ketuk(tester, _simpan);
+
+    // Dikembalikan dari yang terakhir dihapus, jadi tiap fase kembali ke nomornya.
+    await ketuk(tester, kembalikan(2));
+    expect(_teks(tester, 'Nama fase 2'), 'Fase 2');
+    expect(find.text('Fase 3 dihapus begitu kamu menekan Simpan.'), findsOneWidget);
+    await ketuk(tester, kembalikan(3));
+    expect(_teks(tester, 'Nama fase 3'), 'Simulasi');
+    expect(find.textContaining('dihapus begitu'), findsNothing);
+    expect(find.textContaining('Kembalikan fase'), findsNothing);
+    r.hasil = null;
+    await ketuk(tester, _simpan);
+    expect(r.panggilan.last.perubahan['fase'], [
+      for (final (i, f) in programDraf().fase.indexed) {...f.keMap(), if (i == 2) 'nama': 'Simulasi'},
+    ]);
+    await ketuk(tester, _tambahFase);
+    expect(_kolom('Nama fase 4'), findsOneWidget);
+  });
+
+  testWidgets('Kembalikan fase tidak ada lagi sesudah penghapusannya tersimpan, dan tidak ada sebelum pertemuan dibuat', (tester) async {
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    expect(find.textContaining('Kembalikan fase'), findsOneWidget);
+    await ketuk(tester, _simpan);
+    expect(find.textContaining('Kembalikan fase'), findsNothing);
+
+    await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf(timpa: {'pertemuanDibuat': false}))));
+    await ketuk(tester, find.byTooltip('Hapus fase 1'));
+    expect(find.textContaining('Kembalikan fase'), findsNothing, reason: 'fase baru langsung bisa ditambah');
   });
 
   testWidgets('hapus fase tengah sebelum pertemuan dibuat: nama bawaan mengikuti nomornya, nama buatan admin tetap; nama kembar ditolak', (tester) async {
@@ -575,8 +614,8 @@ void main() {
     await ketuk(tester, _simpan);
     expect(find.byType(Spanduk), findsNothing);
 
-    await selaras({'dibuat': 0, 'ada': 42, 'dihapus': 0, 'peringatan': ['Kelas B tidak bisa dihapus karena sudah punya data.']});
-    expect(hasil().pesan, '0 pertemuan dibuat, 42 sudah ada.\nKelas B tidak bisa dihapus karena sudah punya data.');
+    await selaras({'dibuat': 0, 'ada': 42, 'dihapus': 0, 'peringatan': ['Kelas B tidak bisa dihapus karena sudah punya data.', 'Slot A_pu tidak bisa dihapus karena masih punya tentor atau fasilitator.']});
+    expect(hasil().pesan, '0 pertemuan dibuat, 42 sudah ada.\nKelas B tidak bisa dihapus karena sudah punya data.\nPU kelas A tidak bisa dihapus karena masih punya tentor atau fasilitator.');
     expect(hasil().nada, Nada.peringatan);
   });
 

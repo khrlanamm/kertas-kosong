@@ -645,6 +645,8 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
       ],
     );
     final teks = widget.controller.text;
+    // [TextField.maxLength] menghitung satu emoji sebagai satu karakter, server menghitung satuan UTF-16.
+    final kelebihan = teks.length - widget.maks;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -657,7 +659,14 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
             minLines: widget.minBaris,
             maxLines: 14,
             maxLength: widget.maks,
-            decoration: InputDecoration(label: LabelKolom(widget.label), helperText: bantuanMarkdown, helperMaxLines: barisBantuanMarkdown, alignLabelWithHint: true),
+            decoration: InputDecoration(
+              label: LabelKolom(widget.label),
+              helperText: bantuanMarkdown,
+              helperMaxLines: barisBantuanMarkdown,
+              errorText: kelebihan > 0 ? 'Kelebihan $kelebihan karakter. Satu emoji bisa dihitung dua atau lebih.' : null,
+              errorMaxLines: 3,
+              alignLabelWithHint: true,
+            ),
             onChanged: (_) {
               widget.padaUbah?.call();
               setState(() {});
@@ -675,7 +684,33 @@ class _EditorMarkdownState extends State<EditorMarkdown> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Dialog salin program
+// Program baru dan salinan
+
+/// Centang program uji coba saat membuat atau menyalin program. [padaUbah] null: nonaktif.
+class CentangProgramUji extends StatelessWidget {
+  const CentangProgramUji({super.key, required this.nilai, required this.padaUbah});
+
+  final bool nilai;
+  final ValueChanged<bool>? padaUbah;
+
+  @override
+  Widget build(BuildContext context) {
+    final ubah = padaUbah;
+    return CheckboxListTile(
+      value: nilai,
+      onChanged: ubah == null ? null : (v) => ubah(v ?? false),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Program uji coba (bisa dihapus bersih)'),
+      subtitle: const Text('Pilihan ini tidak bisa diubah setelah program dibuat.'),
+    );
+  }
+}
+
+/// Yang tidak dibawa Salin program (kontrak 8.3), di kartu langkah Lanjutan dan di dialognya.
+const String teksTidakIkutDisalin =
+    'Orang, materi, tautan, dan absen tidak ikut disalin. Pesan penerimaan, kabar, dan templat nomor sertifikat juga tidak ikut disalin; isi lagi di '
+    'langkah Pendaftaran, Kabar, dan Sertifikat.';
 
 /// Dialog salin program ke angkatan baru. Mengembalikan id program baru, atau null bila dibatalkan.
 Future<String?> dialogSalinProgram(BuildContext context, ProgramBimbel sumber) =>
@@ -692,9 +727,16 @@ class DialogSalinProgram extends ConsumerStatefulWidget {
 
 class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
   late final TextEditingController _judul;
+  late bool _uji = widget.sumber.uji;
   String? _mulai;
   String? _galat;
   bool _sibuk = false;
+
+  /// Tanggal mulai yang dipilih sebelum hari ini (WIB). Hanya diperingatkan: server menerimanya.
+  bool get _mulaiLewat {
+    final mulai = _mulai;
+    return mulai != null && mulai.compareTo(teksTanggalWib(keWib(ref.read(jamServerProvider).sekarang()))) < 0;
+  }
 
   @override
   void initState() {
@@ -727,7 +769,7 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
       _galat = null;
     });
     try {
-      final id = await ref.read(fungsiBimbelProvider).salinProgram(sumberId: widget.sumber.id, judul: judul, mulaiFase1Baru: mulai);
+      final id = await ref.read(fungsiBimbelProvider).salinProgram(sumberId: widget.sumber.id, judul: judul, mulaiFase1Baru: mulai, uji: _uji);
       if (mounted) Navigator.pop(context, id);
     } catch (e) {
       if (mounted) {
@@ -740,43 +782,57 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: const Text('Salin program'),
-    content: SizedBox(
-      width: 440,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Semua tanggal digeser mengikuti tanggal mulai fase 1 yang baru. Orang, materi, tautan, dan absen tidak ikut disalin.'),
-          const SizedBox(height: Jarak.s4),
-          TextField(
-            controller: _judul,
-            enabled: !_sibuk,
-            maxLength: Kontrak.batasJudulProgramMaks,
-            decoration: const InputDecoration(labelText: 'Judul program baru'),
-          ),
-          const SizedBox(height: Jarak.s2),
-          TombolTanggal(
-            label: 'Mulai fase 1 baru',
-            nilai: _mulai,
-            aktif: !_sibuk,
-            padaPilih: () async {
-              final t = await pilihTanggalWib(context, awal: _mulai, bantuan: 'Mulai fase 1');
-              if (t != null && mounted) setState(() => _mulai = t);
-            },
-          ),
-          if (_galat != null) ...[
-            const SizedBox(height: Jarak.s3),
-            Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
+  Widget build(BuildContext context) => PopScope(
+    // Menutupnya selagi menyalin akan menghilangkan id salinannya, padahal programnya tetap dibuat.
+    canPop: !_sibuk,
+    child: AlertDialog(
+      scrollable: true,
+      title: const Text('Salin program'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Semua tanggal digeser mengikuti tanggal mulai fase 1 yang baru. $teksTidakIkutDisalin'),
+            const SizedBox(height: Jarak.s2),
+            const Text('Deskripsi, panduan, dan info pendaftar disalin apa adanya. Periksa tahun dan tautan grup di dalamnya.'),
+            const SizedBox(height: Jarak.s4),
+            TextField(
+              controller: _judul,
+              enabled: !_sibuk,
+              maxLength: Kontrak.batasJudulProgramMaks,
+              decoration: const InputDecoration(labelText: 'Judul program baru'),
+            ),
+            const SizedBox(height: Jarak.s2),
+            TombolTanggal(
+              label: 'Mulai fase 1 baru',
+              nilai: _mulai,
+              aktif: !_sibuk,
+              padaPilih: () async {
+                final t = await pilihTanggalWib(context, awal: _mulai, bantuan: 'Mulai fase 1');
+                if (t != null && mounted) setState(() => _mulai = t);
+              },
+            ),
+            if (_mulaiLewat) ...[
+              const SizedBox(height: Jarak.s3),
+              const Spanduk(nada: Nada.peringatan, pesan: 'Tanggal mulai fase 1 ini sudah lewat. Periksa tahunnya.', umumkan: true),
+            ],
+            const SizedBox(height: Jarak.s2),
+            CentangProgramUji(nilai: _uji, padaUbah: _sibuk ? null : (v) => setState(() => _uji = v)),
+            if (widget.sumber.uji && !_uji)
+              const Spanduk(nada: Nada.peringatan, pesan: 'Salinan ini menjadi program sungguhan dan tampil ke semua akun setelah diterbitkan.', umumkan: true),
+            if (_galat != null) ...[
+              const SizedBox(height: Jarak.s3),
+              Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
+            ],
           ],
-        ],
+        ),
       ),
+      actions: [
+        TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(onPressed: _sibuk ? null : _salin, child: Text(_sibuk ? 'Menyalin' : 'Salin')),
+      ],
     ),
-    actions: [
-      TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
-      FilledButton(onPressed: _sibuk ? null : _salin, child: Text(_sibuk ? 'Menyalin' : 'Salin')),
-    ],
   );
 }

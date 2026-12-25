@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import '../../data/bimbel/model_presensi.dart' show AlasanAbsen;
+import 'pesan_skema.dart';
 
 /// Galat fitur bimbel dalam bahasa Indonesia yang siap ditampilkan (kontrak bagian 8). Semua galat callable dan
 /// Firestore dibungkus lewat [GalatBimbel.dari]; layar cukup menampilkan [pesan] dan, untuk absen, memeriksa [alasan].
@@ -40,7 +41,7 @@ class GalatBimbel implements Exception {
     'permission-denied': 'Kamu tidak punya izin untuk melakukan ini.',
     'not-found': 'Data tidak ditemukan.',
     'failed-precondition': 'Tindakan ini belum bisa dilakukan saat ini.',
-    'invalid-argument': 'Data yang dikirim tidak sesuai. Periksa lagi isiannya.',
+    'invalid-argument': pesanDataTidakSesuai,
     'aborted': 'Server sedang sibuk. Coba lagi.',
     'resource-exhausted': 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
     'already-exists': 'Data sudah ada.',
@@ -50,7 +51,8 @@ class GalatBimbel implements Exception {
   };
 
   /// Ubah galat apa pun menjadi [GalatBimbel]. [GalatBimbel] dikembalikan apa adanya; [FirebaseFunctionsException] memakai
-  /// `message` server bila Indonesia dan pendek, selain itu peta kode; galat Firebase lain (mis. Firestore) memakai peta kode;
+  /// `message` server bila Indonesia dan pendek, selain itu peta kode, dan pesan pemeriksa bentuk masukan diterjemahkan lebih dulu
+  /// ([pesanSkema]); galat Firebase lain (mis. Firestore) memakai peta kode;
   /// [TimeoutException] dibaca sebagai server tidak terjangkau; sisanya pesan umum tanpa membocorkan detail teknis.
   factory GalatBimbel.dari(Object e) {
     if (e is GalatBimbel) return e;
@@ -86,6 +88,8 @@ class GalatBimbel implements Exception {
   static bool _tanpaSambungan(FirebaseFunctionsException e) => e.code == 'internal' && _statusHttp.firstMatch(e.message ?? '')?.group(1) == '0';
 
   static String _pesanServerAtauKode(String kode, String? pesanServer) {
+    final skema = pesanServer == null ? null : pesanSkema(pesanServer);
+    if (skema != null) return skema;
     // Pesan yang hanya mengulang kode galat ("internal") bukan pesan untuk pengguna.
     if (pesanServer?.trim().toLowerCase() != kode && pesanIndonesiaPendek(pesanServer)) return pesanServer!.trim();
     return pesanPerKode[kode] ?? pesanUmum;

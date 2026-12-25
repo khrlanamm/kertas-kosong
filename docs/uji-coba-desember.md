@@ -67,7 +67,7 @@ Hasil yang diharapkan:
 
 - Ringkasan struktur tertulis "2 kelas x 7 mapel x 3 fase = 42 pertemuan" dan tombol berubah menjadi **Selaraskan pertemuan** setelah pertemuan dibuat.
 - Sebelum terbit, akun peserta melihat "Program tidak ditemukan." untuk tautan program. Sesudah terbit, program muncul di `/daftar`.
-- Negatif: selama centang status yang wajib masih kosong, panel kesiapan menandainya dan terbit ditolak; menerbitkan tanpa kuota peserta ditolak dengan pesan kuota 1 sampai 300; menerbitkan sebelum **Buat pertemuan** ditolak dan jendela "Program belum bisa diterbitkan" menyebut alasannya.
+- Negatif: selama centang status yang wajib masih kosong, panel kesiapan menandainya dan terbit ditolak; menerbitkan tanpa kuota peserta, atau tanpa kuota tentor atau fasilitator yang **Buka** dan **Tutup**-nya terisi, ditolak dengan pesan kuota 1 sampai 300, dan panel sudah menandainya "Harus diperbaiki"; menerbitkan sebelum **Buat pertemuan** ditolak dan jendela "Program belum bisa diterbitkan" menyebut alasannya. Tombol jendela itu membuka langkah yang harus dibereskan, dan **Mengerti** kembali ke langkah **Lanjutan** di editor yang sama.
 - Setelah ada pendaftar (S2), **Kembalikan ke draf** tidak bisa dipakai.
 
 Centang:
@@ -179,7 +179,7 @@ Hasil yang diharapkan:
 - Pratinjau dengan selisih 0 menulis "Ada N jadwal yang bertabrakan bila diterapkan." bila fasilitator mapelnya sama, dan **Terapkan** tetap bisa ditekan.
 - Muncul "Ada N jadwal yang bertabrakan" dengan dua jenis kalimat: kelas yang sama punya dua pertemuan bersamaan, dan seorang pengajar mengajar dua pertemuan pada waktu yang sama. Selnya bertanda **Bentrok** dan tombol fase menyebut jumlahnya. Penyimpanan tetap berhasil dan mengetuk barisnya menyorot sel terkait.
 - Negatif: tanggal di luar rentang fase ditolak dengan "Waktu di luar rentang <nama fase>."; jam selesai sebelum jam mulai ditolak dengan "Jam selesai harus setelah jam mulai."; durasi di bawah 15 menit atau di atas 6 jam ditolak dengan "Durasi pertemuan harus 15 menit sampai 6 jam."
-- Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan dari server" dan jadwal tidak berubah otomatis. Selnya di langkah **Jadwal** bertanda **Di luar fase**, dan panel **Kesiapan program** menyebut pertemuannya sesudah **Segarkan** ditekan.
+- Mengubah tanggal fase sehingga pertemuan terjadwal keluar rentang menghasilkan catatan "Tersimpan, dengan catatan" dan jadwal tidak berubah otomatis. Selnya di langkah **Jadwal** bertanda **Di luar fase**, dan panel **Kesiapan program** menyebut pertemuannya sekitar satu detik kemudian, tanpa menekan **Segarkan**.
 
 Centang:
 
@@ -231,7 +231,7 @@ Langkah dan hasil:
 | Kunci percobaan | Ketik 5 kode 6 digit yang salah berturut-turut | "Terlalu banyak percobaan. Coba lagi dalam 5 menit." Kode yang benar pun ditolak selama kunci. Admin menekan **Reset kunci percobaan** (kolom ID dikosongkan) di langkah **Pemantauan**, dan peserta bisa absen lagi. |
 | Kunci menetap | Ulangi 5 tebakan salah sebanyak tiga kali pada satu pembukaan, menunggu tiap jeda kunci 5 menit (sekitar 10 menit) | "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen." Fasilitator menekan **Putar ulang kode**, dan peserta bisa absen lagi. |
 | Bukan peserta | Akun tentor atau fasilitator, atau akun tanpa kelas, mencoba absen | "Hanya peserta program ini yang bisa absen." dan "Kelasmu belum ditentukan panitia." |
-| Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. |
+| Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. Kembali di browser atau ponsel hanya menutup mode ini; layar QR tetap terbuka. |
 
 Catatan: salah memindai QR (token) tidak dihitung sebagai tebakan; hanya kode 6 digit yang dihitung. Kode berlaku sekitar 1 sampai 2 menit sejak tampil (kode berganti tiap 60 detik).
 
@@ -290,6 +290,7 @@ Hasil yang diharapkan:
 
 - Materi tampil di perpustakaan dan halaman pertemuan semua akun yang sudah masuk, dengan nama tentor penulisnya.
 - Tentor hanya bisa mengubah dan menghapus materinya sendiri, dan hanya pada slotnya.
+- Kembali di browser atau ponsel selagi menulis catatan memunculkan "Buang perubahan?"; **Batal** mempertahankan tulisannya. Tanpa tulisan, Kembali dari **Kelola materi** membuka `/beranda` lagi.
 - Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
 
 Centang:
@@ -377,17 +378,17 @@ Centang:
 
 Langkah:
 
-1. Di menu **Program**, buka menu titik tiga pada program uji lalu pilih **Salin**. Beri judul "[UJI] Salinan" dan pilih **Mulai fase 1 baru** beberapa pekan setelah fase 1 sumber.
-2. Buka salinannya: periksa fase, tanggal buka dan tutup, tanggal berakhir, dan jadwal yang bergeser; pertemuan 42 dan slot ada; tidak ada pendaftar, penempatan, materi, tautan Meet, atau absen.
+1. Di menu **Program**, buka menu titik tiga pada program uji lalu pilih **Salin**. Beri judul "[UJI] Salinan", pilih **Mulai fase 1 baru** beberapa pekan setelah fase 1 sumber, dan biarkan **Program uji coba (bisa dihapus bersih)** tercentang.
+2. Buka salinannya: periksa fase, tanggal buka dan tutup, tanggal berakhir, dan jadwal yang bergeser; pertemuan 42 dan slot ada; tidak ada pendaftar, penempatan, materi, tautan Meet, absen, kabar, pesan penerimaan, atau templat nomor sertifikat.
 3. Hapus kedua program uji: di langkah **Lanjutan** tekan **Hapus program**, baca "Yang ikut terhapus", centang tryout uji bila ada, ketik judul, dan tekan **Hapus program**.
 4. Periksa Storage: folder `foto/<id program>/` dan `materi/<id program>/` hilang.
-5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 bila tidak dicentang di langkah 3 (menu **Tryout**, tab Pengaturan, **Hapus tryout**; tryout yang sudah dikerjakan peserta baru bisa dihapus di sana setelah akun pesertanya dihapus lewat **Hapus akun saya**), dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
+5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 bila tidak dicentang di langkah 3, yang kembali menjadi draf bila masih terbit dan belum ditutup (menu **Tryout**, tab Pengaturan, **Hapus tryout**; tryout yang sudah dikerjakan peserta baru bisa dihapus di sana setelah akun pesertanya dihapus lewat **Hapus akun saya**), dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
 6. Hapus akun uji yang tersisa lewat **Hapus akun saya** atau lewat Firebase Console (Authentication).
 7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal. `akunDihapus` (penanda akun yang baru dihapus) baru kembali 0 paling lama 2 hari kemudian.
 
 Hasil yang diharapkan:
 
-- Salinan berstatus Draf dengan semua tanggal bergeser sebanyak selisih hari yang dipilih (jam pertemuan tetap), tanpa data orang.
+- Salinan berstatus Draf dan bertanda "Uji", dengan semua tanggal bergeser sebanyak selisih hari yang dipilih (jam pertemuan tetap), tanpa data orang.
 - Penghapusan program uji menghapus semua datanya; butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah disetujui dipertahankan tanpa program.
 - Hasil pemeriksaan produksi sesudah pembersihan kembali sama dengan sebelum uji: semua koleksi baru bernilai 0 dan tidak ada ujian uji yang tersisa. Selama butir bank soal uji masih ada, pemeriksaan melaporkan `bank_soal` tidak kosong; itu bukan kegagalan penghapusan program, melainkan sisa yang harus dihapus manual (langkah 5).
 - Program asli (bukan uji) tidak menawarkan **Hapus program** sebelum datanya dibersihkan.

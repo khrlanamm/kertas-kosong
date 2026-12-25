@@ -40,7 +40,7 @@ Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Al
 2. Pilih **Bimbel** (beberapa kelas, mapel, dan fase dengan absen QR) atau **Seminar** (satu acara dengan pendaftaran sederhana).
 3. Isi **Judul**, misalnya "Bimbel Ayo Kuliah 2027".
 4. Centang **Program uji coba (bisa dihapus bersih)** hanya untuk latihan atau uji coba. Pilihan ini tidak bisa diubah setelah program dibuat. Lihat bagian 14.
-5. Centang **Aktifkan Konsultasi Jurusan** bila anggota program (bimbel) atau peserta seminar yang diterima boleh melihat daftar konselor jurusan dan alumni. Pilihan ini bisa diubah kapan saja di langkah **Info**. Lihat bagian 19.
+5. Centang **Aktifkan Konsultasi Jurusan** bila anggota program (bimbel) atau peserta seminar yang diterima boleh melihat daftar konselor jurusan dan alumni. Pilihan ini bisa diubah kapan saja di langkah **Info**, juga setelah program selesai. Lihat bagian 19.
 6. Tekan **Buat**. Editor program terbuka.
 
 Program baru berstatus Draf dan belum terlihat oleh peserta. Untuk seminar, isi **Waktu acara** dan **Tempat** di langkah **Info**. Program bimbel baru langsung berisi kelas A dan B, tujuh mapel UTBK, dan pengaturan poin bawaan. Tanggal buka pendaftaran peserta diisi saat program dibuat dan tanggal tutupnya 14 hari kemudian; ubah di langkah **Pendaftaran** bila tidak cocok.
@@ -59,7 +59,7 @@ Buka langkah **Info** dulu:
 
 - **Judul** dan **Deskripsi dan syarat**. Deskripsi boleh memakai teks tebal, daftar, dan tautan; cara menulisnya ada di bawah kolom. Tekan **Pratinjau** untuk melihat hasilnya dan **Tulis** untuk kembali.
 - **Nama di papan peringkat**: **Singkat (Siti A.)** atau **Lengkap**. Mengganti pilihan ini setelah ada skor memerlukan **Hitung ulang peringkat** (bagian 10.2). Tetapkan pilihan ini sebelum pendaftaran dibuka, karena formulir menunjukkan cara nama akan tampil saat pendaftar menyetujui kebijakan. Jangan ganti sesudah pendaftaran dibuka. Bila terpaksa, umumkan dulu di grup WhatsApp program, karena portal tidak mengirim pemberitahuan.
-- **Program berakhir**: tanggal program tidak lagi aktif. Paling cepat sama dengan akhir fase terakhir ditambah masa abstrak (paling sedikit 7 hari). Tekan **Pakai bawaan** untuk tanggal paling cepat itu. Setelah tanggal ini peserta tidak bisa lagi absen atau mendaftar.
+- **Program berakhir**: tanggal program tidak lagi aktif. Paling cepat sama dengan akhir fase terakhir ditambah masa abstrak (paling sedikit 7 hari). Tekan **Pakai bawaan** untuk tanggal paling cepat itu. Selama kamu memakai tanggal bawaan, tanggalnya ikut berubah saat fase atau **Masa abstrak (hari)** diganti, dan tanggal barunya disebut sesudah **Simpan**. Tanggal yang kamu pilih sendiri tidak ikut berubah; periksa lagi bila fasenya berganti. Setelah tanggal ini peserta tidak bisa lagi absen atau mendaftar.
 
 Lalu buka langkah **Struktur**:
 
@@ -70,7 +70,7 @@ Lalu buka langkah **Struktur**:
 5. Tekan **Simpan**. Bila ada isian yang salah, kolomnya ditandai merah dan layar digulir ke kolom pertama yang salah.
 6. Pada kartu Pertemuan, tekan **Buat pertemuan**. Sistem membuat satu pertemuan untuk setiap kombinasi kelas, mapel, dan fase, juga 14 slot untuk penempatan. Tombol harus ditekan setelah struktur disimpan; sebelum itu tombolnya mati.
 
-Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir. Tekan **Simpan** dulu sesudah menghapusnya, baru **Tambah fase** lagi. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
+Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir dan benar-benar hilang saat kamu menekan **Simpan**. Sebelum itu, atau bila **Simpan** ditolak, tombol **Kembalikan fase** mengembalikan fase itu beserta isinya; **Tambah fase** menunggu salah satunya. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
 
 ## 4. Pendaftaran: tiga peran
 
@@ -81,7 +81,7 @@ Tab yang isiannya masih salah diberi lencana merah berisi jumlah galatnya. Tab y
 | Isian | Keterangan |
 |---|---|
 | **Buka** dan **Tutup** | Waktu dalam WIB. Isi keduanya atau kosongkan keduanya. Tutup harus setelah buka. Pendaftaran tentor dan fasilitator tertutup selama kedua waktunya kosong. Pendaftaran selesai tepat pada waktu Tutup. |
-| Kuota | Bilangan 1 sampai 300. Yang dihitung adalah pendaftar yang menunggu ditambah yang diterima. Kuota peserta wajib terisi sebelum program bimbel diterbitkan. Seminar: kosong atau 0 berarti tanpa batas. |
+| Kuota | Bilangan 1 sampai 300. Yang dihitung adalah pendaftar yang menunggu ditambah yang diterima; jumlahnya tertulis di bawah kolom, misalnya "Sudah terpakai 5." Di bimbel, kuota peserta wajib terisi sebelum program diterbitkan, begitu juga kuota tentor dan fasilitator yang **Buka** dan **Tutup**-nya sudah diisi. Kuota boleh diturunkan di bawah jumlah yang sudah mendaftar: pendaftarannya tertutup sampai kuota dinaikkan, dan catatan sesudah **Simpan** mengingatkannya. Seminar: kosong atau 0 berarti tanpa batas. |
 | **Seleksi manual** atau **Otomatis** | Hanya untuk peserta. Manual: panitia menerima atau menolak satu per satu. Otomatis: langsung diterima selama kuota masih ada. Tentor dan fasilitator selalu diseleksi manual. |
 | Info untuk pendaftar | Teks Markdown yang tampil di halaman program untuk peran itu. |
 | Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda tentor, fasilitator, dan peserta sesudah diterima. |
@@ -127,7 +127,7 @@ Tekan **Simpan** di bilah bawah editor setelah mengisi semua tab. Satu **Simpan*
 
 ### Pesan penerimaan (A-183)
 
-Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: langsung setelah mendaftar bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya, dan kartu status pendaftaran menampilkan tombol **Tanggapi pesan penerimaan**.
+Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: begitu mereka meninggalkan formulir pendaftaran bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya. Tombol **Tanggapi pesan penerimaan** ada di kartu status pendaftaran, dan di layar sesudah mendaftar bila pendaftarannya langsung diterima.
 
 1. Tekan **Buat pesan penerimaan**. Isi judul dan isi pesan, misalnya tautan grup WhatsApp peserta.
 2. Pilih cara menanggapi:
@@ -149,19 +149,19 @@ Selain data profil, formulir berisi pilihan mapel dan pengalaman (tentor dan fas
 
 Panel **Kesiapan program** di atas editor memeriksa program bimbel dan menunjukkan apa yang masih kurang. Kepalanya selalu terlihat: status, jumlah butir, dan ringkasan per langkah. Ketuk kepala untuk membuka atau melipat panel. Panel terlipat di awal, kecuali ada yang menghalangi terbit; pilihan buka atau lipat diingat selama sesi.
 
-Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Untuk program yang sudah terbit, statusnya **Tidak ada masalah**, **Ada peringatan**, atau **Ada yang perlu diperbaiki**. Butir dikelompokkan per langkah; kelompok yang menghalangi terbit ada di atas, dan kelompok langkah yang sedang dibuka diberi label "Sedang dibuka". Tiap kelompok punya tombol **Buka** dengan nama langkahnya, misalnya "Buka Struktur". Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran). Butir yang menyangkut satu peran punya tombol seperti **Buka tab Tentor**, yang membuka langkah Pendaftaran langsung di tab peran itu. Di bawah daftar tertulis tahap berikutnya. Tekan **Segarkan** untuk memeriksa ulang.
+Statusnya salah satu dari **Siap terbit**, **Ada yang perlu diperbaiki**, dan **Siap terbit, ada peringatan**. Untuk program yang sudah terbit, statusnya **Tidak ada masalah**, **Ada peringatan**, atau **Ada yang perlu diperbaiki**. Butir dikelompokkan per langkah; kelompok yang menghalangi terbit ada di atas, dan kelompok langkah yang sedang dibuka diberi label "Sedang dibuka". Tiap kelompok punya tombol **Buka** dengan nama langkahnya, misalnya "Buka Struktur". Tiap butir diawali "Harus diperbaiki" (menghalangi terbit) atau "Sebaiknya diperbaiki" (hanya saran). Butir yang menyangkut satu peran punya tombol seperti **Buka tab Tentor**, yang membuka langkah Pendaftaran langsung di tab peran itu. Di bawah daftar tertulis tahap berikutnya. Panel memeriksa ulang sendiri setiap kali program, jadwal, penempatan, atau pendaftar kamu ubah, dan saat panel dibuka. Tekan **Segarkan** bila yang berubah dikerjakan orang lain, misalnya fasilitator baru memasang tautan Meet. Bila pemeriksaan ulangnya gagal, misalnya karena sinyal lemah, panel tetap menampilkan hasil sebelumnya dengan tanda "Pemeriksaan ulang gagal"; tekan **Segarkan** setelah tersambung lagi.
 
-Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1). Selain itu server menolak terbit bila kuota peserta belum diisi (1 sampai 300), walaupun panel hanya menandainya sebagai peringatan.
+Yang menghalangi terbit (tampil sebagai "Harus diperbaiki"): belum ada kelas, mapel, atau fase; fase tidak sah; tanggal berakhir kosong, tidak sah, atau terlalu awal; pertemuan belum dibuat; status yang boleh mendaftar belum dicentang (bagian 4.1); kuota peserta belum diisi, atau kuota tentor atau fasilitator belum diisi padahal **Buka** dan **Tutup**-nya sudah.
 
-Yang hanya peringatan: tanggal buka atau tutup, panduan, atau kuota sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; pertemuan yang jadwalnya di luar tanggal fasenya; jadwal yang bertabrakan; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan.
+Yang hanya peringatan: tanggal buka atau tutup sebuah peran belum diisi (kuota tentor atau fasilitator yang kosong ikut disebut); panduan sebuah peran belum diisi; slot tanpa tentor atau fasilitator; pertemuan fase 1 belum berjadwal atau belum punya tautan Meet; pertemuan yang jadwalnya di luar tanggal fasenya; jadwal yang bertabrakan; peserta diterima tanpa kelas; lebih dari 10 pendaftar masih menunggu keputusan. Untuk draf, panel juga mengingatkan bila tanggal berakhir, semua fase, atau tanggal tutup pendaftaran sebuah peran sudah lewat. Biasanya itu salah pilih tahun.
 
 Untuk menerbitkan:
 
 1. Buka langkah **Lanjutan**.
-2. Pada kartu Status program, tekan **Terbitkan** lalu **Terbitkan** lagi di jendela konfirmasi.
-3. Bila ditolak, jendela "Program belum bisa diterbitkan" menjelaskan apa yang harus dibereskan dulu.
+2. Pada kartu Status program, tekan **Terbitkan** lalu **Terbitkan** lagi di jendela konfirmasi. Bila ada tanggal yang sudah lewat, jendela itu menyebutnya, juga untuk seminar.
+3. Bila ditolak, jendela "Program belum bisa diterbitkan" memuat semua yang harus dibereskan. Tombolnya, misalnya "Buka Pendaftaran", membuka langkah yang perlu dibereskan lebih dulu; **Mengerti** hanya menutup jendela.
 
-Program terbit tampil di portal bagi semua akun yang sudah memverifikasi email, dan pendaftaran mengikuti tanggal buka dan tutup tiap peran. **Kembalikan ke draf** hanya bisa selama belum ada pendaftar (untuk bimbel).
+Program terbit tampil di portal bagi semua akun yang sudah memverifikasi email, dan pendaftaran mengikuti tanggal buka dan tutup tiap peran. **Kembalikan ke draf** hanya bisa selama belum ada pendaftar.
 
 ## 6. Menyeleksi pendaftar
 
@@ -228,7 +228,7 @@ Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya
 
 Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** dan selisih bawaan **Samakan kelas** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Sel yang bertabrakan bertanda **Bentrok**, dan tombol fase menyebut jumlahnya, misalnya "Fase 2 (14/14, 3 bentrok)". Ketuk satu baris peringatan untuk menyorot dan membuka selnya.
 
-Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan dari server". Jadwal tidak diubah otomatis. Sampai kamu atur ulang, selnya bertanda **Di luar fase**, tombol fase menyebut jumlahnya, dan panel **Kesiapan program** mengingatkannya.
+Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang barunya menghasilkan catatan "Tersimpan, dengan catatan". Jadwal tidak diubah otomatis. Sampai kamu atur ulang, selnya bertanda **Di luar fase**, tombol fase menyebut jumlahnya, dan panel **Kesiapan program** mengingatkannya.
 
 ### 8.1 Geser jadwal dengan alasan
 
@@ -273,7 +273,7 @@ Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan taut
 2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Pertemuan yang belum berjadwal tidak bisa dibuka.
 3. Layar menampilkan kode QR besar, kode 6 digit di bawahnya ("Atau ketik kode ini"), dan hitung mundur pergantian kode. Kode berganti tiap 60 detik (bawaan, bisa diubah di langkah **Poin**). Absen tetap terbuka 120 menit sejak dibuka (bawaan).
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen lalu mengetik kode 6 digit.
-5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama").
+5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama") atau tombol Kembali; layar QR tetap terbuka, dan bonus atau catatan yang belum disimpan tetap ada.
 6. **Putar ulang kode** mematikan kode yang sedang tampil. Pakai bila kode bocor atau peserta terkunci karena terlalu banyak percobaan. Yang sudah absen tidak terpengaruh.
 7. **Tutup absen** menghentikan absen. Yang sudah absen tetap tercatat.
 
@@ -305,7 +305,7 @@ Sebelum hari acara:
 Di hari acara:
 
 1. Buka langkah **Absen**, lalu tekan **Buka absen**. Absen terbuka 4 jam sejak dibuka. Baris keadaan di atas tombol menunjukkan sampai jam berapa.
-2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
+2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas atau tombol Kembali; layar QR tetap terbuka. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
 3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat panitia), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
 5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
@@ -318,7 +318,7 @@ Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa men
 
 Selama absen dibuka, peserta yang sudah salah memasukkan kode belum bisa membatalkan atau menghapus pendaftarannya. Tombolnya bekerja lagi setelah absen ditutup atau kodenya diputar ulang.
 
-Setelah program ditandai selesai, absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
+Menandai seminar selesai ikut menutup absen yang masih terbuka, jadi lakukan setelah acaranya selesai. Sesudah itu absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
 Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai program ditandai selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
 
@@ -383,16 +383,18 @@ Poin hadiah hanya bisa positif. Untuk memotong poin, pakai **Koreksi poin** (bag
 1. Buka langkah **Lanjutan**. Pada kartu Status program tekan **Tandai selesai**.
 2. Ketik judul program persis untuk konfirmasi, lalu tekan **Tandai selesai**.
 
-Syaratnya: program berstatus Terbit dan sudah melewati akhir fase terakhir. Program uji coba boleh ditutup kapan saja. Bila terlalu awal, tombolnya mati dan alasannya ditulis di bawahnya; ubah tanggal fase atau tanggal berakhir bila memang ingin menutup lebih awal.
+Syaratnya: program berstatus Terbit dan sudah melewati akhir fase terakhir. Program uji coba boleh ditutup kapan saja. Bila terlalu awal, tombolnya mati dan alasannya ditulis di bawahnya. Bila memang ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah **Struktur** menjadi sebelum hari ini. Mengubah tanggal berakhir saja tidak cukup.
 
-Program selesai tidak bisa diubah atau dibuka lagi, dan semua isian menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: sertifikat (bagian 21), koreksi poin, kampanye poin, hitung ulang peringkat, reset kunci percobaan, daftar hadir seminar (bagian 9.6), menghapus pendaftar (bagian 12), mengunduh CSV, dan menurunkan rekaman.
+Jendela konfirmasinya menyebut jumlah pendaftar yang masih menunggu keputusan. Putuskan dulu, karena sesudah program selesai mereka tidak bisa diterima lagi. Abstrak yang belum ditinjau sebaiknya juga diselesaikan fasilitator lebih dulu; sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR pertemuannya. Untuk seminar, absen yang masih terbuka ikut ditutup.
+
+Program selesai tidak bisa dibuka lagi, dan isian programnya menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: kabar dan formulir, misalnya survei penutup (bagian 20), sertifikat (bagian 21), menutup atau membuka Konsultasi Jurusan (bagian 19), meninjau abstrak, koreksi poin, kampanye poin, hitung ulang peringkat, reset kunci percobaan, daftar hadir seminar (bagian 9.6), menghapus pendaftar (bagian 12), mengunduh CSV, dan menurunkan rekaman.
 
 ### 11.2 Menurunkan rekaman
 
 Rekaman kelas memuat wajah dan suara. Portal hanya menyimpan tautannya; berkasnya ada di Google Drive atau YouTube milik komunitas.
 
 - Untuk satu rekaman: fasilitator menekan **Ubah rekaman** pada pertemuannya, mengosongkan kolom tautan, dan menyimpan. Admin tidak punya layar untuk satu rekaman saja; bila fasilitatornya tidak ada, pakai **Turunkan rekaman** untuk seluruh program.
-- Untuk semua rekaman satu program: di langkah **Lanjutan** tekan **Turunkan rekaman** dan konfirmasi **Turunkan rekaman**. Semua tautan rekaman program itu dikosongkan dan tidak bisa dikembalikan otomatis.
+- Untuk semua rekaman satu program: di langkah **Lanjutan** tekan **Turunkan rekaman** dan konfirmasi **Turunkan rekaman**. Semua tautan rekaman program itu dikosongkan dan tidak bisa dikembalikan otomatis. Selama program berjalan, peserta juga tidak bisa lagi mengirim abstrak untuk pertemuan itu.
 - Peserta bisa meminta rekaman diturunkan lewat halaman **Data saya** (tombol **Buka halaman kontak**) atau langsung lewat email panitia. Kebijakan privasi menjanjikan tindak lanjut paling lambat 3 × 24 jam setelah email diterima: admin yang menurunkan tautan dengan cara di atas juga menghapus berkasnya di sumbernya.
 
 Mengosongkan tautan di portal tidak menghapus berkas di sumbernya. Siapa pun yang sudah menyimpan tautan, atau bila berkasnya dibagikan ke "siapa saja yang memiliki tautan", masih bisa membukanya. Karena itu, sesudah menurunkan rekaman, buka Google Drive atau YouTube komunitas dan hapus berkasnya, secara manual. Sistem tidak bisa melakukannya.
@@ -413,24 +415,27 @@ Cara yang tersedia di portal sekarang:
 
 > Penghapusan otomatis: fungsi `retensi` menghapus data peserta bimbel dan data pendaftar seminar setiap hari pukul 03:00 WIB, 24 bulan setelah program berakhir (materi dan bank soal tetap; nama tentor dan fasilitator di penempatan ikut dihapus). Fungsi yang sama menghapus tautan Meet begitu program bimbel berakhir. Bila kamu memperpanjang program sesudah tanggal berakhirnya lewat, minta fasilitator memasang lagi tautan Meet untuk pertemuan berikutnya. Penghapusan data seluruh program sekaligus ada di server sebagai fungsi `hapusPendaftarProgram`, tetapi belum punya tombol di editor. Karena program asli (bukan uji coba) baru bisa dihapus setelah datanya dibersihkan, tombol **Hapus program** untuk program asli baru bisa dipakai setelah `retensi` atau penghapusan manual membersihkannya.
 
+Program yang data pesertanya sudah dihapus menjadi arsip: tidak menerima pendaftar lagi, dan yang masih bisa diubah hanya statusnya menjadi selesai (syarat untuk **Hapus program**), pengaturan sertifikatnya, dan, sesudah ditandai selesai, pilihan Konsultasi Jurusan. Untuk angkatan berikutnya pakai **Salin** (bagian 13); untuk seminar, buat program baru.
+
 ## 13. Menyalin program ke tahun berikutnya
 
 1. Di menu **Program**, buka menu titik tiga pada kartu program lalu pilih **Salin**; atau di langkah **Lanjutan** tekan **Salin program**.
 2. Ubah **Judul program baru** (bawaannya judul lama diberi "(salinan)").
-3. Pilih **Mulai fase 1 baru**. Bawaannya tepat 364 hari setelah fase 1 program sumber, supaya hari dalam pekan sama. Semua tanggal bergeser sebanyak selisih itu: fase, tanggal buka dan tutup semua peran, tanggal berakhir, dan jadwal pertemuan (jamnya tetap).
-4. Tekan **Salin**. Program baru berstatus Draf dan langsung terbuka di editor.
+3. Pilih **Mulai fase 1 baru**. Bawaannya tepat 364 hari setelah fase 1 program sumber, supaya hari dalam pekan sama. Semua tanggal bergeser sebanyak selisih itu: fase, tanggal buka dan tutup semua peran, tanggal berakhir, dan jadwal pertemuan (jamnya tetap). Tanggal yang sudah lewat diberi peringatan; biasanya itu salah pilih tahun.
+4. Centang **Program uji coba (bisa dihapus bersih)** mengikuti program sumbernya: salinan program uji tetap program uji. Lepas centangnya hanya bila salinannya memang untuk angkatan sungguhan; pilihan ini tidak bisa diubah setelah program dibuat.
+5. Tekan **Salin**, lalu tunggu sampai selesai. Program baru berstatus Draf dan langsung terbuka di editor.
 
-Yang ikut disalin: jenis, deskripsi, kelas, mapel, fase, aturan pendaftaran semua peran (termasuk status yang boleh mendaftar dan pertanyaan tambahan beserta gambarnya), pengaturan poin, nama tampil, panduan, dan jadwal pertemuan. Struktur dan pertemuan dibuat otomatis. Yang tidak disalin: orang (pendaftar, anggota, penempatan), materi, tautan Meet, rekaman, dan absen. Hanya program bimbel yang bisa disalin; program yang sudah selesai atau program uji boleh disalin.
+Yang ikut disalin: jenis, deskripsi, kelas, mapel, fase, aturan pendaftaran semua peran (termasuk status yang boleh mendaftar dan pertanyaan tambahan beserta gambarnya), pengaturan poin, nama tampil, pilihan Konsultasi Jurusan, panduan, dan jadwal pertemuan. Struktur dan pertemuan dibuat otomatis. Yang tidak disalin: orang (pendaftar, anggota, penempatan), materi, tautan Meet, rekaman, absen, pesan penerimaan, kabar, dan templat nomor sertifikat. Hanya program bimbel yang bisa disalin; program yang sudah selesai atau program uji boleh disalin.
 
-Sesudah menyalin: periksa tanggal buka dan tutup pendaftaran, tanggal berakhir, dan jadwal; isi ulang penempatan dan tautan Meet; lalu lewati lagi bagian 5 sampai program siap diterbitkan.
+Sesudah menyalin: periksa tanggal buka dan tutup pendaftaran, tanggal berakhir, dan jadwal; ganti tahun dan tautan grup di deskripsi, info pendaftar, dan panduan, karena teksnya disalin apa adanya; isi pesan penerimaan, templat nomor sertifikat, dan kabar untuk angkatan ini; isi ulang penempatan dan tautan Meet; lalu lewati lagi bagian 5 sampai program siap diterbitkan.
 
 ## 14. Program uji: membuat, mengisi, dan menghapus
 
-Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersih)** saat **Program baru**. Beri judul berawalan "[UJI]" supaya tidak tertukar. Program uji ditandai "Uji" di daftar dan editor, dan program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email, jadi jangan bagikan tautannya dan hapus sebelum pendaftaran asli dibuka.
+Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersih)** saat **Program baru**. Beri judul berawalan "[UJI]" supaya tidak tertukar. Salinan program uji ikut menjadi program uji, kecuali centangnya dilepas saat menyalin (bagian 13). Program uji ditandai "Uji" di daftar dan editor, dan program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email, jadi jangan bagikan tautannya dan hapus sebelum pendaftaran asli dibuka.
 
 - **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun.
 - Admin yang sedang masuk boleh absen sendiri di program uji (tanpa kelas) lewat tautan di kode QR, untuk mencoba alurnya. Tombol **Absen** di beranda tidak tersedia bagi admin karena admin tidak punya keanggotaan program.
-- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus; yang tidak dicentang hanya dilepas dari program. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun portal peserta uji tidak ikut terhapus.
+- **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus. Yang tidak dicentang dilepas dari program, dan kembali menjadi draf bila masih terbit dan belum ditutup, karena tryout tanpa program terbuka untuk semua akun. Pilih programnya lagi di tab Pengaturan sebelum menerbitkannya. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Akun portal peserta uji tidak ikut terhapus.
 
 ## 15. Bank soal
 
@@ -619,7 +624,9 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 - "Data sudah diubah orang lain. Muat ulang.": tekan **Muat ulang** di editor.
 - Tombol **Simpan penempatan** mati: masih ada peringatan keras di langkah **Penempatan**, atau ada sel yang juga diubah orang lain dan belum kamu pilih isinya.
 - Tombol **Buat pertemuan** mati: simpan struktur dulu dan pastikan kelas, mapel, dan fase terisi.
-- Tombol **Tandai selesai** mati: program belum melewati fase terakhir.
+- Tombol **Tandai selesai** mati: program belum melewati fase terakhir. Cara menutup lebih awal ada di bagian 11.1.
+- "... paling banyak N karakter (satu emoji bisa dihitung dua atau lebih).": teksnya melewati batas server walau penghitung di bawah isiannya belum penuh. Persingkat teksnya atau kurangi emojinya.
+- "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi.": tabnya masih memakai portal versi lama. Salin dulu isian yang panjang, lalu muat ulang.
 - Nama di peringkat belum sesuai pengaturan: tekan **Hitung ulang peringkat**.
 
 ## 18. Kontak dan eskalasi
@@ -645,6 +652,8 @@ Menambah atau mengubah:
 
 Menyalakan untuk program: centang **Aktifkan Konsultasi Jurusan** saat membuat program bimbel, atau di langkah **Info**, bagian **Fitur tambahan**, lalu **Simpan**. Peserta, tentor, dan fasilitator yang sudah diterima lalu melihat kartu **Konsultasi Jurusan** di beranda (dan menu **Konsultasi** di layar lebar). Untuk seminar, centang yang sama di langkah **Info** seminar: peserta seminar yang pendaftarannya **Diterima** melihat tombol **Konsultasi Jurusan** di kartu **Seminar** di berandanya. Pendaftar yang masih menunggu atau ditolak tidak bisa membukanya, dan mematikan centangnya langsung menutup halaman itu.
 
+Halaman itu tetap terbuka setelah program selesai selama centangnya menyala. Centangnya tetap bisa diubah di langkah **Info** program yang sudah selesai; perubahannya langsung tersimpan.
+
 Di halaman peserta, tombol **Chat WhatsApp** membuka WhatsApp dengan pesan pembuka yang menyebut nama, program, jurusan, dan kampus; peserta bisa mengubahnya sebelum mengirim. Nomor tidak ditampilkan sebagai teks.
 
 Menghapus: tekan **Hapus** di baris orangnya. Lakukan paling lambat 3 × 24 jam setelah orang itu meminta datanya dihapus (bagian 18). Daftar memuat paling banyak 300 orang.
@@ -655,7 +664,7 @@ Kabar adalah pengumuman di portal. Anggota melihatnya di ikon lonceng di bilah a
 
 Ada dua macam kabar:
 
-- Kabar program dibuat di langkah **Kabar** editor program (bimbel dan seminar). Kabar ini untuk anggota diterima program itu, bisa difilter per peran dan kelas, dan bisa berupa **Info** atau **Formulir**.
+- Kabar program dibuat di langkah **Kabar** editor program (bimbel dan seminar), juga setelah program ditandai selesai: kabar dan formulir tetap bisa dibuat, diterbitkan, dan ditarik. Kabar ini untuk anggota diterima program itu, bisa difilter per peran dan kelas, dan bisa berupa **Info** atau **Formulir**.
 - Kabar umum dibuat di menu **Kabar** admin (di ponsel: **Lainnya**, lalu **Kabar**). Kabar ini tampil untuk semua akun portal yang sudah berprofil, misalnya jadwal libur atau pemeliharaan. Kabar umum hanya berupa info, tanpa sasaran dan tanpa formulir.
 
 Membuat kabar:
@@ -668,7 +677,7 @@ Membuat kabar:
 6. Tekan **Simpan**. Kabar tersimpan sebagai draf dan belum terlihat anggota.
 7. Tekan **Terbitkan**. Bila ada perubahan yang belum disimpan, perubahan disimpan dulu.
 
-Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
+Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout, mengisi formulir pendaftaran, atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
 
 Menyusun formulir:
 

@@ -11,6 +11,7 @@
  *   isi `rekamanDiturunkan`); butir (b) memakai `hapusDataPendaftarProgram`, isi yang sama dengan `hapusPendaftarProgram`
  *   (bimbel: semua entri per-uid `ENTRI_DATA_PESERTA`; seminar: `ENTRI_PII_PENDAFTAR`; foto program, nama di `slot`, penghitung 0;
  *   TIDAK `materi`, `bank_soal`) lalu mengisi `dataDihapus` HANYA setelah semuanya selesai.
+ * - Draf yang masih kosong tidak diproses butir (a) dan (b) dan tidak ditandai (A-210).
  * - Idempoten: penanda `rekamanDiturunkan` dan `dataDihapus` membuat panggilan berikutnya tidak melakukan apa pun. Galat di
  *   tengah jalan membiarkan penanda kosong, jadi panggilan berikutnya (besok) melanjutkan.
  * - Kegagalan satu program tidak menghentikan program lain: galat dikumpulkan di `galat` dengan pesan TANPA data pribadi
@@ -19,6 +20,7 @@
  */
 import type { DocumentData, DocumentReference, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { hapusDataPendaftarProgram } from "../hapusPendaftar.js";
+import { bacaIsiProgram, layakDihapus, perluBacaIsi } from "../kaskade.js";
 import { PenulisMassal, type Bucket } from "../kaskadeUid.js";
 import { turunkanRekamanProgram } from "../program/turunkanRekaman.js";
 import { ENUM, KOLEKSI } from "../skema.js";
@@ -81,6 +83,15 @@ async function programHilang(ref: DocumentReference<DocumentData>): Promise<bool
   }
 }
 
+/**
+ * Draf yang masih kosong (kontrak 8.4: penghitung 0, tanpa dokumen pendaftar dan keanggotaan)? Tidak ada data peserta yang perlu
+ * dihapus, sedangkan penandanya merugikan draf yang tanggalnya salah tahun: `dataDihapus` mengunci programnya (A-209), dan
+ * `rekamanDiturunkan` membuat rekamannya kelak tidak ikut diturunkan.
+ */
+async function drafKosong(c: Calon): Promise<boolean> {
+  return perluBacaIsi(c.program) && layakDihapus(c.program, await bacaIsiProgram(c.ref));
+}
+
 /** Baca semua program bimbel dan seminar (berhalaman) dan simpan yang jatuh tempo. Tidak menulis apa pun. */
 async function kumpulkanCalon(db: Firestore, sekarangMs: number, ukuran: number, hasil: HasilRetensi): Promise<Calon[]> {
   const calon: Calon[] = [];
@@ -121,6 +132,13 @@ async function prosesProgram(db: Firestore, c: Calon, opsi: OpsiRetensi, hasil: 
       if (await programHilang(c.ref)) return;
       hasil.galat.push({ programId: id, pesan: pesanGalat("menghapus tautan Meet", galat) });
     }
+  }
+  if (!c.tindakan.turunkanRekaman && !c.tindakan.hapusDataPeserta) return;
+  try {
+    if (await drafKosong(c)) return;
+  } catch (galat) {
+    hasil.galat.push({ programId: id, pesan: pesanGalat("memeriksa isi draf", galat) });
+    return;
   }
   if (c.tindakan.turunkanRekaman) {
     try {

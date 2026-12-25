@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -258,6 +259,18 @@ void main() {
   });
 
   group('tertutup', () {
+    testWidgets('program ditandai selesai selagi QR tampil: QR dan kodenya hilang saat itu juga (A-210)', (tester) async {
+      final env = _Env();
+      await env.pasang(tester);
+      expect(find.byType(KodeQr), findsOneWidget);
+      // Server menulis status dan menutup absennya dalam satu transaksi.
+      env.repo.isiProgram(idSeminar, seminarContoh(timpa: {'status': 'selesai', 'absenDibuka': false, 'absenSampai': Timestamp.fromDate(sekarangSeminar)}));
+      await tester.pumpAndSettle();
+      expect(find.byType(KodeQr), findsNothing);
+      expect(find.text('Absen ditutup'), findsOneWidget);
+      expect(find.text('Program sudah selesai. Layar ini hanya untuk dilihat.'), findsOneWidget);
+    });
+
     testWidgets('belum pernah dibuka: Buka absen memanggil bukaSeminar lalu QR tampil', (tester) async {
       final env = _Env(program: seminarBelumAbsen());
       env.fungsi.atur(Kontrak.callableKelolaPresensi, {'absenDibuka': true, 'absenSampaiMs': _sampai.millisecondsSinceEpoch, 'bukaKe': 1}, aksi: Kontrak.aksiKelolaPresensiBukaSeminar);

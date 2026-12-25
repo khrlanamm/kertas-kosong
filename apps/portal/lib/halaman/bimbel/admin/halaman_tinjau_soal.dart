@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -753,18 +754,37 @@ class _Isi extends StatelessWidget {
 }
 
 /// Dialog catatan revisi: catatan wajib diisi dan paling banyak `Kontrak.batasCatatanAdminMaks` karakter.
-class _DialogRevisi extends StatefulWidget {
+class _DialogRevisi extends ConsumerStatefulWidget {
   const _DialogRevisi({required this.awal});
 
   final String awal;
 
   @override
-  State<_DialogRevisi> createState() => _DialogRevisiState();
+  ConsumerState<_DialogRevisi> createState() => _DialogRevisiState();
 }
 
-class _DialogRevisiState extends State<_DialogRevisi> {
+class _DialogRevisiState extends ConsumerState<_DialogRevisi> with LaporIsianDialog {
   late final TextEditingController _catatan = TextEditingController(text: widget.awal);
   String? _galat;
+
+  bool get _berubah => _catatan.text.trim() != widget.awal.trim();
+
+  @override
+  void initState() {
+    super.initState();
+    _catatan.addListener(_lapor);
+  }
+
+  void _lapor() {
+    setState(() {});
+    laporIsian(_berubah);
+  }
+
+  /// Batal dan tombol mundur: catatan yang belum dikirim ditanyakan dulu.
+  Future<void> _batal() async {
+    if (_berubah && !await tanyaBuangIsian(isi: 'Catatan revisi yang belum dikirim akan hilang.')) return;
+    if (mounted) tutupIsian();
+  }
 
   @override
   void dispose() {
@@ -782,11 +802,19 @@ class _DialogRevisiState extends State<_DialogRevisi> {
       setState(() => _galat = 'Catatan terlalu panjang (maksimal ${Kontrak.batasCatatanAdminMaks} karakter).');
       return;
     }
-    Navigator.pop(context, c);
+    tutupIsian(c);
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_berubah,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_batal());
+    },
+    child: _dialog(context),
+  );
+
+  Widget _dialog(BuildContext context) => AlertDialog(
     title: const Text('Minta revisi'),
     content: SizedBox(
       width: 480,
@@ -812,7 +840,7 @@ class _DialogRevisiState extends State<_DialogRevisi> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+      TextButton(onPressed: _batal, child: const Text('Batal')),
       FilledButton(onPressed: _kirim, child: const Text('Kirim revisi')),
     ],
   );

@@ -219,7 +219,8 @@ class IsiPendaftaran extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (tampilJudul) BarisData('Program', program?.judul.isNotEmpty == true ? program!.judul : p.programId),
+        // Program draf atau yang sedang dihapus tidak terbaca anggota.
+        if (tampilJudul) BarisData('Program', program?.judul.isNotEmpty == true ? program!.judul : 'Nama program tidak tersedia'),
         BarisData('Peran', p.peran.label),
         BarisData('Status pendaftaran', p.status.label),
         if (p.peran == PeranProgram.peserta && p.kelas != null) BarisData('Kelas bimbel', p.kelas!),

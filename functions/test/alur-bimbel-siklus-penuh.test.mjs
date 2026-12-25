@@ -1073,7 +1073,7 @@ test("8. data pribadi: satu peserta keluarProgram, satu peserta hapusAkunSaya; p
 test("9. program selesai (simpan dengan konfirmasi): aksi staf ditolak, koreksi admin tetap boleh (A-80), turunkanRekaman", async () => {
   const selesai = (konfirmasi) => kelolaProgram(admin, "simpan", { perubahan: { status: "selesai" }, ...(konfirmasi === undefined ? {} : { konfirmasi }) });
   // Fase 3 masih di masa depan: program bukan uji belum boleh diselesaikan.
-  await harusGagal(selesai(JUDUL), "failed-precondition", "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.", "sebelum fase terakhir lewat");
+  await harusGagal(selesai(JUDUL), "failed-precondition", "Program belum melewati fase terakhir. Bila ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.", "sebelum fase terakhir lewat");
   assert.equal((await baca(`program/${pid}`)).status, "terbit");
 
   // WAKTU BERLALU (Admin SDK): jam fungsi adalah jam nyata, jadi "fase terakhir sudah lewat" ditiru dengan menggeser tanggal

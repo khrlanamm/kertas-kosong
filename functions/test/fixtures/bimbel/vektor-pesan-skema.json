@@ -1,0 +1,823 @@
+{
+  "keterangan": "Pesan pemeriksa bentuk masukan callable (skema.ts, `periksaMasukan(...)[0]`) dan kalimat yang dilihat pemakai (A-210). Teks mentahnya hanya untuk log dan tes. `pola` = bentuk pesan yang dikenali portal (apps/portal/lib/layanan/bimbel/pesan_skema.dart). `{_panjang: N}` = teks N huruf. Dibaca test/unit/pesan-skema.test.mjs dan apps/portal/test/bimbel/galat_bimbel_test.dart.",
+  "pola": "^([a-z]\\w*)([.\\[][^\\s:]*)?: (.+)$",
+  "kasus": [
+    {
+      "nama": "deskripsi terlalu panjang",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "deskripsi": {
+            "_panjang": 5001
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.deskripsi: panjang harus 0..5000",
+      "hasil": "Deskripsi dan syarat paling banyak 5000 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "waktu acara terlalu panjang",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "waktuAcara": {
+            "_panjang": 501
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.waktuAcara: panjang harus 0..500",
+      "hasil": "Waktu acara paling banyak 500 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "tempat terlalu panjang",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "tempat": {
+            "_panjang": 501
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.tempat: panjang harus 0..500",
+      "hasil": "Tempat paling banyak 500 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "panduan satu peran",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "panduan": {
+            "peserta": {
+              "_panjang": 5001
+            }
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.panduan.peserta: panjang harus 0..5000",
+      "hasil": "Panduan peserta paling banyak 5000 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "kuota satu peran",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "pendaftaran": {
+            "peserta": {
+              "info": "",
+              "pertanyaan": []
+            },
+            "tentor": {
+              "buka": 1799110800000,
+              "tutup": 1803142740000,
+              "kuota": 301,
+              "info": "",
+              "pertanyaan": []
+            },
+            "fasilitator": {
+              "buka": 1799110800000,
+              "tutup": 1803142740000,
+              "kuota": 14,
+              "info": "",
+              "pertanyaan": []
+            }
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.pendaftaran.tentor.kuota: harus 1..300",
+      "hasil": "Kuota tentor harus 1 sampai 300."
+    },
+    {
+      "nama": "opsi pertanyaan pendaftaran kosong",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "pendaftaran": {
+            "peserta": {
+              "info": "",
+              "pertanyaan": []
+            },
+            "tentor": {
+              "buka": 1799110800000,
+              "tutup": 1803142740000,
+              "kuota": 14,
+              "info": "",
+              "pertanyaan": [
+                {
+                  "id": "a",
+                  "label": "Pengalaman mengajar",
+                  "jenis": "teks",
+                  "wajib": true
+                },
+                {
+                  "id": "b",
+                  "label": "Hari yang bisa",
+                  "jenis": "pilihan",
+                  "wajib": true,
+                  "opsi": [
+                    {
+                      "id": "x",
+                      "label": ""
+                    },
+                    {
+                      "id": "y",
+                      "label": "Minggu"
+                    }
+                  ]
+                }
+              ]
+            },
+            "fasilitator": {
+              "buka": 1799110800000,
+              "tutup": 1803142740000,
+              "kuota": 14,
+              "info": "",
+              "pertanyaan": []
+            }
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.pendaftaran.tentor.pertanyaan[1].opsi[0].label: panjang harus 1..100",
+      "hasil": "Opsi 1 pertanyaan tentor 2 wajib diisi, paling banyak 100 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "poin di luar rentang",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "poin": {
+            "hadir": 20,
+            "lintasKelas": 5,
+            "bonusMaks": 5,
+            "kodeDetik": 5,
+            "absenMenit": 30,
+            "abstrak": 10,
+            "abstrakHari": 7
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.poin.kodeDetik: harus 20..300",
+      "hasil": "Pergantian kode QR (detik) harus 20 sampai 300."
+    },
+    {
+      "nama": "singkatan mapel kosong",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "mapel": [
+            {
+              "id": "m1",
+              "nama": "Mapel 1",
+              "singkatan": "M1"
+            },
+            {
+              "id": "m2",
+              "nama": "Mapel 2",
+              "singkatan": "M2"
+            },
+            {
+              "id": "m3",
+              "nama": "Mapel 3",
+              "singkatan": "M3"
+            },
+            {
+              "id": "m4",
+              "nama": "Mapel 4",
+              "singkatan": "M4"
+            },
+            {
+              "id": "m5",
+              "nama": "Mapel 5",
+              "singkatan": "M5"
+            },
+            {
+              "id": "m6",
+              "nama": "Mapel 6",
+              "singkatan": "M6"
+            },
+            {
+              "id": "m7",
+              "nama": "Mapel 7",
+              "singkatan": "M7"
+            },
+            {
+              "id": "m8",
+              "nama": "Mapel 8",
+              "singkatan": ""
+            }
+          ]
+        }
+      },
+      "pesan": "masukan.perubahan.mapel[7].singkatan: panjang harus 1..12",
+      "hasil": "Singkatan mapel 8 wajib diisi, paling banyak 12 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "nama fase kosong",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "fase": [
+            {
+              "no": 1,
+              "nama": "",
+              "mulai": "2027-03-01",
+              "selesai": "2027-03-14"
+            }
+          ]
+        }
+      },
+      "pesan": "masukan.perubahan.fase[0].nama: panjang harus 1..60",
+      "hasil": "Nama fase 1 wajib diisi, paling banyak 60 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "jumlah kelas berlebih",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "kelas": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ]
+        }
+      },
+      "pesan": "masukan.perubahan.kelas: jumlah harus 0..4",
+      "hasil": "Daftar kelas harus berisi 0 sampai 4 butir."
+    },
+    {
+      "nama": "templat nomor tanpa {n}",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "perubahan": {
+          "sertifikat": {
+            "templatNomor": "KK/AK/2027",
+            "terbuka": false
+          }
+        }
+      },
+      "pesan": "masukan.perubahan.sertifikat.templatNomor: templat harus memuat tepat satu {n}, huruf, angka, spasi, atau . / _ ( ) -",
+      "hasil": "Templat nomor tidak sesuai. Periksa lagi isiannya."
+    },
+    {
+      "nama": "tanggal salinan tidak ada di kalender",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "salin",
+        "sumberId": "prog-uji-2027",
+        "judul": "Bimbel 2028",
+        "mulaiFase1Baru": "2028-02-30",
+        "salinJadwal": true,
+        "uji": false
+      },
+      "pesan": "masukan.mulaiFase1Baru: tanggal WIB tidak sah",
+      "hasil": "Mulai fase 1 baru belum berisi tanggal yang benar."
+    },
+    {
+      "nama": "isian wajib berlabel tidak dikirim",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "salin",
+        "sumberId": "prog-uji-2027",
+        "mulaiFase1Baru": "2028-03-06",
+        "salinJadwal": true,
+        "uji": false
+      },
+      "pesan": "masukan.judul: wajib",
+      "hasil": "Judul wajib diisi."
+    },
+    {
+      "nama": "kunci wajib tanpa label tidak dikirim",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "salin",
+        "judul": "Bimbel 2028",
+        "mulaiFase1Baru": "2028-03-06",
+        "salinJadwal": true,
+        "uji": false
+      },
+      "pesan": "masukan.sumberId: wajib",
+      "hasil": "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi."
+    },
+    {
+      "nama": "judul pertemuan terlalu panjang",
+      "callable": "kelolaProgram",
+      "masukan": {
+        "aksi": "aturJadwal",
+        "programId": "prog-uji-2027",
+        "pertemuan": [
+          {
+            "id": "A_pu_1",
+            "mulaiMs": 1803862800000,
+            "selesaiMs": 1803870000000,
+            "judul": {
+              "_panjang": 121
+            }
+          }
+        ]
+      },
+      "pesan": "masukan.pertemuan[0].judul: panjang harus 0..120",
+      "hasil": "Judul pertemuan paling banyak 120 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "isi kabar terlalu panjang",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": {
+          "_panjang": 5001
+        },
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      },
+      "pesan": "masukan.isi: panjang harus 0..5000",
+      "hasil": "Isi paling banyak 5000 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "kalimat utuh sesudah jalurnya",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1806109200000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "status",
+              "label": "Apakah kamu lolos SNBP 2027?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya, lolos SNBP"
+                },
+                {
+                  "id": "tidak",
+                  "label": "Tidak lolos"
+                },
+                {
+                  "id": "belum",
+                  "label": "Belum mendaftar"
+                }
+              ]
+            },
+            {
+              "id": "kampus",
+              "label": "Kampus dan jurusan tempat kamu diterima",
+              "jenis": "teks",
+              "wajib": true,
+              "maks": 200,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "bukti",
+              "label": "Unggah bukti pengumuman",
+              "keterangan": "PDF atau gambar, paling besar 2 MB.",
+              "jenis": "berkas",
+              "wajib": false,
+              "tampilJika": {
+                "id": "status",
+                "nilai": "ya"
+              }
+            },
+            {
+              "id": "saran",
+              "label": "Saran untuk program",
+              "jenis": "teks",
+              "wajib": false
+            }
+          ],
+          "syaratSertifikat": true
+        }
+      },
+      "pesan": "masukan.sampaiMs: Waktu selesai harus setelah waktu mulai.",
+      "hasil": "Waktu selesai harus setelah waktu mulai."
+    },
+    {
+      "nama": "kabar formulir tanpa pertanyaan",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": null
+      },
+      "pesan": "masukan.formulir: Kabar formulir butuh minimal satu pertanyaan.",
+      "hasil": "Kabar formulir butuh minimal satu pertanyaan."
+    },
+    {
+      "nama": "opsi pertanyaan formulir kosong",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "simpan",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "judul": "Formulir hasil SNBP 2027",
+        "isi": "Isi formulir ini **sebelum 30 April**.",
+        "jenis": "formulir",
+        "popup": true,
+        "mulaiMs": 1806109200000,
+        "sampaiMs": 1809104340000,
+        "sasaran": {
+          "peran": [
+            "peserta"
+          ],
+          "kelas": [
+            "A",
+            "B"
+          ]
+        },
+        "formulir": {
+          "pertanyaan": [
+            {
+              "id": "a",
+              "label": "Datang?",
+              "jenis": "pilihan",
+              "wajib": true,
+              "opsi": [
+                {
+                  "id": "ya",
+                  "label": "Ya"
+                },
+                {
+                  "id": "tidak",
+                  "label": ""
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "pesan": "masukan.formulir.pertanyaan[0].opsi[1].label: panjang harus 1..100",
+      "hasil": "Opsi 2 pertanyaan 1 wajib diisi, paling banyak 100 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "jawaban formulir terlalu panjang",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {
+          "q1": {
+            "teks": {
+              "_panjang": 2001
+            }
+          }
+        }
+      },
+      "pesan": "masukan.isian.q1.teks: panjang harus 0..2000",
+      "hasil": "Salah satu jawabanmu paling banyak 2000 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "nomor di satu baris daftar",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "sertifikatSiapkan",
+        "programId": "prog-uji-2027",
+        "terbit": "2027-05-03",
+        "daftar": [
+          {
+            "uid": "uid-0",
+            "nomor": "000/KK",
+            "nama": "Siti Aminah",
+            "peranLabel": "Peserta",
+            "keterangan": ""
+          },
+          {
+            "uid": "uid-1",
+            "nomor": "001/KK",
+            "nama": "Siti Aminah",
+            "peranLabel": "Peserta",
+            "keterangan": ""
+          },
+          {
+            "uid": "uid-2",
+            "nomor": "#3",
+            "nama": "Siti Aminah",
+            "peranLabel": "Peserta",
+            "keterangan": ""
+          }
+        ]
+      },
+      "pesan": "masukan.daftar[2].nomor: nomor harus 1..60 karakter: huruf, angka, spasi, atau . / _ ( ) -",
+      "hasil": "Nomor di salah satu baris tidak sesuai. Periksa lagi isiannya."
+    },
+    {
+      "nama": "tautan di satu baris daftar",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "sertifikatTautan",
+        "daftar": [
+          {
+            "kode": "7K3M9QX2HC5V",
+            "url": "http://contoh.id/a"
+          }
+        ]
+      },
+      "pesan": "masukan.daftar[0].url: harus tautan https",
+      "hasil": "Tautan di salah satu baris harus berupa tautan https yang lengkap."
+    },
+    {
+      "nama": "nama di sertifikat kosong",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "sertifikatUbah",
+        "kode": "7K3M9QX2HC5V",
+        "nomor": "001/KK/AK/2027",
+        "nama": "",
+        "peranLabel": "Peserta",
+        "keterangan": "",
+        "terbit": "2027-05-04"
+      },
+      "pesan": "masukan.nama: panjang harus 1..100",
+      "hasil": "Nama di sertifikat wajib diisi, paling banyak 100 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "tanggal terbit tidak ada di kalender",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "sertifikatUbah",
+        "kode": "7K3M9QX2HC5V",
+        "nomor": "001/KK/AK/2027",
+        "nama": "Siti Aminah Rahma",
+        "peranLabel": "Peserta",
+        "keterangan": "",
+        "terbit": "2027-04-31"
+      },
+      "pesan": "masukan.terbit: tanggal WIB tidak sah",
+      "hasil": "Tanggal terbit belum berisi tanggal yang benar."
+    },
+    {
+      "nama": "bonus di luar rentang",
+      "callable": "kelolaPresensi",
+      "masukan": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "uid-peserta-1",
+            "bonus": 51
+          }
+        ]
+      },
+      "pesan": "masukan.daftar[0].bonus: harus 0..50",
+      "hasil": "Bonus di salah satu baris harus 0 sampai 50."
+    },
+    {
+      "nama": "bonus pecahan",
+      "callable": "kelolaPresensi",
+      "masukan": {
+        "aksi": "bonus",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "daftar": [
+          {
+            "uid": "uid-peserta-1",
+            "bonus": 1.5
+          }
+        ]
+      },
+      "pesan": "masukan.daftar[0].bonus: harus bilangan bulat",
+      "hasil": "Bonus di salah satu baris harus berupa angka bulat."
+    },
+    {
+      "nama": "alasan koreksi terlalu pendek",
+      "callable": "kelolaPresensi",
+      "masukan": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": -5,
+        "alasan": "x",
+        "idKoreksi": "koreksi-abc123"
+      },
+      "pesan": "masukan.alasan: panjang harus 3..200",
+      "hasil": "Alasan harus 3 sampai 200 karakter (satu emoji bisa dihitung dua atau lebih)."
+    },
+    {
+      "nama": "perubahan poin nol",
+      "callable": "kelolaPresensi",
+      "masukan": {
+        "aksi": "koreksi",
+        "programId": "prog-uji-2027",
+        "uid": "uid-peserta-1",
+        "delta": 0,
+        "alasan": "Salah catat.",
+        "idKoreksi": "koreksi-abc123"
+      },
+      "pesan": "masukan.delta: harus bilangan bulat tak nol, maksimal 1000",
+      "hasil": "Perubahan poin harus angka bulat selain 0, paling banyak 1000."
+    },
+    {
+      "nama": "id akun bukan bentuk id",
+      "callable": "kelolaPresensi",
+      "masukan": {
+        "aksi": "resetCoba",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "uid": "nama peserta"
+      },
+      "pesan": "masukan.uid: bentuk tidak sah",
+      "hasil": "Data yang dikirim tidak sesuai. Periksa lagi isiannya."
+    },
+    {
+      "nama": "abstrak terlalu pendek",
+      "callable": "kelolaAbstrak",
+      "masukan": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "Terlalu pendek.",
+        "tautan": "https://contoh.id/catatan"
+      },
+      "pesan": "masukan.teks: harus 100..1500 karakter",
+      "hasil": "Abstrak harus 100 sampai 1500 karakter."
+    },
+    {
+      "nama": "tautan abstrak bukan https",
+      "callable": "kelolaAbstrak",
+      "masukan": {
+        "aksi": "kirim",
+        "programId": "prog-uji-2027",
+        "pertemuanId": "A_pu_1",
+        "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "tautan": "catatan saya"
+      },
+      "pesan": "masukan.tautan: tautan tidak sah",
+      "hasil": "Tautan harus berupa tautan https yang lengkap."
+    },
+    {
+      "nama": "kunci yang belum dikenal server",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "jawab",
+        "programId": "prog-uji-2027",
+        "id": "snbp-2027",
+        "isian": {
+          "status": {
+            "pilihan": [
+              "ya"
+            ]
+          },
+          "kampus": {
+            "teks": "Universitas Contoh, Teknik Contoh"
+          },
+          "saran": {
+            "teks": ""
+          }
+        },
+        "berkas": {
+          "bukti": {
+            "tipe": "application/pdf",
+            "base64": "JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDw+PgplbmRvYmoKdHJhaWxlcgo8PD4+CiUlRU9GCg==",
+            "nama": "pengumuman-snbp.pdf"
+          }
+        },
+        "bukti": "x"
+      },
+      "pesan": "masukan.bukti: kunci tidak dikenal",
+      "hasil": "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi."
+    },
+    {
+      "nama": "aksi yang belum dikenal server",
+      "callable": "kelolaKabar",
+      "masukan": {
+        "aksi": "aksiBaru"
+      },
+      "pesan": "kelolaKabar: aksi tidak dikenal",
+      "hasil": "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi."
+    },
+    {
+      "nama": "callable yang belum dikenal server",
+      "callable": "callableBaru",
+      "masukan": {},
+      "pesan": "callableBaru: callable tidak dikenal",
+      "hasil": "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi."
+    }
+  ]
+}

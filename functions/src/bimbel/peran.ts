@@ -116,6 +116,14 @@ export function programAktif(p: ProgramPeran | null | undefined, sekarangMs: num
 }
 
 /**
+ * Data pesertanya sudah dihapus (`dataDihapus` terisi): program tinggal arsip, tidak bisa dibuka lagi dan tidak menerima
+ * pendaftar (A-209). Retensi tidak kembali ke program ini, jadi data pendaftar baru tidak akan pernah terhapus otomatis.
+ */
+export function programArsip(p: { dataDihapus?: unknown }): boolean {
+  return p.dataDihapus !== undefined && p.dataDihapus !== null;
+}
+
+/**
  * Aturan pendaftaran satu peran. Peserta membaca kolom tingkat atas; staf membaca `pendaftaran.{peran}`.
  * Dokumen lama tanpa `pendaftaran`: peserta saja, staf tertutup (buka, tutup, kuota null).
  */

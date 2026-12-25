@@ -7,6 +7,7 @@ import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
+import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../widget/editor_konten.dart';
 import '../../widget/umum.dart';
 
@@ -34,7 +35,7 @@ class _DialogStimulus extends ConsumerStatefulWidget {
   ConsumerState<_DialogStimulus> createState() => _DialogStimulusState();
 }
 
-class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
+class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsianDialog {
   late final _judul = TextEditingController(text: widget.lama?.judul ?? '');
   late final _teks = TextEditingController(text: widget.lama?.teks ?? '');
   bool _sibuk = false;
@@ -42,14 +43,20 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
 
   bool get _berubah => _judul.text != (widget.lama?.judul ?? '') || _teks.text != (widget.lama?.teks ?? '');
 
+  @override
+  void initState() {
+    super.initState();
+    _judul.addListener(_lapor);
+    _teks.addListener(_lapor);
+  }
+
+  void _lapor() => laporIsian(_berubah);
+
   /// Batal, Esc, atau Back: tanya dulu bila ada ketikan yang belum disimpan.
   Future<void> _tutup() async {
     if (_sibuk) return;
-    if (_berubah) {
-      final buang = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Isian bacaan yang belum disimpan akan hilang.', ya: 'Buang', bahaya: true);
-      if (!buang || !mounted) return;
-    }
-    Navigator.pop(context);
+    if (_berubah && !await tanyaBuangIsian(isi: 'Isian bacaan yang belum disimpan akan hilang.')) return;
+    if (mounted) tutupIsian();
   }
 
   @override
@@ -73,7 +80,7 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> {
             widget.ujianId,
             Stimulus(id: widget.lama?.id ?? '', subtesId: widget.subtesId, judul: _judul.text.trim(), teks: _teks.text.trim()),
           );
-      if (mounted) Navigator.pop(context, id);
+      if (mounted) tutupIsian(id);
     } catch (e) {
       if (mounted) {
         setState(() => _sibuk = false);

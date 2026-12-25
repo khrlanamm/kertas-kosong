@@ -15,6 +15,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_sertifikat.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
 import 'package:portal/halaman/bimbel/admin/sertifikat/daftar_sertifikat.dart' show akunTersambungProvider;
 import 'package:portal/halaman/bimbel/admin/sertifikat/tambahan_sertifikat.dart' show pesanSetujuTampil, saringAkun;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/sertifikat.dart';
 import 'package:portal/widget/umum.dart' show LabelKolom;
@@ -98,7 +99,7 @@ Map<String, Object?> _tambahan(String kode, String nomor, String nama, {String? 
   'tambahan': true,
 };
 
-Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? fungsi, double lebar = 1280, double tinggi = 1000, double skala = 1}) async {
+Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? fungsi, DateTime? sekarang, double lebar = 1280, double tinggi = 1000, double skala = 1}) async {
   aturLayar(tester, lebar, tinggi);
   final perekam = PerekamSimpan();
   final teks = <(String, String)>[];
@@ -114,7 +115,7 @@ Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? 
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: fungsi ?? _fungsi(), uid: uidAdminContoh),
+        ...overrideBimbel(repo: repo, fungsi: fungsi ?? _fungsi(), uid: uidAdminContoh, sekarang: sekarang),
         unduhTeksProvider.overrideWithValue((nama, isi, {mime = 'text/plain'}) async => teks.add((nama, isi))),
         pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => byte.add((nama, data))),
         semuaPenggunaProvider.overrideWith((ref) => Stream.value(const [_akunTamu, _akunLain])),
@@ -179,6 +180,23 @@ void main() {
         'sertifikat': {'templatNomor': '{n}/KK/UTBK/2027', 'terbuka': true},
       });
       expect(h.perekam.perubahanBerganti, [true, false]);
+    });
+
+    testWidgets('contoh templat memakai tahun selesainya fase terakhir, atau tahun ini bila tanpa fase (A-210)', (tester) async {
+      String contoh() => tester.widget<TextField>(_kolom('Templat nomor')).decoration!.hintText!;
+      // Sudah 1 Januari 2028 di WIB.
+      final sekarang = DateTime.utc(2027, 12, 31, 17);
+      await _pasang(tester, _program(), sekarang: sekarang);
+      expect(contoh(), '{n}/KK/UTBK/2027');
+      final angkatan2029 = programUbah(id: idProgramContoh, timpa: {
+        'fase': [
+          {'no': 1, 'nama': 'Fase 1', 'mulai': '2028-12-18', 'selesai': '2029-01-14'},
+        ],
+      });
+      await _pasang(tester, angkatan2029, sekarang: sekarang);
+      expect(contoh(), '{n}/KK/UTBK/2029');
+      await _pasang(tester, _program(seminar: true), fungsi: _fungsi(calon: _calonSeminar), sekarang: sekarang);
+      expect(contoh(), '{n}/KK/UTBK/2028');
     });
 
     testWidgets('kolom Templat nomor dibacakan terpisah dari keterangan kartunya', (tester) async {
@@ -599,6 +617,46 @@ void main() {
       expect([kirim['uid'], kirim['peranLabel'], kirim['setujuTampil']], [null, 'Pembawa acara', true]);
       await ketuk(tester, diDialog(find.text('Batal')));
       expect(dialog, findsNothing);
+    });
+
+    testWidgets('isian yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {
+      final f = _fungsi()..aturGalat(Kontrak.callableKelolaKabar, const GalatBimbel(kode: 'already-exists', pesan: 'Nomor sertifikat sudah dipakai.'), aksi: Kontrak.aksiKelolaKabarSertifikatTambahan);
+      await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false}), fungsi: f);
+      await _bukaTab(tester, 'tambahan');
+      final tanya = find.text('Buang perubahan?');
+      final batal = find.widgetWithText(TextButton, 'Batal');
+      Future<void> buka() => ketuk(tester, _tombol('Tambah sertifikat tambahan'));
+
+      // Nomor dan tanggal yang terisi sendiri bukan ketikan.
+      await buka();
+      await ketuk(tester, batal);
+      expect(tanya, findsNothing);
+      expect(dialog, findsNothing);
+
+      await buka();
+      await isi(tester, find.byKey(const ValueKey('tambahan-nama')), 'Nadia Putri');
+      await ketuk(tester, batal);
+      expect(tanya, findsOneWidget);
+      await tester.tap(batal.last);
+      await tester.pumpAndSettle();
+      expect(find.text('Nadia Putri'), findsOneWidget, reason: 'isiannya tetap ada');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tanya, findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan), isEmpty);
+
+      // Ditolak server: isian yang dikembalikan ke dialog juga belum tersimpan.
+      await buka();
+      await isi(tester, find.byKey(const ValueKey('tambahan-nama')), 'Nadia Putri');
+      await isi(tester, find.byKey(const ValueKey('tambahan-peran')), 'Pembawa acara');
+      await ketuk(tester, find.byKey(const ValueKey('tambahan-setuju')));
+      await ketuk(tester, diDialog(find.text('Simpan')));
+      expect(find.text('Nadia Putri'), findsOneWidget);
+      await ketuk(tester, batal);
+      expect(tanya, findsOneWidget);
     });
 
     testWidgets('daftar: lencana Tambahan, akun tersambung, Hapus hanya untuk tambahan dengan konfirmasi', (tester) async {

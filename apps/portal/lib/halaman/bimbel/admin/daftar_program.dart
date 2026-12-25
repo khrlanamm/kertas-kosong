@@ -328,69 +328,66 @@ class _DialogProgramBaruState extends ConsumerState<_DialogProgramBaru> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: const Text('Program baru'),
-    content: SizedBox(
-      width: 440,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RadioGroup<JenisProgram>(
-            groupValue: _jenis,
-            onChanged: (v) => setState(() => _jenis = v ?? _jenis),
-            child: Column(
-              children: [
-                RadioListTile<JenisProgram>(
-                  value: JenisProgram.bimbel,
-                  enabled: !_sibuk,
-                  title: const Text('Bimbel'),
-                  subtitle: const Text('Beberapa kelas, mapel, dan fase dengan absen QR'),
-                ),
-                RadioListTile<JenisProgram>(
-                  value: JenisProgram.seminar,
-                  enabled: !_sibuk,
-                  title: const Text('Seminar'),
-                  subtitle: const Text('Satu acara dengan pendaftaran sederhana'),
-                ),
-              ],
+  Widget build(BuildContext context) => PopScope(
+    // Menutupnya selagi mengirim akan menghilangkan id program barunya, padahal programnya tetap dibuat.
+    canPop: !_sibuk,
+    child: AlertDialog(
+      scrollable: true,
+      title: const Text('Program baru'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            RadioGroup<JenisProgram>(
+              groupValue: _jenis,
+              onChanged: (v) => setState(() => _jenis = v ?? _jenis),
+              child: Column(
+                children: [
+                  RadioListTile<JenisProgram>(
+                    value: JenisProgram.bimbel,
+                    enabled: !_sibuk,
+                    title: const Text('Bimbel'),
+                    subtitle: const Text('Beberapa kelas, mapel, dan fase dengan absen QR'),
+                  ),
+                  RadioListTile<JenisProgram>(
+                    value: JenisProgram.seminar,
+                    enabled: !_sibuk,
+                    title: const Text('Seminar'),
+                    subtitle: const Text('Satu acara dengan pendaftaran sederhana'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: Jarak.s2),
-          TextField(
-            controller: _judul,
-            enabled: !_sibuk,
-            autofocus: true,
-            maxLength: Kontrak.batasJudulProgramMaks,
-            decoration: InputDecoration(labelText: 'Judul', hintText: _jenis == JenisProgram.bimbel ? 'Bimbel Ayo Kuliah 2027' : 'Seminar Ayo Kuliah 2027'),
-          ),
-          CheckboxListTile(
-            value: _uji,
-            onChanged: _sibuk ? null : (v) => setState(() => _uji = v ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Program uji coba (bisa dihapus bersih)'),
-            subtitle: const Text('Pilihan ini tidak bisa diubah setelah program dibuat.'),
-          ),
-          CheckboxListTile(
-            value: _konsultasi,
-            onChanged: _sibuk ? null : (v) => setState(() => _konsultasi = v ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Aktifkan Konsultasi Jurusan'),
-            subtitle: Text(teksKonsultasiProgram(bimbel: _jenis == JenisProgram.bimbel)),
-          ),
-          if (_galat != null) ...[
             const SizedBox(height: Jarak.s2),
-            Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
+            TextField(
+              controller: _judul,
+              enabled: !_sibuk,
+              autofocus: true,
+              maxLength: Kontrak.batasJudulProgramMaks,
+              decoration: InputDecoration(labelText: 'Judul', hintText: _jenis == JenisProgram.bimbel ? 'Bimbel Ayo Kuliah 2027' : 'Seminar Ayo Kuliah 2027'),
+            ),
+            CentangProgramUji(nilai: _uji, padaUbah: _sibuk ? null : (v) => setState(() => _uji = v)),
+            CheckboxListTile(
+              value: _konsultasi,
+              onChanged: _sibuk ? null : (v) => setState(() => _konsultasi = v ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Aktifkan Konsultasi Jurusan'),
+              subtitle: Text(teksKonsultasiProgram(bimbel: _jenis == JenisProgram.bimbel)),
+            ),
+            if (_galat != null) ...[
+              const SizedBox(height: Jarak.s2),
+              Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
+            ],
           ],
-        ],
+        ),
       ),
+      actions: [
+        TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(onPressed: _sibuk ? null : _buat, child: Text(_sibuk ? 'Membuat' : 'Buat')),
+      ],
     ),
-    actions: [
-      TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
-      FilledButton(onPressed: _sibuk ? null : _buat, child: Text(_sibuk ? 'Membuat' : 'Buat')),
-    ],
   );
 }

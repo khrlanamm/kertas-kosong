@@ -53,6 +53,10 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
   final PengendaliBonus _bonus = PengendaliBonus();
   late final PenandaSuntingan _penanda;
 
+  /// Catatan peninjau abstrak yang belum dikirim ([DaftarAbstrak] melaporkannya sendiri ke penjaga rute).
+  final Map<String, String> _catatanAbstrak = {};
+  late final LapisanTerbuka _lapisan;
+
   /// Wake lock sudah diminta (hanya setelah akses terbukti, supaya orang lain tidak menahan layar).
   bool _layarMenyala = false;
 
@@ -76,27 +80,37 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     _layar = ref.read(layarNyalaProvider);
     _penanda = ref.read(suntinganBelumDisimpanProvider);
     _bonus.addListener(_bonusBerubah);
+    _lapisan = ref.read(lapisanTerbukaProvider)..pasang(this, lingkup: _alamat, terbuka: () => _bersama && _diizinkan, tutup: _tutupBersama);
   }
 
+  String get _alamat => Rute.qrAbsen(widget.programId, widget.pertemuanId);
+
+  /// Keluar dari Mode layar bersama: tombol di pojoknya, atau Back peramban (Back berikutnya baru meninggalkan layar QR).
+  void _tutupBersama() => setState(() => _bersama = false);
+
   void _bonusBerubah() {
-    _penanda.atur(this, _bonus.berubah > 0, lingkup: Rute.qrAbsen(widget.programId, widget.pertemuanId));
+    _penanda.atur(this, _bonus.berubah > 0, lingkup: _alamat);
     if (mounted) setState(() {});
   }
 
   Future<void> _kembali() async {
-    if (_bonus.berubah > 0) {
-      final buang = await _penanda.tanya(
-        () => konfirmasi(
-          context,
-          judul: 'Buang bonus yang belum disimpan?',
-          isi: 'Bonus ${_bonus.berubah} peserta belum disimpan dan akan hilang.',
-          ya: 'Buang',
-          bahaya: true,
-        ),
-      );
-      if (!buang || !mounted) return;
+    // Bila ada juga catatan abstrak yang belum dikirim, penjaga rute bertanya satu kali untuk keduanya: tanda bonusnya tidak dilepas
+    // di sini, supaya Batal di pertanyaan itu tetap menjaga bonusnya.
+    if (_catatanAbstrak.isEmpty) {
+      if (_bonus.berubah > 0) {
+        final buang = await _penanda.tanya(
+          () => konfirmasi(
+            context,
+            judul: 'Buang bonus yang belum disimpan?',
+            isi: 'Bonus ${_bonus.berubah} peserta belum disimpan dan akan hilang.',
+            ya: 'Buang',
+            bahaya: true,
+          ),
+        );
+        if (!buang || !mounted) return;
+      }
+      _penanda.lepas(this);
     }
-    _penanda.lepas(this);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -105,6 +119,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
     WidgetsBinding.instance.removeObserver(this);
     if (_layarMenyala) unawaited(_layar.matikan());
     _penanda.lepas(this);
+    _lapisan.lepas(this);
     _bonus
       ..removeListener(_bonusBerubah)
       ..dispose();
@@ -261,7 +276,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                 top: Jarak.s2,
                 end: Jarak.s2,
                 child: IconButton(
-                  onPressed: () => setState(() => _bersama = false),
+                  onPressed: _tutupBersama,
                   icon: const Icon(Icons.close_fullscreen),
                   tooltip: 'Keluar dari mode layar bersama',
                   style: IconButton.styleFrom(
@@ -280,7 +295,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             ? [
                 DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir, pengendali: _bonus),
                 const SizedBox(height: Jarak.s8),
-                DaftarAbstrak(program: program, pertemuan: p, bacaSaja: berakhir),
+                DaftarAbstrak(program: program, pertemuan: p, catatanDitulis: _catatanAbstrak, bacaSaja: berakhir),
               ]
             : const <Widget>[];
 

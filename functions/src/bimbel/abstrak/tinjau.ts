@@ -49,7 +49,8 @@ export async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference
  * - skor yang belum ada, rusak, atau yang hitungan bertahapnya tidak konsisten (`RangeError`, A-61) dibangun ulang dari
  *   sumbernya, dengan abstrak ini sudah dalam keadaan barunya;
  * - target harus peserta diterima program ini (yang ditolak atau keluar: "Peserta tidak ditemukan.");
- * - hak pemanggil diperiksa sebelum keadaan program, abstrak, dan peserta, supaya orang luar tidak bisa menguji apa pun.
+ * - hak pemanggil diperiksa sebelum keadaan program, abstrak, dan peserta, supaya orang luar tidak bisa menguji apa pun;
+ * - fasilitator hanya selama program aktif; admin juga sesudah program selesai atau berakhir, seperti koreksi poin (A-80, A-210).
  * Keluaran `{poin}`: poin abstrak setelah tinjau.
  */
 export async function tinjau(req: CallableRequest): Promise<unknown> {
@@ -89,7 +90,8 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
     if (!sProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
     const program = sProgram.data() ?? {};
     wajibBimbel(program);
-    if (!programAktif(program as ProgramPeran, sekarangMs)) throw new HttpsError("failed-precondition", PESAN.programTidakAktif);
+    const bolehTinjau = admin ? program.status !== "dihapus" : programAktif(program as ProgramPeran, sekarangMs);
+    if (!bolehTinjau) throw new HttpsError("failed-precondition", PESAN.programTidakAktif);
 
     if (!sAbstrak.exists) throw new HttpsError("not-found", PESAN.abstrakTidakAda);
     const target = pesertaDiterima(sAnggota.exists ? sAnggota.data() : null, programId);

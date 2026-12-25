@@ -10,30 +10,46 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/admin/pengguna/detail_pengguna.dart';
+import 'package:portal/halaman/admin/pengguna/penyedia_pengguna.dart' show semuaPendaftaranAdminProvider;
 import 'package:portal/halaman/auth/masuk.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
+import 'package:portal/halaman/bimbel/admin/pendaftar/panel_detail.dart';
 import 'package:portal/halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'package:portal/halaman/bimbel/fasilitator/dialog_geser_jadwal.dart' show DialogGeserJadwal;
+import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart' show asalAplikasiProvider, layarNyalaProvider;
 import 'package:portal/halaman/bimbel/tentor/form_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/halaman_kelola_materi.dart';
+import 'package:portal/halaman/kabar/formulir_kabar.dart';
+import 'package:portal/halaman/kabar/penjaga_kabar.dart';
 import 'package:portal/halaman/siswa/pengerjaan.dart';
 import 'package:portal/halaman/siswa/profil.dart';
 import 'package:portal/layanan/auth.dart';
+import 'package:portal/layanan/bimbel/tulis_alumni.dart';
 import 'package:portal/layanan/bimbel/tulis_bank.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
+import 'package:portal/layanan/bimbel/tulis_pertemuan.dart';
 import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
+import 'package:portal/widget/bimbel/kode_qr.dart';
 
 import 'admin/bantu_langkah.dart' show fungsiEditor;
+import 'admin/pendaftar/bantu_seleksi.dart' show buatPeserta;
 import 'banksoal/bantu_bank.dart';
+import 'bantu/bantu_seminar.dart';
 import 'bantu/fake_fungsi_bimbel.dart';
 import 'bantu/fake_repo_bimbel.dart';
 import 'bantu/fixture_bimbel.dart';
+import 'bantu/tulis_alumni_palsu.dart';
+import 'fasilitator/bantu_fasilitator.dart' as fasil;
+import 'kabar/bantu_kabar.dart' show formulirKabar, pendaftarKabar;
 import 'rute/bantu_rute.dart';
 import 'tentor/bantu_tentor.dart' as tentor;
 
@@ -140,13 +156,25 @@ Keanggotaan _tentor() => Keanggotaan(
   nama: 'Budi Contoh',
 );
 
-/// Pasang aplikasi dengan `ruteProvider` sebagai tentor (bawaan) atau admin, lalu buka [awal].
-Future<_Dunia> _mulai(WidgetTester tester, {bool admin = false, String? awal, List<Override> tambahan = const []}) async {
+/// Pasang aplikasi dengan `ruteProvider` sebagai [anggota] (bawaan: tentor) atau admin, lalu buka [awal]. Dengan [kabar], penjaga
+/// popup kabar ikut terpasang seperti di aplikasi yang sebenarnya.
+Future<_Dunia> _mulai(
+  WidgetTester tester, {
+  bool admin = false,
+  Keanggotaan? anggota,
+  bool kabar = false,
+  double lebar = 390,
+  double tinggi = 844,
+  DateTime? sekarang,
+  String? awal,
+  List<Override> tambahan = const [],
+}) async {
   final dunia = _Dunia();
   addTearDown(dunia.repo.tutup);
   addTearDown(dunia._auth.close);
   addTearDown(dunia._profil.close);
-  final uid = admin ? uidAdminContoh : uidTentorContoh;
+  final a = anggota ?? _tentor();
+  final uid = admin ? uidAdminContoh : a.uid;
   dunia
     ..akun = UserPalsu(uid)
     ..profil = penggunaContoh(admin: admin, uid: uid, nama: 'Budi Contoh');
@@ -160,19 +188,25 @@ Future<_Dunia> _mulai(WidgetTester tester, {bool admin = false, String? awal, Li
       ..isiPendaftarProgram(idProgramContoh, [])
       ..isiMeet(idProgramContoh, []);
   } else {
-    final a = _tentor();
     dunia.repo
       ..isiKeanggotaan(uid, a)
       ..isiProgram(idProgramContoh, programContoh());
     isiKosongAnggota(dunia.repo, a);
   }
-  aturLayar(tester, 390, 844);
+  if (kabar) {
+    dunia.repo
+      ..isiKabarUmum(const [])
+      ..isiKabarProgram(idProgramContoh, const [])
+      ..isiJawabanSaya(idProgramContoh, uid, const [])
+      ..isiBacaanKabar(uid, null);
+  }
+  aturLayar(tester, lebar, tinggi);
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
       retry: (jumlah, galat) => null,
       overrides: [
-        ...overrideBimbel(repo: dunia.repo, fungsi: dunia.fungsi, akun: false, sekarang: waktuAktif),
+        ...overrideBimbel(repo: dunia.repo, fungsi: dunia.fungsi, akun: false, sekarang: sekarang ?? waktuAktif),
         authProvider.overrideWith((ref) async* {
           yield dunia.akun;
           yield* dunia._auth.stream;
@@ -184,9 +218,15 @@ Future<_Dunia> _mulai(WidgetTester tester, {bool admin = false, String? awal, Li
         layananAuthProvider.overrideWithValue(_LayananAuthPalsu(dunia)),
         repoProvider.overrideWithValue(dunia.repoLama),
         tulisBankProvider.overrideWithValue(dunia.tulis),
+        if (kabar) pendaftaranKabarSayaProvider.overrideWith((ref) => Stream.value([pendaftarKabar()])),
         ...tambahan,
       ],
-      child: Consumer(builder: (context, ref, _) => MaterialApp.router(routerConfig: ref.watch(ruteProvider))),
+      child: Consumer(
+        builder: (context, ref, _) {
+          final router = ref.watch(ruteProvider);
+          return MaterialApp.router(routerConfig: router, builder: kabar ? (context, child) => PenjagaKabar(router: router, child: child!) : null);
+        },
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -248,6 +288,55 @@ Future<void> _jawab(WidgetTester tester, String tombol) async {
   await tester.pumpAndSettle();
 }
 
+/// Back peramban ke [sebelum] selagi [isian] belum disimpan: bertanya sekali. Batal mempertahankan isiannya, Buang pindah.
+Future<void> _backBertanya(WidgetTester tester, {required RouteInformation sebelum, required Finder isian}) async {
+  final di = _lokasi(tester);
+  expect(isian, findsWidgets);
+  expect(_adaTanda(tester), isTrue);
+  await _keEntri(tester, sebelum);
+  expect(find.text(_judulDialog), findsOneWidget);
+  await _jawab(tester, 'Batal');
+  expect(find.text(_judulDialog), findsNothing);
+  expect(_lokasi(tester), di);
+  expect(isian, findsWidgets, reason: 'isiannya tidak hilang');
+
+  await _keEntri(tester, sebelum);
+  expect(find.text(_judulDialog), findsOneWidget);
+  await _jawab(tester, 'Buang');
+  expect(find.text(_judulDialog), findsNothing, reason: 'tidak bertanya dua kali');
+  expect(_lokasi(tester), sebelum.uri.toString());
+  expect(isian, findsNothing);
+  expect(_adaTanda(tester), isFalse);
+}
+
+/// Back peramban ke [sebelum] tanpa isian yang belum disimpan: langsung pindah, dialog yang terbuka ikut tertutup.
+Future<void> _backLangsung(WidgetTester tester, RouteInformation sebelum) async {
+  expect(_adaTanda(tester), isFalse);
+  await _keEntri(tester, sebelum);
+  expect(find.text(_judulDialog), findsNothing);
+  expect(find.byType(AlertDialog), findsNothing);
+  expect(_lokasi(tester), sebelum.uri.toString());
+}
+
+/// Back peramban ke [sebelum] saat [selesaikan] (jawaban server) belum datang, lalu jawabannya datang selagi pertanyaannya
+/// masih terbuka: isiannya sudah tersimpan, jadi dialog dan pertanyaannya ikut tertutup dan halamannya tetap.
+Future<void> _backSelagiMenyimpan(WidgetTester tester, {required RouteInformation sebelum, required VoidCallback selesaikan, required String pesan}) async {
+  final di = _lokasi(tester);
+  await _router(tester).routeInformationProvider.didPushRouteInformation(sebelum);
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  expect(find.text(_judulDialog), findsOneWidget);
+  selesaikan();
+  await tester.pumpAndSettle();
+  expect(tester.takeException(), isNull);
+  expect(find.text(_judulDialog), findsNothing);
+  expect(find.byType(AlertDialog), findsNothing);
+  expect(find.text(pesan), findsOneWidget);
+  expect(_lokasi(tester), di);
+  expect(_adaTanda(tester), isFalse);
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
@@ -297,6 +386,23 @@ void main() {
       p.atur(editor, true, lingkup: '/admin/ujian/u1');
       expect(p.adaDi('/admin/kabar'), isFalse);
     });
+  });
+
+  test('LapisanTerbuka: hanya yang terbuka di alamat itu, dan yang dipasang terakhir ditutup lebih dulu', () {
+    final l = LapisanTerbuka();
+    final terbuka = {'bawah', 'atas'};
+    for (final nama in ['bawah', 'atas']) {
+      l.pasang(nama, lingkup: '/admin/pengguna', terbuka: () => terbuka.contains(nama), tutup: () => terbuka.remove(nama));
+    }
+    expect(l.adaDi('/admin/program/p1'), isFalse);
+    l.tutupDi('/admin/program/p1');
+    expect(terbuka, {'bawah', 'atas'});
+
+    expect(l.adaDi('/admin/pengguna'), isTrue);
+    l.tutupDi('/admin/pengguna');
+    expect(terbuka, {'bawah'});
+    l.lepas('bawah');
+    expect(l.adaDi('/admin/pengguna'), isFalse, reason: 'yang masih terpasang sudah tertutup');
   });
 
   group('editor soal tentor', () {
@@ -702,6 +808,449 @@ void main() {
     });
   });
 
+  // Halaman-halaman ini dulu tidak punya onExit sama sekali (A-194).
+  group('Beranda fasilitator', () {
+    const tulisan = 'Bahas bab 1 sampai 3.';
+
+    /// Jadwal lalu Beranda, dengan satu pertemuan mendatang di kelas fasilitator ini. `sebelum` = entri riwayat Jadwal.
+    Future<({fasil.PenulisPalsu penulis, RouteInformation sebelum})> buka(WidgetTester tester) async {
+      final penulis = fasil.PenulisPalsu();
+      final p = fasil.buatPertemuan(fase: 2, mulai: DateTime.utc(2027, 3, 20, 1), selesai: DateTime.utc(2027, 3, 20, 3));
+      final dunia = await _mulai(
+        tester,
+        anggota: fasil.keanggotaanFasilitator(),
+        awal: Rute.jadwal,
+        tambahan: [penulisPertemuanProvider.overrideWithValue(penulis)],
+      );
+      dunia.repo
+        ..isiSlot(idProgramContoh, [fasil.buatSlot()])
+        ..isiPertemuan(idProgramContoh, [p])
+        ..isiAbsenPertemuan(idProgramContoh, p.id, const [])
+        ..isiAbstrakPertemuan(idProgramContoh, p.id, const []);
+      await tester.pumpAndSettle();
+      final sebelum = _entri(tester);
+      await _ke(tester, Rute.beranda);
+      return (penulis: penulis, sebelum: sebelum);
+    }
+
+    testWidgets('Back peramban selagi menulis catatan pertemuan bertanya dulu', (tester) async {
+      final u = await buka(tester);
+      await ketuk(tester, find.text('Pasang rekaman'));
+      await isiKolom(tester, 'Catatan pertemuan', tulisan);
+      await _backBertanya(tester, sebelum: u.sebelum, isian: find.text(tulisan));
+      expect(u.penulis.rekaman, isEmpty);
+    });
+
+    testWidgets('tanpa tulisan baru: Back peramban langsung pindah', (tester) async {
+      final u = await buka(tester);
+      await ketuk(tester, find.text('Pasang rekaman'));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await _backLangsung(tester, u.sebelum);
+    });
+
+    testWidgets('Back peramban selagi catatannya disimpan: sesudah tersimpan pertanyaannya hilang sendiri', (tester) async {
+      final u = await buka(tester);
+      final tahan = u.penulis.tahan = Completer<void>();
+      await ketuk(tester, find.text('Pasang rekaman'));
+      await isiKolom(tester, 'Catatan pertemuan', tulisan);
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pump();
+      await _backSelagiMenyimpan(tester, sebelum: u.sebelum, selesaikan: tahan.complete, pesan: 'Rekaman dan catatan disimpan.');
+      expect(u.penulis.rekaman.single.catatan, tulisan);
+    });
+
+    testWidgets('Geser jadwal: Back peramban selagi menulis alasan bertanya dulu', (tester) async {
+      final u = await buka(tester);
+      await ketuk(tester, find.byKey(const ValueKey('geser-A_pu_2')));
+      expect(find.byType(DialogGeserJadwal), findsOneWidget);
+      expect(_adaTanda(tester), isFalse);
+      await tester.enterText(find.byKey(const Key('geser-alasan')), 'Bentrok dengan ujian sekolah.');
+      await tester.pumpAndSettle();
+      await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Bentrok dengan ujian sekolah.'));
+    });
+  });
+
+  group('formulir kabar', () {
+    const tulisan = 'Kelas daring lebih sering.';
+    final saran = find.descendant(of: find.byKey(const ValueKey('pertanyaan-saran')), matching: find.byType(TextField));
+
+    /// Peserta di Jadwal lalu di Beranda, dan satu formulir terbit. [popup]: formulirnya muncul sendiri di atas Beranda; tanpa itu
+    /// dibuka dari halaman Kabar. `sebelum` = entri riwayat halaman sebelum formulirnya terbuka.
+    Future<({_Dunia dunia, RouteInformation sebelum})> buka(WidgetTester tester, {bool popup = true}) async {
+      final dunia = await _mulai(tester, anggota: anggotaDiterima(PeranProgram.peserta), kabar: true, awal: Rute.jadwal);
+      final jadwal = _entri(tester);
+      await _ke(tester, Rute.beranda);
+      final beranda = _entri(tester);
+      if (!popup) await _dorong(tester, Rute.kabar);
+      dunia.repo.isiKabarProgram(idProgramContoh, [formulirKabar('f1', mulai: DateTime.utc(2027, 3, 10), popup: popup)]);
+      await tester.pumpAndSettle();
+      if (!popup) await ketuk(tester, find.widgetWithText(FilledButton, 'Isi formulir'));
+      expect(find.byType(DialogFormulirKabar), findsOneWidget);
+      return (dunia: dunia, sebelum: popup ? jadwal : beranda);
+    }
+
+    Future<void> jawab(WidgetTester tester) async {
+      await tester.ensureVisible(saran);
+      await tester.enterText(saran, tulisan);
+      await tester.pumpAndSettle();
+    }
+
+    for (final popup in [true, false]) {
+      testWidgets('Back peramban selagi mengisi bertanya dulu: ${popup ? 'popup di Beranda' : 'dibuka dari halaman Kabar'}', (tester) async {
+        final u = await buka(tester, popup: popup);
+        await jawab(tester);
+        await _backBertanya(tester, sebelum: u.sebelum, isian: find.text(tulisan));
+        expect(find.byType(DialogFormulirKabar), findsNothing, reason: 'formulirnya ditunda sampai portal dibuka lagi');
+      });
+    }
+
+    testWidgets('belum ada jawaban: Back peramban langsung pindah', (tester) async {
+      final u = await buka(tester);
+      await _backLangsung(tester, u.sebelum);
+    });
+
+    testWidgets('Back peramban selagi jawabannya dikirim: sesudah terkirim pertanyaannya hilang sendiri dan tidak bertanya lagi', (tester) async {
+      final u = await buka(tester);
+      final kirim = u.dunia.fungsi.tahan(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarJawab);
+      await jawab(tester);
+      await ketuk(tester, find.text('Tidak'));
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Kirim jawaban'));
+      await _backSelagiMenyimpan(
+        tester,
+        sebelum: u.sebelum,
+        selesaikan: () => kirim.complete({'dikirim': true, 'diperbaruiMs': 1}),
+        pesan: 'Jawabanmu sudah terkirim.',
+      );
+      await _backLangsung(tester, u.sebelum);
+    });
+
+    test('setiap halaman tempat formulir bisa terbuka menjaga isiannya dari Back peramban', () {
+      final ditemukan = <String>{};
+      void telusuri(List<RouteBase> rute, String induk) {
+        for (final r in rute) {
+          final jalur = r is GoRoute ? (r.path.startsWith('/') ? r.path : '$induk/${r.path}') : induk;
+          final awalan = rutePopupKabar.where((a) => jalur == a || jalur.startsWith('$a/')).firstOrNull;
+          if (r is GoRoute && awalan != null) {
+            ditemukan.add(awalan);
+            expect(r.onExit, isNotNull, reason: jalur);
+          }
+          telusuri(r.routes, jalur);
+        }
+      }
+
+      telusuri(tabelRute(), '');
+      expect(ditemukan, rutePopupKabar.toSet());
+    });
+  });
+
+  testWidgets('Alumni: Back peramban selagi mengisi data alumni bertanya dulu', (tester) async {
+    final tulis = TulisAlumniPalsu();
+    final dunia = await _mulai(tester, admin: true, awal: Rute.adminProgram, tambahan: [tulisAlumniProvider.overrideWithValue(tulis)]);
+    dunia.repo.isiAlumni(const []);
+    final sebelum = _entri(tester);
+    await _ke(tester, Rute.adminAlumni);
+    await ketuk(tester, find.text('Tambah alumni'));
+    await isiKolom(tester, 'Kampus', 'Universitas Contoh Jaya');
+    await tester.pumpAndSettle();
+    await _backBertanya(tester, sebelum: sebelum, isian: find.text('Universitas Contoh Jaya'));
+    expect(tulis.log, isEmpty);
+
+    await _ke(tester, Rute.adminAlumni);
+    await ketuk(tester, find.text('Tambah alumni'));
+    await _backLangsung(tester, sebelum);
+  });
+
+  group('layar QR absen', () {
+    final p = fasil.buatPertemuan(
+      fase: 2,
+      mulai: DateTime.utc(2027, 3, 15, 4),
+      selesai: DateTime.utc(2027, 3, 15, 6),
+      absenDibuka: true,
+      absenSampai: DateTime.utc(2027, 3, 15, 6),
+      bukaKe: 1,
+    );
+    final lokasi = Rute.qrAbsen(idProgramContoh, p.id);
+    final catatan = find.widgetWithText(TextField, 'Catatan untuk Budi S. (boleh kosong)');
+    final bonus = find.widgetWithText(TextField, 'Bonus');
+
+    /// Layar QR pertemuan yang absennya sedang dibuka, di atas Beranda. `sebelum` = entri riwayat Beranda.
+    Future<({_Dunia dunia, RouteInformation sebelum})> buka(WidgetTester tester) async {
+      final dunia = await _mulai(
+        tester,
+        anggota: fasil.keanggotaanFasilitator(),
+        awal: Rute.jadwal,
+        tambahan: [
+          layarNyalaProvider.overrideWithValue(fasil.LayarNyalaPalsu()),
+          asalAplikasiProvider.overrideWithValue(fasil.asalUji),
+        ],
+      );
+      dunia.repo
+        ..isiSlot(idProgramContoh, [fasil.buatSlot()])
+        ..isiPertemuan(idProgramContoh, [p])
+        ..isiAbsenPertemuan(idProgramContoh, p.id, [fasil.buatAbsen('uid-peserta-2', pertemuanId: p.id)])
+        ..isiAbstrakPertemuan(idProgramContoh, p.id, [fasil.buatAbstrak('uid-peserta-1', pertemuanId: p.id)])
+        ..isiPeringkat(idProgramContoh, [fasil.buatSkor('uid-peserta-1', 'Budi S.'), fasil.buatSkor('uid-peserta-2', 'Siti A.')]);
+      dunia.fungsi.atur(
+        Kontrak.callableKodeAbsen,
+        fasil.jawabanKode(sekarangMs: waktuAktif.millisecondsSinceEpoch, absenSampaiMs: p.absenSampai!.millisecondsSinceEpoch),
+      );
+      await _ke(tester, Rute.beranda);
+      final sebelum = _entri(tester);
+      await _dorong(tester, lokasi);
+      expect(find.byType(KodeQr), findsOneWidget);
+      return (dunia: dunia, sebelum: sebelum);
+    }
+
+    void diLayarQr(WidgetTester tester, {required bool bersama}) {
+      expect(find.text(_judulDialog), findsNothing);
+      expect(_lokasi(tester), lokasi);
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.text('Tutup absen'), bersama ? findsNothing : findsOneWidget);
+      expect(find.byTooltip('Keluar dari mode layar bersama'), bersama ? findsOneWidget : findsNothing);
+    }
+
+    testWidgets('Back peramban di Mode layar bersama hanya menutup mode itu; Back berikutnya kembali ke Beranda', (tester) async {
+      final u = await buka(tester);
+      await ketuk(tester, find.text('Mode layar bersama'));
+      diLayarQr(tester, bersama: true);
+      // Dokumen program berubah selagi layarnya dibagikan: modenya tetap.
+      u.dunia.repo.isiProgram(idProgramContoh, programContohKonsultasi());
+      await tester.pumpAndSettle();
+      diLayarQr(tester, bersama: true);
+
+      await _keEntri(tester, u.sebelum);
+      diLayarQr(tester, bersama: false);
+      await _keEntri(tester, u.sebelum);
+      expect(_lokasi(tester), Rute.beranda);
+      expect(find.byType(KodeQr), findsNothing);
+    });
+
+    testWidgets('keluar akun di Mode layar bersama: langsung ke halaman masuk', (tester) async {
+      final u = await buka(tester);
+      await ketuk(tester, find.text('Mode layar bersama'));
+      u.dunia.keluar();
+      await tester.pumpAndSettle();
+      expect(_router(tester).state.uri.path, Rute.masukHalaman);
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+    });
+
+    testWidgets('bonus belum disimpan di Mode layar bersama: Back pertama menutup mode, Back kedua bertanya', (tester) async {
+      final u = await buka(tester);
+      await tester.ensureVisible(bonus);
+      await tester.enterText(bonus, '3');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Mode layar bersama'));
+      await _router(tester).routeInformationProvider.didPushRouteInformation(u.sebelum);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        // Daftar hadirnya dibangun lagi dengan bonus terisi: yang sudah hadir tidak dianggap baru datang.
+        expect(find.textContaining('hadir baru ada di baris paling bawah'), findsNothing);
+      }
+      await tester.pumpAndSettle();
+      diLayarQr(tester, bersama: false);
+      expect(tester.widget<TextField>(bonus).controller?.text, '3');
+      await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Bonus 1 peserta belum disimpan.'));
+    });
+
+    testWidgets('bonus dan catatan peninjau sekaligus: tombol kembali bertanya satu kali, dan Batal tetap menjaga keduanya', (tester) async {
+      final u = await buka(tester);
+      await tester.ensureVisible(bonus);
+      await tester.enterText(bonus, '3');
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Ringkas lagi.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      diLayarQr(tester, bersama: false);
+      expect(find.text('Ringkas lagi.'), findsOneWidget);
+      // Catatannya dihapus lagi: bonusnya sendiri tetap ditanyakan, lewat Back peramban maupun tombol kembali.
+      await tester.enterText(catatan, '');
+      await tester.pumpAndSettle();
+      await _keEntri(tester, u.sebelum);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang bonus yang belum disimpan?'), findsOneWidget);
+      await _jawab(tester, 'Buang');
+      expect(find.byType(KodeQr), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('catatan peninjau abstrak tidak hilang selama Mode layar bersama, dan Back sesudahnya bertanya', (tester) async {
+      final u = await buka(tester);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Tambahkan contoh soalnya.');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Mode layar bersama'));
+      await tester.tap(find.byTooltip('Keluar dari mode layar bersama'));
+      await tester.pumpAndSettle();
+      diLayarQr(tester, bersama: false);
+      await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Tambahkan contoh soalnya.'));
+    });
+
+    testWidgets('catatan peninjau abstrak: Back peramban bertanya dulu', (tester) async {
+      final u = await buka(tester);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Ringkas lagi dengan bahasamu sendiri.');
+      await tester.pumpAndSettle();
+      await _backBertanya(tester, sebelum: u.sebelum, isian: find.text('Ringkas lagi dengan bahasamu sendiri.'));
+    });
+
+    testWidgets('catatan peninjau abstrak: tombol kembali bertanya, dan sesudah ditinjau tidak bertanya lagi', (tester) async {
+      final u = await buka(tester);
+      u.dunia.fungsi.atur(Kontrak.callableKelolaAbstrak, {'poin': 0}, aksi: Kontrak.aksiKelolaAbstrakTinjau);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Ringkas lagi.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      expect(find.text('Ringkas lagi.'), findsOneWidget);
+      await ketuk(tester, find.text('Tolak'));
+      expect(find.text('Abstrak Budi S. ditolak.'), findsOneWidget);
+      await _backLangsung(tester, u.sebelum);
+    });
+  });
+
+  testWidgets('layar QR seminar: Back peramban di Mode layar bersama hanya menutup mode itu', (tester) async {
+    const lokasi = '${Rute.adminProgram}/$idSeminar/qr';
+    final dunia = await _mulai(
+      tester,
+      admin: true,
+      sekarang: sekarangSeminar,
+      awal: Rute.adminProgram,
+      tambahan: [
+        layarNyalaProvider.overrideWithValue(fasil.LayarNyalaPalsu()),
+        asalAplikasiProvider.overrideWithValue(fasil.asalUji),
+      ],
+    );
+    dunia.repo
+      ..isiProgram(idSeminar, seminarContoh())
+      ..isiPendaftarProgram(idSeminar, pendaftarSeminarContoh());
+    dunia.fungsi.atur(
+      Kontrak.callableKodeAbsen,
+      fasil.jawabanKode(sekarangMs: sekarangSeminar.millisecondsSinceEpoch, absenSampaiMs: DateTime.utc(2027, 3, 6, 5).millisecondsSinceEpoch),
+    );
+    final sebelum = _entri(tester);
+    await _dorong(tester, lokasi);
+    await ketuk(tester, tombolBank('Mode layar bersama'));
+    expect(find.byTooltip('Keluar dari mode layar bersama'), findsOneWidget);
+
+    await _keEntri(tester, sebelum);
+    expect(_lokasi(tester), lokasi);
+    expect(find.byTooltip('Keluar dari mode layar bersama'), findsNothing);
+    expect(find.byType(KodeQr), findsOneWidget);
+    await _backLangsung(tester, sebelum);
+  });
+
+  // Detail yang memenuhi layar ponsel terasa seperti halaman sendiri: Back menutupnya lebih dulu, bukan meninggalkan halaman di
+  // belakangnya (A-194). Di layar lebar bentuknya dialog biasa dan Back tetap meninggalkan halamannya.
+  group('detail pengguna', () {
+    final cari = find.descendant(of: find.byKey(const ValueKey('cari-pengguna')), matching: find.byType(TextField));
+
+    Future<RouteInformation> buka(WidgetTester tester, {double lebar = 390}) async {
+      final dunia = await _mulai(
+        tester,
+        admin: true,
+        lebar: lebar,
+        awal: Rute.adminProgram,
+        tambahan: [
+          semuaPenggunaProvider.overrideWith((ref) => Stream.value([penggunaContoh(uid: 's1', nama: 'Siti Contoh'), penggunaContoh(uid: 's2', nama: 'Tono Contoh')])),
+          semuaPendaftaranAdminProvider.overrideWith((ref) async => [buatPeserta('s1', nama: 'Siti Contoh')]),
+        ],
+      );
+      dunia.fungsi.aturDengan(
+        Kontrak.callableAmbilFoto,
+        (data) => {
+          'foto': [
+            for (final uid in data['uids'] as List) {'uid': uid, 'status': 'kosong'},
+          ],
+        },
+        aksi: Kontrak.aksiAmbilFotoAkunAdmin,
+      );
+      final sebelum = _entri(tester);
+      await _ke(tester, Rute.adminPengguna);
+      await tester.enterText(cari, 'siti');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Siti Contoh'));
+      expect(find.byType(DetailPengguna), findsOneWidget);
+      return sebelum;
+    }
+
+    testWidgets('ponsel: Back peramban menutup detail dan kata carinya tetap; Back berikutnya meninggalkan halaman', (tester) async {
+      final sebelum = await buka(tester);
+      await _keEntri(tester, sebelum);
+      expect(find.byType(DetailPengguna), findsNothing);
+      expect(_lokasi(tester), Rute.adminPengguna);
+      expect(tester.widget<TextField>(cari).controller!.text, 'siti');
+      await _keEntri(tester, sebelum);
+      expect(_lokasi(tester), Rute.adminProgram);
+    });
+
+    testWidgets('ponsel: pendaftaran di detail tetap langsung membuka editor programnya', (tester) async {
+      await buka(tester);
+      await ketuk(tester, find.byIcon(Icons.chevron_right).last);
+      expect(find.byType(DetailPengguna), findsNothing);
+      expect(_lokasi(tester), Rute.adminProgramEditor(idProgramContoh, langkah: 'pendaftar'));
+    });
+
+    testWidgets('layar lebar: Back peramban meninggalkan halaman', (tester) async {
+      final sebelum = await buka(tester, lebar: 1280);
+      await _backLangsung(tester, sebelum);
+      expect(find.byType(DetailPengguna), findsNothing);
+    });
+  });
+
+  group('panel detail pendaftar', () {
+    const catatan = 'Lengkapi nama sekolahmu.';
+
+    /// Panel pendaftar p1 di editor program, dengan catatan yang belum disimpan. Kembaliannya entri riwayat daftar program.
+    Future<RouteInformation> buka(WidgetTester tester, {double lebar = 390}) async {
+      // Tinggi: daftarnya dibangun malas, dan di ponsel uji (huruf lebar) barisnya di bawah layar pertama.
+      final dunia = await _mulai(tester, admin: true, lebar: lebar, tinggi: 1600, awal: Rute.adminProgram);
+      dunia.repo
+        ..isiPendaftarProgram(idProgramContoh, [buatPeserta('p1')])
+        ..isiCatatanInternal(idProgramContoh, 'p1', null);
+      final sebelum = _entri(tester);
+      await _ke(tester, Rute.adminProgramEditor(idProgramContoh, langkah: 'pendaftar'));
+      await ketuk(tester, find.byKey(const ValueKey('baris-p1')));
+      expect(find.byType(PanelDetailPendaftar), findsOneWidget);
+      await isiKolom(tester, 'Catatan untuk pendaftar', catatan);
+      await tester.pumpAndSettle();
+      expect(_adaTanda(tester), isTrue);
+      return sebelum;
+    }
+
+    testWidgets('ponsel: Back peramban bertanya "Buang catatan?" sekali, lalu hanya menutup panelnya', (tester) async {
+      final sebelum = await buka(tester);
+      final editor = _lokasi(tester);
+      await _keEntri(tester, sebelum);
+      expect(find.text('Buang catatan?'), findsOneWidget);
+      expect(find.text(_judulDialog), findsNothing);
+      // Pertanyaannya sendiri lapisan paling atas: Back menutupnya, sama dengan Batal.
+      await _keEntri(tester, sebelum);
+      expect(find.text('Buang catatan?'), findsNothing);
+      expect(find.text(catatan), findsOneWidget);
+
+      await _keEntri(tester, sebelum);
+      await _jawab(tester, 'Buang');
+      expect(find.byType(PanelDetailPendaftar), findsNothing);
+      expect(_lokasi(tester), editor);
+      expect(_adaTanda(tester), isFalse);
+      await _backLangsung(tester, sebelum);
+    });
+
+    testWidgets('layar lebar: Back peramban bertanya sebelum meninggalkan editor', (tester) async {
+      final sebelum = await buka(tester, lebar: 1280);
+      await _backBertanya(tester, sebelum: sebelum, isian: find.text(catatan));
+    });
+  });
+
   testWidgets('tanpa perubahan jawabannya langsung, bukan Future: go_router menunda pindah halaman bila harus menunggu', (tester) async {
     await _mulai(tester, awal: _editorBaru);
     final konteks = tester.element(find.byType(HalamanEditorSoalSaya));
@@ -760,6 +1309,40 @@ void main() {
       await _ke(tester, '/admin/program');
       expect(find.text(_judulDialog), findsNothing);
       expect(_lokasi(tester), '/admin/program');
+    });
+
+    testWidgets('Pesan penerimaan: Back peramban selagi menulis bertanya dulu, dan sekali saja walau langkahnya juga berubah', (tester) async {
+      final dunia = await _mulai(tester, admin: true, awal: '/admin/program');
+      dunia.repo.isiKabarProgramAdmin(idProgramContoh, const []);
+      final sebelum = _entri(tester);
+      await _ke(tester, Rute.adminProgramEditor(idProgramContoh, langkah: 'pendaftaran'));
+      await isiKolom(tester, 'Kuota peserta (${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks})', '41');
+      await tester.pumpAndSettle();
+      expect(_adaTanda(tester), isTrue, reason: 'langkah Pendaftaran sendiri sudah berubah');
+      await ketuk(tester, find.byKey(const ValueKey('buat-penerimaan-peserta')));
+      await tester.enterText(find.byKey(const ValueKey('judul-penerimaan')), 'Selamat bergabung di kelas');
+      await tester.pumpAndSettle();
+      await _backBertanya(tester, sebelum: sebelum, isian: find.text('Selamat bergabung di kelas'));
+    });
+
+    testWidgets('Sertifikat tambahan: Back peramban selagi mengisi bertanya dulu', (tester) async {
+      final dunia = await _mulai(
+        tester,
+        admin: true,
+        awal: '/admin/program',
+        tambahan: [semuaPenggunaProvider.overrideWith((ref) => Stream.value(const []))],
+      );
+      dunia.fungsi
+        ..atur(Kontrak.callableKelolaKabar, {'jenis': 'bimbel', 'terpotong': false, 'calon': const []}, aksi: Kontrak.aksiKelolaKabarSertifikatCalon)
+        ..atur(Kontrak.callableKelolaKabar, {'terpotong': false, 'sertifikat': const []}, aksi: Kontrak.aksiKelolaKabarSertifikatDaftar);
+      final sebelum = _entri(tester);
+      await _ke(tester, Rute.adminProgramEditor(idProgramContoh, langkah: 'sertifikat'));
+      await ketuk(tester, find.text('Tambahan'));
+      await ketuk(tester, tombolBank('Tambah sertifikat tambahan'));
+      expect(_adaTanda(tester), isFalse);
+      await tester.enterText(find.byKey(const ValueKey('tambahan-nama')), 'Dr. Andi Contoh');
+      await tester.pumpAndSettle();
+      await _backBertanya(tester, sebelum: sebelum, isian: find.text('Dr. Andi Contoh'));
     });
 
     testWidgets('Profil dibuka di atas editor yang berubah: kembali dari Profil tanpa dialog, suntingan tetap', (tester) async {

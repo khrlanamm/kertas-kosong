@@ -1,12 +1,14 @@
-import 'dart:async' show unawaited;
-
-import 'package:flutter/services.dart' show ApplicationSwitcherDescription, SystemChrome;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../tema.dart' show Warna;
+import 'peramban_stub.dart' if (dart.library.js_interop) 'peramban_web.dart' show aturJudulPeramban;
 
 const String namaPortal = 'Portal Bimbel Ayo Kuliah';
+
+/// Memasang judul di browser. Sengaja tidak lewat `SystemChrome.setApplicationSwitcherDescription`, yang ikut mengganti warna bilah
+/// browser. Tes menggantinya untuk melihat judul yang dikirim.
+@visibleForTesting
+void Function(String judul) pasangJudulPeramban = aturJudulPeramban;
 
 /// Judul tab browser untuk [alamat], mis. "Jadwal | Portal Bimbel Ayo Kuliah". Sengaja tanpa nama program, tryout, atau orang:
 /// judul tersimpan di riwayat browser, dan harus tampil tanpa menunggu data.
@@ -84,8 +86,7 @@ VoidCallback ikutiJudulTab(GoRouter router) {
     final baru = delegasi.currentConfiguration.isEmpty ? namaPortal : judulTab(router.state.uri);
     if (baru == judul) return;
     judul = baru;
-    // Panggilan yang sama mengisi warna bilah browser, jadi warnanya harus tetap warna utama tema.
-    unawaited(SystemChrome.setApplicationSwitcherDescription(ApplicationSwitcherDescription(label: baru, primaryColor: Warna.tinta600.toARGB32())));
+    pasangJudulPeramban(baru);
   }
 
   // Dua frame: alamat baru dikirim ke browser sesudah frame pertama, dan browser memberi judul ke entri riwayat yang sedang

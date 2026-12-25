@@ -31,6 +31,7 @@ const _lokasiPenting = [
   '/konsultasi',
   '/pertemuan/p1/A_pu_1',
   '/pertemuan/p1/A_pu_1/qr',
+  '/pertemuan/p1/A_pu_1/materi',
   '/absen?p=p1&s=A_pu_1&k=abcdefghijklmnop',
   '/absen?p=p1&s=A_pu_1',
   '/absen',
@@ -228,6 +229,16 @@ void main() {
       expect(_jalur(_r('/data-saya', auth: StatusAuth.belumMasuk)), '/masuk');
     });
 
+    test('Data saya yang dibuka langsung datang lewat halaman gerbang lain: tetap dibuka, bukan ditahan di formulir', () {
+      for (final profil in const [StatusProfil.tidakAda, StatusProfil.ada(admin: false, lengkap: false)]) {
+        for (final gerbang in const ['/memuat', '/masuk', '/verifikasi-email']) {
+          expect(_r('$gerbang?ke=%2Fdata-saya%3Fbagian%3Dhapus-akun', profil: profil), '/data-saya?bagian=hapus-akun', reason: gerbang);
+        }
+        expect(_r('/memuat?ke=%2Fdata-saya-lain', profil: profil), '/lengkapi-profil?ke=%2Fdata-saya-lain');
+        expect(_r('/lengkapi-profil?ke=%2Fdata-saya', profil: profil), isNull, reason: 'formulir yang sudah terbuka tidak ditinggalkan');
+      }
+    });
+
     test('di /lengkapi-profil tetap di sana; dari /masuk dan /verifikasi-email diteruskan', () {
       expect(_r('/lengkapi-profil', profil: StatusProfil.tidakAda), isNull);
       expect(_r('/lengkapi-profil?ke=%2Fdaftar%2Ftentor', profil: StatusProfil.tidakAda), isNull);
@@ -397,6 +408,7 @@ void main() {
       '/soal-saya/s1',
       '/pertemuan/p1/A_pu_1',
       '/pertemuan/p1/A_pu_1/qr',
+      '/pertemuan/p1/A_pu_1/materi',
     ];
 
     test('/konsultasi terbuka untuk akun tanpa keanggotaan (peserta seminar, A-179); halamannya menjaga sendiri', () {

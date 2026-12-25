@@ -77,7 +77,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
     final b = _berakhir;
     final min = batasBerakhirMinimal(_p.fase, _p.poin.abstrakHari);
     if (!_p.bimbel || b == null || min == null || !b.isBefore(min)) return null;
-    return 'Tanggal berakhir harus minimal ${tanggalBatasBerakhir(_p.fase, _p.poin.abstrakHari)}.';
+    return 'Tanggal berakhir harus minimal ${formatTanggal(min)}.';
   }
 
   String? _galatJudul() {
@@ -113,6 +113,30 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
       if (hasil == null) _berubah = false;
     });
     if (hasil == null) widget.konteks.padaBerubah(false);
+  }
+
+  /// Program selesai: hanya pilihan ini yang masih bisa diubah, dan langsung disimpan karena bilah Simpan tidak ada. Mematikannya menutup
+  /// akses saat itu juga, jadi bertanya dulu.
+  Future<void> _ubahKonsultasiSelesai(bool nilai) async {
+    if (!nilai) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Tutup Konsultasi Jurusan?',
+        isi: '${_p.bimbel ? 'Anggota' : 'Peserta'} program ini langsung tidak bisa membuka Konsultasi Jurusan lagi.',
+        ya: 'Tutup konsultasi',
+      );
+      if (!ya || !mounted) return;
+    }
+    setState(() {
+      _sibuk = true;
+      _konsultasi = nilai;
+    });
+    final galat = await widget.konteks.simpan({'konsultasi': nilai});
+    if (!mounted) return;
+    setState(() {
+      _sibuk = false;
+      if (galat != null) _konsultasi = !nilai;
+    });
   }
 
   @override
@@ -267,6 +291,8 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
                               _konsultasi = v ?? false;
                               _tandai();
                             }
+                          : _p.status == StatusProgram.selesai && !_sibuk
+                          ? (v) => _ubahKonsultasiSelesai(v ?? false)
                           : null,
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,

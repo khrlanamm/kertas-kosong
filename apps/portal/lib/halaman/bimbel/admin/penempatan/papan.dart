@@ -3,7 +3,6 @@
 
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_anggota.dart';
-import '../../../../data/bimbel/model_program.dart';
 import '../../../../util/bimbel/penempatan.dart';
 
 /// Slot dari dokumen menjadi bentuk util penempatan (uid saja).
@@ -271,26 +270,4 @@ List<int?> pasangkanTermurah(int orang, int sel, int? Function(int orang, int se
       s = semula;
     }
   }
-}
-
-/// Ganti id slot (`A_pk`) di [pesan] dengan sebutan ramah ("kelas A, PK"). [slot] memberi kelas dan mapel tiap id.
-String pesanRamah(String pesan, List<SlotPenempatan> slot, ProgramBimbel program) {
-  var hasil = pesan;
-  // Daftar id mapel dalam kurung, mis. "(pk, pm)", dan kalimat "pk bukan pilihan mapel ...".
-  hasil = hasil.replaceAllMapped(RegExp(r'\(([a-z0-9]+(?:, [a-z0-9]+)*)\)'), (m) {
-    final ids = m[1]!.split(', ');
-    if (!ids.every((i) => program.mapelId(i) != null)) return m[0]!;
-    return '(${ids.map((i) => program.mapelId(i)!.tampil).join(', ')})';
-  });
-  for (final m in program.mapel) {
-    if (hasil.startsWith('${m.id} bukan pilihan mapel')) hasil = hasil.replaceFirst(m.id, m.tampil);
-  }
-  // Id terpanjang dulu supaya id yang saling memuat tidak salah ganti.
-  final urut = [...slot]..sort((a, b) => b.id.length.compareTo(a.id.length));
-  for (final s in urut) {
-    final sebutan = 'kelas ${s.kelas}, ${program.mapelId(s.mapel)?.tampil ?? s.mapel}';
-    hasil = hasil.replaceAll('Slot ${s.id}', 'Kelas ${s.kelas}, ${program.mapelId(s.mapel)?.tampil ?? s.mapel}').replaceAll('slot ${s.id}', sebutan);
-    hasil = hasil.replaceAll(RegExp('\\b${RegExp.escape(s.id)}\\b'), sebutan);
-  }
-  return hasil;
 }

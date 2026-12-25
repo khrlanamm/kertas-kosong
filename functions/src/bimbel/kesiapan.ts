@@ -10,6 +10,7 @@
  */
 
 import { kuotaSah, pesanKuota } from "./program/periksaProgram.js";
+import { tanggalPanjang } from "./sertifikat/murni.js";
 import { periksaStrukturPerBagian, rencanaPertemuan, type Struktur } from "./struktur.js";
 import {
   BATAS,
@@ -163,7 +164,7 @@ export function gerbangTerbit(m: MasukanKesiapan): ButirKesiapan[] {
       Number.isInteger(p.abstrakHari) && p.abstrakHari >= hariMin && p.abstrakHari <= hariMaks ? p.abstrakHari : POIN_BAWAAN.abstrakHari;
     if (p.berakhirMs < batasBerakhirMinimalMs(terakhir, abstrakHari)) {
       const hari = Math.max(BATAS.berakhirMinHari, abstrakHari);
-      hasil.push(butir("berakhirTerlaluAwal", `Tanggal berakhir harus minimal ${geserTanggal(terakhir, hari)}.`, "info"));
+      hasil.push(butir("berakhirTerlaluAwal", `Tanggal berakhir harus minimal ${tanggalPanjang(geserTanggal(terakhir, hari))}.`, "info"));
     }
   }
 
@@ -172,7 +173,7 @@ export function gerbangTerbit(m: MasukanKesiapan): ButirKesiapan[] {
   } else if (data !== null && !dokumenMenutupiRencana(data, m)) {
     // Penanda `pertemuanDibuat` hanya berarti "pernah dibuat": struktur yang bertambah sesudahnya (atau dokumen yang hilang) tidak
     // mengubahnya, jadi kesesuaian slot dan pertemuan dengan struktur sekarang dinilai di sini.
-    hasil.push(butir("pertemuanTidakSinkron", "Slot atau pertemuan belum sesuai struktur. Tekan Buat pertemuan.", "struktur"));
+    hasil.push(butir("pertemuanTidakSinkron", "Slot atau pertemuan belum sesuai struktur. Tekan Selaraskan pertemuan di langkah Struktur.", "struktur"));
   }
 
   for (const peran of PERAN) {
@@ -265,12 +266,22 @@ export function gerbangMulaiKelas(m: MasukanKesiapan): ButirKesiapan[] {
   if (bentrok > 0) hasil.push(butir("jadwalBentrok", `${bentrok} jadwal bertabrakan. Periksa di langkah Jadwal.`, "jadwal"));
   const tanpaMeet = m.berakhir === true ? [] : faseSatu.filter((x) => !x.adaMeet).map((x) => x.id);
   if (tanpaMeet.length > 0) {
-    hasil.push(butir("pertemuanTanpaMeet", `${tanpaMeet.length} pertemuan fase 1 belum punya tautan Meet: ${ringkasId(tanpaMeet)}.`, "jadwal"));
+    hasil.push(
+      butir(
+        "pertemuanTanpaMeet",
+        `${tanpaMeet.length} pertemuan fase 1 belum punya tautan Meet: ${ringkasId(tanpaMeet)}. Fasilitatornya memasang lewat tombol Pasang Meet di berandanya.`,
+        "jadwal",
+      ),
+    );
   }
 
   if (m.jumlah.pesertaDiterimaTanpaKelas > 0) {
     hasil.push(
-      butir("pesertaTanpaKelas", `${m.jumlah.pesertaDiterimaTanpaKelas} peserta diterima belum mendapat kelas.`, "penempatan"),
+      butir(
+        "pesertaTanpaKelas",
+        `${m.jumlah.pesertaDiterimaTanpaKelas} peserta diterima belum mendapat kelas. Tekan Bagi kelas otomatis di langkah Pendaftar.`,
+        "pendaftar",
+      ),
     );
   }
   if (m.jumlah.menunggu > AMBANG_PENDAFTAR_MENUNGGU) {

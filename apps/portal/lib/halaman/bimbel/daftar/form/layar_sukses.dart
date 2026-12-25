@@ -3,11 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../tema.dart';
 import '../../../../widget/umum.dart';
+import '../../../kabar/tombol_pesan_penerimaan.dart';
 
-/// Layar konfirmasi setelah pendaftaran terkirim (atau perubahan tersimpan).
+/// Layar konfirmasi setelah pendaftaran terkirim (atau perubahan tersimpan). Yang langsung diterima bisa membuka pesan
+/// penerimaannya dari sini: popupnya tidak muncul di halaman formulir (`ruteBolehPopup`).
 class LayarSukses extends StatelessWidget {
-  const LayarSukses({super.key, required this.status, required this.ubah, required this.seminar, required this.padaLanjut});
+  const LayarSukses({super.key, required this.programId, required this.status, required this.ubah, required this.seminar, required this.padaLanjut});
 
+  final String programId;
   final StatusPendaftar status;
 
   /// Mode ubah: data diperbarui, bukan pendaftaran baru.
@@ -54,6 +57,7 @@ class LayarSukses extends StatelessWidget {
               ),
               const SizedBox(height: Jarak.s2),
               Text(pesan, textAlign: TextAlign.center, style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
+              if (diterima) TombolPesanPenerimaan(programId: programId, jarakAtas: Jarak.s4, rata: Alignment.center),
               const SizedBox(height: Jarak.s6),
               FilledButton(key: const ValueKey('tombol-lanjut'), onPressed: padaLanjut, child: Text(seminar ? 'Lihat program' : 'Ke beranda')),
             ],
