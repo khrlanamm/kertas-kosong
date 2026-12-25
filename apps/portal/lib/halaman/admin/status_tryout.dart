@@ -58,6 +58,28 @@ String akibatUbahSoal(Ujian u, DateTime sekarang, {bool tambah = false, bool hap
   ].join(' ');
 }
 
+/// Akibat menambah atau memindah subtes, atau mengubah durasinya, di tryout yang sudah terbit; null bila tidak ada yang perlu
+/// ditanyakan. Subtes yang tidak dikerjakan bernilai 200, dan pada metode IRT subtes tanpa peserta meniadakan skor rata-rata
+/// (`skorTryout.ts`).
+String? akibatUbahSubtes(Ujian u, DateTime sekarang, {bool tambah = false, bool pindah = false, bool durasi = false}) {
+  if (!u.terbit || u.belumDibuka(sekarang)) return null;
+  if (u.sudahTutup(sekarang)) {
+    if (!tambah) return null;
+    final akibat = u.pengaturan.metodeSkor == MetodeSkor.irt
+        ? 'Skor rata-rata tidak tersedia untuk semua peserta bila skor dihitung lagi.'
+        : 'Subtes itu dihitung 200 untuk semua peserta saat skor dihitung lagi.';
+    return 'Tryout sudah ditutup, jadi tidak ada yang bisa mengerjakan subtes baru. $akibat';
+  }
+  if (tambah) {
+    return 'Peserta yang sudah selesai harus membuka tryout ini lagi untuk mengerjakan subtes baru. Yang tidak mengerjakannya dihitung '
+        '200 untuk subtes itu, sehingga skor rata-ratanya turun.';
+  }
+  if (pindah && !u.pengaturan.urutanBebas) {
+    return 'Urutan baru langsung berlaku. Peserta yang belum selesai mengikuti urutan ini mulai subtes berikutnya.';
+  }
+  return durasi ? 'Durasi baru hanya berlaku bagi peserta yang belum memulai subtes ini.' : null;
+}
+
 /// Langkah berikutnya bila peserta tryout belum punya skor rata-rata (bantuan "dari tryout" di hadiah dan kabar).
 String pesanBelumAdaSkor(Ujian u) {
   if (u.skorDihitung != null && u.skorMetode == MetodeSkor.irt) {

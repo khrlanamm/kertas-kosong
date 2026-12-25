@@ -91,6 +91,27 @@ void main() {
     }
   });
 
+  testWidgets('subtes ditambah sesudah peserta selesai: ia diajak mengerjakannya, bukan diberi tahu sudah selesai (A-224)', (tester) async {
+    final susulan = Ujian(
+      id: 'u1',
+      judul: 'Tryout Contoh',
+      terbit: true,
+      buka: ujianContoh.buka,
+      tutup: ujianContoh.tutup,
+      subtes: [...ujianContoh.subtes, const Subtes(id: 'susulan', nama: 'Subtes Susulan', durasiDetik: 600)],
+      jumlahSoal: const {'pu': 3, 'susulan': 1},
+    );
+    const sesi = Sesi(id: 'u1_x', uid: 'x', ujianId: 'u1', selesai: true, subtesSelesai: ['pu']);
+    await pasangTryout(tester, lokasi: alamatDetail, ujian: Stream.value(susulan), sesi: Stream.value(const [sesi]));
+    expect(find.textContaining('Kamu sudah menyelesaikan semua subtes'), findsNothing);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Mulai')).onPressed, isNotNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await pasangTryout(tester, lokasi: '/ujian', daftar: Stream.value([susulan]), sesi: Stream.value(const [sesi]));
+    expect(find.text('Sedang dikerjakan'), findsOneWidget);
+    expect(find.text('Selesai dikerjakan'), findsNothing);
+  });
+
   group('skor dan jumlah benar', () {
     const tutupLalu = 2;
     const tutupNanti = 7;

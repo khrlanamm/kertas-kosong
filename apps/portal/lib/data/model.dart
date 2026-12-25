@@ -421,6 +421,10 @@ class Ujian {
   /// Skor boleh ditampilkan ke peserta. Tryout yang dibuka lagi menyembunyikan skor lamanya: jawaban masih bisa berubah.
   bool skorTampil(DateTime sekarang) => sudahTutup(sekarang) && skorDihitung != null;
 
+  /// Semua subtes tryout ini sudah selesai di [s]. `Sesi.selesai` baru diperbarui saat sebuah subtes dikumpulkan, jadi masih benar
+  /// sesudah admin menambah subtes.
+  bool selesaiOleh(Sesi? s) => s != null && subtes.isNotEmpty && subtes.every((t) => s.subtesSelesai.contains(t.id));
+
   factory Ujian.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
     final jumlah = m['jumlahSoal'];

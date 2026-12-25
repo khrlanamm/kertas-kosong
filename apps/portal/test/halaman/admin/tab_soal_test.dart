@@ -249,6 +249,74 @@ void main() {
     expect(find.text('Soal ini akan dihapus permanen.'), findsOneWidget);
   });
 
+  // Tindakan di menu subtes pertama (layar lebar).
+  Future<void> aksiSubtes(WidgetTester tester, String nama) async {
+    await tester.tap(find.byTooltip('Aksi subtes').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(nama));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> jawab(WidgetTester tester, String tombol) async {
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(tombol)));
+    await tester.pumpAndSettle();
+  }
+
+  group('mengubah subtes tryout yang sudah terbit (A-224)', () {
+    final tanya = find.text('Ubah subtes tryout yang sudah terbit?');
+    final buka = _buatUjian(terbit: true);
+
+    testWidgets('menambah subtes: akibatnya disebut dulu, dan Batal tidak menulis apa pun', (tester) async {
+      for (final (tombol, tersimpan) in [('Batal', 0), ('Simpan', 1)]) {
+        final repo = RepoTryoutPalsu(const [], ujian: buka);
+        await _pasang(tester, ujian: buka, repo: repo, lebar: 1280, tinggi: 800);
+        await tester.tap(find.text('Tambah'));
+        await tester.pumpAndSettle();
+        await tester.enterText(_kolom('Nama subtes'), 'Subtes Susulan');
+        await jawab(tester, 'Simpan');
+        expect(tanya, findsOneWidget);
+        expect(find.textContaining('Peserta yang sudah selesai harus membuka tryout ini lagi'), findsOneWidget);
+        expect(repo.subtesDisimpan, isEmpty);
+        await jawab(tester, tombol);
+        expect(tanya, findsNothing);
+        expect(repo.subtesDisimpan, hasLength(tersimpan));
+      }
+    });
+
+    testWidgets('memindah subtes dan mengubah durasinya bertanya; mengganti namanya tidak', (tester) async {
+      final repo = RepoTryoutPalsu(const [], ujian: buka);
+      await _pasang(tester, ujian: buka, repo: repo, lebar: 1280, tinggi: 800);
+      await aksiSubtes(tester, 'Pindah ke bawah');
+      expect(find.textContaining('Urutan baru langsung berlaku.'), findsOneWidget);
+      await jawab(tester, 'Batal');
+      expect(repo.subtesDisimpan, isEmpty);
+      await aksiSubtes(tester, 'Pindah ke bawah');
+      await jawab(tester, 'Simpan');
+      expect([for (final s in repo.subtesDisimpan.single) s.id], ['pk', 'pu']);
+
+      await aksiSubtes(tester, 'Ubah');
+      await tester.enterText(_kolom('Durasi (menit)'), '35');
+      await jawab(tester, 'Simpan');
+      expect(find.textContaining('Durasi baru hanya berlaku bagi peserta yang belum memulai subtes ini.'), findsOneWidget);
+      await jawab(tester, 'Simpan');
+      expect(repo.subtesDisimpan.last.first.durasiDetik, 2100);
+
+      await aksiSubtes(tester, 'Ubah');
+      await tester.enterText(_kolom('Nama subtes'), 'Penalaran');
+      await jawab(tester, 'Simpan');
+      expect(tanya, findsNothing);
+      expect(repo.subtesDisimpan.last.first.nama, 'Penalaran');
+    });
+
+    testWidgets('tryout draf: langsung tersimpan', (tester) async {
+      final repo = RepoTryoutPalsu(const [], ujian: _ujian);
+      await _pasang(tester, repo: repo, lebar: 1280, tinggi: 800);
+      await aksiSubtes(tester, 'Pindah ke bawah');
+      expect(tanya, findsNothing);
+      expect(repo.subtesDisimpan, hasLength(1));
+    });
+  });
+
   group('dialog subtes di layar pendek dan sempit', () {
     // Papan ketik ponsel menyisakan kurang dari separuh layar; ponsel mendatar juga pendek.
     for (final (nama, lebar, tinggi, papanKetik) in const [('papan ketik terbuka', 360.0, 740.0, 410.0), ('ponsel mendatar', 844.0, 390.0, 0.0)]) {

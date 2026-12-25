@@ -57,17 +57,26 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     }
   }
 
+  /// Perubahan yang berakibat bagi peserta tryout yang sudah terbit ditanyakan dulu. True bila boleh disimpan.
+  Future<bool> _yakinUbahSubtes({bool tambah = false, bool pindah = false, bool durasi = false}) async {
+    final akibat = akibatUbahSubtes(_u, ref.read(detakProvider).value ?? DateTime.now(), tambah: tambah, pindah: pindah, durasi: durasi);
+    if (akibat == null) return true;
+    final ya = await konfirmasi(context, judul: 'Ubah subtes tryout yang sudah terbit?', isi: akibat, ya: 'Simpan');
+    return ya && mounted;
+  }
+
   Future<void> _editSubtes([Subtes? lama]) async {
     final hasil = await showDialog<Subtes>(
       context: context,
       builder: (_) => _DialogSubtes(subtes: lama),
     );
-    if (hasil == null) return;
+    if (hasil == null || !mounted) return;
+    if (!await _yakinUbahSubtes(tambah: lama == null, durasi: lama != null && lama.durasiDetik != hasil.durasiDetik)) return;
     final daftar = [..._u.subtes];
     final i = daftar.indexWhere((s) => s.id == hasil.id);
     i >= 0 ? daftar[i] = hasil : daftar.add(hasil);
     await _simpanSubtes(daftar);
-    setState(() => _subtes = hasil.id);
+    if (mounted) setState(() => _subtes = hasil.id);
   }
 
   Future<void> _hapusSubtes(Subtes s) async {
@@ -86,7 +95,7 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     final t = daftar[i];
     daftar[i] = daftar[j];
     daftar[j] = t;
-    await _simpanSubtes(daftar);
+    if (await _yakinUbahSubtes(pindah: true)) await _simpanSubtes(daftar);
   }
 
   /// Lembar bawah berisi daftar subtes lengkap (tambah, ubah, urutkan, hapus) untuk layar sempit. Tryout dipantau langsung

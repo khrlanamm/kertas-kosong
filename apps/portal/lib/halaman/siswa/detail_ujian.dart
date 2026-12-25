@@ -136,7 +136,7 @@ class _Isi extends ConsumerWidget {
     final tema = Theme.of(context);
     final tutup = ujian.sudahTutup(sekarang);
     final tampilHasil = ujian.pengaturan.hasilSegera || tutup;
-    final selesaiSemua = sesi?.selesai ?? false;
+    final selesaiSemua = ujian.selesaiOleh(sesi);
     final tampilSkor = ujian.skorTampil(sekarang);
     final keteranganSkor = _keteranganSkor();
 

@@ -131,7 +131,7 @@ class _KartuUjian extends StatelessWidget {
 
 /// Label status tryout dari sudut pandang peserta beserta nadanya; nada null = status netral (belum atau sudah lewat).
 (String, Nada?) statusUjianSiswa(Ujian u, Sesi? s, DateTime sekarang) {
-  if (s?.selesai ?? false) return ('Selesai dikerjakan', Nada.sukses);
+  if (u.selesaiOleh(s)) return ('Selesai dikerjakan', Nada.sukses);
   if (u.belumDibuka(sekarang)) return ('Dibuka ${formatTanggalSingkat(u.buka)}', Nada.info);
   if (u.sudahTutup(sekarang)) return (s == null ? 'Ditutup' : 'Ditutup, sebagian dikerjakan', null);
   if (s != null) return ('Sedang dikerjakan', Nada.peringatan);

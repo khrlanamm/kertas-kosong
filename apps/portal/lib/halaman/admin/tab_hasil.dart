@@ -31,9 +31,9 @@ enum _SaringHasil {
   final String label;
   final String kunci;
 
-  bool cocok(Sesi s) => switch (this) {
+  bool cocok(Ujian u, Sesi s) => switch (this) {
     semua => true,
-    belumSelesai => !s.selesai,
+    belumSelesai => !u.selesaiOleh(s),
     pelanggaran => s.pelanggaran > 0,
   };
 }
@@ -193,7 +193,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
         i + 1,
         x.nama,
         x.sekolah,
-        x.selesai ? 'Selesai' : 'Belum selesai',
+        u.selesaiOleh(x) ? 'Selesai' : 'Belum selesai',
         for (final s in u.subtes) ...[x.hasil[s.id]?.benar, _desimal(x.hasil[s.id]?.skor)],
         x.hasil.isEmpty ? null : x.totalBenar,
         _desimal(x.skorRata),
@@ -220,13 +220,13 @@ class _TabHasilState extends ConsumerState<TabHasil> {
       data: (daftar) {
         final terurut = urutkanSesiTryout(daftar);
         final peringkat = {for (final (i, s) in terurut.indexed) s.id: i + 1};
-        final selesai = daftar.where((s) => s.selesai).length;
+        final selesai = daftar.where(u.selesaiOleh).length;
         final mengerjakan = daftar.where((s) => s.subtesAktif != null).length;
         final cocok = [
           for (final s in terurut)
             if (cocokCari([s.nama, s.sekolah], _cari.text)) s,
         ];
-        final tampil = _urutkan(cocok.where(_saring.cocok).toList(), peringkat);
+        final tampil = _urutkan(cocok.where((s) => _saring.cocok(u, s)).toList(), peringkat);
         void urutkan(_Urut urut, bool naik) => setState(() {
           _urut = urut;
           _naik = naik;
@@ -316,7 +316,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                 awalanKunci: 'saring-hasil',
                 terpilih: _saring,
                 padaPilih: (v) => setState(() => _saring = v),
-                pilihan: [for (final f in _SaringHasil.values) PilihanSaring(f, f.label, jumlah: cocok.where(f.cocok).length, kunci: f.kunci)],
+                pilihan: [for (final f in _SaringHasil.values) PilihanSaring(f, f.label, jumlah: cocok.where((s) => f.cocok(u, s)).length, kunci: f.kunci)],
               ),
               const SizedBox(height: Jarak.s2),
               RingkasanSaring(tampil: tampil.length, total: daftar.length, satuan: 'peserta'),
@@ -362,7 +362,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                                     onPressed: () => bukaDialogDarurat(context, ujian: u, sesi: x),
                                   ),
                                   Text(x.nama),
-                                  if (!x.selesai)
+                                  if (!u.selesaiOleh(x))
                                     const Padding(
                                       padding: EdgeInsets.only(left: 8),
                                       child: Label('belum selesai', nada: Nada.peringatan),

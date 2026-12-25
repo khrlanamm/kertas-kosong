@@ -32,6 +32,7 @@ Sesi _sesi(String id, String nama, String sekolah, {required bool selesai, doubl
   nama: nama,
   sekolah: sekolah,
   selesai: selesai,
+  subtesSelesai: [if (selesai) 'pk'],
   hasil: {'pk': HasilSubtes(benar: benar, jumlah: 20, skor: skor)},
   totalBenar: benar,
   skorRata: skor,
@@ -285,6 +286,21 @@ void main() {
     expect(_baris(tester), [('Ani', '1'), ('Budi', '2'), ('Citra', '3')]);
   });
 
+  testWidgets('subtes ditambah sesudah peserta selesai: ia dihitung belum selesai lagi (A-224)', (tester) async {
+    final susulan = Ujian(
+      id: 'u1',
+      judul: 'Tryout Contoh',
+      terbit: true,
+      buka: DateTime.utc(2027, 5, 1),
+      tutup: DateTime.utc(2027, 5, 30),
+      subtes: [..._ujian.subtes, const Subtes(id: 'susulan', nama: 'Subtes Susulan', durasiDetik: 600)],
+    );
+    await _pasang(tester, ujian: susulan);
+    expect(find.text('0 selesai'), findsOneWidget);
+    expect(find.text('belum selesai'), findsNWidgets(3));
+    expect(_label(tester, 'belum-selesai'), 'Belum selesai (3)');
+  });
+
   testWidgets('catatan pengawasan: kejadian dan waktunya, dan batas penyimpanannya disebut bila tercapai', (tester) async {
     for (final penuh in [false, true]) {
       await _pasang(
@@ -320,6 +336,7 @@ void main() {
       ujianId: 'u1',
       nama: 'Ani',
       selesai: true,
+      subtesSelesai: ['pu', 'pk'],
       hasil: {'pu': HasilSubtes(benar: 21, jumlah: 30, kosong: 2), 'pk': HasilSubtes(benar: 9, jumlah: 20, kosong: 0)},
       totalBenar: 30,
     );
