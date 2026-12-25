@@ -100,12 +100,13 @@
     @keyframes muncul { from { opacity: 0; } }
     .muat-gagal { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 32px; }
     .muat-gagal p { font-weight: 600; }
-    #muat-ulang {
+    .muat-tombol {
       min-height: 44px; padding: 10px 24px; border: 0; border-radius: 999px; cursor: pointer;
       background: #3B7186; color: #FFFFFF; font: inherit; font-weight: 600;
     }
-    #muat-ulang:hover { background: #2F5D6E; }
-    #muat-ulang:focus-visible { outline: 3px solid #95C2D5; outline-offset: 2px; }
+    .muat-tombol:hover { background: #2F5D6E; }
+    .muat-tombol:focus-visible { outline: 3px solid #95C2D5; outline-offset: 2px; }
+    #muat-buntu p { margin: 4px 0 12px; }
     @media (prefers-reduced-motion: reduce) {
       #layar-muat, #muat-isi { transition: none; }
       #muat-lambat { animation: none; }
@@ -127,11 +128,17 @@
         </div>
         <p id="muat-label" role="status" aria-live="polite">Mengunduh portal</p>
         <p id="muat-langkah" aria-hidden="true">Langkah 1 dari 4</p>
-        <p id="muat-lambat" role="status" hidden>Koneksimu agak lambat. Tunggu sebentar, tidak perlu memuat ulang.</p>
+        <div id="muat-lambat" hidden>
+          <p role="status">Koneksimu agak lambat. Tunggu sebentar.</p>
+          <div id="muat-buntu" hidden>
+            <p id="muat-buntu-teks" role="status"></p>
+            <button type="button" id="muat-ulang-buntu" class="muat-tombol">Muat ulang</button>
+          </div>
+        </div>
       </div>
       <div id="muat-gagal" class="muat-gagal" hidden>
         <p role="alert">Portal gagal dimuat. Periksa koneksi internetmu, lalu muat ulang.</p>
-        <button type="button" id="muat-ulang">Muat ulang</button>
+        <button type="button" id="muat-ulang" class="muat-tombol">Muat ulang</button>
       </div>
     </div>
   </div>
