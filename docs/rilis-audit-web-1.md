@@ -2,9 +2,8 @@
 
 Tahap pertama dari audit website. Semua temuan dan statusnya ada di [audit-web-2026-12.md](audit-web-2026-12.md).
 
-- Status: siap dirilis, menunggu izin pemilik. Belum di-deploy.
+- Status: **tayang sejak 25 Desember 2026 pukul 13.57 WIB** dengan izin pemilik, dari commit `fe1af41`, tag `rilis-audit-web-1-2026-12-25`.
 - Yang di-deploy hanya `hosting:kertas-kosong` (website). Portal, fungsi, rules, dan indeks tidak berubah.
-- Sebaiknya tayang sebelum pendaftaran dibuka pada 31 Desember 2026.
 
 ## Yang berubah
 
@@ -32,10 +31,11 @@ Tahap pertama dari audit website. Semua temuan dan statusnya ada di [audit-web-2
 
 ## Sesudah deploy
 
-- [ ] `https://kertaskosong.id/daftar` menjawab 200 dan tidak berputar. Pengalihan `/Daftar` membedakan huruf besar, dan ini hanya bisa dipastikan di hosting sungguhan.
-- [ ] `/daftar/seminar` membuka halaman info seminar. `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator` membuka formulir di portal.
-- [ ] `/donasi` membuka tab donasi.
-- [ ] `/`, `/og.jpg`, dan satu berkas `/_astro/` menjawab 200 dengan `Cache-Control` yang benar.
+- [x] `https://kertaskosong.id/daftar` menjawab 200 dan tidak berputar. Pengalihan `/Daftar` membedakan huruf besar di hosting sungguhan.
+- [x] `/daftar/seminar` membuka halaman info seminar. `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator` membuka formulir di portal.
+- [x] `/donasi` membuka tab donasi.
+- [x] `/`, `/og.jpg`, dan satu berkas `/_astro/` menjawab 200 dengan `Cache-Control` yang benar.
+- [x] 29 halaman di produksi sama persis dengan hasil build.
 - [ ] Minta pengindeksan di Search Console untuk `/galeri`, `/karya-digital`, `/kegiatan`, `/kegiatan/bimbel-ayo-kuliah-2027`, `/privasi`, `/tentang`, dan `/twibbon/ayo-kuliah-2027`.
 - [ ] Buka menu, `/daftar`, dan halaman seminar di iPhone dan Android sungguhan.
 
