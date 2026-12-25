@@ -6,6 +6,7 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
 import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, repoBimbelProvider, uidAktifProvider;
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show FungsiBimbel;
+import '../../../layanan/bimbel/hasil_fungsi.dart' show FotoAkunAdmin;
 import '../../../util/admin/data_pengguna.dart' show FilterPengguna;
 
 // Provider menu Pengguna (A-182). Semua bisa di-override di tes.
@@ -116,34 +117,55 @@ class FotoPenggunaNotifier extends Notifier<Map<String, FotoMuat>> {
 
 final fotoPenggunaProvider = NotifierProvider.autoDispose<FotoPenggunaNotifier, Map<String, FotoMuat>>(FotoPenggunaNotifier.new);
 
+/// Jeda sebelum satu kelompok foto ekspor dicoba lagi, sesudah gagal pertama dan kedua.
+const List<Duration> _jedaUlangEkspor = [Duration(seconds: 1), Duration(seconds: 3)];
+
+/// Foto satu [kelompok] untuk ekspor, dicoba paling banyak tiga kali. Null bila tetap gagal, atau dibatalkan selagi menunggu.
+Future<List<FotoAkunAdmin>?> _ambilKelompok(FungsiBimbel fungsi, List<String> kelompok, bool Function() batal) async {
+  for (var i = 0; ; i++) {
+    try {
+      return await fungsi.ambilFotoAkunAdmin(kelompok);
+    } catch (_) {
+      if (i == _jedaUlangEkspor.length) return null;
+    }
+    await Future<void>.delayed(_jedaUlangEkspor[i]);
+    if (batal()) return null;
+  }
+}
+
 /// Ambil Foto Profil terbaru [uids] untuk ekspor, berkelompok. [kemajuan] dipanggil setelah tiap kelompok (selesai, total);
-/// [batal] diperiksa sebelum tiap kelompok. Hasil: uid ke (byte, tipe); akun tanpa foto tidak ada di peta. Galat diteruskan.
-Future<Map<String, ({Uint8List bytes, String tipe})>> ambilFotoEkspor(
+/// [batal] diperiksa sebelum tiap kelompok dan tiap percobaan ulang. Hasilnya `foto` (uid ke byte dan tipe; akun tanpa foto
+/// tidak ada di peta) dan `gagal` (uid yang fotonya tidak terambil): galat tidak menggagalkan foto lain.
+Future<({Map<String, ({Uint8List bytes, String tipe})> foto, Set<String> gagal})> ambilFotoEkspor(
   FungsiBimbel fungsi,
   List<String> uids, {
-  void Function(int selesai, int total)? kemajuan,
-  bool Function()? batal,
+  required void Function(int selesai, int total) kemajuan,
+  required bool Function() batal,
 }) async {
-  final hasil = <String, ({Uint8List bytes, String tipe})>{};
+  final foto = <String, ({Uint8List bytes, String tipe})>{};
+  final gagal = <String>{};
   final antre = [...uids];
-  var selesai = 0;
-  while (antre.isNotEmpty) {
-    if (batal?.call() ?? false) break;
+  var gagalBerturut = 0;
+  while (antre.isNotEmpty && !batal()) {
     final kelompok = antre.take(Kontrak.batasFotoAkunAdminUidMaks).toList();
     antre.removeRange(0, kelompok.length);
-    final foto = await fungsi.ambilFotoAkunAdmin(kelompok);
-    final tunda = <String>[];
-    for (final f in foto) {
-      if (f.tunda) {
-        tunda.add(f.uid);
-        continue;
+    final terambil = await _ambilKelompok(fungsi, kelompok, batal);
+    if (terambil == null) {
+      gagal.addAll(kelompok);
+      gagalBerturut++;
+      if (gagalBerturut == 2) {
+        // Koneksinya yang bermasalah: sisanya tidak ditunggu satu per satu.
+        gagal.addAll(antre);
+        antre.clear();
       }
-      final b = f.bytes;
-      if (b != null) hasil[f.uid] = (bytes: b, tipe: f.tipe);
+    } else {
+      gagalBerturut = 0;
+      for (final f in terambil) {
+        if (f.bytes case final b?) foto[f.uid] = (bytes: b, tipe: f.tipe);
+      }
+      antre.insertAll(0, [for (final f in terambil) if (f.tunda) f.uid]);
     }
-    antre.insertAll(0, tunda);
-    selesai += kelompok.length - tunda.length;
-    kemajuan?.call(selesai, uids.length);
+    kemajuan(uids.length - antre.length, uids.length);
   }
-  return hasil;
+  return (foto: foto, gagal: gagal);
 }

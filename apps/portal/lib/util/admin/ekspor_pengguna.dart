@@ -1,26 +1,35 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/bimbel/model_program.dart';
 import '../../halaman/bimbel/admin/pendaftar/saring.dart' show teksJawaban;
 import '../../widget/ringkasan_profil.dart' show barisProfil;
 import '../bimbel/penempatan.dart' show teksPilihanMapel;
 import '../profil.dart' show instansi, labelJenisKelamin, labelJenjang;
-import '../waktu.dart' show formatTanggalJam;
+import '../saring.dart' show normalCari;
+import '../waktu.dart' show keWib;
 import 'data_pengguna.dart';
 
 // Ekspor menu Pengguna (A-182): satu ZIP berisi `data-pengguna.xlsx` (lembar Pengguna dan Pendaftaran) dan folder `foto/`
-// berisi Foto Profil terbaru. Kolom "File foto" merujuk jalur relatif berkas di folder itu (dengan HYPERLINK), jadi setelah
-// ZIP diekstrak, foto bisa dibuka dari Excel. Semua di sini murni; byte foto diambil pemanggil.
+// berisi Foto Profil terbaru, atau berkas Excel itu saja (A-213). Kolom "File foto" merujuk jalur relatif berkas di folder itu
+// (dengan HYPERLINK), jadi setelah ZIP diekstrak, foto bisa dibuka dari Excel. Semua di sini murni; byte foto diambil pemanggil.
 
-/// Satu sel lembar kerja: teks biasa, atau tautan ke berkas relatif ([tautan] berisi jalurnya).
+const String mimeXlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/// Satu sel lembar kerja: teks biasa, angka, atau tautan ke berkas relatif ([tautan] berisi jalurnya).
 class SelXlsx {
-  const SelXlsx(this.teks, {this.tautan});
+  const SelXlsx(this.teks, {this.tautan}) : angka = null;
+
+  /// Angka bulat, supaya kolomnya bisa diurutkan. Nomor WhatsApp dan kode pos tetap teks: nol di depannya tidak boleh hilang.
+  SelXlsx.angka(int this.angka) : teks = '$angka', tautan = null;
 
   final String teks;
   final String? tautan;
+  final int? angka;
 }
 
 /// Satu lembar kerja: nama (≤ 31 karakter), kepala kolom, dan baris.
@@ -32,9 +41,10 @@ class LembarXlsx {
   final List<List<SelXlsx>> baris;
 }
 
-/// Nama berkas foto di ZIP: `foto/0007_siti-aminah.jpg`. [no] = nomor baris di lembar Pengguna, jadi nama selalu unik.
+/// Nama berkas foto di ZIP: `foto/0007_siti-aminah.jpg`. [no] = nomor baris di lembar Pengguna, jadi nama selalu unik. Huruf
+/// beraksen menjadi huruf dasarnya, sama dengan pencarian.
 String namaBerkasFotoEkspor(int no, String nama, String tipe) {
-  var aman = nama.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  var aman = normalCari(nama).replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
   if (aman.length > 40) aman = aman.substring(0, 40).replaceAll(RegExp(r'-+$'), '');
   final ekstensi = switch (tipe) {
     'image/png' => 'png',
@@ -44,10 +54,10 @@ String namaBerkasFotoEkspor(int no, String nama, String tipe) {
   return 'foto/${no.toString().padLeft(4, '0')}_${aman.isEmpty ? 'pengguna' : aman}.$ekstensi';
 }
 
-/// Nama berkas ZIP: `data-pengguna-2026-12-19.zip`.
-String namaBerkasEksporPengguna(DateTime waktu) {
+/// Nama berkas yang diunduh: `data-pengguna-2026-12-19.zip`, atau `.xlsx` bila tanpa foto.
+String namaBerkasEksporPengguna(DateTime waktu, {bool denganFoto = true}) {
   String dua(int n) => n.toString().padLeft(2, '0');
-  return 'data-pengguna-${waktu.year}-${dua(waktu.month)}-${dua(waktu.day)}.zip';
+  return 'data-pengguna-${waktu.year}-${dua(waktu.month)}-${dua(waktu.day)}.${denganFoto ? 'zip' : 'xlsx'}';
 }
 
 /// Kepala lembar Pengguna (urutan kolom tetap).
@@ -84,17 +94,27 @@ const List<String> kepalaLembarPendaftaran = [
   'Status',
   'Kelas',
   'Pilihan mapel',
-  'Mendaftar',
+  'Mendaftar (WIB)',
 ];
 
+final RegExp _empatAngka = RegExp(r'^\d{4}$');
+
 /// Susun dua lembar ekspor dari [baris] (sudah difilter) dengan [filter] yang sama. [fileFoto] = uid ke jalur berkas foto
-/// di ZIP (lihat [namaBerkasFotoEkspor]); akun tanpa foto tidak ada di peta. Bila filter memilih satu program, lembar
-/// Pendaftaran menambah satu kolom per pertanyaan pendaftaran peran itu (semua peran program, menurut urutan peran).
-List<LembarXlsx> lembarEksporPengguna(List<BarisPengguna> baris, FilterPengguna filter, {Map<String, String> fileFoto = const {}}) {
+/// di ZIP (lihat [namaBerkasFotoEkspor]); akun tanpa foto tidak ada di peta. [fotoGagal] = uid yang fotonya gagal diambil.
+/// [tanpaFoto]: fotonya tidak ikut diekspor, jadi kolom File foto hanya menulis siapa yang punya. Bila filter memilih satu
+/// program, lembar Pendaftaran menambah satu kolom per pertanyaan pendaftaran tiap peran, menurut urutan peran.
+List<LembarXlsx> lembarEksporPengguna(
+  List<BarisPengguna> baris,
+  FilterPengguna filter, {
+  Map<String, String> fileFoto = const {},
+  Set<String> fotoGagal = const {},
+  bool tanpaFoto = false,
+}) {
   final pengguna = <List<SelXlsx>>[];
   final pendaftaran = <List<SelXlsx>>[];
 
-  // Satu program dipilih: pertanyaan semua peran program itu, tanpa duplikat id.
+  // Satu program dipilih: pertanyaan tiap peran program itu. Id pertanyaan bisa sama di dua peran (program hasil Salin), jadi
+  // kolomnya per peran dan jawabannya hanya diisi untuk peran itu.
   ProgramBimbel? satuProgram;
   if (filter.programId != null) {
     for (final b in baris) {
@@ -103,49 +123,50 @@ List<LembarXlsx> lembarEksporPengguna(List<BarisPengguna> baris, FilterPengguna 
       }
     }
   }
-  final pertanyaan = <String, Pertanyaan>{};
-  if (satuProgram != null) {
-    for (final peran in PeranProgram.values) {
-      if (filter.peran != null && filter.peran != peran) continue;
-      for (final q in satuProgram.aturan(peran).pertanyaan) {
-        pertanyaan.putIfAbsent(q.id, () => q);
-      }
-    }
-  }
+  final pertanyaan = <(PeranProgram, Pertanyaan)>[
+    if (satuProgram != null)
+      for (final peran in PeranProgram.values)
+        if (filter.peran == null || filter.peran == peran)
+          for (final q in satuProgram.aturan(peran).pertanyaan) (peran, q),
+  ];
+  final banyakPeran = {for (final (peran, _) in pertanyaan) peran}.length > 1;
 
   for (var i = 0; i < baris.length; i++) {
     final b = baris[i];
     final p = b.pengguna;
-    final no = '${i + 1}';
+    final no = i + 1;
     final nilai = {for (final r in barisProfil(p.isiProfil)) r.kunci: r.nilai};
     final daftar = filter.pendaftaranTampil(b);
     final foto = fileFoto[p.uid];
     pengguna.add([
-      SelXlsx(no),
+      SelXlsx.angka(no),
       SelXlsx(p.nama),
       SelXlsx(p.email),
       SelXlsx(p.admin ? 'Admin' : 'Siswa'),
       SelXlsx(p.noHp),
       SelXlsx(p.instagram.isEmpty ? '' : '@${p.instagram}'),
       SelXlsx(labelJenisKelamin[p.jenisKelamin] ?? ''),
-      SelXlsx(nilai['tanggalLahir'] ?? ''),
+      SelXlsx(p.tanggalLahir),
       SelXlsx(p.luarNegeri ? (nilai['negara'] ?? '') : 'Indonesia'),
       SelXlsx(nilai['alamat'] ?? ''),
       SelXlsx(labelJenjang[p.jenjang] ?? ''),
       SelXlsx(instansi(p.isiProfil)),
       SelXlsx(p.kelas),
-      SelXlsx(p.tahunLulus),
+      _empatAngka.hasMatch(p.tahunLulus) ? SelXlsx.angka(int.parse(p.tahunLulus)) : SelXlsx(p.tahunLulus),
       SelXlsx(nilai['minat'] ?? ''),
       SelXlsx(nilai['s1'] ?? ''),
       SelXlsx(nilai['s2'] ?? ''),
       SelXlsx(daftar.map((d) => d.ringkas).join('\n')),
-      foto == null ? const SelXlsx('') : SelXlsx(foto, tautan: foto),
+      if (foto != null)
+        SelXlsx(foto, tautan: foto)
+      else
+        SelXlsx(fotoGagal.contains(p.uid) ? 'gagal diambil' : tanpaFoto && p.adaFoto ? 'ada' : ''),
     ]);
     for (final d in daftar) {
       final x = d.pendaftar;
       final namaMapel = d.program?.namaMapel ?? (String id) => id;
       pendaftaran.add([
-        SelXlsx(no),
+        SelXlsx.angka(no),
         SelXlsx(p.nama),
         SelXlsx(p.email),
         SelXlsx(d.judul),
@@ -154,9 +175,9 @@ List<LembarXlsx> lembarEksporPengguna(List<BarisPengguna> baris, FilterPengguna 
         SelXlsx(d.status.label),
         SelXlsx(x.kelas ?? ''),
         SelXlsx(x.data.pilihanMapel.isEmpty ? '' : teksPilihanMapel(x.data.pilihanMapel, namaMapel)),
-        SelXlsx(x.dibuat == null ? '' : formatTanggalJam(x.dibuat!)),
-        if (satuProgram != null)
-          for (final q in pertanyaan.values) SelXlsx(x.data.isian[q.id] == null ? '' : teksJawaban(x.data.isian[q.id]!, q)),
+        SelXlsx(x.dibuat == null ? '' : DateFormat('yyyy-MM-dd HH:mm').format(keWib(x.dibuat!))),
+        for (final (peran, q) in pertanyaan)
+          SelXlsx(d.peran == peran && x.data.isian[q.id] != null ? teksJawaban(x.data.isian[q.id]!, q) : ''),
       ]);
     }
   }
@@ -164,14 +185,15 @@ List<LembarXlsx> lembarEksporPengguna(List<BarisPengguna> baris, FilterPengguna 
     LembarXlsx(nama: 'Pengguna', kepala: kepalaLembarPengguna, baris: pengguna),
     LembarXlsx(
       nama: 'Pendaftaran',
-      kepala: [...kepalaLembarPendaftaran, if (satuProgram != null) for (final q in pertanyaan.values) q.label],
+      kepala: [...kepalaLembarPendaftaran, for (final (peran, q) in pertanyaan) banyakPeran ? '${peran.label}: ${q.label}' : q.label],
       baris: pendaftaran,
     ),
   ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Penulis XLSX kecil (SpreadsheetML), tanpa paket tambahan: teks sebaris (`inlineStr`), kepala tebal, dan rumus HYPERLINK.
+// Penulis XLSX kecil (SpreadsheetML), tanpa paket tambahan: teks sebaris (`inlineStr`), angka, kepala tebal, lebar kolom, dan
+// rumus HYPERLINK.
 
 /// Huruf kolom Excel untuk indeks 0-based: 0 = A, 25 = Z, 26 = AA.
 String hurufKolom(int i) {
@@ -196,7 +218,9 @@ String _xml(String v) {
 /// Teks diawali `= + - @` ditulis apa adanya sebagai teks (bukan rumus), jadi aman dari injeksi rumus; Excel tidak
 /// menafsirkan `inlineStr`.
 String _sel(String ref, SelXlsx s, {bool tebal = false}) {
-  final gaya = tebal ? ' s="1"' : '';
+  // Urutan gaya di `cellXfs`: 0 biasa, 1 kepala, 2 isi berbaris-baris (tanpa ini Excel menulisnya dalam satu baris).
+  final gaya = tebal ? ' s="1"' : s.teks.contains('\n') ? ' s="2"' : '';
+  if (s.angka case final n?) return '<c r="$ref"$gaya><v>$n</v></c>';
   final t = s.tautan;
   if (t != null) {
     final jalur = t.replaceAll('"', '');
@@ -205,10 +229,26 @@ String _sel(String ref, SelXlsx s, {bool tebal = false}) {
   return '<c r="$ref" t="inlineStr"$gaya><is><t xml:space="preserve">${_xml(s.teks)}</t></is></c>';
 }
 
+/// `<cols>`: tiap kolom selebar baris teks terpanjangnya, kepala ikut dihitung.
+String _lebarKolom(LembarXlsx l) {
+  if (l.kepala.isEmpty) return '';
+  int panjang(String teks) => teks.split('\n').map((b) => b.length).reduce(math.max);
+  final b = StringBuffer('<cols>');
+  for (var c = 0; c < l.kepala.length; c++) {
+    var n = panjang(l.kepala[c]);
+    for (final r in l.baris) {
+      if (c < r.length) n = math.max(n, panjang(r[c].teks));
+    }
+    b.write('<col min="${c + 1}" max="${c + 1}" width="${(n + 2).clamp(10, 60)}" customWidth="1"/>');
+  }
+  return (b..write('</cols>')).toString();
+}
+
 String _lembar(LembarXlsx l) {
   final b = StringBuffer('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
     ..write('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">')
     ..write('<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>')
+    ..write(_lebarKolom(l))
     ..write('<sheetData>');
   void baris(int r, List<SelXlsx> isi, {bool tebal = false}) {
     b.write('<row r="$r">');
@@ -279,7 +319,8 @@ Uint8List buatXlsx(List<LembarXlsx> lembar) {
         '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
         '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
         '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>'
         '</styleSheet>',
   );
   for (var i = 1; i <= n; i++) {

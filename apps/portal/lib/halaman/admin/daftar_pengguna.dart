@@ -199,50 +199,71 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     );
   }
 
-  Future<void> _ekspor(List<BarisPengguna> hasil, FilterPengguna filter) async {
-    final denganFoto = hasil.where((b) => b.pengguna.adaFoto).map((b) => b.uid).toList();
-    final kemajuan = ValueNotifier<(int, int)>((0, denganFoto.length));
-    var batal = false;
-    var dialogTerbuka = true;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        constraints: batasDialog,
-        scrollable: true,
-        title: const Text('Menyiapkan ekspor'),
-        content: ValueListenableBuilder<(int, int)>(
-          valueListenable: kemajuan,
-          builder: (context, k, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(k.$2 == 0 ? 'Menyusun berkas Excel.' : 'Mengambil foto ${k.$1}/${k.$2}'),
-              const SizedBox(height: Jarak.s3),
-              LinearProgressIndicator(value: k.$2 == 0 ? null : k.$1 / k.$2),
-            ],
-          ),
+  /// Isi ekspor [jumlah] akun, [berfoto] di antaranya punya foto: true dengan foto, false data saja, null batal.
+  Future<bool?> _tanyaIsiEkspor(int jumlah, int berfoto) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      constraints: batasDialog,
+      scrollable: true,
+      title: Text('Ekspor $jumlah pengguna'),
+      content: Text('Dengan foto: satu berkas ZIP berisi berkas Excel dan foto profil $berfoto akun. Data saja: hanya berkas Excel, dan langsung jadi.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        OutlinedButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Data saja (Excel)')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Data dan foto (ZIP)')),
+      ],
+    ),
+  );
+
+  /// Dialog kemajuan selagi foto diambil. Selesai saat dialognya tertutup.
+  Future<void> _tampilkanKemajuan(ValueNotifier<(int, int)> kemajuan, VoidCallback padaBatal) => showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      constraints: batasDialog,
+      scrollable: true,
+      title: const Text('Menyiapkan ekspor'),
+      content: ValueListenableBuilder<(int, int)>(
+        valueListenable: kemajuan,
+        builder: (context, k, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Mengambil foto ${k.$1}/${k.$2}'),
+            const SizedBox(height: Jarak.s3),
+            LinearProgressIndicator(value: k.$1 / k.$2),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              batal = true;
-              Navigator.of(context).pop();
-            },
-            child: const Text('Batal'),
-          ),
-        ],
       ),
-    ).then((_) => dialogTerbuka = false);
+      actions: [
+        TextButton(
+          onPressed: () {
+            padaBatal();
+            Navigator.of(context).pop();
+          },
+          child: const Text('Batal'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _ekspor(List<BarisPengguna> hasil, FilterPengguna filter) async {
+    final berfoto = [for (final b in hasil) if (b.pengguna.adaFoto) b.uid];
+    final denganFoto = berfoto.isEmpty ? false : await _tanyaIsiEkspor(hasil.length, berfoto.length);
+    if (denganFoto == null || !mounted) return;
+    final kemajuan = ValueNotifier<(int, int)>((0, berfoto.length));
+    var batal = false;
+    var dialogTerbuka = denganFoto;
+    if (denganFoto) _tampilkanKemajuan(kemajuan, () => batal = true).then((_) => dialogTerbuka = false);
 
     void tutup() {
       if (dialogTerbuka && mounted) Navigator.of(context, rootNavigator: true).pop();
     }
 
     try {
-      final foto = await ambilFotoEkspor(
+      final ambil = await ambilFotoEkspor(
         ref.read(fungsiBimbelProvider),
-        denganFoto,
+        denganFoto ? berfoto : const [],
         kemajuan: (a, b) => kemajuan.value = (a, b),
         batal: () => batal,
       );
@@ -250,17 +271,24 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
       final fileFoto = <String, String>{};
       final isiFoto = <String, Uint8List>{};
       for (var i = 0; i < hasil.length; i++) {
-        final f = foto[hasil[i].uid];
+        final f = ambil.foto[hasil[i].uid];
         if (f == null) continue;
         final jalur = namaBerkasFotoEkspor(i + 1, hasil[i].pengguna.nama, f.tipe);
         fileFoto[hasil[i].uid] = jalur;
         isiFoto[jalur] = f.bytes;
       }
-      final xlsx = buatXlsx(lembarEksporPengguna(hasil, filter, fileFoto: fileFoto));
-      final zip = zipEksporPengguna(xlsx, isiFoto);
+      final xlsx = buatXlsx(lembarEksporPengguna(hasil, filter, fileFoto: fileFoto, fotoGagal: ambil.gagal, tanpaFoto: !denganFoto));
+      final berkas = denganFoto ? zipEksporPengguna(xlsx, isiFoto) : xlsx;
       tutup();
-      await ref.read(pengunduhByteProvider)(namaBerkasEksporPengguna(DateTime.now()), zip, mime: 'application/zip');
-      if (mounted) tampilkanPesan(context, 'Ekspor ${hasil.length} pengguna dengan ${isiFoto.length} foto siap diunduh.');
+      await ref.read(pengunduhByteProvider)(namaBerkasEksporPengguna(DateTime.now(), denganFoto: denganFoto), berkas, mime: denganFoto ? 'application/zip' : mimeXlsx);
+      if (!mounted) return;
+      final gagal = ambil.gagal.length;
+      tampilkanPesan(
+        context,
+        'Ekspor ${hasil.length} pengguna${denganFoto ? ' dengan ${isiFoto.length} foto' : ''} siap diunduh.'
+        '${gagal == 0 ? '' : ' $gagal foto gagal diambil, lihat kolom File foto.'}',
+        lama: gagal == 0 ? null : const Duration(seconds: 10),
+      );
     } on UnsupportedError {
       tutup();
       if (mounted) tampilkanPesan(context, 'Unduh berkas hanya tersedia di versi web.', galat: true);

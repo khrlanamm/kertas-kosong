@@ -243,9 +243,18 @@ void main() {
     test('nama berkas foto: nomor 4 digit, slug, ekstensi dari tipe', () {
       expect(namaBerkasFotoEkspor(7, 'Siti Aminah, S.Pd.', 'image/jpeg'), 'foto/0007_siti-aminah-s-pd.jpg');
       expect(namaBerkasFotoEkspor(12, '', 'image/png'), 'foto/0012_pengguna.png');
-      expect(namaBerkasFotoEkspor(1, 'Ā' * 3, 'image/webp'), 'foto/0001_pengguna.webp');
+      expect(namaBerkasFotoEkspor(1, 'محمد', 'image/webp'), 'foto/0001_pengguna.webp', reason: 'tanpa huruf Latin');
       expect(namaBerkasFotoEkspor(3, 'a' * 80, 'image/jpeg').length, 'foto/0003_'.length + 40 + '.jpg'.length);
       expect(namaBerkasEksporPengguna(DateTime(2026, 12, 9)), 'data-pengguna-2026-12-09.zip');
+    });
+
+    test('nama berkas foto: huruf beraksen menjadi huruf dasarnya, petik dibuang (A-213)', () {
+      // Bentuk utuh, dan huruf ditambah tanda gabung seperti yang ditempel dari iPhone.
+      for (final nama in ['Jos\u00e9 \u00c1lvarez \u00d1and\u00fa', 'Jose\u0301 A\u0301lvarez N\u0303andu\u0301']) {
+        expect(namaBerkasFotoEkspor(5, nama, 'image/jpeg'), 'foto/0005_jose-alvarez-nandu.jpg');
+      }
+      expect(namaBerkasFotoEkspor(6, "Nur'aini", 'image/jpeg'), 'foto/0006_nuraini.jpg');
+      expect(namaBerkasFotoEkspor(8, '\u00e9' * 45, 'image/jpeg'), 'foto/0008_${'e' * 40}.jpg');
     });
 
     test('huruf kolom Excel', () {
@@ -277,6 +286,102 @@ void main() {
       expect(d.kepala.last, 'Pengalaman mengajar');
       expect(d.baris.single.last.teks, 'Dua tahun');
       expect(d.baris.single[d.kepala.indexOf('Program')].teks, 'Bimbel UTBK 2027');
+    });
+
+    test('pertanyaan dua peran: satu kolom per peran, juga bila id-nya sama (A-213)', () {
+      final p = ProgramBimbel(
+        id: 'b3',
+        jenis: JenisProgram.bimbel,
+        judul: 'B3',
+        aturanPerPeran: const {
+          PeranProgram.peserta: AturanPeran(pertanyaan: [Pertanyaan(id: 'q1', label: 'Surat motivasi')]),
+          PeranProgram.tentor: AturanPeran(pertanyaan: [Pertanyaan(id: 'q1', label: 'Pengalaman mengajar')]),
+        },
+      );
+      final g = gabungPengguna(
+        [_ani, _budi],
+        [
+          _daftar('u1', 'b3', peran: 'tentor', data: {'isian': {'q1': {'teks': 'Dua tahun'}}}),
+          _daftar('u2', 'b3', data: {'isian': {'q1': {'teks': 'Ingin kuliah'}}}),
+        ],
+        [p],
+      );
+      final tambahan = kepalaLembarPendaftaran.length;
+      final semua = const FilterPengguna().denganProgram(p);
+      final d = lembarEksporPengguna(semua.terapkan(g), semua)[1];
+      expect(d.kepala.sublist(tambahan), ['Peserta: Surat motivasi', 'Tentor: Pengalaman mengajar']);
+      expect([for (final b in d.baris) [for (final s in b.sublist(tambahan)) s.teks]], [
+        ['', 'Dua tahun'],
+        ['Ingin kuliah', ''],
+      ]);
+      final tentor = semua.denganPeran(PeranProgram.tentor);
+      final satu = lembarEksporPengguna(tentor.terapkan(g), tentor)[1];
+      expect(satu.kepala.sublist(tambahan), ['Pengalaman mengajar'], reason: 'satu peran: tanpa awalan');
+      expect(satu.baris.single.last.teks, 'Dua tahun');
+    });
+
+    // Dibuka di Excel: kolom angka dan tanggal bisa diurutkan, isi berbaris-baris tidak menyatu, dan kolomnya selebar isinya (A-213).
+    group('isi sel di berkasnya (A-213)', () {
+      final g = gabungPengguna(
+        const [
+          Pengguna(uid: 'a', nama: 'Ani', email: 'ani@contoh.id', peran: Peran.siswa, noHp: '081234567890', tanggalLahir: '2008-08-15', tahunLulus: '2027', sekolah: 'SMA Contoh', jenjang: 'sma'),
+          Pengguna(uid: 'b', nama: 'Budi', email: 'budi@contoh.id', peran: Peran.siswa, tahunLulus: 'belum tahu', kota: 'Kota Contoh', alamat: 'Jalan yang panjang sekali, sangat panjang, lebih panjang daripada lebar kolom terbesar di lembar ini'),
+        ],
+        [
+          _daftar('a', 'b1', dibuat: DateTime.utc(2026, 12, 24, 13, 7)),
+          _daftar('a', 's1', jenis: 'seminar', dibuat: DateTime.utc(2026, 12, 24, 18)),
+        ],
+        [_bimbel, _seminar],
+      );
+      late final Archive berkas = ZipDecoder().decodeBytes(buatXlsx(lembarEksporPengguna(g, const FilterPengguna())));
+      String isi(String nama) => utf8.decode(berkas.findFile(nama)!.content as List<int>);
+      late final String pengguna = isi('xl/worksheets/sheet1.xml');
+      late final String pendaftaran = isi('xl/worksheets/sheet2.xml');
+      String sel(String lembar, List<String> kepala, String kolom, int baris) {
+        final ref = '${hurufKolom(kepala.indexWhere((k) => k.startsWith(kolom)))}$baris';
+        return RegExp('<c r="$ref".*?</c>', dotAll: true).firstMatch(lembar)![0]!;
+      }
+
+      test('No dan Tahun lulus berupa angka; nomor WhatsApp tetap teks', () {
+        expect(sel(pengguna, kepalaLembarPengguna, 'No', 2), '<c r="A2"><v>1</v></c>');
+        expect(sel(pengguna, kepalaLembarPengguna, 'No', 3), '<c r="A3"><v>2</v></c>');
+        expect(sel(pendaftaran, kepalaLembarPendaftaran, 'No', 3), '<c r="A3"><v>1</v></c>');
+        expect(sel(pengguna, kepalaLembarPengguna, 'Tahun lulus', 2), contains('<v>2027</v>'));
+        expect(sel(pengguna, kepalaLembarPengguna, 'Tahun lulus', 3), contains('t="inlineStr"'));
+        expect(sel(pengguna, kepalaLembarPengguna, 'Nomor WhatsApp', 2), contains('>081234567890</t>'));
+      });
+
+      test('tanggal bisa diurutkan sebagai teks, dan jam mendaftar menurut WIB', () {
+        expect(sel(pengguna, kepalaLembarPengguna, 'Tanggal lahir', 2), contains('>2008-08-15</t>'));
+        expect(sel(pengguna, kepalaLembarPengguna, 'Tanggal lahir', 3), contains('></t>'));
+        expect(kepalaLembarPendaftaran.last, 'Mendaftar (WIB)');
+        expect(sel(pendaftaran, kepalaLembarPendaftaran, 'Mendaftar', 2), contains('>2026-12-25 01:00</t>'));
+        expect(sel(pendaftaran, kepalaLembarPendaftaran, 'Mendaftar', 3), contains('>2026-12-24 20:07</t>'));
+      });
+
+      test('hanya sel berbaris-baris yang memakai gaya ketiga', () {
+        expect(sel(pengguna, kepalaLembarPengguna, 'Pendaftaran', 2), startsWith('<c r="R2" t="inlineStr" s="2">'));
+        expect('s="2"'.allMatches(pengguna).length, 1);
+        final gaya = RegExp('<cellXfs count="(\\d+)">(.*?)</cellXfs>').firstMatch(isi('xl/styles.xml'))!;
+        expect(gaya[1], '3');
+        expect('<xf '.allMatches(gaya[2]!).length, 3);
+        expect(gaya[2], endsWith('<alignment vertical="top" wrapText="1"/></xf>'));
+      });
+
+      test('lebar kolom menurut isinya, 10 sampai 60, ditulis sebelum baris data', () {
+        for (final (lembar, kepala) in [(pengguna, kepalaLembarPengguna), (pendaftaran, kepalaLembarPendaftaran)]) {
+          final cols = RegExp('</sheetViews><cols>(.*?)</cols><sheetData>').firstMatch(lembar)![1]!;
+          final lebar = [for (final m in RegExp('<col min="(\\d+)" max="(\\d+)" width="(\\d+)" customWidth="1"/>').allMatches(cols)) (m[1], m[2], int.parse(m[3]!))];
+          expect([for (final (a, b, _) in lebar) (a, b)], [for (var i = 1; i <= kepala.length; i++) ('$i', '$i')]);
+          int kolom(String nama) => lebar[kepala.indexOf(nama)].$3;
+          expect(kolom('No'), 10);
+          expect([for (final (_, _, n) in lebar) n], everyElement(inInclusiveRange(10, 60)));
+          if (kepala != kepalaLembarPengguna) continue;
+          expect(kolom('Email'), 'budi@contoh.id'.length + 2);
+          expect(kolom('Alamat'), 60);
+          expect(kolom('Pendaftaran'), 'Seminar Ayo Kuliah · Seminar · Diterima'.length + 2, reason: 'baris terpanjang di dalam sel, bukan seluruh isinya');
+        }
+      });
     });
 
     test('jawaban pilihan memakai label opsi', () {

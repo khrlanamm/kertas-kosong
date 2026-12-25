@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -113,7 +114,7 @@ Map<String, Object?> _jawabFoto(Map<String, Object?> data) => {
 
 /// [repoProgram]: daftar program dibaca lewat repo palsu ini dan `programAdminProvider` yang asli, seperti di portal. Bawaannya
 /// [_program] apa adanya. [router]: pasang lewat rute (lihat [_router]). [akun]: akun yang masuk; [pendaftaran]: pembaca
-/// pendaftaran semua program, bawaannya [_pendaftaran].
+/// pendaftaran semua program, bawaannya [_pendaftaran]. [jawabFoto]: jawaban `ambilFoto.akunAdmin`.
 Future<_Pasang> _pasang(
   WidgetTester tester, {
   List<Override> sumber = const [],
@@ -121,12 +122,13 @@ Future<_Pasang> _pasang(
   GoRouter? router,
   Stream<User?>? akun,
   Future<List<PendaftarProgram>> Function()? pendaftaran,
+  Map<String, Object?> Function(Map<String, Object?> data) jawabFoto = _jawabFoto,
   double lebar = 1280,
   double tinggi = 800,
   double skala = 1.0,
 }) async {
   final repo = _RepoPeran();
-  final fungsi = FakeFungsiBimbel()..aturDengan(Kontrak.callableAmbilFoto, _jawabFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
+  final fungsi = FakeFungsiBimbel()..aturDengan(Kontrak.callableAmbilFoto, jawabFoto, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
   final unduhan = <(String, Uint8List)>[];
   aturLayar(tester, lebar, tinggi);
   await tester.pumpWidget(
@@ -180,6 +182,14 @@ Future<void> _buka(WidgetTester tester, String chip) async {
 Future<void> _pilih(WidgetTester tester, String chip, String item) async {
   await _buka(tester, chip);
   await tester.tap(find.byKey(ValueKey(item)));
+  await tester.pumpAndSettle();
+}
+
+/// Ketuk Ekspor lalu [pilihan] di dialognya.
+Future<void> _ekspor(WidgetTester tester, String pilihan) async {
+  await tester.tap(find.byKey(const ValueKey('ekspor-pengguna')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(pilihan));
   await tester.pumpAndSettle();
 }
 
@@ -629,8 +639,7 @@ void main() {
 
   testWidgets('ekspor: ZIP berisi xlsx dan foto akun berfoto, nama berkas dirujuk di lembar', (tester) async {
     final p = await _pasang(tester);
-    await tester.tap(find.byKey(const ValueKey('ekspor-pengguna')));
-    await tester.pumpAndSettle();
+    await _ekspor(tester, 'Data dan foto (ZIP)');
     expect(p.unduhan.length, 1);
     expect(p.unduhan.single.$1, matches(RegExp(r'^data-pengguna-\d{4}-\d{2}-\d{2}\.zip$')));
     final arsip = ZipDecoder().decodeBytes(p.unduhan.single.$2);
@@ -639,6 +648,133 @@ void main() {
     final lembar = String.fromCharCodes(xlsx.findFile('xl/worksheets/sheet1.xml')!.content as List<int>);
     expect(lembar, contains('HYPERLINK(&quot;foto/0003_citra-siswa.png&quot;'));
     expect(find.text('Ekspor 3 pengguna dengan 1 foto siap diunduh.'), findsOneWidget);
+  });
+
+  // Satu pengambilan foto yang gagal dulu membuang semua foto yang sudah terambil, dan data tidak bisa diekspor tanpa foto.
+  group('ekspor saat foto gagal atau tidak diperlukan (A-213)', () {
+    List<Pengguna> berfoto(int n) => [for (var i = 1; i <= n; i++) Pengguna(uid: 'f$i', nama: 'Orang $i', email: 'o$i@contoh.id', peran: Peran.siswa, adaFoto: true)];
+    Map<String, Object?> semuaAda(Map<String, Object?> data) => {
+      'foto': [for (final u in data['uids'] as List) {'uid': u, 'status': 'ada', 'tipe': 'image/png', 'base64': pngKecilBase64}],
+    };
+    List<String> uids(Map<String, Object?> data) => (data['uids'] as List).cast<String>();
+
+    /// Halaman dengan [n] akun berfoto. Yang dikembalikan kedua: uid tiap panggilan foto sesudah avatar di layar dimuat.
+    /// [gagal] menentukan panggilan ekspor yang gagal.
+    Future<(_Pasang, List<List<String>>)> pasang(WidgetTester tester, int n, {required bool Function(List<String> uids) gagal}) async {
+      final p = await _pasang(tester, sumber: [semuaPenggunaProvider.overrideWith((ref) => Stream.value(berfoto(n)))], jawabFoto: semuaAda);
+      final panggilan = <List<String>>[];
+      p.fungsi.aturDengan(Kontrak.callableAmbilFoto, (data) {
+        panggilan.add(uids(data));
+        if (gagal(panggilan.last)) throw Exception('unavailable');
+        return semuaAda(data);
+      }, aksi: Kontrak.aksiAmbilFotoAkunAdmin);
+      return (p, panggilan);
+    }
+
+    /// Lewati jeda sebelum mencoba lagi: 4 detik (1 + 3) per kelompok yang gagal terus. Tidak lebih lama, supaya pesannya masih tampil.
+    Future<void> tungguUlang(WidgetTester tester, int detik) async {
+      for (var i = 0; i < detik; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    /// Isi lembar Pengguna di berkas xlsx [byte].
+    String lembarPengguna(List<int> byte) => utf8.decode(ZipDecoder().decodeBytes(byte).findFile('xl/worksheets/sheet1.xml')!.content as List<int>);
+
+    testWidgets('satu kelompok gagal dua kali lalu berhasil: semua foto ada', (tester) async {
+      var sisa = 2;
+      final (p, panggilan) = await pasang(tester, 12, gagal: (u) => u.first == 'f11' && sisa-- > 0);
+      await _ekspor(tester, 'Data dan foto (ZIP)');
+      await tungguUlang(tester, 5);
+      expect([for (final u in panggilan) u.first], ['f1', 'f11', 'f11', 'f11'], reason: 'dua kali dicoba lagi');
+      expect(ZipDecoder().decodeBytes(p.unduhan.single.$2).files.length, 13);
+      expect(find.text('Ekspor 12 pengguna dengan 12 foto siap diunduh.'), findsOneWidget);
+    });
+
+    testWidgets('satu kelompok gagal terus: ekspornya tetap jadi, dan yang kurang ditandai', (tester) async {
+      final (p, panggilan) = await pasang(tester, 25, gagal: (u) => u.first == 'f11');
+      await _ekspor(tester, 'Data dan foto (ZIP)');
+      await tungguUlang(tester, 5);
+      expect([for (final u in panggilan) u.first], ['f1', 'f11', 'f11', 'f11', 'f21']);
+      final arsip = ZipDecoder().decodeBytes(p.unduhan.single.$2);
+      expect(arsip.files.where((f) => f.name.startsWith('foto/')).length, 15);
+      final lembar = lembarPengguna(arsip.findFile('data-pengguna.xlsx')!.content as List<int>);
+      expect('gagal diambil</t>'.allMatches(lembar).length, 10);
+      expect(find.text('Ekspor 25 pengguna dengan 15 foto siap diunduh. 10 foto gagal diambil, lihat kolom File foto.'), findsOneWidget);
+    });
+
+    testWidgets('koneksi mati: sesudah dua kelompok gagal berturut-turut sisanya tidak dicoba', (tester) async {
+      final (p, panggilan) = await pasang(tester, 45, gagal: (_) => true);
+      await _ekspor(tester, 'Data dan foto (ZIP)');
+      await tungguUlang(tester, 9);
+      expect([for (final u in panggilan) u.first], ['f1', 'f1', 'f1', 'f11', 'f11', 'f11']);
+      expect('gagal diambil</t>'.allMatches(lembarPengguna(ZipDecoder().decodeBytes(p.unduhan.single.$2).findFile('data-pengguna.xlsx')!.content as List<int>)).length, 45);
+      expect(find.text('Ekspor 45 pengguna dengan 0 foto siap diunduh. 45 foto gagal diambil, lihat kolom File foto.'), findsOneWidget);
+    });
+
+    testWidgets('Batal selagi menunggu percobaan berikutnya: tidak ada yang diunduh', (tester) async {
+      final (p, panggilan) = await pasang(tester, 25, gagal: (u) => u.first == 'f11');
+      await tester.tap(find.byKey(const ValueKey('ekspor-pengguna')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Data dan foto (ZIP)'));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.text('Mengambil foto 10/25'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tungguUlang(tester, 20);
+      expect(panggilan.length, 2);
+      expect(p.unduhan, isEmpty);
+      expect(find.textContaining('siap diunduh'), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('Data saja: berkas Excel tanpa mengambil foto; kolom File foto tetap memberi tahu siapa yang punya', (tester) async {
+      final (p, panggilan) = await pasang(tester, 25, gagal: (_) => true);
+      await _ekspor(tester, 'Data saja (Excel)');
+      expect(panggilan, isEmpty);
+      expect(p.unduhan.single.$1, matches(RegExp(r'^data-pengguna-\d{4}-\d{2}-\d{2}\.xlsx$')));
+      expect('>ada</t>'.allMatches(lembarPengguna(p.unduhan.single.$2)).length, 25);
+      expect(find.text('Ekspor 25 pengguna siap diunduh.'), findsOneWidget);
+    });
+
+    testWidgets('tanpa akun berfoto: langsung berkas Excel, tanpa pertanyaan', (tester) async {
+      final p = await _pasang(tester);
+      await _pilih(tester, 'foto', 'filter-foto-belum');
+      await tester.tap(find.byKey(const ValueKey('ekspor-pengguna')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(p.unduhan.single.$1, endsWith('.xlsx'));
+      expect(lembarPengguna(p.unduhan.single.$2), isNot(contains('>ada</t>')));
+      expect(find.text('Ekspor 2 pengguna siap diunduh.'), findsOneWidget);
+    });
+
+    testWidgets('Batal di pilihannya: tidak terjadi apa-apa', (tester) async {
+      final p = await _pasang(tester);
+      final awal = p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).length;
+      await _ekspor(tester, 'Batal');
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(p.unduhan, isEmpty);
+      expect(p.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto).length, awal);
+    });
+
+    for (final (lebar, tinggi) in ukuranLayar) {
+      testWidgets('pilihannya utuh di $lebar x $tinggi, skala teks 2', (tester) async {
+        await _pasang(tester, lebar: lebar, tinggi: tinggi, skala: 2);
+        await tester.ensureVisible(find.byKey(const ValueKey('ekspor-pengguna')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('ekspor-pengguna')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        for (final t in ['Data dan foto (ZIP)', 'Data saja (Excel)', 'Batal']) {
+          await tester.ensureVisible(find.text(t));
+          await tester.pumpAndSettle();
+          expect(find.text(t).hitTestable(), findsOneWidget, reason: t);
+          expect(paragraf(tester, find.text(t)).didExceedMaxLines, isFalse, reason: t);
+        }
+      });
+    }
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {
