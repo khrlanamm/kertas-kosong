@@ -39,6 +39,14 @@ function siapkanMuncul() {
   document.querySelectorAll("[data-muncul]").forEach((el) => {
     terlihat(el, () => el.classList.add("terlihat"));
   });
+  // Tombol Tab bisa mendarat di kartu yang baru masuk layar sedikit. Kartu itu langsung ditampilkan.
+  addEventListener("focusin", ({ target }) => {
+    let el = (target as Element).closest("[data-muncul]");
+    while (el) {
+      el.classList.add("terlihat");
+      el = el.parentElement?.closest("[data-muncul]") ?? null;
+    }
+  });
   document.querySelectorAll(".stabilo").forEach((el) => {
     terlihat(el, () => el.classList.add("tergores"));
   });

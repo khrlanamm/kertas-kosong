@@ -16,7 +16,7 @@ foto:
     alt: Sambutan di podium, disaksikan pemateri dan panitia
 ---
 
-Seminar Ayo Kuliah 2026 bertema **Bersama Menata Diri untuk Mengejar Mimpi**. Seminar ini terbuka gratis untuk siswa SMA dan sederajat, dan peserta mendapat sertifikat serta materi.
+Seminar Ayo Kuliah 2026 diadakan Komunitas Kertas Kosong (K3) dengan tema **Bersama Menata Diri untuk Mengejar Mimpi**. Seminar ini terbuka gratis untuk siswa SMA dan sederajat, dan peserta mendapat sertifikat serta materi.
 
 ## Materi
 

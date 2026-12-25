@@ -9,7 +9,7 @@ poster: ../../assets/foto/seminar/seminar-2024-foto-bersama.jpg
 posterAlt: Foto bersama Seminar Ayo Kuliah 2024 di SMAN 1 Sukodadi
 ---
 
-Seminar Ayo Kuliah 2024 bertema **Inklusifitas Pendidikan Tinggi: Siapa Saja Bisa Berkuliah!**
+Seminar Ayo Kuliah 2024 diadakan Komunitas Kertas Kosong (K3) dengan tema **Inklusifitas Pendidikan Tinggi: Siapa Saja Bisa Berkuliah!**
 
 ## Materi
 

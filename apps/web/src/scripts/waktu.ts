@@ -28,6 +28,7 @@ function perbaruiDaftar(kini: number) {
     isi("[data-daftar-teks]", t.tombol);
     isi("[data-daftar-lencana]", t.lencana);
     isi("[data-daftar-catatan]", t.catatan);
+    isi("[data-daftar-masa]", t.masa);
     el.querySelectorAll<HTMLAnchorElement>("[data-daftar-tautan]").forEach((a) => (a.href = t.tujuan === "portal" ? portal : formulir));
     el.querySelectorAll("[data-daftar-tombol]").forEach((b) => {
       b.classList.toggle("tombol-utama", t.utama);
