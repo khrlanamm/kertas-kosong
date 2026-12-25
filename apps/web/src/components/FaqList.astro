@@ -21,7 +21,7 @@ const { items } = Astro.props;
         {tautan && (
           <p class="mt-2 flex flex-wrap gap-x-5 text-sm">
             {tautan.map(({ href, label }) => (
-              <a href={href} class="py-1.5 font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">
+              <a href={href} class="wrap-anywhere py-1.5 font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">
                 {label}
               </a>
             ))}

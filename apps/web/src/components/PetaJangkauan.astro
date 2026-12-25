@@ -42,16 +42,15 @@ const kota = kotaJangkauan.map((k, i) => {
 });
 
 const sebaranTeks = sebaran2026.map(({ nama, persen }) => `${nama} ${fmt.format(persen)} persen`).join(", ");
-const daftarKota = kotaJangkauan.map((k) => k.nama).join(", ");
 ---
 
-<figure class:list={["peta", className]} data-peta data-muncul="skala">
+<figure class:list={["peta", className]} data-peta data-muncul="skala" aria-label="Jangkauan peserta Bimbel 2026">
   <div class="relative overflow-hidden rounded-2xl border border-tinta-100 bg-tinta-50">
     <svg
       viewBox={`0 0 ${lebarBingkai} ${tinggiBingkai}`}
       class="block h-auto w-full"
       role="img"
-      aria-label={`Peta asal peserta Bimbel Ayo Kuliah 2026, berakar di Lamongan. Kota: ${daftarKota}.`}
+      aria-label={`Peta ${kotaJangkauan.length} kota asal peserta Bimbel 2026`}
     >
       <g class="peta-kamera" data-peta-kamera>
         <path d={petaIndonesia} class="peta-darat" />
@@ -69,7 +68,8 @@ const daftarKota = kotaJangkauan.map((k) => k.nama).join(", ");
         }
       </g>
     </svg>
-    <div class="absolute left-3 top-3 flex gap-1 rounded-full bg-white/90 p-1 text-xs font-semibold shadow-sm backdrop-blur">
+    <!-- Di kanan atas, supaya tidak menutupi titik Medan dan Binjai. -->
+    <div class="absolute right-3 top-3 flex gap-1 rounded-full bg-white/90 p-1 text-xs font-semibold shadow-sm backdrop-blur">
       <button type="button" data-peta-tampil="semua" aria-pressed="true" class="peta-pilih">Semua kota</button>
       <button type="button" data-peta-tampil="jatim" aria-pressed="false" class="peta-pilih">Jawa Timur</button>
     </div>
@@ -77,7 +77,7 @@ const daftarKota = kotaJangkauan.map((k) => k.nama).join(", ");
 
   <figcaption class="mt-4">
     <p class="sr-only">{jangkauan2026.sebaran}</p>
-    <ul class="flex flex-wrap gap-1.5" aria-label="Kota asal peserta">
+    <ul class="flex flex-wrap gap-1.5" aria-label="Kota asal peserta, pilih untuk menyorotnya di peta">
       {
         kota.map(({ nama }) => (
           <li>
@@ -184,6 +184,16 @@ const daftarKota = kotaJangkauan.map((k) => k.nama).join(", ");
     stroke-linejoin: round;
     stroke-width: 3px;
     transition: opacity 0.2s;
+  }
+  /* Di HP peta mengecil sampai setengahnya, jadi hurufnya diperbesar. */
+  @media (max-width: 40rem) {
+    .peta-titik text {
+      font-size: 18px;
+    }
+    /* Digeser ke kiri supaya tidak menempel pada label Gresik di tampilan Jawa Timur. */
+    .peta-akar text {
+      transform: translateX(-14px);
+    }
   }
   .peta-akar text,
   .peta-titik[data-aktif] text,
