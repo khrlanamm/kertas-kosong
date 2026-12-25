@@ -72,7 +72,7 @@ class _SatuJawaban extends StatelessWidget {
           Text(judul == null || judul.isEmpty ? 'Formulir ${jw.kabarId}' : judul, style: const TextStyle(fontWeight: FontWeight.w600)),
           Text(
             [
-              judulProgram ?? j.programId,
+              judulProgram ?? teksTanpaNamaProgram,
               if (jw.dikirim != null) 'dikirim ${formatTanggalJam(jw.dikirim!)}',
               if (jw.diperbarui != null && jw.dikirim != null && jw.diperbarui!.isAfter(jw.dikirim!)) 'diubah ${formatTanggalJam(jw.diperbarui!)}',
             ].join(' · '),

@@ -19,6 +19,8 @@ import '../../../widget/ringkasan_profil.dart';
 // Tampilan murni tiap bagian "Data saya": menerima data yang sudah dimuat dan menampilkannya apa adanya dalam bahasa awam.
 // Tanpa provider dan tanpa jaringan, jadi mudah diuji. Teks sekunder memakai warna yang kontrasnya lolos AA di atas putih.
 
+/// Pengganti judul program yang tidak terbaca anggota: masih draf atau sedang dihapus.
+const String teksTanpaNamaProgram = 'Nama program tidak tersedia';
 
 String _ya(bool v) => v ? 'Ya' : 'Tidak';
 
@@ -219,8 +221,7 @@ class IsiPendaftaran extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Program draf atau yang sedang dihapus tidak terbaca anggota.
-        if (tampilJudul) BarisData('Program', program?.judul.isNotEmpty == true ? program!.judul : 'Nama program tidak tersedia'),
+        if (tampilJudul) BarisData('Program', program?.judul.isNotEmpty == true ? program!.judul : teksTanpaNamaProgram),
         BarisData('Peran', p.peran.label),
         BarisData('Status pendaftaran', p.status.label),
         if (p.peran == PeranProgram.peserta && p.kelas != null) BarisData('Kelas bimbel', p.kelas!),

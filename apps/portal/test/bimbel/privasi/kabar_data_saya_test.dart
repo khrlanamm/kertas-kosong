@@ -10,6 +10,7 @@ import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
 import 'package:portal/halaman/bimbel/privasi/bagian_data.dart';
+import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart' show JawabanKabarSaya;
 import 'package:portal/halaman/bimbel/privasi/kabar_saya.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -111,6 +112,22 @@ void main() {
 
       // Terbaru di atas.
       expect(tester.getTopLeft(find.text('Pendataan SNBP')).dy, lessThan(tester.getTopLeft(find.text('Formulir hadir')).dy));
+    });
+
+    testWidgets('program yang tidak terbaca (mis. kembali ke draf) ditulis dengan kalimat, bukan id-nya (A-210)', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: IsiJawabanKabar(
+              daftar: [JawabanKabarSaya(programId: _pidLain, jawaban: _jawabanLain), JawabanKabarSaya(programId: idProgramContoh, jawaban: _jawabanSnbp, kabar: _snbp)],
+              judulProgram: (id) => id == idProgramContoh ? 'Bimbel Contoh' : null,
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining('Nama program tidak tersedia · dikirim'), findsOneWidget);
+      expect(find.textContaining('Bimbel Contoh · dikirim'), findsOneWidget);
+      expect(find.textContaining(_pidLain), findsNothing);
     });
 
     testWidgets('Unduh berkas mengambil berkas milik sendiri lewat kelolaKabar.ambilBerkas lalu mengunduhnya', (tester) async {
