@@ -453,12 +453,22 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     );
   }
 
+  /// Absen sendiri di pertemuan yang disebut alamatnya; null selama dimuat, saat gagal dimuat, atau bila belum absen.
+  Absen? _absenDiPertemuanIni(String pid) {
+    final uid = ref.watch(authProvider).value?.uid;
+    if (uid == null) return null;
+    return ref.watch(absenSayaProvider((programId: pid, uid: uid))).value?.where((a) => a.pertemuanId == widget.pertemuanId).firstOrNull;
+  }
+
   Widget _formKode(String? pid, ProgramBimbel? program, Keanggotaan? anggota) {
     final tema = Theme.of(context).textTheme;
     final g = _galat;
     final sSudahAda = _sah(widget.pertemuanId, _polaIdPertemuan);
 
     final seminar = _seminarEfektif;
+    // Selama mengirim formulirnya tetap: catatan absen sampai lebih dulu daripada jawaban server, dan panel hasilnya menyusul.
+    final absenku = pid != null && !seminar && sSudahAda && !_mengirim ? _absenDiPertemuanIni(pid) : null;
+    if (absenku != null) return _SudahAbsen(pertemuan: _labelPertemuan(program, widget.pertemuanId!), waktu: absenku.waktu);
     Widget pilihan;
     if (pid == null) {
       // Bukan anggota bimbel dan tanpa p: hanya seminar yang absennya sedang dibuka yang bisa dipilih.
@@ -476,18 +486,7 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
       pilihan = _PilihanSeminar(program: program!);
     } else if (sSudahAda) {
       _pertemuanIdEfektif = widget.pertemuanId;
-      pilihan = Container(
-        padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s3),
-        decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.tinta100)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ExcludeSemantics(child: Icon(Icons.event_outlined, color: Warna.tinta700)),
-            const SizedBox(width: Jarak.s2),
-            Expanded(child: Text(_labelPertemuan(program, widget.pertemuanId!), style: tema.titleSmall)),
-          ],
-        ),
-      );
+      pilihan = _KotakPertemuan(_labelPertemuan(program, widget.pertemuanId!));
     } else {
       pilihan = _DaftarPertemuanTerbuka(
         programId: pid,
@@ -611,6 +610,55 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
       ),
     );
   }
+}
+
+/// Nama pertemuan yang diabsen, dalam kotak tinta muda.
+class _KotakPertemuan extends StatelessWidget {
+  const _KotakPertemuan(this.pertemuan);
+
+  final String pertemuan;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: Jarak.s3, vertical: Jarak.s3),
+    decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.tinta100)),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ExcludeSemantics(child: Icon(Icons.event_outlined, color: Warna.tinta700)),
+        const SizedBox(width: Jarak.s2),
+        Expanded(child: Text(pertemuan, style: Theme.of(context).textTheme.titleSmall)),
+      ],
+    ),
+  );
+}
+
+/// Pengganti formulir kode bila pertemuannya sudah diabsen, supaya kolom kode yang kosong tidak terbaca sebagai absen yang gagal.
+class _SudahAbsen extends StatelessWidget {
+  const _SudahAbsen({required this.pertemuan, required this.waktu});
+
+  final String pertemuan;
+  final DateTime? waktu;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(Jarak.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _KotakPertemuan(pertemuan),
+          const SizedBox(height: Jarak.s4),
+          Spanduk(
+            nada: Nada.sukses,
+            pesan: waktu == null ? 'Kamu sudah absen di pertemuan ini.' : 'Kamu sudah absen di pertemuan ini, ${formatTanggalSingkat(waktu!)}.',
+          ),
+          const SizedBox(height: Jarak.s4),
+          FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Membangun [pembangun] dengan sisa waktu kunci sementara menurut jam server, yang berdetak tiap detik. Detak hanya

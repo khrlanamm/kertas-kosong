@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/tema.dart';
+import 'package:portal/widget/spanduk.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -128,6 +130,9 @@ void main() {
             // A-108: abstrak sudah diterima, jadi tidak ada yang bisa dicoba lagi; hanya jalan pulang ke beranda.
             expect(find.text('Abstrakmu sudah diterima'), findsOneWidget);
             expect(find.textContaining('Abstrakmu untuk pertemuan ini sudah diterima, jadi kamu tidak perlu absen.'), findsOneWidget);
+            // Bukan kesalahan: keterangan biasa, tanpa tanda seru merah (A-199).
+            expect(find.byIcon(Icons.info_outline), findsOneWidget);
+            expect(find.byIcon(Icons.priority_high_rounded), findsNothing);
             expect(find.text('Coba lagi'), findsNothing);
             expect(find.text('Masukkan kode 6 digit'), findsNothing);
             expect(find.text('Lihat program'), findsNothing);
@@ -268,6 +273,48 @@ void main() {
       expect(find.text('Penalaran Umum, Fase 1, Kelas A'), findsOneWidget);
     });
 
+    testWidgets('pertemuan yang sudah diabsen: keterangan dan jalan pulang, tanpa kolom kode (A-199)', (tester) async {
+      final repo = FakeRepoBimbel()
+        ..isiProgram(idProgramContoh, programContoh())
+        ..isiAbsenSaya(idProgramContoh, uidPesertaContoh, [absenUji('pu', 1, 'A', waktu: DateTime.utc(2027, 3, 2, 1, 5))]);
+      final fungsi = FakeFungsiBimbel();
+      final router = await pasangAbsen(tester, lokasi: lokasiAbsenKode, repo: repo, fungsi: fungsi);
+      expect(find.text('Penalaran Umum, Fase 1, Kelas A'), findsOneWidget);
+      expect(find.text('Kamu sudah absen di pertemuan ini, 2 Mar 2027, 08.05 WIB.'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(_kirim(), findsNothing);
+      await ketuk(tester, find.text('Ke beranda'));
+      expect(router.state.uri.path, '/beranda');
+      expect(fungsi.panggilanUntuk(Kontrak.callableAbsen), isEmpty);
+    });
+
+    testWidgets('catatan absen yang tiba sebelum jawaban server tidak mengganti formulir yang sedang mengirim (A-199)', (tester) async {
+      final repo = FakeRepoBimbel()..isiAbsenSaya(idProgramContoh, uidPesertaContoh, const []);
+      final fungsi = FakeFungsiBimbel();
+      final tahan = fungsi.tahan(Kontrak.callableAbsen);
+      await pasangAbsen(tester, lokasi: lokasiAbsenKode, repo: repo, fungsi: fungsi);
+      await tester.enterText(find.byType(TextFormField), '123456');
+      await tester.tap(_kirim());
+      await tester.pump();
+      repo.isiAbsenSaya(idProgramContoh, uidPesertaContoh, [absenUji('pu', 1, 'A')]);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(TextFormField), findsOneWidget);
+      expect(find.textContaining('Kamu sudah absen'), findsNothing);
+      tahan.complete(jawabanAbsen());
+      await tester.pumpAndSettle();
+      expect(find.text('Absen berhasil'), findsOneWidget);
+    });
+
+    testWidgets('absen di pertemuan lain, atau absen sendiri yang gagal dimuat, tidak menghilangkan kolom kode (A-199)', (tester) async {
+      for (final gagal in [false, true]) {
+        final repo = FakeRepoBimbel()..isiAbsenSaya(idProgramContoh, uidPesertaContoh, [absenUji('ppu', 1, 'A')]);
+        if (gagal) repo.gagal(KunciRepo.absenSaya(idProgramContoh, uidPesertaContoh), const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+        await pasangAbsen(tester, lokasi: lokasiAbsenKode, repo: repo);
+        expect(find.byType(TextFormField), findsOneWidget, reason: 'gagal $gagal');
+        expect(find.textContaining('sudah absen'), findsNothing);
+      }
+    });
+
     testWidgets('kode kosong dan salah bentuk ditolak di klien tanpa memanggil server', (tester) async {
       final fungsi = FakeFungsiBimbel();
       await pasangAbsen(tester, lokasi: lokasiAbsenKode, fungsi: fungsi);
@@ -374,6 +421,7 @@ void main() {
       expect(find.text('Abstrakmu sudah diterima'), findsOneWidget);
       expect(find.textContaining('kamu tidak perlu absen'), findsOneWidget);
       expect(find.text('Coba lagi'), findsNothing);
+      expect(tester.widget<Spanduk>(find.byType(Spanduk)).nada, Nada.info, reason: 'bukan kesalahan (A-199)');
       expect(tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text, '123456');
     });
 

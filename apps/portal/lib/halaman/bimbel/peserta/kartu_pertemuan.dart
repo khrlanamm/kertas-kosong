@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_presensi.dart' show Absen, Abstrak;
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -11,6 +12,7 @@ import '../../../util/bimbel/jendela_meet.dart' show meetAktif;
 import '../../../util/bimbel/riwayat_poin.dart' show judulMemuatTempat;
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show abstrakSayaProvider;
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/latar.dart';
 import '../../../widget/umum.dart';
@@ -18,13 +20,41 @@ import 'logika_peserta.dart';
 import 'provider_peserta.dart';
 import 'widget_peserta.dart';
 
-// Bagian beranda peserta tentang pertemuan: kartu pertemuan berikutnya, kelas lain yang sedang berlangsung, dan tiga
-// pertemuan terdekat. Semua logika waktu memakai jam server lewat [sekarangServerProvider].
+// Bagian beranda peserta tentang pertemuan: kartu utama (pertemuan sekarang atau berikutnya), kelas lain yang sedang berlangsung, dan
+// tiga pertemuan terdekat. Semua logika waktu memakai jam server lewat [sekarangServerProvider].
 
-Label _labelStatus(Pertemuan p, DateTime sekarang) {
-  if (p.absenTerbuka(sekarang)) return const Label('Absen terbuka', nada: Nada.sorot);
-  if (sedangBerlangsung(p, sekarang)) return const Label('Sedang berlangsung', nada: Nada.sukses);
-  return const Label('Terjadwal', nada: Nada.info);
+/// Absen dan abstrak sendiri di satu program, untuk memilih pertemuan dan mengganti tombol Absen dengan keterangan.
+class _CatatanSaya {
+  _CatatanSaya(this.absen, List<Abstrak> abstrak) : tercatat = pertemuanSudahTercatat(absen, abstrak);
+
+  /// Selama dimuat atau gagal dimuat isinya kosong, jadi tombol Absen tetap ada.
+  factory _CatatanSaya.pantau(WidgetRef ref, KonteksSaya konteks) {
+    final uid = konteks.keanggotaan.uid;
+    return _CatatanSaya(
+      ref.watch(absenSayaProvider((programId: konteks.programId, uid: uid))).value ?? const [],
+      ref.watch(abstrakSayaProvider((pid: konteks.programId, uid: uid))).value ?? const [],
+    );
+  }
+
+  final List<Absen> absen;
+
+  /// Id pertemuan yang poinnya sudah tercatat, dari absen atau abstrak.
+  final Set<String> tercatat;
+
+  /// Tombol Absen atau keterangan penggantinya; null bila tidak ada apa-apa.
+  Widget? aksi(String programId, Pertemuan p, DateTime sekarang) {
+    final absenku = absen.where((a) => a.pertemuanId == p.id).firstOrNull;
+    return aksiAbsen(programId: programId, pertemuan: p, sekarang: sekarang, absen: absenku, abstrakDiterima: absenku == null && tercatat.contains(p.id));
+  }
+
+  /// Masih ada yang perlu diabsen di [p].
+  bool perluAbsen(Pertemuan p, DateTime sekarang) => p.absenTerbuka(sekarang) && !tercatat.contains(p.id);
+
+  Label labelStatus(Pertemuan p, DateTime sekarang) {
+    if (perluAbsen(p, sekarang)) return const Label('Absen terbuka', nada: Nada.sorot);
+    if (sedangBerlangsung(p, sekarang)) return const Label('Sedang berlangsung', nada: Nada.sukses);
+    return const Label('Terjadwal', nada: Nada.info);
+  }
 }
 
 /// Lebar isi kartu mulai dari mana tombol pertemuan berikutnya pindah ke kanan keterangan.
@@ -40,8 +70,16 @@ String teksWaktuPertemuan(Pertemuan p, DateTime sekarang) {
   return 'Kelas sudah selesai, absen masih dibuka';
 }
 
-/// (a) Kartu pertemuan berikutnya untuk kelas sendiri. Selama ada pertemuan yang akan datang, ini kartu utama beranda
-/// (ditekankan, selebar halaman); saat memuat, galat, atau tanpa pertemuan, kartu biasa.
+/// Judul kartu utama menurut keadaan pertemuannya.
+String _judulKartu(Pertemuan p, DateTime sekarang) {
+  if (sedangBerlangsung(p, sekarang)) return 'Pertemuan sekarang';
+  final mulai = p.mulai;
+  final lewat = mulai != null && !sekarang.isBefore(mulai);
+  return lewat && p.absenTerbuka(sekarang) ? 'Absen masih dibuka' : 'Pertemuan berikutnya';
+}
+
+/// (a) Kartu utama: pertemuan sekarang atau berikutnya untuk kelas sendiri. Selama ada pertemuan yang akan datang, ini kartu utama
+/// beranda (ditekankan, selebar halaman); saat memuat, galat, atau tanpa pertemuan, kartu biasa.
 class KartuPertemuanBerikutnya extends ConsumerWidget {
   const KartuPertemuanBerikutnya({super.key, required this.konteks, required this.program});
 
@@ -66,7 +104,8 @@ class KartuPertemuanBerikutnya extends ConsumerWidget {
       );
     }
     final sekarang = ref.watch(sekarangServerProvider);
-    final rencana = rencanaKelasSendiri(daftar, konteks.kelas ?? '', sekarang);
+    final catatan = _CatatanSaya.pantau(ref, konteks);
+    final rencana = rencanaKelasSendiri(daftar, konteks.kelas ?? '', sekarang, sudahAbsen: catatan.tercatat);
     final p = rencana.utama;
     if (p == null) {
       return KartuBagian(
@@ -80,23 +119,26 @@ class KartuPertemuanBerikutnya extends ConsumerWidget {
       );
     }
     return KartuBagian(
-      judul: 'Pertemuan berikutnya',
+      judul: _judulKartu(p, sekarang),
       ikon: Icons.event_outlined,
       penekanan: true,
       jarakBawah: Jarak.s4,
-      aksi: _labelStatus(p, sekarang),
-      child: _IsiPertemuanBerikutnya(konteks: konteks, program: program, p: p, sekarang: sekarang),
+      aksi: catatan.labelStatus(p, sekarang),
+      child: _IsiPertemuanBerikutnya(konteks: konteks, program: program, p: p, sekarang: sekarang, absen: catatan.aksi(konteks.programId, p, sekarang)),
     );
   }
 }
 
 class _IsiPertemuanBerikutnya extends StatelessWidget {
-  const _IsiPertemuanBerikutnya({required this.konteks, required this.program, required this.p, required this.sekarang});
+  const _IsiPertemuanBerikutnya({required this.konteks, required this.program, required this.p, required this.sekarang, required this.absen});
 
   final KonteksSaya konteks;
   final ProgramBimbel program;
   final Pertemuan p;
   final DateTime sekarang;
+
+  /// Tombol Absen atau keterangan penggantinya.
+  final Widget? absen;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +176,7 @@ class _IsiPertemuanBerikutnya extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.start,
       children: [
         TombolMeet(programId: konteks.programId, pertemuan: p, sekarang: sekarang),
-        if (p.absenTerbuka(sekarang)) TombolAbsen(programId: konteks.programId, pertemuanId: p.id),
+        ?absen,
       ],
     );
     // Tombol di kanan keterangan bila kartunya lebar; di layar sempit atau teks besar tombol turun ke bawahnya.
@@ -186,10 +228,11 @@ class _IsiKelasLain extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sekarang = ref.watch(sekarangServerProvider);
-    final lain = kelasLainBerlangsung(daftar, konteks.kelas ?? '', sekarang);
+    final catatan = _CatatanSaya.pantau(ref, konteks);
+    final lain = kelasLainBerlangsung(daftar, konteks.kelas ?? '', sekarang, sudahAbsen: catatan.tercatat);
     if (lain.isEmpty) return const SizedBox.shrink();
     final tema = Theme.of(context).textTheme;
-    final adaAbsen = lain.any((p) => p.absenTerbuka(sekarang));
+    final adaAbsen = lain.any((p) => catatan.perluAbsen(p, sekarang));
     // Satu baris terlipat dengan hitungan supaya beranda tidak didominasi kelas yang bukan kelasnya; isinya sama seperti dulu.
     return Padding(
       padding: const EdgeInsets.only(bottom: Jarak.s4),
@@ -214,7 +257,7 @@ class _IsiKelasLain extends ConsumerWidget {
                 children: [
                   Text('${program.namaMapel(p.mapel)} · Kelas ${p.kelas}', style: tema.titleSmall),
                   const Label('Lintas kelas', nada: Nada.info),
-                  _labelStatus(p, sekarang),
+                  catatan.labelStatus(p, sekarang),
                 ],
               ),
               const SizedBox(height: Jarak.s1),
@@ -226,7 +269,7 @@ class _IsiKelasLain extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.start,
                 children: [
                   if (meetAktif(p, sekarang)) TombolMeet(programId: konteks.programId, pertemuan: p, sekarang: sekarang, label: 'Ikut kelas ini'),
-                  if (p.absenTerbuka(sekarang)) TombolAbsen(programId: konteks.programId, pertemuanId: p.id),
+                  ?catatan.aksi(konteks.programId, p, sekarang),
                 ],
               ),
             ],
@@ -277,14 +320,21 @@ class _IsiJadwalTerdekat extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sekarang = ref.watch(sekarangServerProvider);
-    final berikutnya = rencanaKelasSendiri(daftar, konteks.kelas ?? '', sekarang).berikutnya;
+    final catatan = _CatatanSaya.pantau(ref, konteks);
+    final berikutnya = rencanaKelasSendiri(daftar, konteks.kelas ?? '', sekarang, sudahAbsen: catatan.tercatat).berikutnya;
     if (berikutnya.isEmpty) return const TeksKosong(Icons.event_available_outlined, 'Belum ada pertemuan lain yang dijadwalkan.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < berikutnya.length; i++) ...[
           if (i > 0) const Divider(height: Jarak.s2),
-          _BarisJadwal(programId: konteks.programId, p: berikutnya[i], program: program, sekarang: sekarang),
+          _BarisJadwal(
+            programId: konteks.programId,
+            p: berikutnya[i],
+            program: program,
+            status: catatan.labelStatus(berikutnya[i], sekarang),
+            absen: catatan.aksi(konteks.programId, berikutnya[i], sekarang),
+          ),
         ],
       ],
     );
@@ -292,16 +342,18 @@ class _IsiJadwalTerdekat extends ConsumerWidget {
 }
 
 class _BarisJadwal extends StatelessWidget {
-  const _BarisJadwal({required this.programId, required this.p, required this.program, required this.sekarang});
+  const _BarisJadwal({required this.programId, required this.p, required this.program, required this.status, required this.absen});
 
   final String programId;
   final Pertemuan p;
   final ProgramBimbel program;
-  final DateTime sekarang;
+  final Label status;
+
+  /// Tombol Absen atau keterangan penggantinya.
+  final Widget? absen;
 
   @override
   Widget build(BuildContext context) {
-    final absen = p.absenTerbuka(sekarang);
     final tema = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -323,7 +375,7 @@ class _BarisJadwal extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(teksJadwal(p), style: tema.bodySmall),
                         const SizedBox(height: Jarak.s1),
-                        _labelStatus(p, sekarang),
+                        status,
                         TandaJadwalDigeser(pertemuan: p, jarakAtas: Jarak.s1),
                       ],
                     ),
@@ -334,7 +386,7 @@ class _BarisJadwal extends StatelessWidget {
             ),
           ),
         ),
-        if (absen) Padding(padding: const EdgeInsets.only(bottom: Jarak.s2), child: TombolAbsen(programId: programId, pertemuanId: p.id)),
+        if (absen != null) Padding(padding: const EdgeInsets.only(bottom: Jarak.s2), child: absen),
       ],
     );
   }

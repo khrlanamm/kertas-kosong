@@ -1,4 +1,6 @@
 import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_presensi.dart';
+import '../../../util/bimbel/jendela_meet.dart' show meetAktif;
 
 // Aturan murni untuk beranda peserta: memilih pertemuan, kelas lain, dan rekaman. Semua waktu berasal dari jam server yang
 // dioper pemanggil; tidak ada akses jam perangkat di sini. Jendela Meet ada di util/bimbel/jendela_meet.dart (satu aturan
@@ -18,6 +20,21 @@ bool sedangBerlangsung(Pertemuan p, DateTime sekarang) {
   return !sekarang.isBefore(a) && sekarang.isBefore(b);
 }
 
+/// Id pertemuan yang poinnya sudah tercatat untuk satu peserta: yang sudah ia absen, dan yang abstraknya sudah diterima (server menolak
+/// absen sesudah itu). Di pertemuan ini tidak ada lagi yang perlu diabsen.
+Set<String> pertemuanSudahTercatat(List<Absen> absen, List<Abstrak> abstrak) => {
+  for (final a in absen) a.pertemuanId,
+  for (final a in abstrak)
+    if (a.status == StatusAbstrak.diterima) a.pertemuanId,
+};
+
+/// Jam kelasnya sudah lewat dan poinnya sudah tercatat: tidak ada lagi yang perlu dilakukan peserta di sana, walau absennya masih
+/// terbuka untuk orang lain.
+bool _tuntas(Pertemuan p, DateTime sekarang, Set<String> sudahAbsen) {
+  final akhir = p.selesai;
+  return akhir != null && !sekarang.isBefore(akhir) && sudahAbsen.contains(p.id);
+}
+
 /// Pertemuan yang masih relevan: belum selesai, atau absennya masih terbuka.
 bool _belumSelesai(Pertemuan p, DateTime sekarang) {
   final s = p.status(sekarang);
@@ -29,22 +46,28 @@ int _urutMulai(Pertemuan a, Pertemuan b) {
   return c != 0 ? c : a.id.compareTo(b.id);
 }
 
-/// Pertemuan kelas sendiri: [utama] untuk kartu "Pertemuan berikutnya" dan [berikutnya] untuk daftar terdekat.
+/// Pertemuan kelas sendiri: [utama] untuk kartu utama dan [berikutnya] untuk daftar terdekat.
 /// [adaPertemuan] true bila kelas punya pertemuan terjadwal (membedakan "belum ada jadwal" dari "semua sudah selesai").
 typedef RencanaPertemuan = ({Pertemuan? utama, List<Pertemuan> berikutnya, bool adaPertemuan});
 
-/// Pilih pertemuan utama kelas [kelas]: yang sedang berlangsung dulu, lalu yang absennya masih terbuka, lalu yang paling
-/// dekat. Sisanya (urut menurut waktu mulai, paling banyak [jumlahJadwalTerdekat]) menjadi daftar berikutnya.
-RencanaPertemuan rencanaKelasSendiri(List<Pertemuan> semua, String kelas, DateTime sekarang) {
+/// Pilih pertemuan utama kelas [kelas]: yang sedang berlangsung dulu, lalu yang Meet-nya sudah bisa dibuka, lalu yang absennya masih
+/// terbuka, lalu yang paling dekat. Sisanya (urut menurut waktu mulai, paling banyak [jumlahJadwalTerdekat]) menjadi daftar
+/// berikutnya. Kelas yang sudah selesai dan ada di [sudahAbsen] ([pertemuanSudahTercatat]) tidak ikut.
+RencanaPertemuan rencanaKelasSendiri(List<Pertemuan> semua, String kelas, DateTime sekarang, {Set<String> sudahAbsen = const {}}) {
   final milik = [
     for (final p in semua)
       if (p.kelas == kelas && p.mulai != null) p,
   ];
   final aktif = [
     for (final p in milik)
-      if (_belumSelesai(p, sekarang)) p,
+      if (_belumSelesai(p, sekarang) && !_tuntas(p, sekarang, sudahAbsen)) p,
   ]..sort(_urutMulai);
-  int peringkat(Pertemuan p) => sedangBerlangsung(p, sekarang) ? 0 : (p.absenTerbuka(sekarang) ? 1 : 2);
+  int peringkat(Pertemuan p) {
+    if (sedangBerlangsung(p, sekarang)) return 0;
+    if (meetAktif(p, sekarang)) return 1;
+    return p.absenTerbuka(sekarang) ? 2 : 3;
+  }
+
   final urut = [...aktif]..sort((a, b) {
     final c = peringkat(a).compareTo(peringkat(b));
     return c != 0 ? c : _urutMulai(a, b);
@@ -57,11 +80,16 @@ RencanaPertemuan rencanaKelasSendiri(List<Pertemuan> semua, String kelas, DateTi
   return (utama: utama, berikutnya: berikutnya, adaPertemuan: milik.isNotEmpty);
 }
 
-/// Pertemuan kelas LAIN yang sedang berlangsung atau absennya terbuka, menurut waktu mulai.
-List<Pertemuan> kelasLainBerlangsung(List<Pertemuan> semua, String kelasSaya, DateTime sekarang) {
+/// Pertemuan kelas LAIN yang sedang berlangsung atau absennya terbuka, menurut waktu mulai. Yang sudah selesai dan ada di [sudahAbsen]
+/// tidak ikut.
+List<Pertemuan> kelasLainBerlangsung(List<Pertemuan> semua, String kelasSaya, DateTime sekarang, {Set<String> sudahAbsen = const {}}) {
   return [
     for (final p in semua)
-      if (p.kelas != kelasSaya && p.mulai != null && (sedangBerlangsung(p, sekarang) || p.absenTerbuka(sekarang))) p,
+      if (p.kelas != kelasSaya &&
+          p.mulai != null &&
+          (sedangBerlangsung(p, sekarang) || p.absenTerbuka(sekarang)) &&
+          !_tuntas(p, sekarang, sudahAbsen))
+        p,
   ]..sort(_urutMulai);
 }
 
