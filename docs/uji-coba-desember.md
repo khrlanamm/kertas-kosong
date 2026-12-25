@@ -534,6 +534,11 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Laptop: ubah satu isian di editor program tanpa menyimpan, lalu muat ulang tab: browser bertanya dulu. Sesudah **Simpan**, muat ulang tidak bertanya
 - [ ] Laptop, akun admin: di langkah **Poin** tekan **Simpan** dua kali berturut-turut dengan angka yang berbeda: keduanya tersimpan, tanpa pesan bahwa program diubah orang lain
 - [ ] Ponsel, akun admin: buka satu program, lalu putar ponsel mendatar di langkah **Info** dan **Poin**. Isiannya terlihat, kolom yang diketik tidak tertutup keyboard, dan **Simpan** di kanan atas bisa ditekan. Menu bawah tidak tampil di dalam program dan muncul lagi di daftar program
+- [ ] Ponsel, akun baru di Lengkapi profil: **Tanggal lahir** membuka papan ketik angka dengan kolom kosong, dan mengetik 15082008 menjadi 15/08/2008
+- [ ] Ponsel: salin nomor dari kartu kontak WhatsApp, lalu tempel di **Nomor WhatsApp** pada Profil: diterima
+- [ ] Ponsel: ubah alamat di Profil tanpa menyimpan, lalu muat ulang tabnya: alamat itu kembali dengan tulisan "Isianmu yang belum disimpan dipulihkan." Sesudah tabnya ditutup dan Profil dibuka di tab baru, yang tampil alamat yang tersimpan
+- [ ] Ponsel: pilih foto baru di Profil, nyalakan mode pesawat, tekan **Simpan perubahan**, dan tunggu sampai muncul "Koneksi lambat atau terputus." Matikan mode pesawat: data dan fotonya tersimpan sendiri tanpa menekan tombol lagi
+- [ ] Buka Profil di dua perangkat dengan akun yang sama. Ganti nomor WhatsApp di perangkat pertama dan simpan, lalu ganti alamat di perangkat kedua dan simpan: nomor yang baru tetap tersimpan
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)

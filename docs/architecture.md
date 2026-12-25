@@ -63,7 +63,7 @@ Peran akun disimpan di dokumen `pengguna/{uid}`, kolom `peran`, bernilai `siswa`
 
 Admin ditentukan oleh dokumen itu, bukan oleh custom claim. Rules Firestore dan Storage (fungsi `admin()`) dan fungsi di server (`wajibAdmin` di `functions/src/akses.ts`) membaca dokumen `pengguna/{uid}` pada setiap pemeriksaan. Akibatnya perubahan peran berlaku langsung tanpa keluar-masuk, dan pemeriksaan admin memakai satu atau dua pembacaan dokumen. Hanya ada satu tingkat admin (superadmin).
 
-Dokumen `pengguna` memakai daftar kunci tertutup di rules (kontrak 4.23). Profilnya per jenjang pendidikan (`sma`, `gapYear`, `s1`, `s2`) dan menjadi satu-satunya sumber data akun saat mendaftar program. Kelengkapannya diputuskan `periksaProfil` (`functions/src/profil.ts`, dicerminkan di portal); rules hanya memeriksa bentuk dan ukuran. Kolom `adaFoto` hanya ditulis server.
+Dokumen `pengguna` memakai daftar kunci tertutup di rules (kontrak 4.23). Profilnya per jenjang pendidikan (`sma`, `gapYear`, `s1`, `s2`) dan menjadi satu-satunya sumber data akun saat mendaftar program. Kelengkapannya diputuskan `periksaProfil` (`functions/src/profil.ts`, dicerminkan di portal); rules hanya memeriksa bentuk dan ukuran. Kolom `adaFoto` hanya ditulis server, dan `setujuPada` hanya bisa berisi waktu server saat persetujuannya diberikan (A-196). Formulir Profil menulis hanya kolom yang berubah, supaya dua perangkat tidak saling menimpa.
 
 ### Peran dalam program: peserta, tentor, fasilitator
 
@@ -92,7 +92,7 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 
 | Jalur | Isi | Baca | Tulis |
 |---|---|---|---|
-| `pengguna/{uid}` | profil: nama, kontak, tanggal lahir, alamat, jenjang pendidikan dan rinciannya, persetujuan, `adaFoto`, `peran` | pemilik, admin | pemilik (bukan `peran`, `email`, `adaFoto`); admin hanya `peran`; `adaFoto` fungsi |
+| `pengguna/{uid}` | profil: nama, kontak, tanggal lahir, alamat, jenjang pendidikan dan rinciannya, persetujuan beserta waktunya, `adaFoto`, `peran` | pemilik, admin | pemilik (bukan `peran`, `email`, `adaFoto`); admin hanya `peran`; `adaFoto` fungsi |
 | `ujian/{ujianId}` | tryout: subtes, jadwal, aturan, `programId` opsional | admin; akun masuk bila terbit | admin |
 | `ujian/{ujianId}/soal/{soalId}` dan `stimulus/{stimulusId}` | soal, kunci, bacaan | admin | admin |
 | `ujian/{ujianId}/olahan/skor` | pratinjau skor tryout yang belum terbit, memuat nama dan skor semua peserta (A-189) | admin | fungsi |
