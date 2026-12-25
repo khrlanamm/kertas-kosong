@@ -86,10 +86,20 @@ export const alurBerbagi = [
   { judul: "Penyaluran langsung", isi: "Paket diantar ke rumah penerima menjelang Lebaran.", foto: "berbagi/penyaluran-tangan-2026.jpg", alt: "Tangan relawan menyerahkan tas berisi baju lebaran" },
 ];
 
-/** Angka tahun lain belum terdata, jadi tidak ditampilkan. */
-export const capaianBerbagi = [
+interface CapaianBerbagi {
+  tahun: string;
+  isi: string;
+  jumlah: number;
+  satuan: "anak" | "baju";
+  /** Donasi terkumpul dalam rupiah, seperti yang diumumkan kepada para donatur. */
+  donasi?: number;
+}
+
+/** Hasil Gerakan 1000 Baju Lebaran. Angka tahun lain belum terdata, jadi tidak ditampilkan. Tahun terbaru paling bawah. */
+export const capaianBerbagi: readonly CapaianBerbagi[] = [
   { tahun: "2018", isi: "Baju untuk 70 anak yatim piatu", jumlah: 70, satuan: "anak" },
   { tahun: "2020", isi: "69 anak yatim", jumlah: 69, satuan: "anak" },
-  { tahun: "2024", isi: "123 baju untuk 104 anak", jumlah: 123, satuan: "baju" },
-  { tahun: "2025", isi: "137 baju", jumlah: 137, satuan: "baju" },
+  { tahun: "2024", isi: "123 baju untuk 104 anak", jumlah: 123, satuan: "baju", donasi: 10_009_000 },
+  { tahun: "2025", isi: "137 baju untuk anak yatim", jumlah: 137, satuan: "baju", donasi: 10_105_000 },
+  { tahun: "2026", isi: "Baju untuk 150 anak yatim dan piatu", jumlah: 150, satuan: "anak", donasi: 11_872_500 },
 ];

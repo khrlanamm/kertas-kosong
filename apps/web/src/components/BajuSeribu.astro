@@ -19,7 +19,7 @@ const ikon = "M5.5 2.5 2.5 4.6 3.9 7 5 6.5V13.5H11V6.5L12.1 7 13.5 4.6 10.5 2.5C
       </p>
       <p class="mt-1 text-slate-600"><span data-baju-teks>{terbaru.isi}</span> pada <span data-baju-tahun>{terbaru.tahun}</span></p>
     </div>
-    <div class="flex gap-1.5" role="group" aria-label="Pilih tahun">
+    <div class="flex flex-wrap gap-1.5" role="group" aria-label="Pilih tahun">
       {
         capaianBerbagi.map(({ tahun, jumlah, isi }, i) => (
           <button type="button" class="baju-tahun" data-tahun={tahun} data-jumlah={jumlah} data-isi={isi} aria-pressed={i === capaianBerbagi.length - 1 ? "true" : "false"}>
