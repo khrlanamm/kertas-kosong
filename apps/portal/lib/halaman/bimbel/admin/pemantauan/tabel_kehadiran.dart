@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
 import '../../../../data/bimbel/kontrak.dart' show Kontrak;
+import '../../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
 import '../../../../data/bimbel/model_kelas.dart';
-import '../../../../data/bimbel/model_presensi.dart' show Skor;
+import '../../../../data/bimbel/model_presensi.dart' show Absen, Skor;
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
@@ -48,6 +49,9 @@ Future<T> _bacaSekali<T>(Stream<T> aliran, Duration batas) {
   return selesai.future.timeout(batas).whenComplete(berhenti);
 }
 
+/// Isi kolom "Nama di papan" untuk yang pernah hadir tetapi pendaftarannya tidak lagi diterima, sama dengan tandanya di layar QR.
+const String _labelBukanPeserta = 'Bukan peserta lagi';
+
 /// Berapa kegagalan beruntun yang menghentikan "Muat hitungan" (biasanya izin atau jaringan; tidak perlu menunggu 42 kali).
 const int _gagalBeruntunMaks = 3;
 
@@ -82,6 +86,15 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
   /// "Muat hitungan", ekspor, atau reset sedang berjalan.
   bool _sibuk = false;
   ({int selesai, int total})? _maju;
+
+  /// Berhenti menunggu kepulangan dari layar QR ([_bukaQr]); null bila tidak ada yang ditunggu.
+  VoidCallback? _berhentiMenungguQr;
+
+  @override
+  void dispose() {
+    _berhentiMenungguQr?.call();
+    super.dispose();
+  }
 
   String get _pid => widget.program.id;
 
@@ -184,16 +197,25 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     if (ok && !lengkap) tampilkanPesan(context, 'Berkas diunduh, tetapi hitungan sebagian pertemuan kosong karena belum bisa dimuat.', galat: true);
   }
 
-  /// Nama di papan (dari skor) dan pengenal peserta (dari daftar pendaftar). `lengkap` false bila salah satunya gagal dibaca; isinya
-  /// lalu kosong.
-  Future<({Map<String, String> papan, Map<String, IdentitasPeserta> identitas, bool lengkap})> _bacaNama() async {
+  /// Nama di papan dan pengenal peserta di [absen]. Yang pernah hadir lalu ditolak atau dikembalikan ke Menunggu tetap punya pengenal
+  /// (A-217): skornya sudah dihapus, jadi di kolom Nama di papan tertulis [_labelBukanPeserta]. Pendaftar yang ditolak hanya dibaca bila
+  /// masih ada yang belum dikenal. `lengkap` false bila salah satunya gagal dibaca; isinya lalu kosong.
+  Future<({Map<String, String> papan, Map<String, IdentitasPeserta> identitas, bool lengkap})> _bacaNama(Iterable<Absen> absen) async {
     final repo = ref.read(repoBimbelProvider);
     Future<List<T>?> coba<T>(Future<List<T>> bacaan) => bacaan.timeout(_batasBaca).then<List<T>?>((v) => v, onError: (_) => null);
-    final (skor, pendaftar) = await (coba(repo.ambilPeringkat(_pid)), coba(repo.ambilPendaftarProgram(_pid))).wait;
+    final (skor, aktif) = await (coba(repo.ambilPeringkat(_pid)), coba(repo.ambilPendaftarProgram(_pid))).wait;
+    final dikenal = {for (final d in aktif ?? const <PendaftarProgram>[]) d.uid};
+    final perluDitolak = mounted && aktif != null && absen.any((a) => !a.uji && !dikenal.contains(a.uid));
+    final ditolak = perluDitolak ? await coba(_bacaSekali(ref.read(pembacaPendaftarDitolakProvider).pantau(_pid), _batasBaca)) : const <PendaftarProgram>[];
+    final pendaftar = [...?aktif, ...?ditolak];
     return (
-      papan: {for (final s in skor ?? const <Skor>[]) s.uid: s.nama},
-      identitas: identitasPeserta(pendaftar ?? const []),
-      lengkap: skor != null && pendaftar != null,
+      papan: {
+        for (final s in skor ?? const <Skor>[]) s.uid: s.nama,
+        for (final d in pendaftar)
+          if (!d.diterima) d.uid: _labelBukanPeserta,
+      },
+      identitas: identitasPeserta(pendaftar, semuaStatus: true),
+      lengkap: skor != null && aktif != null && ditolak != null,
     );
   }
 
@@ -202,8 +224,6 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     final daftar = urutkanWaktu(_tampil, widget.program);
     setState(() => _sibuk = true);
     final lengkap = await _pastikanTermuat(daftar);
-    if (!mounted) return;
-    final nama = await _bacaNama();
     if (!mounted) return;
     final absen = {
       for (final p in daftar)
@@ -214,6 +234,8 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
       tampilkanPesan(context, 'Belum ada kehadiran untuk diunduh.', galat: !lengkap);
       return;
     }
+    final nama = await _bacaNama(absen.values.expand((a) => a));
+    if (!mounted) return;
     final isi = csvKehadiranPeserta(widget.program, daftar, absen, namaPapan: nama.papan, identitas: nama.identitas);
     final ok = await unduhCsv(context, ref, 'kehadiran-${namaBerkasAman(widget.program.judul)}.csv', isi);
     if (!mounted) return;
@@ -226,10 +248,31 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
   // ---------------------------------------------------------------------------------------------
   // Layar QR dan reset kunci percobaan
 
-  /// Sepulang dari layar QR kehadirannya bisa sudah berubah, jadi hitungan yang sudah tampil dibaca lagi.
-  Future<void> _bukaQr(Pertemuan p) async {
-    await context.push(Rute.qrAbsen(_pid, p.id));
-    if (mounted && _data[p.id] is MuatanSiap) unawaited(_muatSatu(p));
+  /// Sepulang dari layar QR kehadirannya bisa sudah berubah, jadi hitungan yang sudah tampil dibaca lagi. Yang didengar alamat yang
+  /// tampil, bukan hasil `push`: hasil itu tidak pernah tiba bila adminnya kembali lewat tombol Back browser (A-217).
+  void _bukaQr(Pertemuan p) {
+    final router = GoRouter.of(context);
+    final alamat = Rute.qrAbsen(_pid, p.id);
+    var terbuka = false;
+    void periksa() {
+      if (router.state.uri.path == alamat) {
+        terbuka = true;
+      } else if (terbuka) {
+        _berhentiMenungguQr?.call();
+        // Tidak langsung: router bisa memberi tahu di tengah pembangunan layar.
+        scheduleMicrotask(() {
+          if (mounted && _data[p.id] is MuatanSiap) unawaited(_muatSatu(p));
+        });
+      }
+    }
+
+    _berhentiMenungguQr?.call();
+    router.routerDelegate.addListener(periksa);
+    _berhentiMenungguQr = () {
+      router.routerDelegate.removeListener(periksa);
+      _berhentiMenungguQr = null;
+    };
+    router.push<void>(alamat);
   }
 
   Future<void> _reset(Pertemuan p) async {
