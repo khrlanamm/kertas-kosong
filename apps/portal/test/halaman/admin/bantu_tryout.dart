@@ -25,18 +25,22 @@ class RepoTryoutPalsu implements Repo {
   Ujian? ujian;
   List<Ujian> semuaUjian = const [];
   List<Program> program = const [];
-  List<Sesi> sesi = const [];
+
+  /// Sesi peserta; null = server belum menjawab.
+  List<Sesi>? sesi = const [];
+
+  /// Akun menurut uid; yang tidak ada di sini dibaca sebagai akun yang sudah dihapus.
+  Map<String, Pengguna> pengguna = const {};
   bool pesertaAda = false;
 
   /// Galat yang dilempar [perbaruiUjian] (null = berhasil).
   Object? galatPerbarui;
 
+  /// Bila diisi, [perbaruiUjian] menunggu ini dulu: tulisan yang belum dijawab server.
+  Future<void>? jawabanPerbarui;
+
   final List<Soal> disimpan = [];
   final List<Map<String, Object?>> pembaruan = [];
-  final List<String> dihapus = [];
-
-  /// Seperti Firestore: aliran tryout menjadi kosong sebelum [hapusUjian] selesai.
-  bool kosongkanSaatHapus = false;
   final List<({String ujianId, String nama, String mime, int ukuran})> unggahan = [];
   final StreamController<Ujian?> _ujianBaru = StreamController<Ujian?>.broadcast();
 
@@ -71,6 +75,7 @@ class RepoTryoutPalsu implements Repo {
   Future<void> perbaruiUjian(String id, Map<String, dynamic> data) async {
     if (galatPerbarui != null) throw galatPerbarui!;
     pembaruan.add(data);
+    await jawabanPerbarui;
   }
 
   /// Daftar subtes tiap panggilan [simpanSubtes].
@@ -99,12 +104,7 @@ class RepoTryoutPalsu implements Repo {
   Future<bool> adaPeserta(String ujianId) async => pesertaAda;
 
   @override
-  Future<void> hapusUjian(String id) async {
-    dihapus.add(id);
-    if (!kosongkanSaatHapus) return;
-    kirimUjian(null);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  }
+  Stream<Pengguna?> pantauPengguna(String uid) => Stream.value(pengguna[uid]);
 
   @override
   Stream<List<Stimulus>> pantauStimulus(String ujianId) => Stream.value(const []);
@@ -113,7 +113,7 @@ class RepoTryoutPalsu implements Repo {
   Stream<List<Program>> pantauSemuaProgram() => Stream.value(program);
 
   @override
-  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => Stream.value(sesi);
+  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => Stream.fromFuture(sesi == null ? Completer<List<Sesi>>().future : Future.value(sesi));
 
   @override
   Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {

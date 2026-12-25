@@ -548,9 +548,7 @@ class _DialogSubtesState extends State<_DialogSubtes> {
   final _form = GlobalKey<FormState>();
   late final _nama = TextEditingController(text: widget.subtes?.nama ?? '');
   late final _singkatan = TextEditingController(text: widget.subtes?.singkatan ?? '');
-  late final _durasi = TextEditingController(
-    text: widget.subtes == null ? '30' : (widget.subtes!.durasiDetik / 60).toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ','),
-  );
+  late final _durasi = TextEditingController(text: menitDariDetik(widget.subtes?.durasiDetik ?? 1800));
   late final _target = TextEditingController(text: widget.subtes?.targetSoal.toString() ?? '20');
 
   @override
@@ -561,20 +559,24 @@ class _DialogSubtesState extends State<_DialogSubtes> {
     super.dispose();
   }
 
-  double? _menit(String v) => double.tryParse(v.trim().replaceAll(',', '.'));
+  /// Target jumlah soal dari teksnya (0 = tanpa target); null bila tidak masuk akal.
+  static int? _jumlah(String v) {
+    final n = int.tryParse(v.trim(), radix: 10);
+    return n != null && n >= 0 && n <= 200 ? n : null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final durasi = TextFormField(
       controller: _durasi,
       decoration: const InputDecoration(labelText: 'Durasi (menit)', hintText: 'Contoh: 42,5'),
-      validator: (v) => (_menit(v ?? '') ?? 0) <= 0 ? 'Isi durasi yang valid.' : null,
+      validator: (v) => detikDariMenit(v ?? '') == null ? 'Isi 1 sampai 240 menit, misalnya 42,5.' : null,
     );
     final target = TextFormField(
       controller: _target,
       keyboardType: TextInputType.number,
       decoration: const InputDecoration(labelText: 'Target jumlah soal'),
-      validator: (v) => int.tryParse(v ?? '') == null ? 'Isi angka.' : null,
+      validator: (v) => _jumlah(v ?? '') == null ? 'Isi angka 0 sampai 200.' : null,
     );
     return AlertDialog(
       scrollable: true,
@@ -604,6 +606,8 @@ class _DialogSubtesState extends State<_DialogSubtes> {
                 target,
               ] else
                 Row(
+                  // Galat di bawah salah satu kolom tidak menggeser kolom yang lain.
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: durasi),
                     const SizedBox(width: 12),
@@ -619,7 +623,6 @@ class _DialogSubtesState extends State<_DialogSubtes> {
         FilledButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
-            final detik = (_menit(_durasi.text)! * 60).round();
             final lama = widget.subtes;
             Navigator.pop(
               context,
@@ -627,8 +630,8 @@ class _DialogSubtesState extends State<_DialogSubtes> {
                 id: lama?.id ?? idAcak('s'),
                 nama: _nama.text.trim(),
                 singkatan: _singkatan.text.trim(),
-                durasiDetik: detik,
-                targetSoal: int.parse(_target.text),
+                durasiDetik: detikDariMenit(_durasi.text)!,
+                targetSoal: _jumlah(_target.text)!,
               ),
             );
           },

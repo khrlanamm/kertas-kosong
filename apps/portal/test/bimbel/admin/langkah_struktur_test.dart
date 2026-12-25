@@ -173,6 +173,8 @@ void main() {
     await ketuk(tester, _simpan);
     expect(((r.panggilan.single.perubahan['mapel'] as List).last as Map)['id'], 'bio');
     expect(_isian(tester, 'Id 8').enabled, isFalse, reason: 'sesudah disimpan ikut terkunci');
+    await isi(tester, _kolom('Singkatan 8'), 'BIOL');
+    expect(_teks(tester, 'Id 8'), 'bio', reason: 'id yang sudah disimpan tidak lagi mengikuti singkatan');
 
     // Preset di program yang mapelnya sudah tersimpan: id yang sama tetap terkunci.
     await ketuk(tester, find.text('Pakai 7 mapel UTBK'));
@@ -242,7 +244,6 @@ void main() {
       await isi(tester, _kolom(label), 'x' * (maks + 20));
       expect(_teks(tester, label), hasLength(maks + 20), reason: label);
       expect(_galat(tester, label), 'Kelebihan 20 karakter. Paling banyak $maks.', reason: label);
-      expect(_isian(tester, label).decoration!.errorMaxLines, 3, reason: label);
     }
     await ketuk(tester, _simpan);
     expect(r.panggilan, isEmpty);
@@ -258,6 +259,44 @@ void main() {
     await ketuk(tester, _tambahKelas);
     expect(find.textContaining('Id kelas 1 sampai 10 huruf atau angka'), findsOneWidget);
   });
+
+  for (final lebar in [320.0, 390.0, 768.0, 1280.0]) {
+    for (final skala in skalaTeks) {
+      testWidgets('pesan merah di kolom mapel dan fase terbaca utuh pada lebar $lebar, skala teks $skala', (tester) async {
+        temaUji = buatTema();
+        addTearDown(() => temaUji = null);
+        await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf(timpa: {'mapel': <Object?>[]}))), lebar: lebar, tinggi: 900, skala: skala);
+        void utuh(String label) {
+          final pesan = _galat(tester, label)!;
+          final teks = find.descendant(of: _kolom(label), matching: find.text(pesan));
+          expect(tester.renderObject<RenderParagraph>(find.descendant(of: teks, matching: find.byType(RichText))).didExceedMaxLines, isFalse, reason: '$label: $pesan');
+        }
+
+        await ketuk(tester, _tambahMapel);
+        await isi(tester, _kolom('Nama mapel 1'), 'x' * 130);
+        await isi(tester, _kolom('Singkatan 1'), 'x' * 130);
+        await isi(tester, _kolom('Id 1'), 'x' * 130);
+        for (final label in ['Nama mapel 1', 'Singkatan 1', 'Id 1']) {
+          expect(_galat(tester, label), startsWith('Kelebihan'));
+          utuh(label);
+        }
+        await isi(tester, _kolom('Nama mapel 1'), '');
+        await isi(tester, _kolom('Singkatan 1'), '');
+        await isi(tester, _kolom('Id 1'), 'PU!');
+        await isi(tester, _kolom('Nama fase 1'), '');
+        await ketuk(tester, _simpan);
+        for (final (label, pesan) in [
+          ('Nama mapel 1', 'Nama wajib diisi, paling banyak 100 karakter.'),
+          ('Singkatan 1', 'Singkatan wajib diisi, paling banyak 12 karakter.'),
+          ('Id 1', 'Id 1 sampai 12 huruf kecil atau angka, tanpa spasi.'),
+          ('Nama fase 1', 'Nama wajib diisi, paling banyak 60 karakter.'),
+        ]) {
+          expect(_galat(tester, label), pesan);
+          utuh(label);
+        }
+      });
+    }
+  }
 
   testWidgets('galat lebih dari lima: lima dulu, Lihat semua membuka sisanya', (tester) async {
     await _pasangMapelBaru(tester);
@@ -345,6 +384,31 @@ void main() {
     await ketuk(tester, _simpan);
     await ketuk(tester, find.byTooltip('Hapus fase 2'));
     expect(find.text(belum(2)), findsOneWidget);
+    expect(_kolom('Nama fase 3'), findsOneWidget);
+  });
+
+  testWidgets('fase tersimpan yang baru dihapus: fase baru menunggu penghapusannya disimpan', (tester) async {
+    const tahan = 'Simpan dulu penghapusan fase, baru tambah fase baru.';
+    final r = await pasangLangkah(tester, (r) => LangkahStruktur(konteks: r.konteks(programDraf())));
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    await ketuk(tester, _tambahFase);
+    expect(find.text(tahan), findsOneWidget);
+    expect(_kolom('Nama fase 3'), findsNothing, reason: 'baris baru akan memakai nomor 3 beserta jadwal dan materinya');
+
+    // Server menolak (fase 3 sudah punya data): penahannya tetap berlaku.
+    r.hasil = 'Fase 3 tidak bisa dihapus karena sudah punya data.';
+    await ketuk(tester, _simpan);
+    await ketuk(tester, _tambahFase);
+    expect(_kolom('Nama fase 3'), findsNothing);
+
+    r.hasil = null;
+    await ketuk(tester, _simpan);
+    expect([for (final p in r.panggilan) (p.perubahan['fase'] as List).length], [2, 2]);
+    await ketuk(tester, _tambahFase);
+    expect(_kolom('Nama fase 3'), findsOneWidget);
+    // Baris yang belum disimpan boleh dihapus dan ditambah lagi.
+    await ketuk(tester, find.byTooltip('Hapus fase 3'));
+    await ketuk(tester, _tambahFase);
     expect(_kolom('Nama fase 3'), findsOneWidget);
   });
 

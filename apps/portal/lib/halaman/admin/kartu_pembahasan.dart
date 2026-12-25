@@ -11,12 +11,16 @@ import '../../widget/umum.dart';
 /// Rilis kunci dan pembahasan satu tryout. Hanya admin yang membukanya, dan hanya setelah tryout ditutup; server
 /// (`pembahasan`) memeriksa keduanya lagi. Tombolnya langsung menyimpan, tidak lewat Simpan di tab Pengaturan.
 class KartuPembahasan extends ConsumerStatefulWidget {
-  const KartuPembahasan({super.key, required this.ujian, required this.tutup});
+  const KartuPembahasan({super.key, required this.ujian, required this.tutup, this.mengerjakan = 0});
 
   final Ujian ujian;
 
   /// Tryout sudah ditutup menurut jam yang dipakai halaman.
   final bool tutup;
+
+  /// Peserta yang sesinya masih mencatat subtes berjalan. Bisa lebih dari nol sesudah tutup: waktu tutup yang dimajukan tidak
+  /// memotong subtes yang sudah berjalan (A-220).
+  final int mengerjakan;
 
   @override
   ConsumerState<KartuPembahasan> createState() => _KartuPembahasanState();
@@ -32,6 +36,8 @@ class _KartuPembahasanState extends ConsumerState<KartuPembahasan> {
       isi: rilis
           ? 'Peserta yang mengikuti tryout ini langsung bisa melihat kunci, jawabannya sendiri, dan pembahasan. '
                 'Pastikan tidak ada peserta yang masih perlu mengerjakan.'
+                '${widget.mengerjakan == 0 ? '' : '\n\n${widget.mengerjakan} peserta masih tercatat mengerjakan. Bila waktunya belum habis, '
+                          'kuncinya bisa sampai kepada mereka. Hitung skor dulu: portal menolak selama masih ada yang mengerjakan.'}'
           : 'Peserta tidak bisa lagi membuka kunci dan pembahasan. Yang sudah telanjur melihat tetap mengetahuinya.',
       ya: rilis ? 'Rilis' : 'Tarik',
       bahaya: !rilis,

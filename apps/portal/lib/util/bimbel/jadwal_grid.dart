@@ -224,6 +224,12 @@ HasilUsulan usulanSamakan({
 bool _beririsan(DateTime aMulai, DateTime aSelesai, DateTime bMulai, DateTime bSelesai) =>
     aMulai.isBefore(bSelesai) && bMulai.isBefore(aSelesai);
 
+/// Kedua pertemuan berjadwal pada waktu yang beririsan (bersentuhan di satu titik tidak dihitung).
+bool jadwalBeririsan(JadwalPertemuan a, JadwalPertemuan b) => switch ((a.mulai, a.selesai, b.mulai, b.selesai)) {
+  (final aMulai?, final aSelesai?, final bMulai?, final bSelesai?) => _beririsan(aMulai, aSelesai, bMulai, bSelesai),
+  _ => false,
+};
+
 /// Cermin `cariTumpangTindih` di server. Dua pertemuan berbeda bentrok bila waktunya beririsan (bersentuhan di
 /// satu titik tidak dihitung). `jenis` kelas: kelas yang sama. `jenis` orang: ada uid yang sama di kedua slot
 /// pertemuan (termasuk fasilitator satu mapel yang memegang dua kelas). [orangPerSlot] memetakan id slot

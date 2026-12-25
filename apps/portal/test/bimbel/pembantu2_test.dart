@@ -560,6 +560,26 @@ void main() {
       expect(jenis(h).contains(JenisPeringatanPenempatan.tidakCocokPreferensi), isFalse);
     });
 
+    test('yang ditolak atau tidak terdaftar lagi diminta dihapus; yang menunggu disebut belum diterima', () {
+      final h = periksaPenempatan(
+        slot: [s('A', 'pu', ['t5'], ['f3']), s('B', 'pu', ['t4'], ['f4'])],
+        kandidat: [
+          ...kandidat,
+          k('t4', 'tentor', ['pu'], status: 'ditolak'),
+          k('t5', 'tentor', [], status: 'tidakAda'),
+          k('f4', 'fasilitator', [], status: 'tidakAda'),
+        ],
+      );
+      expect(jenis(h), {JenisPeringatanPenempatan.belumDiterima});
+      expect(h.peringatan.every((p) => !p.lunak), isTrue);
+      expect(h.peringatan.map((p) => p.pesan), [
+        'Nama t5 tidak lagi diterima sebagai tentor. Hapus dari slot A_pu.',
+        'Nama f3 belum diterima sebagai fasilitator, jadi belum bisa ditempatkan di slot A_pu.',
+        'Nama t4 tidak lagi diterima sebagai tentor. Hapus dari slot B_pu.',
+        'Nama f4 tidak lagi diterima sebagai fasilitator. Hapus dari slot B_pu.',
+      ]);
+    });
+
     test('tidak cocok preferensi bersifat lunak', () {
       final h = periksaPenempatan(slot: [s('A', 'pk', ['t1'], ['f1'])], kandidat: kandidat);
       final p = h.peringatan.where((e) => e.jenis == JenisPeringatanPenempatan.tidakCocokPreferensi).toList();
@@ -677,6 +697,29 @@ void main() {
       final ke = kandidatTersedia(slot, extra, (slotId: 'B_pu', peran: 'fasilitator'));
       // f1 sudah memegang pu di A (boleh), f2 memegang pk (tidak), f3 belum diterima (tidak), f4 bebas.
       expect(ke.map((e) => e.uid), ['f1', 'f4']);
+    });
+
+    test('kandidatSudahDitempatkan: pemegang sel lain beserta slotnya, kecuali yang sudah ada di sel itu', () {
+      final orang = [
+        k('x1', 'tentor', ['pm']),
+        k('x2', 'tentor', ['pk', 'pu']),
+        k('x3', 'tentor', ['pu']),
+        k('x4', 'tentor', ['pu']),
+        k('x5', 'tentor', ['pu'], status: 'menunggu'),
+        k('g1', 'fasilitator', ['pu']),
+        k('g2', 'fasilitator', ['pk']),
+      ];
+      final slot = [s('A', 'pu', ['x3'], ['g1']), s('B', 'pu', ['x1'], []), s('A', 'pk', ['x1', 'x2', 'x3', 'x5'], ['g2']), s('A', 'pm', [], ['g1'])];
+      List<String> isi(String slotId, String peran) => [
+        for (final t in kandidatSudahDitempatkan(slot, orang, (slotId: slotId, peran: peran))) '${t.kandidat.uid}: ${t.slot.map((s) => s.id).join(', ')}',
+      ];
+      // x3 sudah di sel itu, x4 belum ditempatkan, x5 belum diterima. Pilihan 2 (x2) sebelum yang bukan pilihannya (x1).
+      expect(isi('A_pu', 'tentor'), ['x2: A_pk', 'x1: B_pu, A_pk']);
+      expect(isi('B_pu', 'tentor'), ['x3: A_pu, A_pk', 'x2: A_pk']);
+      // Satu sel fasilitator mencakup semua kelas mapelnya: g1 di kelas A sudah memegang sel PU.
+      expect(isi('B_pu', 'fasilitator'), ['g2: A_pk']);
+      expect(isi('A_pk', 'fasilitator'), ['g1: A_pu, A_pm']);
+      expect(isi('Z_pu', 'tentor'), isEmpty);
     });
 
     test('kandidatTersedia: peran salah, belum diterima, dan slot tidak ada tidak muncul', () {

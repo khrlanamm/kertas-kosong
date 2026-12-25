@@ -1,19 +1,22 @@
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type DocumentData } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
-import { idMapelProgram } from "../daftar/aturan.js";
+import { wajibDasarCocok } from "../dasar.js";
+import { strukturProgram } from "../program/sinkron.js";
 import { refProgram, wajibBimbel, wajibBisaDiubah } from "../program/umum.js";
 import {
   CALLABLE,
   idDokumenAman,
   periksaMasukan,
+  type IsiSlot,
   type KeluaranPendaftarAturSlot,
   type MasukanPendaftarAturSlot,
+  type MasukanSlot,
 } from "../skema.js";
 import {
+  anggotaSlot,
   bebasDuplikatBila,
   bidangSlot,
-  kelasProgram,
   kelasSlot,
   koleksiSlot,
   mapelSlot,
@@ -29,6 +32,7 @@ import {
   statusDari,
   uidDiSlot,
   unik,
+  type AnggotaSlotData,
   type BerkasSlot,
   type PeranStaf,
 } from "./umum.js";
@@ -42,10 +46,25 @@ const BATAS_PERINGATAN = 200;
 const PERAN_STAF: readonly PeranStaf[] = ["tentor", "fasilitator"];
 const PESAN_SLOT_DI_LUAR_STRUKTUR = "Slot ini sudah tidak ada di struktur. Tekan Selaraskan pertemuan di langkah Struktur.";
 
+const uidDikirim = (s: IsiSlot): string[] => PERAN_STAF.flatMap((peran) => s[peran] ?? []);
+
 /**
- * `aturSlot` (admin, bimbel): menempatkan tentor dan fasilitator ke slot, semua-atau-tidak (kontrak bagian 8.5, A-65).
- * Satu transaksi membaca program, SEMUA slot program, pendaftar semua uid yang disebut, dan keanggotaan semua staf yang
- * terkena (yang masuk DAN yang keluar dari slot di panggilan ini), lalu menulis slot (larik peta dan `*Uid` dari daftar
+ * Orang di tiap peran yang dikirim masih sama dengan `dasar`-nya, atau sudah sama dengan yang dikirim. Urutannya tidak
+ * dihitung. Peran tanpa `dasar` selalu cocok.
+ */
+function dasarCocok(s: MasukanSlot, lama: DocumentData): boolean {
+  return PERAN_STAF.every((peran) => {
+    const [kiriman, dasar, tersimpan] = [s[peran], s.dasar?.[peran], uidDiSlot(lama, peran)];
+    const sama = (daftar: readonly string[]) => daftar.length === tersimpan.length && daftar.every((u) => tersimpan.includes(u));
+    return kiriman === undefined || dasar === undefined || sama(dasar) || sama(kiriman);
+  });
+}
+
+/**
+ * `aturSlot` (admin, bimbel): menempatkan tentor dan fasilitator ke slot, semua-atau-tidak (kontrak bagian 8.5, A-65). Peran
+ * yang tidak dikirim tetap apa adanya, dan peran yang sudah diubah orang lain sejak admin mulai mengubahnya ditolak (`dasar`,
+ * A-208). Satu transaksi membaca program, SEMUA slot program, pendaftar semua uid yang disebut, dan keanggotaan semua staf
+ * yang terkena (yang masuk DAN yang keluar dari slot di panggilan ini), lalu menulis slot (larik peta dan `*Uid` dari daftar
  * yang sama) dan menghitung ulang `keanggotaan.mapel` dari gabungan slot hasil akhir. Satu uid tidak sah membatalkan
  * seluruh panggilan. Slot yang kelas atau mapelnya sudah tidak ada di struktur (belum diselaraskan) hanya boleh dikosongkan,
  * tidak menerima orang baru (A-206). Peringatan lunak tidak memblokir.
@@ -67,15 +86,16 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
   const galat = periksaMasukan(CALLABLE.kelolaPendaftar, data);
   if (galat.length > 0) throw new HttpsError("invalid-argument", galat[0]);
   const masukan = data as MasukanPendaftarAturSlot;
-  // Satu uid tidak boleh muncul dua kali di satu slot, juga lintas peran (tentor dan fasilitator).
-  for (const s of masukan.slot) bebasDuplikat([...s.tentor, ...s.fasilitator]);
+  if (masukan.slot.some((s) => s.tentor === undefined && s.fasilitator === undefined)) {
+    throw new HttpsError("invalid-argument", "Tidak ada yang diubah.");
+  }
 
   const db = getFirestore();
   const programId = masukan.programId;
   const keluaran = await bungkusTransaksi(() =>
     db.runTransaction(async (tx) => {
       // --- bacaan ---
-      const uidMasuk = unik(masukan.slot.flatMap((s) => [...s.tentor, ...s.fasilitator]));
+      const uidMasuk = unik(masukan.slot.flatMap(uidDikirim));
       const [snapProgram, snapSlot, snapPendaftar] = await Promise.all([
         tx.get(refProgram(db, programId)),
         tx.get(koleksiSlot(db, programId)),
@@ -90,21 +110,26 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
       for (const s of masukan.slot) {
         if (!slotLama.has(s.slotId)) throw new HttpsError("not-found", "Slot tidak ditemukan.");
       }
-      const kelasAda = new Set(kelasProgram(program));
-      const mapelAda = new Set(idMapelProgram(program));
+      const struktur = strukturProgram(program);
+      const singkatan = new Map(struktur.mapel.map((m) => [m.id, m.singkatan]));
       const diLuarStruktur = new Set<string>();
       for (const s of masukan.slot) {
-        const data = slotLama.get(s.slotId)!.data();
-        if (kelasAda.has(kelasSlot({ id: s.slotId, data })) && mapelAda.has(mapelSlot({ id: s.slotId, data }))) continue;
-        diLuarStruktur.add(s.slotId);
-        const semula = new Set([...uidDiSlot(data, "tentor"), ...uidDiSlot(data, "fasilitator")]);
-        if ([...s.tentor, ...s.fasilitator].some((u) => !semula.has(u))) throw new HttpsError("failed-precondition", PESAN_SLOT_DI_LUAR_STRUKTUR);
+        const lama = { id: s.slotId, data: slotLama.get(s.slotId)!.data() };
+        const [kelas, mapel] = [kelasSlot(lama), mapelSlot(lama)];
+        wajibDasarCocok(dasarCocok(s, lama.data), `Penempatan ${singkatan.get(mapel) ?? mapel} kelas ${kelas}`);
+        const semula = { tentor: uidDiSlot(lama.data, "tentor"), fasilitator: uidDiSlot(lama.data, "fasilitator") };
+        if (!struktur.kelas.includes(kelas) || !singkatan.has(mapel)) {
+          diLuarStruktur.add(s.slotId);
+          if (uidDikirim(s).some((u) => !uidDikirim(semula).includes(u))) throw new HttpsError("failed-precondition", PESAN_SLOT_DI_LUAR_STRUKTUR);
+        }
+        // Satu uid tidak boleh muncul dua kali di satu slot, juga lintas peran (tentor dan fasilitator).
+        bebasDuplikat(uidDikirim({ ...semula, ...s }));
       }
 
       const pendaftar = new Map(uidMasuk.map((u, i) => [u, snapPendaftar[i].exists ? (snapPendaftar[i].data() ?? {}) : undefined]));
       for (const s of masukan.slot) {
         for (const peran of PERAN_STAF) {
-          for (const u of s[peran]) {
+          for (const u of s[peran] ?? []) {
             const p = pendaftar.get(u);
             if (p === undefined || statusDari(p) !== "diterima" || peranDari(p) !== peran) {
               throw new HttpsError("failed-precondition", `${namaLengkap(p, u)} belum diterima sebagai ${peran}.`);
@@ -114,10 +139,9 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
       }
 
       // --- keadaan akhir (di memori) ---
-      const namaLengkapStaf = new Map(uidMasuk.map((u) => [u, namaLengkap(pendaftar.get(u), u)]));
-      const namaDiTim = new Map(uidMasuk.map((u) => [u, namaDiSlot(pendaftar.get(u), u)]));
-      const anggota = (daftar: readonly string[]) => daftar.map((u) => ({ uid: u, nama: namaDiTim.get(u) ?? u }));
-      const bidangBaru = new Map(masukan.slot.map((s) => [s.slotId, bidangSlot(anggota(s.tentor), anggota(s.fasilitator))]));
+      const anggotaAkhir = (s: MasukanSlot, peran: PeranStaf): AnggotaSlotData[] =>
+        s[peran]?.map((u) => ({ uid: u, nama: namaDiSlot(pendaftar.get(u), u) })) ?? anggotaSlot(slotLama.get(s.slotId)!.data(), peran);
+      const bidangBaru = new Map(masukan.slot.map((s) => [s.slotId, bidangSlot(anggotaAkhir(s, "tentor"), anggotaAkhir(s, "fasilitator"))]));
       const slotAkhir: BerkasSlot[] = snapSlot.docs.map((d) => ({ id: d.id, data: { ...d.data(), ...bidangBaru.get(d.id) } }));
 
       // Staf yang terkena: semua yang disebut sekarang DAN semua yang sebelumnya ada di slot yang diubah.
@@ -145,8 +169,13 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
       for (const u of ubahMapel) tx.update(u.ref, { mapel: u.mapel, diperbarui: FieldValue.serverTimestamp() });
 
       // Slot di luar struktur memang harus kosong, jadi tidak disebut "belum punya tentor".
-      const masukanStruktur = masukan.slot.filter((s) => !diLuarStruktur.has(s.slotId));
-      const peringatan = peringatanPenempatan({ masukan: masukanStruktur, slotAkhir, nama: namaLengkapStaf })
+      const hasilStruktur = [...bidangBaru]
+        .filter(([slotId]) => !diLuarStruktur.has(slotId))
+        .map(([slotId, b]) => ({ slotId, tentor: b.tentorUid, fasilitator: b.fasilitatorUid }));
+      // Yang dipertahankan disebut dengan namanya di slot; pendaftarnya tidak dibaca.
+      const nama = new Map([...bidangBaru.values()].flatMap((b) => [...b.tentor, ...b.fasilitator]).map((a) => [a.uid, a.nama]));
+      for (const u of uidMasuk) nama.set(u, namaLengkap(pendaftar.get(u), u));
+      const peringatan = peringatanPenempatan({ masukan: hasilStruktur, slotAkhir, nama })
         .slice(0, BATAS_PERINGATAN)
         .map((p) => potongTeks(p));
       const hasil: KeluaranPendaftarAturSlot = { diperbarui: masukan.slot.length, peringatan };

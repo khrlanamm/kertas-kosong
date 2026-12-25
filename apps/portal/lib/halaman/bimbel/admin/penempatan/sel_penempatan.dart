@@ -7,8 +7,13 @@ import '../../../../util/bimbel/penempatan.dart' show teksPreferensi;
 /// mapel sel ini bagi orang itu (1 = pilihan utama), diisi bila [cocok] true.
 typedef OrangSel = ({String uid, String nama, bool? cocok, int? nomor});
 
+/// Isi sel yang belum disimpan dan juga sudah diubah orang lain (A-208), beserta pilihan admin. [padaIsianku] null: isiannya
+/// tidak bisa dipertahankan.
+typedef BentrokSel = ({String pesan, VoidCallback padaTerbaru, VoidCallback? padaIsianku});
+
 /// Satu sel matriks penempatan: judul, orang yang ditempatkan, dan tombol untuk memilih atau menghapus.
-/// Sel yang berbeda dari data tersimpan ditandai dengan ikon dan teks, bukan warna saja.
+/// Sel yang berbeda dari data tersimpan ditandai dengan ikon dan teks, bukan warna saja. Selama [bentrok] ada, admin memilih
+/// isinya dulu; orangnya belum bisa diganti.
 class SelPenempatan extends StatelessWidget {
   const SelPenempatan({
     super.key,
@@ -19,6 +24,7 @@ class SelPenempatan extends StatelessWidget {
     required this.aktif,
     required this.padaHapus,
     this.padaPilih,
+    this.bentrok,
     this.tidakSeragam = false,
     this.kunci = '',
   });
@@ -30,6 +36,7 @@ class SelPenempatan extends StatelessWidget {
   /// Slot untuk sel ini ada. Bila tidak, sel hanya memberi tahu.
   final bool adaSlot;
   final bool berubah;
+  final BentrokSel? bentrok;
   final bool aktif;
 
   /// Null: sel hanya bisa dikosongkan, tidak menerima orang baru.
@@ -46,6 +53,18 @@ class SelPenempatan extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final label = orang.isEmpty ? 'Pilih' : (orang.length == 1 ? 'Ganti' : 'Tambah');
+    final b = bentrok;
+    final bisaUbah = aktif && b == null;
+    Widget catatan(IconData ikon, String teks) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(ikon, size: 18, color: Warna.raguTeks),
+        const SizedBox(width: Jarak.s1),
+        Expanded(child: Text(teks, style: tema.bodySmall?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
+      ],
+    );
+    Widget tombolBentrok(String teks, VoidCallback tekan) =>
+        OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: aktif ? tekan : null, child: Text(teks));
     return Container(
       padding: const EdgeInsets.all(Jarak.s3),
       decoration: BoxDecoration(
@@ -89,7 +108,7 @@ class SelPenempatan extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (aktif)
+                  if (bisaUbah)
                     IconButton(
                       key: ValueKey('hapus-$kunci-${o.uid}'),
                       tooltip: 'Hapus ${o.nama} dari $judul',
@@ -111,18 +130,23 @@ class SelPenempatan extends StatelessWidget {
                   ],
                 ),
               ),
-            if (berubah)
-              Padding(
-                padding: const EdgeInsets.only(top: Jarak.s2),
-                child: Row(
-                  children: [
-                    const Icon(Icons.edit_note, size: 18, color: Warna.raguTeks),
-                    const SizedBox(width: Jarak.s1),
-                    Expanded(child: Text('Belum disimpan', style: tema.bodySmall?.copyWith(color: Warna.raguTeks, fontWeight: FontWeight.w600))),
-                  ],
-                ),
+            if (b != null) ...[
+              const SizedBox(height: Jarak.s2),
+              catatan(Icons.sync_problem, b.pesan),
+              const SizedBox(height: Jarak.s2),
+              Wrap(
+                spacing: Jarak.s2,
+                runSpacing: Jarak.s2,
+                children: [
+                  tombolBentrok('Pakai yang terbaru', b.padaTerbaru),
+                  if (b.padaIsianku case final tetap?) tombolBentrok('Tetap pakai isianku', tetap),
+                ],
               ),
-            if (aktif && padaPilih != null) ...[
+            ] else if (berubah) ...[
+              const SizedBox(height: Jarak.s2),
+              catatan(Icons.edit_note, 'Belum disimpan'),
+            ],
+            if (bisaUbah && padaPilih != null) ...[
               const SizedBox(height: Jarak.s2),
               // excludeSemantics membuang aksi tap milik tombol, jadi aksinya dipasang lagi lewat onTap.
               Semantics(

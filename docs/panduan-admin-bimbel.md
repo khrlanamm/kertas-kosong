@@ -70,7 +70,7 @@ Lalu buka langkah **Struktur**:
 5. Tekan **Simpan**. Bila ada isian yang salah, kolomnya ditandai merah dan layar digulir ke kolom pertama yang salah.
 6. Pada kartu Pertemuan, tekan **Buat pertemuan**. Sistem membuat satu pertemuan untuk setiap kombinasi kelas, mapel, dan fase, juga 14 slot untuk penempatan. Tombol harus ditekan setelah struktur disimpan; sebelum itu tombolnya mati.
 
-Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
+Bila struktur diubah setelah pertemuan dibuat, tombolnya berubah menjadi **Selaraskan pertemuan**. Setelah pertemuan dibuat, struktur hanya boleh bertambah. Kelas, mapel, atau fase yang sudah punya data (jadwal, tautan Meet, rekaman, materi, absen, abstrak, pendaftar, atau orang yang ditempatkan) tidak bisa dihapus. Fase dihapus mulai dari yang terakhir. Tekan **Simpan** dulu sesudah menghapusnya, baru **Tambah fase** lagi. Mengganti nama fase atau singkatan mapel ikut mengganti judul pertemuannya, kecuali judul yang sudah kamu ubah di langkah **Jadwal**.
 
 ## 4. Pendaftaran: tiga peran
 
@@ -198,11 +198,12 @@ Aturan yang perlu diingat:
 
 Buka langkah **Penempatan**. Langkah ini baru terisi setelah pertemuan dibuat.
 
-- Tabelnya berisi satu kartu per mapel dengan sel "Tentor kelas A", "Tentor kelas B", dan **Fasilitator**. Fasilitator berlaku untuk semua kelas pada mapel itu. Hitungan di atas menunjukkan kemajuan, misalnya "Tentor 14/14" dan "Fasilitator 7/7".
-- Tekan **Pilih** (atau **Ganti**, **Tambah**) pada satu sel, lalu pilih orangnya dari daftar. Daftar hanya memuat tentor atau fasilitator yang sudah diterima dan belum ditempatkan di tempat lain. Tiap nama diberi tanda "Pilihan 1", "Pilihan 2", atau "Pilihan 3" bila mapel itu termasuk pilihan mapelnya (nomor menurut prioritas pendaftar), atau "Bukan pilihan mapel ini". Yang menaruh mapel itu sebagai pilihan 1 tampil paling atas.
-- **Saran penempatan** mengisi sel kosong dengan kandidat yang cocok, mendahulukan orang yang menaruh mapel sel itu di nomor pilihan lebih kecil. Periksa hasilnya; **Batalkan saran** mengembalikan isiannya.
-- Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. **Buang perubahan** mengembalikan ke yang tersimpan.
-- Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
+- Tabelnya berisi satu kartu per mapel dengan sel "Tentor kelas A", "Tentor kelas B", dan **Fasilitator**. Fasilitator berlaku untuk semua kelas pada mapel itu. Hitungan di atas menunjukkan berapa sel yang sudah terisi, misalnya "Tentor 14/14" dan "Fasilitator 7/7".
+- Tekan **Pilih** (atau **Ganti**, **Tambah**) pada satu sel, lalu pilih orangnya dari daftar. Daftar memuat tentor atau fasilitator yang sudah diterima: yang belum ditempatkan lebih dulu, lalu bagian **Sudah ditempatkan** berisi orang yang sudah memegang sel lain beserta tugasnya. Memilih orang dari bagian itu menambah tugasnya, bukan memindahkannya, jadi satu orang bisa memegang beberapa sel bila relawannya kurang. Tiap nama diberi tanda "Pilihan 1", "Pilihan 2", atau "Pilihan 3" bila mapel itu termasuk pilihan mapelnya (nomor menurut prioritas pendaftar), atau "Bukan pilihan mapel ini". Di tiap bagian, yang menaruh mapel itu sebagai pilihan 1 tampil paling atas.
+- **Saran penempatan** mengisi sel kosong dengan orang yang memilih mapelnya: sebanyak mungkin sel terisi, lalu sebanyak mungkin orang mendapat nomor pilihan terkecil. Periksa hasilnya; **Batalkan saran** mengosongkan lagi sel yang diisinya.
+- Tekan **Simpan penempatan**. Semua perubahan disimpan sekaligus: bila ada yang gagal, tidak ada yang tersimpan. Sel yang kamu ubah bertanda "Belum disimpan" sampai tersimpan, dan jumlahnya tampil di dekat tombol. **Buang perubahan** bertanya dulu, lalu mengembalikan ke yang tersimpan.
+- Dua admin bisa menempatkan orang bersamaan, misalnya satu mengisi tentor dan satu mengisi fasilitator. Yang disimpan admin lain langsung tampil di layarmu. Bila sel yang juga sedang kamu ubah diubah orang lain, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan penempatan** menunggu. Pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya.
+- Peringatan keras (misalnya orang yang belum diterima, atau nama ganda di satu slot) harus dibereskan sebelum menyimpan. Bila orang yang baru kamu pilih ditolak admin lain sebelum disimpan, peringatannya menyebut nama dan selnya: hapus orang itu dengan tanda X di selnya. Peringatan lunak hanya saran: tentor di lebih dari satu slot, fasilitator memegang lebih dari satu mapel, slot tanpa tentor, atau mapel yang bukan pilihan orangnya.
 - Nama mereka terlihat semua akun portal: nama lengkap bila mengizinkan tampil di tim pengajar, selain itu nama depan dan inisial. Izin itu bisa mereka ubah lewat **Ubah data** selama pendaftaran perannya masih dibuka, dan namanya langsung menyesuaikan tanpa menyimpan penempatan lagi. Bila pendaftarannya sudah ditutup, buka lagi sebentar supaya orangnya bisa mengubahnya.
 - Kelas atau mapel yang sudah dihapus dari **Struktur** tidak ada di tabel. Bila masih berisi orang, kartunya tampil di atas tabel dengan catatan "Tidak ada lagi di struktur, keluarkan orangnya." Hapus orangnya, tekan **Simpan penempatan**, lalu tekan **Selaraskan pertemuan** di langkah **Struktur**.
 
@@ -223,7 +224,7 @@ Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fas
    Tekan **Lihat pratinjau**, periksa hasilnya, lalu **Terapkan**. Yang jatuh di luar rentang fase tidak diisi dan dilaporkan. Bila hasilnya bertabrakan dengan jadwal lain, pratinjau menulis "Ada N jadwal yang bertabrakan bila diterapkan."; kamu tetap bisa menerapkannya.
 5. Tekan **Simpan** di bilah bawah editor. Perubahan baru tersimpan setelah tombol ini ditekan, dan hanya yang kamu ubah yang disimpan. **Buang perubahan** di atas tabel membatalkan semua yang belum disimpan.
 
-Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan** menunggu. Buka sel itu, lalu pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya. Judul diperiksa dengan cara yang sama. Perubahan mereka pada hal yang tidak kamu ubah langsung tampil di layarmu.
+Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan** menunggu. Buka sel itu, lalu pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya. Isi kolom di dialog itu boleh kamu ubah dulu: yang dipakai adalah isi terakhirnya, dan **Pakai yang terbaru** hanya mengganti kolom yang diubah orang lain. Judul diperiksa dengan cara yang sama. Perubahan mereka pada hal yang tidak kamu ubah langsung tampil di layarmu.
 
 Sistem memberi peringatan "Ada N jadwal yang bertabrakan" bila satu kelas punya dua pertemuan bersamaan atau satu pengajar mengajar dua pertemuan pada waktu yang sama. Perhatikan bahwa fasilitator satu mapel memegang kedua kelas, jadi mapel yang sama di kelas A dan B tidak boleh bersamaan; alat **Berurutan** dan selisih bawaan **Samakan kelas** sudah menghindarinya. Peringatan tidak menghalangi penyimpanan. Sel yang bertabrakan bertanda **Bentrok**, dan tombol fase menyebut jumlahnya, misalnya "Fase 2 (14/14, 3 bentrok)". Ketuk satu baris peringatan untuk menyorot dan membuka selnya.
 
@@ -497,7 +498,7 @@ Mengubah soal di tryout yang sudah terbit berakibat ke peserta. Tab ini, konfirm
 - Soal yang dihapus tidak ikut dinilai saat skor dihitung, termasuk bagi yang sudah menjawabnya. Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.
 - Bila skor sudah dihitung, tekan **Hitung ulang skor** di tab **Hasil** supaya perubahan itu masuk ke nilai.
 
-Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya.
+Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya. Bila waktu tutup dimajukan selagi ada yang mengerjakan, tunggu mereka selesai sebelum merilis, supaya kuncinya tidak beredar lebih dulu. Konfirmasi rilis menyebut jumlah mereka, dan mereka sendiri baru bisa membuka pembahasan setelah subtesnya selesai.
 
 ### 15.5 Menghitung dan menerbitkan skor tryout
 
@@ -521,6 +522,8 @@ Yang perlu diketahui:
 - Skor bergantung pada peserta tryout itu. Jangan membandingkan skor Tryout 1 dengan Tryout 2, dan jangan menyebutnya skor resmi SNPMB.
 - **Tarik skor** menghapus skor dari halaman peserta; jumlah benar tetap ada. Poin hadiah dan kabar yang sudah dikirim tidak ikut berubah, jadi bagikan hadiah setelah skornya pasti.
 - **Rilis pembahasan** terpisah dari skor. Keduanya boleh dilakukan pada waktu berbeda.
+- Pada kedua metode, skor baru bisa dihitung setelah semua peserta selesai mengerjakan. Memajukan waktu tutup tidak memotong subtes yang sudah berjalan.
+- Bila waktu tutup diperpanjang sesudah skor dihitung, skor tidak tampil selama tryout dibuka lagi. Setelah tryout ditutup, tekan **Hitung ulang skor**. Peserta yang memulai subtes lain kehilangan skor rata-ratanya sampai langkah itu.
 
 ## 16. Batas dan peringatan absen QR
 
@@ -607,7 +610,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 ### Lain-lain
 
 - "Data sudah diubah orang lain. Muat ulang.": tekan **Muat ulang** di editor.
-- Tombol **Simpan penempatan** mati: masih ada peringatan keras di langkah **Penempatan**.
+- Tombol **Simpan penempatan** mati: masih ada peringatan keras di langkah **Penempatan**, atau ada sel yang juga diubah orang lain dan belum kamu pilih isinya.
 - Tombol **Buat pertemuan** mati: simpan struktur dulu dan pastikan kelas, mapel, dan fase terisi.
 - Tombol **Tandai selesai** mati: program belum melewati fase terakhir.
 - Nama di peringkat belum sesuai pengaturan: tekan **Hitung ulang peringkat**.

@@ -1,33 +1,53 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/penempatan.dart';
 import '../../../../widget/umum.dart' show NamaDialog;
 
-/// Pilih satu kandidat untuk satu sel. [kandidat] sudah disaring ke yang boleh dipilih (diterima, peran cocok, belum dipakai
-/// di tempat lain). Mengembalikan uid yang dipilih, atau null bila dibatalkan.
+/// Pilih satu orang untuk satu sel. [kandidat] belum ditempatkan di mana pun; [sudahDitempatkan] memegang sel lain dan tampil
+/// terpisah di bawahnya, karena memilihnya menambah tugas (A-65). [pesanKosong] tampil bila [kandidat] kosong.
+/// Mengembalikan uid yang dipilih, atau null bila dibatalkan.
 Future<String?> pilihOrangPenempatan(
   BuildContext context, {
   required String judul,
   required String mapelId,
   required ProgramBimbel program,
   required List<KandidatPenempatan> kandidat,
-  required String peranLabel,
+  required List<KandidatDitempatkan> sudahDitempatkan,
+  required String pesanKosong,
   required int jumlahMenunggu,
 }) => showDialog<String>(
   context: context,
-  builder: (_) => _PemilihOrang(judul: judul, mapelId: mapelId, program: program, kandidat: kandidat, peranLabel: peranLabel, jumlahMenunggu: jumlahMenunggu),
+  builder: (_) => _PemilihOrang(
+    judul: judul,
+    mapelId: mapelId,
+    program: program,
+    kandidat: kandidat,
+    sudahDitempatkan: sudahDitempatkan,
+    pesanKosong: pesanKosong,
+    jumlahMenunggu: jumlahMenunggu,
+  ),
 );
 
 class _PemilihOrang extends StatefulWidget {
-  const _PemilihOrang({required this.judul, required this.mapelId, required this.program, required this.kandidat, required this.peranLabel, required this.jumlahMenunggu});
+  const _PemilihOrang({
+    required this.judul,
+    required this.mapelId,
+    required this.program,
+    required this.kandidat,
+    required this.sudahDitempatkan,
+    required this.pesanKosong,
+    required this.jumlahMenunggu,
+  });
 
   final String judul;
   final String mapelId;
   final ProgramBimbel program;
   final List<KandidatPenempatan> kandidat;
-  final String peranLabel;
+  final List<KandidatDitempatkan> sudahDitempatkan;
+  final String pesanKosong;
   final int jumlahMenunggu;
 
   @override
@@ -43,12 +63,18 @@ class _PemilihOrangState extends State<_PemilihOrang> {
     super.dispose();
   }
 
+  String _mapel(String id) => widget.program.mapelId(id)?.tampil ?? id;
+
   String _mapelKandidat(KandidatPenempatan k) {
     if (k.pilihanMapel.isEmpty) return 'Belum memilih mapel';
-    return 'Memilih: ${teksPilihanMapel(k.pilihanMapel, (m) => widget.program.mapelId(m)?.tampil ?? m)}';
+    return 'Memilih: ${teksPilihanMapel(k.pilihanMapel, _mapel)}';
   }
 
-  Widget _baris(KandidatPenempatan k) {
+  String _tugas(KandidatDitempatkan t) => t.kandidat.peran == Kontrak.peranTentor
+      ? 'Sudah di ${[for (final s in t.slot) '${_mapel(s.mapel)} kelas ${s.kelas}'].join(', ')}'
+      : 'Sudah memegang ${{for (final s in t.slot) _mapel(s.mapel)}.join(', ')}';
+
+  Widget _baris(KandidatPenempatan k, {String? tugas}) {
     final nomor = nomorPilihan(k, widget.mapelId);
     final cocok = nomor != null;
     final warna = (cocok ? Nada.sukses : Nada.peringatan).ikon;
@@ -59,6 +85,7 @@ class _PemilihOrangState extends State<_PemilihOrang> {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (tugas != null) Text(tugas),
           Text(_mapelKandidat(k)),
           const SizedBox(height: 2),
           Row(
@@ -79,9 +106,33 @@ class _PemilihOrangState extends State<_PemilihOrang> {
   @override
   Widget build(BuildContext context) {
     final q = _cari.text.trim().toLowerCase();
-    final tampil = [for (final k in widget.kandidat) if (q.isEmpty || k.nama.toLowerCase().contains(q)) k];
+    bool cocok(KandidatPenempatan k) => q.isEmpty || k.nama.toLowerCase().contains(q);
+    final kandidat = widget.kandidat.where(cocok);
+    final sudahDitempatkan = widget.sudahDitempatkan.where((t) => cocok(t.kandidat));
     final ukuran = MediaQuery.sizeOf(context);
     final tema = Theme.of(context).textTheme;
+    Widget teks(String isi) => Padding(padding: const EdgeInsets.all(Jarak.s5), child: Text(isi));
+    final daftar = [
+      if (widget.kandidat.isEmpty && (sudahDitempatkan.isNotEmpty || widget.sudahDitempatkan.isEmpty))
+        teks(widget.pesanKosong)
+      else if (kandidat.isEmpty && sudahDitempatkan.isEmpty)
+        teks('Tidak ada nama yang cocok dengan pencarian.'),
+      for (final k in kandidat) _baris(k),
+      if (sudahDitempatkan.isNotEmpty) ...[
+        const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s4, Jarak.s1),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(header: true, child: Text('Sudah ditempatkan', style: tema.titleSmall)),
+              Text('Memilihnya menambah tugas, bukan memindahkan.', style: tema.bodySmall),
+            ],
+          ),
+        ),
+        for (final t in sudahDitempatkan) _baris(t.kandidat, tugas: _tugas(t)),
+      ],
+    ];
     // Bagian yang bisa panjang (judul, daftar, catatan) menggulir sendiri; pencarian dan tombol Batal tetap terlihat.
     final isi = Column(
       mainAxisSize: MainAxisSize.min,
@@ -102,19 +153,7 @@ class _PemilihOrangState extends State<_PemilihOrang> {
           ),
         ),
         const SizedBox(height: Jarak.s2),
-        Flexible(
-          flex: 3,
-          child: tampil.isEmpty
-              ? SingleChildScrollView(
-                  padding: const EdgeInsets.all(Jarak.s5),
-                  child: Text(
-                    widget.kandidat.isEmpty
-                        ? 'Belum ada ${widget.peranLabel.toLowerCase()} yang diterima dan masih bebas. Terima pendaftarnya di langkah Pendaftar.'
-                        : 'Tidak ada nama yang cocok dengan pencarian.',
-                  ),
-                )
-              : ListView.builder(shrinkWrap: true, itemCount: tampil.length, itemBuilder: (context, i) => _baris(tampil[i])),
-        ),
+        Flexible(flex: 3, child: ListView(shrinkWrap: true, children: daftar)),
         if (widget.jumlahMenunggu > 0)
           Flexible(
             child: SingleChildScrollView(

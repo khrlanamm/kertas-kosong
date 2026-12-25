@@ -89,7 +89,10 @@ export interface Matriks {
   berjalanSampai: number | null;
 }
 
-/** Baca semua jawaban peserta (bukan percobaan admin) dan nilai dengan kunci terbaru. */
+/**
+ * Baca semua jawaban peserta (bukan percobaan admin) dan nilai dengan kunci terbaru. `sekarang` diambil pemanggil sebelum membaca:
+ * pengerjaan yang tenggangnya habis selagi dibaca belum tentu terbaca lengkap.
+ */
 export async function bacaMatriks(db: Firestore, ujianId: string, ujian: Pick<Ujian, "subtes">, sekarang: number): Promise<Matriks> {
   const [snapSesi, snapSoal] = await Promise.all([
     db.collection("sesi").where("ujianId", "==", ujianId).get(),
@@ -206,13 +209,22 @@ async function tulisSemua(db: Firestore, susun: (tulis: (ref: DocumentReference,
   if (gagal) throw gagal.reason;
 }
 
+/**
+ * Skor menunggu semua pengerjaan berakhir, juga bila waktu tutup dimajukan selagi ada yang mengerjakan: jawaban mereka belum
+ * lengkap, dan menulis sesinya menutup subtes yang waktunya masih ada (A-220).
+ */
+function tolakBilaBerjalan(berjalanSampai: number | null) {
+  if (berjalanSampai === null) return;
+  const menit = Math.max(1, Math.ceil((berjalanSampai - Date.now()) / 60_000));
+  throw new HttpsError("failed-precondition", `Masih ada peserta yang mengerjakan. Coba lagi dalam sekitar ${menit} menit.`);
+}
+
 const pelanggaranDari = (hasil: Record<string, HasilSesi>) => Object.fromEntries(Object.entries(hasil).map(([id, h]) => [id, h.pelanggaran ?? 0]));
 
 /** Metode lama: bobot dari proporsi benar, langsung terlihat peserta. */
 async function hitungBobot(db: Firestore, ujianId: string, ujian: Ujian) {
-  // Diambil sebelum membaca: pengerjaan yang tenggangnya habis selagi dibaca belum tentu terbaca lengkap.
-  const sekarang = Date.now();
-  const { peserta, soal } = await bacaMatriks(db, ujianId, ujian, sekarang);
+  const { peserta, soal, berjalanSampai } = await bacaMatriks(db, ujianId, ujian, Date.now());
+  tolakBilaBerjalan(berjalanSampai);
   const hasilBaru = new Map<PesertaMatriks, Record<string, HasilSesi>>(peserta.map((p) => [p, {}]));
   const statistik: Record<string, { peserta: number; rataSkor: number }> = {};
   const ditutup: DocumentReference[] = [];
@@ -224,7 +236,6 @@ async function hitungBobot(db: Firestore, ujianId: string, ujian: Ujian) {
       const kerja = p.kerja.get(subtes.id);
       if (!kerja) return [];
       const { isi } = kerja;
-      if (!isi.selesai && isi.batas.toMillis() + TENGGANG_MS > sekarang) return [];
       ditutup.push(kerja.ref);
       return [{ p, pelanggaran: isi.pelanggaran ?? 0, hasil: nilaiSubtes(soalSubtesIni.filter((s) => isi.soalIds.includes(s.id)), isi.jawaban ?? {}) }];
     });
@@ -265,10 +276,7 @@ async function hitungBobot(db: Firestore, ujianId: string, ujian: Ujian) {
  */
 async function hitungIrt(db: Firestore, ujianId: string, ujian: Ujian, oleh: string) {
   const matriks = await bacaMatriks(db, ujianId, ujian, Date.now());
-  if (matriks.berjalanSampai !== null) {
-    const menit = Math.max(1, Math.ceil((matriks.berjalanSampai - Date.now()) / 60_000));
-    throw new HttpsError("failed-precondition", `Masih ada peserta yang mengerjakan. Coba lagi dalam sekitar ${menit} menit.`);
-  }
+  tolakBilaBerjalan(matriks.berjalanSampai);
   if (matriks.peserta.every((p) => Object.keys(p.pola).length === 0)) throw new HttpsError("failed-precondition", "Belum ada peserta yang mengerjakan tryout ini.");
   if (matriks.peserta.length > PESERTA_MAKS) {
     throw new HttpsError("failed-precondition", `Peserta lebih dari ${PESERTA_MAKS} orang, terlalu banyak untuk satu pratinjau. Hubungi developer.`);

@@ -94,20 +94,10 @@ class Repo {
 
   Future<void> simpanSubtes(String id, List<Subtes> subtes) => perbaruiUjian(id, {'subtes': subtes.map((s) => s.keMap()).toList()});
 
-  Future<bool> adaPeserta(String ujianId) async =>
-      (await _db.collection('sesi').where('ujianId', isEqualTo: ujianId).limit(1).get()).docs.isNotEmpty;
-
-  Future<void> hapusUjian(String id) async {
-    for (final koleksi in [_soal(id), _stimulus(id)]) {
-      final snap = await koleksi.get();
-      final batch = _db.batch();
-      for (final d in snap.docs) {
-        batch.delete(d.reference);
-      }
-      await batasiTulis(batch.commit());
-    }
-    await batasiTulis(_ujian.doc(id).delete());
-  }
+  /// Sudah ada peserta yang mulai mengerjakan. Percobaan admin tidak dihitung. Saat luring melempar galat, bukan menjawab "belum".
+  Future<bool> adaPeserta(String ujianId) async => dokumenServer(
+    await _db.collection('sesi').where('ujianId', isEqualTo: ujianId).where('uji', isEqualTo: false).limit(1).get(),
+  ).isNotEmpty;
 
   // Soal dan stimulus
 

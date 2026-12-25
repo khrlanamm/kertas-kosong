@@ -221,6 +221,16 @@ void main() {
     expect(find.text('Skor 25 peserta sudah dihitung.'), findsOneWidget);
   });
 
+  testWidgets('merilis pembahasan menyebut peserta yang masih mengerjakan', (tester) async {
+    const sesi = [
+      Sesi(id: 's1', uid: 'uid-1', ujianId: 'u1', nama: 'Ani', subtesAktif: 'pk'),
+      Sesi(id: 's2', uid: 'uid-2', ujianId: 'u1', nama: 'Budi', subtesSelesai: ['pk'], selesai: true),
+    ];
+    await _pasang(tester, sumber: [sesiUjianProvider.overrideWith((ref, id) => Stream.value(sesi))]);
+    await _ketuk(tester, find.byKey(const ValueKey('rilis-pembahasan')));
+    expect(find.textContaining('1 peserta masih tercatat mengerjakan.'), findsOneWidget);
+  });
+
   testWidgets('belum ada peserta: tanpa kolom cari', (tester) async {
     await _pasang(tester, sumber: [sesiUjianProvider.overrideWith((ref, id) => Stream.value(const <Sesi>[]))]);
     expect(find.text('Belum ada peserta'), findsOneWidget);

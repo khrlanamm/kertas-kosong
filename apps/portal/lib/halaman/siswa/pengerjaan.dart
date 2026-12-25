@@ -81,8 +81,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   }
 
   // Pengawasan
+  static const String _pesanBatasPelanggaran = 'Subtes dikumpulkan otomatis karena catatan pelanggaran mencapai batas.';
   Pengawas? _pengawas;
   int _pelanggaran = 0;
+
+  /// Catatan yang dihitung menuju batas: tanpa yang terjadi sebelum panitia membuka ulang subtes ini. Tanpa batas, semuanya.
+  int get _hitungan => (_data?.batasPelanggaran ?? 0) > 0 ? _pelanggaran - _data!.pelanggaranAwal : _pelanggaran;
 
   /// Soal ditutup setelah peserta meninggalkan halaman, sampai ia kembali dan menekan Lanjutkan.
   bool _tertutup = false;
@@ -137,13 +141,13 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     ref.read(repoProvider).catatPelanggaran(widget.ujianId, _uid, widget.subtesId, jenis).catchError((_) {});
     final batas = data.batasPelanggaran;
     final label = labelPelanggaran[jenis] ?? jenis;
-    if (batas > 0 && _pelanggaran >= batas) {
+    if (batas > 0 && _hitungan >= batas) {
       _kumpulkan(otomatis: true, sebab: 'pelanggaran');
       return;
     }
     tampilkanPesan(
       context,
-      'Tercatat: $label${batas > 0 ? ' ($_pelanggaran dari $batas, subtes dikumpulkan otomatis jika mencapai batas)' : ''}.',
+      'Tercatat: $label${batas > 0 ? ' ($_hitungan dari $batas, subtes dikumpulkan otomatis jika mencapai batas)' : ''}.',
       galat: true,
       // Tidak selama pesan galat lain: waktu mengerjakan terus berjalan selama soal tertutup.
       lama: const Duration(seconds: 4),
@@ -177,7 +181,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       final data = await ref.read(fungsiProvider).mulaiSubtes(widget.ujianId, widget.subtesId);
       if (!mounted) return;
       if (data.status == 'waktuHabis') {
-        await _selesai(pesan: 'Waktu subtes ini sudah habis. Jawaban yang tersimpan sudah dikumpulkan.');
+        await _selesai(
+          pesan: data.sebab == 'pelanggaran' ? _pesanBatasPelanggaran : 'Waktu subtes ini sudah habis. Jawaban yang tersimpan sudah dikumpulkan.',
+        );
         return;
       }
       _selisih = data.sekarang.difference(DateTime.now());
@@ -351,7 +357,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       final pesan = !otomatis
           ? 'Subtes dikumpulkan.'
           : sebab == 'pelanggaran'
-          ? 'Subtes dikumpulkan otomatis karena catatan pelanggaran mencapai batas.'
+          ? _pesanBatasPelanggaran
           : 'Waktu habis. Jawabanmu sudah dikumpulkan otomatis.';
       final teksTertinggal = tertinggal > 0 ? ' $tertinggal jawaban terakhir tidak sempat terkirim karena koneksi terputus.' : '';
       await _selesai(pesan: '$pesan$teksTertinggal$teksHasil');
@@ -439,8 +445,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
           actions: [
             if (data.pengawasan && _pelanggaran > 0)
               Tooltip(
-                message: 'Catatan pengawasan: $_pelanggaran${data.batasPelanggaran > 0 ? ' dari batas ${data.batasPelanggaran}' : ''}',
-                child: Label(lebar ? '$_pelanggaran pelanggaran' : '$_pelanggaran', nada: Nada.bahaya, ikon: Icons.gpp_maybe_outlined),
+                message: 'Catatan pengawasan: $_hitungan${data.batasPelanggaran > 0 ? ' dari batas ${data.batasPelanggaran}' : ''}',
+                child: Label(
+                  lebar ? '$_hitungan pelanggaran' : '$_hitungan',
+                  nada: _hitungan > 0 ? Nada.bahaya : Nada.info,
+                  ikon: Icons.gpp_maybe_outlined,
+                ),
               ),
             const SizedBox(width: Jarak.s2),
             _IndikatorSimpan(status: _simpan, ringkas: !lebar, ulangi: () => Future.wait(_antrean.toList().map(_simpanSatu))),

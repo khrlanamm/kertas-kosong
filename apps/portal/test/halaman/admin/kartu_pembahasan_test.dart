@@ -8,6 +8,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/kartu_pembahasan.dart';
 import 'package:portal/halaman/admin/tab_pengaturan.dart';
 
+import '../../bimbel/bantu/fixture_bimbel.dart' show jamTetap;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 
@@ -36,17 +37,8 @@ Future<RepoTryoutPalsu> _pasang(WidgetTester tester, Widget isi, {DateTime? seka
     ProviderScope(
       key: UniqueKey(),
       retry: (_, _) => null,
-      overrides: [repoProvider.overrideWithValue(repo), detakProvider.overrideWith((ref) => Stream.value(sekarang ?? DateTime.utc(2027, 5, 3)))],
-      child: MaterialApp(
-        home: Scaffold(
-          body: Consumer(
-            builder: (context, ref, _) {
-              ref.watch(detakProvider);
-              return isi;
-            },
-          ),
-        ),
-      ),
+      overrides: [repoProvider.overrideWithValue(repo), jamTetap(sekarang ?? DateTime.utc(2027, 5, 3))],
+      child: MaterialApp(home: Scaffold(body: isi)),
     ),
   );
   await tester.pumpAndSettle();
@@ -87,6 +79,23 @@ void main() {
     expect(find.text('Pembahasan dirilis.'), findsOneWidget);
   });
 
+  testWidgets('rilis selagi ada yang tercatat mengerjakan: diperingatkan, tetapi tetap bisa', (tester) async {
+    final peringatan = find.textContaining('masih tercatat mengerjakan');
+    await _pasang(tester, KartuPembahasan(ujian: _ujian(dirilis: false), tutup: true));
+    await tester.tap(_rilis);
+    await tester.pumpAndSettle();
+    expect(peringatan, findsNothing);
+
+    final repo = await _pasang(tester, KartuPembahasan(ujian: _ujian(dirilis: false), tutup: true, mengerjakan: 2));
+    await tester.tap(_rilis);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 peserta masih tercatat mengerjakan. Bila waktunya belum habis, kuncinya bisa sampai kepada mereka.'), findsOneWidget);
+    expect(find.textContaining('Hitung skor dulu: portal menolak selama masih ada yang mengerjakan.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Rilis'));
+    await tester.pumpAndSettle();
+    expect(repo.pembaruan, hasLength(1));
+  });
+
   testWidgets('sudah dirilis: bisa ditarik; tryout lama yang akan terbuka otomatis diberi tahu', (tester) async {
     final repo = await _pasang(tester, KartuPembahasan(ujian: _ujian(dirilis: true), tutup: true));
     expect(find.text('Sudah dirilis'), findsOneWidget);
@@ -122,16 +131,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('simpan-pengaturan')));
       await tester.pumpAndSettle();
-      return repo.pembaruan.single['pengaturan']! as Map<String, Object?>;
+      return repo.pembaruan.single;
     }
 
-    testWidgets('sudah ditutup: rilis dipertahankan', (tester) async {
-      expect((await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 5, 3)))['tampilkanPembahasan'], isTrue);
-      expect((await simpan(tester, dirilis: false, sekarang: DateTime.utc(2027, 5, 3)))['tampilkanPembahasan'], isFalse);
+    testWidgets('sudah ditutup: keadaan rilis tidak ikut ditulis', (tester) async {
+      expect(await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 5, 3)), {'judul': 'Judul baru'});
+      expect(await simpan(tester, dirilis: false, sekarang: DateTime.utc(2027, 5, 3)), {'judul': 'Judul baru'});
     });
 
     testWidgets('belum ditutup: rilis ditarik dengan pesan', (tester) async {
-      expect((await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 4, 1)))['tampilkanPembahasan'], isFalse);
+      expect(await simpan(tester, dirilis: true, sekarang: DateTime.utc(2027, 4, 1)), {'judul': 'Judul baru', 'pengaturan.tampilkanPembahasan': false});
       expect(find.text('Pengaturan tersimpan. Pembahasan ditarik karena tryout belum ditutup.'), findsOneWidget);
     });
   });
