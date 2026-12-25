@@ -930,6 +930,30 @@ void main() {
       expect(orang('A_pu', 'hadi'), findsOneWidget);
       expect(find.textContaining('Belum disimpan'), findsNothing);
     });
+
+    testWidgets('sel yang juga diubah orang lain tampil di filter mana pun, karena Simpan menunggu pilihannya', (tester) async {
+      final d = penempatanPenuh();
+      List<Slot> slot({Staf? tentorPu}) => [
+        for (final s in d.slot)
+          if (s.id == 'A_pu')
+            buatSlot('A', 'pu', tentor: [?tentorPu], fasilitator: [for (final o in s.fasilitator) (o.uid, o.nama)])
+          else
+            s,
+      ];
+      final p = await pasang(tester, _widget, siapkan: isi(slot: slot(), pendaftar: d.pendaftar), tinggi: 3000);
+      final barisPu = find.byKey(const ValueKey('baris-mapel-pu'));
+      await ketukDi(tester, find.byKey(const ValueKey('saring-penempatan-kosong')));
+      await pilihOrang(tester, 'A_pu', 't00');
+      expect(barisPu, findsNothing, reason: 'sel kosong terakhirnya sudah diisi');
+      p.repo.isiSlot(pid, slot(tentorPu: ('t07', 'Tentor 07')));
+      await tester.pumpAndSettle();
+      expect(aktif(tester, 'Simpan penempatan'), isFalse);
+      expect(find.descendant(of: barisPu, matching: find.text('Diubah orang lain menjadi Tentor 07.')), findsOneWidget);
+      expect(find.text('Tidak ada yang cocok'), findsNothing);
+      await ketukDi(tester, find.text('Tetap pakai isianku'));
+      expect(barisPu, findsNothing);
+      expect(aktif(tester, 'Simpan penempatan'), isTrue);
+    });
   });
 
   group('slot di luar struktur (belum diselaraskan)', () {

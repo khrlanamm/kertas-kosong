@@ -446,9 +446,10 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     laporBerubah(jumlahBerubah > 0);
     final bisaSaran = aktif && hitungSelKosong(urut) > 0;
     String ramah(String pesan) => pesanRamah(pesan, [..._papan.isi.values], p);
+    // Simpan menunggu sel yang juga diubah orang lain, jadi barisnya tampil di filter mana pun.
     final barisTampil = [
       for (final b in matriksBaris)
-        if (_saring == 'semua' || (_saring == 'kosong' && _kosong(b)) || (_saring == 'diubah' && _diubah(b))) b,
+        if (_saring == 'semua' || (_saring == 'kosong' && _kosong(b)) || (_saring == 'diubah' && _diubah(b)) || b.sel.any(_papan.selBentrok)) b,
     ];
 
     return ListView(
