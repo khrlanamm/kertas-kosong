@@ -211,12 +211,16 @@ function mencapaiBatasPelanggaran(ujian: Ujian, kerja: Pengerjaan): boolean {
 /**
  * Mulai (atau lanjutkan) satu subtes. Mengembalikan soal tanpa kunci, batas waktu dari server,
  * dan jawaban yang sudah tersimpan.
+ *
+ * Dengan `lanjutSaja: true` subtes yang belum dimulai ditolak dan tidak ada yang ditulis: waktu subtes hanya mulai berjalan lewat
+ * tombol Mulai, bukan karena alamat pengerjaannya dibuka (A-223).
  */
 export const mulaiSubtes = onCall(async (req) => {
   const uid = wajibMasuk(req);
   wajibTerverifikasi(req);
   const ujianId = idDokumen(req.data?.ujianId, "ujianId");
   const subtesId = idDokumen(req.data?.subtesId, "subtesId");
+  const lanjutSaja = req.data?.lanjutSaja === true;
 
   const pengguna = await ambilPengguna(uid);
   const ujian = await bacaUjian(ujianId);
@@ -267,6 +271,7 @@ export const mulaiSubtes = onCall(async (req) => {
       tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
       return habis ? ("waktuHabis" as const) : ("batasPelanggaran" as const);
     }
+    if (lanjutSaja) return "belumMulai" as const;
 
     // Waktu tutup hanya menolak subtes yang baru dimulai. Subtes yang sudah berjalan saat waktu tutup dimajukan dilanjutkan
     // sampai batasnya sendiri; Hitung skor menunggunya (A-220).
@@ -344,6 +349,7 @@ export const mulaiSubtes = onCall(async (req) => {
   });
 
   if (status === "sudahSelesai") throw new HttpsError("failed-precondition", "Subtes ini sudah selesai dikerjakan.");
+  if (status === "belumMulai") throw new HttpsError("failed-precondition", "Subtes ini belum dimulai.");
   if (status === "waktuHabis") return { status, sekarang: Date.now() };
   // Statusnya sama dengan waktu habis, supaya portal versi lama juga menutup halamannya.
   if (status === "batasPelanggaran") return { status: "waktuHabis", sebab: "pelanggaran", sekarang: Date.now() };
@@ -384,28 +390,37 @@ export const mulaiSubtes = onCall(async (req) => {
   };
 });
 
-/** Kumpulkan subtes yang sedang dikerjakan. Aman dipanggil berulang. */
+/**
+ * Kumpulkan subtes yang sedang dikerjakan. Aman dipanggil berulang.
+ *
+ * `otomatis: true` dikirim portal hanya saat hitung mundurnya habis. Bila batas di server belum lewat (panitia baru menambah waktu,
+ * atau jam perangkat meloncat), subtes tidak ditutup dan jawabannya `{ belumHabis: true, batas, sekarang }` (A-223).
+ */
 export const kumpulkanSubtes = onCall(async (req) => {
   const uid = wajibMasuk(req);
   wajibTerverifikasi(req);
   const ujianId = idDokumen(req.data?.ujianId, "ujianId");
   const subtesId = idDokumen(req.data?.subtesId, "subtesId");
+  const otomatis = req.data?.otomatis === true;
   const ujian = await bacaUjian(ujianId);
 
   const refSesiUjian = refSesi(ujianId, uid);
   const refKerja = refSesiUjian.collection("pengerjaan").doc(subtesId);
 
-  const { semuaSelesai, hasil } = await db().runTransaction(async (tx) => {
+  const { batasNanti, semuaSelesai, hasil } = await db().runTransaction(async (tx) => {
     const [snapSesi, snapKerja] = await Promise.all([tx.get(refSesiUjian), tx.get(refKerja)]);
     if (!snapSesi.exists || !snapKerja.exists) throw new HttpsError("not-found", "Pengerjaan tidak ditemukan.");
     const sesi = snapSesi.data() as Sesi;
     const kerja = snapKerja.data() as Pengerjaan;
     // Hasil subtes yang dikumpulkan sebelum jumlah benarnya boleh tampil tidak tersimpan di sesi, jadi tidak disebut (A-220).
     if (kerja.selesai) return { semuaSelesai: sesi.status === "selesai", hasil: sesi.hasil?.[subtesId] };
+    const batas = kerja.batas.toMillis();
+    if (otomatis && batas > Date.now() + TENGGANG_MS) return { batasNanti: batas, semuaSelesai: false };
     const soal = bacaSoal(await tx.get(soalSubtes(ujianId, subtesId)));
     const { semuaSelesai, ...hasil } = tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
     return { semuaSelesai, hasil };
   });
+  if (batasNanti !== undefined) return { belumHabis: true, batas: batasNanti, sekarang: Date.now() };
 
   const tampilkan = ujian.pengaturan?.tampilkanHasil === "segera";
   return {
