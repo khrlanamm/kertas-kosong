@@ -274,6 +274,15 @@ describe("apps/portal/web/index.html: pratinjau tautan", () => {
     assert.match(baca("apps/portal/lib/konfigurasi.dart"), new RegExp(`namaPortal = '${nama}'`));
   });
 
+  test("nama lama portal tidak dipakai lagi di kode portal dan website", () => {
+    const lama = ["apps/portal/lib", "apps/portal/web", "apps/web/src"].flatMap((folder) =>
+      readdirSync(join(akar, folder), { recursive: true })
+        .map((nama) => `${folder}/${nama}`)
+        .filter((nama) => /\.(dart|html|js|json|astro|ts|md)$/.test(nama) && /Portal Bimbel/.test(baca(nama))),
+    );
+    assert.deepEqual(lama, [], "pakai Konfigurasi.namaPortal di portal, atau site.portalNama di website");
+  });
+
   test("sitemap portal hanya memuat alamat dengan canonical sendiri", () => {
     // Semua alamat portal memakai index.html yang sama, dengan canonical ke halaman utama.
     const alamat = [...baca("apps/portal/web/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, a]) => a);

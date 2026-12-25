@@ -1,6 +1,6 @@
 # Rencana uji coba Desember
 
-Rencana uji dengan data dummy untuk Portal Bimbel sebelum pendaftaran asli dibuka. Semua skenario dijalankan di produksi, di dalam satu program uji yang ditandai "[UJI]", dengan akun uji milik panitia. Hasilnya menentukan apakah rilis boleh dilanjutkan. Cara memakai fitur dijelaskan di [panduan-admin-bimbel.md](panduan-admin-bimbel.md); urutan rilis dan pembersihan akhir ada di [rilis-bimbel.md](rilis-bimbel.md).
+Rencana uji dengan data dummy untuk Portal Ayo Kuliah sebelum pendaftaran asli dibuka. Semua skenario dijalankan di produksi, di dalam satu program uji yang ditandai "[UJI]", dengan akun uji milik panitia. Hasilnya menentukan apakah rilis boleh dilanjutkan. Cara memakai fitur dijelaskan di [panduan-admin-bimbel.md](panduan-admin-bimbel.md); urutan rilis dan pembersihan akhir ada di [rilis-bimbel.md](rilis-bimbel.md).
 
 Nama tombol ditulis tebal persis seperti di layar. Setiap skenario punya langkah, hasil yang diharapkan, dan kotak centang untuk dicatat penguji.
 
