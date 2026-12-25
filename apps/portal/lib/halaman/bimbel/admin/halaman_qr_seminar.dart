@@ -275,7 +275,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         child: Kosong(ikon: pernah ? Icons.lock_clock_outlined : Icons.qr_code_2, judul: pernah ? 'Absen ditutup' : 'Absen belum dibuka', pesan: pesan),
       );
     }
-    return kartuKodeTerbuka(k, ukuranQr, mendatar: mendatar);
+    return kartuKodeTerbuka(k, ukuranQr, mendatar: mendatar, denganPeringatan: _bersama);
   }
 
   static const _penjelasanLayarBersama =
@@ -360,6 +360,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
               ),
             ],
             if (galatAksi != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: galatAksi!, umumkan: true)],
+            if (peringatanKode(k) case final peringatan?) ...[const SizedBox(height: Jarak.s3), peringatan],
           ],
         ),
       ),

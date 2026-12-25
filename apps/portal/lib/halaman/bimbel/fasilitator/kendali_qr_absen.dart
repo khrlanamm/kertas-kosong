@@ -7,6 +7,7 @@ import '../../../data/bimbel/model_presensi.dart' show KodeAbsen;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../util/waktu.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import 'logika_kode.dart';
@@ -26,7 +27,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   int? _bukaKeSudahDiambil;
   bool mengambilKode = false;
   int? _gagalMs;
-  String? galatKode;
+  GalatBimbel? galatKode;
 
   // Aksi buka, tutup, putar ulang.
   bool sibukAksi = false;
@@ -61,8 +62,10 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     return (terbuka: terbuka, bukaKe: k.bukaKe);
   }
 
-  /// Semua yang tampil dan ditentukan jam.
-  Object _penanda(bool terbuka, DateTime sekarang) => (terbuka, penandaLayar(sekarang));
+  /// Semua yang tampil dan ditentukan jam. Daftar kode yang habis mengganti QR dengan kartu galat.
+  Object _penanda(bool terbuka, DateTime sekarang) => (terbuka, _adaKode(kodeAbsen, sekarang), penandaLayar(sekarang));
+
+  bool _adaKode(KodeAbsen? kode, DateTime sekarang) => kode?.pada(sekarang.millisecondsSinceEpoch) != null;
 
   /// Keadaan untuk dibangun sekarang; dicatat supaya [saatDetak] tahu kapan tampilan harus berpindah sendiri.
   ({bool terbuka, int bukaKe}) keadaanSekarang(CerminAbsen c) {
@@ -94,7 +97,11 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final ms = sekarang.millisecondsSinceEpoch;
     final gagal = _gagalMs;
     if (!paksa && gagal != null && ms - gagal < jedaUlangKode.inMilliseconds) return;
-    final alasan = paksa ? AlasanAmbilKode.usang : alasanAmbilKode(kode: kodeAbsen, diambilMs: _diambilMs, sekarangMs: ms, bukaKePertemuan: k.bukaKe);
+    // Sesudah gagal tetap dicoba walau daftarnya masih baru (pengambilan paksa saat kembali ke tab), supaya peringatannya hilang
+    // begitu sambungan pulih.
+    final alasan = paksa || galatKode != null
+        ? AlasanAmbilKode.usang
+        : alasanAmbilKode(kode: kodeAbsen, diambilMs: _diambilMs, sekarangMs: ms, bukaKePertemuan: k.bukaKe);
     if (alasan == null) return;
     final diambil = _diambilMs;
     // Cegah putaran tanpa akhir bila server memberi daftar pendek atau bukaKe yang tidak menyusul.
@@ -121,7 +128,7 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     } on GalatBimbel catch (e) {
       if (!mounted) return;
       setState(() {
-        galatKode = e.pesan;
+        galatKode = e;
         _gagalMs = sekarangServer.millisecondsSinceEpoch;
       });
     } finally {
@@ -196,22 +203,56 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     await bukaAbsen(rotasi: true);
   }
 
-  /// Kartu kode untuk keadaan terbuka: QR dan kode bila daftar sah sudah ada, galat dengan "Coba lagi", atau memuat.
-  Widget kartuKodeTerbuka(({bool terbuka, int bukaKe}) k, double ukuranQr, {bool mendatar = false}) {
-    final kode = kodeAbsen;
-    final sah = kode != null && kode.bukaKe >= k.bukaKe ? kode : null;
-    if (sah != null) {
-      return PanelKode(programId: sumberAbsen.programId, pertemuanId: sumberAbsen.pertemuanId, kode: sah, ukuranQr: ukuranQr, mendatar: mendatar);
+  /// Daftar kode dari pembukaan yang sekarang; daftar dari sebelum kode diputar ulang tidak berlaku lagi.
+  KodeAbsen? _kodeSah(int bukaKe) => switch (kodeAbsen) {
+    final kode? when kode.bukaKe >= bukaKe => kode,
+    _ => null,
+  };
+
+  Widget _cobaLagi(int bukaKe) =>
+      OutlinedButton(onPressed: mengambilKode ? null : () => unawaited(ambilKode(bukaKe)), child: const Text('Coba lagi'));
+
+  /// Kode server yang berarti menolak: absennya sudah ditutup atau aksesnya dicabut dari perangkat lain.
+  static const Set<String> _ditolak = {'failed-precondition', 'permission-denied', 'not-found', 'unauthenticated'};
+
+  /// QR masih tampil, tetapi daftar kode yang baru gagal diambil: sebabnya, sampai kapan kode yang tampil berlaku, dan "Coba lagi".
+  /// Null bila tidak ada yang perlu diperingatkan. Di tampilan biasa tempatnya di kartu kendali, karena di bawah kartu QR ia jatuh di
+  /// luar layar laptop.
+  Widget? peringatanKode(({bool terbuka, int bukaKe}) k) {
+    final galat = galatKode;
+    final sah = _kodeSah(k.bukaKe);
+    if (!k.terbuka || galat == null || sah == null || !_adaKode(sah, sekarangServer)) return null;
+    return Spanduk(
+      nada: Nada.peringatan,
+      umumkan: true,
+      pesan: [
+        'Kode baru belum bisa diambil. ${galat.pesan}',
+        if (!_ditolak.contains(galat.kode)) 'Kode yang tampil tetap berlaku sampai pukul ${formatJam(kodeBerlakuSampai(sah))}.',
+        if (galat.jawabanHilang) 'Daftar hadir mungkin belum terbaru.',
+      ].join(' '),
+      aksi: _cobaLagi(k.bukaKe),
+    );
+  }
+
+  /// Kartu kode untuk keadaan terbuka: QR dan kode selama daftarnya masih memuat kode yang berlaku, galat dengan "Coba lagi", atau
+  /// memuat. [denganPeringatan]: [peringatanKode] ikut di dalam kartunya (Mode layar bersama tidak punya kartu kendali).
+  Widget kartuKodeTerbuka(({bool terbuka, int bukaKe}) k, double ukuranQr, {bool mendatar = false, bool denganPeringatan = false}) {
+    final sah = _kodeSah(k.bukaKe);
+    final galat = galatKode;
+    if (sah != null && (galat == null || _adaKode(sah, sekarangServer))) {
+      return PanelKode(
+        programId: sumberAbsen.programId,
+        pertemuanId: sumberAbsen.pertemuanId,
+        kode: sah,
+        ukuranQr: ukuranQr,
+        mendatar: mendatar,
+        peringatan: denganPeringatan ? peringatanKode(k) : null,
+      );
     }
-    if (galatKode != null) {
+    if (galat != null) {
       return SizedBox(
         width: lebarKartuKode(ukuranQr),
-        child: Spanduk(
-          nada: Nada.bahaya,
-          umumkan: true,
-          pesan: 'Kode belum bisa dimuat. $galatKode',
-          aksi: OutlinedButton(onPressed: mengambilKode ? null : () => unawaited(ambilKode(k.bukaKe)), child: const Text('Coba lagi')),
-        ),
+        child: Spanduk(nada: Nada.bahaya, umumkan: true, pesan: 'Kode belum bisa dimuat. ${galat.pesan}', aksi: _cobaLagi(k.bukaKe)),
       );
     }
     return KartuKode(

@@ -9,6 +9,7 @@ import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart' show Ha
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart' show tabelRute;
 import 'package:portal/widget/bimbel/kode_qr.dart';
+import 'package:portal/widget/spanduk.dart';
 
 import '../bantu/bantu_qr_tiruan.dart';
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
@@ -16,8 +17,8 @@ import '../bantu/fixture_bimbel.dart';
 import 'bantu_fasilitator.dart';
 
 // Perbaikan layar QR fasilitator: "Coba lagi" pada galat akses, hasil buka/tutup lokal yang tidak basi, kalibrasi jam dari
-// jawaban kodeAbsen, jalan pulang ke beranda, daftar hadir yang tidak bergeser saat bonus diisi, tinjau ulang abstrak, serta
-// tombol dan keterangan yang mengikuti jam server.
+// jawaban kodeAbsen, jalan pulang ke beranda, daftar hadir yang tidak bergeser saat bonus diisi, tinjau ulang abstrak, tombol dan
+// keterangan yang mengikuti jam server, serta tanda saat kode baru tidak bisa diambil.
 
 const GalatBimbel _galatJaringan = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
 
@@ -733,6 +734,134 @@ void main() {
       expect(p.single.data['uid'], 'uid-peserta-1');
       expect(p.single.data['status'], 'diterima');
       expect(find.text('Abstrak Budi S. diterima (+5 poin).'), findsOneWidget);
+    });
+  });
+
+  group('kode baru tidak bisa diambil selagi QR tampil (A-214)', () {
+    // Jam server tes 01.10.10: daftar pertama memuat jendela 01.10 sampai 01.15, dan yang terakhir diterima sampai 01.17 (08.17 WIB).
+    const putus =
+        'Kode baru belum bisa diambil. ${GalatBimbel.pesanTakTerjangkau} Kode yang tampil tetap berlaku sampai pukul 08.17 WIB. '
+        'Daftar hadir mungkin belum terbaru.';
+
+    testWidgets('sambungan putus: QR tetap tampil dengan batas berlakunya, lalu kartu galat, lalu pulih lewat Coba lagi', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.text('123 459'), findsOneWidget);
+      expect(find.text(putus), findsOneWidget);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(find.text('Kode berganti dalam 50 detik'), findsOneWidget);
+
+      // 01.16.15: menit kode terakhir sudah lewat, tetapi server masih menerimanya.
+      await env.maju(tester, const Duration(minutes: 3, seconds: 5));
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.text('123 461'), findsOneWidget);
+      expect(find.text('Kode berikutnya belum tersedia.'), findsOneWidget);
+      expect(find.textContaining('Kode berganti dalam'), findsNothing);
+      expect(find.text(putus), findsOneWidget);
+
+      // 01.17.15: tidak ada lagi kode yang berlaku. Berpindah tanpa sentuhan dan tanpa data baru.
+      await env.maju(tester, const Duration(minutes: 1));
+      expect(find.byType(KodeQr), findsNothing);
+      expect(find.text('Menyiapkan kode...'), findsNothing);
+      expect(find.textContaining('Kode yang tampil'), findsNothing);
+      expect(find.text('Kode belum bisa dimuat. ${GalatBimbel.pesanTakTerjangkau}'), findsOneWidget);
+
+      env.programKode(absenSampai: selesaiUji);
+      await ketuk(tester, find.text('Coba lagi'));
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.textContaining('belum bisa'), findsNothing);
+      expect(find.text('Coba lagi'), findsNothing);
+    });
+
+    testWidgets('sambungan kembali: peringatannya hilang sendiri paling lama 8 detik kemudian', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(find.text(putus), findsOneWidget);
+      env.programKode(absenSampai: selesaiUji);
+      await env.maju(tester, const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('belum bisa'), findsNothing);
+      expect(find.byType(KodeQr), findsOneWidget);
+    });
+
+    testWidgets('kembali ke tab tanpa sambungan: tetap dicoba lagi tiap 8 detik walau daftar kodenya masih baru', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(putus), findsOneWidget);
+      expect(env.panggilanKode, 2);
+
+      env.programKode(absenSampai: selesaiUji);
+      await env.maju(tester, const Duration(seconds: 7));
+      expect(env.panggilanKode, 2);
+      await env.maju(tester, const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(env.panggilanKode, 3);
+      expect(find.text(putus), findsNothing);
+      // Daftarnya baru lagi: detak berikutnya tidak memanggil server.
+      await env.maju(tester, const Duration(seconds: 10));
+      expect(env.panggilanKode, 3);
+    });
+
+    testWidgets('absen berakhir lebih dulu daripada kode terakhir: yang disebut batas absennya', (tester) async {
+      final env = LingkunganQrKhusus();
+      final batas = DateTime.utc(2027, 3, 1, 1, 15, 30);
+      env.isiDasar(pertemuan: [buatPertemuan(absenDibuka: true, absenSampai: batas, bukaKe: 1)]);
+      env.isiPertemuanSaya('A_pu_1');
+      env.programKode(absenSampai: batas);
+      await env.pasang(tester);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(find.textContaining('tetap berlaku sampai pukul 08.15 WIB.'), findsOneWidget);
+    });
+
+    testWidgets('ditolak server: alasannya tampil tanpa menjanjikan kode yang tampil masih berlaku', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, const GalatBimbel(kode: 'failed-precondition', pesan: 'Absen belum dibuka atau sudah ditutup.'));
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(find.text('Kode baru belum bisa diambil. Absen belum dibuka atau sudah ditutup.'), findsOneWidget);
+    });
+
+    testWidgets('server sedang bermasalah: kode yang tampil masih berlaku, daftar hadir tidak diragukan', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, const GalatBimbel(kode: 'internal', pesan: 'Terjadi kesalahan di server. Coba lagi.'));
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(
+        find.text('Kode baru belum bisa diambil. Terjadi kesalahan di server. Coba lagi. Kode yang tampil tetap berlaku sampai pukul 08.17 WIB.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tampilan biasa di laptop: peringatan terlihat tanpa menggulir dan QR tidak bergeser', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester, lebar: 1366, tinggi: 650);
+      final qr = tester.getRect(find.byType(KodeQr));
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(tester.getRect(find.byType(KodeQr)), qr);
+      expect(tester.getRect(find.ancestor(of: find.text(putus), matching: find.byType(Spanduk))).bottom, lessThan(650));
+    });
+
+    testWidgets('mode layar bersama ikut memberi tahu, di dalam kartu kode', (tester) async {
+      final env = _terbuka();
+      await env.pasang(tester, lebar: 844, tinggi: 390);
+      await ketuk(tester, find.text('Mode layar bersama'));
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      await env.maju(tester, const Duration(minutes: 3));
+      expect(find.text(putus), findsOneWidget);
+      expect(tester.getRect(find.byType(KodeQr)).bottom, lessThan(390), reason: 'QR tetap utuh di layar');
+      expect(tester.getRect(find.text('123 459')).bottom, lessThan(390), reason: 'kode 6 digit tetap di layar');
+      expect(tester.takeException(), isNull);
     });
   });
 

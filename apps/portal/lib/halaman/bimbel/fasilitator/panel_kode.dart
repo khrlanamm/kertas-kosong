@@ -49,7 +49,7 @@ class KartuKode extends StatelessWidget {
 /// jam server tiap detik tanpa memanggil server; daftar kodenya diambil layar induk. Tidak memuat nama atau data peserta, jadi
 /// aman dibagikan lewat Meet.
 class PanelKode extends ConsumerWidget {
-  const PanelKode({super.key, required this.programId, this.pertemuanId, required this.kode, required this.ukuranQr, this.mendatar = false});
+  const PanelKode({super.key, required this.programId, this.pertemuanId, required this.kode, required this.ukuranQr, this.mendatar = false, this.peringatan});
 
   final String programId;
 
@@ -62,6 +62,9 @@ class PanelKode extends ConsumerWidget {
 
   /// Kode di samping QR, bukan di bawahnya.
   final bool mendatar;
+
+  /// Tampil di bawah kode dan hitung mundurnya, supaya tidak menggeser QR maupun kodenya.
+  final Widget? peringatan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,31 +129,38 @@ class PanelKode extends ConsumerWidget {
           ),
           const SizedBox(height: Jarak.s3),
           _BarisKeadaan(
-            ikon: Icons.timer_outlined,
+            ikon: tampil.tanpaPengganti ? Icons.hourglass_empty : Icons.timer_outlined,
             warna: hampir ? nadaWaktu.ikon : Warna.tinta600,
             child: Text(
-              'Kode berganti dalam ${tampil.sisaDetik} detik',
+              tampil.tanpaPengganti ? 'Kode berikutnya belum tersedia.' : 'Kode berganti dalam ${tampil.sisaDetik} detik',
               textAlign: TextAlign.center,
               style: tema.titleSmall?.copyWith(color: hampir ? nadaWaktu.teks : Warna.tinta950, fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
-          const SizedBox(height: Jarak.s1),
-          _BarisKeadaan(
-            ikon: tampil.berikutnyaSiap ? Icons.check_circle_outline : Icons.hourglass_empty,
-            warna: tampil.berikutnyaSiap ? Nada.sukses.ikon : Warna.teksRedup,
-            child: Text(
-              tampil.berikutnyaSiap ? 'Kode berikutnya sudah siap.' : 'Menyiapkan kode berikutnya...',
-              textAlign: TextAlign.center,
-              style: tema.bodySmall,
+          if (!tampil.tanpaPengganti) ...[
+            const SizedBox(height: Jarak.s1),
+            _BarisKeadaan(
+              ikon: tampil.berikutnyaSiap ? Icons.check_circle_outline : Icons.hourglass_empty,
+              warna: tampil.berikutnyaSiap ? Nada.sukses.ikon : Warna.teksRedup,
+              child: Text(
+                tampil.berikutnyaSiap ? 'Kode berikutnya sudah siap.' : 'Menyiapkan kode berikutnya...',
+                textAlign: TextAlign.center,
+                style: tema.bodySmall,
+              ),
             ),
-          ),
+          ],
+          if (peringatan != null) ...[const SizedBox(height: Jarak.s3), peringatan!],
         ],
     );
     return KartuKode(
       ukuranQr: ukuranQr,
       mendatar: mendatar,
       child: mendatar
-          ? Row(children: [qr, const SizedBox(width: Jarak.s5), Expanded(child: kolomKode)])
+          ? Row(
+              // Kolom kode bisa lebih tinggi daripada QR selama ada peringatan: QR-nya tetap di atas, tidak ikut turun.
+              crossAxisAlignment: peringatan == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+              children: [qr, const SizedBox(width: Jarak.s5), Expanded(child: kolomKode)],
+            )
           : Column(mainAxisSize: MainAxisSize.min, children: [qr, const Divider(height: Jarak.s5), kolomKode]),
     );
   }

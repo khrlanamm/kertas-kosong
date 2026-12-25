@@ -9,6 +9,7 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/halaman_qr_seminar.dart';
 import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
@@ -244,6 +245,33 @@ void main() {
       await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Putar ulang')));
       expect(env.presensi(Kontrak.aksiKelolaPresensiBukaSeminar).single.data, {'aksi': 'bukaSeminar', 'programId': idSeminar, 'rotasi': true});
       expect(env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen).length, greaterThan(sebelum));
+    });
+
+    testWidgets('sambungan putus: QR tetap tampil dengan batas berlakunya, lalu kartu galat, lalu pulih (A-214)', (tester) async {
+      final env = _Env();
+      await env.pasang(tester);
+      Future<void> maju(Duration d) async {
+        env.jam.maju(d);
+        await tester.pump();
+        await tester.pump();
+      }
+
+      final kodeAsli = jawabanKode(sekarangMs: env.jam.ms + 7 * 60000, absenSampaiMs: _sampai.millisecondsSinceEpoch);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await maju(const Duration(minutes: 3));
+      expect(find.byType(KodeQr), findsOneWidget);
+      // Jam tes 08.00 WIB: jendela terakhir mulai 08.05 dan diterima sampai 08.07.
+      expect(find.textContaining('Kode yang tampil tetap berlaku sampai pukul 08.07 WIB.'), findsOneWidget);
+      await ketuk(tester, _tombol('Mode layar bersama'));
+      expect(find.textContaining('Kode yang tampil tetap berlaku sampai pukul 08.07 WIB.'), findsOneWidget);
+
+      await maju(const Duration(minutes: 4));
+      expect(find.byType(KodeQr), findsNothing);
+      expect(find.text('Kode belum bisa dimuat. ${GalatBimbel.pesanTakTerjangkau}'), findsOneWidget);
+      env.fungsi.atur(Kontrak.callableKodeAbsen, kodeAsli);
+      await ketuk(tester, _tombol('Coba lagi'));
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.textContaining('belum bisa'), findsNothing);
     });
 
     testWidgets('batas absen lewat: layar berpindah sendiri ke tertutup', (tester) async {

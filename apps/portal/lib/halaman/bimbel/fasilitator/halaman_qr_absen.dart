@@ -458,7 +458,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
             : 'Tekan "${pernah ? 'Buka absen lagi' : 'Buka absen'}" untuk menampilkan QR dan kode.',
       );
     }
-    return kartuKodeTerbuka(keadaan, ukuranQr, mendatar: mendatar);
+    return kartuKodeTerbuka(keadaan, ukuranQr, mendatar: mendatar, denganPeringatan: _bersama);
   }
 
   /// Pengganti kartu QR saat kode tidak tampil, selebar kartu QR supaya tata letaknya tidak melompat.
@@ -540,6 +540,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
               const SizedBox(height: Jarak.s3),
               Spanduk(nada: Nada.bahaya, pesan: galatAksi!, umumkan: true),
             ],
+            if (peringatanKode(keadaan) case final peringatan?) ...[const SizedBox(height: Jarak.s3), peringatan],
             if (keadaan.terbuka) ...[
               const SizedBox(height: Jarak.s3),
               Text('Mode layar bersama menyembunyikan daftar hadir dan tombol, jadi aman dibagikan lewat Meet.', style: tema.textTheme.bodySmall),
