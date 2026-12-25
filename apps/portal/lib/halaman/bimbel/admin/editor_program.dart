@@ -11,6 +11,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/sebutan_id.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../util/tutup_popup.dart' show tutupPopup;
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
@@ -98,6 +99,7 @@ class HalamanEditorProgram extends ConsumerStatefulWidget {
 class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> with WidgetsBindingObserver {
   late String _langkah;
   late final PenandaSuntingan _penanda;
+  late final LapisanTerbuka _lapisan;
   bool _nilaiBerubah = false;
 
   bool get _berubah => _nilaiBerubah;
@@ -106,8 +108,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// di luar tombol kembali halaman ini.
   set _berubah(bool nilai) {
     _nilaiBerubah = nilai;
-    _penanda.atur(this, nilai, lingkup: Rute.adminProgramEditor(widget.programId));
+    _penanda.atur(this, nilai, lingkup: _alamat);
   }
+
+  String get _alamat => Rute.adminProgramEditor(widget.programId);
 
   /// Dinaikkan saat "Muat ulang" supaya langkah dibangun ulang dari data terbaru.
   int _versi = 0;
@@ -162,6 +166,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   void initState() {
     super.initState();
     _penanda = ref.read(suntinganBelumDisimpanProvider);
+    _lapisan = ref.read(lapisanTerbukaProvider);
     _langkah = _tabAlamat(widget);
     _bagian = _mintaBagian(widget.bagian);
     WidgetsBinding.instance.addObserver(this);
@@ -220,14 +225,16 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _langkah = tab;
       _bagian = _mintaBagian(widget.bagian);
     } else if (_tabAlamat(lama) != tab && tab != _langkah) {
-      if (_berubah) {
-        // Alamat berganti langkah (Back peramban, tautan) padahal ada perubahan: tanya dulu, langkah belum diganti.
+      // Alamat berganti langkah (Back peramban, tautan). Rutenya tetap sama, jadi penjaga rute dan penutup popup tidak ikut
+      // bekerja: detail yang menutupi langkah ini, tulisan yang belum disimpan, dan dialog yang terbuka diurus di sini.
+      if (_lapisan.adaDi(_alamat) || _penanda.adaDi(_alamat)) {
         final bagian = widget.bagian;
         final bagianLama = lama.bagian;
         WidgetsBinding.instance.addPostFrameCallback((_) => _pindahDariAlamat(tab, bagian, bagianLama));
       } else {
         _langkah = tab;
         _bagian = _mintaBagian(widget.bagian);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _tutupPopup());
       }
     } else if (lama.bagian != widget.bagian && widget.bagian != null && widget.bagian != _bagian?.bagian) {
       // Alamat berganti bagian di langkah yang sama (Back peramban, tautan): buka bagian itu.
@@ -247,8 +254,12 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     if (router != null) router.go(path);
   }
 
+  void _tutupPopup() {
+    if (mounted) tutupPopup(Navigator.maybeOf(context, rootNavigator: true));
+  }
+
   Future<bool> _bolehBuang(String judul, String ya) async {
-    if (!_berubah) return true;
+    if (!_penanda.adaDi(_alamat)) return true;
     return _penanda.tanya(
       () => konfirmasi(context, judul: judul, isi: 'Perubahan di langkah ini belum disimpan dan akan hilang.', ya: ya, bahaya: true),
     );
@@ -274,16 +285,20 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     _ke(Rute.adminProgramEditor(widget.programId, langkah: id, bagian: bagian));
   }
 
-  /// Alamat menunjuk langkah [tujuan] saat langkah ini punya perubahan. Batal: alamat dikembalikan ke langkah yang sedang
-  /// dibuka (dengan [bagianLama]); buang: pindah ke [tujuan].
+  /// Alamat menunjuk langkah [tujuan] saat langkah ini punya perubahan, atau tertutup detail yang memenuhi layar ponsel. Detail
+  /// itu saja yang ditutup. Selain itu bertanya: Batal mengembalikan alamat ke langkah yang sedang dibuka (dengan [bagianLama]),
+  /// buang pindah ke [tujuan] dan menutup dialog yang tulisannya dibuang.
   Future<void> _pindahDariAlamat(String tujuan, String? bagian, String? bagianLama) async {
     if (!mounted || tujuan == _langkah) return;
-    final ya = await _bolehBuang('Pindah langkah?', 'Buang dan pindah');
+    final lapisan = _lapisan.adaDi(_alamat);
+    if (lapisan) _lapisan.tutupDi(_alamat);
+    final ya = !lapisan && await _bolehBuang('Pindah langkah?', 'Buang dan pindah');
     if (!mounted) return;
     if (!ya) {
       _ke(Rute.adminProgramEditor(widget.programId, langkah: _langkah, bagian: bagianLama));
       return;
     }
+    _tutupPopup();
     setState(() {
       _langkah = tujuan;
       _bagian = _mintaBagian(bagian);

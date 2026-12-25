@@ -18,10 +18,13 @@ VoidCallback tutupPopupSaatPindah(GoRouter router) {
     final baru = jalur();
     if (baru == lama) return;
     lama = baru;
-    // Semua yang terbuka tanpa alamat, yaitu dialog, lembar bawah, dan menu: halaman go_router selalu ber-settings Page.
-    delegasi.navigatorKey.currentState?.popUntil((r) => r.isFirst || r.settings is Page);
+    tutupPopup(delegasi.navigatorKey.currentState);
   }
 
   delegasi.addListener(periksa);
   return () => delegasi.removeListener(periksa);
 }
+
+/// Tutup semua yang terbuka tanpa alamat di atas halaman, yaitu dialog, lembar bawah, dan menu: halaman go_router selalu
+/// ber-settings Page.
+void tutupPopup(NavigatorState? navigator) => navigator?.popUntil((r) => r.isFirst || r.settings is Page);

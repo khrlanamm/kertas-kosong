@@ -525,6 +525,7 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Jaringan putus saat absen: layar mencoba kirim ulang sampai 3 kali dengan pesan "Koneksi terganggu. Mencoba lagi (1 dari 3)."
 - [ ] Mode pesawat, lalu buka halaman yang belum pernah dibuka: sesudah 10 detik tampil "Belum tersambung ke server."; sesudah mode pesawat dimatikan, halaman lanjut sendiri
 - [ ] Buka tautan program dari WhatsApp, lalu tekan Kembali sekali: portal tertutup, tidak singgah di halaman memuat atau halaman masuk
+- [ ] Chrome Android: dari Beranda buka layar QR, buka **Mode layar bersama**, lalu tekan Kembali dua kali tanpa menyentuh layar di antaranya. Kembali kedua seharusnya membuka Beranda. Bila tabnya tertutup, catat: Chrome melompati halaman portal
 - [ ] Laptop: ubah satu isian di editor program tanpa menyimpan, lalu muat ulang tab: browser bertanya dulu. Sesudah **Simpan**, muat ulang tidak bertanya
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
