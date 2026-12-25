@@ -42,7 +42,7 @@ Di `/program/<id>`, `<id>` boleh berupa alamat tetap program (slug) dari `apps/p
 | `/pertemuan/<programId>/<id>/qr` | fasilitator slot itu, admin | layar QR absen |
 | `/pertemuan/<programId>/<id>/materi` | tentor slot itu, admin | **Kelola materi** satu pertemuan: tambah, ubah, dan hapus tautan, catatan, atau berkas; akun lain diarahkan ke halaman pertemuan |
 | `/ujian`, `/ujian/<id>` | akun masuk | daftar tryout (di dalam kerangka anggota, dengan menu bawah atau samping) dan detail tryout |
-| `/ujian/<id>/kerjakan/<subtes>`, `/ujian/<id>/pembahasan` | peserta tryout | pengerjaan dan pembahasan |
+| `/ujian/<id>/kerjakan/<subtes>`, `/ujian/<id>/pembahasan` | peserta tryout | pengerjaan (hanya melanjutkan subtes yang sedang berjalan; memulai lewat tombol **Mulai** di detail tryout) dan pembahasan |
 | `/admin/program`, `/admin/program/<id>` | admin | daftar program dan editor program (parameter `tab` memilih langkah) |
 | `/admin/program/<id>/qr` | admin | layar QR absen seminar, layar penuh di luar menu admin (untuk proyektor) |
 | `/admin/ujian`, `/admin/ujian/<id>`, `/admin/ujian/<id>/soal/<soal>` | admin | tryout, editor tryout, dan editor soal |
@@ -312,16 +312,22 @@ Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak di
 
 - Daftar tryout dengan statusnya: akan dibuka, bisa dikerjakan, sedang dikerjakan, selesai, atau ditutup.
 - Halaman pengerjaan bergaya CBT UTBK:
-  - hitung mundur berdasarkan jam server;
+  - hitung mundur berdasarkan jam server; bila jam perangkat berubah selagi mengerjakan, selisihnya diukur ulang;
   - bacaan di samping soal (di HP bisa dilipat);
   - daftar nomor soal, dengan tombol **Kumpulkan subtes** (konfirmasi yang sama dengan tombol di bilah bawah);
+  - subtes yang dilanjutkan terbuka di soal sesudah jawaban terakhir;
+  - gambar semua soal dimuat lebih dulu, paling banyak 40, supaya tetap tampil bila koneksi putus;
+  - tombol Tab melewati jawaban, bilah bawah, lalu daftar soal, dan berpindah soal memindahkan fokus ke judulnya;
   - tanda ragu-ragu;
   - isian angka menampilkan artinya di bawah kolom (bagian 6), dan papan ketik tidak mengoreksi isian sendiri;
-  - jawaban tersimpan otomatis; bila gagal, di ponsel tampil ikon awan bertooltip **Gagal menyimpan. Coba lagi** yang mencoba ulang saat diketuk;
-  - pengumpulan otomatis saat waktu habis.
+  - jawaban tersimpan otomatis; bila gagal, di ponsel tampil ikon awan bertooltip **Gagal menyimpan. Coba lagi** yang mencoba ulang saat diketuk, dan bila koneksi putus, spanduk menyebut banyaknya jawaban yang belum terkirim;
+  - pengumpulan otomatis saat waktu habis. Bila panitia menambah waktu selagi jawabannya dikumpulkan, peserta kembali ke soalnya.
+- Waktu subtes mulai berjalan hanya lewat tombol **Mulai** di halaman tryout. Alamat pengerjaan yang dibuka dari tautan, atau lewat tombol Kembali, hanya melanjutkan subtes yang sedang berjalan; selain itu yang terbuka halaman tryoutnya.
+- Bila jawaban server atas **Mulai** tidak tiba, halaman memintanya lagi sendiri sesudah 15 lalu 30 detik, dan menyebut bahwa waktu subtes mungkin sudah berjalan.
+- Subtes yang dikumpulkan dari tab atau perangkat lain, atau diulang panitia, menutup halaman soalnya sendiri. Peserta kembali ke halaman tryout dengan pesan sebabnya.
 - Galat memuat daftar atau detail tryout tampil sebagai pesan Indonesia dengan **Coba lagi**; subtes tanpa soal punya tombol kembali ke detail tryout.
-- Bila server menolak membuka subtes atau pembahasan (belum dibuka, sudah ditutup, belum dirilis, atau tidak ada), tombolnya **Ke halaman tryout**, tempat keadaannya dijelaskan. **Coba lagi** hanya untuk gangguan jaringan atau server.
-- Subtes dikerjakan berurutan. Jika koneksi putus, peserta bisa melanjutkan dengan sisa waktu yang tetap berjalan.
+- Bila server menolak **Mulai** atau pembahasan (belum dibuka, sudah ditutup, belum dirilis, atau tidak ada), tombolnya **Ke halaman tryout**, tempat keadaannya dijelaskan. **Coba lagi** hanya untuk gangguan jaringan atau server.
+- Subtes dikerjakan berurutan. Jika koneksi putus, peserta bisa melanjutkan dengan sisa waktu yang tetap berjalan. Jawaban yang belum terkirim saat waktu habis tidak dinilai.
 - Hasil per subtes, dan halaman pembahasan (jawaban peserta, kunci, dan penjelasan) setelah dirilis admin. Sebelum itu halaman tryout menulis "Kunci dan pembahasan belum dirilis panitia." Halaman pembahasan menampilkan kotak nomor per subtes bertanda benar, salah, atau tidak dijawab; mengetuk nomor menggulir ke pembahasannya, dan **Hanya yang salah** menyembunyikan soal yang benar.
 
 ### Bantuan saat tryout berjalan
@@ -350,8 +356,9 @@ Waktu tidak bisa melewati waktu tutup tryout. Bila tambahannya terpotong karena 
   - menekan tombol Print Screen (clipboard juga dikosongkan, jika browser mengizinkan);
   - membuka alat pengembang;
   - keluar dari layar penuh (jika layar penuh diwajibkan).
+- Satu perbuatan dicatat sekali: tombol yang ditahan tidak dihitung berulang, dan pindah tab yang sekaligus menutup layar penuh dihitung satu.
 - Opsi wajib layar penuh, dan kumpulkan otomatis setelah 3, 5, atau 10 pelanggaran. Bila kiriman browser peserta tidak sampai, server mengumpulkannya saat subtes itu dibuka lagi. Subtes yang dibuka ulang admin menghitung dari nol lagi, sedangkan jumlah di tab Hasil tetap lengkap.
-- Admin melihat jumlah pelanggaran setiap peserta di tab Hasil (juga di CSV), beserta rincian jenis dan waktu tiap kejadian.
+- Admin melihat jumlah pelanggaran setiap peserta di tab Hasil (juga di CSV), beserta rincian jenis dan waktu tiap kejadian menurut jam server. Yang disimpan 300 kejadian pertama tiap subtes; sesudah itu hanya jumlahnya yang bertambah, dan rinciannya menyebut itu.
 - Catatan tidak bisa dihapus peserta: rules hanya mengizinkan jumlahnya bertambah.
 
 Batasannya: di browser, tangkapan layar tidak bisa diblokir sepenuhnya, karena itu fitur sistem operasi. Begitu juga foto dari HP lain. Pengawasan web menyulitkan, mendeteksi, dan membuat bocoran bisa dilacak. Aplikasi Android yang direncanakan bisa memblokir sepenuhnya lewat `FLAG_SECURE`.
@@ -580,7 +587,8 @@ Semua layar memakai pembantu yang sama, sebagian besar di `apps/portal/lib/widge
 | Keadaan | Yang dilihat pengguna | Pembantu |
 |---|---|---|
 | Tombol selesai bekerja atau gagal | Pesan di bawah layar: 4 detik, atau 6 sampai 15 detik dengan tombol tutup untuk galat. Di halaman dengan bilah tombol sendiri di bawah, pesannya tampil di atas bilah itu, misalnya bilah **Simpan** di editor program dan di tab **Pengaturan** tryout | `tampilkanPesan` (`diAtas`), `PijakanPesan` |
-| Halaman atau bagian masih memuat | Kalimat tentang apa yang dimuat. Sesudah 10 detik ditambah "Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung." Isi yang dimuat lewat panggilan fungsi tidak lanjut sendiri, jadi keterangannya cukup bilah di baris berikut | `Memuat`; `lambat: false` untuk panggilan fungsi |
+| Halaman atau bagian masih memuat | Kalimat tentang apa yang dimuat. Sesudah 10 detik ditambah "Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung." Isi yang dimuat lewat panggilan fungsi tidak lanjut sendiri, jadi keterangannya cukup bilah di baris berikut | `Memuat`; `lambat: false` untuk panggilan fungsi, kecuali halaman pengerjaan tryout, yang mengulang panggilannya sendiri |
+| Gambar di soal, pembahasan, materi, atau pertanyaan formulir belum atau gagal dimuat | "Memuat gambar...", atau "Gambar belum termuat." dengan tombol **Coba lagi**. Dicoba lagi sendiri sesudah 2, 5, dan 15 detik, lalu tiap 30 detik | `GambarJaringan` (`apps/portal/lib/widget/gambar_jaringan.dart`) |
 | Panggilan fungsi belum dijawab dalam 15 detik | Bilah di atas layar: "Server belum menjawab. Masih menunggu..." | `pantauPanggilan`, `PenandaLambat` |
 | Simpanan langsung ke Firestore belum dijawab dalam 12 detik | "Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi." Pesannya tidak menyebut simpanan itu gagal. Hasilnya dikabarkan di halaman mana pun begitu server menjawab | `batasiTulis`, `PenjagaTulis`; `pesanGagal` untuk "Gagal menyimpan: ..." |
 | Sama, di formulir Profil dan tab **Pengaturan** tryout | Formulirnya menunggu sampai server menjawab, lalu menyelesaikan sisanya sendiri (di Profil: mengirim foto). Di Profil keterangannya menetap di atas tombol simpan: "Koneksi lambat atau terputus. Profilmu tersimpan sendiri begitu tersambung. Jangan tutup tab ini." | `tungguTulis` |
@@ -620,6 +628,7 @@ Aturan yang sama berlaku di semua halaman (A-193, A-194). Halaman baru memakai p
 | **Muat ulang** ditekan di spanduk versi baru selagi ada perubahan yang belum disimpan | Dialog **Muat ulang sekarang?**; browser tidak bertanya sekali lagi | `PenjagaVersi`, `lepasSemuaTahan` |
 | **Keluar** ditekan selagi ada perubahan yang belum disimpan | Dialog **Keluar tanpa menyimpan?** | `keluarAkun` |
 | Subtes tryout yang sedang dikerjakan ditinggalkan | Dialog **Tinggalkan pengerjaan?**. Tab yang ditutup tidak ditanyakan: jawabannya tersimpan sendiri dan waktu tetap berjalan | `pengerjaanBerjalanProvider`, `onExit: tanyaTinggalkanPengerjaan` |
+| Subtes tryout berakhir: dikumpulkan, waktunya habis, atau diulang panitia | Entri pengerjaannya di riwayat browser diganti halaman tryout, jadi Kembali tidak membuka subtes yang sudah ditutup. Berapa pun subtesnya, di riwayat paling banyak ada dua halaman tryout berturut-turut | `_keHalamanTryout` di `pengerjaan.dart`, `_mulai` di `detail_ujian.dart` |
 | Halaman berganti | Judul tab menyebut halamannya di depan nama portal, misalnya "Jadwal", "QR seminar", atau "Admin: Pendaftar". Begitu Kembali ditekan, browser memakai judul halaman yang dituju; bila halamannya tetap, judulnya dipasang lagi | `judulTab`, `ikutiJudulTab`, `ulangJudulTab` |
 
 Untuk pengembang:
@@ -633,5 +642,6 @@ Untuk pengembang:
 - Chrome bisa melompati semua halaman portal saat Kembali ditekan dua kali berturut-turut tanpa menyentuh layar di antaranya: Kembali yang ditahan (lapisan ditutup) menulis entri riwayat baru, dan Chrome menganggap entri yang dibuat tanpa sentuhan sebagai manipulasi riwayat. Ini dibaca dari dokumen Chromium dan belum dicoba di ponsel; langkah ujinya ada di [uji-coba-desember.md](uji-coba-desember.md) bagian 3.
 - Halaman tempat popup kabar boleh muncul (`rutePopupKabar`) wajib punya `onExit`, karena formulirnya bisa sedang diisi di sana; tesnya menolak yang belum.
 - Router sengaja tidak memakai `refreshListenable`. Setiap penyegaran membuat go_router memanggil `onExit` semua halaman yang dibuka dengan `push`, seolah halaman itu ditinggalkan.
+- `extra: true` di sebuah entri riwayat berarti entri tepat di belakangnya halaman tryout yang sama, jadi entri itu diganti (`Router.neglect`), bukan ditambahi. `extra` tidak membawa izin memulai subtes: izin itu hanya di memori (`IzinMulai`), supaya tautan, muat ulang, dan tombol Kembali tidak pernah memulai waktunya.
 - Rute baru mendapat nama di `apps/portal/lib/util/judul_tab.dart`; tesnya menolak rute tanpa nama. Judul tidak memuat nama program, tryout, atau orang, dan tidak memuat kode sertifikat, karena browser menyimpannya di riwayat.
 - Safari di iPhone tidak bertanya saat tab ditutup atau dibuang. Sesudah **Keluar**, Kembali ke halaman anggota yang lama membuka `/masuk` lagi, satu kali untuk setiap halaman lama; sesudah itu Kembali meninggalkan portal.
