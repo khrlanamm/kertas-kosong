@@ -463,6 +463,17 @@ void main() {
     expect(_simpan, findsNothing);
   });
 
+  testWidgets('selesai: Konsultasi Jurusan yang dimatikan di langkah Info langsung sampai ke server (A-210)', (tester) async {
+    final program = programUbah(timpa: {'status': 'selesai', 'konsultasi': true});
+    final h = await _buka(tester, program, fungsi: fungsiEditorSimpan(program.id));
+    await ketuk(tester, find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Tutup konsultasi'));
+    final p = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan).single;
+    expect(p.data['perubahan'], {'konsultasi': false});
+    expect(p.data['diperbaruiMs'], program.tokenKonkurensi);
+    expect(find.text('Perubahan disimpan.'), findsOneWidget);
+  });
+
   testWidgets('seminar selesai: banner menyebut sertifikat dan daftar hadir, bukan aksi bimbel', (tester) async {
     await _buka(tester, programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'status': 'selesai'}));
     final spanduk = tester.widget<Text>(find.textContaining('sudah selesai dan tidak bisa diubah lagi')).data!;

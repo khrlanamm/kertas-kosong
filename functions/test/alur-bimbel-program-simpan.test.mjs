@@ -1394,6 +1394,20 @@ describe("simpan: transisi status", () => {
       assert.deepEqual(await bacaProgram(lalu), sebelum);
     });
 
+    test("sesudah selesai Konsultasi Jurusan masih bisa dibuka dan ditutup admin; isian lain tetap beku (A-210)", async () => {
+      const id = await semaiTerbitDenganFase("selesai-konsultasi", 30, { status: "selesai", konsultasi: true });
+      for (const konsultasi of [false, true]) {
+        sah("simpan", await simpan(admin, { programId: id, diperbaruiMs: await token(id), perubahan: { konsultasi } }));
+        const p = await bacaProgram(id);
+        assert.deepEqual([p.konsultasi, p.status, p.diperbaruiOleh], [konsultasi, "selesai", admin.uid]);
+      }
+      const sebelum = await bacaProgram(id);
+      await harapkan(simpan(admin, { programId: id, perubahan: { konsultasi: false, deskripsi: "Mengubah" } }), "failed-precondition", "Program yang sudah selesai tidak bisa diubah.");
+      await harapkan(simpan(admin, { programId: id, diperbaruiMs: 1, perubahan: { konsultasi: false } }), "failed-precondition", "Data sudah diubah orang lain. Muat ulang.");
+      await harapkan(simpan(biasa, { programId: id, perubahan: { konsultasi: false } }), "permission-denied", "Hanya admin yang boleh melakukan ini.");
+      assert.deepEqual(await bacaProgram(id), sebelum);
+    });
+
     test("program uji bebas dari syarat tanggal (fase di masa depan) tetapi tetap butuh konfirmasi", async () => {
       const id = await semaiTerbitDenganFase("selesai-uji", -30, { uji: true });
       await harapkan(simpan(admin, { programId: id, perubahan: { status: "selesai" } }), "invalid-argument", "Konfirmasi harus sama dengan judul program.");
@@ -1419,7 +1433,7 @@ describe("simpan: transisi status", () => {
     });
   });
 
-  test("program yang data pesertanya sudah dihapus hanya bisa ditandai selesai atau diatur sertifikatnya (A-209)", async () => {
+  test("program yang data pesertanya sudah dihapus hanya bisa ditandai selesai atau diatur sertifikat dan konsultasinya (A-209, A-210)", async () => {
     const id = await semaiTerbitDenganFase("arsip", 800, { dataDihapus: Timestamp.now() });
     const sebelum = await bacaProgram(id);
     const besok = Date.now() + HARI;
@@ -1433,6 +1447,8 @@ describe("simpan: transisi status", () => {
     }
     assert.deepEqual(await bacaProgram(id), sebelum);
     sah("simpan", await simpan(admin, { programId: id, perubahan: { sertifikat: { templatNomor: "{n}/K3/2027", terbuka: true } } }));
+    sah("simpan", await simpan(admin, { programId: id, perubahan: { konsultasi: true } }));
+    assert.equal((await bacaProgram(id)).konsultasi, true);
     sah("simpan", await simpan(admin, { programId: id, konfirmasi: sebelum.judul, perubahan: { status: "selesai" } }));
     assert.equal((await bacaProgram(id)).status, "selesai");
   });

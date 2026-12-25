@@ -16,6 +16,7 @@ import {
   PESAN_BELUM_LEWAT_FASE,
   PESAN_KONSULTASI_BOOL,
   PESAN_KUOTA,
+  PESAN_SERTIFIKAT_TEMPLAT,
   PESAN_TUTUP_SETELAH_BUKA,
   WAKTU_MAKS_MS,
   berakhirBawaanMs,
@@ -453,6 +454,33 @@ describe("periksaProgram: konsultasi (A-117)", () => {
   test("konsultasi bukan boolean ditolak", () => {
     harusGagal(buat("bimbel", { judul: "B", konsultasi: "ya" }), PESAN_KONSULTASI_BOOL);
     harusGagal(periksa(lamaBimbel(), { konsultasi: 1 }), PESAN_KONSULTASI_BOOL);
+  });
+
+  test("program selesai atau arsip: konsultasi boleh dibuka dan ditutup, sendiri atau bersama sertifikat (A-210)", () => {
+    const BEKU = "Program yang sudah selesai tidak bisa diubah.";
+    const ARSIP_SEMINAR = "Data pendaftar seminar ini sudah dihapus. Buat program baru untuk acara berikutnya.";
+    const ARSIP_BIMBEL = "Data peserta program ini sudah dihapus. Salin program untuk angkatan baru.";
+    const sertifikat = { templatNomor: "{n}/K3/2027", terbuka: true };
+    const arsip = { status: "terbit", dataDihapus: stempel("2029-05-01T00:00:00Z") };
+    for (const [lama, pesan] of [
+      [lamaBimbel({ status: "selesai" }), BEKU],
+      [lamaSeminar({ status: "selesai", konsultasi: true }), BEKU],
+      [lamaBimbel({ ...arsip, konsultasi: true }), ARSIP_BIMBEL],
+      [lamaSeminar(arsip), ARSIP_SEMINAR],
+    ]) {
+      for (const konsultasi of [true, false]) {
+        const h = harusOk(periksa(lama, { konsultasi }));
+        assert.deepEqual(h.tulis, { konsultasi });
+        assert.equal(h.dokumenBaru.konsultasi, konsultasi);
+        assert.equal(h.dokumenBaru.status, lama.status);
+      }
+      assert.deepEqual(harusOk(periksa(lama, { konsultasi: true, sertifikat })).tulis, { sertifikat, konsultasi: true });
+      harusGagal(periksa(lama, { konsultasi: "ya" }), PESAN_KONSULTASI_BOOL);
+      harusGagal(periksa(lama, { konsultasi: true, sertifikat: { templatNomor: "KK/2027", terbuka: true } }), PESAN_SERTIFIKAT_TEMPLAT);
+      harusGagal(periksa(lama, { konsultasi: true, deskripsi: "x" }), pesan, "failed-precondition");
+      harusGagal(periksa(lama, {}), pesan, "failed-precondition");
+    }
+    harusGagal(periksa(lamaBimbel({ status: "dihapus" }), { konsultasi: false }), "Program sedang dihapus.", "failed-precondition");
   });
 
   test("salinan membawa pilihan konsultasi sumber", () => {

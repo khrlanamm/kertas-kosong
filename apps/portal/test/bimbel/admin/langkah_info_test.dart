@@ -201,11 +201,67 @@ void main() {
   });
 
   testWidgets('hanya-baca: semua isian nonaktif dan tanpa tombol Simpan', (tester) async {
-    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'), bacaSaja: true)));
+    await pasangLangkah(tester, (r) => LangkahInfo(konteks: r.konteks(programUbah(timpa: {'status': 'dihapus'}), bacaSaja: true)));
     expect(tester.widget<TextField>(_kolom('Judul')).enabled, isFalse);
     expect(_simpan, findsNothing);
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Pakai bawaan')).onPressed, isNull);
     expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan')).onChanged, isNull);
+  });
+
+  group('program selesai: hanya Konsultasi Jurusan yang masih bisa diubah (A-210)', () {
+    final kotak = find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan');
+    final tanya = find.text('Tutup Konsultasi Jurusan?');
+    bool tercentang(WidgetTester tester) => tester.widget<CheckboxListTile>(kotak).value!;
+
+    Future<PerekamSimpan> buka(WidgetTester tester, {required bool konsultasi, bool seminar = false, String? galat}) => pasangLangkah(
+      tester,
+      (r) => LangkahInfo(
+        konteks: r.konteks(
+          programUbah(nama: seminar ? 'seminar lama dengan kuota besar' : null, timpa: {'status': 'selesai', 'konsultasi': konsultasi}),
+          bacaSaja: true,
+        ),
+      ),
+      perekam: PerekamSimpan()..hasil = galat,
+    );
+
+    for (final (jenis, seminar, siapa) in [('bimbel', false, 'Anggota'), ('seminar', true, 'Peserta')]) {
+      testWidgets('$jenis: mematikannya bertanya dulu, lalu langsung tersimpan tanpa isian lain', (tester) async {
+        final r = await buka(tester, konsultasi: true, seminar: seminar);
+        expect(tester.widget<TextField>(_kolom('Judul')).enabled, isFalse);
+        expect(tester.widget<TextField>(_kolom('Deskripsi dan syarat')).enabled, isFalse);
+        expect(_simpan, findsNothing);
+
+        await ketuk(tester, kotak);
+        expect(tanya, findsOneWidget);
+        expect(find.text('$siapa program ini langsung tidak bisa membuka Konsultasi Jurusan lagi.'), findsOneWidget);
+        await ketuk(tester, find.text('Batal'));
+        expect(r.panggilan, isEmpty);
+        expect(tercentang(tester), isTrue);
+
+        await ketuk(tester, kotak);
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Tutup konsultasi'));
+        expect(r.panggilan.single.perubahan, {'konsultasi': false});
+        expect(tercentang(tester), isFalse);
+        expect(r.perubahanBerganti, isEmpty, reason: 'tidak ada perubahan yang menunggu tombol Simpan');
+      });
+    }
+
+    testWidgets('menyalakannya lagi langsung tersimpan tanpa pertanyaan', (tester) async {
+      final r = await buka(tester, konsultasi: false);
+      await ketuk(tester, kotak);
+      expect(tanya, findsNothing);
+      expect(r.panggilan.single.perubahan, {'konsultasi': true});
+      expect(tercentang(tester), isTrue);
+    });
+
+    testWidgets('gagal menyimpan: centangnya kembali seperti semula dan bisa dicoba lagi', (tester) async {
+      final r = await buka(tester, konsultasi: true, galat: 'Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.');
+      await ketuk(tester, kotak);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Tutup konsultasi'));
+      expect(r.panggilan, hasLength(1));
+      expect(tercentang(tester), isTrue);
+      expect(tester.widget<CheckboxListTile>(kotak).onChanged, isNotNull);
+    });
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {

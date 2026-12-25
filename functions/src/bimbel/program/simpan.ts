@@ -10,7 +10,7 @@ import { faseBergeserDari, perubahanStruktur, rencanaPertemuan } from "../strukt
 import { buatKonteksGambar } from "../banksoal/salin/gambar.js";
 import { GALAT_ILUSTRASI, ilustrasiPendaftaranSah } from "./ilustrasi.js";
 import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
-import { hanyaSertifikat, peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
+import { hanyaSetelahSelesai, peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
 import { batasiPeringatanTeks, dimensiHilang, judulBawaanBerubah, pertemuanKosong, slotKosong, strukturProgram } from "./sinkron.js";
 import { muatProgram, ms, refProgram, wajibBisaDiubah } from "./umum.js";
 
@@ -244,8 +244,8 @@ async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, program
       db.runTransaction(async (tx) => {
         const sekarangMs = Date.now();
         const { ref, data: lama } = await muatProgram(db, programId, tx);
-        // Program selesai hanya boleh mengubah pengaturan sertifikat (A-150); periksaProgram menegakkannya.
-        if (!(lama.status === "selesai" && hanyaSertifikat(m.perubahan))) wajibBisaDiubah(lama);
+        // Program selesai hanya boleh mengubah pengaturan sertifikat dan konsultasi (A-150, A-210); periksaProgram menegakkannya.
+        if (!(lama.status === "selesai" && hanyaSetelahSelesai(m.perubahan))) wajibBisaDiubah(lama);
         if (m.diperbaruiMs !== undefined && m.diperbaruiMs !== ms(lama.diperbarui)) throw new HttpsError("failed-precondition", PESAN_BASI);
 
         const periksa = periksaProgram({ lama, perubahan: m.perubahan, jenis: m.jenis, sekarangMs, konfirmasi: m.konfirmasi });

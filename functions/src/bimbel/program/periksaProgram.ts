@@ -191,10 +191,12 @@ export function periksaPengaturanSertifikat(v: unknown): string | null {
   return templatNomorValid(v.templatNomor) ? null : PESAN_SERTIFIKAT_TEMPLAT;
 }
 
-/** Perubahan hanya berisi `sertifikat`: boleh juga untuk program `selesai` (A-150). */
-export function hanyaSertifikat(perubahan: Readonly<Record<string, unknown>>): boolean {
+const KUNCI_SETELAH_SELESAI = ["sertifikat", "konsultasi"] as const;
+
+/** Perubahan hanya berisi pengaturan yang tetap dibutuhkan sesudah acara: sertifikat (A-150) dan akses Konsultasi Jurusan (A-210). */
+export function hanyaSetelahSelesai(perubahan: Readonly<Record<string, unknown>>): boolean {
   const kunci = Object.keys(perubahan).filter((k) => perubahan[k] !== undefined);
-  return kunci.length === 1 && kunci[0] === "sertifikat";
+  return kunci.length > 0 && kunci.every((k) => (KUNCI_SETELAH_SELESAI as readonly string[]).includes(k));
 }
 
 /**
@@ -267,16 +269,17 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     if (!(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k)) return gagal(`Kolom ${k} tidak bisa dikirim.`);
   }
 
-  // 2. keadaan lama: selesai final (kecuali pengaturan sertifikat, A-150), dihapus sementara. Program yang data pesertanya sudah
-  // dihapus tinggal arsip (A-209): selain pengaturan sertifikat, hanya boleh ditandai selesai, yang menjadi syarat menghapusnya.
+  // 2. keadaan lama: selesai final (kecuali sertifikat dan konsultasi, A-150 dan A-210), dihapus sementara. Program yang data
+  // pesertanya sudah dihapus tinggal arsip (A-209): selain kedua pengaturan itu, hanya boleh ditandai selesai, yang menjadi syarat
+  // menghapusnya.
   if (lama !== null) {
     if (lama.status === "dihapus") return gagal("Program sedang dihapus.", "failed-precondition");
     const arsip = programArsip(lama);
-    if ((lama.status === "selesai" || arsip) && hanyaSertifikat(perubahan)) {
-      const galatSertifikat = periksaPengaturanSertifikat(perubahan.sertifikat);
+    if ((lama.status === "selesai" || arsip) && hanyaSetelahSelesai(perubahan)) {
+      const galatSertifikat = perubahan.sertifikat === undefined ? null : periksaPengaturanSertifikat(perubahan.sertifikat);
       if (galatSertifikat !== null) return gagal(galatSertifikat);
-      const tulis: DokumenProgram = { sertifikat: perubahan.sertifikat };
-      return { ok: true, dokumenBaru: { ...petakanWaktuProgram(lama, keMs), ...tulis, diperbarui: sekarangMs }, tulis, peringatan: [], perluHitungUlang: false };
+      if (perubahan.konsultasi !== undefined && typeof perubahan.konsultasi !== "boolean") return gagal(PESAN_KONSULTASI_BOOL);
+      return { ok: true, dokumenBaru: { ...petakanWaktuProgram(lama, keMs), ...perubahan, diperbarui: sekarangMs }, tulis: perubahan, peringatan: [], perluHitungUlang: false };
     }
     if (lama.status === "selesai") return gagal("Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
     if (arsip && (perubahan.status !== "selesai" || Object.keys(perubahan).length > 1)) {
