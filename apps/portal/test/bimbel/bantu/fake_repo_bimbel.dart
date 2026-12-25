@@ -294,11 +294,14 @@ class FakeRepoBimbel implements RepoBimbel {
   @override
   Future<List<Skor>> ambilPeringkat(String pid, {String? kelas}) => _ambilNilai<List<Skor>>(KunciRepo.peringkat(pid, kelas), const []);
 
-  @override
-  Stream<Skor?> pantauSkorSaya(String pid, String uid) => _alir(KunciRepo.skorSaya(pid, uid));
+  /// Uid yang skornya dipantau sendiri-sendiri lewat [pantauSkorSaya], urut waktu.
+  final List<String> skorDipantau = [];
 
   @override
-  Future<Skor?> ambilSkorSaya(String pid, String uid) => _ambilNilai<Skor?>(KunciRepo.skorSaya(pid, uid), null);
+  Stream<Skor?> pantauSkorSaya(String pid, String uid) {
+    skorDipantau.add(uid);
+    return _alir(KunciRepo.skorSaya(pid, uid));
+  }
 
   @override
   Stream<List<Koreksi>> pantauKoreksiSaya(String pid, String uid) => _alir(KunciRepo.koreksiSaya(pid, uid));
