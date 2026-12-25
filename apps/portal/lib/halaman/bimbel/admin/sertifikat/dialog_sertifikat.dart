@@ -161,13 +161,14 @@ class _DialogIsiSertifikatState extends State<_DialogIsiSertifikat> {
 }
 
 /// Dialog alasan pencabutan (5..200 karakter). Null bila dibatalkan.
-Future<String?> bukaDialogCabutSertifikat(BuildContext context, SertifikatAdmin s) =>
-    showDialog<String>(context: context, builder: (context) => _DialogCabut(sertifikat: s));
+Future<String?> bukaDialogCabutSertifikat(BuildContext context, SertifikatAdmin s, {String? sekolah}) =>
+    showDialog<String>(context: context, builder: (context) => _DialogCabut(sertifikat: s, sekolah: sekolah));
 
 class _DialogCabut extends StatefulWidget {
-  const _DialogCabut({required this.sertifikat});
+  const _DialogCabut({required this.sertifikat, this.sekolah});
 
   final SertifikatAdmin sertifikat;
+  final String? sekolah;
 
   @override
   State<_DialogCabut> createState() => _DialogCabutState();
@@ -200,7 +201,7 @@ class _DialogCabutState extends State<_DialogCabut> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Sertifikat ${s.nomor} atas nama ${s.nama} akan tampil "Sertifikat dicabut" di halaman verifikasi dan tidak bisa dibuka lagi. '
+              'Sertifikat ${s.nomor} atas nama ${s.nama}${widget.sekolah == null ? '' : ' (${widget.sekolah})'} akan tampil "Sertifikat dicabut" di halaman verifikasi dan tidak bisa dibuka lagi. '
               'Pencabutan tidak bisa dibatalkan; siapkan sertifikat baru bila perlu.',
             ),
             const SizedBox(height: Jarak.s4),

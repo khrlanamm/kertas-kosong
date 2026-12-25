@@ -5,6 +5,7 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../data/model.dart' show Pengguna;
 import '../../../../layanan/bimbel/repo_bimbel.dart' show CatatanInternal;
 import '../../../../util/unduh.dart';
+import 'saring.dart' show sekolahAtauKampus;
 
 // Provider milik langkah Pendaftar. Dapat di-override di tes.
 
@@ -29,6 +30,15 @@ final catatanInternalPendaftarProvider = StreamProvider.autoDispose.family<Catat
 final profilTerbaruPendaftarProvider = StreamProvider.autoDispose.family<Pengguna?, String>(
   (ref, uid) => ref.watch(repoBimbelProvider).pantauProfilTerbaru(uid),
   retry: _tanpaUlang,
+);
+
+/// Sekolah atau kampus pendaftar program menurut uid, tanpa yang kosong: pembeda dua orang bernama sama di langkah Sertifikat. Kosong
+/// selama daftarnya belum termuat atau gagal dimuat, dan yang tampil namanya saja.
+final sekolahPendaftarProvider = Provider.autoDispose.family<Map<String, String>, String>(
+  (ref, programId) => {
+    for (final d in ref.watch(pendaftarProgramProvider(programId)).value ?? const <PendaftarProgram>[])
+      if (sekolahAtauKampus(d) case final s when s.isNotEmpty) d.uid: s,
+  },
 );
 
 /// Fungsi unduh berkas teks. Di tes diganti supaya isi unduhan bisa diperiksa tanpa peramban.

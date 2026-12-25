@@ -495,6 +495,50 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.textContaining('Tulis alasan 5 sampai 200 karakter'), findsOneWidget);
     });
+
+    group('dua penerima bernama sama (A-214)', () {
+      Map<String, Object?> gilang(String kode, String nomor, String uid) => {..._sert(kode, nomor, 'Gilang Prakoso'), 'uid': uid, 'kelas': null};
+      FakeFungsiBimbel kembar() => _fungsi(
+        daftar: {
+          'terpotong': false,
+          'sertifikat': [
+            gilang('7K3M9QX2HC5V', '001/KK/2027', 'g1'),
+            gilang('0A1B2C3D4E5F', '002/KK/2027', 'g2'),
+            _tambahan('Z9Y8X7W6V5T4', '003/KK/2027', 'Rahmat Hidayat'),
+          ],
+        },
+      );
+      Finder diBaris(String kode, String teks) => find.descendant(of: find.byKey(ValueKey('sertifikat-$kode')), matching: find.text(teks));
+
+      testWidgets('dibedakan lewat sekolahnya di daftar dan di dialog Cabut', (tester) async {
+        final repo = FakeRepoBimbel()
+          ..isiPendaftarProgram(idProgramContoh, [
+            pendaftarSeminar(uid: 'g1', nama: 'Gilang Prakoso', sekolah: 'SMA Contoh 1'),
+            pendaftarSeminar(uid: 'g2', nama: 'Gilang Prakoso', sekolah: 'MA Contoh 2'),
+          ]);
+        await _pasang(tester, _program(seminar: true), fungsi: kembar(), repo: repo);
+        await _bukaTab(tester, 'daftar');
+        expect(diBaris('7K3M9QX2HC5V', 'SMA Contoh 1, Peserta, ${formatKodeSertifikat('7K3M9QX2HC5V')}'), findsOneWidget);
+        expect(diBaris('0A1B2C3D4E5F', 'MA Contoh 2, Peserta, ${formatKodeSertifikat('0A1B2C3D4E5F')}'), findsOneWidget);
+        expect(diBaris('Z9Y8X7W6V5T4', 'Pemateri, ${formatKodeSertifikat('Z9Y8X7W6V5T4')}'), findsOneWidget, reason: 'tambahan tanpa akun tidak punya sekolah');
+
+        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('sertifikat-0A1B2C3D4E5F')), matching: find.byTooltip('Cabut')));
+        expect(
+          find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('Sertifikat 002/KK/2027 atas nama Gilang Prakoso (MA Contoh 2) akan tampil')),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('pendaftar gagal dimuat: daftar dan dialog Cabut memakai nama saja', (tester) async {
+        final repo = FakeRepoBimbel()..gagal(KunciRepo.pendaftarProgram(idProgramContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+        await _pasang(tester, _program(seminar: true), fungsi: kembar(), repo: repo);
+        await _bukaTab(tester, 'daftar');
+        expect(diBaris('0A1B2C3D4E5F', 'Peserta, ${formatKodeSertifikat('0A1B2C3D4E5F')}'), findsOneWidget);
+        expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('sertifikat-0A1B2C3D4E5F')), matching: find.byTooltip('Cabut')));
+        expect(find.textContaining('Sertifikat 002/KK/2027 atas nama Gilang Prakoso akan tampil'), findsOneWidget);
+      });
+    });
   });
 
   group('tab dan saringan', () {

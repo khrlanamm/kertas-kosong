@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/bimbel/kontrak.dart';
-import '../../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/model_sertifikat.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
@@ -16,7 +15,7 @@ import '../../../../widget/kartu_bagian.dart';
 import '../../../../widget/saringan.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
-import '../pendaftar/saring.dart' show sekolahAtauKampus;
+import '../pendaftar/providers_pendaftar.dart' show sekolahPendaftarProvider;
 import '../widget_program.dart';
 import 'dialog_sertifikat.dart';
 
@@ -135,10 +134,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
   Widget build(BuildContext context) {
     final calon = ref.watch(calonSertifikatProvider(_pid));
     final ada = ref.watch(daftarSertifikatProvider(_pid));
-    _sekolah = {
-      for (final d in ref.watch(pendaftarProgramProvider(_pid)).value ?? const <PendaftarProgram>[])
-        if (sekolahAtauKampus(d) case final s when s.isNotEmpty) d.uid: s,
-    };
+    _sekolah = ref.watch(sekolahPendaftarProvider(_pid));
     return KartuBagian(
       judul: 'Siapkan sertifikat',
       ikon: Icons.playlist_add_check,

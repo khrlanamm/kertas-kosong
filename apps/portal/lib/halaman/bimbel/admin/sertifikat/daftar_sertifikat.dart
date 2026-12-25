@@ -20,7 +20,7 @@ import '../../../../widget/saringan.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
 import '../kabar/hasil_kabar.dart' show pengunduhByteProvider;
-import '../pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
+import '../pendaftar/providers_pendaftar.dart' show sekolahPendaftarProvider, unduhTeksProvider;
 import '../widget_program.dart' show TombolTampilkanLagi, barisPerHalaman;
 import 'dialog_sertifikat.dart';
 import 'tambahan_sertifikat.dart' show bukaDialogPilihAkun;
@@ -131,7 +131,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
   }
 
   Future<void> _cabut(SertifikatAdmin s) async {
-    final alasan = await bukaDialogCabutSertifikat(context, s);
+    final alasan = await bukaDialogCabutSertifikat(context, s, sekolah: ref.read(sekolahPendaftarProvider(_pid))[s.uid]);
     if (alasan == null || !mounted) return;
     await _jalankan(() async {
       await ref.read(fungsiBimbelProvider).sertifikatCabut(s.kode, alasan);
@@ -200,6 +200,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     final aktif = widget.aktif && !_sibuk;
     final saring = _saring == _Saring.semua || daftar.any(_saring.cocok) ? _saring : _Saring.semua;
     final tampil = [for (final s in daftar) if (saring.cocok(s)) s];
+    final sekolah = ref.watch(sekolahPendaftarProvider(_pid));
     // Nama akun yang disambungkan ke sertifikat tambahan: hanya dokumen akun tersambung yang tampil yang dibaca.
     final akun = <String, Pengguna?>{
       for (final s in tampil.take(_batas))
@@ -244,14 +245,14 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
         const SizedBox(height: Jarak.s2),
         if (tampil.isEmpty)
           KosongSaring(padaReset: () => setState(() => _saring = _Saring.semua), pesan: 'Tidak ada sertifikat dengan keadaan ini. Pilih Semua.'),
-        for (final s in tampil.take(_batas)) _baris(s, aktif, akun),
+        for (final s in tampil.take(_batas)) _baris(s, aktif, akun, sekolah[s.uid]),
         if (tampil.length > _batas)
           TombolTampilkanLagi(key: const ValueKey('tampilkan-lagi-sertifikat'), sisa: tampil.length - _batas, padaTekan: () => setState(() => _batas += barisPerHalaman)),
       ],
     );
   }
 
-  Widget _baris(SertifikatAdmin s, bool aktif, Map<String, Pengguna?> akun) {
+  Widget _baris(SertifikatAdmin s, bool aktif, Map<String, Pengguna?> akun, String? sekolah) {
     final tema = Theme.of(context).textTheme;
     final pemilik = akun[s.uid];
     final label = <Widget>[
@@ -275,7 +276,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
               children: [
                 Text('${s.nomor}  ${s.nama}', style: tema.titleSmall),
                 Text(
-                  [s.peranLabel, if (s.kelas != null) 'kelas ${s.kelas}', formatKodeSertifikat(s.kode), if (s.keterangan.isNotEmpty) s.keterangan].join(', '),
+                  [?sekolah, s.peranLabel, if (s.kelas != null) 'kelas ${s.kelas}', formatKodeSertifikat(s.kode), if (s.keterangan.isNotEmpty) s.keterangan].join(', '),
                   style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
                 ),
                 if (s.tambahan)

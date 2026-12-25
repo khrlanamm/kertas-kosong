@@ -763,7 +763,7 @@ Langkah kerja:
 Memperbaiki dan mencabut:
 
 - **Ubah** pada satu sertifikat mengganti nomor, nama, peran, keterangan, tanggal terbit, atau tautan berkasnya. Halaman verifikasi langsung ikut berubah. Bila isi tercetak berubah, buat ulang berkasnya di Canva lalu tempel tautan baru.
-- **Cabut** meminta alasan 5 sampai 200 karakter, lalu tekan **Cabut sertifikat**. Halaman verifikasi menampilkan **Sertifikat dicabut** beserta tanggalnya, tanpa alasan. Pemegang tidak bisa membuka berkasnya lagi. Pencabutan tidak bisa dibatalkan; siapkan sertifikat baru bila perlu.
+- **Cabut** meminta alasan 5 sampai 200 karakter, lalu tekan **Cabut sertifikat**. Baris dan jendela konfirmasinya menyebut sekolah atau kampusnya, supaya dua orang bernama sama tidak tertukar. Halaman verifikasi menampilkan **Sertifikat dicabut** beserta tanggalnya, tanpa alasan. Pemegang tidak bisa membuka berkasnya lagi. Pencabutan tidak bisa dibatalkan; siapkan sertifikat baru bila perlu.
 - Nomor sertifikat yang dicabut tetap terpakai dan tidak dipakai ulang oleh **Periksa nomor**.
 
 Sertifikat tambahan (untuk orang yang tidak mendaftar):
