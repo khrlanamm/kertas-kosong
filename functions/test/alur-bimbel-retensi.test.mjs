@@ -897,6 +897,26 @@ describe("program yang tidak disentuh", () => {
     assert.deepEqual(await potretSemua(), sebelum, "seluruh Firestore dan Storage tidak berubah");
   });
 
+  test("draf yang masih kosong tidak ditandai, jadi tanggal yang salah tahun bisa dibetulkan; draf yang menyimpan pendaftar tetap diproses (A-210)", async () => {
+    const [kosong, seminar, ditolak] = ["ret-n-draf", "ret-n-draf-seminar", "ret-n-draf-ditolak"];
+    const draf = { status: "draf", jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 };
+    await tulisBanyak([
+      ...opsProgram(kosong, draf),
+      [`program/${seminar}`, dokSeminar({ status: "draf", jumlahPendaftar: 0 })],
+      ...opsProgram(ditolak, draf),
+      // Pendaftar yang ditolak tidak ikut dihitung penghitung, tetapi datanya ada.
+      [`program/${ditolak}/pendaftar/uid-ret-n-ditolak`, dokPendaftar(ditolak, "uid-ret-n-ditolak", { status: "ditolak" })],
+    ]);
+    const sebelum = await potretSemua();
+    assert.deepEqual(await jalankan(), { diperiksa: 3, meetDihapus: [], rekamanDiturunkan: [ditolak], dataDihapus: [ditolak], galat: [] });
+    const sesudah = await potretSemua();
+    assert.deepEqual(selisih(sebelum, sesudah).filter((j) => j !== `program/${ditolak}` && !j.startsWith(`program/${ditolak}/`)), [], "draf kosong tidak berubah sama sekali");
+    assert.equal(await ada(`program/${ditolak}/pendaftar/uid-ret-n-ditolak`), false);
+
+    assert.deepEqual(await jalankan({}, SEKARANG + HARI), { diperiksa: 3, meetDihapus: [], rekamanDiturunkan: [], dataDihapus: [], galat: [] });
+    assert.deepEqual(await potretSemua(), sesudah, "hari berikutnya juga tidak ada yang ditulis");
+  });
+
   test("program uji, program sedang dihapus, dan berakhir kosong atau tidak sah: tidak ada yang berubah walau sudah 30 bulan", async () => {
     await tulisBanyak([
       ...opsProgram("ret-n-uji", { uji: true, berakhir: T(BERAKHIR_30), status: "terbit" }),
