@@ -25,6 +25,7 @@ import {
   namaLengkap,
   peranDari,
   peringatanPenempatan,
+  petakanTransaksiTertutup,
   potongTeks,
   refKeanggotaan,
   refPendaftar,
@@ -93,7 +94,7 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
   const db = getFirestore();
   const programId = masukan.programId;
   const keluaran = await bungkusTransaksi(() =>
-    db.runTransaction(async (tx) => {
+    petakanTransaksiTertutup(() => db.runTransaction(async (tx) => {
       // --- bacaan ---
       const uidMasuk = unik(masukan.slot.flatMap(uidDikirim));
       const [snapProgram, snapSlot, snapPendaftar] = await Promise.all([
@@ -180,7 +181,7 @@ export async function aturSlot(req: CallableRequest): Promise<unknown> {
         .map((p) => potongTeks(p));
       const hasil: KeluaranPendaftarAturSlot = { diperbarui: masukan.slot.length, peringatan };
       return hasil;
-    }, { maxAttempts: MAKS_PERCOBAAN }),
+    }, { maxAttempts: MAKS_PERCOBAAN })),
   );
   return keluaran;
 }
