@@ -12,6 +12,7 @@ import '../../../../tema.dart';
 import '../../../../util/waktu.dart' show formatSkor;
 import '../../../../widget/umum.dart';
 import '../../../admin/status_tryout.dart' show pesanBelumAdaSkor;
+import '../widget_program.dart' show formatterAngka;
 import 'susunan_hadiah.dart';
 
 /// Hasil bantuan "Ambil dari tryout": tryout asal dan penerima terpilih (poin sama untuk semua, catatan peringkatnya).
@@ -55,8 +56,6 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
     super.dispose();
   }
 
-  int? get _nilaiPoin => int.tryParse(_poin.text.trim());
-
   void _centang(List<CalonTryout> calon, int jumlah) {
     _dipilih = teratas(calon, jumlah);
     _seri = _dipilih.length > jumlah;
@@ -69,8 +68,8 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
 
   void _pakai(Ujian ujian, List<CalonTryout> calon) {
     setState(() => _dicoba = true);
-    if (galatPoin(_nilaiPoin) != null || _dipilih.isEmpty) return;
-    final poin = _nilaiPoin!;
+    if (galatTeksPoin(_poin.text) != null || _dipilih.isEmpty) return;
+    final poin = int.parse(_poin.text.trim());
     Navigator.pop<HasilDialogTryout>(context, (
       sumber: (ujianId: ujian.id, judulUjian: ujian.judul),
       baris: [
@@ -183,7 +182,7 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
         if (u.programId == widget.programId) u,
     ];
     final terpilih = milik.where((u) => u.id == _ujianId).firstOrNull;
-    final galatNilai = _dicoba ? galatPoin(_nilaiPoin) : null;
+    final galatNilai = _dicoba ? galatTeksPoin(_poin.text) : null;
     return AlertDialog(
       title: const Text('Ambil dari tryout'),
       scrollable: true,
@@ -204,7 +203,7 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
               TextField(
                 controller: _poin,
                 keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                inputFormatters: formatterAngka,
                 decoration: InputDecoration(
                   labelText: 'Poin untuk tiap yang dipilih',
                   helperText: '1 sampai ${Kontrak.batasHadiahPoinMaks}. Bisa diubah per orang setelah ini.',

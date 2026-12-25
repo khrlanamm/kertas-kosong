@@ -205,7 +205,7 @@ describe("sertifikat bimbel: calon, siapkan, tautan, buka, ubah, cabut", () => {
     assert.equal(s.programId, pid);
     assert.equal(s.judulProgram, PROGRAM.judul);
     assert.equal(s.periode, M.periodeProgram(PROGRAM));
-    assert.ok(s.periode.includes(" – "), s.periode);
+    assert.ok(s.periode.includes(" sampai "), s.periode);
     assert.deepEqual([s.peran, s.kelas, s.nomor, s.status, s.adaBerkas, s.syaratTerpenuhi], ["peserta", "A", "001/KK/AK/2027", "aktif", false, null]);
     assert.equal((await baca(`sertifikat/${kodeT}`)).kelas, null);
     const v = await baca(`verifikasi/${kodeP}`);

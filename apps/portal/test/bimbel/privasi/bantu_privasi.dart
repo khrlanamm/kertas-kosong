@@ -229,6 +229,7 @@ GoRouter routerData({String awal = '/data-saya'}) => GoRouter(
     GoRoute(path: '/data-saya', builder: (context, state) => HalamanDataSaya(bagian: state.uri.queryParameters['bagian'])),
     for (final p in ['/daftar', '/masuk', '/beranda', '/profil'])
       GoRoute(path: p, builder: (context, state) => Scaffold(appBar: AppBar(), body: Center(child: Text('tujuan $p')))),
+    GoRoute(path: '/program/:id', builder: (context, state) => Scaffold(appBar: AppBar(), body: Center(child: Text('program ${state.pathParameters['id']}')))),
   ],
 );
 

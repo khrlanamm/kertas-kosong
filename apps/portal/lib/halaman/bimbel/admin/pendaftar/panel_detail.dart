@@ -505,7 +505,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                       key: ValueKey('catatan-admin-${d.uid}'),
                       pengendali: _catatanPendaftar,
                       judul: 'Catatan untuk pendaftar',
-                      keterangan: 'Terlihat oleh pendaftar di halaman programnya.',
+                      keterangan: program.bimbel
+                          ? 'Terlihat oleh pendaftar di halaman programnya, dan di berandanya sampai ia mendapat kelas atau penempatan. '
+                                'Portal tidak mengirim pemberitahuan, jadi kabari juga lewat WhatsApp.'
+                          : 'Terlihat oleh pendaftar di halaman programnya. Portal tidak mengirim pemberitahuan, jadi kabari juga lewat WhatsApp.',
                       awal: d.catatanAdmin,
                       maks: Kontrak.batasCatatanAdminMaks,
                       aktif: !bacaSaja,

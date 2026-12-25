@@ -215,9 +215,9 @@ void main() {
       expect(find.text('Klasemen kelas'), findsOneWidget);
       expect(find.text('240 poin'), findsOneWidget);
       expect(find.text('160 poin'), findsOneWidget);
-      expect(find.text('3 peserta'), findsOneWidget);
-      expect(find.text('2 peserta'), findsOneWidget);
-      expect(find.text('Rata-rata 80,0 poin'), findsNWidgets(2));
+      expect(find.text('3 peserta di papan peringkat'), findsOneWidget);
+      expect(find.text('2 peserta di papan peringkat'), findsOneWidget);
+      expect(find.text('Rata-rata 80,0 poin per peserta di papan'), findsNWidgets(2));
       expect(find.text('Memimpin'), findsOneWidget);
       expect(find.text('Kelasmu'), findsOneWidget);
     });
@@ -230,8 +230,8 @@ void main() {
 
     testWidgets('kelas tanpa peserta tetap tampil dengan nol', (tester) async {
       await _pasang(tester, semua: [skorUji('u1', 'Andi Satu', 50)]);
-      expect(find.text('0 peserta'), findsOneWidget);
-      expect(find.text('Rata-rata 0,0 poin'), findsOneWidget);
+      expect(find.text('0 peserta di papan peringkat'), findsOneWidget);
+      expect(find.text('Rata-rata 0,0 poin per peserta di papan'), findsOneWidget);
       expect(find.text('Memimpin'), findsOneWidget);
     });
 

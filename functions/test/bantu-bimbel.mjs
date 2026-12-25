@@ -269,7 +269,7 @@ function sertifikatSeed(uid) {
     nomor: `${KODE_SERTIFIKAT[uid].slice(-3)}/KK/2027`,
     peranLabel: "Peserta",
     keterangan: "",
-    periode: "1 Februari 2027 – 30 April 2027",
+    periode: "1 Februari 2027 sampai 30 April 2027",
     terbit: "2027-05-03",
     status: "aktif",
     alasanCabut: null,

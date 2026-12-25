@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../tema.dart';
 import '../../../../data/bimbel/kontrak.dart' show Kontrak;
 import '../../../../data/bimbel/model_kelas.dart';
+import '../../../../data/bimbel/model_presensi.dart' show Skor;
 import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../rute_bimbel/rute_path.dart';
 import '../../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
 import '../../../../widget/umum.dart';
+import '../pendaftar/saring.dart' show IdentitasPeserta, identitasPeserta;
 import '../widget_program.dart' show cobaAksi;
 import 'baris_pertemuan.dart';
 import 'hitungan.dart';
@@ -182,21 +184,26 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
     if (ok && !lengkap) tampilkanPesan(context, 'Berkas diunduh, tetapi hitungan sebagian pertemuan kosong karena belum bisa dimuat.', galat: true);
   }
 
+  /// Nama di papan (dari skor) dan pengenal peserta (dari daftar pendaftar). `lengkap` false bila salah satunya gagal dibaca; isinya
+  /// lalu kosong.
+  Future<({Map<String, String> papan, Map<String, IdentitasPeserta> identitas, bool lengkap})> _bacaNama() async {
+    final repo = ref.read(repoBimbelProvider);
+    Future<List<T>?> coba<T>(Future<List<T>> bacaan) => bacaan.timeout(_batasBaca).then<List<T>?>((v) => v, onError: (_) => null);
+    final (skor, pendaftar) = await (coba(repo.ambilPeringkat(_pid)), coba(repo.ambilPendaftarProgram(_pid))).wait;
+    return (
+      papan: {for (final s in skor ?? const <Skor>[]) s.uid: s.nama},
+      identitas: identitasPeserta(pendaftar ?? const []),
+      lengkap: skor != null && pendaftar != null,
+    );
+  }
+
   Future<void> _eksporKehadiran() async {
     if (_sibuk) return;
     final daftar = urutkanWaktu(_tampil, widget.program);
     setState(() => _sibuk = true);
     final lengkap = await _pastikanTermuat(daftar);
     if (!mounted) return;
-    var namaTersedia = true;
-    final nama = <String, String>{};
-    try {
-      for (final s in await ref.read(repoBimbelProvider).ambilPeringkat(_pid)) {
-        nama[s.uid] = s.nama;
-      }
-    } catch (_) {
-      namaTersedia = false;
-    }
+    final nama = await _bacaNama();
     if (!mounted) return;
     final absen = {
       for (final p in daftar)
@@ -207,16 +214,12 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
       tampilkanPesan(context, 'Belum ada kehadiran untuk diunduh.', galat: !lengkap);
       return;
     }
-    final isi = csvKehadiranPeserta(widget.program, daftar, absen, nama);
+    final isi = csvKehadiranPeserta(widget.program, daftar, absen, namaPapan: nama.papan, identitas: nama.identitas);
     final ok = await unduhCsv(context, ref, 'kehadiran-${namaBerkasAman(widget.program.judul)}.csv', isi);
     if (!mounted) return;
     setState(() => _sibuk = false);
-    if (ok && (!lengkap || !namaTersedia)) {
-      tampilkanPesan(
-        context,
-        !namaTersedia ? 'Berkas diunduh, tetapi nama peserta belum bisa dimuat.' : 'Berkas diunduh, tetapi sebagian pertemuan belum bisa dimuat.',
-        galat: true,
-      );
+    if (ok && (!lengkap || !nama.lengkap)) {
+      tampilkanPesan(context, nama.lengkap ? 'Berkas diunduh, tetapi sebagian pertemuan belum bisa dimuat.' : pesanNamaBelumDimuat, galat: true);
     }
   }
 

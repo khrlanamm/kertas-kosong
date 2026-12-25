@@ -10,6 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesanDi;
+import '../daftar/form/batal_daftar.dart' show teksDaftarLagi;
 import 'aksi_akun.dart' show akibatKeluar, bisaAjukanSoal, pesanSisaData;
 import 'dialog_ketik.dart';
 
@@ -44,15 +45,16 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
     final seminar = p.jenis == JenisProgram.seminar;
     final judul = widget.program?.judul.trim() ?? '';
     final nama = judul.isEmpty ? 'program ini' : judul;
+    final daftarLagi = teksDaftarLagi(widget.program, p.peran, ref.read(jamServerProvider).sekarang());
     final ya = await konfirmasiKetikGulir(
       context,
       judul: 'Hapus pendaftaran ini?',
       isi: seminar
           ? 'Pendaftaranmu di $nama dan semua datanya di seminar itu (data pendaftaran, jawaban dan berkas yang kamu unggah, '
                 'catatan hadir, jawaban formulir kabar, dan sertifikat) dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang '
-                'terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data di profilmu tetap ada.'
+                'terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data di profilmu tetap ada. $daftarLagi'
           : 'Pendaftaranmu di $nama akan dihapus. '
-                '${akibatKeluar(widget.soal, tentor: p.peran == PeranProgram.tentor, bisaAjukan: bisaAjukanSoal(ref), program: p.programId)}',
+                '${akibatKeluar(widget.soal, tentor: p.peran == PeranProgram.tentor, bisaAjukan: bisaAjukanSoal(ref), program: p.programId)} $daftarLagi',
       ya: 'Hapus pendaftaran',
       kata: kataHapusPendaftaran,
     );

@@ -11,9 +11,13 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
-import '../daftar/bagian_seminar.dart';
 import '../../kabar/kartu_kabar_terbaru.dart';
+import '../../kabar/tombol_pesan_penerimaan.dart';
+import '../daftar/bagian_seminar.dart';
+import '../daftar/form/batal_daftar.dart';
+import '../daftar/form/penyedia_daftar.dart';
 import '../fasilitator/beranda_fasilitator.dart';
 import '../peserta/beranda_peserta.dart';
 import '../sertifikat/halaman_sertifikat.dart' show SertifikatProgramSaya;
@@ -95,28 +99,52 @@ class _KartuPengarah extends StatelessWidget {
   }
 }
 
-/// Nama program dan peran pendaftaran yang sedang ditinjau, dalam kotak tinta muda di dalam kartu pengarah.
+/// Nama program dan peran pendaftaran sendiri, dalam kotak tinta muda di dalam kartu pengarah.
 class _RincianPendaftaran extends StatelessWidget {
-  const _RincianPendaftaran({required this.program, required this.peran});
+  const _RincianPendaftaran({required this.konteks});
 
-  final String program;
-  final String peran;
+  final KonteksSaya konteks;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(program, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: Jarak.s2),
-          Label('Peran: $peran', nada: Nada.info),
-        ],
+  Widget build(BuildContext context) {
+    final judul = konteks.program?.judul.trim() ?? '';
+    return DecoratedBox(
+      decoration: BoxDecoration(color: Warna.tinta50, borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(judul.isEmpty ? 'Program bimbel' : judul, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: Jarak.s2),
+            Label('Peran: ${konteks.peran.label}', nada: Nada.info),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// Catatan panitia untuk pendaftar (mis. berkas yang kurang); kosong bila belum ditulis, belum termuat, atau gagal dimuat.
+String _catatanPanitia(WidgetRef ref, String programId) =>
+    ref.watch(pendaftarSayaProvider(programId).select((a) => a.value?.catatanAdmin.trim() ?? ''));
+
+/// Catatan panitia di beranda pendaftar yang menunggu atau belum ditempatkan. Portal tidak mengirim pemberitahuan, jadi catatannya harus
+/// ada di halaman pertama yang dibuka orangnya. Tanpa catatan tidak tampil apa pun.
+class _CatatanPanitia extends ConsumerWidget {
+  const _CatatanPanitia({required this.programId});
+
+  final String programId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catatan = _catatanPanitia(ref, programId);
+    if (catatan.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Jarak.s3),
+      child: Spanduk(nada: Nada.peringatan, judul: 'Catatan panitia', pesan: catatan),
+    );
+  }
 }
 
 class _TanpaKonteks extends StatelessWidget {
@@ -142,7 +170,6 @@ class _DenganKonteks extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final k = konteks;
     final program = k.program;
-    if (!k.diterima) return _Menunggu(konteks: k);
     if (program == null) {
       return _KartuPengarah(
         ikon: Icons.help_outline,
@@ -152,6 +179,17 @@ class _DenganKonteks extends ConsumerWidget {
       );
     }
     if (program.sudahBerakhir(ref.watch(sekarangMenitProvider))) {
+      // Diperiksa sebelum "sedang ditinjau": panitia tidak bisa lagi memutuskannya, dan server menolak pembatalannya.
+      if (!k.diterima) {
+        return _KartuPengarah(
+          ikon: Icons.flag_outlined,
+          judul: 'Program sudah selesai',
+          pesan:
+              'Pendaftaranmu di ${program.judul} belum sempat diputuskan panitia sampai program berakhir. '
+              'Kamu bisa mendaftar di program berikutnya.',
+          aksi: [FilledButton(onPressed: () => context.go(Rute.daftar), child: const Text('Daftar program baru'))],
+        );
+      }
       return _KartuPengarah(
         ikon: Icons.flag_outlined,
         judul: 'Program sudah selesai',
@@ -168,31 +206,53 @@ class _DenganKonteks extends ConsumerWidget {
         ],
       );
     }
-    if (k.peran == PeranProgram.peserta) {
-      if (k.kelas == null) {
-        return const _KartuPengarah(
-          ikon: Icons.groups_outlined,
-          judul: 'Kelasmu belum ditentukan panitia',
-          pesan: 'Pendaftaranmu sudah diterima. Panitia sedang membagi kelas, dan beranda lengkap muncul setelah kelasmu ditentukan.',
-        );
-      }
-      return BerandaPeserta(konteks: k);
-    }
+    if (!k.diterima) return _Menunggu(konteks: k);
+    if (k.peran == PeranProgram.peserta) return k.kelas == null ? _BaruDiterima(konteks: k) : BerandaPeserta(konteks: k);
     // Staf diterima: butuh slot (kelas dan mapel) untuk beranda.
     final slot = ref.watch(slotSayaProvider);
     return slot.when(
       loading: () => const Memuat(pesan: 'Memuat penempatanmu'),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(slotProgramProvider(k.programId))),
       data: (daftar) {
-        if (daftar.isEmpty) {
-          return const _KartuPengarah(
-            ikon: Icons.event_seat_outlined,
-            judul: 'Penempatanmu belum ditentukan',
-            pesan: 'Pendaftaranmu sudah diterima. Panitia sedang menempatkan tim pengajar ke kelas dan mapel. Kamu akan melihat jadwalmu di sini setelah ditempatkan.',
-          );
-        }
+        if (daftar.isEmpty) return _BaruDiterima(konteks: k);
         return k.peran == PeranProgram.tentor ? BerandaTentor(konteks: k) : BerandaFasilitator(konteks: k);
       },
+    );
+  }
+}
+
+/// Diterima, tetapi kelas (peserta) atau penempatannya (tentor, fasilitator) belum ditentukan: kabar baiknya dulu, lalu apa yang sedang
+/// ditunggu dan jalan ke panduan di halaman program.
+class _BaruDiterima extends StatelessWidget {
+  const _BaruDiterima({required this.konteks});
+
+  final KonteksSaya konteks;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = konteks;
+    final staf = k.peran.staf;
+    final adaPanduan = k.program?.panduan(k.peran).trim().isNotEmpty ?? false;
+    return _KartuPengarah(
+      ikon: Icons.celebration_outlined,
+      judul: staf ? 'Kamu diterima sebagai ${k.peran.label.toLowerCase()}' : 'Kamu diterima!',
+      pesan: staf
+          ? 'Panitia sedang mengatur penempatan kelas dan mapel. Jadwalmu muncul di sini setelah ditempatkan.'
+          : 'Panitia sedang membagi kelas. Kelasmu muncul di sini.',
+      rincian: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _RincianPendaftaran(konteks: k),
+          _CatatanPanitia(programId: k.programId),
+          TombolPesanPenerimaan(programId: k.programId, jarakAtas: Jarak.s3, rata: Alignment.center),
+        ],
+      ),
+      aksi: [
+        FilledButton(
+          onPressed: () => context.push(Rute.program(k.programId)),
+          child: Text(adaPanduan ? 'Lihat program dan panduan' : 'Lihat program'),
+        ),
+      ],
     );
   }
 }
@@ -210,25 +270,25 @@ class _MenungguState extends ConsumerState<_Menunggu> {
   bool _sibuk = false;
 
   Future<void> _batalkan() async {
-    final ya = await konfirmasi(
-      context,
-      judul: 'Batalkan pendaftaran?',
-      isi: 'Pendaftaranmu akan dibatalkan. Kamu bisa mendaftar lagi selama pendaftaran masih dibuka.',
-      ya: 'Batalkan pendaftaran',
-      bahaya: true,
-    );
+    final k = widget.konteks;
+    final ya = await konfirmasiBatalDaftar(context, program: k.program, peran: k.peran, sekarang: ref.read(jamServerProvider).sekarang());
     if (!ya || !mounted) return;
+    // Diambil sebelum menunggu: server menghapus keanggotaan lebih dulu, baru membersihkan berkas dan menjawab. Saat jawabannya tiba,
+    // router biasanya sudah memindahkan orangnya ke halaman daftar; pesannya tetap harus sampai.
+    final penyampai = ScaffoldMessenger.of(context);
+    void sampaikan(String pesan, {bool galat = false}) {
+      if (penyampai.mounted) tampilkanPesanDi(penyampai, pesan, galat: galat);
+    }
+
     setState(() => _sibuk = true);
     try {
-      final berhasil = await ref.read(fungsiBimbelProvider).batalDaftarProgram(widget.konteks.programId);
-      if (!mounted) return;
-      if (berhasil) {
-        tampilkanPesan(context, 'Pendaftaran dibatalkan.');
+      if (await ref.read(fungsiBimbelProvider).batalDaftarProgram(k.programId)) {
+        sampaikan('Pendaftaran dibatalkan.');
       } else {
-        tampilkanPesan(context, 'Pendaftaranmu sudah diproses panitia, jadi tidak bisa dibatalkan lagi.', galat: true);
+        sampaikan('Pendaftaranmu sudah diproses panitia, jadi tidak bisa dibatalkan lagi.', galat: true);
       }
     } catch (e) {
-      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      sampaikan(GalatBimbel.dari(e).pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -237,14 +297,33 @@ class _MenungguState extends ConsumerState<_Menunggu> {
   @override
   Widget build(BuildContext context) {
     final k = widget.konteks;
-    final judulProgram = k.program?.judul.trim() ?? '';
+    final program = k.program;
+    final sekarang = ref.watch(sekarangMenitProvider);
+    // Catatan panitia biasanya meminta kelengkapan, jadi mengubah data menjadi tombol utamanya selama pendaftaran masih dibuka.
+    final ubahData =
+        _catatanPanitia(ref, k.programId).isNotEmpty &&
+        program != null &&
+        program.terbit &&
+        program.aktif(sekarang) &&
+        keadaanPeran(program, k.peran, sekarang, baru: false) == KeadaanPeran.dibuka;
+    final keProgram = _sibuk ? null : () => context.push(Rute.program(k.programId));
     return _KartuPengarah(
       ikon: Icons.hourglass_top_outlined,
       judul: 'Pendaftaranmu sedang ditinjau panitia',
       pesan: 'Kamu akan melihat beranda lengkap setelah diterima.',
-      rincian: _RincianPendaftaran(program: judulProgram.isEmpty ? 'Program bimbel' : judulProgram, peran: k.peran.label),
+      rincian: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _RincianPendaftaran(konteks: k),
+          _CatatanPanitia(programId: k.programId),
+        ],
+      ),
       aksi: [
-        FilledButton(onPressed: _sibuk ? null : () => context.push(Rute.program(k.programId)), child: const Text('Lihat program')),
+        if (ubahData) ...[
+          FilledButton(onPressed: _sibuk ? null : () => context.push(Rute.formDaftar(k.programId, k.peran)), child: const Text('Ubah data')),
+          OutlinedButton(onPressed: keProgram, child: const Text('Lihat program')),
+        ] else
+          FilledButton(onPressed: keProgram, child: const Text('Lihat program')),
         OutlinedButton(onPressed: _sibuk ? null : _batalkan, child: Text(_sibuk ? 'Membatalkan...' : 'Batalkan pendaftaran')),
       ],
     );

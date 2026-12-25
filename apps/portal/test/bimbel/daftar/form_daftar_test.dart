@@ -435,6 +435,14 @@ void main() {
     });
   });
 
+  testWidgets('program draf: formulirnya belum bisa dibuka, bukan "sudah ditutup" (A-199)', (tester) async {
+    await pasangForm(tester, program: programDaftar(timpa: {'status': 'draf'}));
+    expect(find.text('Program masih draf'), findsOneWidget);
+    expect(find.textContaining('buat program uji'), findsOneWidget);
+    expect(find.textContaining('sudah ditutup'), findsNothing);
+    expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
+  });
+
   group('syarat jenjang', () {
     testWidgets('jenjang tidak diterima: alasan dan tombol ke Profil, tanpa formulir', (tester) async {
       final p = await pasangForm(tester, pengguna: penggunaLengkap(jenjang: _s1));
@@ -1502,6 +1510,28 @@ void main() {
           await pasangAnggota(tester, program, lama: lama);
           expect(find.text(judulBlok), findsNothing, reason: '${program.judul}, lama: $lama');
           expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget, reason: '${program.judul}, lama: $lama');
+        }
+      });
+
+      testWidgets('program lamanya sudah berakhir: diberi tahu apa yang berpindah, tepat sebelum mengirim (A-199)', (tester) async {
+        final spanduk = find.byKey(const ValueKey('spanduk-pindah-program'));
+        await pasangAnggota(tester, tujuan, lama: const {'status': 'selesai'});
+        expect(
+          find.descendant(
+            of: spanduk,
+            matching: find.text(
+              'Sesudah mendaftar, beranda, jadwal, peringkat, dan perpustakaanmu berpindah ke program ini. '
+              'Peringkat akhir dan perpustakaan Bimbel Lama tetap bisa dibuka dari halaman programnya.',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getBottomLeft(spanduk).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('tombol-kirim'))).dy));
+        // Program lama yang tidak terbaca tidak punya halaman, dan seminar tidak memindahkan keanggotaan.
+        for (final (program, lama) in [(tujuan, null), (seminarDaftar(), <String, Object?>{'status': 'selesai'})]) {
+          await pasangAnggota(tester, program, lama: lama);
+          expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget);
+          expect(spanduk, findsNothing, reason: '${program.judul}, lama: $lama');
         }
       });
 

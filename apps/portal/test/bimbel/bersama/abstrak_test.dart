@@ -8,6 +8,7 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/util/bimbel/abstrak.dart' show batasKirimAbstrak;
 import 'package:portal/widget/bimbel/bersama/kartu_abstrak.dart';
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart';
 
@@ -137,8 +138,8 @@ void main() {
       expect(_berhak(sekarang: batas.add(const Duration(minutes: 1))), isFalse);
       final panjang = programUji(poin: const PengaturanPoin(abstrakHari: 30));
       expect(_berhak(tampil: _tampil(program: panjang), sekarang: batas.add(const Duration(days: 5))), isTrue);
-      expect(batasKirimAbstrak(_tampil(), _a1()), batas);
-      expect(batasKirimAbstrak(_tampil(), pertemuanUji('A', 'pu', 1)), isNull);
+      expect(batasKirimAbstrak(_tampil().program, _a1()), batas);
+      expect(batasKirimAbstrak(_tampil().program, pertemuanUji('A', 'pu', 1)), isNull);
     });
 
     test('program harus masih aktif', () {

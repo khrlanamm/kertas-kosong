@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../../data/bimbel/model_presensi.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/riwayat_poin.dart' show keteranganPoinNegatif;
 import '../../../util/waktu.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -147,7 +150,10 @@ class PanelBerhasilAbsen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _BarisFakta('Poin dari absen ini', '+${hasil.poin}'),
-              if (hasil.totalPoin != null) _BarisFakta('Total poinmu', formatAngka(hasil.totalPoin! < 0 ? 0 : hasil.totalPoin!)),
+              if (hasil.totalPoin case final total?) ...[
+                _BarisFakta('Total poinmu', formatAngka(math.max(0, total))),
+                if (total < 0) Text(keteranganPoinNegatif(total), style: tema.bodySmall),
+              ],
               if (hasil.peringkat != null) _BarisFakta('Peringkatmu', '${hasil.peringkat}'),
               if (waktu != null) _BarisFakta('Waktu tercatat', formatTanggalSingkat(waktu)),
             ],
@@ -284,6 +290,8 @@ class PanelGalatAbsen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = _teks();
     final a = galat.alasan;
+    // Poinnya sudah didapat dari abstrak: keterangan biasa, bukan kesalahan.
+    final keterangan = a == AlasanAbsen.abstrakDiterima;
     final tombol = <Widget>[];
     final bisaUlang = a == null || a == AlasanAbsen.absenTutup || a == AlasanAbsen.terkunci;
     if (!dalamForm && bisaUlang && cobaLagi != null) {
@@ -316,7 +324,7 @@ class PanelGalatAbsen extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: Jarak.s3),
         child: Spanduk(
-          nada: Nada.bahaya,
+          nada: keterangan ? Nada.info : Nada.bahaya,
           umumkan: true,
           judul: t.judul,
           pesan: t.pesan,
@@ -330,8 +338,8 @@ class PanelGalatAbsen extends StatelessWidget {
       );
     }
     return _KartuHasil(
-      ikon: Icons.priority_high_rounded,
-      nada: Nada.bahaya,
+      ikon: keterangan ? Icons.info_outline : Icons.priority_high_rounded,
+      nada: keterangan ? Nada.info : Nada.bahaya,
       judul: t.judul,
       tombol: tombol,
       children: [Text(t.pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))],

@@ -52,6 +52,12 @@ export interface MasukanSusunSkor {
   buatBilaKosong?: boolean;
 }
 
+/** Awalan uid peserta data contoh (`uidUji` di program/isiDataUji.ts). */
+export const AWALAN_UID_UJI = "uji-";
+
+/** Apakah `uid` milik peserta data contoh. Uid akun sungguhan hanya berisi huruf dan angka, jadi tidak pernah cocok. */
+export const adalahUidUji = (uid: string): boolean => uid.startsWith(AWALAN_UID_UJI);
+
 const angkaTerhingga = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**
@@ -90,8 +96,10 @@ export function sumberDariDokumen(
 
 /**
  * Susun dokumen skor dari data mentah. Aturan:
- * - ada absen, koreksi, atau abstrak diterima: skor dibangun ulang dari sumbernya (poin tanpa klem);
- * - tanpa sumber dan skor lama bertanda `uji: true`: JANGAN menimpa (skor data contoh), walau `buatBilaKosong`;
+ * - skor lama bertanda `uji: true` milik peserta data contoh (`adalahUidUji`): JANGAN menimpa, juga bila sudah punya sumber
+ *   (A-216). Poin contohnya tidak punya `absen` pendukung, jadi membangun ulang dari satu koreksi menghapus poin itu;
+ * - ada absen, koreksi, abstrak diterima, atau hadiah: skor dibangun ulang dari sumbernya (poin tanpa klem);
+ * - tanpa sumber dan skor lama bertanda `uji: true`: JANGAN menimpa, walau `buatBilaKosong`;
  * - tanpa sumber dan skor lama ada (bukan uji): ditulis ulang sebagai skor nol;
  * - tanpa sumber dan skor belum ada: dilewati, kecuali `buatBilaKosong` (skor nol).
  */
@@ -102,13 +110,8 @@ export function susunDokumenSkor(m: MasukanSusunSkor): HasilSusunSkor {
     sumber.koreksi.length === 0 &&
     sumber.abstrakDiterima.length === 0 &&
     (sumber.hadiah ?? []).length === 0;
-  if (kosong) {
-    if (m.skorLama === null) {
-      if (m.buatBilaKosong !== true) return { aksi: "lewati", alasan: "kosong" };
-    } else if (m.skorLama.uji === true) {
-      return { aksi: "lewati", alasan: "skorUji" };
-    }
-  }
+  if (m.skorLama?.uji === true && (kosong || adalahUidUji(m.uid))) return { aksi: "lewati", alasan: "skorUji" };
+  if (kosong && m.skorLama === null && m.buatBilaKosong !== true) return { aksi: "lewati", alasan: "kosong" };
   const mode: TampilNama = m.tampilNama === "lengkap" ? "lengkap" : "singkat";
   return {
     aksi: "tulis",

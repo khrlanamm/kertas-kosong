@@ -62,6 +62,24 @@ void main() {
     expect((r.last.judul, r.last.catatan, r.last.poin), ('Juara Tryout', 'Peringkat 1', 50));
   });
 
+  test('pemberi koreksi dan hadiah terbawa untuk layar admin; kehadiran dan abstrak tanpa pemberi (A-216)', () {
+    final r = susunRiwayatPoin(
+      absen: absen,
+      abstrak: abstrak,
+      hadiah: [Hadiah.dariMap('kam-1_u1', {'uid': 'u1', 'kampanyeId': 'kam-1', 'poin': 50, 'olehUid': 'admin-1'})],
+      koreksi: const [Koreksi(id: 'k1', uid: 'u1', delta: -4, olehUid: 'admin-2'), Koreksi(id: 'k2', uid: 'u1', delta: 1)],
+    );
+    expect({for (final e in r) '${e.jenis.name}:${e.id}': e.olehUid}, {
+      'hadir:A_pu_1_u1': null,
+      'hadir:B_pk_1_u1': null,
+      'abstrak:A_pu_1_u1': null,
+      'abstrak:A_pk_9_u1': null,
+      'hadiah:kam-1_u1': 'admin-1',
+      'koreksi:k1': 'admin-2',
+      'koreksi:k2': null,
+    });
+  });
+
   test('ringkasan per sumber sama dengan rumus skor', () {
     final r = susunRiwayatPoin(absen: absen, abstrak: abstrak, hadiah: hadiah, koreksi: koreksi, pertemuan: _pertemuan);
     final s = ringkasSumber(r);

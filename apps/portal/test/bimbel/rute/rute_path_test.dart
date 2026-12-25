@@ -76,6 +76,8 @@ void main() {
     'daftar': Rute.daftar,
     for (final p in PeranProgram.values) 'daftarPeran(${p.nilai})': Rute.daftarPeran(p),
     'program': Rute.program('p1'),
+    'programPeringkat': Rute.programPeringkat('p1'),
+    'programPerpustakaan': Rute.programPerpustakaan('p1'),
     for (final p in PeranProgram.values) 'formDaftar(${p.nilai})': Rute.formDaftar('p1', p),
     'formDaftar(ke)': Rute.formDaftar('p1', PeranProgram.peserta, ke: '/absen?p=p1'),
     'ujian': Rute.ujian,
@@ -129,6 +131,8 @@ void main() {
         '/daftar/:peran',
         '/program/:id',
         '/program/:id/daftar/:peran',
+        '/program/:id/peringkat',
+        '/program/:id/perpustakaan',
         '/absen',
         '/pertemuan/:programId/:id',
         '/pertemuan/:programId/:id/qr',
@@ -166,6 +170,8 @@ void main() {
         // (pembangun, jumlah segmen jalur, indeks segmen yang memuat komponen)
         final kasus = <(String, int, int)>[
           (Rute.program(h), 2, 1),
+          (Rute.programPeringkat(h), 3, 1),
+          (Rute.programPerpustakaan(h), 3, 1),
           (Rute.verifikasiKode(h), 2, 1),
           (Rute.soalSayaDetail(h), 2, 1),
           (Rute.pertemuan(h, 'x'), 3, 1),
@@ -258,6 +264,8 @@ void main() {
         expect(alamatProgramDariId(id), slug);
         expect(Rute.program(id), '/program/$slug');
         expect(Rute.formDaftar(id, PeranProgram.fasilitator), '/program/$slug/daftar/fasilitator');
+        expect(Rute.programPeringkat(id), '/program/$slug/peringkat');
+        expect(Rute.programPerpustakaan(id), '/program/$slug/perpustakaan');
       }
       expect(alamatProgram.values.toSet(), hasLength(alamatProgram.length), reason: 'satu program satu slug');
       expect(Rute.program('p1'), '/program/p1');

@@ -50,7 +50,7 @@ Cara memakai editor:
 - Program bimbel punya tiga belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Seminar punya tujuh langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20, langkah **Sertifikat** di bagian 21. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
 - Langkah yang berisi isian punya tombol **Simpan** sendiri, di bawah isiannya. Di ponsel, tombol itu pindah ke atas selagi kamu mengetik dan selama ponsel diputar mendatar. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**. Menekan **Keluar**, memuat ulang halaman, atau menutup tab juga ditanyakan dulu. Pertanyaan saat menutup tab berasal dari browser dan tidak muncul di Safari iPhone, jadi di sana simpan dulu.
 - Judul tab browser menyebut halaman dan langkahnya, misalnya "Admin: Pendaftar" atau "QR seminar", jadi beberapa tab mudah dibedakan di hari acara.
-- Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa. Di ponsel, panel itu tidak tampil selagi kamu mengetik dan sesudah isi digulir turun. Selama ponsel diputar mendatar, buka panelnya dengan ikon **Kesiapan program** di sebelah ikon mata.
+- Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa. Selama program masih draf, halamannya ditandai "Draf. Siswa belum bisa melihat halaman ini.": kartu perannya sudah mengikuti tanggal dan kuota yang tersimpan, dan tombol daftarnya mati. Di ponsel, panel itu tidak tampil selagi kamu mengetik dan sesudah isi digulir turun. Selama ponsel diputar mendatar, buka panelnya dengan ikon **Kesiapan program** di sebelah ikon mata.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang. Di langkah **Jadwal** yang diperiksa tiap selnya (bagian 8), jadi isianmu di sel lain tetap aman.
 - Bila sambungan putus saat menyimpan, tunggu sebentar. Bila simpanannya ternyata sampai ke server, muncul pesan yang menyebut langkahnya, misalnya "Perubahan di langkah Info ternyata sudah tersimpan." Bila tidak muncul, tekan **Simpan** lagi.
 
@@ -85,7 +85,7 @@ Tab yang isiannya masih salah diberi lencana merah berisi jumlah galatnya. Tab y
 | Kuota | Bilangan 1 sampai 300. Yang dihitung adalah pendaftar yang menunggu ditambah yang diterima; jumlahnya tertulis di bawah kolom, misalnya "Sudah terpakai 5." Di bimbel, kuota peserta wajib terisi sebelum program diterbitkan, begitu juga kuota tentor dan fasilitator yang **Buka** dan **Tutup**-nya sudah diisi. Kuota boleh diturunkan di bawah jumlah yang sudah mendaftar: pendaftarannya tertutup sampai kuota dinaikkan, dan catatan sesudah **Simpan** mengingatkannya. Seminar: kosong atau 0 berarti tanpa batas. |
 | **Seleksi manual** atau **Otomatis** | Hanya untuk peserta. Manual: panitia menerima atau menolak satu per satu. Otomatis: langsung diterima selama kuota masih ada. Mengganti ke Otomatis tidak menerima yang sudah menunggu: jumlahnya tampil di bawah pilihan ini, dan kamu menerimanya di langkah **Pendaftar**. Tentor dan fasilitator selalu diseleksi manual. |
 | Info untuk pendaftar | Teks Markdown yang tampil di halaman program untuk peran itu. |
-| Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda tentor, fasilitator, dan peserta sesudah diterima. |
+| Panduan | Teks Markdown untuk peran itu (khusus bimbel). Tampil di halaman program sebagai bagian yang bisa dibuka, dan di beranda sesudah orangnya mendapat kelas atau penempatan. Letaknya berbeda tiap peran dan ditulis di bawah editornya: peserta di atas sampai pertemuan pertama kelasnya selesai, lalu di bawah; tentor di bawah; fasilitator di atas. |
 | **Status yang boleh mendaftar** | Centang satu atau lebih: **Siswa SMA**, **Gap Year**, **Mahasiswa/Lulusan S1**, **Mahasiswa/Lulusan S2**. Lihat bagian 4.1. |
 | Pertanyaan tambahan | Pertanyaan sendiri per peran, termasuk unggahan gambar dan PDF. Lihat bagian 4.2. |
 
@@ -95,7 +95,7 @@ Setiap tab peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel ya
 
 - Peran tanpa satu pun centang berarti pendaftarannya tertutup bagi pendaftar baru.
 - Peserta wajib punya centang sebelum program diterbitkan, juga di seminar. Tentor dan fasilitator wajib bila **Buka** dan **Tutup** perannya sudah diisi.
-- Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
+- Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Bila kamu sedang menyimpan langkah lain, pesannya ditambah "Isi dulu di langkah Pendaftaran."; begitu juga untuk kuota yang wajib. Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
 - Syarat hanya diperiksa untuk pendaftar baru. Mengubah centang tidak membatalkan pendaftaran yang sudah masuk.
 
 ### 4.2 Pertanyaan pendaftaran
@@ -128,7 +128,7 @@ Tekan **Simpan** di bilah bawah editor setelah mengisi semua tab. Satu **Simpan*
 
 ### Pesan penerimaan (A-183)
 
-Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: begitu mereka meninggalkan formulir pendaftaran bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya. Tombol **Tanggapi pesan penerimaan** ada di kartu status pendaftaran, dan di layar sesudah mendaftar bila pendaftarannya langsung diterima.
+Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: begitu mereka meninggalkan formulir pendaftaran bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya. Sesudah program selesai keduanya berhenti sendiri, dan pesannya tetap bisa dibaca di halaman **Kabar**. Tombol **Tanggapi pesan penerimaan** ada di kartu status pendaftaran, dan di layar sesudah mendaftar bila pendaftarannya langsung diterima.
 
 1. Tekan **Buat pesan penerimaan**. Isi judul dan isi pesan, misalnya tautan grup WhatsApp peserta.
 2. Pilih cara menanggapi:
@@ -136,7 +136,7 @@ Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran i
    - **Formulir**: penerima menjawab pertanyaan, misalnya konfirmasi kehadiran atau ukuran kaos. Pertanyaannya disusun seperti formulir kabar.
 3. Tekan **Simpan**, lalu **Aktifkan**. Pesan yang belum diaktifkan tidak tampil ke siapa pun.
 
-Kartu menunjukkan status (**Belum aktif**, **Aktif**, **Dinonaktifkan**) dan jumlah yang sudah menanggapi. **Lihat tanggapan** membuka daftar yang sudah dan yang belum menanggapi. **Nonaktifkan** menghentikan popup tanpa menghapus tanggapan. **Hapus** hanya tersedia selama belum ada tanggapan. Setelah ada tanggapan, pertanyaan lama terkunci (sama dengan formulir kabar) dan formulir tidak bisa kembali menjadi pengumuman; pengumuman masih boleh ditambah pertanyaan yang tidak wajib. Pesan penerimaan juga tampil di langkah **Kabar** dengan tanda "Pesan penerimaan", tetapi hanya bisa diubah dari sini. **Salin** program tidak ikut menyalin pesan penerimaan, karena tautan grup biasanya berbeda tiap tahun.
+Kartu menunjukkan status (**Belum aktif**, **Aktif**, **Dinonaktifkan**) dan jumlah yang sudah menanggapi. **Lihat tanggapan** membuka daftar yang sudah dan yang belum menanggapi. **Nonaktifkan** menghentikan popup tanpa menghapus tanggapan, dan masih bisa dipakai sesudah program selesai, misalnya bila tautan grup di pesannya sudah tidak berlaku. **Hapus** hanya tersedia selama belum ada tanggapan. Setelah ada tanggapan, pertanyaan lama terkunci (sama dengan formulir kabar) dan formulir tidak bisa kembali menjadi pengumuman; pengumuman masih boleh ditambah pertanyaan yang tidak wajib. Pesan penerimaan juga tampil di langkah **Kabar** dengan tanda "Pesan penerimaan", tetapi hanya bisa diubah dari sini. **Salin** program tidak ikut menyalin pesan penerimaan, karena tautan grup biasanya berbeda tiap tahun.
 
 Tautan pendaftaran untuk dibagikan ada di bawah isi tiap tab, lengkap dengan tombol **Salin tautan** untuk peran itu ("Salin tautan peserta", "Salin tautan tentor", dan "Salin tautan fasilitator"). Bentuknya `/program/<id-program>/daftar/<peran>` di alamat portal. Program Ayo Kuliah 2027 punya alamat tetap yang lebih mudah dibaca: `/program/seminar-ayo-kuliah-2027` untuk seminar dan `/program/bimbel-ayo-kuliah-2027/daftar/<peran>` untuk bimbel; tombol **Salin tautan** sudah memakai alamat ini. Alamat tetap dipasang lewat kode, jadi program tahun berikutnya perlu bantuan teknis untuk mendapatkannya. Tautan lama dengan id program tetap bisa dipakai. Tautan baru bisa dipakai setelah program diterbitkan. Website punya tombol daftar dengan alamat umum `/daftar/peserta`, `/daftar/tentor`, dan `/daftar/fasilitator`: bila hanya ada satu program yang membuka pendaftaran peran itu, formulirnya langsung terbuka; bila ada beberapa, pendaftar diminta memilih program.
 
@@ -187,7 +187,7 @@ Buka langkah **Pendaftar**.
    - Untuk seminar, panel ini menampilkan jam hadir peserta yang sudah absen. Menolak atau mengembalikannya ke menunggu tidak menghapus catatan hadirnya; bila ingin dihapus, lakukan dulu di langkah **Absen**.
    - Bila admin lain baru mengubah status orang itu, keputusanmu tidak dijalankan dan pesannya menyebut status barunya. Periksa lagi, lalu ulangi.
 5. Isi catatan bila perlu:
-   - **Catatan untuk pendaftar** terlihat oleh pendaftar di halaman programnya.
+   - **Catatan untuk pendaftar** terlihat oleh pendaftar di halaman programnya. Di bimbel, catatannya juga tampil di berandanya sampai ia mendapat kelas atau penempatan, dan selama ia masih menunggu dan pendaftarannya dibuka, tombol **Ubah data** ada tepat di bawahnya. Jadi permintaan seperti "foto kartu pelajarmu belum terbaca" bisa ditulis di sini. Portal tidak mengirim pemberitahuan, jadi kabari juga lewat WhatsApp.
    - **Catatan internal** hanya terlihat oleh admin (untuk hasil wawancara atau penilaian).
    - Bila admin lain menyimpan catatan yang sama selagi kamu mengetik, isi barunya tampil di atas kotak. Pilih **Pakai yang terbaru**, **Tetap pakai isianku**, atau **Gabungkan**; sebelum dipilih, catatan dan keputusanmu belum bisa dikirim.
 
@@ -231,7 +231,7 @@ Buka langkah **Jadwal**. Admin yang mengisi tanggal dan jam semua pertemuan. Fas
    - **Salin dari fase lain**: menyalin jadwal fase lain dengan jam tetap dan tanggal bergeser (bawaannya selisih tanggal mulai kedua fase).
    - **Samakan kelas**: menyalin jadwal satu kelas ke kelas lain dengan selisih beberapa menit. Bawaannya selama satu pertemuan, supaya fasilitator yang memegang kedua kelas tidak bentrok.
 
-   Tekan **Lihat pratinjau**, periksa hasilnya, lalu **Terapkan**. Yang jatuh di luar rentang fase tidak diisi dan dilaporkan. Bila hasilnya bertabrakan dengan jadwal lain, pratinjau menulis "Ada N jadwal yang bertabrakan bila diterapkan."; kamu tetap bisa menerapkannya.
+   Tekan **Lihat pratinjau**, periksa hasilnya yang diurutkan menurut tanggal dan jam, lalu **Terapkan**. Yang jatuh di luar rentang fase tidak diisi dan dilaporkan. Bila hasilnya bertabrakan dengan jadwal lain, pratinjau menulis "Ada N jadwal yang bertabrakan bila diterapkan."; kamu tetap bisa menerapkannya.
 5. Tekan **Simpan** di bilah bawah editor. Perubahan baru tersimpan setelah tombol ini ditekan, dan hanya yang kamu ubah yang disimpan. **Buang perubahan** di atas tabel membatalkan semua yang belum disimpan.
 
 Bila admin lain atau fasilitator mengubah jam yang juga sedang kamu ubah, selnya bertanda "Diubah orang lain menjadi ..." dan **Simpan** menunggu. Buka sel itu, lalu pilih **Pakai yang terbaru** untuk membuang isianmu, atau **Tetap pakai isianku** untuk mempertahankannya. Isi kolom di dialog itu boleh kamu ubah dulu: yang dipakai adalah isi terakhirnya, dan **Pakai yang terbaru** hanya mengganti kolom yang diubah orang lain. Judul diperiksa dengan cara yang sama. Perubahan mereka pada hal yang tidak kamu ubah langsung tampil di layarmu.
@@ -303,7 +303,7 @@ Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari 
 
 ### 9.5 Abstrak
 
-Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima, begitu juga abstrak orang yang pendaftarannya tidak lagi diterima; yang terakhir ini cukup ditolak supaya tidak menunggu terus. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
+Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima, begitu juga abstrak orang yang pendaftarannya tidak lagi diterima; yang terakhir ini cukup ditolak supaya tidak menunggu terus. Hasil tinjauan tidak dikirim lewat kabar: abstrak yang ditolak, dan kelas terlewat yang rekamannya sudah ada, tampil di beranda peserta di kartu **Kelas yang bisa kamu kejar** sampai batas kirimnya lewat. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
 
 ### 9.6 Absen seminar
 
@@ -333,7 +333,7 @@ Selama absen dibuka, peserta yang sudah salah memasukkan kode belum bisa membata
 
 Menandai seminar selesai ikut menutup absen yang masih terbuka, jadi lakukan setelah acaranya selesai. Sesudah itu absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki (**Tandai hadir**, **Hapus hadir**) dan diunduh. Peserta melihat jam hadirnya di halaman seminar dan di **Data saya**.
 
-Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai program ditandai selesai. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
+Di beranda siswa, seminar tampil di kartu **Seminar** selama pendaftarannya dibuka atau akan dibuka, dan tetap tampil bagi yang sudah mendaftar sampai program ditandai selesai. Sesudah itu seminar hanya tampil bagi yang tercatat hadir, dengan jalan ke halamannya untuk mengambil sertifikat. Jadi lengkapi daftar hadir sebelum sertifikatnya dibuka: yang belum tercatat hadir tidak melihat seminarnya lagi di beranda. Seminar uji coba hanya terlihat oleh admin dan oleh yang sudah mendaftar di sana.
 
 Batasan saat ini: tidak ada pengingat otomatis untuk menutup absen; absen tertutup sendiri setelah 4 jam.
 
@@ -346,16 +346,20 @@ Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada taut
 - Yang paling atas adalah pertemuan yang sedang berlangsung atau absennya terbuka, lalu yang lain hari ini, yang akan datang, yang sudah lewat, dan terakhir yang belum dijadwalkan.
 - Filter dengan **Fase**, **Kelas**, dan **Mapel**. **Belum lengkap** hanya menampilkan pertemuan yang masih kurang sesuatu, supaya kamu tahu siapa yang perlu diingatkan: "Meet belum ada" sebelum kelasnya selesai, "Rekaman belum ada" dan "Absen belum pernah dibuka" sesudahnya.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
-- **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV yang urut menurut waktu kelasnya. Berkas kehadiran memuat waktu absen tiap peserta.
+- **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV yang urut menurut waktu kelasnya. Tanggal dan jamnya dalam WIB dan bisa diurutkan di Google Sheets. Berkas kehadiran berisi satu baris per kehadiran, dengan nama lengkap, email, sekolah atau kampus, kelas, waktu hadir, dan poinnya. Peserta yang belum pernah hadir tidak ada di berkas itu; mereka terlihat di langkah **Peringkat** dan di **Unduh CSV**-nya, dengan jumlah hadir 0 dan email untuk menghubungi.
 - Di tiap baris: **Buka layar QR** (pertemuan yang sudah dijadwalkan), **Lihat pertemuan**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Bila fasilitatornya berhalangan, di layar QR kamu bisa membuka absen, mencatat hadir manual, memberi bonus, dan meninjau abstrak (bagian 9.3 sampai 9.5). Reset menghapus kunci semua peserta di pertemuan itu yang terkunci karena terlalu banyak salah kode.
 
 ### 10.2 Peringkat dan koreksi poin
 
-Langkah **Peringkat** menampilkan papan peringkat dengan filter **Semua kelas**, **Kelas A**, dan seterusnya.
+Langkah **Peringkat** menampilkan papan peringkat dengan filter **Semua kelas**, **Kelas A**, dan seterusnya. Tiap baris menulis nama lengkap, kelas, nama di papan bila berbeda, dan email, jadi dua peserta yang nama papannya sama bisa dibedakan. Pencariannya menerima nama lengkap, nama di papan, dan email.
 
-- **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Koreksi tercatat dan terlihat oleh peserta itu. Koreksi tidak boleh membuat poin menjadi negatif.
+- **Riwayat poin** pada satu peserta menampilkan semua catatan poinnya beserta siapa yang memberi koreksi atau hadiah. Alasan koreksi dibaca peserta itu. Buka riwayat ini bila peserta bertanya mengapa poinnya berubah.
+- **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Peserta membaca alasan itu di **Riwayat poin**, tanpa nama pemberinya, jadi jangan menulis catatan internal di sana. Koreksi tidak boleh membuat poin menjadi negatif.
+- Di bawah papan, bagian "Belum punya poin" memuat peserta diterima yang belum pernah absen dan belum mendapat poin lain. **Koreksi poin** di sana memberi poin pertamanya. Bagian ini tidak tampil bila sudah 300 peserta yang punya poin.
 - **Hitung ulang peringkat** memeriksa ulang poin semua peserta dari catatan absen, koreksi, abstrak, dan hadiah, memperbaiki yang tidak cocok, dan menyegarkan nama tampil. Pakai setelah mengganti **Nama di papan peringkat** atau bila angka terlihat janggal. Prosesnya bisa memakan beberapa menit; jangan tutup halaman.
-- **Unduh CSV** dan **Segarkan** ada di atas daftar. Poin yang sama berarti peringkat yang sama. Kolom **Hadiah** berisi poin dari kampanye poin (bagian 10.4).
+- **Unduh CSV** dan **Segarkan** ada di atas daftar. Berkasnya memuat nama lengkap, email, nama di papan, kelas, total poin, jumlah hadir dan lintas kelas, lalu poin kehadiran, bonus, abstrak, hadiah, dan koreksi, yang bila dijumlahkan sama dengan total poinnya. Peserta yang belum punya poin ada di baris paling bawah, tanpa nomor peringkat.
+- Poin yang sama berarti peringkat yang sama. Kolom **Hadiah** berisi poin dari kampanye poin (bagian 10.4).
+- Total yang turun di bawah 0, misalnya karena hadiah dibatalkan, tampil sebagai 0; layar admin dan CSV menulis angka aslinya. Peringkatnya tetap dihitung dari angka asli.
 
 ### 10.3 Pengaturan poin
 
@@ -371,7 +375,7 @@ Langkah **Poin** mengatur angka berikut. Tekan **Kembalikan bawaan** untuk mengi
 | Poin abstrak | 5 | 0 sampai 100 |
 | Masa abstrak (hari) | 14 | 1 sampai 60 |
 
-Poin absen yang sudah tercatat tidak berubah bila pengaturan diubah belakangan.
+Bila pengaturan diubah setelah program terbit, yang berubah hanya kehadiran dan abstrak berikutnya; poin yang sudah tercatat tetap. Pergantian kode dan lama absen dipakai saat absen dibuka berikutnya, sedangkan masa abstrak langsung berlaku untuk semua pertemuan. Isi semuanya dengan bilangan bulat: koma, titik, dan minus ditolak.
 
 ### 10.4 Kampanye poin (hadiah)
 
@@ -381,7 +385,7 @@ Langkah **Hadiah** memberi poin ke beberapa peserta sekaligus dengan satu nama, 
 2. Tambah penerima dengan salah satu cara:
    - **Tambah peserta**: cari nama dan centang peserta yang sudah diterima.
    - **Ambil dari tryout**: pilih tryout yang terhubung ke program ini. Daftar diurut menurut skor tryout. Centang N teratas lalu isi poin untuk tiap yang dipilih. Peserta yang skor dan jumlah benarnya sama persis berbagi nomor peringkat, dan yang seri di batas N ikut tercentang; hapus centangnya bila hadiahnya memang terbatas. Catatan "Peringkat n {judul tryout}" terisi otomatis. Akun yang bukan peserta program tampil tetapi tidak bisa dicentang. Bila skor tryout belum dihitung, hitung dulu di halaman **Hasil** tryout.
-3. Isi **Poin** tiap penerima (1 sampai 1000) dan **Catatan** bila perlu (paling banyak 100 karakter). **Isi poin sama** mengisi angka yang sama untuk semua penerima.
+3. Isi **Poin** tiap penerima (bilangan bulat 1 sampai 1000) dan **Catatan** bila perlu (paling banyak 100 karakter). **Isi poin sama** mengisi angka yang sama untuk semua penerima.
 4. Tekan **Simpan kampanye** di bilah atas editor. Bilah itu tetap terlihat saat daftar penerima digulir. Angka yang diisi adalah poin akhir orang itu di kampanye ini, bukan tambahan. Menyimpan lagi tanpa perubahan tidak menambah poin. Bila poin atau catatan seorang penerima belum benar, pesannya menyebut namanya dan daftarnya digulir ke baris itu.
 
 Sesudah disimpan, kampanye masih bisa diubah: tambah penerima, ganti poin atau catatan, atau keluarkan penerima dengan tombol silang lalu **Simpan kampanye**. Peringkat ikut berubah. Mengganti judul juga mengganti judul yang tampil di riwayat penerima. Orang yang ternyata bukan peserta diterima dilewati dan disebut namanya di atas judul kampanye (lima nama dulu, sisanya lewat **Lihat semua**); penerima lain tetap tersimpan. Kampanye yang sama boleh terbuka di beberapa perangkat: yang disimpan panitia lain langsung muncul di layarmu, kecuali di kolom yang sedang kamu ubah, dan yang terkirim hanya yang kamu ubah.
@@ -403,7 +407,7 @@ Syaratnya: program berstatus Terbit dan sudah melewati akhir fase terakhir. Prog
 
 Jendela konfirmasinya menyebut jumlah pendaftar yang masih menunggu keputusan. Putuskan dulu, karena sesudah program selesai mereka tidak bisa diterima lagi. Abstrak yang belum ditinjau sebaiknya juga diselesaikan fasilitator lebih dulu; sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR pertemuannya. Untuk seminar, absen yang masih terbuka ikut ditutup.
 
-Program selesai tidak bisa dibuka lagi, dan isian programnya menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang masih bisa dilakukan admin sesudah selesai: kabar dan formulir, misalnya survei penutup (bagian 20), sertifikat (bagian 21), menutup atau membuka Konsultasi Jurusan (bagian 19), meninjau abstrak, koreksi poin, kampanye poin, hitung ulang peringkat, reset kunci percobaan, daftar hadir seminar (bagian 9.6), menghapus pendaftar (bagian 12), mengunduh CSV, dan menurunkan rekaman.
+Program selesai tidak bisa dibuka lagi, dan isian programnya menjadi hanya-baca. Peserta tetap bisa melihat peringkat akhir dan perpustakaan. Yang sudah mendaftar di program berikutnya membukanya dari halaman program lama lewat **Peringkat akhir** dan **Perpustakaan**. Jalan ke halaman itu ada di **Data saya** (**Buka halaman program**) dan, bagi akun yang sedang tidak punya program, di berandanya (**Program yang pernah kamu ikuti**). Yang masih bisa dilakukan admin sesudah selesai: menonaktifkan pesan penerimaan (bagian 4), kabar dan formulir, misalnya survei penutup (bagian 20), sertifikat (bagian 21), menutup atau membuka Konsultasi Jurusan (bagian 19), meninjau abstrak, koreksi poin, kampanye poin, hitung ulang peringkat, reset kunci percobaan, daftar hadir seminar (bagian 9.6), menghapus pendaftar (bagian 12), mengunduh CSV, dan menurunkan rekaman.
 
 ### 11.2 Menurunkan rekaman
 
@@ -447,9 +451,9 @@ Sesudah menyalin: periksa tanggal buka dan tutup pendaftaran, tanggal berakhir, 
 
 ## 14. Program uji: membuat, mengisi, dan menghapus
 
-Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersih)** saat **Program baru**. Beri judul berawalan "[UJI]" supaya tidak tertukar. Salinan program uji ikut menjadi program uji, kecuali centangnya dilepas saat menyalin (bagian 13). Program uji ditandai "Uji" di daftar dan editor, dan program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email, jadi jangan bagikan tautannya dan hapus sebelum pendaftaran asli dibuka.
+Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersih)** saat **Program baru**. Beri judul berawalan "[UJI]" supaya tidak tertukar. Salinan program uji ikut menjadi program uji, kecuali centangnya dilepas saat menyalin (bagian 13). Program uji ditandai "Uji" di daftar dan editor, dan program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email, jadi jangan bagikan tautannya dan hapus sebelum pendaftaran asli dibuka. Program uji tidak ditawarkan di daftar program siapa pun selain admin; yang sudah mendaftar di sana tetap melihatnya di berandanya.
 
-- **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun.
+- **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun. Koreksi, hadir manual, abstrak, dan hadiah boleh dicoba pada data contoh; **Hitung ulang peringkat** tidak menghapus poin contohnya.
 - Admin yang sedang masuk boleh absen sendiri di program uji (tanpa kelas) lewat tautan di kode QR, untuk mencoba alurnya. Tombol **Absen** di beranda tidak tersedia bagi admin karena admin tidak punya keanggotaan program.
 - **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus. Yang tidak dicentang dilepas dari program, dan kembali menjadi draf bila masih terbit dan belum ditutup, karena tryout tanpa program terbuka untuk semua akun. Pilih programnya lagi di tab Pengaturan sebelum menerbitkannya. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Bila sambungan terputus sesudahnya, penghapusan mungkin tetap berjalan: tunggu sebentar, lalu lihat lagi di daftar program. Akun portal peserta uji tidak ikut terhapus.
 
@@ -704,7 +708,7 @@ Membuat kabar:
 6. Tekan **Simpan**. Kabar tersimpan sebagai draf dan belum terlihat anggota.
 7. Tekan **Terbitkan**. Bila ada perubahan yang belum disimpan, perubahan disimpan dulu.
 
-Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout, mengisi formulir pendaftaran, atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
+Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout, mengisi formulir pendaftaran, atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu. **Lewati semua** menunda yang sedang antre selama sesi itu; popup yang kamu terbitkan sesudahnya tetap muncul.
 
 Menyusun formulir:
 
@@ -740,7 +744,7 @@ Batasan saat ini: anggota hanya melihat 100 kabar terbit terbaru per program dan
 
 ## 21. Sertifikat
 
-Sertifikat dibuat di Canva dari data portal, disimpan di Google Drive, lalu tautannya ditempel kembali ke portal. Setiap sertifikat punya kode unik 12 karakter. QR di sertifikat membuka halaman verifikasi `/v/<kode>` yang bisa dibuka siapa pun tanpa masuk ke akun. Pemegang membuka berkasnya dari menu akun **Sertifikat saya**, dari halaman program, atau dari kartu program selesai di beranda.
+Sertifikat dibuat di Canva dari data portal, disimpan di Google Drive, lalu tautannya ditempel kembali ke portal. Setiap sertifikat punya kode unik 12 karakter. QR di sertifikat membuka halaman verifikasi `/v/<kode>` yang bisa dibuka siapa pun tanpa masuk ke akun. Pemegang membuka berkasnya dari menu akun **Sertifikat saya**, dari halaman program, atau dari kartu program selesai di beranda. Peserta seminar yang tercatat hadir sampai ke halaman programnya lewat kartu **Seminar** di berandanya.
 
 Siapa yang bisa menerima:
 

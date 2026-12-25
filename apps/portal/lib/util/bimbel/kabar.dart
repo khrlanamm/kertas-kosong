@@ -114,23 +114,30 @@ DateTime? waktuBaruKabar(Kabar k) {
 
 /// Satu kabar yang terlihat akun ini, dengan keanggotaan programnya (null untuk kabar umum) dan jawabannya bila sudah mengisi.
 class ButirKabar {
-  const ButirKabar({required this.kabar, this.anggota, this.jawaban});
+  const ButirKabar({required this.kabar, this.anggota, this.jawaban, this.programSelesai = false});
 
   final Kabar kabar;
   final AnggotaKabar? anggota;
   final JawabanKabar? jawaban;
 
+  /// Program asalnya sudah selesai.
+  final bool programSelesai;
+
   bool get sudahDiisi => jawaban != null;
+
+  /// Pesan penerimaan program yang sudah selesai (A-199): tidak muncul dan tidak dihitung lagi, tetapi tetap bisa dibaca di halaman
+  /// Kabar.
+  bool get penerimaanLewat => kabar.penerimaan && programSelesai;
 }
 
 /// Kabar baru (dihitung lonceng): masih dalam jendela waktunya, formulir belum diisi, popup info belum dikonfirmasi, dan
 /// terbit atau mulai setelah `terakhirDilihat`. Tanpa dokumen bacaan semua kabar dihitung; selama `terakhirDilihat` masih
 /// menunggu waktu server (baru saja ditandai) tidak ada yang dihitung. Pesan penerimaan (A-183) terus dihitung selama belum
-/// dijawab, walau halaman Kabar sudah dibuka; [penerimaanTetap] false mengabaikan aturan itu (dipakai untuk memutuskan
+/// dijawab dan programnya belum selesai, walau halaman Kabar sudah dibuka; [penerimaanTetap] false mengabaikan aturan itu (dipakai untuk memutuskan
 /// perlu-tidaknya menulis `terakhirDilihat`, supaya pesan yang belum dijawab tidak memicu tulisan berulang).
 bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang, {bool penerimaanTetap = true}) {
   final k = b.kabar;
-  if (!dalamJendelaKabar(k, sekarang)) return false;
+  if (!dalamJendelaKabar(k, sekarang) || b.penerimaanLewat) return false;
   if (k.jenis == JenisKabar.formulir && b.sudahDiisi) return false;
   if (penerimaanTetap && k.penerimaan && k.berformulir) return true;
   if (bacaan == null) return true;
@@ -142,12 +149,13 @@ bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang, {bool pener
 }
 
 /// Popup yang masih perlu tampil, menurut waktu mulai (paling awal dulu): popup dalam jendela waktunya yang tidak ditunda
-/// selama sesi ini ([ditunda]: formulir yang ditutup dengan **Nanti** atau baru dikirim, info yang baru dikonfirmasi);
-/// formulir yang belum diisi; info yang belum dikonfirmasi.
+/// selama sesi ini ([ditunda]: formulir yang ditutup dengan **Nanti** atau baru dikirim, info yang baru dikonfirmasi, dan yang
+/// antre saat **Lewati semua** ditekan); formulir yang belum diisi; info yang belum dikonfirmasi. Pesan penerimaan program yang
+/// sudah selesai tidak ikut.
 List<ButirKabar> antreanPopupKabar(List<ButirKabar> butir, BacaanKabar? bacaan, DateTime sekarang, {Set<String> ditunda = const {}}) {
   bool perlu(ButirKabar b) {
     final k = b.kabar;
-    if (!k.popup || !dalamJendelaKabar(k, sekarang) || ditunda.contains(k.kunciBacaan)) return false;
+    if (!k.popup || b.penerimaanLewat || !dalamJendelaKabar(k, sekarang) || ditunda.contains(k.kunciBacaan)) return false;
     if (k.jenis == JenisKabar.formulir) return formulirTerbuka(k, sekarang) && !b.sudahDiisi;
     return !(bacaan?.sudahDikonfirmasi(k.kunciBacaan) ?? false);
   }
@@ -186,7 +194,8 @@ class KeadaanKabar {
   List<ButirKabar> antreanPopup({Set<String> ditunda = const {}}) => antreanPopupKabar(butir, bacaan, sekarang, ditunda: ditunda);
 }
 
-/// Susun [KeadaanKabar] dari kabar umum, kabar per program, dan jawaban per program milik akun ini.
+/// Susun [KeadaanKabar] dari kabar umum, kabar per program, dan jawaban per program milik akun ini. [selesai] = id program yang sudah
+/// selesai.
 KeadaanKabar susunKeadaanKabar({
   required List<AnggotaKabar> anggota,
   required List<Kabar> kabarUmum,
@@ -194,6 +203,7 @@ KeadaanKabar susunKeadaanKabar({
   required Map<String, List<JawabanKabar>> jawaban,
   required BacaanKabar? bacaan,
   required DateTime sekarang,
+  Set<String> selesai = const {},
 }) {
   final butir = <ButirKabar>[
     for (final k in kabarUmum)
@@ -202,7 +212,7 @@ KeadaanKabar susunKeadaanKabar({
   for (final a in anggota) {
     final milik = {for (final j in jawaban[a.programId] ?? const <JawabanKabar>[]) j.kabarId: j};
     for (final k in kabarProgram[a.programId] ?? const <Kabar>[]) {
-      if (kabarTampil(k, a, sekarang)) butir.add(ButirKabar(kabar: k, anggota: a, jawaban: milik[k.id]));
+      if (kabarTampil(k, a, sekarang)) butir.add(ButirKabar(kabar: k, anggota: a, jawaban: milik[k.id], programSelesai: selesai.contains(a.programId)));
     }
   }
   final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);

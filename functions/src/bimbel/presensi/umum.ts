@@ -420,7 +420,8 @@ export interface MasukanSusunUlang {
 
 /**
  * Susun skor dari sumber mentah dengan perubahan transaksi ini ikut dihitung. Aturan `susunDokumenSkor`: tanpa sumber sama
- * sekali dan tanpa skor lama tidak menulis apa pun; skor lama bertanda `uji: true` tanpa sumber tidak ditimpa.
+ * sekali dan tanpa skor lama tidak menulis apa pun; skor lama bertanda `uji: true` tanpa sumber, atau milik peserta data contoh,
+ * tidak ditimpa.
  */
 export function susunUlangSkor(m: MasukanSusunUlang): HasilSusunSkor {
   let absen = m.sumber.absen;

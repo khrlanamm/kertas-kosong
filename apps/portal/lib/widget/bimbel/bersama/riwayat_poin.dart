@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +13,8 @@ import '../../../util/waktu.dart';
 import '../../umum.dart';
 import 'provider_bersama.dart';
 
-// Riwayat poin milik sendiri: provider gabungan dan widget yang dipakai kartu beranda peserta serta halaman Riwayat poin.
+// Riwayat poin satu peserta: provider gabungan dan widget yang dipakai kartu beranda peserta, halaman Riwayat poin, dan dialog
+// Riwayat poin di langkah Peringkat (admin, A-216).
 
 Duration? _tanpaUlang(int percobaan, Object galat) => null;
 
@@ -80,7 +83,8 @@ class _AngkaPoin extends StatelessWidget {
   }
 }
 
-/// Ringkasan poin per sumber: kehadiran, bonus, abstrak, hadiah, koreksi, dan totalnya.
+/// Ringkasan poin per sumber: kehadiran, bonus, abstrak, hadiah, koreksi, dan totalnya. Total tampil paling kecil 0, sama dengan
+/// beranda dan peringkat.
 class RingkasanSumberPoin extends StatelessWidget {
   const RingkasanSumberPoin({super.key, required this.ringkasan});
 
@@ -121,7 +125,7 @@ class RingkasanSumberPoin extends StatelessWidget {
         baris('Hadiah', null, r.hadiah),
         baris('Koreksi', null, r.koreksi),
         const Divider(height: Jarak.s4),
-        baris('Total', null, r.total, tebal: true),
+        baris('Total', r.total < 0 ? keteranganPoinNegatif(r.total) : null, math.max(0, r.total), tebal: true),
       ],
     );
   }
@@ -174,10 +178,13 @@ class RingkasanMapelPoin extends StatelessWidget {
 
 /// Satu baris riwayat poin: asal, kelas dan mapel (kehadiran dan abstrak), waktu, dan poinnya.
 class BarisEntriPoin extends StatelessWidget {
-  const BarisEntriPoin({super.key, required this.entri, required this.program});
+  const BarisEntriPoin({super.key, required this.entri, required this.program, this.oleh});
 
   final EntriPoin entri;
   final ProgramBimbel program;
+
+  /// Siapa yang memberi hadiah atau koreksi ("Oleh kamu"). Hanya diisi di layar admin.
+  final String? oleh;
 
   @override
   Widget build(BuildContext context) {
@@ -225,6 +232,7 @@ class BarisEntriPoin extends StatelessWidget {
                 if (e.jenis == JenisPoin.hadir) Text(e.poinBonus > 0 ? '${e.poinDasar} dasar + ${e.poinBonus} bonus' : '${e.poinDasar} dasar', style: tema.bodySmall),
                 if (e.catatan.isNotEmpty) Text(e.catatan, style: tema.bodySmall),
                 if (e.waktu != null) Text(formatTanggalSingkat(e.waktu!), style: tema.bodySmall),
+                if (oleh != null) Text(oleh!, style: tema.bodySmall),
               ],
             ),
           ),

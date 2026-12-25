@@ -8,6 +8,7 @@ import '../../../../util/bimbel/peringkat.dart' show labelKelas, labelNama;
 import '../../../../util/csv.dart';
 import '../../../../util/waktu.dart';
 import '../../../../widget/bimbel/bersama/komponen_umum.dart' show StatusTampil, pertemuanSelesai, statusTampil;
+import '../pendaftar/saring.dart' show IdentitasPeserta;
 
 // Hitungan kehadiran per pertemuan, urutan dan kelengkapan barisnya, dan isi dua berkas CSV pemantauan. Semua fungsi murni.
 
@@ -87,7 +88,7 @@ String teksJadwal(Pertemuan p) {
 
 /// CSV satu baris per pertemuan. [hitungan] memuat hitungan yang sudah dibaca; pertemuan yang belum dibaca dikosongkan.
 String csvPertemuan(ProgramBimbel program, List<Pertemuan> daftar, Map<String, Hitungan> hitungan, DateTime sekarang) {
-  final kepala = ['Kelas', 'Mapel', 'Fase', 'Judul', 'Mulai', 'Selesai', 'Status', 'Absen pernah dibuka', 'Hadir', 'Lintas kelas', 'Manual'];
+  final kepala = ['Kelas', 'Mapel', 'Fase', 'Judul', 'Mulai (WIB)', 'Selesai (WIB)', 'Status', 'Absen pernah dibuka', 'Hadir', 'Lintas kelas', 'Manual'];
   final baris = <List<Object?>>[];
   for (final p in daftar) {
     final h = hitungan[p.id];
@@ -96,8 +97,8 @@ String csvPertemuan(ProgramBimbel program, List<Pertemuan> daftar, Map<String, H
       program.namaMapel(p.mapel),
       p.fase,
       p.judul,
-      p.mulai == null ? '' : formatTanggalSingkat(p.mulai!),
-      p.selesai == null ? '' : formatTanggalSingkat(p.selesai!),
+      p.mulai == null ? '' : waktuCsv(p.mulai!),
+      p.selesai == null ? '' : waktuCsv(p.selesai!),
       p.status(sekarang).label,
       absenPernahDibuka(p) ? 'Ya' : 'Tidak',
       h == null ? '' : teksJumlah(h.hadir, terpotong: h.terpotong),
@@ -108,27 +109,54 @@ String csvPertemuan(ProgramBimbel program, List<Pertemuan> daftar, Map<String, H
   return barisCsvBerangka([kepala, ...baris]);
 }
 
-/// CSV kehadiran per peserta per pertemuan. [absen] per id pertemuan; [namaPerUid] dari `skor` (nama tampil sesuai program;
-/// peserta tanpa skor tampil "(tanpa nama)"). Urutan: pertemuan menurut [daftar], lalu waktu absen, lalu nama.
-String csvKehadiranPeserta(ProgramBimbel program, List<Pertemuan> daftar, Map<String, List<Absen>> absen, Map<String, String> namaPerUid) {
-  final kepala = ['Kelas pertemuan', 'Mapel', 'Fase', 'Nama', 'Kelas peserta', 'Lintas kelas', 'Cara hadir', 'Waktu hadir', 'Poin dasar', 'Bonus'];
+/// CSV kehadiran per peserta per pertemuan. [absen] per id pertemuan; [namaPapan] dari `skor` (nama tampil sesuai program; peserta
+/// tanpa skor tampil "(tanpa nama)"). Yang tidak ada di [identitas] sudah bukan peserta: tiga kolom pengenalnya kosong. Urutan:
+/// pertemuan menurut [daftar], lalu waktu absen, lalu nama (nama lengkap bila ada).
+String csvKehadiranPeserta(
+  ProgramBimbel program,
+  List<Pertemuan> daftar,
+  Map<String, List<Absen>> absen, {
+  required Map<String, String> namaPapan,
+  required Map<String, IdentitasPeserta> identitas,
+}) {
+  final kepala = [
+    'Kelas pertemuan',
+    'Mapel',
+    'Fase',
+    'Nama lengkap',
+    'Email',
+    'Sekolah atau kampus',
+    'Nama di papan',
+    'Kelas peserta',
+    'Lintas kelas',
+    'Cara hadir',
+    'Waktu hadir (WIB)',
+    'Poin dasar',
+    'Poin bonus',
+  ];
+  String nama(String uid) => (identitas[uid]?.nama ?? labelNama(namaPapan[uid] ?? '')).toLowerCase();
   final baris = <List<Object?>>[];
   for (final p in daftar) {
     final isi = [...?absen[p.id]]
       ..sort((a, b) {
         final c = (a.waktu?.millisecondsSinceEpoch ?? 0).compareTo(b.waktu?.millisecondsSinceEpoch ?? 0);
-        return c != 0 ? c : labelNama(namaPerUid[a.uid] ?? '').compareTo(labelNama(namaPerUid[b.uid] ?? ''));
+        return c != 0 ? c : nama(a.uid).compareTo(nama(b.uid));
       });
     for (final a in isi) {
+      final id = identitas[a.uid];
       baris.add([
         p.kelas,
         program.namaMapel(p.mapel),
         p.fase,
-        labelNama(namaPerUid[a.uid] ?? ''),
+        id?.nama,
+        id?.email,
+        id?.instansi,
+        labelNama(namaPapan[a.uid] ?? ''),
         labelKelas(a.kelasAsal),
         a.lintasKelas ? 'Ya' : 'Tidak',
-        a.manual ? 'Dicatat panitia' : 'Kode',
-        a.waktu == null ? '' : formatTanggalSingkat(a.waktu!),
+        // Catatan absen kelas tidak menyimpan mana yang dipakai (CSV hadir seminar bisa membedakannya).
+        a.manual ? 'Dicatat panitia' : 'QR atau kode',
+        a.waktu == null ? '' : waktuCsv(a.waktu!),
         a.poinDasar,
         a.poinBonus,
       ]);

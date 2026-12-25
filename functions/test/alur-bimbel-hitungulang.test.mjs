@@ -12,6 +12,7 @@ import { doc, Timestamp, writeBatch } from "firebase/firestore";
 import { fixtureSah, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 
 const S = await import("../lib/bimbel/skema.js");
+const { uidUji } = await import("../lib/bimbel/program/isiDataUji.js");
 
 const HARI = 86_400_000;
 const ts = (milidetik) => Timestamp.fromMillis(milidetik);
@@ -259,6 +260,30 @@ test("nama sumber berubah: hitung ulang menyegarkan keanggotaan.nama dan skor.na
   assert.equal((await bacaSkor(P, salahKetik)).nama, "Siti Aminah Putri");
   assert.equal((await bacaSkor(P, sama)).nama, "Citra Lestari");
   assert.deepEqual(hitungan(await bacaSkor(P, salahKetik)), HITUNGAN_SUMBER);
+});
+
+test("program uji: poin peserta data contoh yang pernah dikoreksi atau diberi hadir manual tidak hilang saat dihitung ulang; skor admin yang mencoba sendiri dibangun ulang (A-216)", async () => {
+  const P = "hit-contoh";
+  const contoh = uidUji(P, 1);
+  await tulis([
+    [`program/${P}`, dokProgram({ uji: true })],
+    [`program/${P}/pendaftar/${contoh}`, dokPendaftar(P, contoh, { nama: "Citra Lestari" })],
+    [`keanggotaan/${contoh}`, dokKeanggotaan(contoh, { programId: P, nama: "Citra Lestari" })],
+    [`program/${P}/skor/${contoh}`, { ...dokSkor(contoh, { nama: "Citra L.", poin: 205, hadir: 19, bonus: 15 }), uji: true }],
+    [`program/${P}/pendaftar/${admin.uid}`, dokPendaftar(P, admin.uid, { nama: "Admin Pencoba" })],
+    [`program/${P}/skor/${admin.uid}`, { ...dokSkor(admin.uid, { nama: "Admin P.", poin: 99 }), uji: true }],
+    [`program/${P}/koreksi/k-admin`, dokKoreksi(admin.uid, 4)],
+  ]);
+  const r = await admin.panggil("kelolaPresensi", { aksi: "koreksi", programId: P, uid: contoh, delta: 5, alasan: "Mencoba koreksi", idKoreksi: "k-contoh" });
+  assert.equal(r.poin, 210);
+  const sebelum = polos(await bacaSkor(P, contoh));
+
+  assert.deepEqual(await hitungSemua(P), { diperiksa: 2, diperbaiki: 1 }, "hanya skor milik akun sungguhan yang dibangun ulang");
+  const sesudah = await bacaSkor(P, contoh);
+  assert.deepEqual([sesudah.poin, sesudah.hadir, sesudah.koreksi, sesudah.uji], [210, 19, 5, true]);
+  assert.deepEqual(polos(sesudah), sebelum, "skor contoh tidak ditulis ulang");
+  const skorAdmin = await bacaSkor(P, admin.uid);
+  assert.deepEqual([skorAdmin.poin, skorAdmin.koreksi, "uji" in skorAdmin], [4, 4, false]);
 });
 
 test("program aktif: skor uid yang keanggotaannya menunjuk program lain dan tidak diterima di sini tetap dihapus; skor uji dibiarkan", async () => {

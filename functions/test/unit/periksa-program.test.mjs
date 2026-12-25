@@ -111,6 +111,9 @@ function harusGagal(hasil, pesan, kode = "invalid-argument") {
   return hasil;
 }
 
+/** Pesan untuk isian langkah Pendaftaran yang kurang, bila yang disimpan langkah lain (A-216). */
+const diLangkahPendaftaran = (pesan) => `${pesan} Isi dulu di langkah Pendaftaran.`;
+
 const faseNomor = (no, mulai, selesai) => ({ no, nama: `Fase ${no}`, mulai, selesai });
 
 describe("nilai awal dokumen program", () => {
@@ -524,7 +527,7 @@ describe("periksaProgram: jenjang per peran (A-164)", () => {
 
   test("seminar: hanya jenjang peserta; seminar tanpa pendaftaran tidak bisa terbit", () => {
     harusOk(periksa(lamaSeminar({ status: "draf" }), { status: "terbit" }));
-    harusGagal(periksa(lamaSeminar({ status: "draf", pendaftaran: undefined }), { status: "terbit" }), pesanJenjangKosong("peserta"));
+    harusGagal(periksa(lamaSeminar({ status: "draf", pendaftaran: undefined }), { status: "terbit" }), diLangkahPendaftaran(pesanJenjangKosong("peserta")));
     harusGagal(periksa(lamaSeminar(), { pendaftaran: pendaftaranKosong() }), pesanJenjangKosong("peserta"));
   });
 
@@ -742,7 +745,7 @@ describe("periksaProgram: kuota (A-04, A-58)", () => {
 
   test("bimbel menuju terbit: kuota null atau 0 ditolak, 1..300 diterima", () => {
     const lama = lamaBimbel({ kuota: null });
-    harusGagal(periksa(lama, { status: "terbit" }), PESAN_KUOTA);
+    harusGagal(periksa(lama, { status: "terbit" }), diLangkahPendaftaran(PESAN_KUOTA));
     harusGagal(periksa(lama, { status: "terbit", kuota: 0 }), PESAN_KUOTA);
     harusGagal(periksa(lama, { status: "terbit", kuota: null }), PESAN_KUOTA);
     harusOk(periksa(lama, { status: "terbit", kuota: 1 }));
@@ -760,7 +763,7 @@ describe("periksaProgram: kuota (A-04, A-58)", () => {
     const h = harusOk(periksa(lamaBimbel({ kuota: 0 }), { deskripsi: "x" }));
     assert.equal(h.dokumenBaru.kuota, null);
     assert.deepEqual(h.tulis, { deskripsi: "x" });
-    harusGagal(periksa(lamaBimbel({ kuota: 0 }), { status: "terbit" }), PESAN_KUOTA);
+    harusGagal(periksa(lamaBimbel({ kuota: 0 }), { status: "terbit" }), diLangkahPendaftaran(PESAN_KUOTA));
   });
 
   test("seminar: 0 (tanpa batas), 1000, dan null sah; negatif ditolak", () => {
@@ -791,7 +794,7 @@ describe("periksaProgram: kuota (A-04, A-58)", () => {
       const kosong = dengan({ kuota: null });
       harusGagal(periksa(lamaBimbel(), { status: "terbit", pendaftaran: kosong }), pesanKuota(peran));
       harusGagal(periksa(lamaBimbel({ status: "terbit" }), { pendaftaran: kosong }), pesanKuota(peran));
-      harusGagal(periksa(lamaBimbel({ status: "terbit", pendaftaran: kosong }), { deskripsi: "x" }), pesanKuota(peran));
+      harusGagal(periksa(lamaBimbel({ status: "terbit", pendaftaran: kosong }), { deskripsi: "x" }), diLangkahPendaftaran(pesanKuota(peran)));
       harusOk(periksa(lamaBimbel(), { pendaftaran: kosong }), "draf");
       harusOk(periksa(lamaBimbel({ status: "terbit", pendaftaran: kosong }), { status: "draf" }), "kembali ke draf");
       // Pendaftaran yang memang tidak dibuka tidak perlu kuota.
@@ -800,6 +803,34 @@ describe("periksaProgram: kuota (A-04, A-58)", () => {
       }
     });
   }
+});
+
+describe("periksaProgram: isian Pendaftaran yang kurang menahan simpanan langkah lain (A-216)", () => {
+  const tanpa = (peran, ubah) => ({ ...pendaftaranMs(), [peran]: { ...pendaftaranMs()[peran], ...ubah } });
+  const LANGKAH_POIN = { poin: { ...POIN_BAWAAN, hadir: 15 } };
+
+  test("pesannya menyebut langkah Pendaftaran, karena layar yang disimpan tidak punya kolomnya", () => {
+    harusGagal(periksa(lamaBimbel({ status: "terbit", kuota: null }), LANGKAH_POIN), "Kuota peserta harus bilangan bulat 1 sampai 300. Isi dulu di langkah Pendaftaran.");
+    for (const peran of ["tentor", "fasilitator"]) {
+      harusGagal(
+        periksa(lamaBimbel({ status: "terbit", pendaftaran: tanpa(peran, { kuota: null }) }), LANGKAH_POIN),
+        `Kuota ${peran} harus bilangan bulat 1 sampai 300. Isi dulu di langkah Pendaftaran.`,
+      );
+    }
+    for (const peran of ["peserta", "tentor", "fasilitator"]) {
+      harusGagal(
+        periksa(lamaBimbel({ status: "terbit", pendaftaran: tanpa(peran, { jenjang: [] }) }), LANGKAH_POIN),
+        `Centang status yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan. Isi dulu di langkah Pendaftaran.`,
+      );
+    }
+  });
+
+  test("simpanan langkah Pendaftaran sendiri tidak disuruh ke langkah yang sedang dibuka", () => {
+    const terbit = lamaBimbel({ status: "terbit" });
+    harusGagal(periksa(terbit, { kuota: null, pendaftaran: pendaftaranMs() }), PESAN_KUOTA);
+    harusGagal(periksa(terbit, { kuota: 30, pendaftaran: tanpa("tentor", { kuota: null }) }), pesanKuota("tentor"));
+    harusGagal(periksa(terbit, { kuota: 30, pendaftaran: tanpa("tentor", { jenjang: [] }) }), pesanJenjangKosong("tentor"));
+  });
 });
 
 describe("periksaProgram: kuota di bawah jumlah pendaftar yang sudah ada (A-209)", () => {

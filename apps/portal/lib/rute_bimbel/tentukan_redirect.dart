@@ -101,7 +101,7 @@ bool layak(String? ke) {
   return !_halamanGerbang.contains(_jalur(uri));
 }
 
-/// Alamat halaman gerbang dengan tujuan [tujuan] terbawa (hanya bila layak dan bukan `/`).
+/// Alamat [halaman] dengan tujuan [tujuan] terbawa (hanya bila layak dan bukan `/`).
 String _gerbang(String halaman, String? tujuan) =>
     layak(tujuan) && tujuan != '/' ? '$halaman?ke=${Uri.encodeComponent(tujuan!)}' : halaman;
 
@@ -111,6 +111,10 @@ String _gerbang(String halaman, String? tujuan) =>
 /// terverifikasi ke `/verifikasi-email`; profil belum ada, atau belum lengkap untuk non-admin, ke `/lengkapi-profil` (hanya
 /// `/data-saya` yang tetap terbuka); keluar dari halaman gerbang ke tujuan asli (`ke`) bila layak; `/` ke beranda menurut
 /// peran, dan `/beranda` admin ke panel admin; lalu pembatasan rute admin dan rute khusus anggota.
+///
+/// Akun tanpa program yang membuka rute khusus anggota dialihkan ke `/daftar?ke=<alamatnya>`, supaya halaman itu bisa menjelaskan
+/// sebabnya, dan supaya ganti akun atau memuat ulang mengantar ke halaman yang diminta. `/beranda` tidak dibawa: itu halaman bawaan,
+/// bukan tautan yang diminta orang.
 ///
 /// [ingatTujuan] false (sesudah tombol Keluar) membuat halaman masuk tidak membawa `ke`: akun berikutnya tidak boleh dibawa
 /// ke halaman terakhir akun sebelumnya.
@@ -132,8 +136,8 @@ String? tentukanRedirect({
 
   final gerbang = _halamanGerbang.contains(di);
   final ke = keDariAlamat(lokasi);
-  // Dari halaman gerbang yang diingat adalah tujuan aslinya, bukan halaman gerbang itu sendiri.
-  final tujuan = gerbang ? ke : lokasi.toString();
+  // Dari halaman gerbang, dan dari `/daftar` hasil pengalihan, yang diingat adalah tujuan aslinya, bukan halaman itu sendiri.
+  final tujuan = gerbang || (di == '/daftar' && layak(ke)) ? ke : lokasi.toString();
 
   if (auth == StatusAuth.memuat || (auth == StatusAuth.masuk && (profil.jenis == JenisProfil.memuat || profil.jenis == JenisProfil.gagal))) {
     return di == '/memuat' ? null : '/memuat?ke=${Uri.encodeComponent(layak(tujuan) ? tujuan! : '/')}';
@@ -168,6 +172,6 @@ String? tentukanRedirect({
   // Beranda admin adalah panel admin, juga bila akunnya terdaftar di sebuah program.
   if (admin && di == '/beranda') return '/admin/program';
   if (!admin && _awalan(di, '/admin')) return rumah;
-  if (!admin && !anggota && _awalanAnggota.any((a) => _awalan(di, a))) return '/daftar';
+  if (!admin && !anggota && _awalanAnggota.any((a) => _awalan(di, a))) return _awalan(di, '/beranda') ? '/daftar' : _gerbang('/daftar', lokasi.toString());
   return null;
 }

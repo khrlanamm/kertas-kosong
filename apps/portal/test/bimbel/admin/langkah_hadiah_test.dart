@@ -13,6 +13,7 @@ import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBer
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/bilah_aksi.dart' show BilahAksi;
 
+import '../bantu/bantu_telusur.dart' show tutupPesan;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -203,6 +204,19 @@ void main() {
     expect(_tombol('Buat kampanye'), findsOneWidget);
   });
 
+  testWidgets('poin ribuan ditulis dengan titik; kolom isiannya tetap tanpa titik (A-216)', (tester) async {
+    final hadiah = [_hadiah('kam-a', 'u-ani', 1000), _hadiah('kam-a', 'u-budi', 1000), _hadiah('kam-a', 'u-citra', 30)];
+    await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara', penerima: 3, total: 2030)], hadiah: {'kam-a': hadiah}));
+    expect(find.textContaining('3 penerima · 2.030 poin'), findsOneWidget);
+    await ketuk(tester, find.text('Juara'));
+    expect(find.textContaining('Total 2.030 poin.'), findsOneWidget);
+    expect(_isiKolom(tester, _kolomPenerima('u-ani', 'Poin')), '1000');
+
+    await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara', batal: true, penerima: 3, total: 2030)], hadiah: {'kam-a': hadiah}));
+    await ketuk(tester, find.text('Juara'));
+    expect(find.text('Pembatalan belum selesai. 3 penerima (2.030 poin) masih dihitung di peringkat. Tekan Lanjutkan pembatalan.'), findsOneWidget);
+  });
+
   testWidgets('buat kampanye: judul, tambah dua peserta, isi poin, simpan mengirim kampanyeSimpan lalu hadiahAtur', (tester) async {
     final fungsi = _fungsiSimpan();
     await _pasang(tester, repo: _repo(), fungsi: fungsi);
@@ -258,6 +272,48 @@ void main() {
       {'uid': 'u-budi', 'poin': 35, 'catatan': ''},
       {'uid': 'u-citra', 'poin': 0, 'catatan': ''},
     ]);
+  });
+
+  group('poin dengan koma atau minus tampil seperti yang diketik lalu ditolak (A-216)', () {
+    testWidgets('di baris penerima: Simpan tertahan, dan ketikannya tidak hilang saat daftar bertambah', (tester) async {
+      final fungsi = _fungsiSimpan();
+      await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara', penerima: 1, total: 50)], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]}), fungsi: fungsi);
+      await ketuk(tester, find.text('Juara'));
+      final kolom = _kolomPenerima('u-ani', 'Poin');
+      for (final (teks, galat) in [('-3', 'Minimal 1.'), ('2,5', 'Isi bilangan bulat.')]) {
+        await isi(tester, kolom, teks);
+        expect(_isiKolom(tester, kolom), teks);
+        await ketuk(tester, _tombol('Simpan kampanye'));
+        expect(find.descendant(of: find.byKey(const ValueKey('penerima-u-ani')), matching: find.text(galat)), findsOneWidget, reason: teks);
+        expect(fungsi.panggilan, isEmpty, reason: teks);
+        await tutupPesan(tester);
+      }
+      await ketuk(tester, _tombol('Tambah peserta'));
+      await ketuk(tester, find.byKey(const ValueKey('pilih-u-budi')));
+      await ketuk(tester, _tombol('Tambah 1'));
+      expect(find.text('Penerima (2)'), findsOneWidget);
+      expect(_isiKolom(tester, kolom), '2,5');
+    });
+
+    testWidgets('di dialog Isi poin sama dan Ambil dari tryout: dialognya tetap terbuka', (tester) async {
+      await _pasang(tester, repo: _repo(kampanye: [_kampanye('kam-a', 'Juara', penerima: 1, total: 50)], hadiah: {'kam-a': [_hadiah('kam-a', 'u-ani', 50)]}));
+      await ketuk(tester, find.text('Juara'));
+      await ketuk(tester, _tombol('Isi poin sama'));
+      await isi(tester, _kolom('Poin untuk semua penerima'), '2,5');
+      await ketuk(tester, _tombol('Isi'));
+      expect(find.text('Isi bilangan bulat.'), findsOneWidget);
+      await isi(tester, _kolom('Poin untuk semua penerima'), '20');
+      await ketuk(tester, _tombol('Isi'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(_isiKolom(tester, _kolomPenerima('u-ani', 'Poin')), '20');
+
+      await ketuk(tester, _tombol('Ambil dari tryout'));
+      await _pilihTryout(tester);
+      await isi(tester, _kolom('Poin untuk tiap yang dipilih'), '2,5');
+      await ketuk(tester, _tombol('Pakai'));
+      expect(find.text('Isi bilangan bulat.'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
   });
 
   testWidgets('yang dilewati server ditampilkan dengan alasannya dan dikeluarkan dari daftar bila belum pernah tersimpan', (tester) async {
@@ -419,6 +475,14 @@ void main() {
     await ketuk(tester, _tombol('Semua kampanye'));
     expect(find.text('Buang perubahan?'), findsOneWidget);
     await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
+    expect(find.text('Belum ada kampanye'), findsOneWidget);
+  });
+
+  testWidgets('kampanye baru yang belum diisi ditutup tanpa bertanya (A-216)', (tester) async {
+    await _pasang(tester, repo: _repo());
+    await ketuk(tester, _tombol('Buat kampanye'));
+    await ketuk(tester, _tombol('Semua kampanye'));
+    expect(find.text('Buang perubahan?'), findsNothing);
     expect(find.text('Belum ada kampanye'), findsOneWidget);
   });
 

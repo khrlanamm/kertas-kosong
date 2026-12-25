@@ -105,7 +105,7 @@ export function tanggalPanjang(tanggal: string): string {
 
 /**
  * Periode yang dicetak di sertifikat dan halaman verifikasi. Bimbel: `mulai` fase pertama sampai `selesai` fase terakhir
- * (`1 Februari 2027 – 30 April 2027`; satu tanggal bila sama). Seminar: `waktuAcara` (dipangkas). Kosong bila tidak ada.
+ * (`1 Februari 2027 sampai 30 April 2027`; satu tanggal bila sama). Seminar: `waktuAcara` (dipangkas). Kosong bila tidak ada.
  */
 export function periodeProgram(program: Record<string, unknown>): string {
   if (program.jenis === "seminar") {
@@ -116,7 +116,7 @@ export function periodeProgram(program: Record<string, unknown>): string {
   const awal = (fase[0] as Record<string, unknown> | undefined)?.mulai;
   const akhir = (fase[fase.length - 1] as Record<string, unknown> | undefined)?.selesai;
   if (!tanggalWibValid(awal) || !tanggalWibValid(akhir)) return "";
-  return awal === akhir ? tanggalPanjang(awal) : `${tanggalPanjang(awal)} – ${tanggalPanjang(akhir)}`;
+  return awal === akhir ? tanggalPanjang(awal) : `${tanggalPanjang(awal)} sampai ${tanggalPanjang(akhir)}`;
 }
 
 // ---------------------------------------------------------------------------------------------

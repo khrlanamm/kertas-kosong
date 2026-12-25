@@ -1856,6 +1856,19 @@ void main() {
       expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarPutuskan).single.data['programId'], 'seminar-1');
     });
 
+    testWidgets('keterangan "Catatan untuk pendaftar" menyebut di mana catatannya terlihat, menurut jenis programnya (A-199)', (tester) async {
+      const beranda = 'di berandanya sampai ia mendapat kelas atau penempatan';
+      const kabari = 'Portal tidak mengirim pemberitahuan, jadi kabari juga lewat WhatsApp.';
+      await pasang(tester, _widget, tinggi: 1400, siapkan: isiDasar(daftar: [buatPeserta('p1')]));
+      await bukaDetail(tester, 'p1');
+      expect(dalamDialog(find.textContaining(kabari)), findsOneWidget);
+      expect(dalamDialog(find.textContaining(beranda)), findsOneWidget);
+      await pasang(tester, const LangkahPendaftar(programId: idSeminar), tinggi: 1400, siapkan: isiSeminar([pendaftarSeminar(uid: 's1', nama: 'Ani Lestari')]));
+      await bukaDetail(tester, 's1');
+      expect(dalamDialog(find.textContaining(kabari)), findsOneWidget);
+      expect(dalamDialog(find.textContaining(beranda)), findsNothing);
+    });
+
     testWidgets('seminar: detail menampilkan jam hadir; dialog Tolak dan Kembalikan menyebut catatan hadirnya, tanpa kata bimbel (A-212)', (tester) async {
       final hadir = pendaftarSeminar(uid: 's1', nama: 'Ani Lestari', hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr));
       final belum = pendaftarSeminar(uid: 's2', nama: 'Bayu Seminar');

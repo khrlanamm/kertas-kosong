@@ -17,7 +17,7 @@ SertifikatAdmin _s(String kode, String nomor, {String nama = 'Siti', bool dicabu
   nomor: nomor,
   nama: nama,
   peranLabel: 'Peserta',
-  periode: '1 Februari 2027 – 30 April 2027',
+  periode: '1 Februari 2027 sampai 30 April 2027',
   terbit: '2027-05-03',
   status: dicabut ? StatusSertifikat.dicabut : StatusSertifikat.aktif,
   url: url,
@@ -135,7 +135,7 @@ void main() {
       expect(baris[0], kolomCsvSertifikat.join(','));
       expect(
         baris[1],
-        '001/KK/2027,"Siti, Aminah",Peserta,,1 Februari 2027 – 30 April 2027,3 Mei 2027,'
+        '001/KK/2027,"Siti, Aminah",Peserta,,1 Februari 2027 sampai 30 April 2027,3 Mei 2027,'
         'https://kertas-kosong-portal.web.app/v/7K3M-9QX2-HC5V,7K3M-9QX2-HC5V,https://drive.google.com/file/d/1/view',
       );
       expect(baris[2], isNot(contains(',=HYPERLINK')));

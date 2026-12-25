@@ -284,7 +284,7 @@ class IsiPoin extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BarisData('Total poin', '${s.poinTampil}'),
+        BarisData('Total poin', formatAngka(s.poinTampil)),
         BarisData('Peringkat', peringkat),
         if (padaPerbarui != null)
           Align(
@@ -300,10 +300,10 @@ class IsiPoin extends StatelessWidget {
         BarisData('Kelas', s.kelas ?? '', tampilBilaKosong: false),
         BarisData('Kali hadir', '${s.hadir}'),
         BarisData('Hadir di kelas lain', '${s.lintas}'),
-        BarisData('Poin bonus', '${s.bonus}'),
-        BarisData('Poin abstrak', '${s.abstrak}'),
-        BarisData('Poin hadiah', '${s.hadiah}'),
-        BarisData('Poin koreksi', '${s.koreksi}'),
+        BarisData('Poin bonus', formatAngka(s.bonus)),
+        BarisData('Poin abstrak', formatAngka(s.abstrak)),
+        BarisData('Poin hadiah', formatAngka(s.hadiah)),
+        BarisData('Poin koreksi', formatAngka(s.koreksi)),
       ],
     );
   }
@@ -337,7 +337,7 @@ class IsiAbsen extends StatelessWidget {
                       if (a.waktu != null) formatTanggalSingkat(a.waktu!),
                       a.manual ? 'dicatat manual oleh panitia' : 'lewat kode absen',
                       if (a.lintasKelas) 'di kelas lain',
-                      '${a.poin} poin${a.poinBonus > 0 ? ' (termasuk bonus ${a.poinBonus})' : ''}',
+                      '${formatAngka(a.poin)} poin${a.poinBonus > 0 ? ' (termasuk bonus ${a.poinBonus})' : ''}',
                     ].join(' · '),
                     style: const TextStyle(color: Warna.teksRedup),
                   ),
@@ -369,7 +369,7 @@ class IsiKoreksi extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(k.delta >= 0 ? 'Tambah ${k.delta} poin' : 'Kurang ${-k.delta} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text('${k.delta >= 0 ? 'Tambah' : 'Kurang'} ${formatAngka(k.delta.abs())} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text(k.alasan.isEmpty ? 'Tanpa alasan tertulis' : k.alasan),
                   if (k.waktu != null) Text(formatTanggalSingkat(k.waktu!), style: const TextStyle(color: Warna.teksRedup)),
                 ],
@@ -401,7 +401,7 @@ class IsiHadiah extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${h.judul.isEmpty ? 'Hadiah poin' : h.judul}: ${h.poin} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text('${h.judul.isEmpty ? 'Hadiah poin' : h.judul}: ${formatAngka(h.poin)} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
                   if (h.catatan.isNotEmpty) Text(h.catatan),
                   if (h.waktu != null) Text(formatTanggalSingkat(h.waktu!), style: const TextStyle(color: Warna.teksRedup)),
                 ],
@@ -434,7 +434,7 @@ class IsiAbstrak extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(labelPertemuan(a.pertemuanId, program), style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('Status: ${a.status.label}${a.status == StatusAbstrak.diterima ? ' (${a.poin} poin)' : ''}', style: const TextStyle(color: Warna.teksRedup)),
+                  Text('Status: ${a.status.label}${a.status == StatusAbstrak.diterima ? ' (${formatAngka(a.poin)} poin)' : ''}', style: const TextStyle(color: Warna.teksRedup)),
                   const SizedBox(height: 4),
                   Text(a.teks),
                   if (a.tautan.isNotEmpty) Text('Tautan: ${a.tautan}'),

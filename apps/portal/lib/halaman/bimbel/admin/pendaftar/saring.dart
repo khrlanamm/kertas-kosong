@@ -50,6 +50,16 @@ String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
 /// Kota pendaftar; kosong bila tidak ada.
 String kotaPendaftar(PendaftarProgram d) => d.data.kota;
 
+/// Pengenal satu peserta di layar dan CSV admin: nama lengkap, email, dan sekolah atau kampus (A-216). Nama di papan peringkat
+/// ("Muhammad R.") bisa milik beberapa orang sekaligus.
+typedef IdentitasPeserta = ({String nama, String email, String instansi});
+
+/// Pengenal peserta yang diterima menurut uid. Yang menunggu, yang ditolak, dan staf tidak ikut.
+Map<String, IdentitasPeserta> identitasPeserta(Iterable<PendaftarProgram> pendaftar) => {
+  for (final d in pendaftar)
+    if (d.peran == PeranProgram.peserta && d.diterima) d.uid: (nama: d.nama, email: d.email, instansi: sekolahAtauKampus(d)),
+};
+
 /// Cocok dengan kata kunci [cari] pada nama, sekolah/kampus, atau email: tiap kata harus muncul, seperti pencarian lain di portal.
 bool cocokCari(PendaftarProgram d, String cari) => umum.cocokCari([d.nama, sekolahAtauKampus(d)], cari, kontak: [d.email]);
 

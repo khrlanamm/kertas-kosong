@@ -17,6 +17,7 @@ import 'package:portal/halaman/bimbel/daftar/halaman_daftar_peran.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_form_daftar.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_program.dart';
 import 'package:portal/layanan/bimbel/pilih_foto.dart';
+import 'package:portal/rute_bimbel/tentukan_redirect.dart' show keDariAlamat;
 import 'package:portal/util/bimbel/draf_form.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -159,7 +160,7 @@ GoRouter routerDaftar({String lokasi = '/daftar'}) => GoRouter(
   routes: [
     GoRoute(
       path: '/daftar',
-      builder: (context, state) => const HalamanDaftar(),
+      builder: (context, state) => HalamanDaftar(ke: keDariAlamat(state.uri)),
       routes: [GoRoute(path: ':peran', builder: (context, state) => HalamanDaftarPeran(peran: state.pathParameters['peran']!))],
     ),
     GoRoute(

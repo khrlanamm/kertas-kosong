@@ -59,8 +59,8 @@ async function halamanBerikut(db: Firestore, programId: string, setelah: string 
  * dibaca bersama, lalu `putuskanSkorUid` memutuskan:
  * - peserta `diterima` program ini (menurut keanggotaan, atau menurut pendaftar bila keanggotaannya sudah ditimpa program lain
  *   setelah program ini berakhir): skor dibangun ulang dari sumbernya (`siapkanSkor`, lalu `terapkanSkor` hanya bila hasilnya
- *   berbeda dari dokumen yang ada); skor `uji: true` tanpa sumber tidak ditimpa. Bila keanggotaan menunjuk program ini dan nama
- *   lengkap di pendaftar berbeda, `keanggotaan.nama` ikut disegarkan (A-73);
+ *   berbeda dari dokumen yang ada); skor `uji: true` tanpa sumber, atau milik peserta data contoh, tidak ditimpa (A-216). Bila
+ *   keanggotaan menunjuk program ini dan nama lengkap di pendaftar berbeda, `keanggotaan.nama` ikut disegarkan (A-73);
  * - selain itu: `skor` yang ada dihapus, kecuali skor `uji: true` (data uji).
  * Mengembalikan true bila ada yang diperbaiki (skor dibangun ulang, nama keanggotaan disegarkan, atau skor liar dihapus).
  */

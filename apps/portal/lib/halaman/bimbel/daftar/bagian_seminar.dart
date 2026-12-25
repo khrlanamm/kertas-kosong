@@ -19,10 +19,11 @@ import '../../kabar/tombol_pesan_penerimaan.dart';
 import 'form/penyedia_daftar.dart';
 
 /// Seminar di beranda (`/daftar` dan beranda anggota, A-171): spanduk absen yang sedang dibuka, lalu kartu **Seminar** berisi
-/// seminar yang didaftar sendiri dan yang pendaftarannya terbuka atau akan dibuka ([seminarRumah]). Mengetuk baris membuka
-/// halaman program, tempat mendaftar, mengubah data, dan absen. Tidak tampil sama sekali (tanpa jarak) bila tidak ada isinya.
+/// seminar yang didaftar sendiri (juga yang sudah selesai, bagi yang hadir) dan yang pendaftarannya terbuka atau akan dibuka
+/// ([seminarRumah]). Mengetuk baris membuka halaman program, tempat mendaftar, mengubah data, absen, dan mengambil sertifikat. Tidak
+/// tampil sama sekali (tanpa jarak) bila tidak ada isinya.
 ///
-/// Beranda anggota memecahnya: [BagianSeminar.spanduk] paling atas (absen seminar mendesak) dan `BagianSeminar(spanduk: false)`
+/// Kedua beranda memecahnya: [BagianSeminar.spanduk] paling atas (absen seminar mendesak) dan `BagianSeminar(spanduk: false)`
 /// di tempat kartu Seminar biasa. Beberapa seminar yang absennya dibuka bersamaan digabung dalam satu spanduk.
 class BagianSeminar extends ConsumerWidget {
   const BagianSeminar({super.key, this.jarakAtas = 0, this.jarakBawah = 0, this.spanduk = true}) : kartu = true;
@@ -164,7 +165,8 @@ class _SpandukAbsenGabungan extends StatelessWidget {
   }
 }
 
-/// Satu seminar: judul, waktu dan tempat acara, lalu status pendaftaran sendiri atau keadaan pendaftarannya.
+/// Satu seminar: judul, waktu dan tempat acara, lalu status pendaftaran sendiri atau keadaan pendaftarannya. Seminar yang sudah selesai
+/// (hanya yang dihadiri) mengantar ke sertifikatnya.
 class _BarisSeminar extends StatelessWidget {
   const _BarisSeminar({super.key, required this.seminar, required this.sekarang});
 
@@ -176,6 +178,7 @@ class _BarisSeminar extends StatelessWidget {
     final tema = Theme.of(context).textTheme;
     final p = seminar.program;
     final status = seminar.status;
+    final selesai = p.sudahBerakhir(sekarang);
     final acara = [p.waktuAcara, p.tempat].where((e) => e.isNotEmpty).join(' · ');
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s2),
@@ -185,7 +188,14 @@ class _BarisSeminar extends StatelessWidget {
         children: [
           if (acara.isNotEmpty) Text(acara),
           const SizedBox(height: Jarak.s1),
-          if (status == null)
+          if (selesai) ...[
+            const Label('Selesai', nada: Nada.info),
+            const SizedBox(height: Jarak.s1),
+            Text(
+              p.sertifikat?.terbuka == true ? 'Acaranya sudah selesai. Buka untuk mengambil sertifikatmu.' : 'Acaranya sudah selesai.',
+              style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+            ),
+          ] else if (status == null)
             Text(teksKeadaanPeran(p, PeranProgram.peserta, sekarang), style: tema.bodySmall?.copyWith(color: Warna.teksRedup))
           else
             Label(
@@ -196,7 +206,7 @@ class _BarisSeminar extends StatelessWidget {
                 StatusPendaftar.ditolak => Nada.bahaya,
               },
             ),
-          if (status == StatusPendaftar.diterima) TombolPesanPenerimaan(programId: p.id, jarakAtas: Jarak.s2),
+          if (status == StatusPendaftar.diterima && !selesai) TombolPesanPenerimaan(programId: p.id, jarakAtas: Jarak.s2),
           // Konsultasi Jurusan (A-179): pendaftar diterima seminar yang membukanya.
           if (status == StatusPendaftar.diterima && p.konsultasiTerbuka) ...[
             const SizedBox(height: Jarak.s2),

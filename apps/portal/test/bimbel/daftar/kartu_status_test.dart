@@ -30,6 +30,16 @@ void main() {
     expect(pesanStatusDaftar(hadir, JenisProgram.seminar), 'Kamu sudah hadir. Terima kasih sudah datang.');
   });
 
+  test('sesudah program selesai: seminar tidak lagi berkata sampai jumpa, dan yang belum diputuskan tidak lagi "sedang ditinjau" (A-199)', () {
+    expect(pesanStatusDaftar(_pendaftar('diterima', jenis: 'seminar'), JenisProgram.seminar, selesai: true), 'Seminar ini sudah selesai.');
+    final hadir = pendaftarSeminar(uid: 'u1', nama: 'Ani', hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.manual));
+    expect(pesanStatusDaftar(hadir, JenisProgram.seminar, selesai: true), 'Kamu sudah hadir. Terima kasih sudah datang.');
+    for (final jenis in JenisProgram.values) {
+      expect(pesanStatusDaftar(_pendaftar('menunggu', jenis: jenis.name), jenis, selesai: true), 'Program ini selesai sebelum pendaftaranmu sempat diputuskan panitia.');
+    }
+    expect(pesanStatusDaftar(_pendaftar('diterima'), JenisProgram.bimbel, selesai: true), 'Kamu diterima. Pembagian kelas akan diumumkan panitia.');
+  });
+
   test('status lain tidak menyebut larangan mendaftar lagi', () {
     for (final status in ['menunggu', 'diterima']) {
       expect(pesanStatusDaftar(_pendaftar(status), JenisProgram.bimbel), isNot(contains('tidak bisa mendaftar lagi')), reason: status);

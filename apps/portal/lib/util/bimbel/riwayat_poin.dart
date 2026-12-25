@@ -1,5 +1,6 @@
 import '../../data/bimbel/model_kelas.dart' show Pertemuan;
 import '../../data/bimbel/model_presensi.dart';
+import '../waktu.dart' show formatAngka;
 
 // Riwayat poin peserta: gabungan absen, abstrak diterima, hadiah kampanye, dan koreksi menjadi satu daftar kronologis,
 // plus ringkasan per sumber dan per mapel. Semua fungsi murni. Jumlah semua entri sama dengan `skor.poin` selama skor
@@ -44,6 +45,7 @@ class EntriPoin {
     this.poinBonus = 0,
     this.judul = '',
     this.catatan = '',
+    this.olehUid,
   });
 
   final JenisPoin jenis;
@@ -75,6 +77,9 @@ class EntriPoin {
 
   /// Catatan hadiah atau catatan peninjau abstrak.
   final String catatan;
+
+  /// Admin yang memberi hadiah atau koreksi; null untuk kehadiran dan abstrak. Hanya ditampilkan di layar admin.
+  final String? olehUid;
 }
 
 /// Gabungkan semua sumber poin menjadi riwayat, terbaru di atas (tanpa waktu di bawah). Hanya abstrak `diterima` yang
@@ -122,8 +127,9 @@ List<EntriPoin> susunRiwayatPoin({
           judulPertemuan: judulPertemuan(a.pertemuanId),
           catatan: a.catatan,
         ),
-    for (final h in hadiah) EntriPoin(jenis: JenisPoin.hadiah, id: h.id, poin: h.poin, waktu: h.waktu, judul: h.judul, catatan: h.catatan),
-    for (final k in koreksi) EntriPoin(jenis: JenisPoin.koreksi, id: k.id, poin: k.delta, waktu: k.waktu, judul: k.alasan),
+    for (final h in hadiah)
+      EntriPoin(jenis: JenisPoin.hadiah, id: h.id, poin: h.poin, waktu: h.waktu, judul: h.judul, catatan: h.catatan, olehUid: h.olehUid),
+    for (final k in koreksi) EntriPoin(jenis: JenisPoin.koreksi, id: k.id, poin: k.delta, waktu: k.waktu, judul: k.alasan, olehUid: k.olehUid),
   ];
   hasil.sort((a, b) {
     final wa = a.waktu, wb = b.waktu;
@@ -170,6 +176,10 @@ RingkasanSumber ringkasSumber(Iterable<EntriPoin> riwayat) {
     total: dasar + bonus + abstrak + hadiah + koreksi,
   );
 }
+
+/// Keterangan di bawah poin yang tampil 0 padahal [jumlah] catatannya negatif (hadiah atau kehadiran ditarik sesudah koreksi minus),
+/// supaya peserta tahu mengapa poin baru belum menaikkan angkanya (A-216).
+String keteranganPoinNegatif(int jumlah) => 'Jumlah catatan ${formatAngka(jumlah)}. Poin tampil 0 sampai jumlahnya di atas 0.';
 
 /// Ringkasan satu mapel: [mapel] kode mapel ('' = tidak diketahui), [hadir] jumlah kehadiran (termasuk [lintas] kehadiran
 /// lintas kelas), [poinHadir] dasar + bonus, [poinAbstrak] abstrak diterima.

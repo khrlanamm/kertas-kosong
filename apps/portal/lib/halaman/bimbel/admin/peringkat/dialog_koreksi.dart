@@ -8,21 +8,25 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../tema.dart';
-import '../../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../../widget/umum.dart' show batasDialog;
 import '../pemantauan/penyedia.dart';
+import '../pendaftar/saring.dart' show IdentitasPeserta;
+import 'susunan_peringkat.dart' show keteranganPeserta, namaPeserta, teksPoinAdmin;
 
 /// Dialog "Koreksi poin" satu peserta. Memanggil `koreksiPoin` sendiri dan tetap terbuka bila gagal, supaya admin bisa
 /// mencoba lagi dengan id koreksi yang SAMA (idempoten: tidak menerapkan dua kali bila percobaan pertama sebenarnya sampai).
 /// Mengembalikan hasil server bila berhasil, null bila dibatalkan.
-Future<HasilKoreksi?> tampilkanDialogKoreksi(BuildContext context, {required String programId, required Skor skor}) =>
-    showDialog<HasilKoreksi>(context: context, builder: (_) => _DialogKoreksi(programId: programId, skor: skor));
+Future<HasilKoreksi?> tampilkanDialogKoreksi(BuildContext context, {required String programId, required Skor skor, IdentitasPeserta? identitas}) =>
+    showDialog<HasilKoreksi>(context: context, builder: (_) => _DialogKoreksi(programId: programId, skor: skor, identitas: identitas));
 
 class _DialogKoreksi extends ConsumerStatefulWidget {
-  const _DialogKoreksi({required this.programId, required this.skor});
+  const _DialogKoreksi({required this.programId, required this.skor, required this.identitas});
 
   final String programId;
   final Skor skor;
+
+  /// Null: yang tampil nama di papannya saja.
+  final IdentitasPeserta? identitas;
 
   @override
   ConsumerState<_DialogKoreksi> createState() => _DialogKoreksiState();
@@ -104,7 +108,7 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
 
   @override
   Widget build(BuildContext context) {
-    final nama = labelNama(widget.skor.nama);
+    final tema = Theme.of(context).textTheme;
     return PopScope(
       canPop: !_sibuk,
       child: AlertDialog(
@@ -115,16 +119,19 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('$nama · poin sekarang ${widget.skor.poinTampil}'),
+            Text(namaPeserta(widget.skor, widget.identitas), style: tema.titleSmall),
+            Text(keteranganPeserta(widget.skor, widget.identitas), style: tema.bodySmall),
+            const SizedBox(height: Jarak.s2),
+            Text('Poin sekarang: ${teksPoinAdmin(widget.skor.poin)}'),
             const SizedBox(height: Jarak.s1),
-            const Text('Koreksi tercatat dengan alasannya. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
+            const Text('Koreksi tercatat, dan peserta membaca alasannya di Riwayat poin. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
             const SizedBox(height: Jarak.s4),
             TextField(
               controller: _delta,
               enabled: !_sibuk,
-              // Papan angka iPhone tidak punya tanda minus.
+              // Papan angka iPhone tidak punya tanda minus. Koma dan titik dibiarkan terketik lalu ditolak, seperti `formatterAngka`.
               keyboardType: TextInputType.text,
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-]'))],
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+,.\-]'))],
               decoration: InputDecoration(
                 labelText: 'Perubahan poin',
                 helperText: 'Bilangan bulat selain 0, paling banyak ${Kontrak.batasKoreksiDeltaMaks}. Contoh: 5 atau -3.',
@@ -144,7 +151,8 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: 'Alasan',
-                helperText: 'Minimal ${Kontrak.batasKoreksiAlasanMin} karakter.',
+                helperText: 'Minimal ${Kontrak.batasKoreksiAlasanMin} karakter. Peserta membaca alasan ini.',
+                helperMaxLines: 3,
                 errorText: _dicoba ? _galatAlasan : null,
                 errorMaxLines: 3,
               ),

@@ -120,11 +120,29 @@ void main() {
     expect(y, inInclusiveRange(0, 844), reason: 'daftar galat digulir ke layar');
   });
 
+  testWidgets('di bawah editor panduan tertulis tempat panduannya tampil, menurut perannya (A-199)', (tester) async {
+    await _pasang(tester, programUbah());
+    const letak = {
+      'peserta': 'Tampil di halaman program dan di beranda peserta: di atas sampai pertemuan pertamanya selesai, sesudah itu di bawah.',
+      'tentor': 'Tampil di halaman program dan di bagian bawah beranda tentor.',
+      'fasilitator': 'Tampil di halaman program dan di bagian atas beranda fasilitator.',
+    };
+    for (final peran in letak.keys) {
+      await _bukaTab(tester, peran);
+      for (final e in letak.entries) {
+        expect(find.text(e.value), e.key == peran ? findsOneWidget : findsNothing, reason: '${e.key} di tab $peran');
+      }
+      final kolom = find.widgetWithText(TextField, 'Panduan $peran');
+      expect(tester.getTopLeft(find.text(letak[peran]!)).dy, greaterThan(tester.getBottomLeft(kolom).dy));
+    }
+  });
+
   testWidgets('seminar: hanya kartu peserta, tanpa panduan, kuota boleh lebih dari 300', (tester) async {
     final r = await _pasang(tester, programSeminar());
     expect(find.text('Pendaftaran Peserta'), findsOneWidget);
     expect(find.text('Pendaftaran Tentor'), findsNothing);
     expect(find.textContaining('Panduan peserta'), findsNothing);
+    expect(find.textContaining('Tampil di halaman program'), findsNothing);
     expect(tester.widget<TextField>(_kolom('Kuota peserta')).controller!.text, '1000');
     await isi(tester, _kolom('Kuota peserta'), '1200');
     await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-sma')));
@@ -136,6 +154,31 @@ void main() {
     expect(p['seleksi'], 'otomatis');
     final pendaftaran = p['pendaftaran'] as Map;
     expect(pendaftaran['tentor'], programSeminar().aturan(PeranProgram.tentor).keMapStaf());
+  });
+
+  testWidgets('kuota seminar dengan koma atau minus ditolak, karena yang tersimpan sebagai 0 berarti tanpa batas; kosong dan 0 tetap boleh (A-216)', (tester) async {
+    Future<PerekamSimpan> buka() async {
+      final r = await _pasang(tester, programSeminar());
+      await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-sma')));
+      return r;
+    }
+
+    final r = await buka();
+    for (final teks in ['2,5', '-5']) {
+      await isi(tester, _kolom('Kuota peserta'), teks);
+      expect(tester.widget<TextField>(_kolom('Kuota peserta')).controller!.text, teks);
+      expect(find.text('Isi bilangan bulat, tanpa koma, titik, atau minus.'), findsOneWidget, reason: teks);
+      expect(find.text('• Kuota harus bilangan bulat 0 atau lebih.'), findsOneWidget, reason: teks);
+      await ketuk(tester, _simpan);
+      expect(r.panggilan, isEmpty, reason: teks);
+      await tutupPesan(tester);
+    }
+    for (final teks in ['', '0']) {
+      final r = await buka();
+      await isi(tester, _kolom('Kuota peserta'), teks);
+      await ketuk(tester, _simpan);
+      expect(r.panggilan.single.perubahan['kuota'], 0, reason: 'kuota "$teks"');
+    }
   });
 
   testWidgets('tautan pendaftaran per peran tampil lengkap dan bisa disalin', (tester) async {
