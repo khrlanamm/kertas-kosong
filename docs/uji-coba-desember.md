@@ -231,7 +231,7 @@ Langkah dan hasil:
 | Kunci percobaan | Ketik 5 kode 6 digit yang salah berturut-turut | "Terlalu banyak percobaan. Coba lagi dalam 5 menit." Kode yang benar pun ditolak selama kunci. Admin menekan **Reset kunci percobaan** (kolom ID dikosongkan) di langkah **Pemantauan**, dan peserta bisa absen lagi. |
 | Kunci menetap | Ulangi 5 tebakan salah sebanyak tiga kali pada satu pembukaan, menunggu tiap jeda kunci 5 menit (sekitar 10 menit) | "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen." Fasilitator menekan **Putar ulang kode**, dan peserta bisa absen lagi. |
 | Bukan peserta | Akun tentor atau fasilitator, atau akun tanpa kelas, mencoba absen | "Hanya peserta program ini yang bisa absen." dan "Kelasmu belum ditentukan panitia." |
-| Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. |
+| Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. Kembali di browser atau ponsel hanya menutup mode ini; layar QR tetap terbuka. |
 
 Catatan: salah memindai QR (token) tidak dihitung sebagai tebakan; hanya kode 6 digit yang dihitung. Kode berlaku sekitar 1 sampai 2 menit sejak tampil (kode berganti tiap 60 detik).
 
@@ -290,6 +290,7 @@ Hasil yang diharapkan:
 
 - Materi tampil di perpustakaan dan halaman pertemuan semua akun yang sudah masuk, dengan nama tentor penulisnya.
 - Tentor hanya bisa mengubah dan menghapus materinya sendiri, dan hanya pada slotnya.
+- Kembali di browser atau ponsel selagi menulis catatan memunculkan "Buang perubahan?"; **Batal** mempertahankan tulisannya. Tanpa tulisan, Kembali dari **Kelola materi** membuka `/beranda` lagi.
 - Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
 
 Centang:
