@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
@@ -7,6 +8,7 @@ import 'package:portal/widget/konten.dart';
 
 import '../bimbel/bantu/bantu_telusur.dart' show paragraf, teksDibangun;
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
+import 'bantu_konten.dart';
 
 const _bs = SoalPeserta(
   id: 'b1',
@@ -107,6 +109,28 @@ void main() {
       expect(teksDibangun(tester), {...isi, 'A', 'B', 'C', 'D', 'E'});
       await _pasang(tester, InputJawaban(soal: _pernyataan(isi), jawaban: null, onUbah: (_) {}));
       expect(teksDibangun(tester), {...isi, 'Pernyataan', 'Benar', 'Salah'});
+    });
+
+    testWidgets('persen di dalam rumus: tiga pilihan tampil sebagai tiga rumus berbeda', (tester) async {
+      await _pasang(tester, InputJawaban(soal: _pilihan([r'$25%$', r'$5%$', r'$12% + 3$']), jawaban: null, onUbah: (_) {}));
+      final lebar = [for (final k in kotakRumus(tester)) k.width.round()];
+      expect(lebar, hasLength(3));
+      expect(lebar.toSet(), hasLength(3), reason: '$lebar');
+      expect(lebar.every((l) => l > 0), isTrue);
+    });
+
+    testWidgets('pembaca layar: rumus ikut ke nama tombol pilihannya, dalam bahasa Indonesia', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, InputJawaban(soal: _pilihan(['satu', 'dua', r'$\frac{1}{4}$']), jawaban: null, onUbah: (_) {}));
+      final tombol = find.semantics.byLabel(RegExp(r'^Pilihan C\s+1 per 4$'));
+      expect(tombol, findsOne);
+      final simpul = tombol.evaluate().single.getSemanticsData();
+      expect(simpul.flagsCollection.isButton, isTrue);
+      expect(simpul.hasAction(SemanticsAction.tap), isTrue);
+      expect(find.semantics.byLabel(RegExp(r'over|^1$|^4$')), findsNothing);
+      await _pasang(tester, const Konten(r'Luas $\frac{1}{4}$ cm', soal: true));
+      expect(find.semantics.byLabel(RegExp(r'^Luas\s+1 per 4\s+cm$')), findsOne);
+      semantik.dispose();
     });
   });
 

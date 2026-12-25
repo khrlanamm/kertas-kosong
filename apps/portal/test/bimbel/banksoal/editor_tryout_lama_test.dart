@@ -481,7 +481,7 @@ void main() {
       expect(find.text('Ukuran gambar maksimal 2 MB.'), findsOneWidget);
     });
 
-    testWidgets('Bantuan menyebut tanda yang tampil apa adanya (A-226)', (tester) async {
+    testWidgets('Bantuan menyebut tanda yang tampil apa adanya, kurung kurawal, dan persen (A-226)', (tester) async {
       final c = TextEditingController();
       addTearDown(c.dispose);
       await pasangEditor(tester, null, c);
@@ -491,6 +491,8 @@ void main() {
       for (final baris in const [
         'Daftar: paling sedikit dua baris yang diawali "- " atau "1. ".',
         'Tanda lain tampil apa adanya, misalnya 2*3*4, > 5, - 5, dan (1)____.',
+        r'Kurung kurawal di dalam rumus: $\{1, 2, 3\}$. Persen dan pagar boleh ditulis biasa: $25%$.',
+        'Deret angka panjang ditulis sebagai teks biasa, bukan rumus.',
       ]) {
         expect(bantuan, contains(baris));
       }

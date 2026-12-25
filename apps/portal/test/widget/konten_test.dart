@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/widget/konten.dart';
+import 'package:val_latex_flutter/val_latex_flutter.dart' show Math;
 
 import '../bimbel/bantu/bantu_telusur.dart';
 import 'bantu_konten.dart';
@@ -380,6 +381,31 @@ void main() {
         expect(find.byType(Table), findsOneWidget, reason: 'soal: $soal');
         expect(teksDibangun(tester), containsAll(['Perhatikan tabel.', 'a', 'b', '1', '2']), reason: 'soal: $soal');
         expect(teksDibangun(tester).any((t) => t.contains('|')), isFalse, reason: 'soal: $soal');
+      }
+    });
+
+    testWidgets('persen di dalam rumus tidak membuang tulisan sesudahnya', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten(r'Diskon $25%$ dari $80.000$', soal: true)));
+      await tester.pump();
+      final rumus = tester.widgetList<Math>(find.byType(Math)).toList();
+      expect(rumus, hasLength(2));
+      expect(rumus.first.tex, contains(r'25\%'));
+      expect(teksDibangun(tester).any((t) => t.contains('%')), isFalse, reason: 'rumusnya digambar, bukan ditulis sebagai teks');
+    });
+
+    testWidgets('rumus yang salah ketik tampil seperti diketik, tanpa kode sisipan portal', (tester) async {
+      for (final (tulisan, tampil) in const [
+        (r'Nilai $\bad{x}$ itu', r'\bad{x}'),
+        (r'$$\bad{x}$$', r'\bad{x}'),
+        (r'Hitung $$\int', r'\int'),
+        (r'Nilai $\text{A & B}$', r'\text{A & B}'),
+        (r'Nilai $\frac{1}$', 'Nilai'),
+      ]) {
+        await tester.pumpWidget(_bungkus(Konten(tulisan, soal: true)));
+        await tester.pump();
+        expect(find.textContaining(tampil, findRichText: true), findsWidgets, reason: tulisan);
+        expect(teksDibangun(tester).where((t) => t.contains('rule') || t.contains('0em')), isEmpty, reason: tulisan);
+        expect(tester.takeException(), isNull, reason: tulisan);
       }
     });
   });

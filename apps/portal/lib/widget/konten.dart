@@ -1,12 +1,15 @@
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:val_latex_flutter/val_latex_flutter.dart' show parseLatex;
 
 import '../konfigurasi.dart';
 import '../tema.dart';
 import '../util/bimbel/tautan.dart' show hostBerbentukAngka;
 import '../util/teks_markdown.dart';
+import '../util/teks_rumus.dart';
 import 'gambar_jaringan.dart';
+import 'rumus_lebar.dart';
 
 /// Aturan keamanan Markdown di [Konten]; satu aturan untuk semua pemakai (soal, pembahasan, deskripsi, materi, panduan).
 ///
@@ -192,11 +195,19 @@ class Konten extends StatelessWidget {
   /// nol menjadikannya selalu dua goresan; ukuran lain, sekecil apa pun, terbaca sebagai titik. Hanya terlihat di peramban,
   /// tidak di `flutter test`.
   @visibleForTesting
-  static String rumusSelaluTampil(String tex) => tex.trim().isEmpty || tex.trimRight().endsWith(r'\') ? tex : '$tex\\rule{0em}{0em}';
+  static String rumusSelaluTampil(String tex) {
+    final aman = amankanRumus(tex);
+    if (aman.trim().isEmpty || aman.trimRight().endsWith(r'\')) return aman;
+    final tampil = '$aman\\rule{0em}{0em}';
+    if (!parseLatex(tampil, options: opsiUrai).hasErrors) return tampil;
+    // Rumus yang gagal diurai dicetak paketnya sebagai teks, jadi yang diserahkan persis yang diketik penulisnya.
+    return parseLatex(aman, options: opsiUrai).hasErrors ? tex : aman;
+  }
 
   static const _gayaMarkdown = GptMarkdownStyleSheet(
-    // Rumus tidak bisa dilipat: di ponsel rumus lebar digeser ke samping, bukan terpotong.
-    latex: LatexStyle(scrollBlockHorizontally: true),
+    // Rumus yang lebar dilipat, dikecilkan, atau digeser oleh [rumusSebaris] dan [rumusBlok]. Penggulung bawaan paketnya memotong
+    // goresan di tepi atas rumus.
+    latex: LatexStyle(scrollBlockHorizontally: false),
     table: TableStyle(borderColor: Warna.garisTegas, headerBackground: Warna.tinta50),
   );
 
@@ -209,6 +220,8 @@ class Konten extends StatelessWidget {
       style: gaya,
       useDollarSignsForLatex: true,
       latexWorkaround: rumusSelaluTampil,
+      inlineLatexBuilder: rumusSebaris,
+      blockLatexBuilder: rumusBlok,
       styleSheet: _gayaMarkdown,
       // HTML mentah tidak ditafsirkan: tampil sebagai teks.
       html: false,
