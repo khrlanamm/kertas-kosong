@@ -99,6 +99,9 @@ class _LayananAuthPalsu implements LayananAuth {
   bool get daftarLagi => false;
 
   @override
+  final ValueNotifier<KirimVerifikasi> kirimVerifikasiStatus = ValueNotifier(KirimVerifikasi.belumTahu);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

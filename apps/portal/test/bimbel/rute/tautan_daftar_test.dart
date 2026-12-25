@@ -23,6 +23,9 @@ class _AuthPalsu implements LayananAuth {
   final bool daftarLagi;
 
   @override
+  final ValueNotifier<KirimVerifikasi> kirimVerifikasiStatus = ValueNotifier(KirimVerifikasi.belumTahu);
+
+  @override
   Future<bool> muatUlang() async => false;
 
   @override

@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 
 import '../util/bimbel/draf_form.dart';
 
+/// Hasil pengiriman email verifikasi untuk akun yang sedang masuk. [belumTahu]: tidak dikirim dari tab ini.
+enum KirimVerifikasi { belumTahu, mengirim, terkirim, gagal }
+
 class LayananAuth {
   LayananAuth(this._auth, {this.penyimpanDraf = const PenyimpanDrafBrowser()});
 
@@ -18,6 +21,7 @@ class LayananAuth {
   Stream<User?> get perubahan => _auth.authStateChanges().asyncMap((akun) async {
     if (akun == null) {
       hapusSemuaDrafForm(penyimpanDraf);
+      kirimVerifikasiStatus.value = KirimVerifikasi.belumTahu;
     } else {
       _baruKeluar = false;
       _akunHilang = false;
@@ -48,10 +52,17 @@ class LayananAuth {
 
   Future<void> masukEmail(String email, String sandi) => _auth.signInWithEmailAndPassword(email: email.trim(), password: sandi);
 
+  /// Buat akun lalu kirim email verifikasinya. Email yang gagal terkirim tidak dilempar, karena akunnya sudah jadi: router sudah
+  /// memindahkan orang ke halaman verifikasi, dan di sana kegagalannya tampil lewat [kirimVerifikasiStatus].
   Future<void> daftarEmail(String email, String sandi, {String? lanjutUrl}) async {
     final kredensial = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: sandi);
     final akun = kredensial.user;
-    if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl);
+    if (akun == null) return;
+    try {
+      await _kirimVerifikasiKe(akun, lanjutUrl);
+    } catch (e) {
+      debugPrint('Email verifikasi belum terkirim: $e');
+    }
   }
 
   Future<void> kirimVerifikasi({String? lanjutUrl}) async {
@@ -59,9 +70,23 @@ class LayananAuth {
     if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl);
   }
 
+  /// Didengarkan halaman verifikasi, yang bisa sudah tampil sebelum pengiriman pertama selesai.
+  final ValueNotifier<KirimVerifikasi> kirimVerifikasiStatus = ValueNotifier(KirimVerifikasi.belumTahu);
+
+  Future<void> _kirimVerifikasiKe(User akun, String? lanjutUrl) async {
+    kirimVerifikasiStatus.value = KirimVerifikasi.mengirim;
+    try {
+      await _kirimEmailVerifikasi(akun, lanjutUrl);
+      kirimVerifikasiStatus.value = KirimVerifikasi.terkirim;
+    } catch (_) {
+      kirimVerifikasiStatus.value = KirimVerifikasi.gagal;
+      rethrow;
+    }
+  }
+
   /// Email verifikasi dengan tombol "Lanjutkan" ke [lanjutUrl]. Domain yang belum diizinkan di Firebase Auth tidak boleh
   /// menggagalkan pendaftaran: email dikirim tanpa tautan balik.
-  Future<void> _kirimVerifikasiKe(User akun, String? lanjutUrl) async {
+  Future<void> _kirimEmailVerifikasi(User akun, String? lanjutUrl) async {
     if (lanjutUrl == null) return akun.sendEmailVerification();
     try {
       await akun.sendEmailVerification(ActionCodeSettings(url: lanjutUrl));
