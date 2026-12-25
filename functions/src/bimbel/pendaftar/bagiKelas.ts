@@ -10,6 +10,7 @@ import {
   kelasDari,
   kelasProgram,
   peranDari,
+  petakanTransaksiTertutup,
   refKeanggotaan,
   refPendaftar,
   statusDari,
@@ -29,7 +30,7 @@ const MAKS_PERCOBAAN = 8;
  */
 export function terapkanKelas(db: Firestore, programId: string, uid: string, kelas: string): Promise<boolean> {
   return bungkusTransaksi(() =>
-    db.runTransaction(async (tx) => {
+    petakanTransaksiTertutup(() => db.runTransaction(async (tx) => {
       const refProg = refProgram(db, programId);
       const refPend = refPendaftar(db, programId, uid);
       const refAng = refKeanggotaan(db, uid);
@@ -53,7 +54,7 @@ export function terapkanKelas(db: Firestore, programId: string, uid: string, kel
       }
       if (snapSkor.exists) tx.update(refSkor, { kelas, diperbarui: FieldValue.serverTimestamp() });
       return true;
-    }, { maxAttempts: MAKS_PERCOBAAN }),
+    }, { maxAttempts: MAKS_PERCOBAAN })),
   );
 }
 

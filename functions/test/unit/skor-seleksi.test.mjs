@@ -1014,5 +1014,9 @@ describe("pengendali admin seleksi memenuhi kerangka A-54", () => {
       assert.doesNotMatch(src, /req\.data\??\.(sekarang|waktuMs|sekarangMs)/);
       assert.doesNotMatch(src, /from "firebase\/firestore"/);
     });
+
+    test(`${nama}: transaksi yang ditutup saat berebut dokumen dijawab "Server sedang sibuk", bukan galat tak terduga (A-212)`, () => {
+      assert.match(baca(nama), /petakanTransaksiTertutup\(\(\) => db\.runTransaction\(/);
+    });
   }
 });
