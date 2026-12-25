@@ -6,6 +6,26 @@ import PageHero from "../components/PageHero.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import { hambatan, identitas, misi, nilai, penggerak, sapaan, visi } from "../data/tentang";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const barisIdentitas = [...identitas, { hal: "Sekolah tuan rumah seminar", isi: "SMAN 1 Sukodadi (2024, 2025), SMAN 1 Dukun (2026)" }];
+
+/** Cuplikan yang sama dengan album Liputan Media di Galeri. */
+const liputan = [
+  {
+    foto: "liputan/radar-lamongan-dana-patungan.jpg",
+    alt: "Halaman koran Radar Lamongan dengan foto bersama anggota K3",
+    judul: "Dana Patungan, Wujudkan Mimpi Anak Sekolah",
+    sumber: "Radar Lamongan (Jawa Pos), 1 Maret 2018, halaman 23",
+    href: "/perjalanan#tahun-2018",
+  },
+  {
+    foto: "liputan/bbs-tv-cakrawala-judul.jpg",
+    alt: "Cuplikan talkshow Cakrawala di studio BBS TV",
+    judul: "Mengenal Komunitas Kertas Kosong",
+    sumber: "Talkshow Cakrawala, BBS TV Surabaya",
+    href: "/perjalanan#tahun-2017-2019",
+  },
+];
 ---
 
 <BaseLayout
@@ -17,6 +37,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     title="Apa itu Komunitas Kertas Kosong"
     foto="relawan/pengurus-evaluasi-mei-2025.jpg"
     fotoAlt="Anggota Komunitas Kertas Kosong selepas rapat evaluasi, Mei 2025"
+    fotoRasio="aspect-video"
   >
     <p>
       Komunitas Kertas Kosong (K3) adalah gerakan sosial pendidikan yang berdiri sejak 2016 untuk memutus rantai
@@ -32,7 +53,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
   <!-- Makna nama -->
   <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-    <div class="grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:items-center">
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.3fr] lg:items-center">
       <SectionHeading eyebrow="Makna nama" title="Setiap anak ibarat kertas yang masih kosong" />
       <blockquote class="relative rounded-3xl border border-tinta-100 bg-white p-8 text-lg leading-relaxed text-slate-700 shadow-sm">
         <Icon name="Quote" class="absolute -top-4 left-6 size-9 rounded-full bg-stabilo p-2 text-tinta-900" />
@@ -51,7 +72,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         informasi dan pendampingan yang tepat, mereka terjebak dalam keterbatasan jenjang karier yang sulit
         meningkatkan taraf ekonomi keluarga.
       </SectionHeading>
-      <div class="mt-10 grid gap-5 md:grid-cols-3">
+      <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
         {
           hambatan.map(({ judul, isi }, i) => (
             <div class="rounded-2xl border border-dashed border-tinta-200 bg-kertas p-6">
@@ -70,7 +91,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   </section>
 
   <!-- Visi misi -->
-  <section class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
+  <section class="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
     <div>
       <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Visi</p>
       <p class="mt-3 text-2xl font-bold leading-snug text-tinta-950 sm:text-3xl">{visi}</p>
@@ -94,7 +115,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <section class="border-y border-tinta-100 bg-white">
     <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
       <SectionHeading eyebrow="Nilai dasar" title="Tinta yang menghidupkan harapan" />
-      <dl class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <dl class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {
           nilai.map(({ nama, makna }) => (
             <div class="rounded-2xl border border-tinta-100 bg-kertas p-6">
@@ -109,12 +130,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
   <!-- Siklus, sapaan, penggerak -->
   <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-    <div class="grid gap-10 lg:grid-cols-2 lg:items-center">
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-center">
       <div>
         <SectionHeading eyebrow="Siklus yang kami bangun" title="Mereka yang dulu didampingi kini mendampingi">
           Alumni yang sudah menempuh pendidikan tinggi kembali sebagai relawan, pemateri seminar, tentor, dan fasilitator
           bagi adik-adik tingkatnya. Siklus inilah yang membuat gerakan terus berjalan.
         </SectionHeading>
+        <a href="/ayo-terlibat#relawan-alumni" class="tombol-kedua mt-6">Alumni K3? Ayo ikut mendampingi <Icon name="ArrowRight" class="size-4" /></a>
         <h3 class="mt-10 text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Sapaan khas komunitas</h3>
         <ul class="mt-4 flex flex-wrap gap-2">
           {
@@ -128,22 +150,23 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </ul>
         <h3 class="mt-10 text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Para penggerak</h3>
         <p class="mt-3 text-slate-600">
-          Kegiatan K3 digerakkan oleh {penggerak.join(", ").toLowerCase()}. Nama tidak dicantumkan karena susunan
-          berganti dari tahun ke tahun.
+          Kegiatan K3 digerakkan oleh {new Intl.ListFormat("id").format(penggerak).toLowerCase()}. Susunan pengurus berganti dari
+          tahun ke tahun. Ingin tahu siapa penanggung jawab kegiatan tahun ini?{" "}
+          <a href="/kontak" class="font-medium text-tinta-700 underline underline-offset-2">Hubungi sekretariat</a>.
         </p>
       </div>
       <Foto
         src="seminar/seminar-2026-tim-panitia-dan-banner.jpg"
         alt="Panitia Seminar Ayo Kuliah 2026 di samping roll banner Komunitas Kertas Kosong"
         sizes="(min-width: 1024px) 45vw, 100vw"
-        class="aspect-[4/5] w-full rounded-2xl border-4 border-white object-cover shadow-lg"
+        class="aspect-[4/3] w-full rounded-2xl border-4 border-white object-cover object-bottom shadow-lg"
       />
     </div>
   </section>
 
   <!-- Identitas -->
   <section class="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
-    <div class="grid gap-6 rounded-3xl border border-tinta-100 bg-white p-6 sm:p-10 lg:grid-cols-[1fr_2fr]">
+    <div class="grid grid-cols-1 gap-6 rounded-3xl border border-tinta-100 bg-white p-6 sm:p-10 lg:grid-cols-[1fr_2fr]">
       <div>
         <h2 class="text-2xl font-extrabold">Identitas singkat</h2>
         <div class="mt-4 flex flex-wrap gap-3">
@@ -153,8 +176,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </div>
       <dl class="divide-y divide-tinta-100">
         {
-          identitas.map(({ hal, isi }) => (
-            <div class="grid gap-1 py-3 sm:grid-cols-[9rem_1fr]">
+          barisIdentitas.map(({ hal, isi }) => (
+            <div class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[9rem_1fr]">
               <dt class="text-sm font-semibold text-tinta-700">{hal}</dt>
               <dd class="text-slate-700">{isi}</dd>
             </div>
@@ -162,6 +185,26 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         }
       </dl>
     </div>
+  </section>
+
+  <!-- Liputan media -->
+  <section class="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
+    <h2 class="text-2xl font-extrabold">Pernah diliput</h2>
+    <ul data-urut class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {
+        liputan.map(({ foto, alt, judul, sumber, href }) => (
+          <li class="flex flex-col gap-4 rounded-2xl border border-tinta-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+            <Foto src={foto} alt={alt} widths={[240, 480]} sizes="(min-width: 640px) 10rem, 90vw" class="aspect-[4/3] w-full rounded-xl object-cover object-top sm:w-40 sm:shrink-0" />
+            <div class="min-w-0">
+              <h3 class="font-bold">{judul}</h3>
+              <p class="mt-1 text-sm text-slate-600">{sumber}</p>
+              <a href={href} class="mt-2 inline-block text-sm font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Lihat di Perjalanan</a>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-4 text-sm text-slate-500">Cuplikan liputan adalah milik media terkait.</p>
   </section>
 
   <AjakanTerlibat />

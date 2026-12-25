@@ -5,7 +5,7 @@ import GrafikTryout from "../../components/GrafikTryout.astro";
 import Icon from "../../components/Icon.astro";
 import PageHero from "../../components/PageHero.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
-import { site } from "../../config/site";
+import { site, waDengan } from "../../config/site";
 import { daftarPeran, pendaftaranSelesai } from "../../data/pendaftaran";
 import { kegiatanAyoKuliah, seminar } from "../../data/program";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -14,6 +14,13 @@ import { pratinjauFoto } from "../../lib/pratinjau";
 import { saat } from "../../lib/waktu";
 
 const ikon = ["Presentation", "BookOpen", "Timer", "Compass", "Users", "MapPin"] as const;
+/** Tahun terbaru paling atas, untuk tabel dan daftar kartu di HP. */
+const seminarTerbaru = seminar.toReversed();
+const tanyaPendampingan = waDengan("Halo K3, saya ingin bertanya tentang konsultasi atau kunjungan rumah.");
+const sumberResmi = [
+  { href: "https://snpmb.id", nama: "SNPMB", isi: "Informasi resmi SNBP dan UTBK-SNBT untuk masuk perguruan tinggi negeri." },
+  { href: "https://kip-kuliah.kemdiktisaintek.go.id", nama: "KIP Kuliah", isi: "Informasi resmi bantuan biaya kuliah dari pemerintah." },
+];
 const berikutnya = daftarPeran("seminar");
 const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikutnya.tutup;
 ---
@@ -21,7 +28,7 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
 <BaseLayout
   title="Ayo Kuliah: Seminar dan Bimbel Gratis untuk Siswa SMA"
   judulSeo={`Ayo Kuliah: Seminar dan Bimbel | ${site.name}`}
-  description="Ayo Kuliah adalah jembatan bagi siswa berprestasi menuju perguruan tinggi: seminar, bimbel gratis, tryout, konsultasi, home visit, dan pendampingan tes."
+  description="Ayo Kuliah adalah jembatan bagi siswa berprestasi menuju perguruan tinggi: seminar, bimbel gratis, tryout, konsultasi, kunjungan rumah, dan pendampingan tes."
   {...await pratinjauFoto("seminar/seminar-2026-foto-bersama-aula.jpg", "Foto bersama peserta dan panitia Seminar Ayo Kuliah 2026 di aula SMAN 1 Dukun, Gresik")}
 >
   <PageHero induk={[{ href: "/program", label: "Program" }]} eyebrow="Pilar 3 · #AyoKuliah" title="Ayo Kuliah" foto="seminar/seminar-2026-di-tengah-peserta.jpg" fotoAlt="Pembicara berdiri di tengah peserta Seminar Ayo Kuliah 2026">
@@ -40,7 +47,7 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
 
   <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
     <SectionHeading eyebrow="Pendampingan" title="Dari membuka wawasan sampai hari tes" />
-    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {
         kegiatanAyoKuliah.map(({ nama, isi }, i) => (
           <div class="rounded-2xl border border-tinta-100 bg-white p-6 shadow-sm">
@@ -53,6 +60,18 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
         ))
       }
     </div>
+    {
+      tanyaPendampingan && (
+        <div class="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <p class="max-w-2xl text-slate-600">
+            Guru, orang tua, atau siswa yang ingin bertanya soal konsultasi atau kunjungan rumah bisa menghubungi sekretariat.
+          </p>
+          <a href={tanyaPendampingan} target="_blank" rel="noopener noreferrer" class="tombol-kedua shrink-0">
+            Tanya lewat WhatsApp <Icon name="ArrowRight" class="size-4" />
+          </a>
+        </div>
+      )
+    }
   </section>
 
   <section id="seminar" class="scroll-mt-20 border-y border-tinta-100 bg-white">
@@ -70,7 +89,28 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
         <a href={berikutnya.info.href} class="tombol-utama shrink-0">Info seminar 2027 <Icon name="ArrowRight" class="size-4" /></a>
       </div>
 
-      <div class="mt-8 overflow-x-auto rounded-2xl border border-tinta-100">
+      <!-- Tabelnya terlalu lebar untuk HP, jadi di sana isinya tampil sebagai daftar kartu. -->
+      <ul class="mt-8 space-y-3 sm:hidden">
+        {
+          seminarTerbaru.map(({ tahun, waktu, tema, materi, kegiatan }) => (
+            <li class="rounded-2xl border border-tinta-100 bg-white p-5 shadow-sm">
+              <p class="text-xl font-extrabold text-tinta-800">{tahun}</p>
+              <p class="text-sm text-slate-600">{waktu}</p>
+              <p class="mt-3 font-semibold text-slate-900">
+                {kegiatan ? (
+                  <a href={`/kegiatan/${kegiatan}`} class="text-tinta-700 underline underline-offset-2">
+                    {tema}
+                  </a>
+                ) : (
+                  tema
+                )}
+              </p>
+              <p class="mt-1 text-slate-600">{materi}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="mt-8 hidden overflow-x-auto rounded-2xl border border-tinta-100 sm:block">
         <table class="w-full min-w-[40rem] text-left text-sm">
           <thead class="bg-tinta-50 text-tinta-900">
             <tr>
@@ -82,7 +122,7 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
           </thead>
           <tbody class="divide-y divide-tinta-100 bg-white">
             {
-              [...seminar].reverse().map(({ tahun, waktu, tema, materi, kegiatan }) => (
+              seminarTerbaru.map(({ tahun, waktu, tema, materi, kegiatan }) => (
                 <tr class="align-top">
                   <th scope="row" class="px-4 py-3 font-bold text-tinta-800">{tahun}</th>
                   <td class="px-4 py-3 text-slate-700">{waktu}</td>
@@ -119,7 +159,7 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
     </div>
   </section>
 
-  <section class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
+  <section class="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
     <div>
       <SectionHeading eyebrow="Bimbel Ayo Kuliah" title="Bimbel gratis persiapan UTBK-SNBT">
         Bimbel ini bertujuan meningkatkan minat kuliah dan membantu siswa mempersiapkan UTBK-SNBT secara optimal, dengan
@@ -128,6 +168,26 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
       <a href="/bimbel" class="tombol-utama mt-8">Selengkapnya tentang bimbel <Icon name="ArrowRight" class="size-4" /></a>
     </div>
     <GrafikTryout />
+  </section>
+
+  <section class="border-t border-tinta-100 bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <SectionHeading eyebrow="Sumber resmi" title="Jalur masuk dan bantuan biaya kuliah">
+        Jadwal dan syarat bisa berubah. Periksa yang terbaru langsung di situs resminya.
+      </SectionHeading>
+      <ul class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {
+          sumberResmi.map(({ href, nama, isi }) => (
+            <li class="rounded-2xl border border-tinta-100 bg-kertas p-6">
+              <a href={href} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-lg font-bold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">
+                {nama} <Icon name="ExternalLink" class="size-4" />
+              </a>
+              <p class="mt-1.5 text-slate-600">{isi}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </section>
 
   <AjakanTerlibat />
