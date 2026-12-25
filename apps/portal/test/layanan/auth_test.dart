@@ -16,12 +16,14 @@ class _GalatAuth implements FirebaseAuthException {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Akun baru yang email verifikasinya gagal dikirim selama [galat] terisi.
+/// Akun baru yang email verifikasinya gagal dikirim selama [galat] terisi, atau tertahan sampai [tahan] selesai.
 class _Akun implements User {
   Object? galat;
+  Completer<void>? tahan;
 
   @override
   Future<void> sendEmailVerification([ActionCodeSettings? actionCodeSettings]) async {
+    if (tahan case final t?) return t.future;
     if (galat case final g?) throw g;
   }
 
@@ -118,14 +120,53 @@ void main() {
       expect(auth.kirimVerifikasiStatus.value, KirimVerifikasi.belumTahu);
     });
 
-    test('kirim ulang mencatat hasilnya, dan kegagalannya tetap dilempar supaya pesannya tampil', () async {
+    /// Kirim ulang yang ditolak Firebase. Galatnya tetap dilempar, supaya pesannya tampil.
+    Future<void> kirimUlangGagal(_FirebaseAuthPalsu firebase, LayananAuth auth) async {
+      firebase.akun.galat = const _GalatAuth('too-many-requests');
+      await expectLater(auth.kirimVerifikasi(), throwsA(isA<FirebaseAuthException>()));
+      firebase.akun.galat = null;
+    }
+
+    test('kirim ulang yang gagal tidak menghapus petunjuk untuk email yang sudah atau mungkin sudah terkirim', () async {
       final firebase = _FirebaseAuthPalsu();
       final auth = layanan(firebase);
+      await kirimUlangGagal(firebase, auth);
+      expect(auth.kirimVerifikasiStatus.value, KirimVerifikasi.belumTahu, reason: 'emailnya bisa terkirim di kunjungan sebelumnya');
       await auth.kirimVerifikasi();
       expect(auth.kirimVerifikasiStatus.value, KirimVerifikasi.terkirim);
-      firebase.akun.galat = const _GalatAuth('network-request-failed');
-      await expectLater(auth.kirimVerifikasi(), throwsA(isA<FirebaseAuthException>()));
+      await kirimUlangGagal(firebase, auth);
+      expect(auth.kirimVerifikasiStatus.value, KirimVerifikasi.terkirim);
+    });
+
+    test('kiriman pertama gagal: tetap gagal sampai satu kirim ulang berhasil', () async {
+      final firebase = _FirebaseAuthPalsu()..akun.galat = const _GalatAuth('network-request-failed');
+      final auth = layanan(firebase);
+      await auth.daftarEmail('budi@contoh.id', 'delapan8');
+      await kirimUlangGagal(firebase, auth);
       expect(auth.kirimVerifikasiStatus.value, KirimVerifikasi.gagal);
+      await auth.kirimVerifikasi();
+      expect(auth.kirimVerifikasiStatus.value, KirimVerifikasi.terkirim);
+    });
+
+    test('kirim ulang ditekan selagi kiriman pertama berjalan: satu yang berhasil sudah cukup', () async {
+      for (final (ulangBerhasil, pertamaBerhasil, akhir) in [
+        (false, false, KirimVerifikasi.gagal),
+        (false, true, KirimVerifikasi.terkirim),
+        (true, false, KirimVerifikasi.terkirim),
+      ]) {
+        final firebase = _FirebaseAuthPalsu();
+        final auth = layanan(firebase);
+        final pertama = Completer<void>();
+        firebase.akun.tahan = pertama;
+        final daftar = auth.daftarEmail('budi@contoh.id', 'delapan8');
+        await pumpEventQueue();
+        firebase.akun.tahan = null;
+        ulangBerhasil ? await auth.kirimVerifikasi() : await kirimUlangGagal(firebase, auth);
+        expect(auth.kirimVerifikasiStatus.value, isNot(KirimVerifikasi.gagal));
+        pertamaBerhasil ? pertama.complete() : pertama.completeError(const _GalatAuth('network-request-failed'));
+        await daftar;
+        expect(auth.kirimVerifikasiStatus.value, akhir, reason: 'kirim ulang berhasil: $ulangBerhasil, kiriman pertama berhasil: $pertamaBerhasil');
+      }
     });
   });
 }
