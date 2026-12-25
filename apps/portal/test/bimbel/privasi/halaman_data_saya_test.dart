@@ -10,7 +10,7 @@ import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart' show BerkasJawaban, IsianKabar;
 import 'package:portal/data/bimbel/model_presensi.dart' show Skor;
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show Pengguna, StatusPendaftar;
+import 'package:portal/data/model.dart' show JenisProgram, Pengguna, StatusPendaftar;
 import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show IsiProfil, MemuatBagian;
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -76,6 +76,19 @@ void main() {
     expect(find.descendant(of: find.byType(IsiProfil), matching: find.text('Selasa, 5 Januari 2027, 10.00 WIB')), findsOneWidget);
     await pasang(const {});
     expect(pada(), findsNothing);
+  });
+
+  testWidgets('Profil: jenis akun tentor "Anggota", bukan "Siswa"; admin "Admin"', (tester) async {
+    Finder jenis(String label) => find.descendant(of: find.byType(IsiProfil), matching: find.text(label));
+    await pasangDataSaya(
+      tester,
+      isi: (repo) => isiLengkap(repo, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidSaya), pendaftar: pendaftarTentor()),
+    );
+    expect(jenis('Anggota'), findsOneWidget);
+    expect(jenis('Siswa'), findsNothing);
+    await pasangDataSaya(tester, isi: isiKosong, admin: true);
+    expect(jenis('Admin'), findsOneWidget);
+    expect(jenis('Anggota'), findsNothing);
   });
 
   group('semua bagian', () {
@@ -476,6 +489,54 @@ void main() {
       expect(j['bagianGagalDimuat'], ['koreksiPoin']);
       expect(j['riwayatHadir'], hasLength(2));
     });
+  });
+
+  // Halaman ini hanya membaca poin, hadir, koreksi, hadiah, dan abstrak program keanggotaan sekarang (A-97).
+  group('pernah ikut program lain', () {
+    const kalimat =
+        'Poin, riwayat hadir, koreksi poin, hadiah poin, dan abstrak dari program bimbel lain yang pernah kamu ikuti belum tampil di sini '
+        'dan belum ikut terunduh. Kamu bisa memintanya lewat halaman kontak.';
+
+    for (final (nama, lain, disebut) in [
+      ('bimbel', pendaftarPeserta(pid: 'prog-lama'), true),
+      ('seminar', pendaftarPeserta(pid: 'prog-lama', jenis: JenisProgram.seminar), false),
+      ('bimbel sebagai tentor', pendaftarPeserta(pid: 'prog-lama', peran: PeranProgram.tentor), false),
+    ]) {
+      testWidgets('$nama: data yang belum terbaca ${disebut ? 'disebut di layar dan di unduhan' : 'tidak ada, jadi tidak disebut'}', (tester) async {
+        final h = await pasangDataSaya(
+          tester,
+          isi: (repo) {
+            isiLengkap(repo);
+            repo
+              ..isiProgram('prog-lama', programContoh(id: 'prog-lama'))
+              ..isiPendaftarSaya('prog-lama', uidSaya, lain);
+          },
+          pendaftaranLama: [pendaftarLama('prog-lama')],
+        );
+        expect(find.text(kalimat), disebut ? findsOneWidget : findsNothing);
+        await _tekan(tester, _tombol('Unduh data saya'));
+        final j = jsonDecode(h.unduhan.daftar.single.isi) as Map<String, dynamic>;
+        expect(j['pendaftaranLain'], hasLength(1));
+        expect(j['catatan'], disebut ? contains(kalimat) : isNot(contains('halaman kontak')));
+      });
+    }
+  });
+
+  testWidgets('Keluar dari program dan Hapus akun menyebut semua yang terhapus, juga jawaban formulir kabar, dan yang tetap ada', (tester) async {
+    Finder diDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
+    await pasangDataSaya(tester, isi: isiLengkap);
+    expect(find.textContaining('poin, riwayat hadir, koreksi poin, hadiah poin, abstrak, sertifikat, '), findsOneWidget, reason: 'kalimat pembuka');
+    expect(find.textContaining('jawaban formulir kabar beserta berkasnya'), findsNWidgets(2), reason: 'penjelasan Keluar dan Hapus akun');
+    expect(find.textContaining('Profilmu (termasuk nomor HP, alamat, dan foto profil) dan hasil tryoutmu tetap sampai akun dihapus.'), findsOneWidget);
+
+    await _tekan(tester, _tombol('Keluar dari program'));
+    expect(diDialog('foto dan berkas pendaftaran, jawaban formulir kabar beserta berkasnya, dan sertifikatmu di program ini dihapus permanen'), findsOneWidget);
+    expect(diDialog('Hasil tryoutmu tetap tersimpan sampai akunmu dihapus. Akunmu dan data di profilmu tetap ada.'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+
+    await _tekan(tester, _tombol('Hapus akun saya'));
+    expect(diDialog('foto profil, jawaban dan berkas pendaftaran, jawaban formulir kabar beserta berkasnya, sertifikat, dan hasil tryoutmu dihapus permanen'), findsOneWidget);
   });
 
   group('keluar dari program', () {

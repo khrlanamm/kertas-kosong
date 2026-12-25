@@ -1179,6 +1179,31 @@ void main() {
       await _backLangsung(tester, u.sebelum);
     });
 
+    testWidgets('abstrak yang baru ditinjau sampai sebelum jawaban server: catatannya sudah tersimpan, jadi tidak ditanyakan', (tester) async {
+      final u = await buka(tester);
+      final jawaban = u.dunia.fungsi.tahan(Kontrak.callableKelolaAbstrak, aksi: Kontrak.aksiKelolaAbstrakTinjau);
+      await tester.ensureVisible(catatan);
+      await tester.enterText(catatan, 'Ringkas lagi. ');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Tolak'));
+      await tester.tap(find.text('Tolak'));
+      await tester.pump();
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, [
+        fasil.buatAbstrak('uid-peserta-1', pertemuanId: p.id, status: StatusAbstrak.ditolak, catatan: 'Ringkas lagi.'),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('Sudah ditinjau (1)'), findsOneWidget);
+      jawaban.complete({'poin': 0});
+      await tester.pumpAndSettle();
+      expect(_adaTanda(tester), isFalse);
+
+      // Peserta mengirim ulang selagi layarnya masih terbuka: kolomnya kosong, bukan berisi catatan penolakan tadi.
+      u.dunia.repo.isiAbstrakPertemuan(idProgramContoh, p.id, [fasil.buatAbstrak('uid-peserta-1', pertemuanId: p.id)]);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(catatan).controller?.text, '');
+      await _backLangsung(tester, u.sebelum);
+    });
+
     testWidgets('catatan peninjau abstrak: Back peramban bertanya dulu', (tester) async {
       final u = await buka(tester);
       await tester.ensureVisible(catatan);
@@ -1343,22 +1368,26 @@ void main() {
     const info = '/admin/program/$idProgramContoh';
 
     testWidgets('detail pendaftar di ponsel: Kembali hanya menutup detailnya; Kembali berikutnya baru ke langkah sebelumnya', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
       final dunia = await _mulai(tester, admin: true, tinggi: 1600, awal: info);
       dunia.repo
         ..isiPendaftarProgram(idProgramContoh, [buatPeserta('p1')])
         ..isiCatatanInternal(idProgramContoh, 'p1', null);
-      final sebelum = _entri(tester);
       await ketuk(tester, find.byKey(const ValueKey('langkah-pendaftar')));
       final langkah = _lokasi(tester);
+      expect(riwayat.judul.last, judulTab(Uri.parse(langkah)));
       await ketuk(tester, find.byKey(const ValueKey('baris-p1')));
       expect(find.byType(PanelDetailPendaftar), findsOneWidget);
 
-      await _keEntri(tester, sebelum);
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
       expect(find.byType(PanelDetailPendaftar), findsNothing);
       expect(_lokasi(tester), langkah);
       expect(find.byKey(const ValueKey('baris-p1')), findsOneWidget);
+      expect(riwayat.judul.last, 'Admin: Pendaftar | Portal Bimbel Ayo Kuliah');
 
-      await _keEntri(tester, sebelum);
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
       expect(_lokasi(tester), info);
       expect(find.byKey(const ValueKey('baris-p1')), findsNothing);
       expect(find.byType(LangkahInfo), findsOneWidget);

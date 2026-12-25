@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/bimbel/model_anggota.dart';
+import '../../../data/bimbel/model_bank.dart' show SoalBank;
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart';
@@ -15,7 +16,6 @@ import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesan;
 import 'dialog_ketik.dart';
 
-
 /// Kata yang harus diketik untuk menghapus akun.
 const String kataHapusAkun = 'HAPUS';
 
@@ -26,13 +26,41 @@ const String kataKeluarProgram = 'KELUAR';
 /// Pesan saat penghapusan akun tidak terkonfirmasi: batas waktu atau login hilang sesudah panggilan terkirim.
 const String pesanHapusDiproses = 'Penghapusan sedang diproses. Kamu dikeluarkan dari portal. Bila akunmu masih bisa dipakai masuk nanti, ulangi penghapusannya.';
 
+const String _soalTetap = 'Soal yang sudah diajukan atau disetujui tetap ada tanpa namamu.';
+
+/// Nasib soal bank yang ditulis pemilik akun saat pendaftaran atau akunnya dihapus (kontrak 8.10); kosong bila ia tidak punya soal.
+String akibatSoal(List<SoalBank> soal) {
+  final hilang = soal.where((s) => s.status.bisaDiubahPenulis).length;
+  return [
+    if (hilang > 0) '$hilang soal bank milikmu yang masih draf atau perlu revisi ikut terhapus; ajukan dulu bila masih ingin dipakai panitia.',
+    if (hilang < soal.length) _soalTetap,
+  ].join(' ');
+}
+
+/// [akibatSoal] untuk isi dialog, diawali spasi. [soal] null berarti daftarnya belum atau gagal dimuat: tentor tetap diberi tahu, tanpa
+/// jumlah. [program] diisi untuk keluar dari satu program: hanya soal untuk program itu yang dihitung, dan materi tentor ikut disebut.
+String akibatTulisan(List<SoalBank>? soal, {required bool tentor, String? program}) {
+  final kalimat = soal != null
+      ? akibatSoal([for (final s in soal) if (program == null || s.programId == program) s])
+      : tentor
+      ? 'Soal bank milikmu yang masih draf atau perlu revisi ikut terhapus. $_soalTetap'
+      : '';
+  return [
+    if (kalimat.isNotEmpty) ' $kalimat',
+    if (tentor && program != null) ' Materi yang kamu unggah tetap ada tanpa namamu.',
+  ].join();
+}
+
 /// Aksi yang mengubah atau menghapus data: keluar dari program, hapus akun, dan permintaan menurunkan rekaman. Tiap aksi
 /// menjelaskan dengan bahasa awam apa yang dihapus dan apa yang tidak, sejalan dengan kebijakan privasi.
 class AksiAkun extends ConsumerStatefulWidget {
-  const AksiAkun({super.key, required this.anggota, this.program, required this.admin, this.profilMemuat = false, this.kunciHapus});
+  const AksiAkun({super.key, required this.anggota, this.program, required this.soal, required this.admin, this.profilMemuat = false, this.kunciHapus});
 
   final Keanggotaan? anggota;
   final ProgramBimbel? program;
+
+  /// Semua soal bank yang ditulis pemilik akun; null bila belum atau gagal dimuat.
+  final List<SoalBank>? soal;
 
   /// Akun admin tidak bisa dihapus dari sini.
   final bool admin;
@@ -50,6 +78,8 @@ class AksiAkun extends ConsumerStatefulWidget {
 class _AksiAkunState extends ConsumerState<AksiAkun> {
   bool _sibuk = false;
 
+  bool get _tentor => widget.anggota?.peran == PeranProgram.tentor;
+
   Future<void> _keluarProgram() async {
     final k = widget.anggota;
     if (k == null) return;
@@ -59,9 +89,10 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       context,
       judul: 'Keluar dari program?',
       isi:
-          'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, dan sertifikatmu di '
-          'program ini dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data '
-          'di profilmu tetap ada.',
+          'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, '
+          'jawaban formulir kabar beserta berkasnya, dan sertifikatmu di program ini dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang terhapus '
+          'tidak bisa dibuka atau diverifikasi lagi.${akibatTulisan(widget.soal, tentor: _tentor, program: k.programId)} Hasil tryoutmu tetap tersimpan sampai '
+          'akunmu dihapus. Akunmu dan data di profilmu tetap ada.',
       ya: 'Keluar dari program',
       kata: kataKeluarProgram,
     );
@@ -89,8 +120,9 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       context,
       judul: 'Hapus akun?',
       isi:
-          'Akun, profil, semua pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, berkas jawaban, sertifikat, dan hasil tryoutmu dihapus '
-          'permanen dan tidak bisa dikembalikan.',
+          'Akun, profil, semua pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, jawaban dan berkas pendaftaran, jawaban '
+          'formulir kabar beserta berkasnya, sertifikat, dan hasil tryoutmu dihapus permanen dan tidak bisa dikembalikan.'
+          '${akibatTulisan(widget.soal, tentor: _tentor)}',
       ya: 'Hapus akun saya',
       kata: kataHapusAkun,
     );
@@ -99,7 +131,9 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
     final fungsi = ref.read(fungsiProvider);
     final auth = ref.read(layananAuthProvider);
     final draf = ref.read(penyimpanDrafProvider);
+    final penanda = ref.read(akunSedangDihapusProvider.notifier);
     setState(() => _sibuk = true);
+    penanda.atur(true);
     try {
       var mungkinTerhapus = false;
       try {
@@ -121,6 +155,8 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
         setState(() => _sibuk = false);
         tampilkanPesan(context, _pesanGagalHapus(e), galat: true);
       }
+    } finally {
+      penanda.atur(false);
     }
   }
 
@@ -159,8 +195,9 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
             judulStyle: tema.titleSmall,
             penjelasan:
                 'Kamu keluar dari ${nama.isEmpty ? 'program ini' : nama} tanpa menghapus akunmu. Yang dihapus di program itu: pendaftaran, keanggotaan, '
-                'riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, dan sertifikatmu. Profilmu (termasuk nomor HP, alamat, dan foto '
-                'profil) tetap sampai akun dihapus. Jejak tindakan pengurus tidak ikut dihapus; isinya hanya kode akun pengurus, bukan namamu.',
+                'riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, jawaban formulir kabar beserta berkasnya, dan '
+                'sertifikatmu. Profilmu (termasuk nomor HP, alamat, dan foto profil) dan hasil tryoutmu tetap sampai akun dihapus. Jejak tindakan pengurus tidak '
+                'ikut dihapus; isinya hanya kode akun pengurus, bukan namamu.',
             tombol: OutlinedButton.icon(
               onPressed: _sibuk ? null : _keluarProgram,
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Warna.salah),
@@ -176,8 +213,8 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
           judul: 'Hapus akun saya',
           judulStyle: tema.titleSmall,
           penjelasan:
-              'Akun dan seluruh datamu dihapus permanen: profil, pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, berkas jawaban, sertifikat, '
-              'dan hasil tryout. '
+              'Akun dan seluruh datamu dihapus permanen: profil, pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, jawaban '
+              'dan berkas pendaftaran, jawaban formulir kabar beserta berkasnya, sertifikat, dan hasil tryout. '
               'Yang tetap ada: rekaman kelas yang memuat dirimu (lihat "Minta rekaman diturunkan" di bawah), materi yang kamu tulis sebagai tentor dan '
               'soal bank yang kamu tulis, tanpa namamu (draf soal ikut terhapus), dan jejak tindakan pengurus.',
           catatan: widget.admin ? 'Akun admin tidak bisa dihapus dari sini. Hubungi pengelola portal bila akun ini memang perlu dihapus.' : null,

@@ -246,7 +246,7 @@ String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String 
     'versiKebijakan': Kontrak.versiKebijakan,
     'catatan':
         'Berkas ini dibuat di perangkatmu dari data yang tampil di halaman Data saya. Foto dan isi berkas yang kamu unggah tidak '
-        'disertakan; yang ikut hanya keterangannya.',
+        'disertakan; yang ikut hanya keterangannya.${d.pernahPesertaLain ? ' $catatanProgramLain' : ''}',
     if (d.pengguna.hasValue) 'profil': d.pengguna.value == null ? null : _profil(d.pengguna.value!),
     'adaFotoAkun': ?adaFotoAkun,
     if (d.keanggotaan.hasValue) 'keanggotaan': d.anggota == null ? null : _keanggotaan(d.anggota!),

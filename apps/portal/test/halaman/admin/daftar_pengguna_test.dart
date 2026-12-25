@@ -245,6 +245,10 @@ void main() {
     expect(_jumlah(tester, 'filter-peran-akun-semua'), '3');
     expect(_jumlah(tester, 'filter-peran-akun-siswa'), '2');
     expect(_jumlah(tester, 'filter-peran-akun-admin'), '1');
+    await tester.tap(find.byKey(const ValueKey('filter-peran-akun-siswa')));
+    await tester.pumpAndSettle();
+    expect(_label(tester, 'peran-akun'), 'Peran akun: Anggota', reason: 'tentor dan fasilitator juga termasuk');
+    await _buka(tester, 'peran-akun');
     await tester.tap(find.byKey(const ValueKey('filter-peran-akun-admin')));
     await tester.pumpAndSettle();
     expect(_label(tester, 'peran-akun'), 'Peran akun: Admin');
@@ -334,16 +338,16 @@ void main() {
   });
 
   group('admin menjadi anggota biasa (A-213)', () {
-    Future<void> jadikanSiswa(WidgetTester tester, int urutan) async {
+    Future<void> jadikanAnggota(WidgetTester tester, int urutan) async {
       await tester.tap(find.byType(DropdownButton<Peran>).at(urutan));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Siswa').last);
+      await tester.tap(find.text('Anggota').last);
       await tester.pumpAndSettle();
     }
 
     testWidgets('satu-satunya admin ditolak, tanpa dialog dan tanpa menulis apa pun', (tester) async {
       final repo = (await _pasang(tester, akun: Stream.value(UserPalsu('a1')))).repo;
-      await jadikanSiswa(tester, 0);
+      await jadikanAnggota(tester, 0);
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Kamu satu-satunya admin. Jadikan orang lain admin dulu.'), findsOneWidget);
       expect(repo.peran, isEmpty);
@@ -356,13 +360,14 @@ void main() {
         akun: Stream.value(UserPalsu('a1')),
         sumber: [semuaPenggunaProvider.overrideWith((ref) => Stream.value([..._tiga, const Pengguna(uid: 'a2', nama: 'Dodi Admin', email: 'dodi@contoh.id', peran: Peran.admin)]))],
       )).repo;
-      await jadikanSiswa(tester, 0);
+      await jadikanAnggota(tester, 0);
+      expect(find.text('Jadikan anggota biasa?'), findsOneWidget, reason: 'tentor dan fasilitator juga termasuk');
       expect(find.text('Ani Admin tidak lagi bisa membuka panel admin. Ini akun kamu sendiri, dan hanya admin lain yang bisa mengembalikannya.'), findsOneWidget);
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
       expect(repo.peran, isEmpty);
 
-      await jadikanSiswa(tester, 3);
+      await jadikanAnggota(tester, 3);
       expect(find.text('Dodi Admin tidak lagi bisa membuka panel admin.'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Ubah peran'));
       await tester.pumpAndSettle();
@@ -725,6 +730,7 @@ void main() {
     expect(find.text('Pendaftaran (2)'), findsOneWidget);
     expect(find.text('SMA Contoh 1'), findsWidgets);
     expect(find.text('Belum ada foto profil'), findsOneWidget);
+    expect(find.descendant(of: find.byType(Dialog), matching: find.text('Anggota')), findsOneWidget);
     await tester.tap(find.byTooltip('Tutup'));
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);

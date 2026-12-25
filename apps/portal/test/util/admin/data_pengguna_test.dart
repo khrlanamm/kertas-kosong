@@ -281,6 +281,7 @@ void main() {
       final ani = {for (var i = 0; i < p.kepala.length; i++) p.kepala[i]: p.baris[0][i]};
       expect(ani['Nama']!.teks, 'Ani Fasil');
       expect(ani['Jenis kelamin']!.teks, 'Perempuan');
+      expect([for (final b in p.baris) b[p.kepala.indexOf('Peran akun')].teks], ['Anggota', 'Anggota', 'Admin']);
       expect(ani['File foto']!.tautan, 'foto/0001_ani-fasil.jpg');
       expect(ani['Pendaftaran']!.teks, 'Seminar Ayo Kuliah · Seminar · Diterima\nBimbel UTBK 2027 · Fasilitator · Diterima');
       expect(p.baris[1][p.kepala.indexOf('File foto')].teks, '');

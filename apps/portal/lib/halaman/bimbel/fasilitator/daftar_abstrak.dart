@@ -53,13 +53,14 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
     });
   }
 
-  /// Buang catatan yang tidak bisa dikirim lagi (abstraknya sudah tidak ada, atau programnya berakhir), supaya halaman tidak
-  /// bertanya tentang tulisan yang tidak terlihat di mana pun.
+  /// Buang catatan yang tidak bisa dikirim lagi (abstraknya sudah tidak ada, atau programnya berakhir) atau yang sudah tersimpan,
+  /// supaya halaman tidak bertanya tentang tulisan yang tidak terlihat di mana pun. Abstrak yang baru ditinjau bisa sampai
+  /// sebelum jawaban server; kartunya lalu pindah ke "Sudah ditinjau" yang terlipat, dan tidak sempat mengeluarkan catatannya.
   void _buangCatatanUsang(List<Abstrak> daftar) {
-    final ada = {if (!widget.bacaSaja) for (final a in daftar) a.id};
-    if (widget.catatanDitulis.keys.every(ada.contains)) return;
-    widget.catatanDitulis.removeWhere((id, _) => !ada.contains(id));
-    widget.padaCatatan();
+    final tersimpan = {if (!widget.bacaSaja) for (final a in daftar) a.id: a.catatan.trim()};
+    final semula = widget.catatanDitulis.length;
+    widget.catatanDitulis.removeWhere((id, tulisan) => !tersimpan.containsKey(id) || tersimpan[id] == tulisan.trim());
+    if (widget.catatanDitulis.length != semula) widget.padaCatatan();
   }
 
   @override

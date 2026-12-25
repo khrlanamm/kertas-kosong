@@ -112,7 +112,7 @@ class IsiProfil extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         BarisData('Email', p.email),
-        BarisData('Jenis akun', p.admin ? 'Admin' : 'Siswa'),
+        BarisData('Jenis akun', p.peran.label),
         for (final b in barisProfil(p.isiProfil)) BarisData(b.label, b.nilai),
         BarisData('Setuju data disimpan', p.setujuData ? 'Ya' : 'Belum'),
         if (p.setujuWali) const BarisData('Izin orang tua atau wali', 'Ya'),

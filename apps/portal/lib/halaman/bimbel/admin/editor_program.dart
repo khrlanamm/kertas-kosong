@@ -11,6 +11,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/sebutan_id.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../util/judul_tab.dart' show ulangJudulTab;
 import '../../../util/tutup_popup.dart' show tutupPopup;
 import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
@@ -321,6 +322,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     if (!mounted) return;
     if (!ya) {
       _ke(Rute.adminProgramEditor(widget.programId, langkah: _langkah, bagian: bagianLama));
+      // Browser sudah memakai judul langkah yang dituju Kembali.
+      final router = GoRouter.maybeOf(context);
+      if (router != null) ulangJudulTab(router);
       return;
     }
     _tutupPopup();

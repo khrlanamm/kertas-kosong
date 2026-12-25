@@ -86,7 +86,7 @@ class DetailPengguna extends ConsumerWidget {
                   runSpacing: Jarak.s2,
                   alignment: WrapAlignment.center,
                   children: [
-                    Label(p.admin ? 'Admin' : 'Siswa', warna: Warna.tintaTua),
+                    Label(p.peran.label, warna: Warna.tintaTua),
                     if (!p.adaFoto) const Label('Belum ada foto profil', warna: Warna.teksRedup),
                   ],
                 ),

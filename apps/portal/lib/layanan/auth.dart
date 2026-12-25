@@ -21,7 +21,7 @@ class LayananAuth {
   Stream<User?> get perubahan => _auth.authStateChanges().asyncMap((akun) async {
     if (akun == null) {
       hapusSemuaDrafForm(penyimpanDraf);
-      kirimVerifikasiStatus.value = KirimVerifikasi.belumTahu;
+      kirimVerifikasiStatus.value = _hasilKirim = KirimVerifikasi.belumTahu;
     } else {
       _baruKeluar = false;
       _akunHilang = false;
@@ -59,7 +59,7 @@ class LayananAuth {
     final akun = kredensial.user;
     if (akun == null) return;
     try {
-      await _kirimVerifikasiKe(akun, lanjutUrl);
+      await _kirimVerifikasiKe(akun, lanjutUrl, pertama: true);
     } catch (e) {
       debugPrint('Email verifikasi belum terkirim: $e');
     }
@@ -67,20 +67,27 @@ class LayananAuth {
 
   Future<void> kirimVerifikasi({String? lanjutUrl}) async {
     final akun = _auth.currentUser;
-    if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl);
+    if (akun != null) await _kirimVerifikasiKe(akun, lanjutUrl, pertama: false);
   }
 
   /// Didengarkan halaman verifikasi, yang bisa sudah tampil sebelum pengiriman pertama selesai.
   final ValueNotifier<KirimVerifikasi> kirimVerifikasiStatus = ValueNotifier(KirimVerifikasi.belumTahu);
 
-  Future<void> _kirimVerifikasiKe(User akun, String? lanjutUrl) async {
+  /// Hasil semua pengiriman yang sudah selesai; tidak pernah [KirimVerifikasi.mengirim].
+  KirimVerifikasi _hasilKirim = KirimVerifikasi.belumTahu;
+
+  /// [pertama]: kiriman saat akun dibuat, satu-satunya yang kegagalannya berarti belum ada email sama sekali. Kirim ulang yang
+  /// gagal membiarkan hasil sebelumnya, karena tautannya bisa sudah ada di kotak masuk.
+  Future<void> _kirimVerifikasiKe(User akun, String? lanjutUrl, {required bool pertama}) async {
     kirimVerifikasiStatus.value = KirimVerifikasi.mengirim;
     try {
       await _kirimEmailVerifikasi(akun, lanjutUrl);
-      kirimVerifikasiStatus.value = KirimVerifikasi.terkirim;
+      _hasilKirim = KirimVerifikasi.terkirim;
     } catch (_) {
-      kirimVerifikasiStatus.value = KirimVerifikasi.gagal;
+      if (pertama && _hasilKirim != KirimVerifikasi.terkirim) _hasilKirim = KirimVerifikasi.gagal;
       rethrow;
+    } finally {
+      kirimVerifikasiStatus.value = _hasilKirim;
     }
   }
 

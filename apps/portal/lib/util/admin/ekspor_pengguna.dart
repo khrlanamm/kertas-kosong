@@ -142,7 +142,7 @@ List<LembarXlsx> lembarEksporPengguna(
       SelXlsx.angka(no),
       SelXlsx(p.nama),
       SelXlsx(p.email),
-      SelXlsx(p.admin ? 'Admin' : 'Siswa'),
+      SelXlsx(p.peran.label),
       SelXlsx(p.noHp),
       SelXlsx(p.instagram.isEmpty ? '' : '@${p.instagram}'),
       SelXlsx(labelJenisKelamin[p.jenisKelamin] ?? ''),
