@@ -9,6 +9,7 @@ import 'package:portal/halaman/siswa/pembahasan.dart';
 import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/widget/kotak_nomor.dart';
 
+import '../bimbel/bantu/bantu_telusur.dart' show teksDibangun;
 import '../bimbel/rute/bantu_rute.dart';
 
 // Kotak nomor benar/salah di Pembahasan peserta (A-188).
@@ -32,15 +33,28 @@ SoalPembahasan _s(int i, {String subtes = 'pk', bool benar = false, bool dijawab
 final _soal = [for (var i = 1; i <= 12; i++) _s(i, benar: i.isOdd, dijawab: i != 12)];
 
 class _FungsiPalsu implements LayananFungsi {
+  _FungsiPalsu(this.soal, this.stimulus);
+
+  final List<SoalPembahasan> soal;
+  final Map<String, StimulusPeserta> stimulus;
+
   @override
-  Future<({List<SoalPembahasan> soal, Map<String, StimulusPeserta> stimulus})> pembahasan(String ujianId) async =>
-      (soal: [..._soal, _s(1, subtes: 'pu', benar: true)], stimulus: const <String, StimulusPeserta>{});
+  Future<({List<SoalPembahasan> soal, Map<String, StimulusPeserta> stimulus})> pembahasan(String ujianId) async => (soal: soal, stimulus: stimulus);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<void> _pasang(WidgetTester tester, {double lebar = 390, double tinggi = 844, double skala = 1.0, DateTime? skorDihitung, Sesi? sesi}) async {
+Future<void> _pasang(
+  WidgetTester tester, {
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1.0,
+  DateTime? skorDihitung,
+  Sesi? sesi,
+  List<SoalPembahasan>? soal,
+  Map<String, StimulusPeserta> stimulus = const {},
+}) async {
   aturLayar(tester, lebar, tinggi);
   final ujian = Ujian(
     id: 'u1',
@@ -59,7 +73,7 @@ Future<void> _pasang(WidgetTester tester, {double lebar = 390, double tinggi = 8
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        fungsiProvider.overrideWithValue(_FungsiPalsu()),
+        fungsiProvider.overrideWithValue(_FungsiPalsu(soal ?? [..._soal, _s(1, subtes: 'pu', benar: true)], stimulus)),
         ujianProvider.overrideWith((ref, id) => Stream.value(ujian)),
         sesiProvider.overrideWith((ref, id) => AsyncData<Sesi?>(sesi)),
         detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 5, 3))),
@@ -80,6 +94,28 @@ void main() {
     expect(find.text('6 benar, 5 salah, 1 kosong'), findsOneWidget);
     await _pasang(tester, sesi: sesi, skorDihitung: DateTime.utc(2027, 5, 2, 4));
     expect(find.text('6 benar, 5 salah, 1 kosong · skor 512'), findsOneWidget);
+  });
+
+  testWidgets('isi soal yang mirip tanda format tampil apa adanya (A-226)', (tester) async {
+    final soal = SoalPembahasan.dariMap({
+      'id': 's1',
+      'subtesId': 'pk',
+      'tipe': 'pg',
+      'teks': 'Hasil dari 2*3*4',
+      'stimulusId': 'b1',
+      'opsi': [
+        {'id': 'a', 'teks': '> 5'},
+        {'id': 'b', 'teks': '- 5'},
+      ],
+      'kunci': 'a',
+      'jawaban': 'b',
+      'benar': false,
+      'pembahasan': '5.',
+    });
+    await _pasang(tester, soal: [soal], stimulus: const {'b1': StimulusPeserta('Bacaan', '+ 5')});
+    await tester.tap(find.text('Bacaan'));
+    await tester.pumpAndSettle();
+    expect(teksDibangun(tester), containsAll(['Hasil dari 2*3*4', '> 5', '- 5', '5.', '+ 5']));
   });
 
   testWidgets('kotak nomor memuat hasil tiap soal di subtes terpilih', (tester) async {

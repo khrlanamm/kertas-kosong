@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../konfigurasi.dart';
 import '../tema.dart';
 import '../util/bimbel/tautan.dart' show hostBerbentukAngka;
+import '../util/teks_markdown.dart';
 import 'gambar_jaringan.dart';
 
 /// Aturan keamanan Markdown di [Konten]; satu aturan untuk semua pemakai (soal, pembahasan, deskripsi, materi, panduan).
@@ -99,10 +100,14 @@ const int barisBantuanMarkdown = 12;
 ///
 /// Aman untuk masukan tak tepercaya: lihat [KebijakanKonten].
 class Konten extends StatelessWidget {
-  const Konten(this.teks, {super.key, this.style, this.bucket});
+  const Konten(this.teks, {super.key, this.style, this.bucket, this.soal = false});
 
   final String teks;
   final TextStyle? style;
+
+  /// Isi soal: pertanyaan, bacaan, pilihan, pernyataan, atau pembahasan. Yang berlaku sebagai format hanya yang ada di dialog Format
+  /// teks soal; tanda lain, misalnya "- 5" dan "2*3*4", tampil apa adanya ([amankanMarkdown]).
+  final bool soal;
 
   /// Bucket Storage yang dianggap milik sendiri; bawaan [Konfigurasi.storageBucket]. Diubah hanya di tes.
   final String? bucket;
@@ -200,7 +205,7 @@ class Konten extends StatelessWidget {
     final gaya = style ?? Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6);
     final terpotong = teks.length > KebijakanKonten.batasPanjang;
     final markdown = GptMarkdown(
-      _potong(teks),
+      amankanMarkdown(_potong(teks), soal: soal),
       style: gaya,
       useDollarSignsForLatex: true,
       latexWorkaround: rumusSelaluTampil,

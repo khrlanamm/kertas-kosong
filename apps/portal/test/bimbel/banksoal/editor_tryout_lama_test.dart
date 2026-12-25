@@ -481,6 +481,21 @@ void main() {
       expect(find.text('Ukuran gambar maksimal 2 MB.'), findsOneWidget);
     });
 
+    testWidgets('Bantuan menyebut tanda yang tampil apa adanya (A-226)', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pasangEditor(tester, null, c);
+      await tester.tap(find.text('Bantuan'));
+      await tester.pumpAndSettle();
+      final bantuan = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+      for (final baris in const [
+        'Daftar: paling sedikit dua baris yang diawali "- " atau "1. ".',
+        'Tanda lain tampil apa adanya, misalnya 2*3*4, > 5, - 5, dan (1)____.',
+      ]) {
+        expect(bantuan, contains(baris));
+      }
+    });
+
     testWidgets('pemilih dibatalkan tidak melakukan apa pun', (tester) async {
       final c = TextEditingController();
       addTearDown(c.dispose);

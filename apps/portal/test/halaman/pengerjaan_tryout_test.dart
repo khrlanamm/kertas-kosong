@@ -13,6 +13,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart' show KeadaanPengerjaan, maksJejak;
 import 'package:portal/util/pengawas.dart' show Pengawas;
 
+import '../bimbel/bantu/bantu_telusur.dart' show teksDibangun;
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import '../bimbel/rute/bantu_rute.dart' show RiwayatPeramban;
@@ -806,6 +807,20 @@ void main() {
       expect(tester.getSemantics(find.text('Soal 1')), matchesSemantics(label: 'Soal 1\n  dari 3', isHeader: true, isFocusable: true, hasFocusAction: true));
       pegangan.dispose();
     });
+  });
+
+  testWidgets('isi soal yang mirip tanda format tampil apa adanya (A-226)', (tester) async {
+    for (final lebar in [390.0, 1280.0]) {
+      final data = dataPengerjaan(
+        soal: const [
+          SoalPeserta(id: 's1', tipe: TipeSoal.pg, teks: 'Hasil dari 2*3*4', stimulusId: 'b1', opsi: [Opsi('A', '> 5'), Opsi('B', '- 5')]),
+        ],
+        stimulus: const {'b1': StimulusPeserta('Bacaan', '+ 5')},
+      );
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: FungsiTryoutPalsu(data), lebar: lebar);
+      expect(teksDibangun(tester), containsAll(['Hasil dari 2*3*4', '> 5', '- 5', '+ 5']), reason: 'lebar $lebar');
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   group('gambar soal dimuat lebih dulu', () {

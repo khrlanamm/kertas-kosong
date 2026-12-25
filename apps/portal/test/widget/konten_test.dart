@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/widget/konten.dart';
+
 import '../bimbel/bantu/bantu_telusur.dart';
+import 'bantu_konten.dart';
 
 // Pengerasan Konten (Markdown tak tepercaya): kebijakan murni dan perilaku widget.
 
@@ -339,5 +341,46 @@ void main() {
         });
       }
     }
+  });
+
+  group('isi soal (A-226)', () {
+    testWidgets('tanda hitung, garis isian, dan harga tampil persis seperti diketik', (tester) async {
+      for (final teks in const [
+        '2*3*4 = 24',
+        'panjang*lebar*tinggi',
+        '> 5',
+        '- 5',
+        '+ 5',
+        '5.',
+        '# 5',
+        '( ) Benar',
+        '(1)____, (2)____, dan (3)____',
+        r'US$ 5 juta dan US$ 10 juta',
+      ]) {
+        await tester.pumpWidget(_bungkus(Konten(teks, soal: true)));
+        await tester.pump();
+        expect(teksDibangun(tester), {teks}, reason: teks);
+        expect(potonganTeks(tester).where((p) => p.$2.fontStyle == FontStyle.italic || (p.$2.fontWeight?.value ?? 400) > 400), isEmpty, reason: teks);
+      }
+    });
+
+    testWidgets('format di dialog Format teks soal tetap berlaku', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('**Luas** dan *keliling*\n\n- satu\n- dua', soal: true)));
+      await tester.pump();
+      expect(gayaTeks(tester, 'Luas').fontWeight, FontWeight.bold);
+      expect(gayaTeks(tester, 'keliling').fontStyle, FontStyle.italic);
+      expect(teksDibangun(tester), containsAll(['satu', 'dua']));
+      expect(teksDibangun(tester).any((t) => t.contains('- satu') || t.contains('*')), isFalse);
+    });
+
+    testWidgets('tabel tepat di bawah kalimat tampil sebagai tabel, juga di kabar dan materi', (tester) async {
+      for (final soal in [true, false]) {
+        await tester.pumpWidget(_bungkus(Konten('Perhatikan tabel.\n| a | b |\n|---|---|\n| 1 | 2 |', soal: soal)));
+        await tester.pump();
+        expect(find.byType(Table), findsOneWidget, reason: 'soal: $soal');
+        expect(teksDibangun(tester), containsAll(['Perhatikan tabel.', 'a', 'b', '1', '2']), reason: 'soal: $soal');
+        expect(teksDibangun(tester).any((t) => t.contains('|')), isFalse, reason: 'soal: $soal');
+      }
+    });
   });
 }

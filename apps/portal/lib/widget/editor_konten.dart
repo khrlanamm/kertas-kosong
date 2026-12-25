@@ -32,7 +32,7 @@ Future<BerkasGambar?> pilihGambarDariPerangkat() async {
   return (nama: f.name, ekstensi: f.extension, data: await f.readAsBytes());
 }
 
-/// Kolom teks dengan dukungan Markdown, rumus LaTeX, tabel, dan gambar, lengkap dengan pratinjau.
+/// Kolom isi soal: tebal, miring, daftar, tabel, rumus LaTeX, dan gambar, lengkap dengan pratinjau.
 ///
 /// Dipakai editor tryout (tanpa parameter tambahan; gambar ke `soal/{ujianId}/`) dan editor bank soal (dengan [unggah],
 /// [periksa], dan [pemilih]).
@@ -195,7 +195,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
               borderRadius: Sudut.rSedang,
               border: Border.all(color: Warna.garis),
             ),
-            child: widget.controller.text.trim().isEmpty ? const Text('(kosong)') : Konten(widget.controller.text),
+            child: widget.controller.text.trim().isEmpty ? const Text('(kosong)') : Konten(widget.controller.text, soal: true),
           ),
       ],
     );
@@ -226,8 +226,10 @@ class _Alat extends StatelessWidget {
 const String _teksBantuanFormat =
     'Tebal: **teks**\n'
     'Miring: *teks*\n'
-    'Daftar: baris diawali "- " atau "1. "\n'
-    'Baris baru: tekan Enter dua kali untuk paragraf baru.\n\n'
+    'Daftar: paling sedikit dua baris yang diawali "- " atau "1. ".\n'
+    'Baris baru: tekan Enter dua kali untuk paragraf baru.\n'
+    'Tanda lain tampil apa adanya, misalnya 2*3*4, > 5, - 5, dan (1)____.\n'
+    'Untuk menampilkan bintang di sekitar kata, tulis \\*kata\\*.\n\n'
     'Rumus dalam kalimat: \$\\frac{3}{4}\$, \$x^2\$, \$\\sqrt{2}\$, \$\\pi r^2\$\n'
     'Rumus di baris sendiri: \$\$x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\$\$\n'
     'Pangkat dan indeks: \$a^{n+1}\$, \$x_1\$\n'

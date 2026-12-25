@@ -158,7 +158,7 @@ class _KartuOpsi extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Padding(padding: const EdgeInsets.only(top: 4), child: Konten(teks)),
+                  child: Padding(padding: const EdgeInsets.only(top: 4), child: Konten(teks, soal: true)),
                 ),
                 if (status != null)
                   Padding(
@@ -217,7 +217,7 @@ class _TabelBs extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
                 children: [
-                  Expanded(child: Konten(soal.pernyataan[i].teks)),
+                  Expanded(child: Konten(soal.pernyataan[i].teks, soal: true)),
                   for (final nilai in [true, false])
                     SizedBox(
                       width: kolom,

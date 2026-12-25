@@ -1,4 +1,5 @@
 import '../widget/konten.dart' show KebijakanKonten;
+import 'teks_markdown.dart';
 
 // Teks soal (Markdown dan rumus LaTeX) sebagai kalimat polos satu baris untuk daftar soal, dan alamat gambar di dalamnya.
 
@@ -37,8 +38,12 @@ final RegExp _gambar = RegExp(r'!\[[^\]]*\]\(([^)]*)\)');
 /// Baris kepala, baris pemisah, lalu isinya. Baris ber-"|" tanpa baris pemisah bukan tabel (nilai mutlak).
 final RegExp _tabel = RegExp(r'^[^\n]*\|[^\n]*\n(?=[^\n]*\|)[ \t:|]*-[ \t:|-]*$(?:\n[^\n]*\|[^\n]*)*', multiLine: true);
 
-final RegExp _awalBaris = RegExp(r'^\s*(?:>+|#{1,6}|[-*+])\s+', multiLine: true);
-final RegExp _garisMendatar = RegExp(r'^\s*\|?[\s:|-]*-{3,}[\s:|-]*$', multiLine: true);
+/// Butir daftar yang tersisa sesudah [amankanMarkdown]; tanda hubung lain di awal baris sudah diberi garis miring terbalik.
+final RegExp _awalButir = RegExp(r'^[ \t]*[-*][ \t]+', multiLine: true);
+
+/// Rumus, atau tanda yang diberi garis miring terbalik supaya tampil apa adanya.
+final RegExp _rumusAtauTanda = RegExp(r'\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\[^\n]');
+
 final RegExp _pecahan = RegExp(r'\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}');
 
 /// Nama fungsi, dengan pangkat atau basis yang menempel padanya: tetap ada sebagai kata.
@@ -46,18 +51,23 @@ final RegExp _fungsi = RegExp(r'\\(sin|cos|tan|log|ln|lim|max|min)(?![a-zA-Z])([
 
 final RegExp _perintah = RegExp(r'\\([a-zA-Z]+)');
 
-/// Kalimat polos: gambar menjadi "[gambar]", tabel menjadi "[tabel]", tanda Markdown dan pembungkus rumus dibuang, simbol LaTeX yang
-/// umum menjadi hurufnya. Tanda yang mengubah arti soal (`<`, `>`, `|x|`, `sin`) dipertahankan.
-String polosSoal(String teks) => teks
-    .replaceAll(_gambar, '[gambar]')
-    .replaceAll(_tabel, '[tabel]')
-    .replaceAll(_garisMendatar, ' ')
-    .replaceAll(_awalBaris, '')
+/// Isi rumus: simbol LaTeX yang umum menjadi hurufnya, pembungkus dan perintah lain dibuang.
+String _polosRumus(String rumus) => rumus
     .replaceAllMapped(_pecahan, (m) => '${m[1]}/${m[2]}')
     // "lim_{x \to 0}" dibaca "lim x → 0", "log_2 8" tetap "log2 8".
     .replaceAllMapped(_fungsi, (m) => m[2]!.isEmpty || m[1] == 'lim' ? '${m[1]} ' : '${m[1]}${m[2]}')
     .replaceAllMapped(_perintah, (m) => _simbol[m[1]] ?? '')
-    .replaceAll(RegExp(r'[#*_`$\\{}]'), '')
+    .replaceAll(RegExp(r'[_$\\{}]'), '');
+
+/// Kalimat polos dari isi soal: gambar menjadi "[gambar]", tabel menjadi "[tabel]", tanda tebal, miring, dan daftar dibuang, rumus
+/// menjadi hurufnya. Tanda lain (`2*3`, `> 5`, `(1)____`, `US$ 5`) tetap ada, sama seperti di layar soal ([amankanMarkdown]).
+String polosSoal(String teks) => amankanMarkdown(teks.replaceAll(_gambar, '[gambar]').replaceAll(_tabel, '[tabel]'), soal: true)
+    .replaceAll(_awalButir, '')
+    .splitMapJoin(
+      _rumusAtauTanda,
+      onMatch: (m) => m[0]!.startsWith(r'\') ? m[0]!.substring(1) : _polosRumus(m[0]!),
+      onNonMatch: (t) => t.replaceAll('*', ''),
+    )
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 

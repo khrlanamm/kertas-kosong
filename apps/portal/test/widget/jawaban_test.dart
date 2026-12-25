@@ -5,7 +5,7 @@ import 'package:portal/tema.dart';
 import 'package:portal/widget/jawaban.dart';
 import 'package:portal/widget/konten.dart';
 
-import '../bimbel/bantu/bantu_telusur.dart' show paragraf;
+import '../bimbel/bantu/bantu_telusur.dart' show paragraf, teksDibangun;
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 
 const _bs = SoalPeserta(
@@ -21,6 +21,12 @@ Future<void> _pasang(WidgetTester tester, Widget anak) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(theme: buatTema(), home: Scaffold(body: SingleChildScrollView(child: anak))));
 }
+
+SoalPeserta _pilihan(List<String> isi, {TipeSoal tipe = TipeSoal.pg}) =>
+    SoalPeserta(id: 'p1', tipe: tipe, teks: 'Pilih', opsi: [for (final (i, teks) in isi.indexed) Opsi('$i', teks)]);
+
+SoalPeserta _pernyataan(List<String> isi) =>
+    SoalPeserta(id: 'b1', tipe: TipeSoal.bs, teks: 'Tentukan', pernyataan: [for (final (i, teks) in isi.indexed) Opsi('$i', teks)]);
 
 void main() {
   testWidgets('Benar/Salah: daerah sentuh tiap bulatan paling kecil 48 x 48', (tester) async {
@@ -89,6 +95,18 @@ void main() {
         await tester.pumpAndSettle();
         expect(paragraf(tester, find.textContaining(RegExp('^(Belum terbaca|Terbaca) '))).didExceedMaxLines, isFalse, reason: isi);
       }
+    });
+  });
+
+  group('isi pilihan dan pernyataan (A-226)', () {
+    setUpAll(muatFontPortal);
+
+    testWidgets('yang mirip tanda daftar atau kutipan tampil apa adanya, jadi tidak ada pilihan yang kembar', (tester) async {
+      const isi = ['> 5', '- 5', '+ 5', '5.', '2*3*4'];
+      await _pasang(tester, InputJawaban(soal: _pilihan(isi), jawaban: null, onUbah: (_) {}));
+      expect(teksDibangun(tester), {...isi, 'A', 'B', 'C', 'D', 'E'});
+      await _pasang(tester, InputJawaban(soal: _pernyataan(isi), jawaban: null, onUbah: (_) {}));
+      expect(teksDibangun(tester), {...isi, 'Pernyataan', 'Benar', 'Salah'});
     });
   });
 
