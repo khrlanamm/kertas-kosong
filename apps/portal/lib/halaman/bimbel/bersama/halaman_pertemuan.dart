@@ -114,8 +114,9 @@ class _Isi extends ConsumerWidget {
     final lintas = tampil.peserta && tampil.kelas != null && tampil.kelas != p.kelas;
     final catatan = p.catatan.trim();
 
+    final bolehMeet = tampil.bolehMeetPada(sekarang);
     final Widget meetBagian;
-    if (tampil.bolehMeet) {
+    if (bolehMeet) {
       final kunciMeet = (pid: program.id, pertemuanId: p.id);
       final meet = ref.watch(meetPertemuanProvider(kunciMeet));
       // Galat dibedakan dari "belum diisi": tautan yang gagal dimuat bukan tautan yang belum dipasang fasilitator.
@@ -168,7 +169,7 @@ class _Isi extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text('$namaFase: ${rentangFase(fase)}', style: tema.bodySmall),
                     ],
-                    if (tampil.bolehMeet) ...[const SizedBox(height: Jarak.s3), Align(alignment: Alignment.centerLeft, child: meetBagian)],
+                    if (bolehMeet) ...[const SizedBox(height: Jarak.s3), Align(alignment: Alignment.centerLeft, child: meetBagian)],
                     // Peserta yang membuka pertemuan saat absen terbuka langsung bisa absen dari sini, seperti di beranda.
                     if (absenku != null) ...[
                       const SizedBox(height: Jarak.s3),

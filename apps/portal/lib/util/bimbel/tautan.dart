@@ -47,8 +47,8 @@ String? hostDari(Object? url) => uraiTautanHttps(url)?.host;
 /// `https://` apa saja, tanpa kredensial, panjang <= [maks].
 bool tautanHttps(Object? v, {int maks = Kontrak.batasTautanMaks}) => uraiTautanHttps(v, maks: maks) != null;
 
-/// Tautan materi: `tautanHttps` biasa (batas panjang materi). Tidak boleh kosong.
-bool tautanMateriValid(Object? v) => tautanHttps(v, maks: Kontrak.batasMateriUrlMaks);
+/// Tautan materi: `tautanHttps` yang bukan tautan rapat, sebab materi tetap terbuka sesudah kelas selesai. Tidak boleh kosong.
+bool tautanMateriValid(Object? v) => tautanHttps(v, maks: Kontrak.batasMateriUrlMaks) && bukanTautanRapat(v);
 
 /// Tautan abstrak opsional: kosong atau `tautanHttps`.
 bool tautanAbstrakValid(Object? v) => v == '' || tautanHttps(v);
@@ -74,5 +74,5 @@ bool tautanRekamanValid(Object? v) {
       u.jalur.length > Kontrak.hostRekamanZoomAwalanJalur.length;
 }
 
-/// Catatan pertemuan dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan).
+/// Catatan pertemuan serta judul, tautan, dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan).
 bool bukanTautanRapat(Object? v) => v is String && !_rapat.hasMatch(v);

@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widget/umum.dart';
+import '../judul_tab.dart';
+import '../riwayat_browser.dart';
 import '../tahan_tutup.dart';
 
 /// Catatan editor yang sedang punya perubahan belum disimpan. Editor menulisnya ([atur], [lepas]); `GoRoute.onExit` membacanya
@@ -130,8 +132,15 @@ Future<bool> _tahan(
   required String isi,
   required String ya,
 }) async {
+  final router = GoRouter.maybeOf(context);
   if (await _tanpaTahan(context, state) || !context.mounted) return true;
-  return penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true));
+  return await penanda.tanya(() => konfirmasi(context, judul: judul, isi: isi, ya: ya, bahaya: true)) || _tetapDiSini(router);
+}
+
+/// Jawaban `onExit` bila halamannya tetap terbuka. Kembali browser sudah memasang judul halaman tujuannya di tab.
+bool _tetapDiSini(GoRouter? router) {
+  if (router != null && browserSudahPindah(router)) ulangJudulTab(router);
+  return false;
 }
 
 /// Perpindahan yang tidak boleh ditahan: halamannya tetap terbuka di tujuan, atau gerbang router sendiri menolak alamatnya.
@@ -240,9 +249,10 @@ FutureOr<bool> tutupLapisanAtauTanya(BuildContext context, GoRouterState state) 
 }
 
 Future<bool> _tutupLapisan(BuildContext context, GoRouterState state, LapisanTerbuka lapisan) async {
+  final router = GoRouter.maybeOf(context);
   if (await _tanpaTahan(context, state)) return true;
   lapisan.tutupDi(state.matchedLocation);
-  return false;
+  return _tetapDiSini(router);
 }
 
 /// Isi dialog yang memenuhi layar ponsel (`Dialog.fullscreen`): bagi pemakainya terlihat seperti halaman sendiri, jadi Back

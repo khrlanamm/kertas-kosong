@@ -59,9 +59,9 @@ Satu kode Flutter (Riverpod dan go_router) untuk web, lalu Android dari kode yan
 
 ### Peran akun: siswa dan admin
 
-Peran akun disimpan di dokumen `pengguna/{uid}`, kolom `peran`, bernilai `siswa` atau `admin`. Akun baru otomatis siswa. Admin pertama ditetapkan dengan `functions/scripts/jadikan-admin.mjs`; setelah itu admin lain diatur dari menu Pengguna di portal.
+Peran akun disimpan di dokumen `pengguna/{uid}`, kolom `peran`, bernilai `siswa` atau `admin`. Akun baru otomatis siswa. Admin pertama ditetapkan dengan `functions/scripts/jadikan-admin.mjs`; setelah itu admin lain diatur dari menu Pengguna di portal. Hak admin baru berlaku setelah email akunnya terverifikasi (A-222).
 
-Admin ditentukan oleh dokumen itu, bukan oleh custom claim. Rules Firestore dan Storage (fungsi `admin()`) dan fungsi di server (`wajibAdmin` di `functions/src/akses.ts`) membaca dokumen `pengguna/{uid}` pada setiap pemeriksaan. Akibatnya perubahan peran berlaku langsung tanpa keluar-masuk, dan pemeriksaan admin memakai satu atau dua pembacaan dokumen. Hanya ada satu tingkat admin (superadmin).
+Admin ditentukan oleh dokumen itu, bukan oleh custom claim. Rules Firestore dan Storage (fungsi `admin()`) dan fungsi di server (`wajibAdmin` di `functions/src/akses.ts`) membaca dokumen `pengguna/{uid}` pada setiap pemeriksaan. `admin()` juga menuntut email terverifikasi, seperti `wajibTerverifikasi` yang dijalankan fungsi sebelum `wajibAdmin`. Akibatnya perubahan peran berlaku langsung tanpa keluar-masuk, dan pemeriksaan admin memakai satu atau dua pembacaan dokumen. Hanya ada satu tingkat admin (superadmin).
 
 Dokumen `pengguna` memakai daftar kunci tertutup di rules (kontrak 4.23). Profilnya per jenjang pendidikan (`sma`, `gapYear`, `s1`, `s2`) dan menjadi satu-satunya sumber data akun saat mendaftar program. Kelengkapannya diputuskan `periksaProfil` (`functions/src/profil.ts`, dicerminkan di portal); rules hanya memeriksa bentuk dan ukuran. Kolom `adaFoto` hanya ditulis server.
 
@@ -80,7 +80,7 @@ Matriks lengkap (delapan aktor dikali semua jalur) ada di bagian 6 kontrak dan d
 | Data | Tamu | Akun sah bukan anggota | Peserta | Tentor | Fasilitator | Admin |
 |---|---|---|---|---|---|---|
 | Program terbit atau selesai | tidak | baca | baca | baca | baca | baca semua |
-| Tautan Meet (`meet`) | tidak | tidak | baca (diterima) | baca (diterima) | baca dan tulis slot sendiri | baca dan tulis |
+| Tautan Meet (`meet`), untuk anggota hanya selama program berjalan | tidak | tidak | baca (diterima) | baca (diterima) | baca dan tulis slot sendiri | baca dan tulis |
 | Pertemuan, slot, materi, absen, skor | tidak | baca | baca | baca; tulis materi slot sendiri | baca; tulis rekaman dan catatan slot sendiri | baca |
 | Foto profil dan berkas jawaban pendaftaran | tidak | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | lewat fungsi |
 | Soal bank | tidak | tidak | tidak | milik sendiri | tidak | semua |
@@ -104,7 +104,7 @@ Semua tulis ke data dengan invarian lintas-dokumen lewat fungsi. Klien menulis l
 | `program/{pid}/catatanInternal/{uid}` | catatan seleksi untuk admin | admin | admin |
 | `program/{pid}/slot/{kelas_mapel}` | tentor dan fasilitator satu kelas dan mapel | akun sah | fungsi |
 | `program/{pid}/pertemuan/{kelas_mapel_fase}` | jadwal dan riwayat geser (`riwayatJadwal`), `linkRekaman`, `catatan`, keadaan absen | akun sah | fungsi; admin judul, catatan, rekaman; fasilitator slot catatan dan rekaman |
-| `program/{pid}/meet/{pertemuanId}` | tautan Meet, terpisah dari `pertemuan` | admin, anggota diterima | admin, fasilitator slot |
+| `program/{pid}/meet/{pertemuanId}` | tautan Meet, terpisah dari `pertemuan` | admin, anggota diterima selama program berjalan | admin, fasilitator slot |
 | `program/{pid}/materi/{pertemuanId_n}` | tautan, catatan, atau berkas materi | akun sah | admin, tentor slot (milik sendiri) |
 | `program/{pid}/absen/{pertemuanId_uid}` | satu catatan hadir | akun sah (dengan `limit`) | fungsi |
 | `program/{pid}/skor/{uid}` | poin, hadir, bonus, abstrak, hadiah, koreksi, nama tampil | akun sah (dengan `limit`) | fungsi |
@@ -139,8 +139,8 @@ Semua waktu adalah `Timestamp` dari jam server, kecuali tanggal fase yang berupa
 | `fotoAkun/{uid}/formal` | server saja, lewat `ambilFoto` (`akunSimpan`) | server saja, lewat `ambilFoto` (`akun` untuk pemilik, `akunAdmin` untuk admin, A-181) | satu foto profil per akun; disalin ke `foto/{pid}/{uid}/formal` setiap pendaftaran bimbel dan ke pendaftaran yang masih berjalan setiap kali diganti; dihapus hanya saat akun dihapus |
 | `foto/{pid}/{uid}/tanya_{qid}_{acak}` | server saja, di dalam `daftarProgram` | server saja, lewat `ambilFoto` (`jawaban`, pemilik atau admin) | berkas jawaban pendaftaran (bimbel dan seminar): PDF, atau gambar JPEG, PNG, WebP, paling besar 2 MiB menurut tanda tangan berkas; nama baru tiap unggahan; ikut terhapus bersama folder `foto/{pid}/{uid}/` |
 | `pertanyaan/{pid}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar ilustrasi pertanyaan pendaftaran: JPEG, PNG, atau WebP di bawah 2 MiB; URL bertokennya disimpan di `program.pendaftaran`; tidak ikut terhapus bersama program karena program salinan merujuknya |
-| `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak |
-| `bank/{uid}/{berkas}` | pemilik folder yang admin atau tentor diterima | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
+| `materi/{pid}/{pertemuanId}/{berkas}` | tentor slot itu atau admin | akun sah | paling besar 20 MiB; PDF, gambar, teks polos, dan dokumen Office; HTML, SVG, dan JavaScript ditolak; tentor menimpa atau menghapus hanya berkasnya sendiri, selama ia masih tentor slot itu |
+| `bank/{uid}/{berkas}` | pemilik folder yang admin atau tentor diterima, hanya nama baru | pemilik, admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB; klien tidak bisa menimpa atau menghapusnya, karena soal yang sudah diajukan memakainya |
 | `soal/{ujianId}/{berkas}` | admin | akun masuk; daftar hanya admin | gambar JPEG, PNG, atau WebP di bawah 2 MiB |
 | `alumni/{id}/{berkas}` | admin | admin; anggota lewat URL bertoken di dokumen `alumni` | foto direktori Konsultasi Jurusan; gambar JPEG, PNG, atau WebP di bawah 1 MiB |
 | `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` | server saja | server saja, lewat `kelolaKabar` (`ambilBerkas` pemilik, `ambilBerkasJawaban` admin) | berkas jawaban formulir kabar; tidak ada rule yang cocok, jadi klien ditolak; PDF, JPEG, PNG, atau WebP paling besar 2 MiB, tipe diperiksa dari tanda tangan berkas; `{acak}` = 20 digit heksadesimal, nama baru tiap unggahan (berkas sebelum A-138 bernama `{kabarId}_{qid}` tanpa akhiran dan tetap dibaca); jalur dibaca dari `jawaban.isian[qid].berkas.path` dan diperiksa sebelum dipakai |
@@ -217,9 +217,10 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 `firestore.rules` dan `storage.rules` menolak semuanya secara bawaan dan hanya membuka yang tercantum. Prinsipnya:
 
 - Pemeriksaan murah (tanpa pencarian dokumen) lebih dulu. Satu permintaan memakai paling banyak lima pencarian dokumen (`get()` atau `exists()`) menurut perancangan; batas Firestore adalah 10 (20 untuk batch dan transaksi), dan Storage hanya 2.
-- Pembantu utama: `masuk()` (sudah login), `portalSah()` (email terverifikasi, tanpa pencarian), `admin()` (membaca `pengguna`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut kontrak), `tentorSlot`, `fasilitatorSlot`, dan `stafSlot` (uid ada di larik `tentorUid` atau `fasilitatorUid` slot, karena rules tidak bisa mencocokkan uid di dalam larik peta), serta pemeriksa tautan (`hostMeet`, `hostRekaman`, `tautanHttps`, `bukanTautanRapat`).
+- Pembantu utama: `masuk()` (sudah login), `portalSah()` (email terverifikasi, tanpa pencarian), `admin()` (email terverifikasi, lalu membaca `pengguna`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut kontrak), `tentorSlot`, `fasilitatorSlot`, dan `stafSlot` (uid ada di larik `tentorUid` atau `fasilitatorUid` slot, karena rules tidak bisa mencocokkan uid di dalam larik peta), serta pemeriksa tautan (`hostMeet`, `hostRekaman`, `tautanHttps`, `bukanTautanRapat`).
 - `keanggotaan/{uid}` dibaca dengan variabel jalur, bukan `resource.data.uid`: pendengar yang ditolak karena dokumen belum ada tidak pulih saat server membuatnya.
 - Semua tulis klien wajib memakai `request.time` untuk `diperbarui` dan `dibuat`.
+- Rules tidak punya perulangan, dan satu permintaan hanya boleh menghitung 1.000 ekspresi. Karena itu isi larik (pilihan soal bank, minat di profil) diperiksa sekaligus dan dibatasi untuk seluruh isinya, bukan per butir (kontrak 7.12, A-222). Aturan baru di jalur itu perlu diukur dengan soal terbesar yang masih sah.
 - Daftar `absen`, `skor`, `koreksi`, `hadiah`, `abstrak`, `jawaban` untuk non-admin wajib memakai `limit()` (paling banyak 300), daftar `materi`, `meet`, dan `kabar` paling banyak 100, dan daftar `sertifikat` milik sendiri paling banyak 50. Tanpa `limit` ditolak. `verifikasi` hanya bisa dibaca per dokumen (`get`, juga tanpa login); list ditolak untuk semua.
 - Tidak ada rule collection-group selain `pendaftar` (milik sendiri dan admin).
 - Pembatasan tautan ada di tiga tempat (rules, `skema.ts`, dan Dart) dan harus lolos vektor yang sama. Bila berbeda, rules yang menang.
@@ -325,13 +326,13 @@ Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau memi
 
 ## 11. Keputusan keamanan
 
-- Admin ditentukan oleh `pengguna/{uid}.peran`, bukan custom claim (bagian 3). Semua cek admin di fungsi lewat `wajibAdmin`.
+- Admin ditentukan oleh `pengguna/{uid}.peran`, bukan custom claim (bagian 3). Semua cek admin di fungsi lewat `wajibAdmin`, sesudah `wajibTerverifikasi`.
 - Admin tidak menulis `program`, `slot`, atau data pendaftar langsung dari klien; semuanya lewat fungsi yang menjaga kuota, kunci satu program, dan penghitung. Admin hanya menulis `catatanAdmin`, `catatanInternal`, dan beberapa kolom konten lewat rules.
 - `keanggotaan/{uid}` adalah kunci unik satu program, dibuat dan diperiksa di dalam transaksi pendaftaran, dan hanya dihapus bila menunjuk program yang sedang diproses.
 - Foto profil dan berkas jawaban tidak pernah menyentuh rules: ditulis dan dibaca server saja, dikembalikan sebagai byte lewat `ambilFoto`, tanpa URL bertoken. Berkas di `foto/{pid}/{uid}/` tidak pernah ada tanpa pendaftar.
 - Kode QR memakai HMAC dengan rahasia acak per pembukaan yang tidak pernah terbaca klien, termasuk admin. Kode berganti tiap 60 detik (bawaan), dan server menerima jendela sekarang dan sebelumnya. Percobaan kode 6 digit dibatasi secara atomik di dalam transaksi `absen` (5 gagal berturut-turut mengunci 5 menit, paling banyak 15 tebakan per pembukaan). Absen seminar memakai rahasia per program dan label HMAC `acara`, jadi kodenya tidak pernah sah untuk pertemuan, dan penghitung percobaannya ada di dokumen pendaftar. Pengiriman ulang tangkapan layar oleh peserta yang hadir tidak bisa dicegah penuh; kontrol yang ada: pergantian kode, batas percobaan, fasilitator bisa memutar ulang kode dan menutup absen, hadir manual, dan jejak waktu absen.
 - Anggota dicek sebelum kode, supaya orang luar tidak mendapat petunjuk apakah kodenya benar.
-- Tautan dibatasi ketat: Meet hanya `meet.google.com` dan Zoom, rekaman hanya Drive, YouTube, dan rekaman Zoom, selalu `https` tanpa kredensial, port, atau alamat angka. Tautan materi dan abstrak boleh `https` apa saja, ditampilkan dengan nama host dan dibuka di tab baru. Catatan dan teks materi menolak tautan rapat.
+- Tautan dibatasi ketat: Meet hanya `meet.google.com` dan Zoom, rekaman hanya Drive, YouTube, dan rekaman Zoom, selalu `https` tanpa kredensial, port, atau alamat angka. Tautan materi dan abstrak boleh `https` apa saja, ditampilkan dengan nama host dan dibuka di tab baru. Catatan pertemuan serta judul, tautan, dan teks materi menolak tautan rapat, karena terbaca semua akun sah.
 - Konten Markdown diperlakukan seperti masukan tak tepercaya: gambar hanya dimuat dari bucket Storage sendiri, situs portal sendiri, dan aset bawaan (mencegah gambar pelacak), tautan hanya `https`, dan HTML mentah tidak ditafsirkan.
 - Berkas materi dibatasi jenis dan ukurannya, dan HTML, SVG, serta JavaScript ditolak, supaya berkas aktif tidak disajikan dari domain sendiri.
 - Jam resmi hanya jam server. Klien menyelaraskan jam lewat `waktuServer` dan semua logika waktu di layar memakai selisih itu.

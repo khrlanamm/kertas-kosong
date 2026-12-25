@@ -199,12 +199,12 @@ test("catatan pelanggaran hanya bisa bertambah", async () => {
 
 test("profil boleh menyimpan data pendaftaran sesuai jenjang; kolom lama dan kolom asing ditolak", async () => {
   const db = sebagai("s9");
-  const profil = { ...profilLengkap("s2"), email: "s9@k3.id", peran: "siswa" };
+  const profil = { ...profilLengkap("s2"), email: "s9@k3.id", peran: "siswa", dibuat: serverTimestamp(), diperbarui: serverTimestamp() };
   for (const lama of [{ eligibleSnbp: "ya" }, { nomorSnbp: "4270012345" }]) {
     await assertFails(setDoc(doc(db, "pengguna/s9"), { ...profil, ...lama }));
   }
   await assertSucceeds(setDoc(doc(db, "pengguna/s9"), profil));
-  await assertFails(updateDoc(doc(db, "pengguna/s9"), { hobi: "membaca" }));
+  await assertFails(updateDoc(doc(db, "pengguna/s9"), { hobi: "membaca", diperbarui: serverTimestamp() }));
 });
 
 // ---------------------------------------------------------------------------------------------

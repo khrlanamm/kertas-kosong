@@ -2288,9 +2288,9 @@ export function tautanHttps(v: unknown, maks: number = BATAS.tautanMaks): boolea
   return uraiTautanHttps(v, maks) !== null;
 }
 
-/** Tautan materi dan abstrak: `tautanHttps` biasa. Tidak boleh kosong. */
+/** Tautan materi: `tautanHttps` yang bukan tautan rapat, sebab materi tetap terbuka sesudah kelas selesai. Tidak boleh kosong. */
 export function tautanMateriValid(v: unknown): boolean {
-  return tautanHttps(v, BATAS.materiUrlMaks);
+  return tautanHttps(v, BATAS.materiUrlMaks) && bukanTautanRapat(v);
 }
 
 /** Tautan Meet: `meet.google.com`, `zoom.us`, atau `*.zoom.us`. Tidak boleh kosong. */
@@ -2318,7 +2318,7 @@ export function tautanAbstrakValid(v: unknown): boolean {
   return v === "" || tautanHttps(v, BATAS.tautanMaks);
 }
 
-/** Catatan pertemuan dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan). */
+/** Catatan pertemuan serta judul, tautan, dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan). */
 export function bukanTautanRapat(v: unknown): boolean {
   return typeof v === "string" && !RE_RAPAT.test(v);
 }
@@ -2474,7 +2474,8 @@ const apa: Pemeriksa = () => undefined;
 function larik(item: Pemeriksa, min: number, maks: number, kunciUnik?: string | true): Pemeriksa {
   return (v, j, g) => {
     if (!Array.isArray(v)) return void g.push(`${j}: harus larik`);
-    if (v.length < min || v.length > maks) g.push(`${j}: jumlah harus ${min}..${maks}`);
+    // Jumlah yang salah langsung ditolak: isi larik yang terlalu panjang tidak diperiksa butir demi butir.
+    if (v.length < min || v.length > maks) return void g.push(`${j}: jumlah harus ${min}..${maks}`);
     v.forEach((x, i) => item(x, `${j}[${i}]`, g));
     if (kunciUnik !== undefined) {
       const kunci = v.map((x) => (kunciUnik === true ? x : adalahObjek(x) ? x[kunciUnik] : undefined));
@@ -2492,7 +2493,9 @@ function objek(kolom: Record<string, Pemeriksa>): Pemeriksa {
       } else p(v[k], `${j}.${k}`, g);
     }
     // Object.hasOwn, bukan `in`: kunci seperti constructor, toString, dan __proto__ tidak boleh lolos sebagai kunci dikenal.
-    for (const k of Object.keys(v)) if (!Object.hasOwn(kolom, k)) g.push(`${j}.${k}: kunci tidak dikenal`);
+    // Cukup kunci asing pertama yang disebut, supaya jumlah galat tidak mengikuti ukuran masukan.
+    const asing = Object.keys(v).find((k) => !Object.hasOwn(kolom, k));
+    if (asing !== undefined) g.push(`${j}.${asing}: kunci tidak dikenal`);
   };
 }
 const tId = teks(1, BATAS.idDokumenMaks, RE_ID_AMAN);
@@ -2667,7 +2670,7 @@ function peta(kunci: RegExp, nilai: Pemeriksa, maks: number): Pemeriksa {
   return (v, j, g) => {
     if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
     const isi = Object.entries(v);
-    if (isi.length > maks) g.push(`${j}: paling banyak ${maks} butir`);
+    if (isi.length > maks) return void g.push(`${j}: paling banyak ${maks} butir`);
     for (const [k, x] of isi) {
       if (!kunci.test(k)) g.push(`${j}.${k}: kunci tidak sah`);
       else nilai(x, `${j}.${k}`, g);
@@ -3370,6 +3373,7 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
     }
     case "materi": {
       const j = d.jenis;
+      cek(typeof d.judul !== "string" || bukanTautanRapat(d.judul), "judul: memuat tautan rapat");
       if (j === "tautan") cek(tautanMateriValid(d.url), "url: tautan materi tidak sah");
       if (j === "catatan") {
         cek(typeof d.teks === "string" && d.teks.length > 0, "teks: wajib untuk catatan");
@@ -3625,13 +3629,9 @@ const KUNCI_KHAS_ABSEN_BIMBEL = ["poin", "lintas", "totalPoin", "peringkat"];
 
 function perubahanProgram(v: unknown, j: string, g: string[]) {
   if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
-  for (const [k, x] of Object.entries(v)) {
-    if (!(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k)) {
-      g.push(`${j}.${k}: kunci tidak dikenal`);
-      continue;
-    }
-    KOLOM_PROGRAM[k](x, `${j}.${k}`, g);
-  }
+  const asing = Object.keys(v).find((k) => !(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k));
+  if (asing !== undefined) return void g.push(`${j}.${asing}: kunci tidak dikenal`);
+  for (const [k, x] of Object.entries(v)) KOLOM_PROGRAM[k](x, `${j}.${k}`, g);
 }
 
 /** Foto profil dari klien: isi diperiksa server (`dekodeFotoBase64`, tanda tangan berkas). */
@@ -4408,10 +4408,10 @@ export const MATRIKS_AKSES = {
   ),
   "program/{pid}/meet/{pertemuanId}": baris(
     X, X, X,
-    sel("semua", "tidak", "anggota diterima; list limit <= 100", 100),
+    sel("semua", "tidak", "anggota diterima, selama program berjalan; list limit <= 100", 100),
     X,
-    sel("semua", "tidak", "anggota diterima; list limit <= 100", 100),
-    sel("semua", "slotSendiri", "tautan; list limit <= 100", 100),
+    sel("semua", "tidak", "anggota diterima, selama program berjalan; list limit <= 100", 100),
+    sel("semua", "slotSendiri", "tautan; selama program berjalan; list limit <= 100", 100),
     sel("semua", "langsung"),
   ),
   "program/{pid}/materi/{id}": baris(

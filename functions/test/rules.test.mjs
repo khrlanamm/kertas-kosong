@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, Timestamp } from "firebase/firestore";
+import { collection, collectionGroup, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, Timestamp } from "firebase/firestore";
 
 let env;
 
@@ -15,7 +15,12 @@ const profil = (email, peran = "siswa") => ({
   kelas: "XII",
   kota: "Lamongan",
   setujuData: true,
+  dibuat: serverTimestamp(),
+  diperbarui: serverTimestamp(),
 });
+
+/** Perubahan profil seperti yang dikirim portal: selalu dengan waktu server, jadi penolakan di bawah ini karena isinya. */
+const perubahan = (isi) => ({ ...isi, diperbarui: serverTimestamp() });
 
 before(async () => {
   const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(":");
@@ -59,7 +64,7 @@ after(async () => {
 });
 
 const siswa = () => env.authenticatedContext("siswa1", { email: "siswa1@contoh.id" }).firestore();
-const admin = () => env.authenticatedContext("admin1", { email: "admin@contoh.id" }).firestore();
+const admin = () => env.authenticatedContext("admin1", { email: "admin@contoh.id", email_verified: true }).firestore();
 
 test("pengguna baru hanya bisa membuat profilnya sendiri sebagai siswa", async () => {
   await assertSucceeds(setDoc(doc(siswa(), "pengguna/siswa1"), profil("siswa1@contoh.id")));
@@ -74,18 +79,31 @@ test("profil menyimpan persetujuan orang tua; kunci lama dan penanda foto ditola
   const db = env.authenticatedContext("siswa3", { email: "siswa3@contoh.id" }).firestore();
   const ref = doc(db, "pengguna/siswa3");
   await assertSucceeds(setDoc(ref, { ...profil("siswa3@contoh.id"), setujuWali: true, versiPersetujuan: "2026-12-08" }));
-  await assertFails(updateDoc(ref, { wali: { nama: "Ibu", noHp: "081211112222" } }));
-  await assertFails(updateDoc(ref, { setujuWali: "ya" }));
-  await assertFails(updateDoc(ref, { adaFoto: true }));
+  await assertFails(updateDoc(ref, perubahan({ wali: { nama: "Ibu", noHp: "081211112222" } })));
+  await assertFails(updateDoc(ref, perubahan({ setujuWali: "ya" })));
+  await assertFails(updateDoc(ref, perubahan({ adaFoto: true })));
 });
 
 test("siswa tidak bisa menaikkan perannya, admin bisa mengatur peran", async () => {
   await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "pengguna/siswa1"), profil("siswa1@contoh.id")));
-  await assertFails(updateDoc(doc(siswa(), "pengguna/siswa1"), { peran: "admin" }));
-  await assertSucceeds(updateDoc(doc(siswa(), "pengguna/siswa1"), { nama: "Nama Baru" }));
+  await assertFails(updateDoc(doc(siswa(), "pengguna/siswa1"), perubahan({ peran: "admin" })));
+  await assertSucceeds(updateDoc(doc(siswa(), "pengguna/siswa1"), perubahan({ nama: "Nama Baru" })));
   await assertFails(getDoc(doc(siswa(), "pengguna/siswa2")));
-  await assertSucceeds(updateDoc(doc(admin(), "pengguna/siswa2"), { peran: "admin" }));
-  await assertFails(updateDoc(doc(admin(), "pengguna/siswa2"), { nama: "Diubah admin" }));
+  await assertSucceeds(updateDoc(doc(admin(), "pengguna/siswa2"), perubahan({ peran: "admin" })));
+  await assertFails(updateDoc(doc(admin(), "pengguna/siswa2"), perubahan({ nama: "Diubah admin" })));
+});
+
+test("admin yang emailnya belum diverifikasi belum punya hak admin (A-222)", async () => {
+  const db = env.authenticatedContext("admin1", { email: "admin@contoh.id", email_verified: false }).firestore();
+  // Profil sendiri tetap terbaca: portal memerlukannya untuk menampilkan layar verifikasi email.
+  await assertSucceeds(getDoc(doc(db, "pengguna/admin1")));
+  await assertFails(getDoc(doc(db, "pengguna/siswa2")));
+  await assertFails(getDocs(collection(db, "pengguna")));
+  await assertFails(getDocs(collectionGroup(db, "pendaftar")));
+  await assertFails(updateDoc(doc(db, "pengguna/siswa2"), perubahan({ peran: "admin" })));
+  await assertFails(getDoc(doc(db, "ujian/u1/soal/s1")));
+  await assertFails(getDoc(doc(db, "ujian/u2")));
+  await assertFails(getDoc(doc(db, "sesi/u1_siswa1")));
 });
 
 test("soal dan kunci hanya bisa dibaca admin", async () => {
@@ -105,6 +123,23 @@ test("sesi ditulis server; peserta hanya membaca miliknya", async () => {
   await assertFails(updateDoc(doc(siswa(), "sesi/u1_siswa1"), { totalBenar: 999 }));
   const lain = env.authenticatedContext("siswa2", { email: "siswa2@contoh.id" }).firestore();
   await assertFails(getDoc(doc(lain, "sesi/u1_siswa1")));
+});
+
+test("pengerjaan yang belum ada hanya bisa dibaca pemilik sesinya dan admin (A-222)", async () => {
+  const belumAda = "sesi/u1_siswa1/pengerjaan/pm";
+  // Halaman tryout memantau pengerjaannya sendiri, juga sesudah admin menghapusnya lewat Ulang dari awal.
+  await assertSucceeds(getDoc(doc(siswa(), belumAda)));
+  await assertSucceeds(getDoc(doc(siswa(), "sesi/u1_siswa1/pengerjaan/pu")));
+  await assertSucceeds(getDoc(doc(admin(), belumAda)));
+  await assertSucceeds(getDoc(doc(admin(), "sesi/u1_siswa1/pengerjaan/pu")));
+
+  const akun = (uid) => env.authenticatedContext(uid, { email: `${uid}@contoh.id`, email_verified: true }).firestore();
+  for (const lain of ["siswa2", "1", "iswa1"]) {
+    // "1" dan "iswa1" adalah akhiran uid pemiliknya: uid harus cocok utuh sesudah garis bawah.
+    await assertFails(getDoc(doc(akun(lain), belumAda)));
+    await assertFails(getDoc(doc(akun(lain), "sesi/u1_siswa1/pengerjaan/pu")));
+  }
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), belumAda)));
 });
 
 test("jawaban hanya bisa disimpan selama waktu subtes berjalan", async () => {

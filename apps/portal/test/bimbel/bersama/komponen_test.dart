@@ -126,13 +126,15 @@ void main() {
   });
 
   group('TampilProgram', () {
-    TampilProgram t({Keanggotaan? anggota, bool admin = false}) => TampilProgram(program: programUji(), uid: 'u', admin: admin, anggota: anggota);
+    TampilProgram t({Keanggotaan? anggota, bool admin = false, ProgramBimbel? program}) =>
+        TampilProgram(program: program ?? programUji(), uid: 'u', admin: admin, anggota: anggota);
+    final sekarang = DateTime.utc(2027, 3, 15, 5);
 
     test('peserta diterima: kelas dan Meet', () {
       final x = t(anggota: anggotaUji(PeranProgram.peserta, kelas: 'B'));
       expect(x.peserta, isTrue);
       expect(x.kelas, 'B');
-      expect(x.bolehMeet, isTrue);
+      expect(x.bolehMeetPada(sekarang), isTrue);
       expect(x.staf, isFalse);
     });
 
@@ -141,14 +143,25 @@ void main() {
       expect(x.peran, isNull);
       expect(x.peserta, isFalse);
       expect(x.kelas, isNull);
-      expect(x.bolehMeet, isFalse);
+      expect(x.bolehMeetPada(sekarang), isFalse);
     });
 
     test('staf dan admin', () {
       expect(t(anggota: anggotaUji(PeranProgram.tentor)).staf, isTrue);
       expect(t(anggota: anggotaUji(PeranProgram.fasilitator)).fasilitator, isTrue);
-      expect(t(admin: true).bolehMeet, isTrue);
-      expect(t().bolehMeet, isFalse);
+      expect(t(admin: true).bolehMeetPada(sekarang), isTrue);
+      expect(t().bolehMeetPada(sekarang), isFalse);
+    });
+
+    test('program selesai atau lewat tanggal berakhir: tanpa Meet, juga untuk admin (A-222)', () {
+      final anggota = anggotaUji(PeranProgram.peserta);
+      final ditutup = programUji(status: StatusProgram.selesai);
+      final berakhir = programUji(berakhir: sekarang);
+      for (final program in [ditutup, berakhir]) {
+        expect(t(anggota: anggota, program: program).bolehMeetPada(sekarang), isFalse);
+        expect(t(admin: true, program: program).bolehMeetPada(sekarang), isFalse);
+      }
+      expect(t(anggota: anggota, program: berakhir).bolehMeetPada(sekarang.subtract(const Duration(minutes: 1))), isTrue);
     });
   });
 

@@ -42,6 +42,9 @@ class RepoPengintai extends FakeRepoBimbel {
   final List<String> absenPertemuanDibaca = [];
   final List<String?> peringkatDibaca = [];
 
+  /// Yang dipantau untuk tautan Meet: id program untuk daftarnya, id pertemuan untuk satu dokumen.
+  final List<String> meetDibaca = [];
+
   /// Bila diisi, `ambilPeringkat` berikutnya menunggu penyelesaiannya (sekali pakai).
   Completer<List<Skor>>? tahanPeringkat;
 
@@ -55,6 +58,18 @@ class RepoPengintai extends FakeRepoBimbel {
 
   @override
   Stream<List<Pertemuan>> pantauPertemuan(String pid) => tahanPertemuan ? StreamController<List<Pertemuan>>().stream : super.pantauPertemuan(pid);
+
+  @override
+  Stream<List<Meet>> pantauMeet(String pid) {
+    meetDibaca.add(pid);
+    return super.pantauMeet(pid);
+  }
+
+  @override
+  Stream<Meet?> pantauMeetPertemuan(String pid, String pertemuanId) {
+    meetDibaca.add(pertemuanId);
+    return super.pantauMeetPertemuan(pid, pertemuanId);
+  }
 
   @override
   Stream<List<Materi>> pantauMateri(String pid, String pertemuanId) {

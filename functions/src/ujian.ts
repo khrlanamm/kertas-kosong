@@ -508,6 +508,7 @@ async function hapusTryout(ujianId: string): Promise<{ dihapus: boolean }> {
  */
 export const aturPengerjaan = onCall({ timeoutSeconds: 300 }, async (req) => {
   const adminUid = wajibMasuk(req);
+  wajibTerverifikasi(req);
   await wajibAdmin(adminUid);
   const ujianId = idDokumen(req.data?.ujianId, "ujianId");
   if (req.data?.aksi === "hapusTryout") return hapusTryout(ujianId);

@@ -125,5 +125,23 @@ void main() {
       expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'stimulus': {'judul': 'j' * 201, 'teks': ''}})), contains('Judul bacaan'));
       expect(periksaBatasBank(butirBank('pilihan ganda draf')), isNull);
     });
+
+    test('batas jumlah butir sama dengan rules (A-222)', () {
+      List<Object?> butir(int n) => [for (var i = 0; i < n; i++) {'id': 'o$i', 'teks': 'Teks $i'}];
+      const terlaluBanyak = 'Paling banyak 20 pilihan atau pernyataan.';
+      expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'opsi': butir(20)})), isNull);
+      expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'opsi': butir(21)})), terlaluBanyak);
+      expect(periksaBatasBank(butirBank('benar-salah', timpa: {'pernyataan': butir(20)})), isNull);
+      expect(periksaBatasBank(butirBank('benar-salah', timpa: {'pernyataan': butir(21)})), terlaluBanyak);
+
+      Map<String, Object?> kunci(List<String> jawaban) => {'kunci': {'jawaban': jawaban, 'numerik': false, 'toleransi': 0}};
+      const jawabanLebih = 'Jawaban yang diterima paling banyak 20 baris, masing-masing paling panjang 100 karakter.';
+      expect(periksaBatasBank(butirBank('isian numerik', timpa: kunci(List.filled(20, 'j' * 100)))), isNull);
+      expect(periksaBatasBank(butirBank('isian numerik', timpa: kunci(List.filled(21, '1')))), jawabanLebih);
+      expect(periksaBatasBank(butirBank('isian numerik', timpa: kunci(['j' * 101]))), jawabanLebih);
+
+      expect(periksaBatasBank(butirBank('benar-salah', timpa: {'labelBs': ['Benar', 's' * 50]})), isNull);
+      expect(periksaBatasBank(butirBank('benar-salah', timpa: {'labelBs': ['Benar', 's' * 51]})), 'Label kolom terlalu panjang (maksimal 50 karakter).');
+    });
   });
 }

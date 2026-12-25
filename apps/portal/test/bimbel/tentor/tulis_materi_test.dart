@@ -264,6 +264,25 @@ void main() {
       expect(simpan.log, isEmpty);
     });
 
+    test('tautan rapat di tautan atau judul ditolak dengan alasannya (A-222)', () async {
+      for (final u in ['https://meet.google.com/abc-defg-hij', 'https://us05web.zoom.us/j/123456789?pwd=abc', 'https://zoom.us/my/nama', 'http://meet.google.com/abc', 'meet.google.com/abc']) {
+        expect(
+          (await _galat(() => tautan(url: u))).pesan,
+          'Tautan rapat (Meet atau Zoom) tidak bisa dijadikan materi. Tautan rapat dibagikan fasilitator.',
+          reason: u,
+        );
+      }
+      for (final j in ['Kelas https://meet.google.com/abc-defg-hij', 'zoom.us/j/12345']) {
+        const pesan = 'Judul tidak boleh memuat tautan rapat (Meet atau Zoom).';
+        expect((await _galat(() => tautan(judul: j))).pesan, pesan, reason: j);
+        expect((await _galat(() => catatan(judul: j))).pesan, pesan, reason: j);
+      }
+      expect(simpan.log, isEmpty);
+      // Rekaman Zoom dan situs lain tetap bisa jadi materi, dan kata "Zoom" di judul bukan tautan.
+      await tautan(judul: 'Rekaman Zoom fase 1', url: 'https://us02web.zoom.us/rec/share/abc');
+      await tautan(url: 'https://drive.google.com/file/d/1abc/view');
+    });
+
     test('judul kosong atau lebih dari 120 karakter ditolak', () async {
       expect((await _galat(() => tautan(judul: '   '))).pesan, 'Judul belum diisi.');
       expect((await _galat(() => tautan(judul: 'x' * 121))).pesan, contains('120'));

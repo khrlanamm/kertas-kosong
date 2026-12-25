@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Jadikan pengguna sebagai admin portal. Pengguna harus sudah masuk ke portal
- * dan melengkapi profil.
+ * Jadikan pengguna sebagai admin portal. Pengguna harus sudah masuk ke portal,
+ * memverifikasi email, dan melengkapi profil: akses admin menuntut email terverifikasi.
  *
  *   node functions/scripts/jadikan-admin.mjs email@contoh.id
  *
@@ -27,6 +27,10 @@ initializeApp({ credential: cert(sa) });
 const pengguna = await getAuth().getUserByEmail(email).catch(() => null);
 if (!pengguna) {
   console.error(`${email} belum pernah masuk ke portal.`);
+  process.exit(1);
+}
+if (!pengguna.emailVerified) {
+  console.error(`${email} belum memverifikasi emailnya di portal.`);
   process.exit(1);
 }
 const ref = getFirestore().doc(`pengguna/${pengguna.uid}`);

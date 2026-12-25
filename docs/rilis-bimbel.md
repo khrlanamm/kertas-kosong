@@ -87,7 +87,7 @@ Cara membaca hasilnya:
 - Kode keluar 1 (BLOKIR): ada koleksi baru yang tidak kosong, dengan pesan "batalkan rilis: nama koleksi baru sudah terpakai", atau koleksi akar baru (`keanggotaan`, `bank_soal`) tidak bisa dibaca sehingga kosongnya tidak terbukti. Jangan lanjut deploy sebelum penyebabnya jelas. Subkoleksi program yang tidak bisa dihitung hanya menjadi PERINGATAN: periksa manual di Firebase Console.
 - Kode keluar 2: skrip tidak dijalankan (argumen salah, emulator aktif, atau produksi tidak bisa dibaca).
 - PERINGATAN tentang data program lama: sebelum rilis pertama produksi seharusnya tidak punya dokumen `program` atau pendaftar. Bila ada, putuskan dulu: bersihkan, migrasi manual, atau tunda. Rules baru memblokir tulis program dari klien, dan pendaftar lama tidak punya keanggotaan.
-- PERINGATAN tidak ada admin: jalankan `node functions/scripts/jadikan-admin.mjs <email>` setelah akun itu masuk dan melengkapi profil.
+- PERINGATAN tidak ada admin: jalankan `node functions/scripts/jadikan-admin.mjs <email>` setelah akun itu masuk, memverifikasi email, dan melengkapi profil.
 
 Skrip yang sama dijalankan lagi sesudah uji Desember dan pembersihannya: semua koleksi baru harus kembali 0. Kecuali `akunDihapus`: penanda akun yang baru dihapus baru hilang setelah `retensi` berjalan, paling lama 2 hari kemudian (A-219).
 
@@ -243,7 +243,7 @@ Cara mundur per bagian:
 
 ## 7. Sesudah rilis
 
-1. Bila belum ada admin: login ke portal, lengkapi profil, lalu `node functions/scripts/jadikan-admin.mjs <email>`.
+1. Bila belum ada admin: login ke portal, verifikasi email, lengkapi profil, lalu `node functions/scripts/jadikan-admin.mjs <email>`.
 2. Jalankan uji Desember di [uji-coba-desember.md](uji-coba-desember.md), lalu bersihkan program uji dan jalankan lagi pemeriksaan bagian 3.
 3. Sebelum pendaftaran asli dibuka: pastikan program uji sudah dihapus, kebijakan sudah ditinjau (bagian 1), dan `MIN_ABSEN=1` bila program berjalan (kembalikan ke 0 setelah selesai).
 4. Sampaikan [panduan-admin-bimbel.md](panduan-admin-bimbel.md) kepada panitia.

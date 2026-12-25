@@ -475,6 +475,20 @@ describe("(b) fixture callable", () => {
     assert.ok(S.periksaMasukan("kelolaProgram", dgnProto).some((g) => g.includes("kunci tidak dikenal")));
   });
 
+  test("larik, peta, dan objek yang terlalu besar menghasilkan satu galat, bukan satu per butir (A-222)", () => {
+    const satu = (callable, data, galat) => {
+      const hasil = S.periksaMasukan(callable, data);
+      assert.equal(hasil.length, 1, `${callable}: ${hasil.length} galat, mulai dari: ${hasil.slice(0, 3).join(" | ")}`);
+      assert.equal(hasil[0], galat);
+    };
+    satu("ambilFoto", { aksi: "akunAdmin", uids: Array(1_000_000).fill(0) }, "masukan.uids: jumlah harus 1..10");
+    satu("ambilFoto", { aksi: "akunAdmin", uids: [] }, "masukan.uids: jumlah harus 1..10");
+    const banyak = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`asing${i}`, 1]));
+    satu("ambilFoto", { aksi: "akunAdmin", uids: ["u1"], ...banyak(1000) }, "masukan.asing0: kunci tidak dikenal");
+    satu("daftarProgram", { programId: "p1", data: {}, isian: banyak(1000) }, `masukan.isian: paling banyak ${S.BATAS.pendaftaranPertanyaanMaks} butir`);
+    satu("kelolaProgram", { aksi: "simpan", programId: "p1", perubahan: banyak(1000) }, "masukan.perubahan.asing0: kunci tidak dikenal");
+  });
+
   test("callable tidak menerima jam dari klien", () => {
     for (const k of Object.keys(S.SKEMA_CALLABLE)) {
       const [nama, a] = k.split(".");

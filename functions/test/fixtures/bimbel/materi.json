@@ -19,6 +19,23 @@
       }
     },
     {
+      "nama": "tautan rekaman Zoom",
+      "id": "A_pu_1_1",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Rekaman pertemuan 1",
+        "url": "https://us02web.zoom.us/rec/share/abc",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
       "nama": "berkas PDF",
       "id": "A_pu_1_2",
       "data": {
@@ -406,6 +423,60 @@
         "nama": "modul.pdf",
         "tipe": "application/pdf",
         "ukuran": 10.5,
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan rapat Meet",
+      "id": "A_pu_1_1",
+      "galat": "url",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "https://meet.google.com/abc-defg-hij",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "tautan rapat Zoom",
+      "id": "A_pu_1_1",
+      "galat": "url",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Slide pengantar",
+        "url": "https://us05web.zoom.us/j/123456789",
+        "penulisUid": "uid-tentor-1",
+        "dibuat": {
+          "_t": "2027-03-01T01:00:00Z"
+        },
+        "diperbarui": {
+          "_t": "2027-03-01T01:00:00Z"
+        }
+      }
+    },
+    {
+      "nama": "judul memuat tautan Meet",
+      "id": "A_pu_1_1",
+      "galat": "judul",
+      "data": {
+        "pertemuanId": "A_pu_1",
+        "jenis": "tautan",
+        "judul": "Kelas di meet.google.com/abc-defg-hij",
+        "url": "https://docs.google.com/presentation/d/abc",
         "penulisUid": "uid-tentor-1",
         "dibuat": {
           "_t": "2027-03-01T01:00:00Z"

@@ -9,6 +9,9 @@ import 'bimbel/kontrak.dart';
 typedef Json = Map<String, dynamic>;
 
 DateTime? _waktu(Object? v) => v is Timestamp ? v.toDate() : null;
+
+/// Teks, atau kosong bila tipenya lain. Kolom yang ditulis akun biasa atau tentor sendiri selalu dibaca begini: daftar admin
+/// memetakan semua dokumen sekaligus, jadi satu nilai yang salah tipe tidak boleh melempar (A-222).
 String _teks(Object? v) => v is String ? v : '';
 List<T> _daftar<T>(Object? v, T Function(Object? e) ubah) => v is List ? v.map(ubah).toList() : <T>[];
 
@@ -211,7 +214,7 @@ class Minat {
 
   factory Minat.dariMap(Object? v) {
     final m = v is Map ? v : const {};
-    return Minat(m['kampus'] as String? ?? '', m['jurusan'] as String? ?? '');
+    return Minat(_teks(m['kampus']), _teks(m['jurusan']));
   }
 
   Json keMap() => {'kampus': kampus, 'jurusan': jurusan};
@@ -445,7 +448,7 @@ class Opsi {
 
   factory Opsi.dariMap(Object? v) {
     final m = v is Map ? v : const {};
-    return Opsi(m['id'] as String? ?? '', m['teks'] as String? ?? '');
+    return Opsi(_teks(m['id']), _teks(m['teks']));
   }
 
   Json keMap() => {'id': id, 'teks': teks};
@@ -472,7 +475,10 @@ class KunciIsian {
     return KunciIsian(
       jawaban: _daftar(m['jawaban'], (e) => '$e'),
       numerik: m['numerik'] != false,
-      toleransi: (m['toleransi'] as num?)?.toDouble() ?? 0,
+      toleransi: switch (m['toleransi']) {
+        final num n => n.toDouble(),
+        _ => 0,
+      },
     );
   }
 

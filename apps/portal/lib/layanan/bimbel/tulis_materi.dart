@@ -91,19 +91,21 @@ String namaBerkasAman(String nama) {
   return bersih.substring(0, Kontrak.batasMateriNamaMaks - akhiran.length) + akhiran;
 }
 
-/// Pesan galat untuk judul materi, atau null bila sah (1..120 karakter setelah dirapikan).
+/// Pesan galat untuk judul materi, atau null bila sah (1..120 karakter setelah dirapikan, tanpa tautan rapat).
 String? pesanJudulMateri(String? v) {
   final j = (v ?? '').trim();
   if (j.isEmpty) return 'Judul belum diisi.';
   if (j.length > Kontrak.batasMateriJudulMaks) return 'Judul terlalu panjang (maksimal ${Kontrak.batasMateriJudulMaks} karakter).';
+  if (!bukanTautanRapat(j)) return 'Judul tidak boleh memuat tautan rapat (Meet atau Zoom).';
   return null;
 }
 
-/// Pesan galat untuk tautan materi, atau null bila sah (https, tanpa kredensial, maksimal 500 karakter).
+/// Pesan galat untuk tautan materi, atau null bila sah (https, tanpa kredensial, maksimal 500 karakter, bukan tautan rapat).
 String? pesanTautanMateri(String? v) {
   final t = (v ?? '').trim();
   if (t.isEmpty) return 'Tautan belum diisi.';
   if (t.length > Kontrak.batasMateriUrlMaks) return 'Tautan terlalu panjang (maksimal ${Kontrak.batasMateriUrlMaks} karakter).';
+  if (!bukanTautanRapat(t)) return 'Tautan rapat (Meet atau Zoom) tidak bisa dijadikan materi. Tautan rapat dibagikan fasilitator.';
   if (!tautanMateriValid(t)) return 'Tautan harus diawali https:// dan berupa alamat situs yang lengkap, misalnya https://contoh.id/materi.';
   return null;
 }

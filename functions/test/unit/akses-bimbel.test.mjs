@@ -202,6 +202,24 @@ test("callable tanpa aksi: harus masuk dan terverifikasi sebelum pengendali berj
   }
 });
 
+test("callable admin tryout: harus masuk dan terverifikasi sebelum Firestore dibaca (A-222)", async () => {
+  const masukan = {
+    aturPengerjaan: [{}, { aksi: "tambahWaktu", ujianId: "u1", uid: "s1", subtesId: "pu", menit: 5 }, { aksi: "hapusTryout", ujianId: "u1" }],
+    hitungSkor: [{}, { ujianId: "u1" }, { ujianId: "u1", aksi: "tarik" }],
+  };
+  for (const [nama, daftar] of Object.entries(masukan)) {
+    for (const data of daftar) {
+      const ket = `${nama} ${JSON.stringify(data)}`;
+      await assert.rejects(akar[nama].run({ data }), kodeDan("unauthenticated", "Silakan masuk terlebih dahulu."), ket);
+      await assert.rejects(
+        akar[nama].run(reqMasuk(data, { firebase: { sign_in_provider: "password" }, email_verified: false })),
+        kodeDan("failed-precondition", "Verifikasi email kamu terlebih dahulu."),
+        ket,
+      );
+    }
+  }
+});
+
 test("ambilFoto: aksi opsional (A-141); aksi yang tidak dikenal ditolak sebelum Firestore dibaca", async () => {
   for (const aksi of ["tidakAda", "constructor", 1, null]) {
     await assert.rejects(barrel.ambilFoto.run(reqMasuk({ aksi })), kodeDan("invalid-argument", "Aksi tidak dikenal."), String(aksi));

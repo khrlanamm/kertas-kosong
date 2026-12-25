@@ -80,7 +80,7 @@ class BarisJadwal extends StatelessWidget {
   final Pertemuan pertemuan;
   final TampilProgram tampil;
 
-  /// Tautan Meet pertemuan ini; hanya dipakai bila [TampilProgram.bolehMeet].
+  /// Tautan Meet pertemuan ini; hanya dipakai bila [TampilProgram.bolehMeetPada] waktu [sekarang].
   final Meet? meet;
   final DateTime sekarang;
   final VoidCallback padaBuka;
@@ -103,7 +103,7 @@ class BarisJadwal extends StatelessWidget {
     final judul = pertemuan.judul.trim();
     final tema = Theme.of(context).textTheme;
     // Tombol Meet berbingkai perlu jarak bawah penuh; "Lihat detail" saja sudah punya ruang di sasaran sentuhnya.
-    final adaMeet = tampil.bolehMeet && !const {AksesMeet.tidakDijadwalkan, AksesMeet.selesai}.contains(aksesMeet(pertemuan, meet, sekarang));
+    final adaMeet = tampil.bolehMeetPada(sekarang) && !const {AksesMeet.tidakDijadwalkan, AksesMeet.selesai}.contains(aksesMeet(pertemuan, meet, sekarang));
     return Semantics(
       container: true,
       child: Material(
