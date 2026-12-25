@@ -1,12 +1,65 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/model.dart' show TipeSoal;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_bank.dart';
 
 import 'bantu_bank.dart';
+
+class _FirestorePalsu implements FirebaseFirestore {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Storage palsu untuk satu unggahan yang ditolak dengan [galat]; [tersimpan]: berkasnya sudah sampai di server.
+class _StoragePalsu implements FirebaseStorage {
+  _StoragePalsu({required this.tersimpan, required this.galat});
+
+  final bool tersimpan;
+  final String galat;
+
+  @override
+  Reference ref([String? path]) => _BerkasPalsu(this, path!);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _BerkasPalsu implements Reference {
+  _BerkasPalsu(this._storage, this._jalur);
+
+  final _StoragePalsu _storage;
+  final String _jalur;
+
+  @override
+  UploadTask putData(Uint8List data, [SettableMetadata? metadata]) => _UnggahanDitolak(_storage.galat);
+
+  @override
+  Future<String> getDownloadURL() async => _storage.tersimpan ? 'https://contoh.id/$_jalur' : throw _galatStorage('object-not-found');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _UnggahanDitolak implements UploadTask {
+  _UnggahanDitolak(this._kode);
+
+  final String _kode;
+
+  @override
+  Future<R> then<R>(FutureOr<R> Function(TaskSnapshot) onValue, {Function? onError}) =>
+      Future<TaskSnapshot>.error(_galatStorage(_kode)).then(onValue, onError: onError);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+FirebaseException _galatStorage(String kode) => FirebaseException(plugin: 'firebase_storage', code: kode);
 
 void main() {
   group('payload sesuai firestore.rules', () {
@@ -104,6 +157,24 @@ void main() {
       expect(periksaGambarBank('a.png', 'png', besar), 'Ukuran gambar harus kurang dari 2 MB.', reason: 'tepat 2 MiB ditolak');
       final cukup = Uint8List(batasGambarBankByte - 1)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
       expect(periksaGambarBank('a.png', 'png', cukup), isNull);
+    });
+  });
+
+  group('unggah gambar yang ditolak', () {
+    Future<String> unggah(_StoragePalsu storage) => TulisBank(_FirestorePalsu(), storage).unggahGambar('u1', pngKecil(), 'grafik 1.png');
+
+    test('sudah sampai, tetapi jawabannya hilang dan kiriman ulang SDK ditolak: gambarnya dipakai', () async {
+      final storage = _StoragePalsu(tersimpan: true, galat: 'unauthorized');
+      expect(await unggah(storage), matches(RegExp(r'^https://contoh\.id/bank/u1/\d+-grafik_1\.png$')));
+    });
+
+    test('tidak pernah sampai: galat aslinya', () async {
+      for (final kode in ['unauthorized', 'retry-limit-exceeded']) {
+        await expectLater(
+          unggah(_StoragePalsu(tersimpan: false, galat: kode)),
+          throwsA(isA<GalatBimbel>().having((g) => g.kode, 'kode', kode)),
+        );
+      }
     });
   });
 
