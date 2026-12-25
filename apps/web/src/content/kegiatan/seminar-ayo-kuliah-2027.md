@@ -6,7 +6,7 @@ tanggal: 2027-01-16
 waktu: 08.00-12.00 WIB
 lokasi: SMAN 1 Kembangbahu, Lamongan
 peta: https://www.google.com/maps/search/?api=1&query=SMAN+1+Kembangbahu+Lamongan
-ringkasan: Seminar gratis untuk siswa SMA, SMK, dan sederajat, serta lulusan (gap year), tentang alasan kuliah, beasiswa, dan persiapan dunia perkuliahan.
+ringkasan: Seminar gratis untuk siswa SMA, SMK, sederajat, dan gap year tentang alasan kuliah, beasiswa, dan dunia perkuliahan.
 deskripsi: Seminar gratis Komunitas Kertas Kosong. Sabtu, 16 Januari 2027, 08.00-12.00 WIB di SMAN 1 Kembangbahu, Lamongan. Daftar 31 Des 2026 - 15 Jan 2027.
 poster: ../../assets/foto/seminar/seminar-2026-peserta-lesehan.jpg
 posterAlt: Peserta Seminar Ayo Kuliah 2026 duduk lesehan di aula sekolah
