@@ -234,6 +234,8 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
     ].join(' · ');
     final tema = Theme.of(context).textTheme;
     return Card(
+      // Judul yang bisa ditekan, tombol, dan isi yang dibuka dibacakan sendiri-sendiri, bukan sebagai satu kartu.
+      semanticContainer: false,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,13 +270,16 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TombolRekaman(url: p.linkRekaman),
-                Semantics(
-                  expanded: _terbuka,
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
-                    onPressed: () => setState(() => _terbuka = !_terbuka),
-                    icon: Icon(_terbuka ? Icons.expand_less : Icons.expand_more),
-                    label: Text(_terbuka ? 'Tutup materi dan kehadiran' : 'Materi dan kehadiran'),
+                // Keadaan terbuka milik tombolnya, bukan milik kartunya.
+                MergeSemantics(
+                  child: Semantics(
+                    expanded: _terbuka,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
+                      onPressed: () => setState(() => _terbuka = !_terbuka),
+                      icon: Icon(_terbuka ? Icons.expand_less : Icons.expand_more),
+                      label: Text(_terbuka ? 'Tutup materi dan kehadiran' : 'Materi dan kehadiran'),
+                    ),
                   ),
                 ),
               ],
