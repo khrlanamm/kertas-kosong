@@ -10,7 +10,8 @@ typedef _Menu = ({IconData ikon, String label, String rute});
 
 /// Kerangka panel admin dengan enam menu: rel samping mulai 900 dp di bawah [BilahMerekAdmin], bilah bawah di bawahnya. Bilah bawah memuat keenam menu
 /// mulai [lebarEnamMenu]; di ponsel hanya empat menu pertama ditambah **Lainnya**, yang membuka lembar bawah berisi sisanya
-/// (Alumni dan Kabar).
+/// (Alumni dan Kabar). Di dalam editor satu program, bilah bawah tidak tampil di ponsel dan bilah merek tidak tampil di layar
+/// pendek ([tinggiPendek]): editor itu punya tombol Kembali sendiri, dan ruangnya dipakai isian.
 class AdminShell extends StatelessWidget {
   const AdminShell({super.key, required this.lokasi, required this.child});
 
@@ -30,6 +31,10 @@ class AdminShell extends StatelessWidget {
   /// [_menuPonsel] menu pertama dan item **Lainnya** untuk sisanya.
   static const double lebarEnamMenu = 480;
 
+  /// Di bawah tinggi ini (ponsel mendatar, atau jendela laptop yang diperbesar) bilah yang tidak penting menyingkir dari editor
+  /// program supaya isiannya terlihat.
+  static const double tinggiPendek = 480;
+
   /// Jumlah menu yang langsung tampil di bilah bawah ponsel; item kelima adalah **Lainnya**.
   static const int _menuPonsel = 4;
 
@@ -41,7 +46,9 @@ class AdminShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lebarLayar = MediaQuery.sizeOf(context).width;
+    final Size(width: lebarLayar, height: tinggiLayar) = MediaQuery.sizeOf(context);
+    final dalamProgram = lokasi.startsWith('${Rute.adminProgram}/');
+    final pendek = tinggiLayar < tinggiPendek;
     final terpilih = _terpilih(lokasi);
     if (lebarLayar < 900) {
       final enam = lebarLayar >= lebarEnamMenu;
@@ -76,17 +83,20 @@ class AdminShell extends StatelessWidget {
           child: bilah,
         );
       }
+      // Satu Scaffold untuk kedua keadaan: isian yang belum disimpan tidak hilang saat ponsel diputar.
       return Scaffold(
         body: child,
-        bottomNavigationBar: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
-          child: bilah,
-        ),
+        bottomNavigationBar: dalamProgram && (pendek || lebarLayar < 600)
+            ? null
+            : DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
+                child: bilah,
+              ),
       );
     }
     return Scaffold(
-      appBar: const BilahMerekAdmin(),
+      appBar: dalamProgram && pendek ? null : const BilahMerekAdmin(),
       body: Row(
         children: [
           NavigationRail(

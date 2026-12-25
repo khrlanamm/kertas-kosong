@@ -42,11 +42,26 @@ FakeRepoBimbel _repo() {
     ..isiPertemuan(p.id, [])
     ..isiSlot(p.id, [])
     ..isiPendaftarProgram(p.id, [])
-    ..isiMeet(p.id, []);
+    ..isiMeet(p.id, [])
+    ..isiKampanye(p.id, [])
+    ..isiKabarProgramAdmin(p.id, []);
 }
 
+/// Ruang isi langkah di antara header dan tepi bawah editor, apa pun langkahnya.
+double _tinggiIsi(WidgetTester tester) => tester.getSize(find.byType(InfoLangkah)).height;
+
+final Finder _tombolSimpan = find.byKey(const Key('simpan-langkah'));
+
 /// Buka editor dengan header setinggi mungkin: panel kesiapan terbuka berisi empat butir dan catatan server.
-Future<FakeFungsiBimbel> _buka(WidgetTester tester, {String tab = 'info', double lebar = 360, double tinggi = 640, double skala = 1.0, bool shell = false}) async {
+Future<FakeFungsiBimbel> _buka(
+  WidgetTester tester, {
+  String tab = 'info',
+  double lebar = 360,
+  double tinggi = 640,
+  double skala = 1.0,
+  bool shell = false,
+  FakeRepoBimbel? repo,
+}) async {
   final fungsi = FakeFungsiBimbel()
     ..atur(Kontrak.callableKelolaProgram, _kesiapanTinggi(), aksi: Kontrak.aksiKelolaProgramKesiapan)
     ..atur(
@@ -54,7 +69,11 @@ Future<FakeFungsiBimbel> _buka(WidgetTester tester, {String tab = 'info', double
       {'programId': idProgramContoh, 'peringatan': ['Pertemuan 3 jatuh di luar rentang fase baru.', 'Satu catatan lagi dari server supaya spanduknya tinggi.']},
       aksi: Kontrak.aksiKelolaProgramSimpan,
     );
-  await pasangAdmin(tester, repo: _repo(), fungsi: fungsi, lokasi: '/admin/program/$idProgramContoh?tab=$tab', lebar: lebar, tinggi: tinggi, skala: skala, shell: shell);
+  // Langkah Sertifikat memuat calon dan daftar sertifikatnya sendiri.
+  fungsi
+    ..atur(Kontrak.callableKelolaKabar, {'jenis': 'bimbel', 'terpotong': false, 'calon': <Object?>[]}, aksi: Kontrak.aksiKelolaKabarSertifikatCalon)
+    ..atur(Kontrak.callableKelolaKabar, {'terpotong': false, 'sertifikat': <Object?>[]}, aksi: Kontrak.aksiKelolaKabarSertifikatDaftar);
+  await pasangAdmin(tester, repo: repo ?? _repo(), fungsi: fungsi, lokasi: '/admin/program/$idProgramContoh?tab=$tab', lebar: lebar, tinggi: tinggi, skala: skala, shell: shell);
   return fungsi;
 }
 
@@ -208,6 +227,128 @@ void main() {
         expect(tester.getSize(find.byType(LangkahPoin)).height, greaterThanOrEqualTo(_isiMin));
       });
     }
+  });
+
+  // Ponsel yang diputar: tingginya tinggal 300 sampai 430 dp, dan ponsel besar (915 dan 932) memakai susunan layar lebar.
+  group('ponsel mendatar (A-211)', () {
+    // Langkah, dengan satu isian dan nilai barunya untuk langkah yang punya tombol Simpan.
+    const langkah = {
+      'info': ('Judul', 'Judul baru'),
+      'struktur': ('Nama mapel 1', 'Penalaran baru'),
+      'pendaftaran': ('Kuota peserta (1 sampai 300)', '30'),
+      'poin': ('Poin hadir', '30'),
+      'sertifikat': ('Templat nomor', '{n}/K3/2027'),
+      'pemantauan': null,
+      'kabar': null,
+      'penempatan': null,
+    };
+
+    for (final (lebar, tinggi) in const [(844.0, 390.0), (844.0, 340.0), (740.0, 300.0), (667.0, 320.0), (932.0, 430.0), (915.0, 360.0)]) {
+      testWidgets('$lebar x $tinggi: isi langkah terlihat dan Simpan bisa ditekan', (tester) async {
+        for (final MapEntry(key: tab, value: isian) in langkah.entries) {
+          final fungsi = await _buka(tester, tab: tab, lebar: lebar, tinggi: tinggi, shell: true);
+          expect(tester.takeException(), isNull, reason: tab);
+          expect(_tinggiIsi(tester), greaterThanOrEqualTo(120), reason: tab);
+          expect(find.byType(NavigationBar), findsNothing, reason: tab);
+          if (isian == null) continue;
+          final (kolom, nilai) = isian;
+          await isi(tester, find.widgetWithText(TextField, kolom), nilai);
+          expect(_tombolSimpan.hitTestable(), findsOneWidget, reason: tab);
+          expect(find.text('Belum disimpan').hitTestable(), findsWidgets, reason: tab);
+          await tester.tap(_tombolSimpan);
+          await tester.pumpAndSettle();
+          expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan), hasLength(1), reason: tab);
+          expect(tester.takeException(), isNull, reason: '$tab, sesudah simpan');
+          await tutupPesan(tester);
+        }
+      });
+    }
+
+    testWidgets('spanduk perubahan orang lain tetap tampil dengan tombol Muat ulang', (tester) async {
+      final repo = _repo();
+      await _buka(tester, tab: 'poin', lebar: 844, tinggi: 390, shell: true, repo: repo);
+      final p = programUbah(timpa: {'diperbarui': ts(DateTime.utc(2027, 1, 2, 9)), 'diperbaruiOleh': 'uid-admin-lain'});
+      repo.isiProgram(p.id, p);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(OutlinedButton, 'Muat ulang').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(_tinggiIsi(tester), greaterThanOrEqualTo(120));
+    });
+
+    for (final (lebar, tinggi, keyboard) in const [(844.0, 390.0, 200.0), (844.0, 340.0, 180.0), (915.0, 412.0, 200.0)]) {
+      testWidgets('$lebar x $tinggi sambil mengetik: kolomnya terlihat di atas keyboard', (tester) async {
+        await _buka(tester, tab: 'poin', lebar: lebar, tinggi: tinggi, shell: true);
+        final kolom = find.widgetWithText(TextField, 'Poin hadir');
+        await isi(tester, kolom, '30');
+        keyboardTerbuka(tester, keyboard);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(kolom);
+        await tester.pumpAndSettle();
+        expect(kolom.hitTestable(), findsOneWidget);
+        expect(tester.getBottomLeft(kolom).dy, lessThanOrEqualTo(tinggi - keyboard));
+        expect(_tombolSimpan.hitTestable(), findsOneWidget);
+
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('langkah-poin')).hitTestable(), findsOneWidget, reason: 'deretan langkah kembali di tempatnya');
+      });
+    }
+
+    testWidgets('skala teks 2: tanpa overflow, dan Simpan bisa ditekan, juga sambil mengetik', (tester) async {
+      for (final (lebar, tinggi) in const [(844.0, 390.0), (667.0, 320.0), (911.0, 433.0)]) {
+        await _buka(tester, tab: 'poin', lebar: lebar, tinggi: tinggi, skala: 2, shell: true);
+        await isi(tester, find.widgetWithText(TextField, 'Poin hadir'), '30');
+        for (final keyboard in [0.0, 170.0]) {
+          keyboardTerbuka(tester, keyboard);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$lebar x $tinggi, keyboard $keyboard');
+          expect(_tombolSimpan.hitTestable(), findsOneWidget, reason: '$lebar x $tinggi, keyboard $keyboard');
+        }
+        tester.view.resetViewInsets();
+      }
+    });
+
+    testWidgets('memutar ponsel tidak membuang isian; di dalam program menu bawah tidak tampil di kedua posisi', (tester) async {
+      await _buka(tester, lebar: 390, tinggi: 844, shell: true);
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Judul yang belum disimpan');
+      for (final ukuran in const [Size(844, 390), Size(390, 844)]) {
+        tester.view.physicalSize = ukuran;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$ukuran');
+        expect(find.widgetWithText(TextField, 'Judul yang belum disimpan'), findsOneWidget, reason: '$ukuran');
+        expect(find.text('Belum disimpan'), findsWidgets, reason: '$ukuran');
+        expect(find.byType(NavigationBar), findsNothing, reason: '$ukuran');
+      }
+    });
+
+    // Jendela laptop yang diperbesar 150 persen juga selebar dan sependek ini, dan tidak bisa diputar.
+    testWidgets('911 x 433 (susunan layar lebar): panel kesiapan tetap ada di atas isian', (tester) async {
+      await _buka(tester, tab: 'poin', lebar: 911, tinggi: 433, shell: true);
+      expect(find.byKey(const Key('lipat-kesiapan')).hitTestable(), findsOneWidget);
+      expect(_tinggiIsi(tester), greaterThanOrEqualTo(_isiMin));
+      expect(_tombolSimpan.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('daftar program tetap punya menu bawah', (tester) async {
+      await pasangAdmin(tester, repo: _repo(), lokasi: '/admin/program', lebar: 844, tinggi: 390, shell: true);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    });
+  });
+
+  testWidgets('ponsel 360 x 640: menu bawah menyingkir di dalam program, dan kembali di daftar program (A-211)', (tester) async {
+    await _buka(tester, tab: 'pendaftaran', shell: true);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.drag(find.byType(InfoLangkah), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelKesiapan), findsNothing, reason: 'panel kesiapan menyingkir begitu isi digulir');
+    expect(_tinggiIsi(tester), greaterThanOrEqualTo(400));
+    expect(_tombolSimpan.hitTestable(), findsOneWidget);
+    await ketuk(tester, find.byType(BackButton));
+    expect(find.text('Bimbel UTBK Angkatan Contoh'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
   });
 
   group('tanpa keyboard', () {

@@ -38,7 +38,7 @@ Future<GoRouter> _pasang(WidgetTester tester, {String lokasi = Rute.adminAlumni,
       ShellRoute(
         builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child),
         routes: [
-          for (final r in [Rute.adminProgram, Rute.adminUjian, Rute.adminBankSoal, Rute.adminPengguna, Rute.adminAlumni, Rute.adminKabar, _ruteLain])
+          for (final r in [Rute.adminProgram, _ruteEditorProgram, Rute.adminUjian, Rute.adminBankSoal, Rute.adminPengguna, Rute.adminAlumni, Rute.adminKabar, _ruteLain])
             GoRoute(path: r, builder: (context, state) => Center(child: Text('isi $r'))),
         ],
       ),
@@ -58,6 +58,9 @@ Future<GoRouter> _pasang(WidgetTester tester, {String lokasi = Rute.adminAlumni,
 
 /// Rute admin di luar keenam menu (tidak ada di portal saat ini): tidak boleh menyorot menu mana pun.
 const String _ruteLain = '/admin/lain';
+
+/// Editor satu program.
+const String _ruteEditorProgram = '${Rute.adminProgram}/p1';
 
 Finder _label(String teks) => find.descendant(of: find.byType(NavigationBar), matching: find.text(teks));
 
@@ -158,6 +161,30 @@ void main() {
     await _pasang(tester);
     expect(find.byType(BilahMerekAdmin), findsNothing);
     expect(find.byType(MerekTautan), findsNothing);
+  });
+
+  // Editor program punya tombol Kembali sendiri, dan ruang isian di ponsel lebih berguna daripada menu bawah.
+  testWidgets('editor program: menu bawah tidak tampil di ponsel tegak dan mendatar, tetapi tetap di tablet; halaman lain tidak berubah (A-211)', (tester) async {
+    final bilah = find.byType(NavigationBar);
+    for (final (lebar, tinggi, tampil) in const [(390.0, 844.0, false), (599.0, 900.0, false), (600.0, 900.0, true), (844.0, 479.0, false), (844.0, 480.0, true), (768.0, 1024.0, true)]) {
+      await _pasang(tester, lokasi: _ruteEditorProgram, lebar: lebar, tinggi: tinggi);
+      expect(bilah, tampil ? findsOneWidget : findsNothing, reason: '$lebar x $tinggi');
+      expect(find.text('isi $_ruteEditorProgram'), findsOneWidget);
+    }
+    // Susunan layar lebar: rel tetap ada, dan bilah merek menyingkir hanya di layar pendek.
+    for (final (lebar, tinggi, tampil) in const [(1280.0, 800.0, true), (932.0, 430.0, false)]) {
+      await _pasang(tester, lokasi: _ruteEditorProgram, lebar: lebar, tinggi: tinggi);
+      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).selectedIndex, 0);
+      expect(find.byType(BilahMerekAdmin), tampil ? findsOneWidget : findsNothing, reason: '$lebar x $tinggi');
+    }
+    for (final lokasi in [Rute.adminProgram, Rute.adminKabar]) {
+      for (final (lebar, tinggi) in const [(390.0, 844.0), (844.0, 390.0)]) {
+        await _pasang(tester, lokasi: lokasi, lebar: lebar, tinggi: tinggi);
+        expect(bilah, findsOneWidget, reason: '$lokasi, $lebar x $tinggi');
+      }
+      await _pasang(tester, lokasi: lokasi, lebar: 932, tinggi: 430);
+      expect(find.byType(BilahMerekAdmin), findsOneWidget, reason: lokasi);
+    }
   });
 
   testWidgets('rel: ketuk Kabar membuka /admin/kabar dan menyorotnya', (tester) async {

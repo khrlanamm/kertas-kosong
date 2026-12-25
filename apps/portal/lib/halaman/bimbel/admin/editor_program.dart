@@ -15,6 +15,7 @@ import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../../admin/admin_shell.dart' show AdminShell;
 import 'jadwal/kesiapan_provider.dart' show kesiapanLengkap, kesiapanProgramProvider;
 import 'jadwal/pindah_langkah.dart';
 import 'langkah_absen_seminar.dart';
@@ -592,8 +593,9 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   }
 
   /// Header editor: status dan penanda "Belum disimpan", lalu spanduk dan panel kesiapan, setinggi paling banyak [tinggiMaks].
-  /// [ringkas] (layar sempit saat keyboard terbuka) hanya menampilkan baris status. [tanpaKesiapan] (layar sempit saat isi
-  /// sudah digulir turun) hanya menyembunyikan panel kesiapan: spanduk (catatan server sesudah Simpan, konflik) tetap terlihat.
+  /// [ringkas] (ruang sempit: sedang mengetik di ponsel, atau layar pendek) menaruh tombol Simpan di baris status.
+  /// [mengetik] hanya menampilkan baris status itu. [tanpaKesiapan] (ponsel saat isi sudah digulir turun, atau mendatar) hanya
+  /// menyembunyikan panel kesiapan: spanduk (catatan server sesudah Simpan, konflik) tetap terlihat.
   ///
   /// Tiap bagian punya ruang gulirnya sendiri: baris status paling banyak setengah tinggi header, lalu spanduk dan panel
   /// berbagi sisanya (panel dua kali bagian spanduk). Kepala panel kesiapan dengan tombol lipatnya jadi selalu terlihat, tidak
@@ -603,6 +605,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     ProgramBimbel p, {
     required String aktif,
     required bool diubahLain,
+    required bool mengetik,
     required bool ringkas,
     required bool tanpaKesiapan,
     required bool lebar,
@@ -631,8 +634,8 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
           ),
       ],
     );
-    // Keyboard terbuka di ponsel: tidak ada bilah bawah (ruang isian sempit), tombol Simpan pindah ke kanan baris status,
-    // di luar ruang gulirnya supaya selalu terlihat.
+    // Ruang isian sempit: tidak ada bilah bawah, tombol Simpan pindah ke kanan baris status, di luar ruang gulirnya supaya
+    // selalu terlihat.
     final simpanRingkas = ListenableBuilder(
       listenable: _bilahSimpan,
       builder: (context, _) => !_bilahSimpan.aktif
@@ -680,7 +683,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         ),
       ],
     ];
-    final spandukTerlihat = spanduk.isNotEmpty && !ringkas;
+    final spandukTerlihat = spanduk.isNotEmpty && !mengetik;
     final adaPanel = !selesai && !dihapus;
     final panelTerlihat = adaPanel && !tanpaKesiapan;
     return ConstrainedBox(
@@ -698,19 +701,14 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Flexible(
-                    flex: ringkas ? 1 : 0,
-                    child: ringkas
-                        ? Row(
-                            children: [
-                              Expanded(child: SingleChildScrollView(primary: false, child: statusBaris)),
-                              simpanRingkas,
-                            ],
-                          )
-                        : ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: c.maxHeight / 2),
-                            child: SingleChildScrollView(primary: false, child: statusBaris),
-                          ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: mengetik ? c.maxHeight : c.maxHeight / 2),
+                    child: Row(
+                      children: [
+                        Expanded(child: SingleChildScrollView(primary: false, child: statusBaris)),
+                        if (ringkas) simpanRingkas,
+                      ],
+                    ),
                   ),
                   Flexible(
                     flex: spandukTerlihat ? 1 : 0,
@@ -745,8 +743,8 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   }
 
   /// Bilah Simpan yang menempel di bawah isi langkah: penanda "Belum disimpan"/"Tersimpan" dan tombol Simpan langkah yang
-  /// sedang dibuka. Hanya untuk langkah berisian yang bisa diubah (yang memasang [BarisSimpan]); tidak tampil di ponsel saat
-  /// keyboard terbuka ([ringkas]): tombolnya ada di baris status.
+  /// sedang dibuka. Hanya untuk langkah berisian yang bisa diubah (yang memasang [BarisSimpan]); tidak tampil saat ruangnya
+  /// sempit ([ringkas]): tombolnya ada di baris status.
   Widget _bilahBawah({required bool ringkas}) => ListenableBuilder(
     listenable: _bilahSimpan,
     builder: (context, _) {
@@ -800,23 +798,38 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     // Body Scaffold mengecil saat keyboard layar terbuka, tetapi MediaQuery.sizeOf tidak. Di ponsel header yang tinggi
     // (spanduk dan panel kesiapan) menghabiskan ruang isian, jadi saat mengetik header diciutkan ke baris status dan batas
     // tingginya dihitung dari ruang yang tersisa di atas keyboard. Saat isi sudah digulir turun, panel kesiapan disembunyikan.
+    // Di layar pendek (ponsel mendatar) header, deretan langkah, dan bilah Simpan bersama-sama lebih tinggi daripada layarnya:
+    // bilah Simpan dan panel kesiapan menyingkir, dan selagi mengetik juga bilah judul dan deretan langkah.
     final keyboard = _tinggiKeyboard(context);
+    final pendek = ukuran.height < AdminShell.tinggiPendek;
     if (_langkahDigulir != aktif) {
       _langkahDigulir = aktif;
       _isiDigulir = false;
     }
-    final ringkas = !lebar && keyboard > 0;
-    final tanpaKesiapan = ringkas || (!lebar && _isiDigulir);
+    final mengetik = keyboard > 0 && (!lebar || pendek);
+    final hanyaIsian = mengetik && pendek;
+    final ringkas = mengetik || pendek;
+    final tanpaKesiapan = mengetik || (!lebar && (pendek || _isiDigulir));
     // Layar lebar memberi header lebih banyak ruang (55%): panel kesiapan terlipat sejak awal, jadi ruang ini baru terpakai
     // saat admin membukanya sendiri atau ada penghalang, dan saat itu daftar butirnya yang ingin dibaca.
-    final tinggiHeaderPenuh = (ukuran.height - keyboard) * (lebar ? 0.55 : 0.4);
-    final tinggiHeaderMaks = ringkas ? (ukuran.height - keyboard) * 0.2 : tinggiHeaderPenuh;
+    final tinggiHeaderPenuh = (ukuran.height - keyboard) * (lebar && !pendek ? 0.55 : 0.4);
+    // Baris status selalu cukup untuk tombol Simpan utuh.
+    final tinggiHeaderMaks = mengetik ? math.max(56.0, (ukuran.height - keyboard) * 0.2) : tinggiHeaderPenuh;
     final isi = NotificationListener<ScrollUpdateNotification>(
       key: _kunciIsi,
       onNotification: (n) => !lebar && _pantauGulir(n, tinggiHeaderPenuh),
       child: _isi(p, aktif),
     );
-    final atas = _bagianAtas(p, aktif: aktif, diubahLain: diubahLain, ringkas: ringkas, tanpaKesiapan: tanpaKesiapan, lebar: lebar, tinggiMaks: tinggiHeaderMaks);
+    final atas = _bagianAtas(
+      p,
+      aktif: aktif,
+      diubahLain: diubahLain,
+      mengetik: mengetik,
+      ringkas: ringkas,
+      tanpaKesiapan: tanpaKesiapan,
+      lebar: lebar,
+      tinggiMaks: tinggiHeaderMaks,
+    );
     // Langkah aktif digulir ke tengah daftarnya saat editor dibuka dan setiap kali langkah berganti. Pindah program dan ukuran layar
     // yang berubah (putar layar, jendela diubah ukurannya) juga menggesernya keluar dari layar.
     final chip = lebar ? 'rel-$aktif' : aktif;
@@ -831,21 +844,23 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         if (!didPop) _kembali();
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: BackButton(onPressed: _kembali),
-          title: JudulBilah(p.judul.isEmpty ? '(tanpa judul)' : p.judul),
-          actions: [
-            IconButton(
-              tooltip: 'Lihat sebagai siswa',
-              onPressed: () {
-                final router = GoRouter.maybeOf(context);
-                if (router != null) router.push(Rute.program(p.id));
-              },
-              icon: const Icon(Icons.visibility_outlined),
-            ),
-            const MenuAkun(),
-          ],
-        ),
+        appBar: hanyaIsian
+            ? null
+            : AppBar(
+                leading: BackButton(onPressed: _kembali),
+                title: JudulBilah(p.judul.isEmpty ? '(tanpa judul)' : p.judul),
+                actions: [
+                  IconButton(
+                    tooltip: 'Lihat sebagai siswa',
+                    onPressed: () {
+                      final router = GoRouter.maybeOf(context);
+                      if (router != null) router.push(Rute.program(p.id));
+                    },
+                    icon: const Icon(Icons.visibility_outlined),
+                  ),
+                  const MenuAkun(),
+                ],
+              ),
         body: lebar
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -867,7 +882,11 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
             : Column(
                 children: [
                   atas,
-                  ColoredBox(color: Colors.white, child: _deretChip(p, aktif)),
+                  // Disembunyikan, bukan dibuang: posisi gulir deretannya bertahan.
+                  Offstage(
+                    offstage: hanyaIsian,
+                    child: ColoredBox(color: Colors.white, child: _deretChip(p, aktif)),
+                  ),
                   const Divider(height: 1),
                   Expanded(child: isi),
                   _bilahBawah(ringkas: ringkas),
