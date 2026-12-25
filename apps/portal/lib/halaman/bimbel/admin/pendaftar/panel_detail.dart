@@ -103,8 +103,16 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
     });
     try {
       // Alasan yang sudah diketik ikut tersimpan lebih dulu: setelah ditolak, pendaftar pindah daftar dan kotaknya dibangun ulang.
-      if (!await _catatanPendaftar.simpanBilaPerlu() || !await _catatanTim.simpanBilaPerlu()) {
-        _kabar('Catatan belum bisa disimpan, jadi keputusan belum dikirim. Coba lagi.', galat: true);
+      // Bentrok dengan catatan admin lain diperiksa lebih dulu, supaya tidak ada satu pun yang terkirim sebelum dipilih.
+      String? bentrok() => _catatanPendaftar.judulBentrok ?? _catatanTim.judulBentrok;
+      if (bentrok() != null || !await _catatanPendaftar.simpanBilaPerlu() || !await _catatanTim.simpanBilaPerlu()) {
+        final judul = bentrok();
+        _kabar(
+          judul != null
+              ? '$judul baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'
+              : 'Catatan belum bisa disimpan, jadi keputusan belum dikirim. Coba lagi.',
+          galat: true,
+        );
         return;
       }
       if (!mounted) return;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -617,6 +618,200 @@ void main() {
       await ketukDi(tester, find.text('Simpan catatan'));
       expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
       expect(find.text('Belum disimpan'), findsOneWidget);
+    });
+
+    group('catatan yang diubah admin lain selagi diketik (A-212)', () {
+      const ketikan = 'Lengkapi berkas. Bawa rapor.';
+      const punyaLain = 'Sudah wawancara, nilainya baik.';
+      const spanduk = 'Catatan ini baru diubah admin lain: "$punyaLain"';
+      final kotak = find.widgetWithText(TextField, 'Catatan untuk pendaftar');
+
+      TextField kolom(WidgetTester tester) => tester.widget<TextField>(kotak);
+      bool aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(tombol(teks)).onPressed != null;
+      void adminLain(FakeRepoBimbel repo, String catatan) => repo.isiPendaftarProgram(pid, [buatPeserta('p1', catatan: catatan)]);
+
+      /// Buka panel p1, ketik [isi] di catatan untuk pendaftar, lalu admin lain menyimpan [baru].
+      Future<({FakeRepoBimbel repo, FakeFungsiBimbel fungsi})> bentrok(
+        WidgetTester tester, {
+        String isi = ketikan,
+        String baru = punyaLain,
+        double lebar = 1280,
+        double tinggi = 1400,
+        double skala = 1.0,
+      }) async {
+        final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', catatan: 'Lengkapi berkas.')]), lebar: lebar, tinggi: tinggi, skala: skala);
+        programPutuskan(p.fungsi);
+        await gulirKe(tester, baris('p1'));
+        await bukaDetail(tester, 'p1');
+        await tester.ensureVisible(kotak);
+        await tester.enterText(kotak, isi);
+        await tester.pumpAndSettle();
+        adminLain(p.repo, baru);
+        await tester.pumpAndSettle();
+        return (repo: p.repo, fungsi: p.fungsi);
+      }
+
+      testWidgets('isi barunya tampil, dan tidak ada yang terkirim sebelum admin memilih', (tester) async {
+        final p = await bentrok(tester);
+        expect(find.text(spanduk), findsOneWidget);
+        expect(kolom(tester).controller!.text, ketikan);
+        expect(tester.state<EditableTextState>(find.descendant(of: kotak, matching: find.byType(EditableText))).widget.focusNode.hasFocus, isTrue, reason: 'masih bisa langsung mengetik');
+        expect(find.text('Belum disimpan'), findsOneWidget);
+        expect(aktif(tester, 'Simpan catatan'), isFalse);
+        await ketukDi(tester, find.text('Terima'));
+        expect(p.repo.catatanAdminDitulis, isEmpty);
+        expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), isEmpty);
+        expect(find.text('Catatan untuk pendaftar baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
+      });
+
+      testWidgets('Tetap pakai isianku: ketikan tetap dan bisa disimpan', (tester) async {
+        final p = await bentrok(tester);
+        await ketukDi(tester, find.text('Tetap pakai isianku'));
+        expect(find.text(spanduk), findsNothing);
+        expect(kolom(tester).controller!.text, ketikan);
+        await ketukDi(tester, find.text('Simpan catatan'));
+        expect(p.repo.catatanAdminDitulis.single.teks, ketikan);
+      });
+
+      testWidgets('Gabungkan: catatan admin lain ditambahkan di bawah ketikan', (tester) async {
+        final p = await bentrok(tester);
+        await ketukDi(tester, find.text('Gabungkan'));
+        expect(find.text(spanduk), findsNothing);
+        expect(kolom(tester).controller!.text, '$ketikan\n$punyaLain');
+        await ketukDi(tester, find.text('Terima'));
+        expect(p.repo.catatanAdminDitulis.single.teks, '$ketikan\n$punyaLain', reason: 'ikut tersimpan saat memutuskan');
+        expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), hasLength(1));
+      });
+
+      testWidgets('Pakai yang terbaru: kotak mengikuti catatan admin lain, dan panel bisa ditutup tanpa ditanya', (tester) async {
+        final p = await bentrok(tester);
+        await ketukDi(tester, find.text('Pakai yang terbaru'));
+        expect(find.text(spanduk), findsNothing);
+        expect(kolom(tester).controller!.text, punyaLain);
+        expect(find.text('Belum disimpan'), findsNothing);
+        expect(aktif(tester, 'Simpan catatan'), isFalse);
+        await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+        await tester.pumpAndSettle();
+        expect(find.byType(PanelDetailPendaftar), findsNothing);
+        expect(p.repo.catatanAdminDitulis, isEmpty);
+      });
+
+      testWidgets('Gabungkan mati bila hasilnya melebihi batas atau catatan admin lain kosong; isi panjang dipotong', (tester) async {
+        final p = await bentrok(tester, isi: 'a' * 300, baru: 'b' * 250);
+        expect(find.text('Catatan ini baru diubah admin lain: "${'b' * 200}…"'), findsOneWidget);
+        expect(aktif(tester, 'Gabungkan'), isFalse);
+        expect(aktif(tester, 'Tetap pakai isianku'), isTrue);
+        adminLain(p.repo, 'b' * 199);
+        await tester.pumpAndSettle();
+        expect(aktif(tester, 'Gabungkan'), isTrue, reason: 'tepat 500 karakter dengan baris barunya');
+        adminLain(p.repo, '');
+        await tester.pumpAndSettle();
+        expect(find.text('Catatan ini baru dikosongkan admin lain.'), findsOneWidget);
+        expect([for (final t in ['Pakai yang terbaru', 'Tetap pakai isianku', 'Gabungkan']) aktif(tester, t)], [true, true, false]);
+      });
+
+      testWidgets('spanduk hilang bila admin lain mengembalikan catatannya; kotak yang belum diedit mengikuti isi baru', (tester) async {
+        final p = await bentrok(tester);
+        adminLain(p.repo, 'Lengkapi berkas.');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('admin lain'), findsNothing);
+        expect(kolom(tester).controller!.text, ketikan);
+        expect(aktif(tester, 'Simpan catatan'), isTrue);
+
+        await tester.enterText(kotak, 'Lengkapi berkas.');
+        await tester.pumpAndSettle();
+        adminLain(p.repo, punyaLain);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('admin lain'), findsNothing);
+        expect(kolom(tester).controller!.text, punyaLain);
+      });
+
+      testWidgets('tulisan sendiri yang kembali dari server bukan bentrok, dan panel tahu tidak ada lagi yang belum disimpan', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', catatan: 'Lengkapi berkas.')]), tinggi: 1400);
+        final selesai = Completer<void>();
+        p.repo.selamaMenulisCatatanAdmin = (teks) {
+          adminLain(p.repo, teks);
+          return selesai.future;
+        };
+        await bukaDetail(tester, 'p1');
+        await tester.enterText(kotak, '$ketikan ');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Simpan catatan'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Simpan catatan'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(p.repo.catatanAdminDitulis.single.teks, ketikan);
+        expect(find.textContaining('admin lain'), findsNothing);
+        selesai.complete();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('admin lain'), findsNothing);
+        expect(find.text('Belum disimpan'), findsNothing);
+
+        // Admin lain kebetulan menyimpan kalimat yang sama persis dengan yang sedang diketik: tidak ada lagi yang belum disimpan.
+        await tester.enterText(kotak, punyaLain);
+        await tester.pumpAndSettle();
+        adminLain(p.repo, punyaLain);
+        await tester.pumpAndSettle();
+        expect(find.text('Belum disimpan'), findsNothing);
+        await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+        await tester.pumpAndSettle();
+        expect(find.byType(PanelDetailPendaftar), findsNothing);
+      });
+
+      testWidgets('admin lain menyimpan sesaat sesudah simpananku: yang tersimpan sekarang tidak disembunyikan', (tester) async {
+        // Dengan jeda, tulisan sendiri sempat tampil dulu; tanpa jeda, layar langsung menerima tulisan admin lain.
+        for (final jeda in const [Duration(milliseconds: 150), Duration.zero]) {
+          final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1', catatan: 'Lengkapi berkas.')]), tinggi: 1400);
+          p.repo.selamaMenulisCatatanAdmin = (teks) async {
+            adminLain(p.repo, teks);
+            await Future<void>.delayed(jeda);
+            adminLain(p.repo, punyaLain);
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+          };
+          await bukaDetail(tester, 'p1');
+          await tester.enterText(kotak, ketikan);
+          await tester.pumpAndSettle();
+          await ketukDi(tester, find.text('Simpan catatan'));
+          expect(p.repo.catatanAdminDitulis.single.teks, ketikan);
+          if (jeda > Duration.zero) {
+            expect(kolom(tester).controller!.text, punyaLain);
+            expect(find.text('Belum disimpan'), findsNothing);
+          } else {
+            expect(kolom(tester).controller!.text, ketikan);
+            expect(find.text(spanduk), findsOneWidget);
+            expect(find.text('Belum disimpan'), findsOneWidget);
+          }
+        }
+      });
+
+      testWidgets('catatan internal punya penjaga yang sama', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+        programPutuskan(p.fungsi);
+        await bukaDetail(tester, 'p1');
+        await tester.enterText(find.widgetWithText(TextField, 'Catatan internal'), 'Ramah.');
+        await tester.pumpAndSettle();
+        p.repo.isiCatatanInternal(pid, 'p1', CatatanInternal(uid: 'p1', teks: punyaLain));
+        await tester.pumpAndSettle();
+        expect(find.text(spanduk), findsOneWidget);
+        expect(aktif(tester, 'Simpan catatan internal'), isFalse);
+        await ketukDi(tester, find.text('Tolak'));
+        await tester.tap(dalamAlert(find.text('Tolak')));
+        await tester.pumpAndSettle();
+        expect(find.text('Catatan internal baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
+        expect(p.repo.catatanInternalDitulis, isEmpty);
+        expect(p.fungsi.panggilan, isEmpty);
+      });
+
+      testWidgets('spanduk dan tiga tombolnya muat di 360x640 skala 2', (tester) async {
+        await bentrok(tester, lebar: 360, tinggi: 640, skala: 2.0);
+        for (final t in ['Pakai yang terbaru', 'Tetap pakai isianku', 'Gabungkan']) {
+          await tester.ensureVisible(tombol(t));
+          await tester.pumpAndSettle();
+          expect(tester.getSize(tombol(t)).height, greaterThanOrEqualTo(48), reason: t);
+        }
+        expect(tester.takeException(), isNull);
+      });
     });
 
     testWidgets('galat memuat catatan internal punya tombol coba lagi', (tester) async {

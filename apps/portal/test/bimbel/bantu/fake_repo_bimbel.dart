@@ -123,6 +123,10 @@ class FakeRepoBimbel implements RepoBimbel {
   final List<({String pid, String uid, String teks})> catatanAdminDitulis = [];
   final List<({String pid, String uid, String teks})> catatanInternalDitulis = [];
 
+  /// Dijalankan selama catatan admin sedang ditulis, sebelum tulisannya selesai: Firestore memantulkan tulisan sendiri lewat
+  /// alirannya sebelum janji tulisnya selesai.
+  Future<void> Function(String teks)? selamaMenulisCatatanAdmin;
+
   /// Tulisan `bacaanKabar` yang dicatat. [terakhirDilihat] null = waktu server. Isi sumber [KunciRepo.bacaanKabar] ikut
   /// diperbarui supaya layar melihat hasilnya seperti Firestore (waktu server dibaca [jamBacaan]).
   final List<({String uid, DateTime? terakhirDilihat, List<String> dikonfirmasi})> bacaanDitulis = [];
@@ -372,6 +376,7 @@ class FakeRepoBimbel implements RepoBimbel {
     final g = galatTulis;
     if (g != null) throw g;
     catatanAdminDitulis.add((pid: pid, uid: uid, teks: teks));
+    await selamaMenulisCatatanAdmin?.call(teks);
   }
 
   @override

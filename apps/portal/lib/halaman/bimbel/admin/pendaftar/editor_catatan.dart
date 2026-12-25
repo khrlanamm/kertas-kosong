@@ -3,20 +3,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
 import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../../widget/spanduk.dart';
 
-/// Keadaan satu [EditorCatatan] bagi panel yang memuatnya: apakah ada ketikan yang belum disimpan, dan cara menyimpannya
-/// sebelum panel mengirim keputusan.
+/// Keadaan satu [EditorCatatan] bagi panel yang memuatnya: apakah ada ketikan yang belum disimpan, apakah catatannya baru diubah
+/// admin lain, dan cara menyimpannya sebelum panel mengirim keputusan.
 class PengendaliCatatan extends ChangeNotifier {
   _EditorCatatanState? _editor;
   bool _kotor = false;
 
   bool get kotor => _kotor;
 
-  /// Simpan ketikan yang belum tersimpan. True bila tidak ada yang tertinggal.
+  /// Judul catatannya selama perubahan admin lain belum dijawab di editornya; null bila tidak ada bentrok.
+  String? get judulBentrok => _editor?._punyaLain == null ? null : _editor!.widget.judul;
+
+  /// Simpan ketikan yang belum tersimpan. True bila tidak ada yang tertinggal; false juga selama [judulBentrok] terisi, karena
+  /// menyimpannya akan menghapus catatan admin lain.
   Future<bool> simpanBilaPerlu() async {
     final editor = _editor;
-    if (editor == null || !_kotor) return true;
-    return editor._simpan();
+    if (editor == null) return true;
+    if (judulBentrok != null) return false;
+    return _kotor ? editor._simpan() : true;
   }
 
   void _pasang(_EditorCatatanState editor) {
@@ -42,6 +48,9 @@ class PengendaliCatatan extends ChangeNotifier {
 /// Satu kotak catatan dengan tombol simpan. [awal] = isi tersimpan saat ini; kotak ditandai "Belum disimpan" selama isinya
 /// berbeda, dan Back peramban bertanya dulu. [simpan] mengembalikan null bila berhasil, selain itu pesan galat yang ditampilkan di
 /// bawah kotak.
+///
+/// Bila [awal] berubah selagi kotaknya diedit (admin lain menyimpan catatan yang sama), isi barunya ditampilkan dan admin memilih
+/// tulisan mana yang dipakai; sampai saat itu tidak ada yang bisa disimpan (A-212).
 class EditorCatatan extends ConsumerStatefulWidget {
   const EditorCatatan({
     super.key,
@@ -71,10 +80,16 @@ class EditorCatatan extends ConsumerStatefulWidget {
 class _EditorCatatanState extends ConsumerState<EditorCatatan> with LaporIsianDialog {
   late final TextEditingController _teks = TextEditingController(text: widget.awal)..addListener(_berubah);
   late String _dasar = widget.awal;
+
+  /// Isi terbaru dari admin lain yang belum dijawab; null bila tidak ada.
+  String? _punyaLain;
   bool _sibuk = false;
   String? _galat;
 
   bool get _kotor => _teks.text != _dasar;
+
+  /// Catatan admin lain di bawah ketikan sendiri.
+  String get _gabungan => [_teks.text.trimRight(), _punyaLain ?? ''].where((t) => t.isNotEmpty).join('\n');
 
   @override
   void initState() {
@@ -91,14 +106,34 @@ class _EditorCatatanState extends ConsumerState<EditorCatatan> with LaporIsianDi
   @override
   void didUpdateWidget(EditorCatatan lama) {
     super.didUpdateWidget(lama);
-    // Isi tersimpan berubah dari luar (mis. admin lain): ikuti hanya bila kotak belum diedit.
-    if (lama.awal != widget.awal && !_kotor) {
-      _dasar = widget.awal;
-      _teks.text = widget.awal;
-    } else if (lama.awal != widget.awal) {
-      _dasar = widget.awal;
-    }
+    if (lama.awal != widget.awal) _ikutiTersimpan(widget.awal);
     laporIsian(_kotor);
+  }
+
+  /// Isi tersimpan berganti menjadi [baru]: tulisan sendiri yang kembali dari server, atau perubahan admin lain.
+  void _ikutiTersimpan(String baru) {
+    if (!_kotor || _teks.text.trim() == baru) {
+      // Kotaknya belum diedit, atau isinya memang sudah sama.
+      final ikut = !_kotor;
+      _dasar = baru;
+      _punyaLain = null;
+      if (ikut) _teks.text = baru;
+    } else {
+      // Kembali ke isi yang dilihat admin saat mulai mengetik berarti tidak ada lagi yang perlu dipilih.
+      _punyaLain = baru == _dasar ? null : baru;
+    }
+    // Panelnya sedang dibangun, jadi baru dikabari sesudah frame ini.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.pengendali?._atur(this, _kotor);
+    });
+  }
+
+  /// Jawaban admin atas [_punyaLain]: [isi] menjadi isi kotak, dan catatan admin lain itu dianggap sudah dibaca.
+  void _pakai(String isi) {
+    _dasar = _punyaLain!;
+    _punyaLain = null;
+    _teks.value = TextEditingValue(text: isi, selection: TextSelection.collapsed(offset: isi.length));
+    _berubah();
   }
 
   @override
@@ -119,7 +154,8 @@ class _EditorCatatanState extends ConsumerState<EditorCatatan> with LaporIsianDi
     setState(() {
       _sibuk = false;
       _galat = galat;
-      if (galat == null) {
+      // Admin lain bisa menyimpan sesaat sesudahnya: kotaknya sudah mengikuti isi itu, jadi tidak dikembalikan ke tulisan ini.
+      if (galat == null && _punyaLain == null && _teks.text.trim() == teks) {
         _dasar = teks;
         _teks.text = teks;
       }
@@ -127,6 +163,31 @@ class _EditorCatatanState extends ConsumerState<EditorCatatan> with LaporIsianDi
     widget.pengendali?._atur(this, _kotor);
     laporIsian(_kotor);
     return galat == null;
+  }
+
+  Widget _spandukBentrok(String lain) {
+    const maksTampil = 200;
+    final tampil = lain.characters.length > maksTampil ? '${lain.characters.take(maksTampil)}…' : lain;
+    final gabungan = _gabungan;
+    Widget tombol(String label, String isi, {bool aktif = true}) => OutlinedButton(
+      style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+      onPressed: aktif && !_sibuk ? () => _pakai(isi) : null,
+      child: Text(label),
+    );
+    return Spanduk(
+      nada: Nada.peringatan,
+      umumkan: true,
+      pesan: lain.isEmpty ? 'Catatan ini baru dikosongkan admin lain.' : 'Catatan ini baru diubah admin lain: "$tampil"',
+      aksi: Wrap(
+        spacing: Jarak.s2,
+        runSpacing: Jarak.s2,
+        children: [
+          tombol('Pakai yang terbaru', lain),
+          tombol('Tetap pakai isianku', _teks.text),
+          tombol('Gabungkan', gabungan, aktif: lain.isNotEmpty && gabungan.length <= widget.maks),
+        ],
+      ),
+    );
   }
 
   @override
@@ -138,6 +199,7 @@ class _EditorCatatanState extends ConsumerState<EditorCatatan> with LaporIsianDi
         const SizedBox(height: 2),
         Text(widget.keterangan, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: Jarak.s2),
+        if (_punyaLain case final lain?) ...[_spandukBentrok(lain), const SizedBox(height: Jarak.s3)],
         TextField(
           controller: _teks,
           enabled: widget.aktif && !_sibuk,
@@ -153,7 +215,7 @@ class _EditorCatatanState extends ConsumerState<EditorCatatan> with LaporIsianDi
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton(
-              onPressed: widget.aktif && !_sibuk && _kotor ? _simpan : null,
+              onPressed: widget.aktif && !_sibuk && _kotor && _punyaLain == null ? _simpan : null,
               child: _sibuk
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(widget.labelSimpan),
