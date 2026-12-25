@@ -348,8 +348,8 @@ class PilihanPertemuan extends StatelessWidget {
   final bool terpilih;
   final VoidCallback? onPilih;
 
-  // `ExcludeSemantics` membuang semantik InkWell di bawahnya, termasuk aksi ketuknya (supaya label tidak terbaca ganda), jadi
-  // pembungkus ini wajib memasang `onTap` sendiri. Tanpa itu pembaca layar, kontrol suara, dan Switch Access tidak bisa memilih.
+  // Hanya isi InkWell yang disembunyikan (labelnya sudah menyebutnya), supaya aksi ketuk dan tanda fokusnya tetap ada: tanpa itu
+  // pembaca layar, kontrol suara, dan Switch Access tidak bisa memilih.
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
@@ -357,20 +357,19 @@ class PilihanPertemuan extends StatelessWidget {
     selected: terpilih,
     inMutuallyExclusiveGroup: true,
     label: '$judul. $keterangan',
-    onTap: onPilih,
-    child: ExcludeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.only(top: Jarak.s2),
-        // Pilihan berbingkai; yang terpilih berlatar tinta muda dan berbingkai tegas, selain tanda radio yang terisi.
-        child: Material(
-          color: terpilih ? Warna.tinta50 : Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: Sudut.rSedang,
-            side: BorderSide(color: terpilih ? Warna.tinta600 : Warna.tinta100, width: terpilih ? 2 : 1),
-          ),
-          child: InkWell(
-            borderRadius: Sudut.rSedang,
-            onTap: onPilih,
+    child: Padding(
+      padding: const EdgeInsets.only(top: Jarak.s2),
+      // Pilihan berbingkai; yang terpilih berlatar tinta muda dan berbingkai tegas, selain tanda radio yang terisi.
+      child: Material(
+        color: terpilih ? Warna.tinta50 : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: Sudut.rSedang,
+          side: BorderSide(color: terpilih ? Warna.tinta600 : Warna.tinta100, width: terpilih ? 2 : 1),
+        ),
+        child: InkWell(
+          borderRadius: Sudut.rSedang,
+          onTap: onPilih,
+          child: ExcludeSemantics(
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: _sasaranMin),
               child: Padding(

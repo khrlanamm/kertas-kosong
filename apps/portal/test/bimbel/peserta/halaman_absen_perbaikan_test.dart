@@ -307,7 +307,7 @@ void main() {
       final pilihan = find.byType(PilihanPertemuan);
       expect(pilihan, findsNWidgets(2));
       final data = tester.getSemantics(pilihan.last).getSemanticsData();
-      expect(data.hasAction(SemanticsAction.tap), isTrue, reason: 'ExcludeSemantics membuang aksi ketuk InkWell; pembungkus harus memasangnya');
+      expect(data.hasAction(SemanticsAction.tap), isTrue, reason: 'aksi ketuk InkWell tidak boleh ikut tersembunyi');
       expect(data.label, contains('Pengetahuan dan Pemahaman Umum'));
 
       // Memilih lewat aksi semantik, bukan sentuhan pointer.

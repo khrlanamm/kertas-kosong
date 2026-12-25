@@ -14,6 +14,7 @@ import 'package:portal/halaman/bimbel/admin/penempatan/sel_penempatan.dart';
 import 'package:portal/halaman/bimbel/admin/peringkat/baris_peringkat.dart';
 import 'package:portal/halaman/bimbel/admin/peringkat/susunan_peringkat.dart' show susunPapan;
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
+import 'package:portal/halaman/bimbel/peserta/panel_absen.dart' show PilihanPertemuan;
 import 'package:portal/widget/kotak_nomor.dart';
 import 'package:portal/widget/merek.dart';
 
@@ -197,6 +198,7 @@ void main() {
         'Kelas A, Mapel PU, Fase 1. belum dijadwalkan',
       ),
       ('BarisPeringkat', BarisPeringkat(baris: susunPapan([const Skor(uid: 'u1', nama: 'Budi')]).single, padaKoreksi: kosong), 'Koreksi poin Budi'),
+      ('PilihanPertemuan', PilihanPertemuan(judul: 'Penalaran Umum', keterangan: 'Kelas A', terpilih: false, onPilih: kosong), 'Penalaran Umum. Kelas A'),
       ('KotakNomor', KotakNomor(nomor: 3, keterangan: 'Draf', onTap: kosong), 'Soal 3, Draf'),
       ('MerekTautan', MerekTautan(padaKetuk: kosong), 'Komunitas Kertas Kosong, ke beranda'),
     ];
@@ -215,12 +217,14 @@ void main() {
       });
     }
 
+    // Aksi yang dipasang lagi di pembungkus (`onTap`) menandakan semantik tombolnya sendiri dibuang.
     test('tombol dan tautan di lib tidak membuang semantik isinya; yang disembunyikan hanya anak InkWell', () {
       final argumen = RegExp(r'(?<![A-Za-z0-9_])Semantics\(((?:(?!\bchild:)[\s\S])*?)\bchild:');
       final pelanggar = [
         for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')))
           for (final m in argumen.allMatches(f.readAsStringSync()))
-            if (m[1]!.contains('excludeSemantics: true') && RegExp(r'\b(button|link|onTap):').hasMatch(m[1]!)) '${f.path}: ${m[1]!.trim().split('\n').first}',
+            if (RegExp(r'\bonTap:').hasMatch(m[1]!) || m[1]!.contains('excludeSemantics: true') && RegExp(r'\b(button|link):').hasMatch(m[1]!))
+              '${f.path}: ${m[1]!.trim().replaceAll(RegExp(r'\s+'), ' ')}',
       ];
       expect(pelanggar, isEmpty);
     });
