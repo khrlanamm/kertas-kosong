@@ -188,3 +188,14 @@ describe("apps/portal/web/index.html: pratinjau tautan", () => {
     assert.match(html, /<title>Portal Bimbel Ayo Kuliah<\/title>/);
   });
 });
+
+describe("apps/portal/web/index.html: tanpa JavaScript", () => {
+  const html = baca("apps/portal/web/index.html");
+  const [kepala, badan] = html.split("<body>");
+  const tanpaSkrip = (bagian) => [...bagian.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)].map(([, isi]) => isi).join("");
+
+  test("layar muat disembunyikan supaya penjelasannya terbaca", () => {
+    assert.match(tanpaSkrip(kepala), /<style>\s*#layar-muat \{ display: none; \}\s*<\/style>/);
+    assert.match(tanpaSkrip(badan), /memerlukan JavaScript[\s\S]*href="https:\/\/kertaskosong\.id\/bimbel"/);
+  });
+});
