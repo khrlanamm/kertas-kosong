@@ -312,7 +312,8 @@ void main() {
     expect(
       find.text(
         'Budi Siswa (budi@contoh.id) akan bisa melihat dan mengunduh data pribadi dan foto semua akun, mengelola semua program, pendaftar, '
-        'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.',
+        'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.\n\n'
+        'Berandanya menjadi panel admin. Bila ia juga memegang kelas, tombol untuk tautan Meet, rekaman, dan materinya tidak lagi ada di berandanya.',
       ),
       findsOneWidget,
     );
@@ -332,6 +333,43 @@ void main() {
     expect(find.textContaining('Exception'), findsNothing);
   });
 
+  group('admin menjadi anggota biasa (A-213)', () {
+    Future<void> jadikanSiswa(WidgetTester tester, int urutan) async {
+      await tester.tap(find.byType(DropdownButton<Peran>).at(urutan));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Siswa').last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('satu-satunya admin ditolak, tanpa dialog dan tanpa menulis apa pun', (tester) async {
+      final repo = (await _pasang(tester, akun: Stream.value(UserPalsu('a1')))).repo;
+      await jadikanSiswa(tester, 0);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Kamu satu-satunya admin. Jadikan orang lain admin dulu.'), findsOneWidget);
+      expect(repo.peran, isEmpty);
+      expect(tester.widget<DropdownButton<Peran>>(find.byType(DropdownButton<Peran>).first).value, Peran.admin);
+    });
+
+    testWidgets('ada admin lain: dialog seperti biasa, dan akun sendiri disebut akibatnya', (tester) async {
+      final repo = (await _pasang(
+        tester,
+        akun: Stream.value(UserPalsu('a1')),
+        sumber: [semuaPenggunaProvider.overrideWith((ref) => Stream.value([..._tiga, const Pengguna(uid: 'a2', nama: 'Dodi Admin', email: 'dodi@contoh.id', peran: Peran.admin)]))],
+      )).repo;
+      await jadikanSiswa(tester, 0);
+      expect(find.text('Ani Admin tidak lagi bisa membuka panel admin. Ini akun kamu sendiri, dan hanya admin lain yang bisa mengembalikannya.'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(repo.peran, isEmpty);
+
+      await jadikanSiswa(tester, 3);
+      expect(find.text('Dodi Admin tidak lagi bisa membuka panel admin.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Ubah peran'));
+      await tester.pumpAndSettle();
+      expect(repo.peran.single, ('a2', Peran.siswa));
+    });
+  });
+
   testWidgets('galat memuat: pesan ramah dan Coba lagi', (tester) async {
     var gagal = true;
     await _pasang(tester, sumber: [
@@ -347,6 +385,16 @@ void main() {
   testWidgets('kosong: Belum ada pengguna', (tester) async {
     await _pasang(tester, sumber: [semuaPenggunaProvider.overrideWith((ref) => Stream.value(const <Pengguna>[]))]);
     expect(find.text('Belum ada pengguna'), findsOneWidget);
+    expect(find.text('Akun yang sudah melengkapi profil tampil di sini.'), findsOneWidget);
+  });
+
+  testWidgets('tidak ada yang cocok: menyebut akun yang belum selesai mendaftar (A-213)', (tester) async {
+    await _pasang(tester);
+    await _cari(tester, 'tidak ada orangnya');
+    expect(
+      find.text('Coba kata lain atau hapus filter. Akun yang belum selesai mendaftar (email belum diverifikasi atau profil belum diisi) tidak tampil di sini.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Foto Profil terbaru: hanya akun berfoto, satu panggilan akunAdmin; label pendaftaran per akun', (tester) async {

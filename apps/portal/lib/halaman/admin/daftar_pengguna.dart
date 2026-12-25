@@ -53,14 +53,20 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
 
   Future<void> _ubahPeran(Pengguna p, Peran peran) async {
     if (p.peran == peran) return;
+    final admin = ref.read(semuaPenggunaProvider).value?.where((x) => x.admin).length ?? 0;
+    if (peran != Peran.admin && admin <= 1) {
+      tampilkanPesan(context, 'Kamu satu-satunya admin. Jadikan orang lain admin dulu.', galat: true);
+      return;
+    }
     final saya = ref.read(authProvider).value?.uid;
     final ya = await konfirmasi(
       context,
       judul: peran == Peran.admin ? 'Jadikan admin?' : 'Jadikan siswa?',
       isi: peran == Peran.admin
           ? '${p.nama} (${p.email}) akan bisa melihat dan mengunduh data pribadi dan foto semua akun, mengelola semua program, pendaftar, '
-                'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.'
-          : '${p.nama} tidak lagi bisa membuka panel admin.${p.uid == saya ? ' Ini akun kamu sendiri.' : ''}',
+                'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.\n\n'
+                'Berandanya menjadi panel admin. Bila ia juga memegang kelas, tombol untuk tautan Meet, rekaman, dan materinya tidak lagi ada di berandanya.'
+          : '${p.nama} tidak lagi bisa membuka panel admin.${p.uid == saya ? ' Ini akun kamu sendiri, dan hanya admin lain yang bisa mengembalikannya.' : ''}',
       ya: 'Ubah peran',
       bahaya: p.uid == saya,
     );
@@ -97,7 +103,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     if (daftar.isEmpty) {
       return ListView(
         children: const [
-          Lebar(child: Kosong(ikon: Icons.people_outline, judul: 'Belum ada pengguna', pesan: 'Akun yang mendaftar di portal tampil di sini.')),
+          Lebar(child: Kosong(ikon: Icons.people_outline, judul: 'Belum ada pengguna', pesan: 'Akun yang sudah melengkapi profil tampil di sini.')),
         ],
       );
     }
@@ -175,7 +181,11 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
             ],
           ),
           const SizedBox(height: Jarak.s3),
-          if (hasil.isEmpty) KosongSaring(padaReset: () => _atur(const FilterPengguna()), pesan: 'Coba kata lain atau hapus filter.'),
+          if (hasil.isEmpty)
+            KosongSaring(
+              padaReset: () => _atur(const FilterPengguna()),
+              pesan: 'Coba kata lain atau hapus filter. Akun yang belum selesai mendaftar (email belum diverifikasi atau profil belum diisi) tidak tampil di sini.',
+            ),
         ],
       ],
     );
