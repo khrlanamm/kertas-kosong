@@ -95,7 +95,7 @@ Setiap tab peran punya bagian **Status yang boleh mendaftar**. Contoh: bimbel ya
 
 - Peran tanpa satu pun centang berarti pendaftarannya tertutup bagi pendaftar baru.
 - Peserta wajib punya centang sebelum program diterbitkan, juga di seminar. Tentor dan fasilitator wajib bila **Buka** dan **Tutup** perannya sudah diisi.
-- Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
+- Program yang sudah terbit tidak bisa disimpan dari langkah mana pun selama centang yang wajib masih kosong. Pesannya "Centang status yang boleh mendaftar sebagai peserta sebelum program diterbitkan." (dengan nama peran yang sesuai). Bila kamu sedang menyimpan langkah lain, pesannya ditambah "Isi dulu di langkah Pendaftaran."; begitu juga untuk kuota yang wajib. Di bimbel butir ini tampil di panel **Kesiapan program**; di seminar tampil sebagai peringatan di atas editor.
 - Syarat hanya diperiksa untuk pendaftar baru. Mengubah centang tidak membatalkan pendaftaran yang sudah masuk.
 
 ### 4.2 Pertanyaan pendaftaran
@@ -346,16 +346,20 @@ Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada taut
 - Yang paling atas adalah pertemuan yang sedang berlangsung atau absennya terbuka, lalu yang lain hari ini, yang akan datang, yang sudah lewat, dan terakhir yang belum dijadwalkan.
 - Filter dengan **Fase**, **Kelas**, dan **Mapel**. **Belum lengkap** hanya menampilkan pertemuan yang masih kurang sesuatu, supaya kamu tahu siapa yang perlu diingatkan: "Meet belum ada" sebelum kelasnya selesai, "Rekaman belum ada" dan "Absen belum pernah dibuka" sesudahnya.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
-- **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV yang urut menurut waktu kelasnya. Berkas kehadiran memuat waktu absen tiap peserta.
+- **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV yang urut menurut waktu kelasnya. Tanggal dan jamnya dalam WIB dan bisa diurutkan di Google Sheets. Berkas kehadiran berisi satu baris per kehadiran, dengan nama lengkap, email, sekolah atau kampus, kelas, waktu hadir, dan poinnya. Peserta yang belum pernah hadir tidak ada di berkas itu; mereka terlihat di langkah **Peringkat** dan di **Unduh CSV**-nya, dengan jumlah hadir 0 dan email untuk menghubungi.
 - Di tiap baris: **Buka layar QR** (pertemuan yang sudah dijadwalkan), **Lihat pertemuan**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Bila fasilitatornya berhalangan, di layar QR kamu bisa membuka absen, mencatat hadir manual, memberi bonus, dan meninjau abstrak (bagian 9.3 sampai 9.5). Reset menghapus kunci semua peserta di pertemuan itu yang terkunci karena terlalu banyak salah kode.
 
 ### 10.2 Peringkat dan koreksi poin
 
-Langkah **Peringkat** menampilkan papan peringkat dengan filter **Semua kelas**, **Kelas A**, dan seterusnya.
+Langkah **Peringkat** menampilkan papan peringkat dengan filter **Semua kelas**, **Kelas A**, dan seterusnya. Tiap baris menulis nama lengkap, kelas, nama di papan bila berbeda, dan email, jadi dua peserta yang nama papannya sama bisa dibedakan. Pencariannya menerima nama lengkap, nama di papan, dan email.
 
-- **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Koreksi tercatat dan terlihat oleh peserta itu. Koreksi tidak boleh membuat poin menjadi negatif.
+- **Riwayat poin** pada satu peserta menampilkan semua catatan poinnya beserta siapa yang memberi koreksi atau hadiah. Alasan koreksi dibaca peserta itu. Buka riwayat ini bila peserta bertanya mengapa poinnya berubah.
+- **Koreksi poin** pada satu peserta: isi **Perubahan poin** (bilangan bulat selain 0, misalnya 5 atau -3, paling banyak 1000) dan **Alasan** (paling sedikit 3 karakter), lalu **Simpan koreksi**. Peserta membaca alasan itu di **Riwayat poin**, tanpa nama pemberinya, jadi jangan menulis catatan internal di sana. Koreksi tidak boleh membuat poin menjadi negatif.
+- Di bawah papan, bagian "Belum punya poin" memuat peserta diterima yang belum pernah absen dan belum mendapat poin lain. **Koreksi poin** di sana memberi poin pertamanya. Bagian ini tidak tampil bila sudah 300 peserta yang punya poin.
 - **Hitung ulang peringkat** memeriksa ulang poin semua peserta dari catatan absen, koreksi, abstrak, dan hadiah, memperbaiki yang tidak cocok, dan menyegarkan nama tampil. Pakai setelah mengganti **Nama di papan peringkat** atau bila angka terlihat janggal. Prosesnya bisa memakan beberapa menit; jangan tutup halaman.
-- **Unduh CSV** dan **Segarkan** ada di atas daftar. Poin yang sama berarti peringkat yang sama. Kolom **Hadiah** berisi poin dari kampanye poin (bagian 10.4).
+- **Unduh CSV** dan **Segarkan** ada di atas daftar. Berkasnya memuat nama lengkap, email, nama di papan, kelas, total poin, jumlah hadir dan lintas kelas, lalu poin kehadiran, bonus, abstrak, hadiah, dan koreksi, yang bila dijumlahkan sama dengan total poinnya. Peserta yang belum punya poin ada di baris paling bawah, tanpa nomor peringkat.
+- Poin yang sama berarti peringkat yang sama. Kolom **Hadiah** berisi poin dari kampanye poin (bagian 10.4).
+- Total yang turun di bawah 0, misalnya karena hadiah dibatalkan, tampil sebagai 0; layar admin dan CSV menulis angka aslinya. Peringkatnya tetap dihitung dari angka asli.
 
 ### 10.3 Pengaturan poin
 
@@ -371,7 +375,7 @@ Langkah **Poin** mengatur angka berikut. Tekan **Kembalikan bawaan** untuk mengi
 | Poin abstrak | 5 | 0 sampai 100 |
 | Masa abstrak (hari) | 14 | 1 sampai 60 |
 
-Poin absen yang sudah tercatat tidak berubah bila pengaturan diubah belakangan.
+Bila pengaturan diubah setelah program terbit, yang berubah hanya kehadiran dan abstrak berikutnya; poin yang sudah tercatat tetap. Pergantian kode dan lama absen dipakai saat absen dibuka berikutnya, sedangkan masa abstrak langsung berlaku untuk semua pertemuan. Isi semuanya dengan bilangan bulat: koma, titik, dan minus ditolak.
 
 ### 10.4 Kampanye poin (hadiah)
 
@@ -381,7 +385,7 @@ Langkah **Hadiah** memberi poin ke beberapa peserta sekaligus dengan satu nama, 
 2. Tambah penerima dengan salah satu cara:
    - **Tambah peserta**: cari nama dan centang peserta yang sudah diterima.
    - **Ambil dari tryout**: pilih tryout yang terhubung ke program ini. Daftar diurut menurut skor tryout. Centang N teratas lalu isi poin untuk tiap yang dipilih. Peserta yang skor dan jumlah benarnya sama persis berbagi nomor peringkat, dan yang seri di batas N ikut tercentang; hapus centangnya bila hadiahnya memang terbatas. Catatan "Peringkat n {judul tryout}" terisi otomatis. Akun yang bukan peserta program tampil tetapi tidak bisa dicentang. Bila skor tryout belum dihitung, hitung dulu di halaman **Hasil** tryout.
-3. Isi **Poin** tiap penerima (1 sampai 1000) dan **Catatan** bila perlu (paling banyak 100 karakter). **Isi poin sama** mengisi angka yang sama untuk semua penerima.
+3. Isi **Poin** tiap penerima (bilangan bulat 1 sampai 1000) dan **Catatan** bila perlu (paling banyak 100 karakter). **Isi poin sama** mengisi angka yang sama untuk semua penerima.
 4. Tekan **Simpan kampanye** di bilah atas editor. Bilah itu tetap terlihat saat daftar penerima digulir. Angka yang diisi adalah poin akhir orang itu di kampanye ini, bukan tambahan. Menyimpan lagi tanpa perubahan tidak menambah poin. Bila ada penerima yang poinnya belum benar, pesannya menyebut namanya dan daftarnya digulir ke baris itu.
 
 Sesudah disimpan, kampanye masih bisa diubah: tambah penerima, ganti poin atau catatan, atau keluarkan penerima dengan tombol silang lalu **Simpan kampanye**. Peringkat ikut berubah. Mengganti judul juga mengganti judul yang tampil di riwayat penerima. Orang yang ternyata bukan peserta diterima dilewati dan disebut namanya di atas judul kampanye (lima nama dulu, sisanya lewat **Lihat semua**); penerima lain tetap tersimpan. Kampanye yang sama boleh terbuka di beberapa perangkat: yang disimpan panitia lain langsung muncul di daftarmu, dan yang terkirim dari layarmu hanya yang kamu ubah.
@@ -449,7 +453,7 @@ Sesudah menyalin: periksa tanggal buka dan tutup pendaftaran, tanggal berakhir, 
 
 Program uji coba dibuat dengan mencentang **Program uji coba (bisa dihapus bersih)** saat **Program baru**. Beri judul berawalan "[UJI]" supaya tidak tertukar. Salinan program uji ikut menjadi program uji, kecuali centangnya dilepas saat menyalin (bagian 13). Program uji ditandai "Uji" di daftar dan editor, dan program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email, jadi jangan bagikan tautannya dan hapus sebelum pendaftaran asli dibuka.
 
-- **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun.
+- **Isi data contoh** (langkah **Lanjutan**): menambah pendaftar, anggota, dan skor palsu tanpa akun, 1 sampai 300 sekaligus, supaya layar admin bisa dicoba. Data contoh tidak bisa dipakai untuk absen karena tidak punya akun. Koreksi, hadir manual, abstrak, dan hadiah boleh dicoba pada data contoh; **Hitung ulang peringkat** tidak menghapus poin contohnya.
 - Admin yang sedang masuk boleh absen sendiri di program uji (tanpa kelas) lewat tautan di kode QR, untuk mencoba alurnya. Tombol **Absen** di beranda tidak tersedia bagi admin karena admin tidak punya keanggotaan program.
 - **Hapus program** (langkah **Lanjutan**) menghapus program uji beserta semua datanya. Sebelum dihapus, jendela "Yang ikut terhapus" menampilkan hitungan pendaftar, keanggotaan, foto, materi, dan absen. Bila ada tryout yang terhubung, centang tryout yang ikut dihapus. Yang tidak dicentang dilepas dari program, dan kembali menjadi draf bila masih terbit dan belum ditutup, karena tryout tanpa program terbuka untuk semua akun. Pilih programnya lagi di tab Pengaturan sebelum menerbitkannya. Butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah diajukan atau disetujui dipertahankan. Ketik judul program untuk konfirmasi. Bila sambungan terputus sesudahnya, penghapusan mungkin tetap berjalan: tunggu sebentar, lalu lihat lagi di daftar program. Akun portal peserta uji tidak ikut terhapus.
 

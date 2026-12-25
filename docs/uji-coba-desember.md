@@ -263,7 +263,7 @@ Langkah:
 1. Di layar QR, fasilitator mengisi **Bonus** 3 untuk satu peserta dan menekan **Simpan bonus**. Coba nilai di atas bonus maksimal pada baris yang sudah tergulir keluar layar.
 2. Fasilitator menambah peserta lain lewat **Tambah hadir manual** dengan mengetik nama lengkapnya, lalu menekan **Hapus hadir** pada satu catatan.
 3. Peserta membuka `/peringkat`: tab **Semua**, kelas A, kelas B, baris "Kamu", dan **Klasemen kelas**. Peserta membuka `/beranda` untuk melihat poin dan **Lencana**.
-4. Admin memberi **Koreksi poin** positif lalu mencoba koreksi yang membuat poin negatif. Lalu menekan **Hitung ulang peringkat**.
+4. Admin memberi **Koreksi poin** positif lalu mencoba koreksi yang membuat poin negatif. Lalu membuka **Riwayat poin** peserta itu, menekan **Hitung ulang peringkat**, dan menekan **Unduh CSV**.
 5. Admin mengganti **Nama di papan peringkat** menjadi **Lengkap**, menyimpan, menunggu hitung ulang selesai, lalu mengembalikannya.
 6. Opsional: tekan **Isi data contoh** untuk mengisi peringkat dengan peserta palsu.
 
@@ -273,7 +273,8 @@ Hasil yang diharapkan:
 - Nama lengkap menemukan orangnya, dengan keterangan bahwa portal memakai nama singkat. Hadir manual ditandai "Dicatat manual"; **Hapus hadir** mengembalikan poin.
 - Peringkat dan klasemen kelas sesuai penjumlahan poin; poin yang sama berarti peringkat yang sama.
 - Lencana yang relevan terbuka: Hadir perdana, Dapat bonus, dan Lintas kelas.
-- Koreksi positif tampil di riwayat peserta; koreksi yang membuat poin negatif ditolak. **Hitung ulang peringkat** melaporkan peserta yang diperiksa dan diperbaiki.
+- Koreksi positif tampil di riwayat peserta beserta alasannya; koreksi yang membuat poin negatif ditolak. Di layar admin, catatan koreksi itu bertanda "Oleh kamu". **Hitung ulang peringkat** melaporkan peserta yang diperiksa dan diperbaiki.
+- CSV peringkat memuat nama lengkap dan email. Lima kolom poin per sumbernya berjumlah sama dengan Total poin, dan peserta yang belum pernah hadir ada di baris paling bawah.
 - Mengganti pengaturan nama mengubah nama di peringkat menjadi lengkap setelah hitung ulang.
 
 Centang:
@@ -282,7 +283,8 @@ Centang:
 - [ ] Hadir manual dan hapus hadir
 - [ ] Peringkat, baris "Kamu", dan klasemen kelas
 - [ ] Lencana terbuka sesuai kejadian
-- [ ] Koreksi poin dan hitung ulang
+- [ ] Koreksi poin, riwayat poin di layar admin, dan hitung ulang
+- [ ] CSV peringkat
 - [ ] Pengaturan nama tampil
 
 ### S8. Materi tentor
