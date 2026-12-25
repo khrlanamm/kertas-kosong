@@ -34,8 +34,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/pengguna/$(request.auth.uid);
     }
 
+    // Admin: peran di profil dan email terverifikasi (kontrak 7.1, A-222). Sebelum emailnya terverifikasi, akun admin hanya
+    // memegang hak akun biasa.
     function admin() {
-      return masuk() && exists(dokPengguna()) && get(dokPengguna()).data.peran == 'admin';
+      return portalSah() && exists(dokPengguna()) && get(dokPengguna()).data.peran == 'admin';
     }
 
     function teks(nilai, maks) {

@@ -21,14 +21,15 @@ rules_version = '2';
 // Program yang sudah berakhir juga tidak diperiksa di sini (butuh pencarian ketiga).
 service firebase.storage {
   match /b/{bucket}/o {
-    function admin() {
-      return request.auth != null
-        && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';
-    }
-
     // Akun portal sah: login dengan email terverifikasi. Tanpa pencarian dokumen.
     function portalSah() {
       return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Admin: peran di profil dan email terverifikasi (kontrak 7.1, A-222).
+    function admin() {
+      return portalSah()
+        && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';
     }
 
     // Gambar soal: jpeg, png, atau webp di bawah 2 MiB (SVG dan lainnya ditolak).

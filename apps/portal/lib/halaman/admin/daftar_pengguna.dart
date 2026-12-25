@@ -52,7 +52,8 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
       context,
       judul: peran == Peran.admin ? 'Jadikan admin?' : 'Jadikan siswa?',
       isi: peran == Peran.admin
-          ? '${p.nama} akan bisa mengelola tryout, soal, hasil, dan peran pengguna lain.'
+          ? '${p.nama} (${p.email}) akan bisa melihat dan mengunduh data pribadi dan foto semua akun, mengelola semua program, pendaftar, '
+                'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.'
           : '${p.nama} tidak lagi bisa membuka panel admin.${p.uid == saya ? ' Ini akun kamu sendiri.' : ''}',
       ya: 'Ubah peran',
       bahaya: p.uid == saya,

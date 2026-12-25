@@ -278,6 +278,27 @@ for (const a of SEMUA) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Hak admin di Storage juga mensyaratkan email terverifikasi (kontrak 7.1, A-222).
+{
+  const adminSandi = { label: "admin dengan email belum terverifikasi", st: (e) => e.authenticatedContext("admin1", { email: "admin1@contoh.id", email_verified: false }).storage() };
+  const terlarang = {
+    "melihat daftar gambar soal": (st) => listAll(ref(st, "soal/u1")),
+    "mengunggah gambar soal": (st) => unggah(st, `soal/u1/g${baru()}.png`, { tipe: "image/png" }),
+    "melihat daftar gambar pertanyaan": (st) => listAll(ref(st, `pertanyaan/${ID.utama}`)),
+    "mengunggah gambar pertanyaan": (st) => unggah(st, `pertanyaan/${ID.utama}/g${baru()}.png`, { tipe: "image/png" }),
+    "menghapus gambar pertanyaan": (st) => deleteObject(ref(st, `pertanyaan/${ID.utama}/q1.png`)),
+    "mengunggah materi": (st) => unggah(st, `materi/${ID.utama}/A_pu_1/A_pu_1_${baru()}.pdf`, { tipe: PDF, pemilik: "admin1" }),
+    "menghapus materi": (st) => deleteObject(ref(st, MATERI_1)),
+    "membaca gambar bank milik tentor": (st) => getBytes(ref(st, "bank/tentorApu/g1.png")),
+    "membaca foto alumni": (st) => getBytes(ref(st, `alumni/${ALUMNI.berfoto}/foto-1.jpg`)),
+    "mengunggah foto alumni": (st) => unggah(st, `alumni/${ALUMNI.berfoto}/foto-${baru()}.jpg`, { tipe: "image/jpeg" }),
+  };
+  for (const [nama, jalankan] of Object.entries(terlarang)) {
+    serangan(`admin yang emailnya belum diverifikasi tidak ${nama}`, adminSandi, false, jalankan);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // soal/{ujianId}/{berkas}: admin tulis <= 2 MiB jpeg/png/webp; get akun login; list hanya admin
 
 for (const a of SEMUA) {

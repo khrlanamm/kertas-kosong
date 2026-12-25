@@ -1162,6 +1162,28 @@ const tunjukBaru = (programId = "progSemK") => ({ programId, diperbarui: stempel
   serangan("akun sandi belum verifikasi boleh membaca keanggotaan sendiri", (e) => sebagai(e, "sandi1", { emailVerified: false }), true, baca("keanggotaan/sandi1"), { tulis: false });
   serangan("akun sandi belum verifikasi tidak membaca keanggotaan orang lain", "sandiBelum", false, baca("keanggotaan/pesertaA"), { tulis: false });
 
+  // Hak admin mensyaratkan email terverifikasi (7.1, A-222).
+  const adminBelum = (e) => sebagai(e, "admin1", { emailVerified: false });
+  const hanyaAdmin = {
+    "daftar akun": daftar("pengguna"),
+    "profil akun lain": baca("pengguna/pesertaA"),
+    "pendaftar akun lain": baca(P(ID.utama, "pendaftar/pesertaA")),
+    "semua pendaftar satu program": daftar(P(ID.utama, "pendaftar")),
+    "catatan internal": baca(P(ID.utama, "catatanInternal/pesertaA")),
+    "keanggotaan akun lain": baca("keanggotaan/pesertaA"),
+    "soal tryout beserta kuncinya": baca("ujian/u1/soal/s1"),
+    "soal bank milik tentor": baca("bank_soal/b-tentorApu-diajukan"),
+    "tautan Meet": baca(P(ID.utama, "meet/A_pu_1")),
+    "program draf": baca(`program/${ID.draf}`),
+    "direktori alumni": daftar("alumni", batas(300)),
+  };
+  for (const [nama, jalankan] of Object.entries(hanyaAdmin)) {
+    serangan(`admin yang emailnya belum diverifikasi tidak membaca ${nama}`, adminBelum, false, jalankan, { tulis: false });
+    serangan(`admin membaca ${nama}`, "admin", true, jalankan, { tulis: false });
+  }
+  serangan("admin yang emailnya belum diverifikasi tidak mengubah peran akun lain", adminBelum, false, ubah("pengguna/pesertaA", { peran: "admin", diperbarui: stempel() }));
+  serangan("admin yang emailnya belum diverifikasi tetap membaca profilnya sendiri", adminBelum, true, baca("pengguna/admin1"), { tulis: false });
+
   serangan("klien tidak menulis absen sendiri", "peserta", false, buat(P(ID.utama, "absen/A_pu_2_pesertaA"), { uid: "pesertaA", programId: ID.utama, pertemuanId: "A_pu_2", poinDasar: 10, poinBonus: 0 }));
   serangan("klien tidak mengubah poin absen sendiri", "peserta", false, ubah(P(ID.utama, "absen/A_pu_1_pesertaA"), { poinBonus: 50 }));
   serangan("klien tidak menghapus absen sendiri", "peserta", false, hapus(P(ID.utama, "absen/A_pu_1_pesertaA")));

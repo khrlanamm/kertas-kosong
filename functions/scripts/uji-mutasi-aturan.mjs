@@ -832,6 +832,13 @@ const MUTAN = [
   },
   // --- Firestore: hak admin, tautan rapat, pengerjaan, dan isi dokumen (A-222)
   {
+    id: "F103-admin-tanpa-verifikasi-email",
+    target: "firestore",
+    deskripsi: "admin(): email terverifikasi tidak diperiksa",
+    cari: "return portalSah() && exists(dokPengguna()) && get(dokPengguna()).data.peran == 'admin';",
+    ganti: "return masuk() && exists(dokPengguna()) && get(dokPengguna()).data.peran == 'admin';",
+  },
+  {
     id: "F109-profil-minat-bebas",
     target: "firestore",
     deskripsi: "profil: isi butir minat tidak diperiksa",
@@ -954,12 +961,12 @@ const MUTAN = [
   {
     id: "S02-storage-admin-semua-akun",
     target: "storage",
-    deskripsi: "Storage admin() benar untuk semua akun masuk",
+    deskripsi: "Storage admin() benar untuk semua akun portal sah",
     cari: baris(
-      "      return request.auth != null",
+      "      return portalSah()",
       "        && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';",
     ),
-    ganti: "      return request.auth != null;",
+    ganti: "      return portalSah();",
   },
   {
     id: "S03-foto-terbuka",
@@ -1080,6 +1087,20 @@ const MUTAN = [
     deskripsi: "pertanyaan create/update: pemeriksaan jenis dan ukuran gambar dilepas",
     cari: "match /pertanyaan/{pid}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if admin();\n      allow create, update: if gambarSoal() && admin();",
     ganti: "match /pertanyaan/{pid}/{namaBerkas} {\n      allow get: if request.auth != null;\n      allow list: if admin();\n      allow create, update: if admin();",
+  },
+  // --- Storage: hak admin, materi, dan gambar bank (A-222)
+  {
+    id: "S19-storage-admin-tanpa-verifikasi",
+    target: "storage",
+    deskripsi: "Storage admin(): email terverifikasi tidak diperiksa",
+    cari: baris(
+      "      return portalSah()",
+      "        && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';",
+    ),
+    ganti: baris(
+      "      return request.auth != null",
+      "        && firestore.get(/databases/(default)/documents/pengguna/$(request.auth.uid)).data.peran == 'admin';",
+    ),
   },
 ];
 

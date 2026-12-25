@@ -64,7 +64,7 @@ after(async () => {
 });
 
 const siswa = () => env.authenticatedContext("siswa1", { email: "siswa1@contoh.id" }).firestore();
-const admin = () => env.authenticatedContext("admin1", { email: "admin@contoh.id" }).firestore();
+const admin = () => env.authenticatedContext("admin1", { email: "admin@contoh.id", email_verified: true }).firestore();
 
 test("pengguna baru hanya bisa membuat profilnya sendiri sebagai siswa", async () => {
   await assertSucceeds(setDoc(doc(siswa(), "pengguna/siswa1"), profil("siswa1@contoh.id")));
@@ -91,6 +91,19 @@ test("siswa tidak bisa menaikkan perannya, admin bisa mengatur peran", async () 
   await assertFails(getDoc(doc(siswa(), "pengguna/siswa2")));
   await assertSucceeds(updateDoc(doc(admin(), "pengguna/siswa2"), perubahan({ peran: "admin" })));
   await assertFails(updateDoc(doc(admin(), "pengguna/siswa2"), perubahan({ nama: "Diubah admin" })));
+});
+
+test("admin yang emailnya belum diverifikasi belum punya hak admin (A-222)", async () => {
+  const db = env.authenticatedContext("admin1", { email: "admin@contoh.id", email_verified: false }).firestore();
+  // Profil sendiri tetap terbaca: portal memerlukannya untuk menampilkan layar verifikasi email.
+  await assertSucceeds(getDoc(doc(db, "pengguna/admin1")));
+  await assertFails(getDoc(doc(db, "pengguna/siswa2")));
+  await assertFails(getDocs(collection(db, "pengguna")));
+  await assertFails(getDocs(collectionGroup(db, "pendaftar")));
+  await assertFails(updateDoc(doc(db, "pengguna/siswa2"), perubahan({ peran: "admin" })));
+  await assertFails(getDoc(doc(db, "ujian/u1/soal/s1")));
+  await assertFails(getDoc(doc(db, "ujian/u2")));
+  await assertFails(getDoc(doc(db, "sesi/u1_siswa1")));
 });
 
 test("soal dan kunci hanya bisa dibaca admin", async () => {

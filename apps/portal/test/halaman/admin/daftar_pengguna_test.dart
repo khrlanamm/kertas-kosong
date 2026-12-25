@@ -254,6 +254,14 @@ void main() {
     await tester.tap(find.text('Admin').last);
     await tester.pumpAndSettle();
     expect(find.text('Jadikan admin?'), findsOneWidget);
+    // Email ikut tertulis supaya tidak salah orang, dan isinya menyebut data pribadi yang terbuka (A-222).
+    expect(
+      find.text(
+        'Budi Siswa (budi@contoh.id) akan bisa melihat dan mengunduh data pribadi dan foto semua akun, mengelola semua program, pendaftar, '
+        'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Ubah peran'));
     await tester.pumpAndSettle();
     expect(repo.peran.single, ('s1', Peran.admin));
