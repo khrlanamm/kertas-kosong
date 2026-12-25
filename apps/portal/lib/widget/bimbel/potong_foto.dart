@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/gestures.dart' show GestureBinding, PointerScrollEvent, PointerSignalEvent;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,6 +57,15 @@ class _PotongFotoState extends State<PotongFoto> {
   late Potongan _p;
   late final double _perbesaranMaks;
   double _sisiMulai = 1;
+  final _fokusArea = FocusNode(debugLabel: 'area potong foto');
+
+  /// Arah gerak foto untuk tiap tombol panah, sama dengan menyeretnya ke arah itu.
+  static const _panah = [
+    (LogicalKeyboardKey.arrowLeft, Offset(-1, 0)),
+    (LogicalKeyboardKey.arrowRight, Offset(1, 0)),
+    (LogicalKeyboardKey.arrowUp, Offset(0, -1)),
+    (LogicalKeyboardKey.arrowDown, Offset(0, 1)),
+  ];
 
   int get _sumberTerpendek => widget.sisiTerpendek ?? math.min(widget.lebar, widget.tinggi);
 
@@ -65,6 +75,14 @@ class _PotongFotoState extends State<PotongFoto> {
     _perbesaranMaks = perbesaranMaksUntuk(_sumberTerpendek);
     _p = persegiAwal(widget.lebar, widget.tinggi);
   }
+
+  @override
+  void dispose() {
+    _fokusArea.dispose();
+    super.dispose();
+  }
+
+  double get _perbesaran => (1 / _p.sisi).clamp(1.0, _perbesaranMaks);
 
   void _geser(Offset delta, double kotak) =>
       _p = geserPotongan(_p, delta.dx / kotak, delta.dy / kotak, widget.lebar, widget.tinggi, perbesaran: _perbesaranMaks);
@@ -79,6 +97,9 @@ class _PotongFotoState extends State<PotongFoto> {
     perbesaran: _perbesaranMaks,
   );
 
+  /// Tombol Perkecil dan Perbesar: satu langkah [selisih] dari perbesaran sekarang, dengan tengah kotaknya tetap.
+  void _langkah(double selisih) => setState(() => _ubahSisi(1 / (_perbesaran + selisih).clamp(1.0, _perbesaranMaks)));
+
   void _gulir(PointerSignalEvent e, double kotak) {
     if (e is! PointerScrollEvent || _perbesaranMaks <= 1) return;
     GestureBinding.instance.pointerSignalResolver.register(e, (e) {
@@ -89,41 +110,60 @@ class _PotongFotoState extends State<PotongFoto> {
 
   Widget _area(double kotak) {
     final skala = kotak / (_p.sisi * math.min(widget.lebar, widget.tinggi));
+    final gambar = ClipRRect(
+      borderRadius: Sudut.rKecil,
+      child: SizedBox.square(
+        dimension: kotak,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: ColoredBox(color: Colors.white)),
+            Positioned(
+              left: -_p.x * widget.lebar * skala,
+              top: -_p.y * widget.tinggi * skala,
+              width: widget.lebar * skala,
+              height: widget.tinggi * skala,
+              child: Image.memory(
+                widget.bytes,
+                key: const ValueKey('gambar-potong-foto'),
+                fit: BoxFit.fill,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, stack) => const Center(child: Icon(Icons.image_not_supported_outlined)),
+              ),
+            ),
+            const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _PanduanPotong()))),
+          ],
+        ),
+      ),
+    );
     return Semantics(
-      label: 'Area potong foto. Seret untuk menggeser, cubit atau gulir untuk memperbesar.',
-      child: Listener(
-        onPointerSignal: (e) => _gulir(e, kotak),
-        child: GestureDetector(
-          key: const ValueKey('area-potong-foto'),
-          onScaleStart: (_) => _sisiMulai = _p.sisi,
-          onScaleUpdate: (d) => setState(() {
-            _geser(d.focalPointDelta, kotak);
-            if (d.scale != 1) _ubahSisi(_sisiMulai / d.scale, fokus: d.localFocalPoint, kotak: kotak);
-          }),
-          child: ClipRRect(
-            borderRadius: Sudut.rKecil,
-            child: SizedBox.square(
-              dimension: kotak,
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: ColoredBox(color: Colors.white)),
-                  Positioned(
-                    left: -_p.x * widget.lebar * skala,
-                    top: -_p.y * widget.tinggi * skala,
-                    width: widget.lebar * skala,
-                    height: widget.tinggi * skala,
-                    child: Image.memory(
-                      widget.bytes,
-                      key: const ValueKey('gambar-potong-foto'),
-                      fit: BoxFit.fill,
-                      gaplessPlayback: true,
-                      filterQuality: FilterQuality.medium,
-                      excludeFromSemantics: true,
-                      errorBuilder: (context, error, stack) => const Center(child: Icon(Icons.image_not_supported_outlined)),
-                    ),
-                  ),
-                  const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _PanduanPotong()))),
-                ],
+      container: true,
+      label: 'Area potong foto. Seret atau tekan tombol panah untuk menggeser, cubit atau gulir untuk memperbesar.',
+      child: CallbackShortcuts(
+        // Sekali tekan menggeser 5% sisi kotak.
+        bindings: {for (final (tombol, arah) in _panah) SingleActivator(tombol): () => setState(() => _geser(arah * 0.05, 1))},
+        child: Focus(
+          focusNode: _fokusArea,
+          onFocusChange: (_) => setState(() {}),
+          child: Listener(
+            // Bukan onTap: pengenal ketukan akan menunda awal seretan.
+            onPointerDown: (_) => _fokusArea.requestFocus(),
+            onPointerSignal: (e) => _gulir(e, kotak),
+            child: GestureDetector(
+              key: const ValueKey('area-potong-foto'),
+              onScaleStart: (_) => _sisiMulai = _p.sisi,
+              onScaleUpdate: (d) => setState(() {
+                _geser(d.focalPointDelta, kotak);
+                if (d.scale != 1) _ubahSisi(_sisiMulai / d.scale, fokus: d.localFocalPoint, kotak: kotak);
+              }),
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  borderRadius: Sudut.rKecil,
+                  border: Border.fromBorderSide(sisiFokus().resolve({if (_fokusArea.hasFocus) WidgetState.focused}) ?? BorderSide.none),
+                ),
+                child: gambar,
               ),
             ),
           ),
@@ -145,14 +185,19 @@ class _PotongFotoState extends State<PotongFoto> {
     final kendali = <Widget>[
       Row(
         children: [
-          const Icon(Icons.zoom_out, size: 20),
+          IconButton(
+            key: const ValueKey('perkecil-foto'),
+            tooltip: 'Perkecil',
+            onPressed: _perbesaran > 1.001 ? () => _langkah(-0.25) : null,
+            icon: const Icon(Icons.zoom_out),
+          ),
           Expanded(
             child: MergeSemantics(
               child: Semantics(
                 label: 'Perbesaran foto',
                 child: Slider(
                   key: const ValueKey('perbesar-potong-foto'),
-                  value: (1 / _p.sisi).clamp(1.0, _perbesaranMaks),
+                  value: _perbesaran,
                   min: 1,
                   max: bisaPerbesar ? _perbesaranMaks : 1.001,
                   // Mesin web hanya menulis nilainya di penggeser, bukan label di atas, jadi nilainya menyebut namanya juga.
@@ -162,7 +207,12 @@ class _PotongFotoState extends State<PotongFoto> {
               ),
             ),
           ),
-          const Icon(Icons.zoom_in, size: 20),
+          IconButton(
+            key: const ValueKey('tambah-besar-foto'),
+            tooltip: 'Perbesar',
+            onPressed: _perbesaran < _perbesaranMaks - 0.001 ? () => _langkah(0.25) : null,
+            icon: const Icon(Icons.zoom_in),
+          ),
         ],
       ),
       Text('Hasil: $hasil x $hasil piksel', key: const ValueKey('hasil-potong-foto'), style: tema.bodySmall),
@@ -223,20 +273,31 @@ class _PotongFotoState extends State<PotongFoto> {
                     ],
                   );
                 }
-                // Kotak sebesar mungkin, tetapi seluruh dialog tetap muat di layar tanpa digulir (gulir bertabrakan dengan seret).
-                final sisaTinggi = layar.height - 360;
-                final kotak = math.max(160.0, math.min(batas.maxWidth, sisaTinggi)).floorToDouble();
+                // Area foto mendapat sisa tinggi dialog, dan tidak pernah berada di dalam gulir (gulir bertabrakan dengan seret).
+                // Teks dan kendalinya yang bergulir bila tidak muat, supaya tombolnya selalu terlihat: 160 untuk sisi area foto, 28
+                // untuk tinggi judul, 100 untuk tombol dan jarak antarbagian.
+                final ruangTeks = math.max(96.0, batas.maxHeight - 160 - MediaQuery.textScalerOf(context).scale(28) - 100);
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Semantics(header: true, child: Text(judul, style: tema.titleLarge)),
                     const SizedBox(height: Jarak.s2),
-                    petunjuk,
-                    const SizedBox(height: Jarak.s3),
-                    Center(child: _area(kotak)),
+                    Flexible(
+                      child: LayoutBuilder(
+                        builder: (context, sisa) => Align(heightFactor: 1, child: _area(math.min(sisa.maxWidth, sisa.maxHeight).floorToDouble())),
+                      ),
+                    ),
                     const SizedBox(height: Jarak.s2),
-                    ...kendali,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: ruangTeks),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [petunjuk, const SizedBox(height: Jarak.s1), ...kendali],
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: Jarak.s4),
                     tombol,
                   ],
