@@ -40,6 +40,7 @@ import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
+import 'package:portal/util/judul_tab.dart' show judulTab;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 
 import 'admin/bantu_langkah.dart' show fungsiEditor;
@@ -581,6 +582,7 @@ void main() {
     testWidgets('dokumen program berubah di tengah subtes: tidak ada "Tinggalkan pengerjaan?"; Back peramban tetap bertanya', (tester) async {
       const judul = 'Tinggalkan pengerjaan?';
       const lokasi = '/ujian/u1/kerjakan/pu';
+      final riwayat = RiwayatPeramban(tester);
       final dunia = await _mulai(
         tester,
         awal: '/soal-saya',
@@ -589,7 +591,6 @@ void main() {
           ujianProvider.overrideWith((ref, id) => Stream<Ujian?>.value(null)),
         ],
       );
-      final sebelum = _entri(tester);
       await _dorong(tester, lokasi);
       expect(find.byType(HalamanPengerjaan), findsOneWidget);
       expect(_wadah(tester).read(pengerjaanBerjalanProvider).ada, isTrue);
@@ -599,10 +600,14 @@ void main() {
       expect(find.text(judul), findsNothing);
       expect(_lokasi(tester), lokasi);
 
-      await _keEntri(tester, sebelum);
+      final sebelum = riwayat.alamat;
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
       expect(find.text(judul), findsOneWidget);
       await _jawab(tester, 'Batal');
       expect(_lokasi(tester), lokasi);
+      expect(riwayat.alamat, sebelum);
+      expect(riwayat.judul.last, 'Mengerjakan tryout | Portal Bimbel Ayo Kuliah');
     });
 
     testWidgets('Back dan Forward peramban di antara halaman yang tetap terbuka: tanpa dialog; meninggalkannya tetap bertanya', (tester) async {
@@ -689,6 +694,21 @@ void main() {
         expect(find.text(_judulDialog), findsNothing);
         expect(_lokasi(tester), Rute.profil);
         expect(_adaTanda(tester), isFalse);
+      });
+
+      testWidgets('Back peramban lalu Batal: alamat dan judul tab kembali ke Profil', (tester) async {
+        final riwayat = RiwayatPeramban(tester);
+        await bukaProfil(tester, Rute.profil);
+        await _ubahInstagram(tester, 'akun.baru');
+        final [...alamat, _] = riwayat.alamat;
+        final [...judul, _] = riwayat.judul;
+        for (var i = 0; i < 2; i++) {
+          await riwayat.kembali(_router(tester));
+          await tester.pumpAndSettle();
+          await _jawab(tester, 'Batal');
+          expect(riwayat.alamat, [...alamat, Rute.profil]);
+          expect(riwayat.judul, [...judul, 'Profil | Portal Bimbel Ayo Kuliah']);
+        }
       });
 
       testWidgets('dibuka dari formulir: sesudah disimpan kembali ke formulir dan tidak muncul lagi, dengan atau tanpa perubahan', (tester) async {
@@ -1028,6 +1048,18 @@ void main() {
       await _keEntri(tester, u.sebelum);
       expect(_lokasi(tester), Rute.beranda);
       expect(find.byType(KodeQr), findsNothing);
+    });
+
+    testWidgets('Back peramban di Mode layar bersama: judul tab tetap menyebut layar QR', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      await buka(tester);
+      final judul = riwayat.judul;
+      expect(judul.last, judulTab(Uri.parse(lokasi)));
+      await ketuk(tester, find.text('Mode layar bersama'));
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
+      diLayarQr(tester, bersama: false);
+      expect(riwayat.judul, judul);
     });
 
     testWidgets('keluar akun di Mode layar bersama: langsung ke halaman masuk', (tester) async {
@@ -1419,6 +1451,25 @@ void main() {
       expect(_lokasi(tester), '/admin/program');
       expect(find.byType(HalamanEditorProgram), findsNothing);
       expect(_adaTanda(tester), isFalse);
+    });
+
+    testWidgets('Batal sesudah menu ditekan: riwayat browser tetap, jadi satu Back sudah bertanya lagi', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      await _mulai(tester, admin: true, awal: editor);
+      await isiKolom(tester, 'Judul', 'Judul yang diubah');
+      await tester.pumpAndSettle();
+      expect(riwayat.alamat, ['/admin/program', editor]);
+      for (var i = 0; i < 3; i++) {
+        await _ke(tester, '/admin/ujian');
+        await _jawab(tester, 'Batal');
+      }
+      expect(riwayat.alamat, ['/admin/program', editor]);
+      await riwayat.kembali(_router(tester));
+      await tester.pumpAndSettle();
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Buang');
+      expect(riwayat.alamat, ['/admin/program']);
+      expect(riwayat.judul, ['Admin: Program | Portal Bimbel Ayo Kuliah']);
     });
 
     testWidgets('tombol kembali bilah atas: hanya dialog milik editor', (tester) async {

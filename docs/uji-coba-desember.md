@@ -529,6 +529,7 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Buka portal pertama kali di jaringan lambat, lalu putuskan jaringan saat "Mengunduh portal": dalam beberapa menit tampil tombol **Muat ulang**, dan menekannya sesudah tersambung membuka portal
 - [ ] Mode pesawat, lalu buka halaman yang belum pernah dibuka: sesudah 10 detik tampil "Belum tersambung ke server."; sesudah mode pesawat dimatikan, halaman lanjut sendiri
 - [ ] Buka tautan program dari WhatsApp, lalu tekan Kembali sekali: portal tertutup, tidak singgah di halaman memuat atau halaman masuk
+- [ ] Buka dua atau tiga menu, tekan **Keluar**, lalu tekan Kembali berulang kali: halaman masuk tetap tampil, dan akhirnya portal tertutup
 - [ ] Chrome Android: dari Beranda buka layar QR, buka **Mode layar bersama**, lalu tekan Kembali dua kali tanpa menyentuh layar di antaranya. Kembali kedua seharusnya membuka Beranda. Bila tabnya tertutup, catat: Chrome melompati halaman portal
 - [ ] Laptop: ubah satu isian di editor program tanpa menyimpan, lalu muat ulang tab: browser bertanya dulu. Sesudah **Simpan**, muat ulang tidak bertanya
 - [ ] Laptop, akun admin: di langkah **Poin** tekan **Simpan** dua kali berturut-turut dengan angka yang berbeda: keduanya tersimpan, tanpa pesan bahwa program diubah orang lain

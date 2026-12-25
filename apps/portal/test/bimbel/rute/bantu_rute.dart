@@ -14,6 +14,7 @@ import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/bimbel/anggota_shell.dart';
+import 'package:portal/util/judul_tab.dart' show namaPortal, pasangJudulPeramban;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -154,30 +155,49 @@ void isiKosongAnggota(FakeRepoBimbel repo, Keanggotaan anggota, {bool slot = tru
 }
 
 /// Riwayat peramban tiruan: mencatat alamat dan state yang dilaporkan go_router, lalu memutarnya kembali saat Back. State itu
-/// penting: halaman yang dibuka dengan push atau replace dipulihkan darinya, bukan dari alamatnya. Buat sebelum memasang router.
+/// penting: halaman yang dibuka dengan push atau replace dipulihkan darinya, bukan dari alamatnya. Judulnya meniru Chrome: entri
+/// baru mewarisi judul yang sedang tampil, Back langsung memakai judul entri yang dituju, dan judul yang sama dengan yang terakhir
+/// dipasang halaman diabaikan. Seperti di `main.dart`, halaman hasil push punya alamatnya sendiri. Buat sebelum memasang router.
 class RiwayatPeramban {
   /// [padaAlamat] dipanggil dengan setiap alamat yang dilaporkan router, untuk tes yang memeriksa urutannya.
   RiwayatPeramban(WidgetTester tester, {void Function(String alamat)? padaAlamat}) {
+    GoRouter.optionURLReflectsImperativeAPIs = true;
+    addTearDown(() => GoRouter.optionURLReflectsImperativeAPIs = false);
     final pesan = tester.binding.defaultBinaryMessenger;
     pesan.setMockMethodCallHandler(SystemChannels.navigation, (panggilan) async {
       if (panggilan.method != 'routeInformationUpdated') return null;
       final m = panggilan.arguments as Map;
       final entri = RouteInformation(uri: Uri.parse(m['uri'] as String), state: m['state']);
+      final judul = _entri.isEmpty ? _judulHalaman : _entri.last.judul;
       if (m['replace'] == true && _entri.isNotEmpty) _entri.removeLast();
-      _entri.add(entri);
+      _entri.add((info: entri, judul: judul));
       padaAlamat?.call(entri.uri.toString());
       return null;
     });
     addTearDown(() => pesan.setMockMethodCallHandler(SystemChannels.navigation, null));
+    final asli = pasangJudulPeramban;
+    pasangJudulPeramban = (judul) {
+      asli(judul);
+      if (judul == _judulHalaman) return;
+      _judulHalaman = judul;
+      if (_entri.isNotEmpty) _entri.last = (info: _entri.last.info, judul: judul);
+    };
+    addTearDown(() => pasangJudulPeramban = asli);
   }
 
-  final List<RouteInformation> _entri = [];
+  final List<({RouteInformation info, String judul})> _entri = [];
 
-  List<String> get alamat => [for (final e in _entri) e.uri.toString()];
+  /// `document.title`, awalnya dari `index.html`.
+  String _judulHalaman = namaPortal;
+
+  List<String> get alamat => [for (final e in _entri) e.info.uri.toString()];
+
+  /// Judul setiap entri. Yang terakhir adalah judul di tab.
+  List<String> get judul => [for (final e in _entri) e.judul];
 
   /// Tekan Back peramban.
   Future<void> kembali(GoRouter router) {
     _entri.removeLast();
-    return router.routeInformationProvider.didPushRouteInformation(_entri.last);
+    return router.routeInformationProvider.didPushRouteInformation(_entri.last.info);
   }
 }

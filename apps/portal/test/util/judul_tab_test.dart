@@ -119,8 +119,6 @@ void main() {
 
     Future<GoRouter> pasang(WidgetTester tester) async {
       kiriman = [];
-      GoRouter.optionURLReflectsImperativeAPIs = true;
-      addTearDown(() => GoRouter.optionURLReflectsImperativeAPIs = false);
       riwayat = RiwayatPeramban(tester, padaAlamat: (a) => kiriman.add('alamat $a'));
       final asli = pasangJudulPeramban;
       pasangJudulPeramban = (judul) => kiriman.add('judul $judul');

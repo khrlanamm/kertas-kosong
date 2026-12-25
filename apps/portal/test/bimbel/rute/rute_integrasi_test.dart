@@ -837,6 +837,79 @@ void main() {
       expect(_lokasi(tester), '/beranda');
       expect(riwayat.alamat, ['/beranda']);
     });
+
+    testWidgets('menu halaman yang sedang terbuka ditekan lagi: alamatnya tidak ditulis dua kali', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      await _mulai(tester, user: _peserta, anggota: anggota);
+      final menuJadwal = find.descendant(of: find.byType(NavigationBar), matching: find.text('Jadwal'));
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(menuJadwal);
+        await tester.pumpAndSettle();
+      }
+      expect(riwayat.alamat, ['/beranda', '/jadwal']);
+    });
+
+    // Alamat lama yang ditolak gerbang dulu ditambah alamat tujuannya, jadi Kembali berikutnya membuka alamat lama itu lagi.
+    group('Kembali ke alamat lama yang sekarang ditolak gerbang: diganti, jadi Kembali berikutnya tidak terkunci di halaman yang sama', () {
+      Future<void> kembali(WidgetTester tester, RiwayatPeramban riwayat) async {
+        await riwayat.kembali(_router(tester));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('peserta yang dikeluarkan dari program', (tester) async {
+        final riwayat = RiwayatPeramban(tester);
+        final dunia = await _mulai(tester, user: _peserta, anggota: anggota);
+        await _ke(tester, '/perpustakaan');
+        unawaited(_router(tester).push('/data-saya'));
+        await tester.pumpAndSettle();
+        await _ke(tester, '/jadwal');
+        dunia.repo.isiKeanggotaan(uidPesertaContoh, null);
+        await tester.pumpAndSettle();
+        expect(riwayat.alamat, ['/beranda', '/perpustakaan', '/data-saya', '/daftar']);
+
+        // Data saya boleh dibuka tanpa program, tetapi halaman Perpustakaan di bawahnya tidak.
+        await kembali(tester, riwayat);
+        expect(_lokasi(tester), '/daftar');
+        expect(riwayat.alamat, ['/beranda', '/perpustakaan', '/daftar']);
+        await kembali(tester, riwayat);
+        expect(riwayat.alamat, ['/beranda', '/daftar']);
+        await kembali(tester, riwayat);
+        expect(_lokasi(tester), '/daftar');
+        expect(riwayat.alamat, ['/daftar'], reason: 'Kembali berikutnya meninggalkan portal');
+        expect(riwayat.judul, ['Pendaftaran | Portal Bimbel Ayo Kuliah']);
+      });
+
+      testWidgets('sesudah Keluar', (tester) async {
+        final riwayat = RiwayatPeramban(tester);
+        final dunia = await _mulai(tester, user: _peserta, anggota: anggota);
+        await _ke(tester, '/jadwal');
+        dunia.keluarLewatTombol();
+        await tester.pumpAndSettle();
+        expect(riwayat.alamat, ['/beranda', '/masuk']);
+        await kembali(tester, riwayat);
+        expect(find.byType(HalamanMasuk), findsOneWidget);
+        expect(riwayat.alamat, ['/masuk']);
+        expect(riwayat.judul, ['Masuk | Portal Bimbel Ayo Kuliah']);
+      });
+
+      testWidgets('keluar dari akun tanpa profil lewat Data saya, lalu masuk dengan akun yang benar', (tester) async {
+        final riwayat = RiwayatPeramban(tester);
+        final dunia = await _mulai(tester, user: _tentor, punyaProfil: false);
+        expect(_jalur(tester), '/lengkapi-profil');
+        unawaited(_router(tester).push('/data-saya'));
+        await tester.pumpAndSettle();
+        dunia.keluarLewatTombol();
+        await tester.pumpAndSettle();
+        dunia.siapkan(_peserta, anggota: anggota);
+        dunia.masuk(_peserta);
+        await tester.pumpAndSettle();
+        expect(riwayat.alamat, ['/lengkapi-profil', '/beranda']);
+        await kembali(tester, riwayat);
+        expect(_lokasi(tester), '/beranda');
+        expect(riwayat.alamat, ['/beranda']);
+        expect(riwayat.judul, ['Beranda | Portal Bimbel Ayo Kuliah']);
+      });
+    });
   });
 
   testWidgets('judul tab browser menyebut halaman yang tampil', (tester) async {
