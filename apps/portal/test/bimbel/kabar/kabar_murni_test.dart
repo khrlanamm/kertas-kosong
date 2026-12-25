@@ -348,9 +348,11 @@ void main() {
       expect(pertanyaanTampil(f, const {'status': ['tidak']}), {'status', 'saran', 'minat'});
     });
 
-    test('wajib: pilihan kosong, teks kosong atau spasi saja ditolak dengan label pertanyaan', () {
+    test('wajib: pilihan kosong, teks kosong, spasi saja, atau karakter tak terlihat saja ditolak dengan label pertanyaan', () {
       expect(galatIsianKabar(f, teks: const {}, pilihan: const {}), {'status': 'Pertanyaan "Status SNBP" wajib diisi.'});
-      expect(galatIsianKabar(f, teks: const {'kampus': '   '}, pilihan: const {'status': ['ya']}), {'kampus': 'Pertanyaan "Kampus" wajib diisi.'});
+      for (final kosong in ['   ', '\u200B\u200B\u200B']) {
+        expect(galatIsianKabar(f, teks: {'kampus': kosong}, pilihan: const {'status': ['ya']}), {'kampus': 'Pertanyaan "Kampus" wajib diisi.'});
+      }
       expect(galatIsianKabar(f, teks: const {}, pilihan: const {'status': ['tidak']}), isEmpty, reason: 'wajib tersembunyi tidak ditagih');
     });
 

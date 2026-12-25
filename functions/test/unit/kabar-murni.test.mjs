@@ -401,10 +401,11 @@ describe("putuskanIsian", () => {
     assert.deepEqual(ganti.tulis, ["bukti"]);
   });
 
-  test("wajib: pilihan kosong, teks kosong atau spasi saja ditolak dengan label pertanyaan", () => {
+  test("wajib: pilihan kosong, teks kosong, spasi saja, atau karakter tak terlihat saja ditolak dengan label pertanyaan", () => {
     galat(putus({}), "invalid-argument", M.galatWajib("Status SNBP"));
     galat(putus({ status: { pilihan: [] } }), "invalid-argument", M.galatWajib("Status SNBP"));
     galat(putus({ status: { pilihan: ["ya"] }, kampus: { teks: "   " } }), "invalid-argument", M.galatWajib("Kampus"));
+    galat(putus({ status: { pilihan: ["ya"] }, kampus: { teks: "\u200B\u200B\u200B" } }), "invalid-argument", M.galatWajib("Kampus"));
     galat(putus({ status: { pilihan: ["ya"] } }), "invalid-argument", M.galatWajib("Kampus"));
   });
 

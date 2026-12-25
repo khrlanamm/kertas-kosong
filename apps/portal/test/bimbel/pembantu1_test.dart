@@ -205,6 +205,12 @@ void main() {
       }
     });
 
+    test('normalTeksPanjang', () {
+      for (final x in daftar('normalTeksPanjang')) {
+        expect(normalTeksPanjang(x['teks'] as String), x['hasil'], reason: '${x['catatan'] ?? x['hasil']}');
+      }
+    });
+
     test('abstrak lewat pesan form', () {
       for (final x in daftar('abstrak')) {
         expect(pesanAbstrak(x['teks'] as String) == null, x['valid'], reason: '${x['catatan']}');
@@ -244,6 +250,7 @@ void main() {
       expect(pesanAbstrak('x' * 1500), isNull);
       expect(pesanAbstrak('x' * 1501), isNotNull);
       expect(pesanAbstrak(null), isNotNull);
+      expect(pesanAbstrak('\u3164' * 120), 'Abstrak minimal 100 karakter.');
     });
 
     test('emoji dihitung dua (UTF-16)', () {
@@ -251,10 +258,12 @@ void main() {
       expect(pesanAbstrak('😀' * 49), isNotNull);
     });
 
-    test('spasi Unicode di tepi dipangkas seperti JavaScript', () {
+    test('spasi Unicode di tepi dipangkas seperti JavaScript; karakter tak terlihat lain hanya dari teks panjang', () {
       expect(hitungKarakterTeks(' 　﻿abc '), 3);
-      // U+0085 BUKAN spasi JS: tidak dipangkas (beda dengan String.trim Dart).
-      expect(hitungKarakterTeks('\u0085abc'), 4);
+      for (final x in ['\u0085', '\u200B', '\u3164']) {
+        expect(rapiTeks('${x}abc'), '${x}abc', reason: 'sama dengan `trim()` JavaScript, bukan `String.trim` Dart');
+        expect(hitungKarakterTeks('${x}abc'), 3);
+      }
     });
 
     test('nomor HP alumni: awalan tanpa angka ditolak', () {

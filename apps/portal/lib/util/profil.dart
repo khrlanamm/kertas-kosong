@@ -24,7 +24,7 @@ bool _terisi(Object? v, int maks, [int min = 1]) {
 }
 
 /// Nomor WhatsApp profil: `08...` untuk Indonesia (`+62` dan `62` diubah ke `0`), atau `+<kode negara>...` untuk luar
-/// negeri. Spasi, titik, strip, dan kurung dibuang. Null bila tidak sah.
+/// negeri. Pemisahnya dibuang ([buangPemisahNoHp]). Null bila tidak sah.
 String? normalNoHpProfil(Object? v) {
   if (v is! String) return null;
   var n = buangPemisahNoHp(v);

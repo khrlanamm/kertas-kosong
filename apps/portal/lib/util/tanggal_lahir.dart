@@ -52,14 +52,14 @@ class KalenderTanggalLahir extends GregorianCalendarDelegate {
   const KalenderTanggalLahir();
 
   @override
-  String formatCompactDate(DateTime tanggal, MaterialLocalizations localizations) => DateFormat('dd/MM/y').format(tanggal);
+  String formatCompactDate(DateTime date, MaterialLocalizations localizations) => DateFormat('dd/MM/y').format(date);
 
   @override
-  DateTime? parseCompactDate(String? teks, MaterialLocalizations localizations) => uraiTanggalKetik(teks);
+  DateTime? parseCompactDate(String? inputString, MaterialLocalizations localizations) => uraiTanggalKetik(inputString);
 
   @override
   List<TextInputFormatter> keyboardInputFormatters(MaterialLocalizations localizations) => const [_PenyusunTanggal()];
 
   @override
-  String formatMediumDate(DateTime tanggal, MaterialLocalizations localizations) => DateFormat('d MMM y', 'id_ID').format(tanggal);
+  String formatMediumDate(DateTime date, MaterialLocalizations localizations) => DateFormat('d MMM y', 'id_ID').format(date);
 }

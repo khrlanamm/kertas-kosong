@@ -9,7 +9,15 @@ import '../../data/bimbel/kontrak.dart';
 // tidak bergantung pada definisi `\s` mesin regex atau `String.trim` Dart (yang juga memangkas U+0085).
 const String _spasi = r'\t\n\v\f\r    -     　﻿';
 
-final RegExp _pembuangNoHp = RegExp('[$_spasi().-]');
+// Penanda arah tulisan, spasi tanpa lebar, dan tanda hubung lunak: tidak terlihat, tetapi ikut tersalin dari kontak dan situs web.
+const String _takTampak = r'\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069';
+const String _tandaHubung = r'\u2010-\u2015\u2212\uFE58\uFE63\uFF0D';
+
+// Yang dipangkas dari tepi teks panjang: juga karakter kendali dan huruf pengisi kosong (mis. U+3164).
+const String _kosong = '$_spasi$_takTampak' r'\u0000-\u0008\u000E-\u001F\u007F-\u009F\u115F\u1160\u3164\uFFA0';
+
+final RegExp _pembuangNoHp = RegExp('[$_spasi().$_tandaHubung$_takTampak-]');
+final RegExp _tepiKosong = RegExp('^[$_kosong]+|[$_kosong]+\$');
 final RegExp _tepiSpasi = RegExp('^[$_spasi]+|[$_spasi]+\$');
 final RegExp _spasiRuas = RegExp('[$_spasi]+');
 final RegExp _pembuangKode = RegExp('[$_spasi-]');
@@ -20,11 +28,12 @@ final RegExp _token = RegExp(Kontrak.polaToken);
 /// Teks pendek seperti server (`rapi`): pangkas tepi dan gabungkan spasi. Bukan teks dibaca kosong.
 String rapiTeks(Object? v) => v is String ? v.replaceAll(_tepiSpasi, '').replaceAll(_spasiRuas, ' ') : '';
 
-/// Buang spasi, titik, strip, dan kurung dari nomor telepon.
+/// Buang spasi, titik, kurung, semua tanda hubung, dan karakter tak terlihat dari nomor telepon. Himpunannya sama dengan
+/// `RE_PEMISAH_HP` di skema.ts.
 String buangPemisahNoHp(String v) => v.replaceAll(_pembuangNoHp, '');
 
 /// Normalkan nomor HP Indonesia ke `08xxxxxxxxxx`; null bila tidak sah atau bukan teks.
-/// `+62`/`62` di awal menjadi `0`; spasi, kurung, titik, dan strip dibuang.
+/// `+62`/`62` di awal menjadi `0`; pemisahnya dibuang ([buangPemisahNoHp]).
 String? normalNoHp(Object? v) {
   if (v is! String) return null;
   var n = buangPemisahNoHp(v);
@@ -36,8 +45,9 @@ String? normalNoHp(Object? v) {
   return _noHp.hasMatch(n) ? n : null;
 }
 
-/// `\r\n` menjadi `\n`, tepi dipangkas, spasi di tengah TIDAK digabung.
-String normalTeksPanjang(String v) => v.replaceAll('\r\n', '\n').replaceAll(_tepiSpasi, '');
+/// `\r\n` menjadi `\n`, tepi dipangkas termasuk karakter yang tidak terlihat. Yang di tengah tetap: spasi TIDAK digabung, dan
+/// U+200D adalah bagian emoji gabungan.
+String normalTeksPanjang(String v) => v.replaceAll('\r\n', '\n').replaceAll(_tepiKosong, '');
 
 /// Jumlah karakter = panjang UTF-16 (`String.length`, sama dengan `.length` JS; emoji dihitung 2)
 /// setelah [normalTeksPanjang]. Dipakai untuk jawaban teks panjang dan abstrak.

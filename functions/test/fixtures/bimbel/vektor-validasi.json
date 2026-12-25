@@ -39,9 +39,55 @@
     {
       "teks": "   ",
       "hasil": 0
+    },
+    {
+      "teks": "\u200B\u200B\u200B",
+      "hasil": 0,
+      "catatan": "spasi tanpa lebar saja"
+    },
+    {
+      "teks": "\u3164\u3164\u3164",
+      "hasil": 0,
+      "catatan": "huruf pengisi kosong saja"
+    }
+  ],
+  "normalTeksPanjang": [
+    {
+      "teks": "\u200BHalo\u2060",
+      "hasil": "Halo"
+    },
+    {
+      "teks": "\u3164\r\n Halo  kamu \u00AD\r\n",
+      "hasil": "Halo  kamu",
+      "catatan": "spasi tengah tetap"
+    },
+    {
+      "teks": "Ha\u200Blo",
+      "hasil": "Ha\u200Blo",
+      "catatan": "yang di tengah tidak dibuang"
+    },
+    {
+      "teks": "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67",
+      "hasil": "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67",
+      "catatan": "emoji keluarga utuh"
+    },
+    {
+      "teks": "\u0000\u0008\u000E\u001F\u007F\u0085\u009F\u00AD\u115F\u1160\u200B\u200F\u202A\u202E\u2060\u2069\u3164\uFEFF\uFFA0a\u0000\u0008\u000E\u001F\u007F\u0085\u009F\u00AD\u115F\u1160\u200B\u200F\u202A\u202E\u2060\u2069\u3164\uFEFF\uFFA0",
+      "hasil": "a",
+      "catatan": "setiap rentang yang dipangkas"
+    },
+    {
+      "teks": "\u2010a\u2764\uFE0F",
+      "hasil": "\u2010a\u2764\uFE0F",
+      "catatan": "yang terlihat tetap"
     }
   ],
   "abstrak": [
+    {
+      "teks": "\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164",
+      "valid": false,
+      "catatan": "120 karakter yang tidak terlihat"
+    },
     {
       "teks": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       "valid": false
@@ -279,6 +325,30 @@
   ],
   "noHp": [
     {
+      "masukan": "\u202A+62 812\u20113456\u20117890\u202C",
+      "hasil": "081234567890",
+      "catatan": "disalin dari kontak: penanda arah tulisan dan tanda hubung khusus"
+    },
+    {
+      "masukan": "0812\u200B3456\u200B7890",
+      "hasil": "081234567890",
+      "catatan": "spasi tanpa lebar"
+    },
+    {
+      "masukan": "0812\u20133456\u20137890",
+      "hasil": "081234567890",
+      "catatan": "tanda pisah"
+    },
+    {
+      "masukan": "\u00AD\u200B\u200C\u200D\u200E\u200F0812\u2010\u2011\u2012\u2013\u2014\u2015\u202A\u202B\u202C\u202D\u202E3456\u2060\u2061\u2062\u2063\u2064\u2065\u2066\u2067\u2068\u20697890\u2212\uFE58\uFE63\uFF0D\uFEFF",
+      "hasil": "081234567890",
+      "catatan": "semua yang dibuang selain spasi, titik, kurung, dan strip biasa"
+    },
+    {
+      "masukan": "0812x34567890",
+      "hasil": null
+    },
+    {
       "masukan": "081234567890",
       "hasil": "081234567890"
     },
@@ -512,6 +582,34 @@
     }
   ],
   "noHpProfil": [
+    {
+      "masukan": "\u202A+62 812\u20113456\u20117890\u202C",
+      "hasil": "081234567890",
+      "catatan": "disalin dari kontak: penanda arah tulisan dan tanda hubung khusus"
+    },
+    {
+      "masukan": "0812\u200B3456\u200B7890",
+      "hasil": "081234567890",
+      "catatan": "spasi tanpa lebar"
+    },
+    {
+      "masukan": "0812\u20133456\u20137890",
+      "hasil": "081234567890",
+      "catatan": "tanda pisah"
+    },
+    {
+      "masukan": "\u00AD\u200B\u200C\u200D\u200E\u200F0812\u2010\u2011\u2012\u2013\u2014\u2015\u202A\u202B\u202C\u202D\u202E3456\u2060\u2061\u2062\u2063\u2064\u2065\u2066\u2067\u2068\u20697890\u2212\uFE58\uFE63\uFF0D\uFEFF",
+      "hasil": "081234567890",
+      "catatan": "semua yang dibuang selain spasi, titik, kurung, dan strip biasa"
+    },
+    {
+      "masukan": "0812x34567890",
+      "hasil": null
+    },
+    {
+      "masukan": "\u2068+65 9123 4567\u2069",
+      "hasil": "+6591234567"
+    },
     {
       "masukan": "081234567890",
       "hasil": "081234567890"

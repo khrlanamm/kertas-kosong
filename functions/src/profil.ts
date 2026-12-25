@@ -7,7 +7,7 @@
  * `profil`, `noHpProfil`, `instagramProfil`, `instansi`).
  */
 
-import { BATAS, ENUM, POLA, type DataProfilSalin, type JenisKelamin, type Jenjang, type Kuliah, type Minat } from "./bimbel/skema.js";
+import { BATAS, ENUM, POLA, RE_PEMISAH_HP, type DataProfilSalin, type JenisKelamin, type Jenjang, type Kuliah, type Minat } from "./bimbel/skema.js";
 
 type Rekam = Record<string, unknown>;
 
@@ -32,11 +32,11 @@ const OFFSET_WIB_MS = 7 * 3_600_000;
 
 /**
  * Nomor WhatsApp profil: `08...` untuk Indonesia (`+62` dan `62` diubah ke `0`), atau `+<kode negara>...` untuk luar negeri.
- * Spasi, titik, strip, dan kurung dibuang. Null bila tidak sah.
+ * Pemisahnya (`RE_PEMISAH_HP`) dibuang. Null bila tidak sah.
  */
 export function normalNoHpProfil(v: unknown): string | null {
   if (typeof v !== "string") return null;
-  let n = v.replace(/[\s().-]/g, "");
+  let n = v.replace(RE_PEMISAH_HP, "");
   if (n.startsWith("+62")) n = "0" + n.slice(3);
   else if (n.startsWith("62")) n = "0" + n.slice(2);
   return RE_HP_PROFIL.test(n) ? n : null;

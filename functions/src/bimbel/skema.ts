@@ -2325,18 +2325,36 @@ export function namaTampil(nama: string, mode: TampilNama): string {
   return `${kata[0]} ${inisial}.`;
 }
 
+/**
+ * Yang dibuang dari nomor telepon: spasi, titik, kurung, semua tanda hubung, dan karakter tak terlihat (penanda arah tulisan,
+ * spasi tanpa lebar) yang ikut tersalin dari kartu kontak. Himpunannya sama dengan `buangPemisahNoHp` di validasi.dart.
+ */
+export const RE_PEMISAH_HP = /[\s().\-\u00AD\u200B-\u200F\u2010-\u2015\u202A-\u202E\u2060-\u2069\u2212\uFE58\uFE63\uFF0D\uFEFF]/g;
+
 /** Normalkan nomor HP Indonesia ke 08xxxxxxxxxx; null bila tidak valid. Sama dengan `normalNoHp` di pendaftaran.ts. */
 export function normalNoHpSkema(v: unknown): string | null {
   if (typeof v !== "string") return null;
-  let n = v.replace(/[\s().-]/g, "");
+  let n = v.replace(RE_PEMISAH_HP, "");
   if (n.startsWith("+62")) n = "0" + n.slice(3);
   else if (n.startsWith("62")) n = "0" + n.slice(2);
   return RE_HP.test(n) ? n : null;
 }
 
-/** Normalisasi teks panjang (jawaban, abstrak): `\r\n` jadi `\n`, tepi dipangkas, spasi tengah TIDAK digabung. */
+/** Spasi, karakter kendali, dan karakter tak terlihat, termasuk huruf pengisi kosong (mis. U+3164). Sama dengan `_tepiKosong` di validasi.dart. */
+const RE_KOSONG = /[\s\u0000-\u0008\u000E-\u001F\u007F-\u009F\u00AD\u115F\u1160\u200B-\u200F\u202A-\u202E\u2060-\u2069\u3164\uFEFF\uFFA0]/;
+
+/**
+ * Normalisasi teks panjang (jawaban, abstrak): `\r\n` jadi `\n`, tepi dipangkas termasuk karakter yang tidak terlihat. Yang di tengah
+ * tetap: spasi TIDAK digabung, dan U+200D adalah bagian emoji gabungan.
+ */
 export function normalTeksPanjang(v: string): string {
-  return v.replace(/\r\n/g, "\n").trim();
+  const t = v.replace(/\r\n/g, "\n");
+  // Bukan regex `[...]+$`: waktunya kuadratik untuk deretan panjang di tengah teks.
+  let awal = 0;
+  let akhir = t.length;
+  while (awal < akhir && RE_KOSONG.test(t.charAt(awal))) awal++;
+  while (akhir > awal && RE_KOSONG.test(t.charAt(akhir - 1))) akhir--;
+  return t.slice(awal, akhir);
 }
 
 /** Jumlah karakter = panjang UTF-16 (`.length`, sama dengan Dart `String.length`) setelah `normalTeksPanjang`. */

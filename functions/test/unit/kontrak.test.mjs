@@ -493,6 +493,14 @@ describe("(b) pembantu validasi lain", () => {
   test("hitungKarakter", () => {
     for (const x of v.hitungKarakter) assert.equal(S.hitungKarakter(x.teks), x.hasil, JSON.stringify(x.teks));
   });
+  test("normalTeksPanjang", () => {
+    for (const x of v.normalTeksPanjang) assert.equal(S.normalTeksPanjang(x.teks), x.hasil, x.catatan ?? x.hasil);
+    // Deretan panjang di tengah teks tetap selesai seketika (masukan callable bisa sampai jutaan karakter).
+    const mulai = performance.now();
+    const panjang = `a${"\u200B".repeat(500_000)}a`;
+    assert.equal(S.normalTeksPanjang(panjang), panjang);
+    assert.ok(performance.now() - mulai < 1000);
+  });
   test("abstrak", () => {
     for (const x of v.abstrak) assert.equal(S.abstrakValid(x.teks), x.valid, x.catatan ?? `${x.teks.length}`);
     assert.equal(S.abstrakValid(null), false);
