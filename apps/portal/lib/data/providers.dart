@@ -79,6 +79,13 @@ final sesiProvider = Provider.family<AsyncValue<Sesi?>, String>(
   (ref, ujianId) => ref.watch(sesiSayaProvider).whenData((daftar) => daftar.where((s) => s.ujianId == ujianId).firstOrNull),
 );
 
+/// Keadaan satu subtes yang sedang dikerjakan pengguna; `null` jika belum masuk atau pengerjaannya dihapus admin.
+final keadaanPengerjaanProvider = StreamProvider.autoDispose.family<KeadaanPengerjaan?, ({String ujianId, String subtesId})>((ref, kunci) {
+  final user = ref.watch(authProvider).value;
+  if (user == null) return Stream.value(null);
+  return ref.watch(repoProvider).pantauBatas(kunci.ujianId, user.uid, kunci.subtesId);
+});
+
 /// Detak setiap 30 detik untuk memperbarui status "akan dibuka/berlangsung/ditutup". Berbasis jam server (A-37): jam HP yang
 /// meleset tidak boleh mematikan tombol Mulai tryout yang sudah dibuka.
 final detakProvider = StreamProvider<DateTime>((ref) async* {

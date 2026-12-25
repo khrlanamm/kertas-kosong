@@ -35,23 +35,39 @@ final StreamController<bool> _hasilTertunda = StreamController<bool>.broadcast(s
 /// Satu nilai untuk tiap tulisan tertunda yang akhirnya dijawab server: true bila tersimpan, false bila ditolak.
 Stream<bool> get hasilTulisTertunda => _hasilTertunda.stream;
 
+/// Naik setiap kali akunnya keluar ([lupakanTertunda]).
+int _babak = 0;
+
+/// Akunnya keluar: tulisannya yang masih mengantre tidak dikirim lagi dan tidak pernah dijawab, jadi berhenti dihitung. Tanpa ini
+/// akun berikutnya di tab yang sama terus ditanya soal perubahan yang bukan miliknya.
+void lupakanTertunda() {
+  _babak++;
+  tulisanTertunda.value = 0;
+}
+
 /// Batasi lama menunggu [tulisan]. SDK web tidak pernah menggagalkan tulisan saat luring: `set()` dan `update()` menunggu
 /// sampai tersambung, sehingga dialog yang mematikan tombolnya selama menyimpan terkunci tanpa jalan keluar. Tulisannya sendiri
 /// tidak dibatalkan (tetap di antrean SDK), jadi pesannya melarang menyimpan ulang: itu membuat dokumen ganda. Jawaban yang datang
 /// sesudahnya dikabarkan lewat [hasilTulisTertunda], karena layarnya mungkin sudah ditutup.
-Future<T> batasiTulis<T>(Future<T> tulisan) => tulisan.timeout(
-  batasTulis,
-  onTimeout: () {
-    tulisanTertunda.value++;
-    unawaited(
-      tulisan.then((_) => true, onError: (Object _) => false).then((tersimpan) {
-        tulisanTertunda.value--;
-        _hasilTertunda.add(tersimpan);
-      }),
-    );
-    throw GalatTertunda(tulisan);
-  },
-);
+Future<T> batasiTulis<T>(Future<T> tulisan) {
+  final babak = _babak;
+  return tulisan.timeout(
+    batasTulis,
+    onTimeout: () {
+      if (babak == _babak) {
+        tulisanTertunda.value++;
+        unawaited(
+          tulisan.then((_) => true, onError: (Object _) => false).then((tersimpan) {
+            if (babak != _babak) return;
+            tulisanTertunda.value--;
+            _hasilTertunda.add(tersimpan);
+          }),
+        );
+      }
+      throw GalatTertunda(tulisan);
+    },
+  );
+}
 
 /// Jalankan [kerja]. Bila tulisannya tertunda, panggil [tertunda] sekali lalu tetap menunggu sampai server menjawab, supaya
 /// formulirnya terkunci sampai jelas tersimpan atau ditolak. Galat server diteruskan apa adanya.

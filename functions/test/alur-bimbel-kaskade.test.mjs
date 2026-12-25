@@ -133,6 +133,20 @@ const unggahFoto = (pid, uid) =>
   bucket.file(`foto/${pid}/${uid}/formal`).save(Buffer.from("foto-contoh"), { contentType: "image/jpeg", resumable: false });
 const adaFoto = async (pid, uid) => (await bucket.file(`foto/${pid}/${uid}/formal`).exists())[0];
 
+/** Kampanye poin beserta hadiahnya (`{idKampanye: {uid: poin}}`); penghitungnya cocok dengan hadiahnya. */
+async function semaiKampanye(pid, kampanye) {
+  for (const [id, penerima] of Object.entries(kampanye)) {
+    const poin = Object.values(penerima);
+    await tulis(`program/${pid}/kampanye/${id}`, { ...DASAR.kampanye, status: "aktif", jumlahPenerima: poin.length, totalPoin: poin.reduce((j, p) => j + p, 0) });
+    for (const [uid, p] of Object.entries(penerima)) await tulis(`program/${pid}/hadiah/${id}_${uid}`, { ...DASAR.hadiah, uid, kampanyeId: id, poin: p });
+  }
+}
+/** `[jumlahPenerima, totalPoin]` satu kampanye. */
+const angkaKampanye = async (pid, id) => {
+  const k = await baca(`program/${pid}/kampanye/${id}`);
+  return [k.jumlahPenerima, k.totalPoin];
+};
+
 /** Berkas jawaban formulir kabar (A-130) di Storage `jawaban/{pid}/{uid}/{nama}`. */
 const unggahJawaban = (pid, uid, nama) =>
   bucket.file(`jawaban/${pid}/${uid}/${nama}`).save(Buffer.from("%PDF-1.4 contoh"), { contentType: "application/pdf", resumable: false, metadata: { metadata: { pemilik: uid } } });
@@ -616,6 +630,38 @@ describe("keluarProgram", () => {
     assert.deepEqual(await jejakPeserta(pid, "uid-kontrol-3"), JEJAK_ADA);
   });
 
+  test("penerima hadiah keluar: jumlah penerima dan total poin kampanyenya berkurang tepat sekali, juga saat panggilannya serentak (A-225)", async () => {
+    const pid = idBaru("kl-hadiah");
+    const u = await alur.akun("kl-hadiah");
+    await semaiProgram(pid, { jumlahPendaftar: 5 });
+    await semaiPeserta(pid, u.uid);
+    await semaiKampanye(pid, { "kam-a": { [u.uid]: 50, "uid-lain": 30 }, "kam-b": { [u.uid]: 7 }, "kam-c": { "uid-lain": 4 } });
+    // Hadiah yang kampanyenya sudah hilang tidak membuat gagal.
+    await tulis(`program/${pid}/hadiah/kam-hilang_${u.uid}`, { ...DASAR.hadiah, uid: u.uid, kampanyeId: "kam-hilang", poin: 9 });
+    const sebelum = await baca(`program/${pid}/kampanye/kam-c`);
+
+    await jalankanBalapan(Array.from({ length: 4 }, () => u.panggil("keluarProgram", { programId: pid })));
+    for (let i = 0; i < 2; i++) await u.panggil("keluarProgram", { programId: pid });
+
+    assert.deepEqual(await angkaKampanye(pid, "kam-a"), [1, 30]);
+    assert.deepEqual(await angkaKampanye(pid, "kam-b"), [0, 0]);
+    assert.deepEqual(await baca(`program/${pid}/kampanye/kam-c`), sebelum, "kampanye tanpa orang itu tidak ditulis");
+    assert.equal(await ada(`program/${pid}/kampanye/kam-hilang`), false);
+    assert.deepEqual((await koleksi(`program/${pid}/hadiah`)).map((h) => h.id).sort(), ["kam-a_uid-lain", "kam-c_uid-lain"]);
+  });
+
+  test("penghitung kampanye yang sudah terlalu kecil tidak menjadi negatif (A-225)", async () => {
+    const pid = idBaru("kl-hadiah-kecil");
+    const uid = "uid-hadiah-kecil";
+    await semaiProgram(pid);
+    await semaiKampanye(pid, { "kam-a": { [uid]: 50 } });
+    await gabung(`program/${pid}/kampanye/kam-a`, { jumlahPenerima: 0, totalPoin: 20 });
+    // Seperti `batalDaftarProgram`: penghitung program diatur sendiri, penghitung kampanye tetap ikut berkurang.
+    const r = await K.hapusDataUid(dbA, uid, { programId: pid, hanya: ["hadiah"], penghitung: false });
+    assert.deepEqual(r.entri, { hadiah: 1 });
+    assert.deepEqual(await angkaKampanye(pid, "kam-a"), [0, 0]);
+  });
+
   test("balapan: peserta keluar dan admin menghapus orang yang sama serentak", async () => {
     const pid = idBaru("kl-balap-admin");
     const u = await alur.akun("kl-balap-admin");
@@ -903,6 +949,18 @@ describe("hapusPendaftarProgram", () => {
     assert.deepEqual(await baca(`program/${pid}/materi/A_pu_1_1`), materiSebelum, "ulang: materi tetap");
     assert.deepEqual(await koleksi(`program/${pid}/pertemuan`), pertemuanSebelum, "ulang: pertemuan tetap");
     assert.equal((await baca(`program/${lainProgram}`)).jumlahPendaftar, 1, "ulang: program lain tidak tersentuh");
+  });
+
+  test("kampanye poin disimpan sebagai catatan panitia: hadiahnya hilang, jumlah penerima dan total poinnya tetap (A-225)", async () => {
+    const pid = idBaru("hpp-hadiah");
+    const u = await alur.akun("hpp-hadiah");
+    await semaiProgram(pid, { berakhir: berakhirLalu(), jumlahPendaftar: 1 });
+    await semaiPeserta(pid, u.uid);
+    await semaiKampanye(pid, { "kam-a": { [u.uid]: 50, "uid-hpp-lain": 30 } });
+    const sebelum = await baca(`program/${pid}/kampanye/kam-a`);
+    await admin.panggil("hapusPendaftarProgram", { programId: pid });
+    assert.deepEqual(await koleksi(`program/${pid}/hadiah`), []);
+    assert.deepEqual(await baca(`program/${pid}/kampanye/kam-a`), sebelum);
   });
 
   test("bimbel: kegiatan peserta yang masih ada di program lain tidak tersentuh; hanya program yang dihapus datanya", async () => {

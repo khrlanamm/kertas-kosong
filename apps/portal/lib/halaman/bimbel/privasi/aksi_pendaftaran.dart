@@ -10,7 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesanDi;
-import 'aksi_akun.dart' show akibatTulisan;
+import 'aksi_akun.dart' show akibatKeluar, bisaAjukanSoal, pesanSisaData;
 import 'dialog_ketik.dart';
 
 /// Kata yang harus diketik untuk menghapus satu pendaftaran.
@@ -51,9 +51,8 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
           ? 'Pendaftaranmu di $nama dan semua datanya di seminar itu (data pendaftaran, jawaban dan berkas yang kamu unggah, '
                 'catatan hadir, jawaban formulir kabar, dan sertifikat) dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang '
                 'terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data di profilmu tetap ada.'
-          : 'Pendaftaranmu di $nama dan semua datanya di program itu (foto, alamat, nomor HP, tanggal lahir, jawaban dan berkas '
-                'yang kamu unggah, dan lainnya) dihapus permanen dan tidak bisa dikembalikan.'
-                '${akibatTulisan(widget.soal, tentor: p.peran == PeranProgram.tentor, program: p.programId)} Akunmu dan data di profilmu tetap ada.',
+          : 'Pendaftaranmu di $nama akan dihapus. '
+                '${akibatKeluar(widget.soal, tentor: p.peran == PeranProgram.tentor, bisaAjukan: bisaAjukanSoal(ref), program: p.programId)}',
       ya: 'Hapus pendaftaran',
       kata: kataHapusPendaftaran,
     );
@@ -72,10 +71,7 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
       if (penyampai.mounted) tampilkanPesanDi(penyampai, 'Pendaftaranmu dan datanya di program ini sudah dihapus.');
       widget.padaSelesai?.call();
     } catch (e) {
-      final pesan = GalatBimbel.dari(e).pesan;
-      // Tanpa barisnya, tombol untuk mengulang juga tidak ada lagi.
-      final sisa = mounted ? '' : ' Bila pendaftarannya sudah tidak ada di Data saya, hubungi panitia supaya sisa datanya ikut dihapus.';
-      if (penyampai.mounted) tampilkanPesanDi(penyampai, '$pesan$sisa', galat: true);
+      if (penyampai.mounted) tampilkanPesanDi(penyampai, '${GalatBimbel.dari(e).pesan}${mounted ? '' : pesanSisaData}', galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }

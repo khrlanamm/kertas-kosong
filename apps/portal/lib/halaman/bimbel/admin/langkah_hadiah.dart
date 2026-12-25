@@ -38,13 +38,16 @@ class _LangkahHadiahState extends ConsumerState<LangkahHadiah> {
       if (k.sumber != null) 'Dari ${k.sumber!.judulUjian}',
       if (k.dibuat != null) 'Dibuat ${formatTanggalSingkat(k.dibuat!)}',
     ].join(' · ');
+    // Server menandai kampanye dibatalkan lebih dulu, lalu menarik hadiahnya: selama masih ada penerima, poinnya masih dihitung.
+    final belumTuntas = k.dibatalkan && k.jumlahPenerima > 0;
+    final redup = k.dibatalkan && !belumTuntas;
     return Card(
       key: ValueKey('kampanye-${k.id}'),
       margin: const EdgeInsets.only(bottom: Jarak.s2),
       child: ListTile(
-        leading: Icon(k.dibatalkan ? Icons.block : Icons.redeem_outlined, color: k.dibatalkan ? Warna.teksRedup : null),
-        title: Text(k.judul.isEmpty ? 'Tanpa judul' : k.judul, style: k.dibatalkan ? tema.titleSmall?.copyWith(color: Warna.teksRedup) : tema.titleSmall),
-        subtitle: Text(k.dibatalkan ? 'Dibatalkan · $rincian' : rincian),
+        leading: Icon(k.dibatalkan ? Icons.block : Icons.redeem_outlined, color: redup ? Warna.teksRedup : null),
+        title: Text(k.judul.isEmpty ? 'Tanpa judul' : k.judul, style: redup ? tema.titleSmall?.copyWith(color: Warna.teksRedup) : tema.titleSmall),
+        subtitle: Text(belumTuntas ? 'Pembatalan belum selesai · $rincian' : (k.dibatalkan ? 'Dibatalkan · $rincian' : rincian)),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => setState(() => _buka = (id: k.id, kampanye: k)),
       ),

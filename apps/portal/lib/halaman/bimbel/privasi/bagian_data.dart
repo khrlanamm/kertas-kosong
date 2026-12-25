@@ -532,7 +532,7 @@ class IsiTryout extends StatelessWidget {
                     [
                       s.selesai ? 'Selesai' : 'Belum selesai',
                       '${s.totalBenar} jawaban benar',
-                      if (s.skorRata != null) 'skor rata-rata ${formatAngka(s.skorRata!, desimal: 1)}',
+                      if (s.skorRata != null) 'skor rata-rata ${formatSkor(s.skorRata!, desimal: 2)}',
                       if (s.uji) 'percobaan admin',
                     ].join(' · '),
                     style: const TextStyle(color: Warna.teksRedup),

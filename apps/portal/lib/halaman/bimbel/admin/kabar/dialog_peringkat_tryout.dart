@@ -12,7 +12,7 @@ import '../../../admin/status_tryout.dart' show pesanBelumAdaSkor;
 import 'susunan_kabar.dart';
 
 /// Dialog **Sisipkan peringkat tryout**: pilih tryout milik program [programId] dan jumlah teratas (bawaan 10), lalu
-/// kembalikan tabel Markdown peringkat, nama singkat, dan skor. Null bila dibatalkan.
+/// kembalikan judulnya dan tabel Markdown peringkat, nama singkat, dan skor. Null bila dibatalkan.
 Future<String?> tampilkanDialogPeringkatTryout(BuildContext context, {required String programId}) =>
     showDialog<String>(context: context, builder: (_) => _DialogPeringkatTryout(programId: programId));
 
@@ -47,13 +47,13 @@ class _DialogPeringkatTryoutState extends ConsumerState<_DialogPeringkatTryout> 
     final terpilih = milik.where((u) => u.id == _ujianId).firstOrNull;
     final sesi = terpilih == null ? null : ref.watch(sesiUjianProvider(terpilih.id));
     final daftar = sesi?.value;
-    final tabel = daftar == null ? null : peringkatTryoutMarkdown(daftar, _n);
+    final tabel = daftar == null ? null : peringkatTryoutMarkdown(terpilih!.judul, daftar, _n);
     final adaSkor = daftar != null && daftar.any((s) => s.skorRata != null);
     final Widget isi;
     if (ujian.isLoading && !ujian.hasValue) {
       isi = const Memuat(pesan: 'Memuat tryout');
     } else if (ujian.hasError && !ujian.hasValue) {
-      isi = PesanGalat(GalatBimbel.dari(ujian.error!).pesan);
+      isi = PesanGalat(GalatBimbel.dari(ujian.error!).pesan, ulangi: () => ref.invalidate(semuaUjianProvider));
     } else if (milik.isEmpty) {
       isi = const Kosong(
         ikon: Icons.quiz_outlined,
@@ -84,15 +84,20 @@ class _DialogPeringkatTryoutState extends ConsumerState<_DialogPeringkatTryout> 
           if (sesi != null && sesi.isLoading && !sesi.hasValue)
             const Memuat(pesan: 'Memuat hasil tryout')
           else if (sesi != null && sesi.hasError && !sesi.hasValue)
-            PesanGalat(GalatBimbel.dari(sesi.error!).pesan)
+            PesanGalat(GalatBimbel.dari(sesi.error!).pesan, ulangi: () => ref.invalidate(sesiUjianProvider(terpilih!.id)))
           else if (daftar != null && !adaSkor)
             Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: pesanBelumAdaSkor(terpilih!))
-          else if (tabel != null)
+          else if (tabel != null) ...[
+            if (peringkatTeratasTryout(daftar!, _n).length > _n) ...[
+              Text('Termasuk peserta lain yang skornya sama.', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: Jarak.s2),
+            ],
             Container(
               padding: const EdgeInsets.all(Jarak.s3),
               decoration: BoxDecoration(borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
               child: Konten(tabel),
             ),
+          ],
         ],
       );
     }

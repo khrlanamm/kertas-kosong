@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/model.dart';
@@ -8,6 +9,7 @@ import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart';
 import 'package:portal/halaman/kabar/penjaga_kabar.dart' show ruteBolehPopup;
 import 'package:portal/layanan/bimbel/hasil_fungsi.dart';
 import 'package:portal/util/bimbel/kabar.dart';
+import 'package:portal/widget/konten.dart' show Konten;
 
 import '../bantu/fixture_bimbel.dart';
 
@@ -339,7 +341,7 @@ void main() {
     });
   });
 
-  group('isian formulir sama dengan putuskanIsian server', () {
+  group('isian formulir sama dengan putuskanIsian server, dengan kalimat yang lebih pendek', () {
     const f = _formulirSederhana;
 
     test('pertanyaan bersyarat tampil hanya bila rujukannya dipilih', () {
@@ -348,24 +350,24 @@ void main() {
       expect(pertanyaanTampil(f, const {'status': ['tidak']}), {'status', 'saran', 'minat'});
     });
 
-    test('wajib: pilihan kosong, teks kosong, spasi saja, atau karakter tak terlihat saja ditolak dengan label pertanyaan', () {
-      expect(galatIsianKabar(f, teks: const {}, pilihan: const {}), {'status': 'Pertanyaan "Status SNBP" wajib diisi.'});
+    test('wajib: pilihan kosong, teks kosong, spasi saja, atau karakter tak terlihat saja ditolak, tanpa mengulang pertanyaannya', () {
+      expect(galatIsianKabar(f, teks: const {}, pilihan: const {}), {'status': 'Wajib diisi.'});
       for (final kosong in ['   ', '\u200B\u200B\u200B']) {
-        expect(galatIsianKabar(f, teks: {'kampus': kosong}, pilihan: const {'status': ['ya']}), {'kampus': 'Pertanyaan "Kampus" wajib diisi.'});
+        expect(galatIsianKabar(f, teks: {'kampus': kosong}, pilihan: const {'status': ['ya']}), {'kampus': 'Wajib diisi.'});
       }
       expect(galatIsianKabar(f, teks: const {}, pilihan: const {'status': ['tidak']}), isEmpty, reason: 'wajib tersembunyi tidak ditagih');
     });
 
     test('panjang teks dan satu pilihan', () {
-      expect(galatIsianKabar(f, teks: {'kampus': 'x' * 51}, pilihan: const {'status': ['ya']}), {'kampus': 'Jawaban "Kampus" maksimal 50 karakter.'});
+      expect(galatIsianKabar(f, teks: {'kampus': 'x' * 51}, pilihan: const {'status': ['ya']}), {'kampus': 'Maksimal 50 karakter.'});
       expect(galatIsianKabar(f, teks: {'kampus': 'x' * 50}, pilihan: const {'status': ['ya']}), isEmpty);
-      expect(galatIsianKabar(f, teks: {'saran': 'y' * 301}, pilihan: const {'status': ['tidak']}), {'saran': 'Jawaban "Saran" maksimal 300 karakter.'});
+      expect(galatIsianKabar(f, teks: {'saran': 'y' * 301}, pilihan: const {'status': ['tidak']}), {'saran': 'Maksimal 300 karakter.'});
       expect(galatIsianKabar(f, teks: const {}, pilihan: const {'status': ['ya', 'tidak']})['status'], 'Pertanyaan ini hanya boleh dijawab satu pilihan.');
     });
 
     test('berkas wajib dihitung dari berkas baru atau tersimpan', () {
       final wajib = FormulirKabar(pertanyaan: [const PertanyaanKabar(id: 'bukti', label: 'Bukti', jenis: JenisPertanyaan.berkas, wajib: true)]);
-      expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}), {'bukti': 'Pertanyaan "Bukti" wajib diisi.'});
+      expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}), {'bukti': 'Wajib diisi.'});
       expect(galatIsianKabar(wajib, teks: const {}, pilihan: const {}, berkasAda: {'bukti'}), isEmpty);
     });
 
@@ -521,7 +523,7 @@ void main() {
       expect(teksIsianKabar(f.pertanyaan.first, isian['wa']), '081234567890');
     });
 
-    test('peringkat tryout: hanya yang berskor, nama singkat, skor dua desimal, paling banyak N', () {
+    test('peringkat tryout: judul tryoutnya, hanya yang berskor, nama singkat, skor dua desimal berkoma, paling banyak N (A-224)', () {
       final sesi = [
         const Sesi(id: 's1', uid: 'u1', ujianId: 't', nama: 'Siti Aminah', skorRata: 650.5),
         const Sesi(id: 's2', uid: 'u2', ujianId: 't', nama: 'Budi', skorRata: 700),
@@ -529,10 +531,77 @@ void main() {
         const Sesi(id: 's4', uid: 'u4', ujianId: 't', nama: 'Rina Kartika Sari', skorRata: 600),
       ];
       expect(
-        peringkatTryoutMarkdown(sesi, 2),
-        ['| Peringkat | Nama | Skor |', '| ---: | --- | ---: |', '| 1 | Budi | 700.00 |', '| 2 | Siti A. | 650.50 |'].join('\n'),
+        peringkatTryoutMarkdown('Tryout Akbar 1', sesi, 2),
+        ['Peringkat Tryout Akbar 1', '', '| Peringkat | Nama | Skor |', '| ---: | --- | ---: |', '| 1 | Budi | 700,00 |', '| 2 | Siti A. | 650,50 |'].join('\n'),
       );
-      expect(peringkatTryoutMarkdown(sesi, 10).split('\n'), hasLength(5));
+      expect(peringkatTryoutMarkdown('Tryout Akbar 1', sesi, 10).split('\n'), hasLength(7));
+    });
+
+    test('peringkat tryout: skor dan jumlah benar yang sama berbagi peringkat, dan yang seri di batasnya ikut (A-225)', () {
+      final sesi = [
+        const Sesi(id: 's1', uid: 'u1', ujianId: 't', nama: 'Ani', skorRata: 700, totalBenar: 50),
+        const Sesi(id: 's2', uid: 'u2', ujianId: 't', nama: 'Dimas', skorRata: 650, totalBenar: 40),
+        const Sesi(id: 's3', uid: 'u3', ujianId: 't', nama: 'Bagas', skorRata: 650, totalBenar: 40),
+        const Sesi(id: 's4', uid: 'u4', ujianId: 't', nama: 'Citra', skorRata: 600, totalBenar: 40),
+      ];
+      List<String> baris(int jumlah) => peringkatTryoutMarkdown('Tryout', sesi, jumlah).split('\n').skip(4).toList();
+      expect(baris(2), ['| 1 | Ani | 700,00 |', '| 2 | Bagas | 650,00 |', '| 2 | Dimas | 650,00 |']);
+      expect(baris(4).last, '| 4 | Citra | 600,00 |');
+      expect(baris(1), hasLength(1));
+    });
+
+    testWidgets('peringkat tryout: nama tampil persis seperti ditulis, bukan tautan, gambar, rumus, atau huruf miring (A-225)', (tester) async {
+      final asli = Konten.pembuka;
+      final dibuka = <Uri>[];
+      Konten.pembuka = (u) async {
+        dibuka.add(u);
+        return true;
+      };
+      addTearDown(() => Konten.pembuka = asli);
+      for (final nama in const [
+        '[Juara](https://contoh.com/klaim)',
+        r'![x](https://contoh.com/a.png) $5 $7',
+        '*Dimas* _K_',
+        'a|b',
+        '50% & <b>',
+        'www.contoh.com',
+        'https://contoh.com/klaim',
+        'a@b.id',
+        r'$x$',
+        r'\(x\)',
+        '`kode`',
+        '~~coret~~',
+        '&#42;x&#42;',
+        "Nu'man Al-Farabi",
+        'José (kelas A)',
+      ]) {
+        final md = tabelPeringkatMarkdown([(peringkat: 1, nama: nama, skor: '700,00'), (peringkat: 2, nama: 'Budi S.', skor: '650,50')]);
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: Konten(md)))));
+        await tester.pumpAndSettle();
+        final tabel = tester.widget<Table>(find.byType(Table));
+        expect(tabel.children, hasLength(3), reason: nama);
+        expect(tabel.children.every((b) => b.children.length == 3), isTrue, reason: nama);
+        final sel = [for (final t in tester.widgetList<RichText>(find.descendant(of: find.byType(Table), matching: find.byType(RichText)))) t.text];
+        final teks = [for (final t in sel) t.toPlainText().replaceAll('\u200B', '')];
+        expect(teks, contains(nama), reason: 'yang tampil: $teks');
+        final miring = <TextSpan>[];
+        for (final t in sel) {
+          t.visitChildren((s) {
+            if (s is TextSpan && s.style?.fontStyle == FontStyle.italic) miring.add(s);
+            return true;
+          });
+        }
+        expect(miring, isEmpty, reason: nama);
+        await tester.tapAt(tester.getCenter(find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().replaceAll('\u200B', '') == nama)));
+        await tester.pumpAndSettle();
+        expect(dibuka, isEmpty, reason: '$nama tidak boleh menjadi tautan');
+      }
+    });
+
+    test('peringkat tryout: nama biasa tidak berubah sama sekali (A-225)', () {
+      for (final nama in ["Nu'man", 'M. Rizki', 'Ani-Budi', 'José', 'Siti A.', 'Budi (kelas A)']) {
+        expect(tabelPeringkatMarkdown([(peringkat: 1, nama: nama, skor: '700,00')]).split('\n').last, '| 1 | $nama | 700,00 |');
+      }
     });
 
     test('sisipkan blok di posisi kursor dengan baris kosong di sekitarnya', () {

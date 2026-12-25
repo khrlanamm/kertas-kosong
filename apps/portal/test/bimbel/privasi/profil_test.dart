@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Consumer;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +23,7 @@ import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/versi_portal.dart';
 import 'package:portal/widget/bilah_atas.dart';
-import 'package:portal/widget/bimbel/foto_akun.dart' show KolomFotoProfil, pesanFotoProfilBesar;
+import 'package:portal/widget/bimbel/foto_akun.dart' show KolomFotoProfil, fotoAkunProvider, pesanFotoProfilBesar;
 import 'package:portal/widget/form_profil.dart';
 
 import '../bantu/bantu_telusur.dart';
@@ -46,6 +47,7 @@ GoRouter _router({String lokasi = '/profil'}) => GoRouter(
         body: Column(
           children: [
             const Text('Formulir palsu'),
+            Consumer(builder: (context, ref, _) => Text(ref.watch(fotoAkunProvider).value?.bytes == null ? 'Tanpa foto' : 'Ada foto')),
             TextButton(onPressed: () => context.push(Rute.profilKe(_form)), child: const Text('Buka profil')),
           ],
         ),
@@ -213,6 +215,44 @@ Future<void> _simpanSampaiGagal(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Tekan simpan dan tunggu sampai [batasTulis] lewat. Server baru menjawab lewat hasilnya.
+Future<Completer<void>> _tunda(WidgetTester tester, _Pasangan h) async {
+  h.fungsi.atur(Kontrak.callableAmbilFoto, {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+  final server = h.repo.server = Completer<void>();
+  await _ketukSimpan(tester);
+  await tester.pump(batasTulis);
+  await tester.pump();
+  return server;
+}
+
+/// Tunggu animasi pindah halaman; pumpAndSettle tidak pernah selesai selama tombol simpan berputar.
+Future<void> _tungguPindah(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Tekan tombol kembali selagi tombol simpan masih berputar.
+Future<void> _kembali(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton));
+  await _tungguPindah(tester);
+}
+
+const String _dipulihkan = 'Isianmu yang belum disimpan dipulihkan.';
+
+/// Isi penyimpanan tab sesudah halamannya dimuat ulang browser: berbeda dari menutup halaman, formulir lama tidak sempat membuang
+/// drafnya.
+PenyimpanDrafMemori _muatUlang(PenyimpanDrafMemori draf) => PenyimpanDrafMemori(Map.of(draf.isi));
+
+/// Pilih foto profil baru.
+Future<void> _pilihFoto(WidgetTester tester) async {
+  tester.widget<KolomFotoProfil>(find.byType(KolomFotoProfil)).onPilih((bytes: pngKecil, lebar: 1, tinggi: 1, tipe: 'image/png'));
+  await tester.pumpAndSettle();
+}
+
+/// Profil yang disimpan [h] sampai di server, seperti yang terbaca sesudahnya.
+Pengguna _yangTersimpan(_Pasangan h) => Pengguna.dariMap(uidSaya, {...h.repo.disimpan.last.profil.keSimpan(), 'adaFoto': true});
+
 /// Pilih [butir] di menu Akun.
 Future<void> _menuAkun(WidgetTester tester, String butir) async {
   await tester.tap(find.byTooltip('Akun'));
@@ -333,6 +373,22 @@ void main() {
         await tester.pumpAndSettle();
         expect(h.auth.keluarDipanggil, 0);
         expect(find.text('akun.baru'), findsOneWidget);
+
+        await tekan(tester);
+        await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+        await tester.pumpAndSettle();
+        expect(h.auth.keluarDipanggil, 1);
+      });
+
+      testWidgets('$nama selagi ada simpanan yang belum terkirim: bertanya, karena keluar menghapusnya', (tester) async {
+        final h = await _pasang(tester);
+        tulisanTertunda.value = 1;
+        addTearDown(() => tulisanTertunda.value = 0);
+        await tekan(tester);
+        expect(find.text('Ada perubahan yang belum terkirim ke server. Keluar sekarang akan menghapusnya.'), findsOneWidget);
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        expect(h.auth.keluarDipanggil, 0);
 
         await tekan(tester);
         await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
@@ -880,6 +936,23 @@ void main() {
       expect(find.text('Pilih tanggal'), findsOneWidget);
     });
 
+    testWidgets('belum diisi, mode kalender: tidak ada tanggal yang ditandai sebagai hari ini, dan bulannya bisa diganti', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await buka(tester);
+      await tester.tap(find.byTooltip('Switch to calendar'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp('January 1, 2010')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Today')), findsNothing);
+      semantik.dispose();
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(find.text('February 2010'), findsOneWidget);
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+      await oke(tester);
+      expect(find.text('15 Februari 2010'), findsOneWidget);
+    });
+
     testWidgets('sudah diisi: dialog berisi tanggal itu beserta tahunnya', (tester) async {
       await buka(tester, tersimpan: '2005-01-20');
       expect(isi(tester), '20/01/2005');
@@ -1099,34 +1172,12 @@ void main() {
     final spanduk = find.text('Koneksi lambat atau terputus. Profilmu tersimpan sendiri begitu tersambung. Jangan tutup tab ini.');
     bool tombolAktif(WidgetTester tester) => tester.widget<FilledButton>(_kunci('tombol-simpan-profil')).onPressed != null;
 
-    /// Tekan simpan dan tunggu sampai [batasTulis] lewat. Server baru menjawab lewat hasilnya.
-    Future<Completer<void>> tunda(WidgetTester tester, _Pasangan h) async {
-      h.fungsi.atur(Kontrak.callableAmbilFoto, {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
-      final server = h.repo.server = Completer<void>();
-      await _ketukSimpan(tester);
-      await tester.pump(batasTulis);
-      await tester.pump();
-      return server;
-    }
-
-    /// Tunggu animasi pindah halaman; pumpAndSettle tidak pernah selesai selama tombol simpan berputar.
-    Future<void> tungguPindah(WidgetTester tester) async {
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
-    Future<void> kembali(WidgetTester tester) async {
-      await tester.tap(find.byType(BackButton));
-      await tungguPindah(tester);
-    }
-
     testWidgets('akun baru: diberi tahu selama menunggu; begitu sampai, foto terkirim dan selesai sendiri', (tester) async {
       final aliran = StreamController<Pengguna?>()..add(null);
       addTearDown(aliran.close);
       final h = await _pasang(tester, aliranPengguna: aliran.stream, lokasi: Rute.lengkapiProfil);
       await _isiAkunBaru(tester);
-      final server = await tunda(tester, h);
+      final server = await _tunda(tester, h);
       // Salinan di perangkat langsung terbaca, sebelum dokumennya sampai di server.
       aliran.add(h.repo.disimpan.single.profil);
       await tester.pump(const Duration(seconds: 30));
@@ -1150,7 +1201,7 @@ void main() {
       addTearDown(aliran.close);
       final h = await _pasang(tester, aliranPengguna: aliran.stream, lokasi: Rute.lengkapiProfil);
       await _isiAkunBaru(tester);
-      final server = await tunda(tester, h);
+      final server = await _tunda(tester, h);
       aliran.add(h.repo.disimpan.single.profil);
       await tester.pump();
       server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
@@ -1169,8 +1220,8 @@ void main() {
     testWidgets('keluar halaman selagi menunggu: tidak bertanya, dan hasilnya tetap dikabarkan', (tester) async {
       final h = await _pasang(tester, pengguna: penggunaLengkap());
       await _isi(tester, 'profil-instagram', 'akun.baru');
-      final server = await tunda(tester, h);
-      await kembali(tester);
+      final server = await _tunda(tester, h);
+      await _kembali(tester);
       expect(find.text('Buang perubahan?'), findsNothing);
       expect(_lokasi(h.router), '/beranda');
       server.complete();
@@ -1179,25 +1230,84 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('foto baru belum terkirim, atau isian diubah lagi: keluar tetap bertanya', (tester) async {
+    testWidgets('foto baru ikut diserahkan: keluar halaman tidak bertanya, dan fotonya tetap terkirim', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap());
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      await _pilihFoto(tester);
+      final server = await _tunda(tester, h);
+      await _kembali(tester);
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(_lokasi(h.router), '/beranda');
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(_kirimanFoto(h), hasLength(1));
+      expect(find.text('Profil tersimpan.'), findsOneWidget);
+    });
+
+    testWidgets('foto gagal terkirim sesudah halamannya ditinggalkan: pesannya menetap', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap());
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      await _pilihFoto(tester);
+      final server = await _tunda(tester, h);
+      h.fungsi.aturGalat(Kontrak.callableAmbilFoto, GalatBimbel(kode: 'invalid-argument', pesan: pesanFotoProfilBesar), aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _kembali(tester);
+      server.complete();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(minutes: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Data profil tersimpan, tetapi foto belum terkirim. $pesanFotoProfilBesar'), findsOneWidget);
+    });
+
+    testWidgets('isian diubah lagi selagi menunggu: keluar tetap bertanya', (tester) async {
       for (final foto in [true, false]) {
         final h = await _pasang(tester, pengguna: penggunaLengkap());
         await _isi(tester, 'profil-instagram', 'akun.baru');
-        if (foto) tester.widget<KolomFotoProfil>(find.byType(KolomFotoProfil)).onPilih((bytes: pngKecil, lebar: 1, tinggi: 1, tipe: 'image/png'));
-        final server = await tunda(tester, h);
-        if (!foto) await tester.enterText(_kunci('profil-alamat'), 'Jalan Contoh Nomor 2');
+        if (foto) await _pilihFoto(tester);
+        final server = await _tunda(tester, h);
+        await tester.enterText(_kunci('profil-alamat'), 'Jalan Contoh Nomor 2');
         await tester.pump();
-        await kembali(tester);
+        await _kembali(tester);
         expect(find.text('Buang perubahan?'), findsOneWidget, reason: 'foto: $foto');
         server.complete();
         await tester.pump();
       }
     });
 
+    testWidgets('dibuka dari formulir pendaftaran lalu ditinggalkan: formulirnya memuat ulang foto yang baru terkirim', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false), fotoAkun: fotoAkunKosong, lokasi: _form);
+      expect(find.text('Tanpa foto'), findsOneWidget);
+      await _ketuk(tester, find.text('Buka profil'));
+      await _pilihFoto(tester);
+      final server = await _tunda(tester, h);
+      await _kembali(tester);
+      h.fungsi.atur(Kontrak.callableAmbilFoto, fotoAkunAda, aksi: Kontrak.aksiAmbilFotoAkun);
+      expect(find.text('Tanpa foto'), findsOneWidget);
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(_kirimanFoto(h), hasLength(1));
+      expect(find.text('Ada foto'), findsOneWidget);
+    });
+
+    testWidgets('ditolak sesudah halamannya ditinggalkan: pesannya menetap, dan isiannya pulih saat Profil dibuka lagi', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap());
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      final server = await _tunda(tester, h);
+      await _kembali(tester);
+      server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(minutes: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Profil belum tersimpan. ${GalatBimbel.pesanPerKode['permission-denied']}'), findsOneWidget);
+      h.router.go('/profil');
+      await tester.pumpAndSettle();
+      expect(_teksKolom(tester, 'profil-instagram'), 'akun.baru');
+      expect(find.text(_dipulihkan), findsOneWidget);
+    });
+
     testWidgets('isian diubah selagi menunggu: sesudah sampai, diminta simpan lagi tanpa menyebut foto yang tidak ada', (tester) async {
       final h = await _pasang(tester, lokasi: Rute.profilKe(_form));
       await _isi(tester, 'profil-instagram', 'akun.baru');
-      final server = await tunda(tester, h);
+      final server = await _tunda(tester, h);
       await tester.enterText(_kunci('profil-alamat'), 'Jalan Contoh Nomor 2');
       server.complete();
       await tester.pumpAndSettle();
@@ -1213,7 +1323,7 @@ void main() {
         final server = h.repo.server = Completer<void>();
         await _ketukSimpan(tester);
         h.router.go('/beranda');
-        await tungguPindah(tester);
+        await _tungguPindah(tester);
         expect(find.byType(FormProfil), findsNothing);
         await tester.pump(lama);
         await tester.pump();
@@ -1228,26 +1338,19 @@ void main() {
   });
 
   group('halaman dimuat ulang sebelum disimpan', () {
-    const dipulihkan = 'Isianmu yang belum disimpan dipulihkan.';
-
-    /// Isi penyimpanan tab sesudah halamannya dimuat ulang browser: berbeda dari menutup halaman, formulir lama tidak sempat
-    /// membuang drafnya.
-    PenyimpanDrafMemori muatUlang(PenyimpanDrafMemori draf) => PenyimpanDrafMemori(Map.of(draf.isi));
-
     testWidgets('akun baru: semua isian pulih, kecuali foto dan persetujuan', (tester) async {
       final draf = PenyimpanDrafMemori();
       await _pasang(tester, aliranPengguna: Stream.value(null), lokasi: Rute.lengkapiProfil, draf: draf);
       await _isiAkunBaru(tester);
       await _ketuk(tester, _kunci('profil-tambah-minat'));
       await _isi(tester, 'profil-minat-jurusan-1', 'Farmasi');
-      tester.widget<KolomFotoProfil>(find.byType(KolomFotoProfil)).onPilih((bytes: pngKecil, lebar: 1, tinggi: 1, tipe: 'image/png'));
-      await tester.pumpAndSettle();
+      await _pilihFoto(tester);
       expect(draf.isi.keys, ['draf-profil/$uidSaya']);
       expect(draf.isi.values.single, isNot(contains(base64Encode(pngKecil))));
 
-      final lama = muatUlang(draf);
+      final lama = _muatUlang(draf);
       final h = await _pasang(tester, aliranPengguna: Stream.value(null), lokasi: Rute.lengkapiProfil, draf: lama);
-      expect(find.text('$dipulihkan Foto perlu dipilih lagi.'), findsOneWidget);
+      expect(find.text('$_dipulihkan Foto perlu dipilih lagi.'), findsOneWidget);
       expect(tester.widget<KolomFotoProfil>(find.byType(KolomFotoProfil)).pilihan, isNull);
       expect(tester.widget<CheckboxListTile>(_kunci('profil-setuju-data')).value, isFalse);
       expect(_teksKolom(tester, 'profil-minat-jurusan-1'), 'Farmasi');
@@ -1264,7 +1367,21 @@ void main() {
         ],
       });
       expect(lama.isi, isEmpty, reason: 'sudah tersimpan');
-      expect(find.textContaining(dipulihkan), findsNothing);
+      expect(find.textContaining(_dipulihkan), findsNothing);
+    });
+
+    testWidgets('foto yang hilang diminta sampai dipilih lagi', (tester) async {
+      for (final alamat in [null, 'Jalan Contoh Nomor 2']) {
+        final draf = PenyimpanDrafMemori();
+        await _pasang(tester, pengguna: penggunaLengkap(), draf: draf);
+        await _pilihFoto(tester);
+        if (alamat != null) await _isi(tester, 'profil-alamat', alamat);
+        await _pasang(tester, pengguna: penggunaLengkap(), draf: _muatUlang(draf));
+        expect(find.text('$_dipulihkan Foto perlu dipilih lagi.'), findsOneWidget);
+        await _pilihFoto(tester);
+        expect(find.textContaining('Foto perlu dipilih lagi'), findsNothing);
+        expect(find.text(_dipulihkan), alamat == null ? findsNothing : findsOneWidget);
+      }
     });
 
     testWidgets('profil lama: perubahannya pulih, tanpa menyebut foto, dan keluar halaman tetap bertanya', (tester) async {
@@ -1272,9 +1389,9 @@ void main() {
       await _pasang(tester, pengguna: penggunaLengkap(), draf: draf);
       expect(draf.isi, isEmpty, reason: 'belum ada yang diubah');
       await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 2');
-      final h = await _pasang(tester, pengguna: penggunaLengkap(), draf: muatUlang(draf));
+      final h = await _pasang(tester, pengguna: penggunaLengkap(), draf: _muatUlang(draf));
       expect(_teksKolom(tester, 'profil-alamat'), 'Jalan Contoh Nomor 2');
-      expect(find.text(dipulihkan), findsOneWidget);
+      expect(find.text(_dipulihkan), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.text('Buang perubahan?'), findsOneWidget);
@@ -1285,8 +1402,8 @@ void main() {
       final draf = PenyimpanDrafMemori();
       await _pasang(tester, pengguna: penggunaLengkap(tanpaIsi: true), draf: draf);
       await _ketuk(tester, _kunci('profil-setuju-data'));
-      await _pasang(tester, pengguna: penggunaLengkap(tanpaIsi: true), draf: muatUlang(draf));
-      expect(find.textContaining(dipulihkan), findsNothing);
+      await _pasang(tester, pengguna: penggunaLengkap(tanpaIsi: true), draf: _muatUlang(draf));
+      expect(find.textContaining(_dipulihkan), findsNothing);
       expect(tester.widget<CheckboxListTile>(_kunci('profil-setuju-data')).value, isFalse);
     });
 
@@ -1294,10 +1411,10 @@ void main() {
       final draf = PenyimpanDrafMemori();
       await _pasang(tester, pengguna: penggunaLengkap(), draf: draf);
       await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 2');
-      final lama = muatUlang(draf);
+      final lama = _muatUlang(draf);
       await _pasang(tester, pengguna: penggunaLengkap(noHp: '081299990000'), draf: lama);
       expect(_teksKolom(tester, 'profil-alamat'), 'Jalan Contoh Nomor 1');
-      expect(find.textContaining(dipulihkan), findsNothing);
+      expect(find.textContaining(_dipulihkan), findsNothing);
       expect(lama.isi, isEmpty);
     });
 
@@ -1310,7 +1427,7 @@ void main() {
       expect(draf.isi, isEmpty);
       await _isi(tester, 'profil-instagram', 'akun.baru');
       final tersimpan = Pengguna.dariMap(uidSaya, {...h.repo.disimpan.single.profil.keSimpan(), 'adaFoto': true});
-      await _pasang(tester, pengguna: tersimpan, draf: muatUlang(draf));
+      await _pasang(tester, pengguna: tersimpan, draf: _muatUlang(draf));
       expect(_teksKolom(tester, 'profil-instagram'), 'akun.baru');
     });
 
@@ -1342,6 +1459,80 @@ void main() {
       server.complete();
       await tester.pumpAndSettle();
       expect(draf.isi, isEmpty);
+    });
+
+    for (final (tunggu, keterangan) in const [(Duration(seconds: 3), 'baru dikirim'), (batasTulis, 'tertunda')]) {
+      testWidgets('halaman ditinggalkan selagi simpanannya $keterangan: drafnya dibuang sesudah tersimpan, bukan saat ditutup', (tester) async {
+        final draf = PenyimpanDrafMemori();
+        final h = await _pasang(tester, pengguna: penggunaLengkap(), draf: draf);
+        await _isi(tester, 'profil-nohp', '081299990000');
+        final server = h.repo.server = Completer<void>();
+        await _ketukSimpan(tester);
+        await tester.pump(tunggu);
+        h.router.go('/beranda');
+        await _tungguPindah(tester);
+        expect(find.byType(FormProfil), findsNothing);
+        final dimuatUlang = _muatUlang(draf);
+        server.complete();
+        await tester.pumpAndSettle();
+        expect(draf.isi, isEmpty);
+
+        // Tabnya dimuat ulang sebelum server menjawab: tulisannya hilang, jadi profilnya masih yang lama.
+        await _pasang(tester, pengguna: penggunaLengkap(), draf: dimuatUlang);
+        expect(_teksKolom(tester, 'profil-nohp'), '081299990000');
+        expect(find.text(_dipulihkan), findsOneWidget);
+      });
+    }
+
+    testWidgets('Profil dibuka lagi selagi simpanannya tertunda: drafnya tidak dibuang, dan suntingan yang baru punya drafnya sendiri', (tester) async {
+      final aliran = StreamController<Pengguna?>()..add(penggunaLengkap());
+      addTearDown(aliran.close);
+      final draf = PenyimpanDrafMemori();
+      final h = await _pasang(tester, aliranPengguna: aliran.stream, draf: draf);
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      final server = await _tunda(tester, h);
+      final semula = Map.of(draf.isi);
+      // Salinan di perangkat langsung terbaca, sebelum sampai di server.
+      aliran.add(_yangTersimpan(h));
+      await _kembali(tester);
+      for (var i = 0; i < 2; i++) {
+        h.router.go('/profil');
+        await tester.pumpAndSettle();
+        expect(_teksKolom(tester, 'profil-instagram'), 'akun.baru');
+        expect(find.text(_dipulihkan), findsNothing, reason: 'isiannya sudah sama');
+        expect(draf.isi, semula, reason: 'kunjungan ke-${i + 1}');
+        if (i == 0) await _kembali(tester);
+      }
+
+      await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 2');
+      server.complete();
+      await tester.pumpAndSettle();
+      await _pasang(tester, pengguna: _yangTersimpan(h), draf: _muatUlang(draf));
+      expect(_teksKolom(tester, 'profil-alamat'), 'Jalan Contoh Nomor 2');
+      expect(find.text(_dipulihkan), findsOneWidget);
+    });
+
+    testWidgets('isian diubah selagi menyimpan, atau fotonya gagal terkirim: drafnya mengikuti profil yang baru tersimpan', (tester) async {
+      final draf = PenyimpanDrafMemori();
+      final h = await _pasang(tester, pengguna: penggunaLengkap(), draf: draf);
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      final server = await _tunda(tester, h);
+      await tester.enterText(_kunci('profil-alamat'), 'Jalan Contoh Nomor 2');
+      server.complete();
+      await tester.pumpAndSettle();
+      final lagi = await _pasang(tester, pengguna: _yangTersimpan(h), draf: _muatUlang(draf));
+      expect(_teksKolom(tester, 'profil-alamat'), 'Jalan Contoh Nomor 2');
+      expect(_teksKolom(tester, 'profil-instagram'), 'akun.baru');
+
+      final drafFoto = PenyimpanDrafMemori();
+      final g = await _pasang(tester, pengguna: _yangTersimpan(h), draf: drafFoto);
+      await _pilihFoto(tester);
+      g.fungsi.aturGalat(Kontrak.callableAmbilFoto, GalatBimbel(kode: 'invalid-argument', pesan: pesanFotoProfilBesar), aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _isi(tester, 'profil-instagram', 'akun.ketiga');
+      await _simpan(tester);
+      await _pasang(tester, pengguna: _yangTersimpan(g), draf: _muatUlang(drafFoto));
+      expect(find.text('$_dipulihkan Foto perlu dipilih lagi.'), findsOneWidget);
+      expect(lagi.repo.disimpan, isEmpty);
     });
 
     testWidgets('draf dari versi portal lain yang bentuknya tidak dikenal: dilewati tanpa merusak formulir', (tester) async {

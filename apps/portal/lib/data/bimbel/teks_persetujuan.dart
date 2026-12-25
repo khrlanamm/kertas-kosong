@@ -62,9 +62,10 @@ abstract final class TeksPersetujuan {
 
   static const String seminarDataJudul = 'Data pendaftaranku boleh disimpan dan dipakai panitia';
   static const String seminarData =
-      'Data profilku (nama, nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, dan pendidikan) serta jawaban dan berkas yang kukirim di formulir '
-      'ini disimpan untuk mengelola seminar. Yang bisa melihatnya hanya panitia. Data ini ikut terhapus bila aku membatalkan '
-      'pendaftaran atau menghapus akun.';
+      'Data profilku (nama, nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, dan pendidikan), foto profil, serta jawaban dan berkas yang '
+      'kukirim di formulir ini disimpan untuk mengelola seminar. Yang bisa melihatnya hanya panitia. Foto dan berkas hanya bisa dibuka '
+      'olehku dan panitia. Data ini ikut terhapus bila aku membatalkan pendaftaran atau menghapus akun, dan dihapus otomatis 2 tahun '
+      'setelah program berakhir.';
 
   // ---------------------------------------------------------------------------------------------
   // Tentor dan fasilitator
@@ -88,12 +89,13 @@ abstract final class TeksPersetujuan {
       'Nama lengkapku tampil di daftar tim pengajar kelas yang kupegang dan bisa dilihat semua akun yang masuk ke portal ini, bukan '
       'hanya peserta program. Boleh dikosongkan; pendaftaranmu tetap diproses, dan yang tampil hanya nama depan dan inisialmu.';
 
-  /// Di bawah pilihan itu saat memperbarui pendaftaran yang izinnya sudah diberikan: kotaknya tetap mulai kosong.
-  static const String stafTampilTimSekarang = 'Sekarang nama lengkapmu tampil. Centang lagi bila ingin tetap begitu.';
+  /// Di bawah pilihan itu saat memperbarui pendaftaran yang izinnya sudah diberikan: kotaknya tetap mulai kosong. Kalimat ini dan
+  /// yang berikutnya tentang izinnya, bukan nama yang sedang tampil: yang belum diterima atau belum ditempatkan tidak tampil di mana pun.
+  static const String stafTampilTimSekarang = 'Sebelumnya kamu mengizinkan nama lengkapmu tampil. Centang lagi bila ingin tetap begitu.';
 
   /// Di layar sesudah menyimpan, bila izinnya berubah.
   static String stafTampilTimBerubah({required bool lengkap}) =>
-      'Di tim pengajar, yang tampil ${lengkap ? 'nama lengkapmu' : 'hanya nama depan dan inisialmu'}.';
+      'Yang boleh tampil di tim pengajar sekarang ${lengkap ? 'nama lengkapmu' : 'hanya nama depan dan inisialmu'}.';
 
   static const String stafKesanggupanJudul = 'Aku sanggup mengikuti seluruh rangkaian program';
   static const String stafKesanggupan =

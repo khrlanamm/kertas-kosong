@@ -9,13 +9,14 @@ import 'package:portal/halaman/bimbel/daftar/form/isian_form.dart';
 import 'package:portal/halaman/bimbel/daftar/form/kolom.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_form_daftar.dart';
 
+import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
 
 // Formulir pendaftaran bernomor: kartu "Bagian n dari N" menurut peran, ringkasan galat per bagian, lompatan dari ringkasan
-// dan dari indeks bagian ke kartunya, dan indeks bagian yang hanya tampil di layar selebar 1000 dp atau lebih.
+// ke isiannya dan dari indeks bagian ke kartunya, dan indeks bagian yang hanya tampil di layar selebar 1000 dp atau lebih.
 
 IsianForm _isian(PeranProgram peran, {bool seminar = false, Pengguna? akun}) =>
     IsianForm(peran: peran, seminar: seminar, sekarang: () => DateTime.utc(2027, 2, 1, 5), akun: akun);
@@ -82,6 +83,8 @@ Future<void> _kirim(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(tombol);
   await tester.pumpAndSettle();
+  // Selama tampil, pesan bawahnya menutupi tombol kirim.
+  await tutupPesan(tester);
 }
 
 void main() {
@@ -112,10 +115,10 @@ void main() {
       final g = f.ringkasanGalatPerBagian();
       expect([for (final x in g) x.pesan], f.ringkasanGalat());
       expect(g, [
-        (bagian: BagianForm.akun, pesan: pesanProfilBelumLengkap),
-        (bagian: BagianForm.pertanyaan, pesan: _galatAsal),
-        (bagian: BagianForm.persetujuan, pesan: pesanSemuaPersetujuan),
-        (bagian: BagianForm.persetujuan, pesan: pesanIzinOrangTua),
+        (bagian: BagianForm.akun, kolom: 'akun', pesan: pesanProfilBelumLengkap),
+        (bagian: BagianForm.pertanyaan, kolom: 'tanya/asal', pesan: _galatAsal),
+        (bagian: BagianForm.persetujuan, kolom: 'setuju-data', pesan: pesanSemuaPersetujuan),
+        (bagian: BagianForm.persetujuan, kolom: 'setuju-izin-orang-tua', pesan: pesanIzinOrangTua),
       ]);
       expect(f.bagianTampil, containsAll({for (final x in g) x.bagian}));
       f.dispose();
@@ -124,11 +127,38 @@ void main() {
     test('staf: mapel di bagian staf, kesanggupan di bagian persetujuan', () {
       final f = _isian(PeranProgram.tentor, akun: penggunaLengkap(jenjang: Kontrak.jenjangS1));
       final g = f.ringkasanGalatPerBagian();
-      expect(g, contains((bagian: BagianForm.staf, pesan: 'Pilih 1 sampai 3 mapel.')));
-      expect(g, contains((bagian: BagianForm.persetujuan, pesan: pesanKesanggupan)));
+      expect(g, contains((bagian: BagianForm.staf, kolom: 'mapel', pesan: 'Pilih 1 sampai 3 mapel.')));
+      expect(g, contains((bagian: BagianForm.persetujuan, kolom: 'setuju-kesanggupan', pesan: pesanKesanggupan)));
       final urutan = [for (final x in g) x.bagian.index];
       expect(urutan, orderedEquals([...urutan]..sort()));
       f.dispose();
+    });
+
+    test('persetujuan umum menunjuk kotak pertama yang belum dicentang', () {
+      for (final (nama, peran, seminar, urutan) in [
+        ('peserta', PeranProgram.peserta, false, ['setuju-data', 'setuju-rekaman', 'setuju-kontrak']),
+        ('tentor', PeranProgram.tentor, false, ['setuju-data', 'setuju-rekaman']),
+        ('seminar', PeranProgram.peserta, true, ['setuju-data']),
+      ]) {
+        final f = _isian(peran, seminar: seminar, akun: penggunaLengkap());
+        final centang = {
+          'setuju-data': (bool v) => f.setujuData = v,
+          'setuju-rekaman': (bool v) => f.setujuRekaman = v,
+          'setuju-kontrak': (bool v) => f.setujuKontrak = v,
+        };
+        // Kotak sebelum yang diuji dicentang, kotak sesudahnya belum.
+        for (final (i, kolom) in urutan.indexed) {
+          for (final (j, k) in urutan.indexed) {
+            centang[k]!(j < i);
+          }
+          expect(f.ringkasanGalatPerBagian(), contains((bagian: BagianForm.persetujuan, kolom: kolom, pesan: pesanSemuaPersetujuan)), reason: '$nama $kolom');
+        }
+        for (final k in urutan) {
+          centang[k]!(true);
+        }
+        expect(f.ringkasanGalat(), isNot(contains(pesanSemuaPersetujuan)), reason: nama);
+        f.dispose();
+      }
     });
 
     test('tanpa galat: kosong', () {
@@ -167,17 +197,17 @@ void main() {
     });
   });
 
-  group('lompat ke bagian', () {
-    testWidgets('kirim gagal: formulir menggulir ke bagian pertama yang galat', (tester) async {
+  group('lompat ke isian yang salah', () {
+    testWidgets('kirim gagal: formulir menggulir ke isian pertama yang salah', (tester) async {
       await _pasang(tester, program: _programWajib());
       await _kirim(tester);
-      final atas = _atasDiViewport(tester, _kartuBerjudul('Pertanyaan dari panitia'));
-      expect(atas, inInclusiveRange(0, 100), reason: 'kartu pertanyaan berada di dekat tepi atas, posisi $atas');
+      final atas = _atasDiViewport(tester, find.text('Asal *'));
+      expect(atas, inInclusiveRange(0, 120), reason: 'pertanyaannya berada di dekat tepi atas, posisi $atas');
       expect(find.byKey(const ValueKey('ringkasan-galat')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('ketuk baris ringkasan: kartu bagiannya digulir ke atas layar', (tester) async {
+    testWidgets('ketuk baris ringkasan: isiannya digulir ke atas layar', (tester) async {
       await _pasang(tester, program: _programWajib(), profilLengkap: false);
       await _kirim(tester);
       final ringkasan = find.byKey(const ValueKey('ringkasan-galat'));
@@ -187,12 +217,45 @@ void main() {
       expect(tester.getSize(baris).height, greaterThanOrEqualTo(48));
       await tester.ensureVisible(baris);
       await tester.pumpAndSettle();
-      final kartu = _kartuBerjudul('Pertanyaan dari panitia');
-      expect(_atasDiViewport(tester, kartu), isNot(inInclusiveRange(0, 100)), reason: 'sebelum diketuk, kartunya jauh dari tepi atas');
+      final isian = find.text('Asal *');
+      expect(_atasDiViewport(tester, isian), isNot(inInclusiveRange(0, 120)), reason: 'sebelum diketuk, isiannya jauh dari tepi atas');
       await tester.tap(baris);
       await tester.pumpAndSettle();
-      final atas = _atasDiViewport(tester, kartu);
-      expect(atas, inInclusiveRange(0, 100), reason: 'posisi $atas');
+      final atas = _atasDiViewport(tester, isian);
+      expect(atas, inInclusiveRange(0, 120), reason: 'posisi $atas');
+    });
+
+    testWidgets('tiap baris ringkasan menuju isiannya sendiri', (tester) async {
+      final tentor = {
+        'buka': DateTime.utc(2027, 1, 5),
+        'tutup': DateTime.utc(2027, 2, 20),
+        'kuota': 14,
+        'info': '',
+        'pertanyaan': [
+          for (final id in ['satu', 'dua']) {'id': id, 'label': 'Tanya $id', 'jenis': 'teks', 'wajib': true, 'maks': 100},
+        ],
+        'jenjang': ['s1'],
+      };
+      await _pasang(tester, peran: 'tentor', profilLengkap: false, program: programDaftar(timpa: {'pendaftaran': {'tentor': tentor}}));
+      await isi(tester, 'isian-pengalaman', 'x' * (Kontrak.batasPengalamanMaks + 1));
+      await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('setuju-data')), matching: find.byType(Checkbox)));
+      await _kirim(tester);
+      final ringkasan = find.byKey(const ValueKey('ringkasan-galat'));
+      final baris = {
+        pesanProfilBelumLengkap: 'akun-belum-lengkap',
+        'Pilih 1 sampai 3 mapel.': 'mapel-pu',
+        'Pengalaman terlalu panjang (maksimal ${Kontrak.batasPengalamanMaks} karakter).': 'isian-pengalaman',
+        'Pertanyaan "Tanya satu" wajib diisi.': 'pertanyaan-satu',
+        'Pertanyaan "Tanya dua" wajib diisi.': 'pertanyaan-dua',
+        pesanSemuaPersetujuan: 'setuju-rekaman',
+        pesanKesanggupan: 'setuju-kesanggupan',
+      };
+      expect(find.descendant(of: ringkasan, matching: find.byType(TextButton)), findsNWidgets(baris.length));
+      for (final MapEntry(key: pesan, value: kunci) in baris.entries) {
+        await ketuk(tester, find.descendant(of: ringkasan, matching: find.widgetWithText(TextButton, pesan)));
+        final atas = _atasDiViewport(tester, find.byKey(ValueKey(kunci)));
+        expect(atas, inInclusiveRange(0, 200), reason: '$pesan, posisi $atas');
+      }
     });
 
     testWidgets('gerakan dikurangi: lompatan langsung tanpa animasi', (tester) async {
@@ -205,7 +268,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(baris);
       await tester.pump();
-      expect(_atasDiViewport(tester, _kartuBerjudul('Pertanyaan dari panitia')), inInclusiveRange(0, 100));
+      expect(_atasDiViewport(tester, find.text('Asal *')), inInclusiveRange(0, 120));
     });
   });
 

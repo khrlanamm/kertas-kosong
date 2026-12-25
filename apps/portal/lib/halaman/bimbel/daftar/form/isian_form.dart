@@ -7,7 +7,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/teks_persetujuan.dart';
 import '../../../../data/model.dart' show Pengguna;
 import '../../../../layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
-import '../../../../util/bimbel/kabar.dart' show pesanTeksPanjangKabar, pesanWajibKabar;
+import '../../../../util/bimbel/kabar.dart' show pesanTeksPanjangKabar, pesanTeksPanjangSingkat, pesanWajibKabar, pesanWajibSingkat;
 import '../../../../util/bimbel/validasi.dart';
 import '../../../../util/profil.dart';
 
@@ -23,6 +23,9 @@ enum BagianForm {
   /// Judul bagian, sama dengan judul di kartunya.
   final String judul;
 }
+
+/// Satu galat yang tersisa: bagiannya, isian yang salah ([IsianForm.jangkar]), dan pesannya untuk ringkasan.
+typedef GalatBagian = ({BagianForm bagian, String kolom, String pesan});
 
 /// Pesan yang sama dengan server.
 const String pesanProfilBelumLengkap = 'Lengkapi profil terlebih dahulu.';
@@ -94,6 +97,7 @@ class IsianForm extends ChangeNotifier {
   /// Izin tampil di tim pengajar yang sekarang berlaku (`setuju.tampilTim` tersimpan); null bila pendaftaran baru atau bukan staf.
   bool? tampilTimTersimpan;
 
+  final Map<String, GlobalKey> _jangkar = {};
   final Map<TextEditingController, String> _teksTerakhir = {};
   bool _dibuang = false;
 
@@ -126,6 +130,10 @@ class IsianForm extends ChangeNotifier {
     _pantau(baru);
     return baru;
   }
+
+  /// Kunci titik setinggi nol tepat di atas isian [kolom], sasaran gulir saat isian itu salah. Titik, bukan isiannya: pertanyaan
+  /// bergambar bisa lebih tinggi dari layar.
+  GlobalKey jangkar(String kolom) => _jangkar.putIfAbsent(kolom, GlobalKey.new);
 
   /// Ubah pilihan non-teks (centang, mapel, opsi, berkas) lalu beri tahu pendengar.
   void ubah(VoidCallback perubahan) {
@@ -202,18 +210,24 @@ class IsianForm extends ChangeNotifier {
   /// Berkas tersimpan yang tetap dipakai bila tidak ada pilihan baru: [tersimpan] yang tidak ditandai untuk dihapus.
   BerkasJawaban? dipertahankan(Pertanyaan q) => hapusBerkas.contains(q.id) ? null : tersimpan(q);
 
-  String? cekJawaban(Pertanyaan q) {
+  /// Menyebut nama pertanyaannya: untuk ringkasan di atas tombol dan untuk pembaca layar (dibacakan `Form.validate()`).
+  String? cekJawaban(Pertanyaan q) => _periksaJawaban(q, wajib: pesanWajibKabar(q.label), panjang: pesanTeksPanjangKabar(q.label, q.maksTeks));
+
+  /// Galat yang sama untuk ditulis tepat di bawah isiannya.
+  String? cekJawabanSingkat(Pertanyaan q) => _periksaJawaban(q, wajib: pesanWajibSingkat, panjang: pesanTeksPanjangSingkat(q.maksTeks));
+
+  String? _periksaJawaban(Pertanyaan q, {required String wajib, required String panjang}) {
     final galatPilih = galatPilihBerkas[q.id];
     if (galatPilih != null) return galatPilih;
     switch (q.jenis) {
       case JenisPertanyaanDaftar.teks:
         final teks = normalTeksPanjang(jawaban(q.id).text);
-        if (teks.isEmpty) return q.wajib ? pesanWajibKabar(q.label) : null;
-        return teks.length > q.maksTeks ? pesanTeksPanjangKabar(q.label, q.maksTeks) : null;
+        if (teks.isEmpty) return q.wajib ? wajib : null;
+        return teks.length > q.maksTeks ? panjang : null;
       case JenisPertanyaanDaftar.pilihan:
-        return q.wajib && opsiTerpilih(q) == null ? pesanWajibKabar(q.label) : null;
+        return q.wajib && opsiTerpilih(q) == null ? wajib : null;
       case JenisPertanyaanDaftar.gambar || JenisPertanyaanDaftar.berkas:
-        return q.wajib && berkasBaru[q.id] == null && dipertahankan(q) == null ? pesanWajibKabar(q.label) : null;
+        return q.wajib && berkasBaru[q.id] == null && dipertahankan(q) == null ? wajib : null;
     }
   }
 
@@ -233,23 +247,25 @@ class IsianForm extends ChangeNotifier {
     BagianForm.persetujuan,
   ];
 
-  /// Semua galat yang tersisa beserta bagiannya, menurut urutan tampil di layar. Dipakai ringkasan di atas tombol kirim
-  /// (tiap baris melompat ke bagiannya) dan indeks bagian di layar lebar.
-  List<({BagianForm bagian, String pesan})> ringkasanGalatPerBagian() {
-    final g = <(BagianForm, String?)>[
-      (BagianForm.akun, cekProfil()),
+  /// Semua galat yang tersisa beserta bagian dan isiannya, menurut urutan tampil di layar. Dipakai ringkasan di atas tombol
+  /// kirim (tiap baris melompat ke isiannya) dan indeks bagian di layar lebar.
+  List<GalatBagian> ringkasanGalatPerBagian() {
+    // Satu galat untuk beberapa kotak: yang ditunjuk kotak pertama yang belum dicentang.
+    final kotakUmum = !setujuData ? 'setuju-data' : (!seminar && !setujuRekaman ? 'setuju-rekaman' : 'setuju-kontrak');
+    final g = <(BagianForm, String, String?)>[
+      (BagianForm.akun, 'akun', cekProfil()),
       if (staf) ...[
-        (BagianForm.staf, cekMapel()),
-        (BagianForm.staf, cekPengalaman()),
+        (BagianForm.staf, 'mapel', cekMapel()),
+        (BagianForm.staf, 'pengalaman', cekPengalaman()),
       ],
-      for (final q in pertanyaan) (BagianForm.pertanyaan, cekJawaban(q)),
-      (BagianForm.pertanyaan, cekTotalBerkas()),
-      (BagianForm.persetujuan, cekSetujuUmum()),
+      for (final q in pertanyaan) (BagianForm.pertanyaan, 'tanya/${q.id}', cekJawaban(q)),
+      (BagianForm.pertanyaan, 'berkas-total', cekTotalBerkas()),
+      (BagianForm.persetujuan, kotakUmum, cekSetujuUmum()),
       // Kotak kesanggupan ada di bagian persetujuan, sesudah persetujuan data dan rekaman.
-      if (staf) (BagianForm.persetujuan, cekKesanggupan()),
-      (BagianForm.persetujuan, cekIzinOrangTua()),
+      if (staf) (BagianForm.persetujuan, 'setuju-kesanggupan', cekKesanggupan()),
+      (BagianForm.persetujuan, 'setuju-izin-orang-tua', cekIzinOrangTua()),
     ];
-    return [for (final (bagian, pesan) in g) if (pesan != null) (bagian: bagian, pesan: pesan)];
+    return [for (final (bagian, kolom, pesan) in g) if (pesan != null) (bagian: bagian, kolom: kolom, pesan: pesan)];
   }
 
   /// Semua galat yang tersisa menurut urutan tampil di layar.
@@ -329,6 +345,17 @@ class IsianForm extends ChangeNotifier {
     }
   }
 
+  /// Kembalikan isian ke pendaftaran tersimpan [s], seperti saat dibuka tanpa draf. Berkas yang baru dipilih, tanda hapus berkas, dan
+  /// centang persetujuan dibiarkan: ketiganya tidak pernah masuk draf.
+  void kembaliKe(PendaftarProgram s) => ubah(() {
+    for (final c in _semuaTeks) {
+      c.clear();
+    }
+    pilihanMapel.clear();
+    pilihan.clear();
+    isiDariPendaftar(s);
+  });
+
   // ---------------------------------------------------------------------------------------------
   // Draf (isian teks dan pilihan saja; tanpa berkas dan persetujuan)
 
@@ -341,19 +368,22 @@ class IsianForm extends ChangeNotifier {
   };
 
   /// Pulihkan isian dari draf. Mengembalikan true bila ada yang dipulihkan. Draf rusak atau bentuk lama diabaikan.
-  bool daripadaDraf(Map<String, Object?> draf) {
+  ///
+  /// [timpa]: isian sudah memuat pendaftaran tersimpan. Yang kosong di draf ikut dikosongkan, supaya jawaban yang sengaja dihapus
+  /// tidak muncul lagi.
+  bool daripadaDraf(Map<String, Object?> draf, {bool timpa = false}) {
     if (draf['v'] != 2) return false;
-    var ada = false;
+    var ada = timpa;
     String teks(Object? v, int maks) => v is String ? (v.length > maks ? v.substring(0, maks) : v) : '';
     if (staf) {
       final p = teks(draf['pengalaman'], Kontrak.batasPengalamanMaks);
-      if (p.isNotEmpty) {
+      if (p.isNotEmpty || timpa) {
         pengalaman.text = p;
         ada = true;
       }
       final m = draf['mapel'];
       final daftar = [if (m is List) for (final e in m) if (e is String) e].take(Kontrak.batasPilihanMapelMaks).toList();
-      if (daftar.isNotEmpty) {
+      if (daftar.isNotEmpty || timpa) {
         pilihanMapel
           ..clear()
           ..addAll(daftar);
@@ -365,7 +395,7 @@ class IsianForm extends ChangeNotifier {
     for (final q in pertanyaan) {
       if (q.jenis == JenisPertanyaanDaftar.teks && jawabanDraf is Map) {
         final v = teks(jawabanDraf[q.id], q.maksTeks);
-        if (v.isNotEmpty) {
+        if (v.isNotEmpty || (timpa && jawabanDraf.containsKey(q.id))) {
           jawaban(q.id).text = v;
           ada = true;
         }
@@ -374,6 +404,8 @@ class IsianForm extends ChangeNotifier {
         if (v is String && q.opsi.any((o) => o.id == v)) {
           pilihan[q.id] = v;
           ada = true;
+        } else if (timpa) {
+          pilihan.remove(q.id);
         }
       }
     }

@@ -7,6 +7,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/tab_soal.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/kotak_nomor.dart';
+import 'package:portal/widget/umum.dart' show Kosong;
 
 import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
 import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
@@ -18,7 +19,7 @@ import 'bantu_tryout.dart';
 
 final _ujian = _buatUjian();
 
-Ujian _buatUjian({bool terbit = false, bool ditutup = false, DateTime? skorDihitung}) => Ujian(
+Ujian _buatUjian({bool terbit = false, bool ditutup = false, DateTime? skorDihitung, Map<String, int> jumlahSoal = const {'pu': 1, 'pk': 1}}) => Ujian(
   id: 'u1',
   judul: 'Tryout Contoh',
   terbit: terbit,
@@ -29,7 +30,7 @@ Ujian _buatUjian({bool terbit = false, bool ditutup = false, DateTime? skorDihit
     Subtes(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU', durasiDetik: 1800, targetSoal: 1),
     Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200, targetSoal: 20),
   ],
-  jumlahSoal: const {'pu': 1, 'pk': 1},
+  jumlahSoal: jumlahSoal,
 );
 
 Soal _soal(String id, String subtes, String teks, {String pembahasan = ''}) => Soal(
@@ -247,6 +248,125 @@ void main() {
     expect(find.text('Tryout ini sudah terbit'), findsNothing);
     await bukaHapus();
     expect(find.text('Soal ini akan dihapus permanen.'), findsOneWidget);
+  });
+
+  // Tindakan di menu subtes pertama (layar lebar).
+  Future<void> aksiSubtes(WidgetTester tester, String nama) async {
+    await tester.tap(find.byTooltip('Aksi subtes').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(nama));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> jawab(WidgetTester tester, String tombol) async {
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(tombol)));
+    await tester.pumpAndSettle();
+  }
+
+  group('mengubah subtes tryout yang sudah terbit (A-224)', () {
+    final tanya = find.text('Ubah subtes tryout yang sudah terbit?');
+    final buka = _buatUjian(terbit: true);
+
+    testWidgets('menambah subtes: akibatnya disebut dulu, dan Batal tidak menulis apa pun', (tester) async {
+      for (final (tombol, tersimpan) in [('Batal', 0), ('Simpan', 1)]) {
+        final repo = RepoTryoutPalsu(const [], ujian: buka);
+        await _pasang(tester, ujian: buka, repo: repo, lebar: 1280, tinggi: 800);
+        await tester.tap(find.text('Tambah'));
+        await tester.pumpAndSettle();
+        await tester.enterText(_kolom('Nama subtes'), 'Subtes Susulan');
+        await jawab(tester, 'Simpan');
+        expect(tanya, findsOneWidget);
+        expect(find.textContaining('Peserta yang sudah selesai harus membuka tryout ini lagi'), findsOneWidget);
+        expect(repo.subtesDisimpan, isEmpty);
+        await jawab(tester, tombol);
+        expect(tanya, findsNothing);
+        expect(repo.subtesDisimpan, hasLength(tersimpan));
+      }
+    });
+
+    testWidgets('memindah subtes dan mengubah durasinya bertanya; mengganti namanya tidak', (tester) async {
+      final repo = RepoTryoutPalsu(const [], ujian: buka);
+      await _pasang(tester, ujian: buka, repo: repo, lebar: 1280, tinggi: 800);
+      await aksiSubtes(tester, 'Pindah ke bawah');
+      expect(find.textContaining('Urutan baru langsung berlaku.'), findsOneWidget);
+      await jawab(tester, 'Batal');
+      expect(repo.subtesDisimpan, isEmpty);
+      await aksiSubtes(tester, 'Pindah ke bawah');
+      await jawab(tester, 'Simpan');
+      expect([for (final s in repo.subtesDisimpan.single) s.id], ['pk', 'pu']);
+
+      await aksiSubtes(tester, 'Ubah');
+      await tester.enterText(_kolom('Durasi (menit)'), '35');
+      await jawab(tester, 'Simpan');
+      expect(find.textContaining('Durasi baru hanya berlaku bagi peserta yang belum memulai subtes ini.'), findsOneWidget);
+      await jawab(tester, 'Simpan');
+      expect(repo.subtesDisimpan.last.first.durasiDetik, 2100);
+
+      await aksiSubtes(tester, 'Ubah');
+      await tester.enterText(_kolom('Nama subtes'), 'Penalaran');
+      await jawab(tester, 'Simpan');
+      expect(tanya, findsNothing);
+      expect(repo.subtesDisimpan.last.first.nama, 'Penalaran');
+    });
+
+    testWidgets('tryout draf: langsung tersimpan', (tester) async {
+      final repo = RepoTryoutPalsu(const [], ujian: _ujian);
+      await _pasang(tester, repo: repo, lebar: 1280, tinggi: 800);
+      await aksiSubtes(tester, 'Pindah ke bawah');
+      expect(tanya, findsNothing);
+      expect(repo.subtesDisimpan, hasLength(1));
+    });
+  });
+
+  group('menghapus subtes tanpa soal (A-224)', () {
+    final ujian = _buatUjian(jumlahSoal: const {'pk': 1});
+    const bacaan = [
+      Stimulus(id: 'b1', subtesId: 'pu', judul: 'Bacaan satu'),
+      Stimulus(id: 'b2', subtesId: 'pk', judul: 'Bacaan subtes lain'),
+      Stimulus(id: 'b3', subtesId: 'pu', judul: 'Bacaan dua'),
+    ];
+
+    Future<RepoTryoutPalsu> hapus(WidgetTester tester, List<Stimulus>? stimulus) async {
+      final repo = RepoTryoutPalsu(const [], ujian: ujian)..stimulus = stimulus;
+      await _pasang(tester, ujian: ujian, repo: repo, lebar: 1280, tinggi: 800);
+      await aksiSubtes(tester, 'Hapus');
+      return repo;
+    }
+
+    testWidgets('bacaan di dalamnya disebut dan ikut terhapus', (tester) async {
+      final repo = await hapus(tester, bacaan);
+      expect(find.text('Subtes Penalaran Umum dan 2 bacaan di dalamnya akan dihapus permanen.'), findsOneWidget);
+      await jawab(tester, 'Hapus');
+      final (:sisa, bacaan: dihapus) = repo.subtesDihapus.single;
+      expect(sisa, ['pk']);
+      expect(dihapus, ['b1', 'b3']);
+    });
+
+    testWidgets('tanpa bacaan: kalimatnya tetap', (tester) async {
+      final repo = await hapus(tester, bacaan.sublist(1, 2));
+      expect(find.text('Subtes Penalaran Umum akan dihapus.'), findsOneWidget);
+      await jawab(tester, 'Hapus');
+      expect(repo.subtesDihapus.single.bacaan, isEmpty);
+    });
+
+    testWidgets('daftar bacaannya belum termuat: tidak ada yang dihapus', (tester) async {
+      final repo = await hapus(tester, null);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Daftar bacaan belum termuat. Coba lagi sebentar.'), findsOneWidget);
+      expect(repo.subtesDihapus, isEmpty);
+      expect(repo.subtesDisimpan, isEmpty);
+    });
+  });
+
+  testWidgets('tryout tanpa subtes: kartunya tidak menempel di tepi, dan muat di ponsel mendatar (A-224)', (tester) async {
+    final kosong = Ujian(id: 'u1', judul: 'Tryout Contoh', terbit: false, buka: DateTime.utc(2027, 5, 1), tutup: DateTime.utc(2027, 5, 2));
+    for (final (lebar, tinggi) in const [(390.0, 844.0), (844.0, 300.0)]) {
+      await _pasang(tester, ujian: kosong, repo: RepoTryoutPalsu(const [], ujian: kosong), lebar: lebar, tinggi: tinggi, tema: buatTema());
+      final kartu = tester.getRect(find.byType(Kosong));
+      expect((kartu.left, lebar - kartu.right), (16.0, 16.0));
+      expect(kartu.top, tester.getRect(find.byType(Divider)).bottom + 16);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   group('dialog subtes di layar pendek dan sempit', () {

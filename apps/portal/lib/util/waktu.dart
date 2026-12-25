@@ -78,3 +78,7 @@ String formatHitungMundur(Duration d) {
 }
 
 String formatAngka(num n, {int desimal = 0}) => NumberFormat.decimalPatternDigits(locale: 'id_ID', decimalDigits: desimal).format(n);
+
+/// Skor tryout: skor rata-rata dengan dua [desimal], skor subtes tanpa desimal. Berkoma dan tanpa titik ribuan ("689,79", "1000"),
+/// karena hanya skor penuh yang empat angka dan "1.000" di sebelah "689,79" terbaca satu koma nol.
+String formatSkor(num x, {int desimal = 0}) => x.toStringAsFixed(desimal).replaceAll('.', ',');

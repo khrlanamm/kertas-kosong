@@ -55,8 +55,10 @@ void main() {
     test('peserta, staf, dan seminar menyebut data profil dan jawaban atau berkas, hanya panitia', () {
       for (final t in [TeksPersetujuan.pesertaData, TeksPersetujuan.stafData, TeksPersetujuan.seminarData]) {
         expect(t, contains('Data profilku'));
+        expect(t, contains('foto profil'));
         expect(t, contains('berkas yang kukirim'));
         expect(t, contains('hanya panitia'));
+        expect(t, contains('dihapus otomatis 2 tahun setelah program berakhir'));
       }
     });
   });

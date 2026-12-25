@@ -128,7 +128,7 @@ class RincianSubtes extends StatelessWidget {
       shape: const Border(),
       collapsedShape: const Border(),
       title: Text(nama),
-      subtitle: Text('${s.peserta} peserta · ${skor == null ? 'tanpa skor skala' : 'skor ${formatAngka(skor.min)} sampai ${formatAngka(skor.maks)}'}'),
+      subtitle: Text('${s.peserta} peserta · ${skor == null ? 'tanpa skor skala' : 'skor ${formatSkor(skor.min)} sampai ${formatSkor(skor.maks)}'}'),
       children: [
         Text(teksModel(s)),
         if (!s.konvergen) ...[
@@ -143,7 +143,7 @@ class RincianSubtes extends StatelessWidget {
             _Angka('Peserta', '${s.peserta}', s.lembarKosong == 0 ? null : 'Ditambah ${s.lembarKosong} lembar tanpa jawaban, bernilai 200.'),
             _Angka('Rata-rata jawaban benar', '${formatAngka(s.rataBenar, desimal: 1)} dari ${s.jumlahSoal}', null),
             if (skor != null)
-              _Angka('Skor', 'Rata-rata ${formatAngka(skor.rata)}', 'Terendah ${formatAngka(skor.min)}, tertinggi ${formatAngka(skor.maks)}.'),
+              _Angka('Skor', 'Rata-rata ${formatSkor(skor.rata)}', 'Terendah ${formatSkor(skor.min)}, tertinggi ${formatSkor(skor.maks)}.'),
             if (s.kr20 != null)
               _Angka('Keandalan soal (KR-20)', formatAngka(s.kr20!, desimal: 2), 'Makin dekat ke 1, makin kompak soal-soalnya mengukur hal yang sama.'),
             if (s.galat != null) _Angka('Ketidakpastian skor', '± ${formatAngka(s.galat!)} poin', 'Skor seorang peserta wajar meleset sebesar ini.'),
@@ -222,8 +222,7 @@ class TabelSoalPeriksa extends StatelessWidget {
           jumlah: soal.length,
           batas: 10,
           satuan: 'soal',
-          isi: (tampil) => SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          isi: (tampil) => GulirMendatar(
             child: DataTable(
               headingRowColor: const WidgetStatePropertyAll(Warna.tintaMuda),
               // Tinggi baris mengikuti teks yang diperbesar.

@@ -6,3 +6,5 @@ void tulisDrafPlatform(String kunci, String nilai) {}
 void hapusDrafPlatform(String kunci) {}
 
 void hapusDrafBerawalanPlatform(String awalan) {}
+
+List<String> kunciDrafBerawalanPlatform(String awalan) => const [];

@@ -27,7 +27,7 @@ Widget kolomTeks({
     key: kunci,
     controller: controller,
     enabled: aktif,
-    // Nilai awal yang tidak sah (mis. nomor HP profil lama): galatnya langsung terlihat, tanpa menunggu diketik.
+    // Untuk galat yang hanya bisa timbul dari ketikan orang itu sendiri (mis. terlalu panjang): langsung terlihat, tanpa menunggu kirim.
     autovalidateMode: galatLangsung ? AutovalidateMode.always : null,
     keyboardType: jenis ?? (maksBaris > 1 ? TextInputType.multiline : TextInputType.text),
     minLines: minBaris,
@@ -194,7 +194,7 @@ class JudulBagian extends StatelessWidget {
 }
 
 /// Kotak centang persetujuan dengan teks penjelasan dan pesan galat sendiri. Status wajib atau tidak ditulis dengan kata-kata,
-/// galat ditampilkan sebagai teks (tidak mengandalkan warna saja).
+/// galat ditampilkan sebagai teks (tidak mengandalkan warna saja) tepat di bawah judulnya: penjelasannya bisa sepanjang layar.
 class KotakSetuju extends StatelessWidget {
   const KotakSetuju({
     super.key,
@@ -205,6 +205,7 @@ class KotakSetuju extends StatelessWidget {
     this.wajib = true,
     this.pesanGalat = 'Semua persetujuan wajib dicentang.',
     this.aktif = true,
+    this.jangkar,
     this.sekarang,
   });
 
@@ -219,6 +220,9 @@ class KotakSetuju extends StatelessWidget {
   final String pesanGalat;
   final bool aktif;
 
+  /// Kunci titik setinggi nol di puncak kotak ini, sasaran gulir saat belum dicentang.
+  final Key? jangkar;
+
   @override
   Widget build(BuildContext context) => FormField<bool>(
     initialValue: nilai,
@@ -227,8 +231,10 @@ class KotakSetuju extends StatelessWidget {
     builder: (f) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SizedBox(key: jangkar, height: 0),
         CheckboxListTile(
           value: nilai,
+          isError: f.hasError,
           onChanged: aktif
               ? (v) {
                   f.didChange(v ?? false);
@@ -244,6 +250,11 @@ class KotakSetuju extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (f.hasError)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Jarak.s1),
+                    child: Text(f.errorText!, style: gayaGalat(context)),
+                  ),
                 Text(teks),
                 if (sekarang != null) ...[
                   const SizedBox(height: Jarak.s1),
@@ -255,11 +266,6 @@ class KotakSetuju extends StatelessWidget {
             ),
           ),
         ),
-        if (f.hasError)
-          Padding(
-            padding: const EdgeInsets.only(left: Jarak.s3, bottom: Jarak.s2),
-            child: Text(f.errorText!, style: gayaGalat(context)),
-          ),
       ],
     ),
   );

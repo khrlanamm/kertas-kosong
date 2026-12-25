@@ -18,7 +18,8 @@ import 'form/baris_peran.dart';
 import 'form/penyedia_daftar.dart';
 
 /// Tujuan tombol "Daftar sebagai ..." di website (rute /daftar/:peran). Mencari program terbit yang pendaftaran perannya
-/// dibuka: satu program langsung membuka formulirnya, beberapa program menampilkan pilihan, tidak ada menampilkan pesan ramah.
+/// dibuka: satu program langsung membuka formulirnya, beberapa program menampilkan pilihan, tidak ada menampilkan pesan ramah
+/// (belum dibuka, atau sudah ditutup).
 class HalamanDaftarPeran extends ConsumerWidget {
   const HalamanDaftarPeran({super.key, required this.peran});
 
@@ -71,22 +72,25 @@ class HalamanDaftarPeran extends ConsumerWidget {
           );
         }
 
-        // Tidak ada yang dibuka: beri tahu kapan program berikutnya buka bila ada.
+        // Tidak ada yang dibuka: beri tahu kapan program berikutnya buka bila ada, atau bahwa pendaftarannya sudah lewat.
         final akan = [
           for (final p in terbuka)
             if (keadaanPeran(p, dikenal, sekarang) == KeadaanPeran.belumBuka) p.aturan(dikenal).buka!,
         ]..sort();
+        final ditutup = akan.isEmpty && terbuka.any((p) => keadaanPeran(p, dikenal, sekarang) == KeadaanPeran.ditutup);
         return _Kerangka(
           judul: 'Daftar sebagai ${dikenal.label}',
           isi: Kosong(
             ikon: Icons.event_busy_outlined,
-            judul: 'Pendaftaran $namaPeran belum dibuka',
-            pesan: akan.isEmpty ? null : 'Pendaftaran $namaPeran dibuka ${formatTanggalSingkat(akan.first)}.',
+            judul: 'Pendaftaran $namaPeran ${ditutup ? 'sudah ditutup' : 'belum dibuka'}',
+            pesan: akan.isNotEmpty
+                ? 'Pendaftaran $namaPeran dibuka ${formatTanggalSingkat(akan.first)}.'
+                : (ditutup ? 'Ikuti Instagram kami untuk kabar angkatan berikutnya.' : null),
             aksi: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (akan.isEmpty) ...[
-                  const TautanInstagram(teks: 'Pantau Instagram kami untuk kabar terbaru'),
+                  ditutup ? const TautanInstagram() : const TautanInstagram(teks: 'Pantau Instagram kami untuk kabar terbaru'),
                   const SizedBox(height: Jarak.s3),
                 ],
                 FilledButton(onPressed: () => context.go(Rute.daftar), child: const Text('Lihat semua program')),

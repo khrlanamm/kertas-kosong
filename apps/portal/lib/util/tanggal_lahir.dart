@@ -49,7 +49,14 @@ class _PenyusunTanggal extends TextInputFormatter {
 /// Kalender dialog Tanggal lahir. Isiannya selalu hh/bb/tttt, disusun selagi diketik ([susunTanggalKetik]) karena papan ketik
 /// angka di ponsel tidak punya garis miring; kepala dialognya menyebut tahun, yang tidak ada di bentuk bawaan.
 class KalenderTanggalLahir extends GregorianCalendarDelegate {
-  const KalenderTanggalLahir();
+  const KalenderTanggalLahir({this.tahunIni});
+
+  /// Tahun `currentDate` dialognya.
+  final int? tahunIni;
+
+  /// Selama belum ada tanggal, mode kalender membuka bulan hari ini, yang di luar batas tahun lahir. Yang dibuka 17 tahun sebelumnya.
+  @override
+  DateTime getMonth(int year, int month) => year == tahunIni ? DateTime(year - 17) : super.getMonth(year, month);
 
   @override
   String formatCompactDate(DateTime date, MaterialLocalizations localizations) => DateFormat('dd/MM/y').format(date);

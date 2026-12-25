@@ -12,10 +12,13 @@ import 'kolom.dart';
 /// (`pilihanMapel[0]` = Pilihan 1); tiap mapel yang dicentang diberi tanda nomornya. Data kuliah diambil dari profil (lihat
 /// `ringkasan_akun.dart`), pertanyaan panitia di `bagian_pertanyaan.dart`. Keadaan ada di [IsianForm].
 class BagianStaf extends StatelessWidget {
-  const BagianStaf({super.key, required this.isian, required this.program, required this.nonaktif});
+  const BagianStaf({super.key, required this.isian, required this.program, required this.mapelDibuang, required this.nonaktif});
 
   final IsianForm isian;
   final ProgramBimbel program;
+
+  /// Ada pilihan yang dibuang karena mapelnya sudah dihapus panitia.
+  final bool mapelDibuang;
   final bool nonaktif;
 
   @override
@@ -37,6 +40,17 @@ class BagianStaf extends StatelessWidget {
               'dan panitia mengutamakan pilihanmu sesuai urutan ini. Untuk mengubah urutan, lepas centang lalu centang lagi.',
         ),
         const SizedBox(height: Jarak.s2),
+        SizedBox(key: isian.jangkar('mapel'), height: 0),
+        if (mapelDibuang) ...[
+          const Spanduk(
+            key: ValueKey('mapel-dibuang'),
+            nada: Nada.peringatan,
+            umumkan: true,
+            judul: 'Mapel yang pernah kamu pilih sudah tidak ada di program ini.',
+            pesan: 'Pilih lagi bila perlu.',
+          ),
+          const SizedBox(height: Jarak.s2),
+        ],
         FormField<List<String>>(
           key: ValueKey('isian-mapel-${isian.pilihanMapel.join(',')}'),
           initialValue: isian.pilihanMapel,
@@ -76,6 +90,7 @@ class BagianStaf extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Jarak.s5),
+        SizedBox(key: isian.jangkar('pengalaman'), height: 0),
         kolomTeks(
           kunci: const ValueKey('isian-pengalaman'),
           controller: isian.pengalaman,
@@ -85,6 +100,7 @@ class BagianStaf extends StatelessWidget {
           minBaris: 3,
           maksBaris: 8,
           validator: (_) => isian.cekPengalaman(),
+          galatLangsung: true,
           aktif: !nonaktif,
         ),
       ],

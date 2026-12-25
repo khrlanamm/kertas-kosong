@@ -311,16 +311,17 @@ void main() {
       expect(find.text('Kampus *'), findsNothing);
       await tester.tap(find.text('Kirim jawaban'));
       await tester.pumpAndSettle();
-      expect(find.text('Pertanyaan "Status SNBP" wajib diisi.'), findsOneWidget);
+      Finder wajibDi(String id) => find.descendant(of: find.byKey(ValueKey('pertanyaan-$id')), matching: find.text('Wajib diisi.'));
+      expect(wajibDi('status'), findsOneWidget);
       expect(fungsi.panggilan, isEmpty);
 
       await tester.tap(find.text('Ya'));
       await tester.pumpAndSettle();
       expect(find.text('Kampus *'), findsOneWidget);
-      expect(find.text('Pertanyaan "Kampus" wajib diisi.'), findsOneWidget);
+      expect(wajibDi('kampus'), findsOneWidget);
       await tester.enterText(find.descendant(of: _dialog, matching: find.byType(TextField)).first, '  UI  ');
       await tester.pumpAndSettle();
-      expect(find.text('Pertanyaan "Kampus" wajib diisi.'), findsNothing);
+      expect(wajibDi('kampus'), findsNothing);
       await tester.ensureVisible(find.text('Pilih berkas'));
       await tester.tap(find.text('Pilih berkas'));
       await tester.pumpAndSettle();

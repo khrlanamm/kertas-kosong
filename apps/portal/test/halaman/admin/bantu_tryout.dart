@@ -87,6 +87,13 @@ class RepoTryoutPalsu implements Repo {
   @override
   Future<void> simpanSubtes(String id, List<Subtes> subtes) async => subtesDisimpan.add(subtes);
 
+  /// Tiap panggilan [hapusSubtes]: subtes yang tersisa, dan bacaan yang ikut dihapus.
+  final List<({List<String> sisa, List<String> bacaan})> subtesDihapus = [];
+
+  @override
+  Future<void> hapusSubtes(String ujianId, List<Subtes> sisa, List<String> idBacaan) async =>
+      subtesDihapus.add((sisa: [for (final s in sisa) s.id], bacaan: idBacaan));
+
   /// Tryout yang dibuat lewat [buatUjian].
   final List<({String judul, List<Subtes> subtes, PengaturanUjian pengaturan})> dibuat = [];
 
@@ -109,8 +116,12 @@ class RepoTryoutPalsu implements Repo {
   @override
   Stream<Pengguna?> pantauPengguna(String uid) => Stream.value(pengguna[uid]);
 
+  /// Bacaan tryout; null = server belum menjawab.
+  List<Stimulus>? stimulus = const [];
+
   @override
-  Stream<List<Stimulus>> pantauStimulus(String ujianId) => Stream.value(const []);
+  Stream<List<Stimulus>> pantauStimulus(String ujianId) =>
+      Stream.fromFuture(stimulus == null ? Completer<List<Stimulus>>().future : Future.value(stimulus));
 
   /// Bacaan yang disimpan lewat [simpanStimulus].
   final List<Stimulus> stimulusTersimpan = [];

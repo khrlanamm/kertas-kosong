@@ -6,6 +6,7 @@ import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../tema.dart';
+import '../../util/waktu.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/konten.dart';
 import '../../widget/kotak_nomor.dart';
@@ -132,7 +133,7 @@ class _HalamanPembahasanState extends ConsumerState<HalamanPembahasan> {
                       children: [
                         if (hasil != null)
                           Label(
-                            '${hasil.rincian}${skor == null ? '' : ' · skor ${skor.toStringAsFixed(0)}'}',
+                            '${hasil.rincian}${skor == null ? '' : ' · skor ${formatSkor(skor)}'}',
                             nada: Nada.info,
                           ),
                         FilterChip(

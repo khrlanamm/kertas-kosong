@@ -76,6 +76,20 @@ void main() {
     expect(sisa, [1, 0]);
   });
 
+  testWidgets('akunnya keluar: tulisan yang masih tertunda tidak dihitung lagi, juga bila akhirnya dijawab', (tester) async {
+    final server = Completer<void>();
+    await sampaiTertunda(tester, server);
+    unawaited(batasiTulis(Completer<void>().future).then<void>((_) {}, onError: (Object _) {}));
+    lupakanTertunda();
+    expect(tulisanTertunda.value, 0);
+    server.complete();
+    await tester.pump();
+    expect(tulisanTertunda.value, 0);
+    await tester.pump(batasTulis);
+    expect(tulisanTertunda.value, 0, reason: 'baru lewat batasnya sesudah keluar');
+    expect(hasil, isEmpty);
+  });
+
   testWidgets('tulisan yang dijawab tepat waktu tidak dihitung dan tidak dikabarkan', (tester) async {
     final berhasil = Completer<int>();
     final ditolak = Completer<int>();

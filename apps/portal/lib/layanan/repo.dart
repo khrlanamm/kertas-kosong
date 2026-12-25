@@ -128,6 +128,17 @@ class Repo {
 
   Future<void> simpanSubtes(String id, List<Subtes> subtes) => perbaruiUjian(id, {'subtes': subtes.map((s) => s.keMap()).toList()});
 
+  /// Hapus satu subtes beserta bacaannya. [sisa] daftar subtes tanpa subtes itu. Satu batch: tidak ada bacaan yang tertinggal tanpa
+  /// subtes, dan tidak ada yang hilang bila penghapusannya gagal.
+  Future<void> hapusSubtes(String ujianId, List<Subtes> sisa, List<String> idBacaan) async {
+    final batch = _db.batch();
+    for (final id in idBacaan) {
+      batch.delete(_stimulus(ujianId).doc(id));
+    }
+    batch.update(_ujian.doc(ujianId), {'subtes': sisa.map((s) => s.keMap()).toList(), 'diperbarui': FieldValue.serverTimestamp()});
+    await batasiTulis(batch.commit());
+  }
+
   /// Sudah ada peserta yang mulai mengerjakan. Percobaan admin tidak dihitung. Saat luring melempar galat, bukan menjawab "belum".
   Future<bool> adaPeserta(String ujianId) async => dokumenServer(
     await _db.collection('sesi').where('ujianId', isEqualTo: ujianId).where('uji', isEqualTo: false).limit(1).get(),

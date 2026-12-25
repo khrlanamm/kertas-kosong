@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
 
 // Draf formulir berisi data pribadi (nama, HP, alamat, data wali) di penyimpanan browser. Tes ini menjaga tiga janji:
-// draf hilang saat keluar, hapus akun, dan keluar program; draf akun lain tidak terbaca; dan draf paling lama 7 hari.
+// draf hilang saat keluar, hapus akun, dan keluar program; draf akun lain tidak terbaca; dan draf paling lama 7 hari, juga bila
+// formulirnya tidak pernah dibuka lagi.
 
 /// Penyimpan yang selalu melempar, seperti `localStorage` di jendela pribadi.
 class _PenyimpanRusak extends PenyimpanDraf {
@@ -19,6 +20,9 @@ class _PenyimpanRusak extends PenyimpanDraf {
 
   @override
   void hapusBerawalan(String awalan) => throw StateError('diblokir');
+
+  @override
+  List<String> kunciBerawalan(String awalan) => throw StateError('diblokir');
 }
 
 final DateTime _sekarang = DateTime.utc(2027, 2, 1, 5);
@@ -139,6 +143,47 @@ void main() {
     test('draf lama tanpa stempel (ditulis sebelum ada umur draf) tetap dibaca', () {
       final m = PenyimpanDrafMemori({kunci: jsonEncode(isi)});
       expect(bacaDrafForm(m, kunci, sekarang: _sekarang), isi);
+    });
+
+    test('data tersimpan yang dikirim sesudah draf ditulis membuang drafnya; tanpa stempel juga', () {
+      for (final (dikirim, terbaca) in [(const Duration(minutes: -1), true), (Duration.zero, false), (const Duration(minutes: 1), false)]) {
+        final m = tersimpan();
+        final hasil = bacaDrafForm(m, kunci, sekarang: _sekarang.add(const Duration(days: 1)), sesudah: _sekarang.add(dikirim));
+        expect(hasil, terbaca ? isi : isNull, reason: '$dikirim');
+        expect(m.isi.containsKey(kunci), terbaca, reason: '$dikirim');
+      }
+      final tanpaStempel = PenyimpanDrafMemori({kunci: jsonEncode(isi)});
+      expect(bacaDrafForm(tanpaStempel, kunci, sekarang: _sekarang, sesudah: _sekarang.subtract(const Duration(days: 1))), isNull);
+      expect(tanpaStempel.isi, isEmpty);
+    });
+
+    test('sapuan saat portal dibuka membuang draf yang lewat umur, rusak, atau tanpa stempel dari semua akun, tanpa membuka formulirnya', () {
+      String berumur(Duration umur) => jsonEncode({...isi, 't': _sekarang.subtract(umur).millisecondsSinceEpoch});
+      final m = PenyimpanDrafMemori({
+        _kunci('A', 'p1'): berumur(const Duration(days: 8)),
+        _kunci('B', 'p2', 'tentor'): berumur(const Duration(days: 7, minutes: 1)),
+        _kunci('A', 'p2'): 'bukan json',
+        _kunci('A', 'p3'): '[1]',
+        _kunci('A', 'p4'): jsonEncode(isi),
+        _kunci('A', 'p5'): jsonEncode({...isi, 't': 'kemarin'}),
+        _kunci('A', 'p6'): berumur(const Duration(days: 6)),
+        _kunci('B', 'p6'): berumur(Duration.zero),
+        '${awalanKunciLaporFoto}A': 'bukan draf',
+        'tema': 'gelap',
+      });
+      sapuDrafKedaluwarsa(m, sekarang: _sekarang);
+      expect(m.isi.keys, unorderedEquals([_kunci('A', 'p6'), _kunci('B', 'p6'), '${awalanKunciLaporFoto}A', 'tema']));
+    });
+
+    test('sapuan memakai jam perangkat: jam yang tertinggal tidak membuang draf yang baru ditulis', () {
+      final m = tersimpan();
+      sapuDrafKedaluwarsa(m, sekarang: _sekarang.subtract(const Duration(days: 3)));
+      expect(m.isi.keys, [kunci]);
+    });
+
+    test('sapuan pada penyimpan yang diblokir atau gagal menghapus tidak melempar', () {
+      expect(() => sapuDrafKedaluwarsa(_PenyimpanRusak(), sekarang: _sekarang), returnsNormally);
+      expect(() => sapuDrafKedaluwarsa(_PenyimpanHapusGagal({kunci: 'bukan json'}), sekarang: _sekarang), returnsNormally);
     });
 
     test('draf kedaluwarsa pada penyimpan yang gagal menghapus tetap tidak dikembalikan', () {

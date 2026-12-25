@@ -240,7 +240,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
         'Peran dan pendaftaran',
         ikon: Icons.how_to_reg_outlined,
         keterangan: aktif
-            ? 'Pilih satu peran. Satu akun hanya bisa terdaftar di satu program yang sedang berjalan.'
+            ? 'Pilih satu peran. Satu akun hanya bisa terdaftar di satu program bimbel yang sedang berjalan. Peserta seminar tetap boleh ikut bimbel.'
             : 'Program ini sudah tidak membuka pendaftaran.',
       ),
       const SizedBox(height: Jarak.s4),
@@ -276,7 +276,12 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     // langsung kembali ke halaman absen.
     final absenDibuka = aktif && p.absenSeminarTerbukaPada(sekarang);
     // Peran tanpa jenjang yang diterima tertutup, juga untuk daftar di tempat.
-    final diTempat = absenDibuka && keadaan != KeadaanPeran.dibuka && aturan.jenjang.isNotEmpty && !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
+    final diTempat =
+        saya == null &&
+        absenDibuka &&
+        keadaan != KeadaanPeran.dibuka &&
+        aturan.jenjang.isNotEmpty &&
+        !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
     final bisaDaftar = saya == null && aktif && (keadaan == KeadaanPeran.dibuka || diTempat);
     final keAbsen = absenDibuka ? Rute.absen(programId: p.id) : null;
     return [

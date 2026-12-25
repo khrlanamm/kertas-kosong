@@ -539,7 +539,11 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       return;
     }
     // Dibaca sebelum menunggu server: `ref` tidak boleh dipakai lagi bila halaman sudah dilepas.
-    final skorDiproses = ref.read(ujianProvider(widget.ujianId)).value?.pengaturan.metodeSkor == MetodeSkor.irt;
+    final diproses = switch (ref.read(ujianProvider(widget.ujianId)).value?.pengaturan) {
+      PengaturanUjian(metodeSkor: MetodeSkor.irt) => ' Skor diproses setelah tryout ditutup.',
+      PengaturanUjian(hasilSegera: false) => ' Hasil diproses setelah tryout ditutup.',
+      _ => '',
+    };
     final fungsi = ref.read(fungsiProvider);
     _sudahDikirim = true;
     try {
@@ -557,7 +561,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       }
       final teksHasil = [
         if (hasil.benar != null) ' Hasil: ${HasilSubtes(benar: hasil.benar!, jumlah: hasil.jumlah ?? 0, kosong: hasil.kosong).rincian}.',
-        if (skorDiproses) ' Skor diproses setelah tryout ditutup.',
+        diproses,
       ].join();
       if (mounted) _selesai(pesan: '${_kalimatSelesai(pemicu)}${otomatis ? _kalimatTertinggal : ''}$teksHasil');
     } catch (e) {
@@ -654,7 +658,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   @override
   Widget build(BuildContext context) {
     // Dipantau supaya sudah termuat saat subtes dikumpulkan, juga bila halaman ini dibuka langsung dari alamatnya.
-    ref.watch(ujianProvider(widget.ujianId).select((u) => u.value?.pengaturan.metodeSkor));
+    ref.watch(ujianProvider(widget.ujianId).select((u) => (u.value?.pengaturan.metodeSkor, u.value?.pengaturan.hasilSegera)));
     final data = _data;
     // Galat dan subtes tanpa soal: bilah atas dengan tombol kembali ke detail tryout, bukan layar buntu.
     Widget buntu(Widget isi) => Scaffold(

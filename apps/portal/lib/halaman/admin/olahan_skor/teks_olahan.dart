@@ -34,7 +34,7 @@ String teksModel(SubtesOlahan s) => switch (s.model) {
 };
 
 /// "Skor 645,20" atau "Tanpa skor".
-String teksSkorPeserta(double? skor) => skor == null ? 'Tanpa skor' : 'Skor ${formatAngka(skor, desimal: 2)}';
+String teksSkorPeserta(double? skor) => skor == null ? 'Tanpa skor' : 'Skor ${formatSkor(skor, desimal: 2)}';
 
 /// Letak masalah di depan peringatan: "PU nomor 3", "PU", atau null bila menyangkut seluruh tryout.
 String? letakPeringatan(PeringatanSkor p, Ujian u, OlahanSkor o) {

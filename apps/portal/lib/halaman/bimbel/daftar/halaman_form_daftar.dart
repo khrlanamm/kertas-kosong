@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -139,14 +140,11 @@ class _FormDaftarIsi extends ConsumerStatefulWidget {
 /// Layar selebar ini atau lebih menampilkan indeks bagian di kanan formulir.
 const double lebarIndeksBagian = 1000;
 
-/// Ringkasan galat per bagian, seperti hasil [IsianForm.ringkasanGalatPerBagian].
-typedef GalatBagian = ({BagianForm bagian, String pesan});
-
 class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   final _form = GlobalKey<FormState>();
   late final IsianForm _isian;
 
-  /// Jangkar tiap bagian (tepi atas kartunya), untuk menggulir ke bagian yang galat.
+  /// Jangkar tiap bagian (tepi atas kartunya), untuk menggulir ke bagian yang dipilih di indeks.
   final Map<BagianForm, GlobalKey> _kunciBagian = {for (final b in BagianForm.values) b: GlobalKey(debugLabel: 'bagian-${b.name}')};
 
   /// Ditetapkan sekali saat dibuka: pendaftaran yang baru terkirim tidak mengubah judul layar menjadi "Perbarui".
@@ -163,7 +161,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   /// Draf itu sudah ada sebelum formulir dibuka dan isinya dipulihkan.
   bool _drafDipulihkan = false;
 
-  /// Sudah pernah menekan kirim. Sejak itu ringkasan galat dan tanda di indeks bagian mengikuti isian terkini.
+  /// Sudah pernah menekan kirim. Sejak itu tanda merah di isian, ringkasan galat, dan tanda di indeks bagian mengikuti isian terkini.
   bool _sudahKirim = false;
 
   /// Layar lebar: Scrollable formulir, untuk menentukan bagian yang sedang dibaca.
@@ -177,6 +175,9 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   String? _galatServer;
   StatusPendaftar? _hasil;
 
+  /// Pilihan mapel yang tersisa sesudah [_buangMapelHilang]; null bila tidak ada yang dibuang atau pilihannya sudah diubah lagi.
+  List<String>? _mapelSisa;
+
   ProgramBimbel get _program => widget.program;
 
   @override
@@ -188,15 +189,20 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     _isian = IsianForm(peran: widget.peran, seminar: _seminar, sekarang: () => ref.read(jamServerProvider).sekarang(), akun: widget.profil);
     _isian.pertanyaan = _program.aturan(widget.peran).pertanyaan;
 
-    if (_ubah && saya != null) _isian.isiDariPendaftar(saya);
+    // Kapan data tersimpan terakhir dikirim. `diperbarui` ikut berubah saat panitia menulis catatan atau memutuskan, jadi hanya cadangan.
+    DateTime? dikirim;
+    if (_ubah && saya != null) {
+      _isian.isiDariPendaftar(saya);
+      dikirim = saya.data.setuju.pada ?? saya.diperbarui;
+    }
 
     _kunciDraf = kunciDrafForm(uid: widget.uid, programId: _program.id, peran: widget.peran.nilai);
-    final draf = bacaDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, sekarang: _sekarang);
-    if (draf != null && _isian.daripadaDraf(draf)) {
+    final draf = bacaDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, sekarang: _sekarang, sesudah: dikirim);
+    if (draf != null && _isian.daripadaDraf(draf, timpa: _ubah)) {
       _drafDipulihkan = true;
       _adaDraf = true;
-      _isian.pilihanMapel.removeWhere((id) => _program.mapelId(id) == null);
     }
+    _buangMapelHilang();
 
     _isian.mulaiPantau();
     _isian.addListener(_berubah);
@@ -208,6 +214,16 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     // Profil berubah (mis. baru disimpan di halaman Profil) atau panitia mengubah pertanyaan: formulir ikut yang terbaru.
     _isian.akun = widget.profil;
     _isian.pertanyaan = widget.program.aturan(widget.peran).pertanyaan;
+    _buangMapelHilang();
+    if (_sudahKirim) periksaUlangIsian(_form);
+  }
+
+  /// Buang pilihan mapel yang sudah dihapus panitia dari program. Mapel itu tidak ada di daftar centang, jadi pendaftar tidak bisa
+  /// melepasnya sendiri, sedangkan server menolak kiriman yang memuatnya.
+  void _buangMapelHilang() {
+    final semula = _isian.pilihanMapel.length;
+    _isian.pilihanMapel.removeWhere((id) => _program.mapelId(id) == null);
+    if (_isian.pilihanMapel.length < semula) _mapelSisa = List.of(_isian.pilihanMapel);
   }
 
   /// Buka Profil di atas formulir ini; Profil kembali ke sini (pop) setelah disimpan.
@@ -219,7 +235,9 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   void _berubah() {
     if (!mounted) return;
     if (_hasil == null) _adaDraf = tulisDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, _isian.keDraf(), sekarang: _sekarang);
+    if (!listEquals(_mapelSisa, _isian.pilihanMapel)) _mapelSisa = null;
     setState(() {});
+    if (_sudahKirim) periksaUlangIsian(_form);
   }
 
   @override
@@ -230,12 +248,18 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   }
 
   void _hapusDraf() {
+    final tersimpan = _ubah ? widget.saya : null;
+    if (tersimpan != null) {
+      // Sebelum drafnya dihapus: setiap perubahan isian menulis draf lagi.
+      _isian.kembaliKe(tersimpan);
+      _buangMapelHilang();
+    }
     hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
     setState(() {
       _adaDraf = false;
       _drafDipulihkan = false;
     });
-    tampilkanPesan(context, 'Draf dihapus dari browser ini.');
+    tampilkanPesan(context, tersimpan == null ? 'Draf dihapus dari browser ini.' : 'Draf dihapus. Isian kembali ke data yang terakhir tersimpan.');
   }
 
   Future<void> _kirim() async {
@@ -253,8 +277,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         _sudahKirim = true;
         _galatServer = null;
       });
-      // Bawa ke bagian pertama yang galat setelah pesan galat di kolom-kolomnya selesai dibangun.
-      if (galat.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _keBagian(galat.first.bagian));
+      // Bawa ke isian pertama yang salah setelah pesan galat di kolom-kolomnya selesai dibangun.
+      if (galat.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _keKolom(galat.first));
+      tampilkanPesan(
+        context,
+        galat.isEmpty
+            ? 'Masih ada isian yang belum lengkap atau belum benar.'
+            : 'Ada ${galat.length} isian yang perlu diperbaiki. Daftarnya ada di atas tombol $_labelKirim.',
+        galat: true,
+      );
       return;
     }
     setState(() {
@@ -289,31 +320,32 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       final galat = GalatBimbel.dari(e);
       if (mounted) {
         setState(() => _galatServer = galat.pesan);
-        tampilkanPesan(context, galat.pesan, galat: true);
+        // Pendaftarannya ternyata tersimpan: layar menawarkan absen, jadi jangan menyuruh mencoba lagi.
+        if (!_tinggalAbsen(_sekarang)) tampilkanPesan(context, galat.pesan, galat: true);
       }
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
   }
 
-  /// Gulir sampai tepi atas kartu [bagian] berada sedikit di bawah tepi atas layar, tanpa animasi bila pengguna meminta
-  /// gerakan dikurangi.
+  /// Gulir sampai tepi atas kartu [bagian] berada sedikit di bawah tepi atas layar.
   void _keBagian(BagianForm bagian) {
-    if (!mounted) return;
-    final konteks = _kunciBagian[bagian]?.currentContext;
-    if (konteks == null) return;
-    setState(() {
-      _bagianAktif = bagian;
-      _aktifDisematkan = true;
-    });
-    final redup = MediaQuery.of(context).disableAnimations;
-    Scrollable.ensureVisible(
-      konteks,
-      alignment: 0.05,
-      duration: redup ? Duration.zero : const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-    );
+    _sorotBagian(bagian);
+    tunjukkanDiLayar(_kunciBagian[bagian]?.currentContext, posisi: 0.05);
   }
+
+  /// Gulir ke isian yang salah. Fokus ketik tidak dipindah: di ponsel keyboardnya akan menutup separuh layar tepat saat orang perlu
+  /// membaca apa yang salah.
+  void _keKolom(GalatBagian g) {
+    if (!mounted) return;
+    _sorotBagian(g.bagian);
+    tunjukkanDiLayar(_isian.jangkar(g.kolom).currentContext ?? _kunciBagian[g.bagian]?.currentContext);
+  }
+
+  void _sorotBagian(BagianForm bagian) => setState(() {
+    _bagianAktif = bagian;
+    _aktifDisematkan = true;
+  });
 
   /// Bagian aktif = bagian terakhir yang tepi atasnya sudah melewati seperempat atas layar formulir. Di ujung bawah gulir,
   /// bagian terakhir yang terlihat, supaya bagian pendek di akhir formulir tetap bisa aktif.
@@ -336,6 +368,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     return false;
   }
 
+  String get _labelKirim => _ubah ? 'Simpan perubahan' : (_seminar ? 'Daftar seminar' : 'Kirim pendaftaran');
+
   String get _judul => _ubah ? 'Perbarui pendaftaran' : (_seminar ? 'Daftar seminar' : 'Daftar sebagai ${widget.peran.label}');
 
   void _kembali() => context.canPop() ? context.pop() : context.go(Rute.program(_program.id));
@@ -348,6 +382,14 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   /// Daftar di tempat: pendaftar BARU seminar yang absennya sedang dibuka boleh mendaftar di luar periode pendaftaran
   /// (kontrak `daftarProgram`). Kirim ulang tetap mengikuti periode biasa.
   bool _diTempat(DateTime sekarang) => _seminar && widget.saya == null && _program.terbit && _program.absenSeminarTerbukaPada(sekarang);
+
+  /// Sudah terdaftar di seminar yang absennya sedang dibuka di luar periode pendaftaran: tidak ada yang bisa diubah lagi, ia tinggal
+  /// absen. Termasuk pendaftar di tempat yang pendaftarannya tersimpan tetapi jawaban servernya tidak sampai.
+  bool _tinggalAbsen(DateTime sekarang) {
+    final saya = widget.saya;
+    if (!_seminar || saya == null || saya.status == StatusPendaftar.ditolak || saya.hadir != null) return false;
+    return _program.absenSeminarTerbukaPada(sekarang) && keadaanPeran(_program, PeranProgram.peserta, sekarang, baru: false) != KeadaanPeran.dibuka;
+  }
 
   /// Keadaan yang menghalangi pengisian formulir, atau null bila formulir boleh tampil.
   Widget? _halangan(BuildContext context, DateTime sekarang) {
@@ -392,6 +434,19 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       }
       if (p.aturan(peran).jenjang.isNotEmpty) return tolakJenjang;
     }
+    if (_tinggalAbsen(sekarang)) {
+      final diterima = saya?.status == StatusPendaftar.diterima;
+      return blok(
+        'Kamu sudah terdaftar di seminar ini.',
+        diterima ? 'Absen sedang dibuka. Lanjutkan dengan absen.' : 'Pendaftaranmu menunggu panitia. Minta bantuan panitia di lokasi.',
+        aksi: [
+          if (diterima)
+            FilledButton(onPressed: () => context.go(widget.ke ?? Rute.absen(programId: p.id)), child: const Text('Absen sekarang'))
+          else
+            keBeranda,
+        ],
+      );
+    }
     final keadaan = keadaanPeran(p, peran, sekarang, baru: saya == null);
     if (keadaan == KeadaanPeran.belumBuka || keadaan == KeadaanPeran.belumDiatur) {
       return blok(
@@ -410,7 +465,25 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (keadaan == KeadaanPeran.penuh && saya == null) {
       return blok('Kuota pendaftaran sudah penuh.', 'Kuota $nama di program ini sudah terisi semua. Lihat program lain yang masih dibuka.', aksi: [keProgram]);
     }
-    return tolakJenjang;
+    return tolakJenjang ?? _terdaftarDiLain(sekarang);
+  }
+
+  /// Pendaftar baru yang masih terdaftar di bimbel lain yang sedang berjalan pasti ditolak server, jadi diberi tahu sebelum mengisi
+  /// apa pun. Diperiksa paling akhir: keluar dari sana hanya disarankan bila di sini memang bisa mendaftar. Program lama yang tidak
+  /// terbaca tidak menghalangi, server yang menentukan.
+  Widget? _terdaftarDiLain(DateTime sekarang) {
+    if (_seminar || widget.saya != null) return null;
+    final konteks = ref.watch(konteksSayaProvider).value;
+    final lain = konteks?.program;
+    if (konteks == null || lain == null || konteks.programId == _program.id || !lain.aktif(sekarang)) return null;
+    return _Blok(
+      judul: 'Kamu masih terdaftar di ${lain.judul}',
+      pesan: 'Satu akun hanya bisa terdaftar di satu program bimbel yang sedang berjalan. Untuk pindah, keluar dulu dari program itu di Data saya.',
+      aksi: [
+        FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
+        OutlinedButton(onPressed: () => context.push(Rute.dataSaya), child: const Text('Buka Data saya')),
+      ],
+    );
   }
 
   /// Pendaftar yang membuka formulir peran lain. Ganti peran berarti melepas pendaftaran [saya] (dan datanya, bila sudah
@@ -456,7 +529,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     return Spanduk(key: const ValueKey('galat-server'), nada: Nada.bahaya, umumkan: true, labelIkon: 'Galat', judul: pesan, aksi: aksi);
   }
 
-  /// Ringkasan galat tepat di atas tombol kirim. Tiap baris adalah tombol yang membawa ke bagiannya.
+  /// Ringkasan galat tepat di atas tombol kirim. Tiap baris adalah tombol yang membawa ke isiannya. Tidak dibacakan sendiri: jumlahnya
+  /// sudah disebut pesan bawah saat kirim ditolak, dan ringkasan ini berubah setiap kali satu isian dibetulkan.
   Widget _ringkasanGalat(BuildContext context, List<GalatBagian> galat) {
     final gaya = TextButton.styleFrom(
       alignment: Alignment.centerLeft,
@@ -469,7 +543,6 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     return Spanduk(
       key: const ValueKey('ringkasan-galat'),
       nada: Nada.bahaya,
-      umumkan: true,
       judul: galat.length == 1 ? 'Ada 1 isian yang perlu diperbaiki:' : 'Ada ${galat.length} isian yang perlu diperbaiki:',
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -477,7 +550,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
           for (final g in galat)
             TextButton(
               style: gaya,
-              onPressed: () => _keBagian(g.bagian),
+              onPressed: () => _keKolom(g),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -516,7 +589,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       );
     }
 
-    final halangan = _halangan(context, sekarang);
+    // Selama mengirim, formulirnya tetap tampil: pendaftaran yang tersimpan bisa terbaca lebih dulu daripada jawaban servernya.
+    final halangan = _sibuk ? null : _halangan(context, sekarang);
     if (halangan != null) return _kerangka(_judul, SingleChildScrollView(child: Lebar(maks: 640, child: halangan)));
 
     final aturan = p.aturan(widget.peran);
@@ -526,25 +600,30 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final saya = widget.saya;
     final tampil = _isian.bagianTampil;
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
+    // Yang tidak pernah masuk draf harus diisi lagi sesudah isian dipulihkan.
+    final isiLagi = !_drafDipulihkan
+        ? ''
+        : (_isian.pertanyaan.any((q) => q.jenis.unggahan)
+              ? 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. '
+              : 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ');
     final isiBagian = <BagianForm, Widget Function()>{
       BagianForm.akun: () => BagianDataAkun(isian: _isian, email: widget.email, keProfil: _keProfil, nonaktif: nonaktif),
-      BagianForm.staf: () => BagianStaf(isian: _isian, program: p, nonaktif: nonaktif),
+      BagianForm.staf: () => BagianStaf(isian: _isian, program: p, mapelDibuang: _mapelSisa != null, nonaktif: nonaktif),
       BagianForm.pertanyaan: () => BagianPertanyaan(isian: _isian, programId: p.id, nonaktif: nonaktif),
       BagianForm.persetujuan: () => BagianPersetujuan(isian: _isian, tampilNama: p.tampilNama, nonaktif: nonaktif),
     };
 
     final formulir = Form(
       key: _form,
-      autovalidateMode: AutovalidateMode.onUserInteraction,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           KepalaHalaman(
             judul: p.judul,
             keterangan: _seminar
-                ? (_diTempat(sekarang) && keadaanPeran(p, PeranProgram.peserta, sekarang) != KeadaanPeran.dibuka
+                ? (p.absenSeminarTerbukaPada(sekarang) && keadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null) != KeadaanPeran.dibuka
                       ? 'Daftar di tempat. Absen seminar sedang dibuka, jadi kamu masih bisa mendaftar.'
-                      : 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang)}')
+                      : 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null)}')
                 : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang, baru: saya == null)}',
             jarakBawah: Jarak.s4,
           ),
@@ -562,7 +641,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
               ikon: Icons.save_outlined,
               judul: _drafDipulihkan ? 'Isian terakhirmu dipulihkan dari draf di browser ini.' : 'Draf disimpan di browser ini.',
               pesan:
-                  'Hapus draf bila kamu memakai komputer bersama. Draf juga hilang saat kamu keluar dari akun, dan otomatis setelah ${umurDrafMaks.inDays} hari.',
+                  '${isiLagi}Hapus draf bila kamu memakai komputer bersama. Draf juga hilang saat kamu keluar dari akun, dan otomatis setelah ${umurDrafMaks.inDays} hari.',
               aksi: TextButton(onPressed: nonaktif ? null : _hapusDraf, child: const Text('Hapus draf')),
             ),
           ],
@@ -589,7 +668,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
                       Text('Mengirim'),
                     ],
                   )
-                : Text(_ubah ? 'Simpan perubahan' : (_seminar ? 'Daftar seminar' : 'Kirim pendaftaran')),
+                : Text(_labelKirim),
           ),
           const SizedBox(height: Jarak.s10),
         ],

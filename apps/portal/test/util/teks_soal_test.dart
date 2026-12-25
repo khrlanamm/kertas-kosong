@@ -5,7 +5,19 @@ void main() {
   test('tanda Markdown dan pembungkus rumus dibuang', () {
     expect(polosSoal('## Soal\n\n**Berapa** nilai `x` pada \$x^2 - 4 = 0\$? ![g](https://a.id/b.png)'), 'Soal Berapa nilai x pada x^2 - 4 = 0? [gambar]');
     expect(polosSoal('> Kutipan\n\n- satu\n- dua'), 'Kutipan satu dua');
-    expect(polosSoal('| A | B |\n|---|---|\n| 1 | 2 |'), '| A | B | | 1 | 2 |');
+  });
+
+  test('tabel disebut, isinya tidak; kalimat di sekitarnya dan nilai mutlak tetap ada (A-224)', () {
+    expect(polosSoal('| A | B |\n|---|---|\n| 1 | 2 |'), '[tabel]');
+    expect(polosSoal('Tabel berikut:\n\n| Minggu | Tinggi |\n| :-- | --: |\n| 1 | 5 |\n| 2 | 8 |\n\nBerapa selisihnya?'), 'Tabel berikut: [tabel] Berapa selisihnya?');
+    expect(polosSoal('Nilai \$|x|\$ terkecil?\n\n---\n\nPilih satu.'), 'Nilai |x| terkecil? Pilih satu.');
+  });
+
+  test('nama fungsi dan tanda jumlah pada rumus tetap terbaca (A-224)', () {
+    expect(polosSoal(r'$\bar{x} = \frac{\sum x_i}{n}$'), 'x = Σ xi/n');
+    expect(polosSoal(r'Nilai $\sin 30^\circ$ dan $2\cos\theta$, lalu $\sin^2 x$'), 'Nilai sin 30^° dan 2cos θ, lalu sin^2 x');
+    expect(polosSoal(r'$\log_2 8 + \ln(x)$, $\lim_{x \to 0} f(x)$'), 'log2 8 + ln (x), lim x → 0 f(x)');
+    expect(polosSoal(r'$\int_0^1 x$, $\angle A \approx 60$, $\Delta t$'), '∫0^1 x, ∠ A ≈ 60, Δ t');
   });
 
   test('tanda yang mengubah arti soal tetap ada', () {

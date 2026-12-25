@@ -273,29 +273,45 @@ class _PotongFotoState extends State<PotongFoto> {
                     ],
                   );
                 }
-                // Area foto mendapat sisa tinggi dialog, dan tidak pernah berada di dalam gulir (gulir bertabrakan dengan seret).
-                // Teks dan kendalinya yang bergulir bila tidak muat, supaya tombolnya selalu terlihat: 160 untuk sisi area foto, 28
-                // untuk tinggi judul, 100 untuk tombol dan jarak antarbagian.
-                final ruangTeks = math.max(96.0, batas.maxHeight - 160 - MediaQuery.textScalerOf(context).scale(28) - 100);
+                final kepala = [Semantics(header: true, child: Text(judul, style: tema.titleLarge)), const SizedBox(height: Jarak.s2)];
+                // Dua baris judul: di ponsel sempit dengan teks besar ia tidak muat sebaris.
+                final tinggiJudul = 2 * MediaQuery.textScalerOf(context).scale(28) + Jarak.s2;
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Semantics(header: true, child: Text(judul, style: tema.titleLarge)),
-                    const SizedBox(height: Jarak.s2),
+                    // Yang tersisa sesudah tombol, yang selalu terlihat walau bertumpuk.
                     Flexible(
                       child: LayoutBuilder(
-                        builder: (context, sisa) => Align(heightFactor: 1, child: _area(math.min(sisa.maxWidth, sisa.maxHeight).floorToDouble())),
-                      ),
-                    ),
-                    const SizedBox(height: Jarak.s2),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: ruangTeks),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [petunjuk, const SizedBox(height: Jarak.s1), ...kendali],
-                        ),
+                        builder: (context, sisa) {
+                          // Area foto tidak pernah berada di dalam gulir (gulir bertabrakan dengan seret). Teks dan kendalinya yang
+                          // bergulir bila tidak muat, dan judulnya ikut bergulir bila area fotonya akan kurang dari 120.
+                          final ruang = sisa.maxHeight - Jarak.s2;
+                          final judulTetap = ruang - tinggiJudul >= 120 + 96;
+                          final ruangTeks = math.max(96.0, ruang - (judulTetap ? tinggiJudul : 0) - 160);
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (judulTetap) ...kepala,
+                              Flexible(
+                                child: LayoutBuilder(
+                                  builder: (context, sisa) => Align(heightFactor: 1, child: _area(math.min(sisa.maxWidth, sisa.maxHeight).floorToDouble())),
+                                ),
+                              ),
+                              const SizedBox(height: Jarak.s2),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxHeight: ruangTeks),
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [if (!judulTetap) ...kepala, petunjuk, const SizedBox(height: Jarak.s1), ...kendali],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(height: Jarak.s4),

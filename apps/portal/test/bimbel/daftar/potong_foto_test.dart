@@ -191,7 +191,9 @@ void main() {
       (Size(360, 640), 1.5),
       (Size(360, 640), 2.0),
       (Size(320, 460), 1.0),
+      (Size(320, 460), 2.0),
       (Size(320, 568), 1.0),
+      (Size(320, 568), 2.0),
       (Size(844, 390), 1.0),
     ]) {
       for (final kecil in [false, true]) {
@@ -208,6 +210,7 @@ void main() {
             expect(kotak.expandToInclude(tombol), kotak, reason: '$kunci $tombol keluar dari dialog $kotak');
           }
           expect(find.descendant(of: find.byType(SingleChildScrollView), matching: _area), findsNothing, reason: 'gulir bertabrakan dengan seret');
+          expect(tester.getSize(_area).width, greaterThan(110), reason: 'wajah dan garis bantunya masih terlihat');
           await tester.drag(_area, const Offset(0, -40));
           await tester.pumpAndSettle();
           await _pakai(tester);

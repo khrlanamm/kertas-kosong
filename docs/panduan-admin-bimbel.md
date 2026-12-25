@@ -65,7 +65,7 @@ Buka langkah **Info** dulu:
 Lalu buka langkah **Struktur**:
 
 1. Kelas: tampil sebagai "Kelas A" dan "Kelas B". Ketik **Id kelas baru** (huruf atau angka, tanpa spasi) lalu tekan **Tambah kelas**. Paling banyak 4 kelas.
-2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel. Id yang sudah disimpan tidak bisa diubah lagi. Bila Id salah ketik, hapus mapelnya lalu tambah lagi sebelum pendaftaran dibuka.
+2. Mata pelajaran: tekan **Pakai 7 mapel UTBK** untuk mengisi tujuh mapel bawaan, atau **Tambah mapel** untuk mapel sendiri (isi **Nama mapel**, **Singkatan**, dan **Id** huruf kecil). Paling banyak 10 mapel. Id yang sudah disimpan tidak bisa diubah lagi. Bila Id salah ketik, hapus mapelnya lalu tambah lagi sebelum pendaftaran dibuka. Tentor atau fasilitator yang pernah memilih mapel yang dihapus melihat pemberitahuan di formulirnya saat menekan **Ubah data**, dan pilihan itu sudah dilepas.
 3. Fase: tekan **Tambah fase**, beri nama, lalu pilih tanggal **Mulai** dan **Selesai**. Pemilih tanggal tidak membolehkan **Selesai** sebelum **Mulai**; untuk memundurkan fase melewati tanggal selesainya, ubah **Selesai** dulu. Fase harus berurutan dan tidak boleh tumpang tindih. Fase baru otomatis diisi untuk sepekan, mulai sehari setelah fase sebelumnya selesai. Paling banyak 12 fase.
 4. Periksa ringkasan di bawahnya, misalnya "2 kelas x 7 mapel x 3 fase = 42 pertemuan". Batasnya 100 pertemuan.
 5. Tekan **Simpan**. Bila ada isian yang salah, kolomnya ditandai merah dan layar digulir ke kolom pertama yang salah.
@@ -199,7 +199,7 @@ Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**
 
 Aturan yang perlu diingat:
 
-- Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu.
+- Kuota menghitung pendaftar yang menunggu dan yang diterima. Bila kuota penuh, pendaftar baru ditolak sistem dengan pesan "Kuota pendaftaran sudah penuh." dan menerima kembali pendaftar yang pernah ditolak meminta kuota dinaikkan dulu. Yang sudah terdaftar tetap bisa mengubah atau membatalkan pendaftarannya.
 - Pendaftar yang ditolak tidak bisa mendaftar ulang di program yang sama. Pesan statusnya menyebut aturan ini dan memintanya menghubungi panitia bila merasa ada kekeliruan. Untuk membukanya, tekan **Hapus pendaftar** di panel detail (ketik HAPUS untuk konfirmasi), atau orangnya sendiri keluar dari program atau menghapus akunnya. Penghapusan ini membersihkan seluruh data orang itu di program tersebut dan tidak bisa dibatalkan. Untuk tentor, soal bank yang masih draf atau perlu revisi ikut terhapus.
 - Pendaftar yang salah memilih peran memperbaikinya sendiri; panitia tidak punya tombol ganti peran. Selama menunggu ia menekan **Batalkan pendaftaran** di halaman program; sesudah diterima ia memakai **Keluar dari program** di **Data saya**, yang menghapus semua datanya di program itu. Setelah itu ia mendaftar lagi dengan peran yang benar, selama pendaftaran peran itu masih dibuka.
 - Portal tidak mengirim email atau WhatsApp. Pendaftar melihat status dan catatan di halaman program atau berandanya, jadi kabari mereka lewat kanal lain bila perlu.
@@ -327,7 +327,7 @@ Di hari acara:
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
 9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya). Berkas ini tidak memuat nomor WhatsApp, username Instagram, alamat, atau tanggal lahir; data lengkap ada di CSV langkah **Pendaftar**.
 
-Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
+Daftar di tempat: selama absen dibuka, orang yang belum terdaftar tetap bisa mendaftar walau periode pendaftaran sudah lewat. Syaratnya sama dengan pendaftaran biasa: profil lengkap termasuk Foto Profil, status yang diterima, dan semua pertanyaan wajib. Orang yang belum punya akun perlu membuat akun, memverifikasi email, dan melengkapi profil dulu, jadi minta peserta melakukannya sebelum datang. Saat memindai QR, mereka melihat "Kamu belum terdaftar di seminar ini" dan tombol **Daftar di tempat**. Setelah formulir terkirim, mereka kembali ke halaman absen dan absennya dicoba lagi. Bila kode QR sudah berganti selama mengisi formulir, mereka diminta mengetik kode 6 digit yang sedang tampil. Bila koneksinya putus saat mengirim dan layarnya menulis "Kamu sudah terdaftar di seminar ini.", pendaftarannya sudah tersimpan: mereka tinggal menekan **Absen sekarang**. Kuota tetap berlaku. Bila seleksi seminar manual, pendaftar baru berstatus menunggu: terima di langkah **Pendaftar**, lalu minta mereka absen lagi atau tandai hadir.
 
 Selama absen dibuka, peserta yang sudah salah memasukkan kode belum bisa membatalkan atau menghapus pendaftarannya. Tombolnya bekerja lagi setelah absen ditutup atau kodenya diputar ulang.
 
@@ -380,13 +380,15 @@ Langkah **Hadiah** memberi poin ke beberapa peserta sekaligus dengan satu nama, 
 1. Tekan **Buat kampanye** dan isi **Judul kampanye** (3 sampai 100 karakter). **Keterangan untuk panitia** boleh dikosongkan dan tidak terlihat oleh peserta.
 2. Tambah penerima dengan salah satu cara:
    - **Tambah peserta**: cari nama dan centang peserta yang sudah diterima.
-   - **Ambil dari tryout**: pilih tryout yang terhubung ke program ini. Daftar diurut menurut skor tryout. Centang N teratas lalu isi poin untuk tiap yang dipilih. Catatan "Peringkat n {judul tryout}" terisi otomatis. Akun yang bukan peserta program tampil tetapi tidak bisa dicentang. Bila skor tryout belum dihitung, hitung dulu di halaman **Hasil** tryout.
+   - **Ambil dari tryout**: pilih tryout yang terhubung ke program ini. Daftar diurut menurut skor tryout. Centang N teratas lalu isi poin untuk tiap yang dipilih. Peserta yang skor dan jumlah benarnya sama persis berbagi nomor peringkat, dan yang seri di batas N ikut tercentang; hapus centangnya bila hadiahnya memang terbatas. Catatan "Peringkat n {judul tryout}" terisi otomatis. Akun yang bukan peserta program tampil tetapi tidak bisa dicentang. Bila skor tryout belum dihitung, hitung dulu di halaman **Hasil** tryout.
 3. Isi **Poin** tiap penerima (1 sampai 1000) dan **Catatan** bila perlu (paling banyak 100 karakter). **Isi poin sama** mengisi angka yang sama untuk semua penerima.
-4. Tekan **Simpan kampanye** di bilah atas editor. Bilah itu tetap terlihat saat daftar penerima digulir. Angka yang diisi adalah poin akhir orang itu di kampanye ini, bukan tambahan. Menyimpan lagi tanpa perubahan tidak menambah poin.
+4. Tekan **Simpan kampanye** di bilah atas editor. Bilah itu tetap terlihat saat daftar penerima digulir. Angka yang diisi adalah poin akhir orang itu di kampanye ini, bukan tambahan. Menyimpan lagi tanpa perubahan tidak menambah poin. Bila ada penerima yang poinnya belum benar, pesannya menyebut namanya dan daftarnya digulir ke baris itu.
 
-Sesudah disimpan, kampanye masih bisa diubah: tambah penerima, ganti poin atau catatan, atau keluarkan penerima dengan tombol silang lalu **Simpan kampanye**. Peringkat ikut berubah. Mengganti judul juga mengganti judul yang tampil di riwayat penerima. Orang yang ternyata bukan peserta diterima dilewati dan disebut namanya di atas judul kampanye (lima nama dulu, sisanya lewat **Lihat semua**); penerima lain tetap tersimpan.
+Sesudah disimpan, kampanye masih bisa diubah: tambah penerima, ganti poin atau catatan, atau keluarkan penerima dengan tombol silang lalu **Simpan kampanye**. Peringkat ikut berubah. Mengganti judul juga mengganti judul yang tampil di riwayat penerima. Orang yang ternyata bukan peserta diterima dilewati dan disebut namanya di atas judul kampanye (lima nama dulu, sisanya lewat **Lihat semua**); penerima lain tetap tersimpan. Kampanye yang sama boleh terbuka di beberapa perangkat: yang disimpan panitia lain langsung muncul di daftarmu, dan yang terkirim dari layarmu hanya yang kamu ubah.
 
-**Batalkan kampanye** menarik semua poin kampanye itu dari penerimanya. Kampanye yang dibatalkan tetap tampil di daftar sebagai **Dibatalkan** dan tidak bisa diaktifkan lagi. Bila pembatalan berhenti di tengah jalan (koneksi putus atau penerima sangat banyak), buka kampanye itu dan tekan **Lanjutkan pembatalan**.
+**Unduh daftar penerima** mengunduh tabel penerima yang sudah tersimpan beserta poin dan catatannya.
+
+**Batalkan kampanye** menarik semua poin kampanye itu dari penerimanya. Tekan **Unduh daftar penerima** dulu bila daftarnya mungkin masih diperlukan, karena pembatalan menghapusnya. Penerima tidak mendapat pemberitahuan; baris hadiahnya hilang dari **Riwayat poin**. Beri tahu mereka lewat Kabar bila poinnya sudah sempat terlihat. Kampanye yang dibatalkan tetap tampil di daftar sebagai **Dibatalkan** dan tidak bisa diaktifkan lagi. Bila pembatalan berhenti di tengah jalan (koneksi putus atau penerima sangat banyak), daftar menulis "Pembatalan belum selesai" dan poin yang tersisa masih dihitung di peringkat. Buka kampanye itu dan tekan **Lanjutkan pembatalan**.
 
 Poin hadiah hanya bisa positif. Untuk memotong poin, pakai **Koreksi poin** (bagian 10.2). Kampanye tetap bisa diubah dan dibatalkan setelah program selesai.
 
@@ -523,6 +525,8 @@ Mengubah soal di tryout yang sudah terbit berakibat ke peserta. Tab ini, konfirm
 - Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya. Pada metode **Bobot kesulitan (cara lama)**, soal itu tetap dihitung di nilainya sebagai soal yang tidak dijawab benar. Pada metode **Estimasi skala UTBK (IRT)**, soal itu tidak dihitung untuk mereka, tetapi pratinjaunya menampilkan peringatan. Lengkapi soal sebelum tryout dibuka. Pada **Bobot kesulitan (cara lama)**, soal yang ditambahkan sesudah tryout ditutup dihitung tidak dijawab bagi semua peserta, sehingga nilainya bisa turun.
 - Soal yang dihapus tidak ikut dinilai saat skor dihitung, termasuk bagi yang sudah menjawabnya. Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.
 - Bila skor sudah dihitung, tekan **Hitung ulang skor** di tab **Hasil** supaya perubahan itu masuk ke nilai.
+- Menambah subtes sesudah tryout dibuka, atau memindah subtes dan mengubah durasinya selama tryout berjalan, meminta konfirmasi yang menyebut akibatnya. Peserta yang sudah selesai harus membuka tryout lagi untuk mengerjakan subtes baru; yang tidak mengerjakannya dihitung 200 untuk subtes itu. Durasi baru hanya berlaku bagi yang belum memulai subtesnya.
+- Subtes hanya bisa dihapus setelah semua soalnya dihapus. Bacaan di dalamnya ikut dihapus, dan konfirmasinya menyebut jumlahnya.
 
 Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya. Bila waktu tutup dimajukan selagi ada yang mengerjakan, tunggu mereka selesai sebelum merilis, supaya kuncinya tidak beredar lebih dulu. Konfirmasi rilis menyebut jumlah mereka, dan mereka sendiri baru bisa membuka pembahasan setelah subtesnya selesai.
 
@@ -531,7 +535,7 @@ Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan 
 Pilih metodenya di tab **Pengaturan** tryout, bagian **Metode skor**, sebelum tryout dibuka:
 
 - **Estimasi skala UTBK (IRT)**: skor meniru cara penilaian UTBK, dengan rata-rata 500 dan rentang 200 sampai 1000. Skor tertinggi biasanya jauh di bawah 1000, juga untuk peserta yang benar semua. Ini bawaan untuk tryout dari templat UTBK. Skor diperiksa admin dulu sebelum terlihat peserta.
-- **Bobot kesulitan (cara lama)**: skor 200 sampai 1000 yang langsung terlihat peserta begitu dihitung.
+- **Bobot kesulitan (cara lama)**: skor 200 sampai 1000 yang langsung terlihat peserta begitu dihitung, tanpa pratinjau. Dialog **Hitung skor** menyebut berapa peserta yang langsung melihatnya.
 
 Pada metode estimasi, urutannya seperti ini:
 
@@ -546,7 +550,7 @@ Yang perlu diketahui:
 
 - Skor subtes butuh paling sedikit 50 peserta. Di bawah itu hanya ada jumlah benar, dan skor rata-rata tryout tidak dihitung. Dengan 100 peserta atau lebih, hasilnya lebih baik.
 - Skor bergantung pada peserta tryout itu. Jangan membandingkan skor Tryout 1 dengan Tryout 2, dan jangan menyebutnya skor resmi SNPMB.
-- **Tarik skor** menghapus skor dari halaman peserta; jumlah benar tetap ada. Poin hadiah dan kabar yang sudah dikirim tidak ikut berubah, jadi bagikan hadiah setelah skornya pasti.
+- **Tarik skor** menghapus skor dari halaman peserta, pada kedua metode; jumlah benar tetap ada. Poin hadiah dan kabar yang sudah dikirim tidak ikut berubah, jadi bagikan hadiah setelah skornya pasti.
 - **Rilis pembahasan** terpisah dari skor. Keduanya boleh dilakukan pada waktu berbeda.
 - Pada kedua metode, skor baru bisa dihitung setelah semua peserta selesai mengerjakan. Memajukan waktu tutup tidak memotong subtes yang sudah berjalan.
 - Bila waktu tutup diperpanjang sesudah skor dihitung, skor tidak tampil selama tryout dibuka lagi. Setelah tryout ditutup, tekan **Hitung ulang skor**. Peserta yang memulai subtes lain kehilangan skor rata-ratanya sampai langkah itu.
@@ -598,14 +602,14 @@ Tombol **Buka Google Meet** punya keterangan di bawahnya:
 - Program masih Draf: peserta melihat "Program tidak ditemukan." Terbitkan di langkah **Lanjutan**.
 - Periksa **Buka** dan **Tutup** untuk perannya di langkah **Pendaftaran** (waktu WIB). Pendaftaran tentor dan fasilitator tertutup selama kedua waktunya kosong. Pesannya "Pendaftaran peserta belum dibuka." atau "Pendaftaran peserta sudah ditutup.", dengan nama peran yang sesuai.
 - Program sudah melewati tanggal berakhir: pendaftaran ditutup walau jendela peran masih terbuka.
-- Pendaftar masih terdaftar di program lain: "Kamu masih terdaftar di program lain: <judul>." Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya.
+- Pendaftar masih terdaftar di bimbel lain yang berjalan: formulirnya diganti pesan "Kamu masih terdaftar di <judul>" dengan tombol **Buka Data saya**. Mereka perlu keluar dari program itu dulu, atau admin menghapus pendaftarannya. Pendaftaran seminar tidak dihitung.
 - Pendaftar sudah pernah ditolak di program ini: "Pendaftaranmu di program ini tidak diterima." Lihat bagian 6.
 - Status di profil pendaftar tidak termasuk yang diterima ("Status pendidikan di profilmu tidak diterima untuk pendaftaran ini."), atau belum ada status yang dicentang di tab perannya (pendaftar melihat "belum dibuka"). Periksa **Status yang boleh mendaftar** (bagian 4.1), atau minta pendaftar memperbaiki statusnya di **Profil**.
 - Profil belum lengkap ("Lengkapi profil terlebih dahulu."), Foto Profil belum ada ("Foto profil belum ada. Unggah di halaman Profil lebih dulu."), atau persetujuan kebijakan privasi terbaru belum dicentang. Minta pendaftar membuka **Profil**, melengkapinya, lalu mengirim ulang.
 
 ### Kuota penuh
 
-Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Kuota menghitung yang menunggu dan yang diterima. Naikkan kuota di langkah **Pendaftaran** lalu **Simpan**, atau tolak pendaftar yang tidak jadi. Program dengan seleksi **Otomatis** berhenti menerima otomatis saat kuota habis. Saat menerima kembali pendaftar yang pernah ditolak, sistem menolak dengan "Kuota penuh; naikkan kuota dulu." bila kuota habis.
+Pendaftar baru melihat "Kuota pendaftaran sudah penuh." Yang sudah terdaftar tetap bisa memakai **Ubah data** dan **Batalkan pendaftaran**. Kuota menghitung yang menunggu dan yang diterima. Naikkan kuota di langkah **Pendaftaran** lalu **Simpan**, atau tolak pendaftar yang tidak jadi. Program dengan seleksi **Otomatis** berhenti menerima otomatis saat kuota habis. Saat menerima kembali pendaftar yang pernah ditolak, sistem menolak dengan "Kuota penuh; naikkan kuota dulu." bila kuota habis.
 
 ### Foto Profil gagal diunggah
 
@@ -690,7 +694,7 @@ Ada dua macam kabar:
 Membuat kabar:
 
 1. Tekan **Buat kabar**.
-2. Isi **Judul** (3 sampai 120 karakter) dan **Isi kabar** (Markdown, paling banyak 5000 karakter). **Sisipkan peringkat tryout** menyisipkan tabel nilai tertinggi sebuah tryout program ini: pilih **Tryout** dan **Jumlah teratas**, lalu tekan **Sisipkan**. Nama di tabel ditulis singkat, dan hanya sesi yang sudah berskor yang masuk. Hitung dan terbitkan skor tryout dulu di halaman **Hasil** tryout.
+2. Isi **Judul** (3 sampai 120 karakter) dan **Isi kabar** (Markdown, paling banyak 5000 karakter). **Sisipkan peringkat tryout** menyisipkan tabel nilai tertinggi sebuah tryout program ini: pilih **Tryout** dan **Jumlah teratas**, lalu tekan **Sisipkan**. Tabelnya diawali baris judul tryoutnya. Nama di tabel ditulis singkat, dan hanya sesi yang sudah berskor yang masuk. Peserta yang skornya sama persis berbagi nomor peringkat, dan yang seri di batas jumlahnya ikut masuk. Hitung dan terbitkan skor tryout dulu di halaman **Hasil** tryout.
 3. Di bagian **Tampil**, pilih **Info** atau **Formulir**, nyalakan **Tampilkan sebagai popup** bila perlu, lalu atur **Mulai** dan **Selesai** (WIB). Kabar baru mulai saat dibuat. Tanpa waktu selesai, kabar tampil terus dan formulir tetap dibuka.
 4. Di bagian **Sasaran**, centang peran dan kelas. Tanpa centang, kabar berlaku untuk semua anggota diterima. Filter kelas hanya berlaku untuk peserta. Sasaran mengatur siapa yang melihat kabar di halaman **Kabar**, lonceng, popup, dan formulir. Namun semua anggota diterima program secara teknis tetap bisa membaca setiap kabar yang sudah terbit, jadi jangan menulis hal rahasia untuk sebagian orang saja.
 5. Untuk formulir, susun pertanyaannya di bagian **Formulir** (lihat di bawah).

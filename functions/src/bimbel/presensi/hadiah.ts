@@ -433,6 +433,16 @@ export async function kampanyeBatal(req: CallableRequest): Promise<unknown> {
     // menemukannya, jadi perulangan tetap berhenti.
     ditarik += n;
   }
+  // Tidak ada hadiah lagi: penghitungnya 0, juga pada kampanye lama yang angkanya terlanjur melenceng (A-225).
+  await jalankanTransaksi(
+    db,
+    async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || (snap.get("jumlahPenerima") === 0 && snap.get("totalPoin") === 0)) return;
+      tx.update(ref, { jumlahPenerima: 0, totalPoin: 0, diperbarui: Timestamp.fromMillis(Date.now()), diperbaruiOlehUid: uid });
+    },
+    tenggatMs,
+  );
   const keluaran: KeluaranPresensiKampanyeBatal = { ditarik, selesai: true };
   return keluaran;
 }
