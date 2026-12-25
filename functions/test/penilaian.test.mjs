@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { acakSoal, jawabanBenar, keAngka, nilaiSubtes, skorBerbobot, skorRataSesi } from "../lib/penilaian.js";
+import { acakSoal, bacaAngka, jawabanBenar, keAngkaLama, nilaiSubtes, skorBerbobot, skorRataSesi } from "../lib/penilaian.js";
 
 test("pilihan ganda: hanya kunci yang benar", () => {
   const soal = { tipe: "pg", kunci: "c" };
@@ -30,12 +31,12 @@ test("tabel benar-salah: setiap pernyataan harus tepat dan terisi", () => {
 });
 
 test("isian angka: koma desimal, pecahan, dan toleransi", () => {
-  assert.equal(keAngka("2,5"), 2.5);
-  assert.equal(keAngka("2.5"), 2.5);
-  assert.equal(keAngka("1.250,5"), 1250.5);
-  assert.equal(keAngka("3/4"), 0.75);
-  assert.equal(keAngka("abc"), null);
-  assert.equal(keAngka("1/0"), null);
+  assert.equal(keAngkaLama("2,5"), 2.5);
+  assert.equal(keAngkaLama("2.5"), 2.5);
+  assert.equal(keAngkaLama("1.250,5"), 1250.5);
+  assert.equal(keAngkaLama("3/4"), 0.75);
+  assert.equal(keAngkaLama("abc"), null);
+  assert.equal(keAngkaLama("1/0"), null);
 
   const soal = { tipe: "isian", kunci: { jawaban: ["0,75"], numerik: true } };
   assert.equal(jawabanBenar(soal, "3/4"), true);
@@ -53,6 +54,62 @@ test("isian teks: tidak peka huruf besar dan spasi berlebih", () => {
   assert.equal(jawabanBenar(soal, "foto   sintesis"), true);
   assert.equal(jawabanBenar(soal, "respirasi"), false);
   assert.equal(jawabanBenar(soal, ""), false);
+});
+
+// Aturan isian 2 (A-221). Tes di atas memanggil tanpa aturan: begitulah pengerjaan lama dinilai, dan itu tidak boleh berubah.
+const vektorIsian = JSON.parse(readFileSync(new URL("./fixtures/bimbel/vektor-isian.json", import.meta.url), "utf8"));
+const isian = (numerik, ...jawaban) => ({ tipe: "isian", kunci: { jawaban, numerik } });
+
+test("aturan isian 2: angka dibaca menurut vektor yang juga dipakai tes Dart", () => {
+  for (const { teks, bacaan } of vektorIsian.angka) assert.deepEqual(bacaAngka(teks), bacaan, JSON.stringify(teks));
+});
+
+test("aturan isian 2: ribuan bertitik dan pecahan campuran dinilai menurut artinya", () => {
+  for (const [kunci, benar, salah] of [
+    ["1250", ["1.250", "1 250", "1250", "1.250,0", "2.500/2"], ["1251", "12 50", "1,250.5"]],
+    ["1,25", ["1.250", "1,25"], ["125"]],
+    ["1250000", ["1.250.000"], ["1.250"]],
+    ["125", ["125"], ["1.250"]],
+    ["3,5", ["3 1/2", "3,5"], ["31/2", "15,5"]],
+    ["-3", ["\u22123", "\u20133", "-3"], ["3"]],
+  ]) {
+    for (const j of benar) assert.equal(jawabanBenar(isian(true, kunci), j, 2), true, `kunci ${kunci}, jawaban ${j}`);
+    for (const j of salah) assert.equal(jawabanBenar(isian(true, kunci), j, 2), false, `kunci ${kunci}, jawaban ${j}`);
+  }
+  const toleran = { tipe: "isian", kunci: { jawaban: ["3,14"], numerik: true, toleransi: 0.01 } };
+  assert.equal(jawabanBenar(toleran, "3 3/20", 2), true, "3,15 masih dalam toleransi");
+  assert.equal(jawabanBenar(toleran, "3,2", 2), false);
+});
+
+test("aturan isian 2: kata yang tampak sama dinilai sama", () => {
+  for (const { jawaban, kunci, sama } of vektorIsian.teks) assert.equal(jawabanBenar(isian(false, kunci), jawaban, 2), sama, JSON.stringify(jawaban));
+});
+
+test("pengerjaan tanpa aturan isian tetap dinilai dengan cara lama", () => {
+  assert.equal(jawabanBenar(isian(true, "1250"), "1.250"), false);
+  assert.equal(jawabanBenar(isian(true, "3,5"), "3 1/2"), false);
+  assert.equal(jawabanBenar(isian(true, "15,5"), "3 1/2"), true);
+  assert.equal(jawabanBenar(isian(false, "Jum'at"), "Jum\u2019at"), false);
+  assert.equal(jawabanBenar(isian(false, "surabaya"), "surabaya."), false);
+});
+
+test("nilai subtes memakai aturan isian pengerjaannya", () => {
+  const soal = [{ id: "s1", ...isian(true, "1250") }, { id: "s2", tipe: "pg", kunci: "a" }];
+  const jawaban = { s1: "1.250", s2: "a" };
+  assert.equal(nilaiSubtes(soal, jawaban, undefined).benar, 1);
+  assert.equal(nilaiSubtes(soal, jawaban, 2).benar, 2);
+});
+
+test("jawaban yang jauh lebih panjang dari kolomnya langsung salah, dengan aturan mana pun", () => {
+  const raksasa = "a" + "\u0315\u0300\u05ae\u0300".repeat(50_000);
+  const seratus = "ab".repeat(50);
+  for (const aturan of [undefined, 2]) {
+    const mulai = performance.now();
+    assert.equal(jawabanBenar(isian(false, "a"), raksasa, aturan), false);
+    assert.ok(performance.now() - mulai < 50, "tidak menahan penilaian peserta lain");
+    assert.equal(jawabanBenar(isian(false, seratus), seratus, aturan), true);
+    assert.equal(jawabanBenar({ tipe: "pgk", kunci: ["a"] }, Array(10_000).fill("a"), aturan), false);
+  }
 });
 
 test("nilai subtes menghitung jumlah benar", () => {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, onSnapshot, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { deleteField, doc, getDoc, onSnapshot, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { buatKlien, daftarAkun, tutupKlien } from "./bantu.mjs";
 
 const PROJECT = "demo-kertas-kosong";
@@ -211,4 +211,20 @@ test("batas pelanggaran juga menutup subtes yang dilanjutkan, dan buka ulang men
   await updateDoc(ref, { pelanggaran: 20 });
   await seed((db) => updateDoc(doc(db, "ujian/awas"), { "pengaturan.pengawasan.aktif": false }));
   assert.equal((await lanjut()).status, "lanjut", "pengawasan yang dimatikan tidak menutup subtes");
+});
+
+test("subtes lama yang dibuka ulang dinilai dengan aturan isian terbaru (A-221)", async () => {
+  await semai("aturan");
+  const data = { ujianId: "aturan", subtesId: "pu" };
+  const jalur = `sesi/aturan_${uidSiswa}/pengerjaan/pu`;
+  const aturan = async () => (await getDoc(doc(siswa.db, jalur))).data().aturanIsian;
+  await siswa.panggil("mulaiSubtes", data);
+  assert.equal(await aturan(), 2);
+
+  await seed((db) => updateDoc(doc(db, jalur), { aturanIsian: deleteField() }));
+  await atur({ ...data, aksi: "tambahWaktu", menit: 5 });
+  assert.equal(await aturan(), undefined, "tambah waktu tidak mengubah cara menilai yang sedang berjalan");
+  await siswa.panggil("kumpulkanSubtes", data);
+  await atur({ ...data, aksi: "bukaUlang", menit: 5 });
+  assert.equal(await aturan(), 2);
 });

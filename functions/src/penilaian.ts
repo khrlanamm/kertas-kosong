@@ -42,22 +42,110 @@ export interface Soal {
   pembahasan?: string;
 }
 
+/**
+ * Aturan membaca isian yang dicatat di `pengerjaan.aturanIsian` saat subtes dimulai atau dibuka ulang (A-221). Pengerjaan tanpa
+ * kolom itu dinilai dengan aturan 1 (`keAngkaLama`, `normalTeksLama`) selamanya, supaya skor yang sudah keluar tidak berubah
+ * saat dihitung ulang.
+ */
+export const ATURAN_ISIAN = 2;
+
+/** Kolom isian di layar paling banyak 100 karakter. Yang jauh lebih panjang langsung salah, tanpa dibaca. */
+const ISIAN_MAKS = 200;
+/** Soal paling banyak punya 20 pilihan. */
+const PILIHAN_MAKS = 20;
+
+const TAK_TERLIHAT = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
+/** Semua bentuk tanda hubung, tanda pisah, dan minus. */
+const HUBUNG = /[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g;
+const PETIK = /[\u0060\u00B4\u02BB\u02BC\u2018-\u201B\u2032\uFF07]/g;
+const PETIK_GANDA = /[\u201C-\u201F\u2033\uFF02]/g;
+
+/** Satu bilangan tanpa garis miring. */
+function bacaBilangan(s: string): number[] {
+  const m = /^([+-]?) ?(.+)$/.exec(s);
+  if (m === null) return [];
+  const tanda = m[1] === "-" ? -1 : 1;
+  const t = m[2];
+  const nilai = (x: string) => [tanda * Number(x)];
+  if (/^\d+$/.test(t)) return nilai(t);
+  // Titik dengan tepat tiga angka di belakangnya bisa berarti ribuan atau desimal.
+  if (/^[1-9]\d{0,2}\.\d{3}$/.test(t)) return [...nilai(t.replace(".", "")), ...nilai(t)];
+  if (/^[1-9]\d{0,2}((\.\d{3})+|( \d{3})+)(,\d+)?$/.test(t)) return nilai(t.replace(/[ .]/g, "").replace(",", "."));
+  if (/^\d*[.,]\d+$/.test(t)) return nilai(t.replace(",", "."));
+  return [];
+}
+
+/**
+ * Semua angka yang mungkin dimaksud `s` (aturan isian 2): tidak ada bila tidak terbaca, dua untuk "1.250" (1250 atau 1,25), satu
+ * untuk selebihnya. Menerima ribuan bertitik atau berspasi, desimal berkoma atau bertitik, pecahan ("3/4"), dan pecahan
+ * campuran ("3 1/2"). Kembarannya `bacaAngkaIsian` di apps/portal/lib/util/angka_isian.dart; vektor ujinya satu berkas.
+ */
+export function bacaAngka(s: string): number[] {
+  if (s.length > ISIAN_MAKS) return [];
+  const t = s
+    .replace(TAK_TERLIHAT, "")
+    .replace(HUBUNG, "-")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/ ?([/.,]) ?/g, "$1")
+    .replace(/[.,]$/, "");
+  const campuran = /^([+-]?) ?(\d+) (\d+)\/(\d+)$/.exec(t);
+  if (campuran !== null) {
+    const [bulat, atas, bawah] = campuran.slice(2).map(Number);
+    return bawah > 0 && atas < bawah ? [(campuran[1] === "-" ? -1 : 1) * (bulat + atas / bawah)] : [];
+  }
+  const bagian = t.split("/");
+  if (bagian.length > 2) return [];
+  const atas = bacaBilangan(bagian[0]);
+  if (bagian.length === 1) return atas;
+  const bawah = bacaBilangan(bagian[1]);
+  if (atas.length === 0 || bawah.length === 0) return [];
+  // "2.500/1.250" ditulis dengan satu cara: kedua sisinya ribuan, atau kedua sisinya desimal.
+  const hasil = new Set<number>();
+  for (let i = 0; i < Math.max(atas.length, bawah.length); i++) {
+    const b = bawah[i] ?? bawah[0];
+    if (b !== 0) hasil.add((atas[i] ?? atas[0]) / b);
+  }
+  return [...hasil];
+}
+
+/**
+ * Isian kata yang siap dibandingkan (aturan isian 2). Papan ketik ponsel mengganti petik dan tanda hubung lalu menambah titik
+ * sendiri, jadi bentuk tanda itu, spasi berlebih, huruf besar, tanda baca di tepi, dan petik yang membungkus seluruh jawaban
+ * tidak dibedakan. "!" dan "?" dibiarkan, karena "5!" bukan 5.
+ */
 export function normalTeks(s: string): string {
+  const t = s
+    .replace(TAK_TERLIHAT, "")
+    // Sebelum NFKC, yang mengubah aksen lepas menjadi spasi.
+    .replace(PETIK, "'")
+    .replace(PETIK_GANDA, '"')
+    .normalize("NFKC")
+    .replace(HUBUNG, "-")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  const tanpaTepi = (x: string) => x.replace(/^[\s.,;:]+/, "").replace(/[\s.,;:]+$/, "");
+  return tanpaTepi(tanpaTepi(t).replace(/^(["'])(.+)\1$/, "$2")) || t;
+}
+
+/** Aturan isian 1, dibekukan. */
+export function normalTeksLama(s: string): string {
   return s.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 /**
- * Ubah isian menjadi angka. Menerima koma desimal ("2,5"), titik desimal ("2.5"),
+ * Aturan isian 1, dibekukan. Ubah isian menjadi angka. Menerima koma desimal ("2,5"), titik desimal ("2.5"),
  * titik ribuan bersama koma desimal ("1.250,5"), dan pecahan ("3/4").
  */
-export function keAngka(s: string): number | null {
+export function keAngkaLama(s: string): number | null {
   const t = s.trim().replace(/\s+/g, "");
   if (t === "") return null;
 
   const pecahan = /^([+-]?[\d.,]+)\/([+-]?[\d.,]+)$/.exec(t);
   if (pecahan) {
-    const a = keAngka(pecahan[1]);
-    const b = keAngka(pecahan[2]);
+    const a = keAngkaLama(pecahan[1]);
+    const b = keAngkaLama(pecahan[2]);
     if (a === null || b === null || b === 0) return null;
     return a / b;
   }
@@ -81,8 +169,24 @@ function samaHimpunan(a: string[], b: string[]): boolean {
   return true;
 }
 
-/** Apakah jawaban untuk satu soal benar. Jawaban kosong atau formatnya tidak cocok dianggap salah. */
-export function jawabanBenar(soal: Pick<Soal, "tipe" | "kunci" | "pernyataan">, jawaban: unknown): boolean {
+/** Isian cocok dengan salah satu kunci. Untuk angka, cukup satu bacaan jawaban yang sama dengan satu bacaan kunci. */
+function isianCocok(kunci: KunciIsian, jawaban: string, lama: boolean): boolean {
+  if (kunci.numerik) {
+    const baca = lama ? (s: string) => [keAngkaLama(s)].filter((x) => x !== null) : bacaAngka;
+    const selisih = Math.abs(kunci.toleransi ?? 0) + 1e-9;
+    const x = baca(jawaban);
+    return x.length > 0 && kunci.jawaban.some((k) => baca(k).some((y) => x.some((v) => Math.abs(v - y) <= selisih)));
+  }
+  const normal = lama ? normalTeksLama : normalTeks;
+  const teks = normal(jawaban);
+  return kunci.jawaban.some((k) => normal(k) === teks);
+}
+
+/**
+ * Apakah jawaban untuk satu soal benar. Jawaban kosong atau formatnya tidak cocok dianggap salah. `aturan` adalah
+ * `aturanIsian` milik pengerjaannya (lihat `ATURAN_ISIAN`).
+ */
+export function jawabanBenar(soal: Pick<Soal, "tipe" | "kunci" | "pernyataan">, jawaban: unknown, aturan: number | undefined): boolean {
   if (jawaban === undefined || jawaban === null) return false;
 
   switch (soal.tipe) {
@@ -90,7 +194,7 @@ export function jawabanBenar(soal: Pick<Soal, "tipe" | "kunci" | "pernyataan">, 
       return typeof jawaban === "string" && jawaban === soal.kunci;
 
     case "pgk": {
-      if (!Array.isArray(jawaban) || !Array.isArray(soal.kunci)) return false;
+      if (!Array.isArray(jawaban) || jawaban.length > PILIHAN_MAKS || !Array.isArray(soal.kunci)) return false;
       if (!jawaban.every((v) => typeof v === "string")) return false;
       return jawaban.length > 0 && samaHimpunan(jawaban as string[], soal.kunci as string[]);
     }
@@ -104,20 +208,10 @@ export function jawabanBenar(soal: Pick<Soal, "tipe" | "kunci" | "pernyataan">, 
     }
 
     case "isian": {
-      if (typeof jawaban !== "string" || jawaban.trim() === "") return false;
+      if (typeof jawaban !== "string" || jawaban.length > ISIAN_MAKS || jawaban.trim() === "") return false;
       const kunci = soal.kunci as KunciIsian;
       if (!kunci || !Array.isArray(kunci.jawaban)) return false;
-      if (kunci.numerik) {
-        const x = keAngka(jawaban);
-        if (x === null) return false;
-        const toleransi = Math.abs(kunci.toleransi ?? 0);
-        return kunci.jawaban.some((k) => {
-          const y = keAngka(k);
-          return y !== null && Math.abs(x - y) <= toleransi + 1e-9;
-        });
-      }
-      const teks = normalTeks(jawaban);
-      return kunci.jawaban.some((k) => normalTeks(k) === teks);
+      return isianCocok(kunci, jawaban, (aturan ?? 1) < 2);
     }
 
     default:
@@ -141,12 +235,12 @@ export interface HasilSubtes {
   rincian: Record<string, boolean>;
 }
 
-export function nilaiSubtes(soal: Soal[], jawaban: Record<string, unknown>): HasilSubtes {
+export function nilaiSubtes(soal: Soal[], jawaban: Record<string, unknown>, aturan: number | undefined): HasilSubtes {
   const rincian: Record<string, boolean> = {};
   let benar = 0;
   let kosong = 0;
   for (const s of soal) {
-    const ok = jawabanBenar(s, jawaban[s.id]);
+    const ok = jawabanBenar(s, jawaban[s.id], aturan);
     rincian[s.id] = ok;
     if (ok) benar++;
     else if (jawabanKosong(jawaban[s.id])) kosong++;

@@ -2,7 +2,7 @@
 // `npm test`; alur dengan Firestore ada di alur-skor-irt.test.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { batalkanSoal, matriksBerubah, matriksTanpaNama, olahMatriks, susunOlahan } from "../../lib/skorTryout.js";
+import { bacaMatriks, batalkanSoal, matriksBerubah, matriksTanpaNama, olahMatriks, susunOlahan } from "../../lib/skorTryout.js";
 
 const peserta = (uid, pola, sidik = `s-${uid}`) => ({ sesi: { uid, nama: `Nama ${uid}`, sekolah: "SMA" }, kerja: new Map(), pola, sidik });
 const matriks = (...orang) => ({
@@ -53,4 +53,15 @@ test("matriks tanpa nama: kode dari pratinjau, subtes yang tidak dimulai dan soa
   assert.equal(nilai[kode("a")], "11-10");
   assert.equal(nilai[kode("b")], "0k---");
   assert.ok(!/Nama|SMA|"a"|"b"/.test(JSON.stringify(hasil)));
+});
+
+test("jawaban tiap subtes dinilai dengan aturan isian pengerjaannya (A-221)", async () => {
+  const dok = (id, data, koleksi) => ({ id, ref: { id, collection: () => kueri(koleksi) }, data: () => data, get: (k) => data[k] });
+  const kueri = (docs) => ({ where: () => kueri(docs), get: async () => ({ docs }) });
+  const kerja = (aturan) => ({ batas: { toMillis: () => 0 }, selesai: true, soalIds: ["puI", "pmI"], jawaban: { puI: "3 1/2", pmI: "3 1/2" }, ...aturan });
+  const soal = ["pu", "pm"].map((subtesId) => dok(`${subtesId}I`, { subtesId, tipe: "isian", kunci: { jawaban: ["3,5"], numerik: true } }));
+  const sesi = [dok("to_a", { uid: "a" }, [dok("pu", kerja({})), dok("pm", kerja({ aturanIsian: 2 }))])];
+  const db = { collection: (jalur) => kueri(jalur === "sesi" ? sesi : soal) };
+  const m = await bacaMatriks(db, "to", { subtes: [{ id: "pu" }, { id: "pm" }] }, 1_000_000);
+  assert.deepEqual(m.peserta[0].pola, { pu: "0", pm: "1" });
 });

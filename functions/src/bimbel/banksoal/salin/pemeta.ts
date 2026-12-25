@@ -4,7 +4,7 @@
 // apps/portal/lib/data/model.dart), dan kunci diperiksa menurut semantik `penilaian.ts` supaya soal salinan dinilai benar oleh
 // `mulaiSubtes` dan `kumpulkanSubtes`.
 import { createHash } from "node:crypto";
-import { keAngka } from "../../../penilaian.js";
+import { bacaAngka } from "../../../penilaian.js";
 import { BATAS, ENUM } from "../../skema.js";
 
 /** Alasan yang dilaporkan di keluaran `dilewati` (bahasa Indonesia pendek). */
@@ -20,7 +20,7 @@ export const ALASAN = {
   kunciPgk: "Kunci harus berupa daftar pilihan jawaban tanpa duplikat.",
   kunciBs: "Kunci harus benar atau salah untuk setiap pernyataan.",
   kunciIsian: "Kunci isian belum lengkap.",
-  kunciIsianAngka: "Kunci isian angka harus memuat angka yang sah.",
+  kunciIsianAngka: "Kunci isian angka harus angka yang jelas, tanpa titik ribuan.",
   bacaan: "Bacaan pendukung tidak sah.",
 } as const;
 
@@ -121,7 +121,8 @@ function bacaBacaan(v: unknown): BacaanButir | null | "tidakSah" {
  * - `pg`: minimal dua pilihan berteks, kunci = id pilihan yang ada.
  * - `pgk`: pilihan sama, kunci = daftar id pilihan yang ada, tak kosong, tanpa duplikat.
  * - `bs`: minimal satu pernyataan berteks, kunci = peta tepat satu boolean untuk setiap pernyataan.
- * - `isian`: kunci `{jawaban[], numerik}`; minimal satu jawaban tak kosong (untuk `numerik`, minimal satu angka sah).
+ * - `isian`: kunci `{jawaban[], numerik}`; minimal satu jawaban tak kosong (untuk `numerik`, semuanya angka dengan tepat satu
+ *   bacaan).
  */
 export function validasiButir(data: unknown): HasilValidasi {
   if (!adalahObjek(data)) return tolak(ALASAN.bentuk);
@@ -180,7 +181,7 @@ export function validasiButir(data: unknown): HasilValidasi {
       if (jawaban.length === 0) return tolak(ALASAN.kunciIsian);
       const t = k.toleransi;
       if (t !== undefined && t !== null && (typeof t !== "number" || !Number.isFinite(t))) return tolak(ALASAN.kunciIsian);
-      if (k.numerik && !jawaban.some((x) => keAngka(x) !== null)) return tolak(ALASAN.kunciIsianAngka);
+      if (k.numerik && !jawaban.every((x) => bacaAngka(x).length === 1)) return tolak(ALASAN.kunciIsianAngka);
       const toleransi = Math.abs(typeof t === "number" ? t : 0);
       return sah({
         ...dasar,

@@ -25,12 +25,55 @@ void main() {
     expect(const Soal(id: '', subtesId: 'pu', urutan: 1, tipe: TipeSoal.pg, teks: 'Soal', opsi: opsi, kunciPg: 'b').periksa(), isNull);
     expect(
       const Soal(id: '', subtesId: 'pu', urutan: 1, tipe: TipeSoal.bs, teks: 'Soal', pernyataan: [Opsi('p1', 'P')]).periksa(),
-      'Tentukan kunci untuk setiap pernyataan.',
+      'Tentukan kunci untuk pernyataan 1.',
     );
     expect(
       const Soal(id: '', subtesId: 'pm', urutan: 1, tipe: TipeSoal.isian, teks: 'Soal').periksa(),
       'Isi minimal satu jawaban yang diterima.',
     );
+  });
+
+  group('pemeriksaan soal menyebut letaknya (A-221)', () {
+    String? pilihan(List<String> teks, {TipeSoal tipe = TipeSoal.pg}) => Soal(
+      id: '',
+      subtesId: 'pu',
+      urutan: 1,
+      tipe: tipe,
+      teks: 'Soal',
+      opsi: [for (final (i, t) in teks.indexed) Opsi('o$i', t)],
+      kunciPg: 'o0',
+      kunciPgk: const ['o0'],
+    ).periksa();
+    String? tabel(List<String> teks, {Set<int> berkunci = const {}}) => Soal(
+      id: '',
+      subtesId: 'pu',
+      urutan: 1,
+      tipe: TipeSoal.bs,
+      teks: 'Soal',
+      pernyataan: [for (final (i, t) in teks.indexed) Opsi('p$i', t)],
+      kunciBs: {for (final i in berkunci) 'p$i': true},
+    ).periksa();
+
+    test('pilihan dan pernyataan yang kosong', () {
+      expect(pilihan(['1', '2', '3', '4', '']), 'Pilihan E masih kosong. Isi, atau hapus pilihan itu.');
+      expect(pilihan(['1', '', '3', ' ']), 'Pilihan B dan D masih kosong. Isi, atau hapus pilihan itu.');
+      expect(pilihan(['', '2', '', ''], tipe: TipeSoal.pgk), 'Pilihan A, C, dan D masih kosong. Isi, atau hapus pilihan itu.');
+      expect(tabel(['a', '', 'c']), 'Pernyataan 2 masih kosong. Isi, atau hapus pernyataan itu.');
+    });
+
+    test('pilihan dan pernyataan kembar', () {
+      expect(pilihan(['x', 'y', 'x']), 'Pilihan A dan C isinya sama. Ubah salah satunya.');
+      expect(pilihan(['x', 'y', 'x', 'x'], tipe: TipeSoal.pgk), 'Pilihan A, C, dan D isinya sama. Ubah salah satunya.');
+      expect(pilihan(['kota  Gresik', 'kota Gresik ']), 'Pilihan A dan B isinya sama. Ubah salah satunya.', reason: 'hanya beda spasi');
+      expect(pilihan(['Kota Gresik', 'kota Gresik']), isNull, reason: 'soal ejaan membandingkan huruf besar');
+      expect(pilihan(['![](https://contoh.id/a.png)', '![](https://contoh.id/b.png)']), isNull);
+      expect(tabel(['a', 'b', 'a'], berkunci: {0, 1, 2}), 'Pernyataan 1 dan 3 isinya sama. Ubah salah satunya.');
+    });
+
+    test('pernyataan yang belum punya kunci', () {
+      expect(tabel(['a', 'b', 'c'], berkunci: {0}), 'Tentukan kunci untuk pernyataan 2 dan 3.');
+      expect(tabel(['a', 'b', 'c'], berkunci: {0, 1, 2}), isNull);
+    });
   });
 
   test('status terisi untuk navigasi soal', () {

@@ -3,6 +3,7 @@ import 'dart:math' show max;
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../util/angka_isian.dart';
+import '../util/sebut.dart';
 import 'bimbel/kontrak.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -559,26 +560,45 @@ class Soal {
     switch (tipe) {
       case TipeSoal.pg:
         if (opsi.length < 2) return 'Tambahkan minimal dua pilihan jawaban.';
-        if (opsi.any((o) => o.teks.trim().isEmpty)) return 'Ada pilihan jawaban yang masih kosong.';
+        if (_periksaBaris(opsi, 'Pilihan', (i) => String.fromCharCode(65 + i)) case final masalah?) return masalah;
         if (kunciPg == null || !opsi.any((o) => o.id == kunciPg)) return 'Pilih kunci jawaban.';
       case TipeSoal.pgk:
         if (opsi.length < 2) return 'Tambahkan minimal dua pilihan jawaban.';
-        if (opsi.any((o) => o.teks.trim().isEmpty)) return 'Ada pilihan jawaban yang masih kosong.';
+        if (_periksaBaris(opsi, 'Pilihan', (i) => String.fromCharCode(65 + i)) case final masalah?) return masalah;
         if (kunciPgk.isEmpty) return 'Tandai minimal satu jawaban yang benar.';
       case TipeSoal.bs:
         if (pernyataan.isEmpty) return 'Tambahkan minimal satu pernyataan.';
-        if (pernyataan.any((p) => p.teks.trim().isEmpty)) return 'Ada pernyataan yang masih kosong.';
-        if (pernyataan.any((p) => !kunciBs.containsKey(p.id))) return 'Tentukan kunci untuk setiap pernyataan.';
+        if (_periksaBaris(pernyataan, 'Pernyataan', (i) => '${i + 1}') case final masalah?) return masalah;
+        final tanpaKunci = [
+          for (final (i, p) in pernyataan.indexed)
+            if (!kunciBs.containsKey(p.id)) '${i + 1}',
+        ];
+        if (tanpaKunci.isNotEmpty) return 'Tentukan kunci untuk pernyataan ${sebutDaftar(tanpaKunci)}.';
       case TipeSoal.isian:
         final terisi = [for (final j in kunciIsian.jawaban) if (j.trim().isNotEmpty) j.trim()];
         if (terisi.isEmpty) return 'Isi minimal satu jawaban yang diterima.';
         // Kunci yang bukan angka tidak pernah cocok saat dinilai sebagai angka: semua peserta dinilai salah.
         if (kunciIsian.numerik) {
           for (final j in terisi) {
-            if (keAngkaIsian(j) == null) return 'Kunci "$j" bukan angka. Perbaiki, atau matikan "Jawaban berupa angka".';
-            if (miripRibuan(j)) return 'Kunci "$j" terbaca sebagai desimal. Tulis ribuan tanpa titik (${j.replaceAll('.', '')}) atau desimal dengan koma.';
+            if (bukanAngka(j)) return 'Kunci "$j" bukan angka. Perbaiki, atau matikan "Jawaban berupa angka".';
+            // Kunci bermakna ganda ikut membenarkan jawaban yang salah.
+            if (bacaAngkaIsian(j).length > 1) return 'Kunci "$j" bisa berarti ${tulisBacaan(j)}. Tulis ribuan tanpa titik, atau desimal dengan koma.';
           }
         }
+    }
+    return null;
+  }
+
+  /// Baris yang kosong atau kembar, disebut dengan [nama] dan [tanda]-nya di layar. Peserta yang memilih kembaran kunci dinilai
+  /// salah. Huruf besar tetap dibedakan: soal ejaan membandingkan "Kota Gresik" dengan "kota Gresik".
+  static String? _periksaBaris(List<Opsi> baris, String nama, String Function(int i) tanda) {
+    final perIsi = <String, List<String>>{};
+    for (final (i, b) in baris.indexed) {
+      (perIsi[b.teks.trim().replaceAll(RegExp(r'\s+'), ' ')] ??= []).add(tanda(i));
+    }
+    if (perIsi[''] case final kosong?) return '$nama ${sebutDaftar(kosong)} masih kosong. Isi, atau hapus ${nama.toLowerCase()} itu.';
+    for (final kembar in perIsi.values) {
+      if (kembar.length > 1) return '$nama ${sebutDaftar(kembar)} isinya sama. Ubah salah satunya.';
     }
     return null;
   }
