@@ -11,6 +11,9 @@ class PengendaliCatatan extends ChangeNotifier {
   _EditorCatatanState? _editor;
   bool _kotor = false;
 
+  /// [judulBentrok] saat panel terakhir dikabari.
+  String? _bentrokDikabarkan;
+
   bool get kotor => _kotor;
 
   /// Judul catatannya selama perubahan admin lain belum dijawab di editornya; null bila tidak ada bentrok.
@@ -28,12 +31,14 @@ class PengendaliCatatan extends ChangeNotifier {
   void _pasang(_EditorCatatanState editor) {
     _editor = editor;
     _kotor = false;
+    _bentrokDikabarkan = null;
   }
 
   void _atur(_EditorCatatanState editor, bool kotor) {
     _editor = editor;
-    if (kotor == _kotor) return;
+    if (kotor == _kotor && judulBentrok == _bentrokDikabarkan) return;
     _kotor = kotor;
+    _bentrokDikabarkan = judulBentrok;
     notifyListeners();
   }
 

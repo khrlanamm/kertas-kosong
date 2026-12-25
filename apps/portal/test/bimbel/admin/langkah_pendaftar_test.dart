@@ -678,7 +678,37 @@ void main() {
         await ketukDi(tester, find.text('Terima'));
         expect(p.repo.catatanAdminDitulis, isEmpty);
         expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), isEmpty);
-        expect(find.text('Catatan untuk pendaftar baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
+        expect(find.text('Admin lain baru saja mengubah "Catatan untuk pendaftar". Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
+      });
+
+      for (final jawaban in ['Pakai yang terbaru', 'Tetap pakai isianku', 'Gabungkan', 'dikembalikan admin lain']) {
+        testWidgets('kalimat "Pilih dulu" di atas tombol keputusan hilang begitu tidak ada lagi yang perlu dipilih: $jawaban (A-213)', (tester) async {
+          final p = await bentrok(tester);
+          await ketukDi(tester, find.text('Terima'));
+          expect(find.textContaining('Pilih dulu'), findsOneWidget);
+          if (jawaban == 'dikembalikan admin lain') {
+            adminLain(p.repo, 'Lengkapi berkas.');
+            await tester.pumpAndSettle();
+          } else {
+            await ketukDi(tester, find.text(jawaban));
+          }
+          expect(find.textContaining('Pilih dulu'), findsNothing);
+          await ketukDi(tester, find.text('Terima'));
+          expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar), hasLength(1));
+        });
+      }
+
+      testWidgets('kabar lain di atas tombol keputusan tidak ikut hilang saat bentroknya dijawab (A-213)', (tester) async {
+        final p = await bentrok(tester);
+        await ketukDi(tester, find.text('Tetap pakai isianku'));
+        p.repo.galatTulis = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+        await ketukDi(tester, find.text('Terima'));
+        const gagal = 'Catatan belum bisa disimpan, jadi keputusan belum dikirim. Coba lagi.';
+        expect(find.text(gagal), findsOneWidget);
+        adminLain(p.repo, 'Isi ketiga.');
+        await tester.pumpAndSettle();
+        await ketukDi(tester, find.text('Tetap pakai isianku'));
+        expect(find.text(gagal), findsOneWidget);
       });
 
       testWidgets('Tetap pakai isianku: ketikan tetap dan bisa disimpan', (tester) async {
@@ -815,7 +845,7 @@ void main() {
         await ketukDi(tester, find.text('Tolak'));
         await tester.tap(dalamAlert(find.text('Tolak')));
         await tester.pumpAndSettle();
-        expect(find.text('Catatan internal baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
+        expect(find.text('Admin lain baru saja mengubah "Catatan internal". Pilih dulu tulisan mana yang dipakai.'), findsOneWidget);
         expect(p.repo.catatanInternalDitulis, isEmpty);
         expect(p.fungsi.panggilan, isEmpty);
       });
