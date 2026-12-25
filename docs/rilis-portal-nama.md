@@ -18,7 +18,9 @@ Ikon portal yang sudah dipasang di HP bisa tetap memakai nama lama sampai browse
 
 ## Tes
 
-Diisi sebelum tayang.
+- `flutter analyze` bersih, `flutter test` 4.480 lulus. Unit website dan dokumen 182 lulus, termasuk tes baru yang gagal bila "Portal Bimbel" muncul lagi di kode.
+- Build produksi dibuka di Chrome tanpa layar dan di WebKit (mesin Safari) pada ukuran HP: halaman masuk, `/v`, `/v` dengan kode yang salah, dan tautan pendaftaran seminar. Nama, tulisan layar muat, label pembaca layar, dan tautan di bawah formulir sesuai, tanpa error JavaScript.
+- Belum dicoba: masuk dengan Google di HP sungguhan. Bagian itu tidak diubah.
 
 ## Sesudah deploy
 
