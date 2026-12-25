@@ -2,12 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show authProvider, penggunaProvider;
+import '../../../util/saring.dart' show normalCari;
 
 // Provider milik layar bersama (jadwal, perpustakaan, pertemuan, peringkat). Semuanya dapat di-override di tes.
 // Provider data per pertemuan memakai `autoDispose` supaya materi dan daftar hadir dimuat malas: hanya pertemuan yang
@@ -81,24 +83,49 @@ final skorSatuProvider = FutureProvider.autoDispose.family<Skor?, KunciSaya>(
   retry: _ulangNama,
 );
 
+/// Peserta bernama tampil `nama` dengan nama yang bisa dibedakan, per uid: "Alya Rah." dan "Alya Ram." bila keduanya "Alya R." di kelas
+/// yang sama (kontrak 8.6). Hanya dijawab untuk fasilitator dan admin selama programnya aktif.
+final namaPembedaProvider = FutureProvider.autoDispose.family<Map<String, String>, ({String pid, String nama})>(
+  (ref, k) async => {for (final p in await ref.watch(fungsiBimbelProvider).cariPeserta(k.pid, k.nama)) p.uid: p.nama},
+  retry: _ulangNama,
+);
+
 /// Nama tampil per uid, dan uid yang sudah pasti tidak punya skor. Yang masih dimuat atau gagal dibaca tidak ada di keduanya.
 typedef NamaPeserta = ({Map<String, String> nama, Set<String> tanpaSkor});
 
 /// Nama tampil orang-orang di [uid] menurut [semua] (isi [skorSemuaProvider]). Yang belum ada di sana, misalnya karena baru pertama
 /// kali hadir, dibaca skornya sendiri, jadi satu pendatang tidak membaca ulang seluruh daftar. Hanya dipanggil di dalam `build`.
-NamaPeserta pantauNama(WidgetRef ref, String pid, AsyncValue<List<Skor>> semua, Iterable<String> uid) {
-  final nama = {for (final s in semua.value ?? const <Skor>[]) s.uid: s.nama};
+///
+/// Dengan [bedakan], orang di [uid] yang nama tampil dan kelasnya sama dengan peserta lain (juga yang tidak ada di [uid]) memakai nama
+/// dari [namaPembedaProvider], supaya hadir, bonus, dan abstraknya tidak tertukar (A-215). Selama belum terbaca, nama tampil biasa.
+NamaPeserta pantauNama(WidgetRef ref, String pid, AsyncValue<List<Skor>> semua, Iterable<String> uid, {bool bedakan = false}) {
+  final skor = {for (final s in semua.value ?? const <Skor>[]) s.uid: s};
   final tanpaSkor = <String>{};
   if (semua.hasValue) {
     for (final u in uid) {
-      if (nama.containsKey(u)) continue;
+      if (skor.containsKey(u)) continue;
       final satu = ref.watch(skorSatuProvider((pid: pid, uid: u)));
       if (!satu.hasValue) continue;
       if (satu.value case final s?) {
-        nama[u] = s.nama;
+        skor[u] = s;
       } else {
         tanpaSkor.add(u);
       }
+    }
+  }
+  final nama = {for (final s in skor.values) s.uid: s.nama};
+  if (bedakan) {
+    final dicari = uid.toSet();
+    final senama = <(String?, String), List<Skor>>{};
+    for (final s in skor.values) {
+      (senama[(s.kelas, normalCari(s.nama))] ??= []).add(s);
+    }
+    final kembar = {
+      for (final MapEntry(key: (_, kueri), value: orang) in senama.entries)
+        if (orang.length > 1 && kueri.length >= Kontrak.batasCariPesertaKueriMin && orang.any((s) => dicari.contains(s.uid))) orang.first.nama,
+    };
+    for (final n in kembar) {
+      nama.addAll(ref.watch(namaPembedaProvider((pid: pid, nama: n))).value ?? const {});
     }
   }
   return (nama: nama, tanpaSkor: tanpaSkor);

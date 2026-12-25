@@ -1145,10 +1145,25 @@ test("hapusHadir: hadir orang yang bukan peserta lagi bisa dihapus tanpa menyent
   await periksaSkorKonsisten(P, uid);
 });
 
-
 // ---------------------------------------------------------------------------------------------
 // cariPeserta
 // ---------------------------------------------------------------------------------------------
+
+test("cariPeserta: peserta sekelas dengan nama tampil yang sama dibedakan, sedangkan namanya di skor tetap (A-215)", async () => {
+  const P = "pr-cari-kembar";
+  await semai(P, {
+    peserta: [{ uid: "k1", nama: "Alya Rahmawati" }, { uid: "k2", nama: "Alya Ramadhani" }, { uid: "k3", nama: "Alya Rizky", kelas: "B" }],
+    absen: [{ uid: "k1" }],
+  });
+  const r = await cari(fasil, P, "Alya R.");
+  keluaranSah("cariPeserta", r);
+  assert.deepEqual(r.hasil, [
+    { uid: "k3", nama: "Alya R.", kelas: "B" },
+    { uid: "k1", nama: "Alya Rah.", kelas: "A" },
+    { uid: "k2", nama: "Alya Ram.", kelas: "A" },
+  ]);
+  assert.equal((await alur.baca(`program/${P}/skor/k1`)).nama, "Alya R.");
+});
 
 test("cariPeserta: awalan NAMA TAMPIL (bukan nama lengkap), tanpa beda huruf besar-kecil dan aksen; hanya peserta diterima berkelas program ini; urut nama", async () => {
   const P = "pr-cari";

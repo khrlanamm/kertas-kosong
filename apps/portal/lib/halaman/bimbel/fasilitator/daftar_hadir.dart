@@ -257,7 +257,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       loading: () => const Padding(padding: EdgeInsets.all(Jarak.s6), child: Memuat(pesan: 'Memuat daftar hadir...')),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(_kunci))),
       data: (daftar) {
-        final peserta = pantauNama(ref, widget.program.id, skor, [for (final a in daftar) a.uid]);
+        final peserta = pantauNama(ref, widget.program.id, skor, [for (final a in daftar) a.uid], bedakan: !widget.bacaSaja);
         // Yang bukan peserta lagi tidak punya kolom Bonus: ketikan lamanya tidak ikut disimpan dan tidak menahan tombol Simpan bonus.
         _teksBonus.removeWhere((uid, _) => peserta.tanpaSkor.contains(uid));
         return _isi(context, _urutkan(daftar), peserta);

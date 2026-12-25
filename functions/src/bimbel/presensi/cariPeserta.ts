@@ -19,7 +19,8 @@ import {
  * Sumber `keanggotaan where programId == pid` (limit 900) disaring server ke peserta `diterima` berkelas. Pencocokan memakai
  * AWALAN NAMA TAMPIL menurut `program.tampilNama` (bukan nama lengkap, supaya pencarian tidak membuka nama lengkap), tanpa
  * beda huruf besar-kecil dan tanpa aksen. Kueri minimal 2 karakter SETELAH dipangkas. Keluaran paling banyak 20 butir,
- * urut nama.
+ * urut nama. Hanya peserta yang nama tampil dan kelasnya sama mendapat nama yang sedikit lebih panjang (`pembedaNama`, A-215), supaya
+ * hadir dan bonus tidak dicatat untuk orang yang salah; papan peringkat dan `skor.nama` tidak berubah.
  */
 export async function cariPeserta(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);

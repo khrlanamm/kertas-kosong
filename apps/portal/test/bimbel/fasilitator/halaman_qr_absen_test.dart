@@ -652,6 +652,77 @@ void main() {
       });
     });
 
+    group('nama tampil dan kelas yang sama (A-215)', () {
+      const panjang = {
+        'hasil': [
+          {'uid': 'uid-peserta-1', 'nama': 'Alya Rah.', 'kelas': 'A'},
+          {'uid': 'uid-peserta-2', 'nama': 'Alya Ram.', 'kelas': 'A'},
+        ],
+      };
+
+      LingkunganUji kembar({String kelasKedua = 'A', List<String> hadir = const ['uid-peserta-1', 'uid-peserta-2'], List<String> pengirim = const [], ProgramBimbel? program}) {
+        final env = _terbuka();
+        if (program != null) env.repo.isiProgram(idProgramContoh, program);
+        env.isiPertemuanSaya(
+          'A_pu_1',
+          absen: [for (final uid in hadir) buatAbsen(uid, waktu: mulaiUji.add(const Duration(minutes: 5)))],
+          abstrak: [for (final uid in pengirim) buatAbstrak(uid)],
+          skor: [buatSkor('uid-peserta-1', 'Alya R.'), buatSkor('uid-peserta-2', 'Alya R.', kelas: kelasKedua), buatSkor('uid-peserta-3', 'Budi S.')],
+        );
+        return env;
+      }
+
+      List<Object?> kueri(LingkunganUji env) => [for (final p in env.presensi(Kontrak.aksiKelolaPresensiCariPeserta)) p.data['kueri']];
+
+      testWidgets('daftar hadir dan daftar abstrak menulis nama yang lebih panjang, dengan satu panggilan', (tester) async {
+        final env = kembar(hadir: ['uid-peserta-1', 'uid-peserta-2', 'uid-peserta-3'], pengirim: ['uid-peserta-1', 'uid-peserta-2']);
+        env.fungsi.atur(Kontrak.callableKelolaPresensi, panjang, aksi: Kontrak.aksiKelolaPresensiCariPeserta);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        for (final nama in ['Alya Rah.', 'Alya Ram.']) {
+          expect(find.text(nama), findsNWidgets(2), reason: 'satu di daftar hadir, satu di daftar abstrak');
+        }
+        expect(find.text('Alya R.'), findsNothing);
+        expect(find.text('Budi S.'), findsOneWidget);
+        expect(kueri(env), ['Alya R.']);
+        await isiTeks(tester, find.widgetWithText(TextField, 'Cari nama peserta'), 'alya ram');
+        expect(find.byType(TextButton), findsOneWidget, reason: 'nama yang lebih panjang juga bisa dicari');
+      });
+
+      testWidgets('kembarannya tidak ada di daftar ini: namanya tetap dibedakan', (tester) async {
+        final env = kembar(hadir: ['uid-peserta-2']);
+        env.fungsi.atur(Kontrak.callableKelolaPresensi, panjang, aksi: Kontrak.aksiKelolaPresensiCariPeserta);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(find.text('Alya Ram.'), findsOneWidget);
+      });
+
+      testWidgets('panggilannya gagal: nama biasa tanpa pesan galat, lalu dicoba lagi sendiri', (tester) async {
+        final env = kembar();
+        env.fungsi.aturGalat(Kontrak.callableKelolaPresensi, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaPresensiCariPeserta);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(find.text('Alya R.'), findsNWidgets(2));
+        expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+        expect(kueri(env), ['Alya R.']);
+
+        env.fungsi.atur(Kontrak.callableKelolaPresensi, panjang, aksi: Kontrak.aksiKelolaPresensiCariPeserta);
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.text('Alya Rah.'), findsOneWidget);
+        expect(kueri(env), ['Alya R.', 'Alya R.']);
+      });
+
+      testWidgets('tanpa kembaran di kelas yang sama, atau program sudah selesai: tidak ada panggilan', (tester) async {
+        final beda = kembar(kelasKedua: 'B');
+        await beda.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(find.text('Alya R.'), findsNWidgets(2));
+        expect(kueri(beda), isEmpty);
+
+        final selesai = kembar(program: ProgramBimbel.dariMap(idProgramContoh, {...kasusSah('program').first.data, 'status': 'selesai'}));
+        await selesai.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(find.text('Alya R.'), findsNWidgets(2));
+        expect(kueri(selesai), isEmpty);
+      });
+    });
+
     testWidgets('galat memuat daftar hadir ditampilkan dengan coba lagi', (tester) async {
       final env = _terbuka();
       env.repo.gagal(KunciRepo.absenPertemuan(idProgramContoh, 'A_pu_1'), const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
@@ -804,6 +875,16 @@ void main() {
         expect(kueri(env), ['Siti Aminah', 'Siti A', 'Budi']);
         expect(find.textContaining('Menampilkan hasil untuk'), findsNothing);
         expect(find.text('Budi S.'), findsOneWidget);
+      });
+
+      testWidgets('hasil yang terpotong di 20 nama diberi tahu, beserta cara mempersempitnya (A-215)', (tester) async {
+        const terpotong = 'Menampilkan 20 nama pertama. Tambahkan huruf pertama nama kedua, misalnya Siti A.';
+        List<Map<String, Object?>> siti(int n) => [for (var i = 0; i < n; i++) {'uid': 'uid-siti-$i', 'nama': 'Siti ${String.fromCharCode(65 + i)}.', 'kelas': 'A'}];
+        await dialog(tester, hasil: {'Siti': siti(20), 'Siti A': siti(1)});
+        await cari(tester, 'Siti');
+        expect(tester.getTopLeft(find.text(terpotong)).dy, greaterThan(tester.getTopLeft(find.text('Siti T.')).dy));
+        await cari(tester, 'Siti A');
+        expect(find.text(terpotong), findsNothing);
       });
 
       testWidgets('program yang menampilkan nama lengkap: tidak menyebut nama singkat', (tester) async {

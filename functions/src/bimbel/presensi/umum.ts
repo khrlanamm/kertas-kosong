@@ -527,6 +527,44 @@ export function cocokAwalan(namaTampilTeks: string, kueri: string): boolean {
   return k.length > 0 && normalCari(namaTampilTeks).startsWith(k);
 }
 
+/** Huruf paling sedikit dari kata yang inisialnya sama di `pembedaNama`: satu huruf tambahan saja masih mudah tertukar. */
+const HURUF_PEMBEDA_MIN = 3;
+
+/**
+ * Nama tampil singkat yang bisa dibedakan, untuk orang-orang yang nama tampil dan kelasnya sama. Kata kedua dipanjangkan sampai
+ * berbeda ("Alya Rah." dan "Alya Ram."); kata yang sama persis ditulis utuh dan pembedanya diambil dari kata sesudahnya ("Alya
+ * Rahma P." dan "Alya Rahma S."). Kata yang sudah utuh tidak bertitik. Huruf besar-kecil dan aksen tidak dianggap pembeda, jadi
+ * orang yang nama lengkapnya sama tetap bernama sama. Tidak pernah lebih panjang dari yang diperlukan (A-215).
+ */
+export function pembedaNama(namaLengkap: readonly string[]): string[] {
+  const semua = namaLengkap.map((nama) => ({
+    kata: nama.normalize("NFC").trim().split(/\s+/).map((k) => Array.from(k)),
+    kunci: normalCari(nama),
+  }));
+  const awalan = (kata: string[] | undefined, panjang: number) => normalCari((kata ?? []).slice(0, panjang).join(""));
+  return semua.map((saya, i) => {
+    let lain = semua.filter((o) => o.kunci !== saya.kunci).map((o) => o.kata);
+    if (lain.length === 0) return namaTampil(namaLengkap[i], "singkat");
+    const hasil = [saya.kata[0].join("")];
+    for (const [w, kata] of saya.kata.entries()) {
+      if (w === 0) continue;
+      const utuh = awalan(kata, kata.length);
+      const senama = lain.filter((o) => awalan(o[w], o[w]?.length ?? 0) === utuh);
+      let panjang = kata.length;
+      if (senama.length === 0) {
+        const berbeda = (n: number) => lain.every((o) => awalan(o[w], n) !== awalan(kata, n));
+        panjang = berbeda(1) ? 1 : HURUF_PEMBEDA_MIN;
+        while (panjang < kata.length && !berbeda(panjang)) panjang++;
+      }
+      const [pertama, ...sisa] = kata.slice(0, panjang);
+      hasil.push(`${pertama.toLocaleUpperCase("id-ID")}${sisa.join("")}${panjang < kata.length ? "." : ""}`);
+      if (senama.length === 0) break;
+      lain = senama;
+    }
+    return hasil.join(" ");
+  });
+}
+
 export interface HasilCari {
   uid: string;
   nama: string;
@@ -536,7 +574,7 @@ export interface HasilCari {
 /**
  * Saring anggota program ke peserta `diterima` berkelas, cocokkan awalan nama tampil, urutkan menurut nama (lalu uid) dan
  * ambil paling banyak 20. `anggota` = dokumen `keanggotaan where programId == pid`; keanggotaan program lain ikut disaring
- * lewat `programId`.
+ * lewat `programId`. Yang nama tampil dan kelasnya sama mendapat `pembedaNama`, juga bila kembarannya di luar 20 itu.
  */
 export function cariDiAnggota(
   anggota: readonly { uid: string; data: DocumentData }[],
@@ -545,12 +583,23 @@ export function cariDiAnggota(
   kueri: string,
 ): HasilCari[] {
   const kandidat: HasilCari[] = [];
+  const senama = new Map<string, { hasil: HasilCari; lengkap: string }[]>();
   for (const a of anggota) {
     const peserta = pesertaDiterima(a.data, programId);
     if (peserta === null || peserta.kelas === null) continue;
     const nama = namaTampil(peserta.nama, mode).slice(0, BATAS.namaMaks);
     if (!cocokAwalan(nama, kueri)) continue;
-    kandidat.push({ uid: a.uid, nama, kelas: peserta.kelas });
+    const hasil = { uid: a.uid, nama, kelas: peserta.kelas };
+    kandidat.push(hasil);
+    const kunci = `${peserta.kelas} ${normalCari(nama)}`;
+    senama.set(kunci, [...(senama.get(kunci) ?? []), { hasil, lengkap: peserta.nama }]);
+  }
+  if (mode !== "lengkap") {
+    for (const kembar of senama.values()) {
+      if (kembar.length < 2) continue;
+      const nama = pembedaNama(kembar.map((k) => k.lengkap));
+      kembar.forEach((k, i) => (k.hasil.nama = nama[i].slice(0, BATAS.namaMaks)));
+    }
   }
   kandidat.sort((x, y) => {
     const a = normalCari(x.nama);

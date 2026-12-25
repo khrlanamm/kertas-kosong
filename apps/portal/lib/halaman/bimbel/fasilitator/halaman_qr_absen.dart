@@ -346,7 +346,14 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                 DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir, tertahan: batas.kehadiran, pengendali: _bonus),
                 const SizedBox(height: Jarak.s8),
                 // Admin masih boleh meninjau abstrak sesudah program berakhir (A-210).
-                DaftarAbstrak(program: program, pertemuan: p, catatanDitulis: _catatanAbstrak, padaCatatan: _lapor, bacaSaja: berakhir && !admin),
+                DaftarAbstrak(
+                  program: program,
+                  pertemuan: p,
+                  catatanDitulis: _catatanAbstrak,
+                  padaCatatan: _lapor,
+                  bacaSaja: berakhir && !admin,
+                  berakhir: berakhir,
+                ),
               ]
             : const <Widget>[];
 

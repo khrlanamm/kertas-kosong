@@ -566,6 +566,36 @@ describe("normalCari dan cocokAwalan", () => {
   });
 });
 
+describe("pembedaNama", () => {
+  test("kata kedua dipanjangkan sampai berbeda, paling sedikit 3 huruf; kata yang sudah utuh tanpa titik", () => {
+    for (const [lengkap, beda] of [
+      [["Alya Rahmawati", "Alya Ramadhani"], ["Alya Rah.", "Alya Ram."]],
+      [["Alya Rizky", "Alya Rahma"], ["Alya Riz.", "Alya Rah."]],
+      [["Alya Ram", "Alya Ramadhani"], ["Alya Ram", "Alya Rama."]],
+      [["Alya R", "Alya Ramadhani"], ["Alya R", "Alya Ram."]],
+      [["Alya Rahma", "Alya Rahmawati"], ["Alya Rahma", "Alya Rahmaw."]],
+    ]) assert.deepEqual(U.pembedaNama(lengkap), beda, lengkap.join(" / "));
+  });
+
+  test("kata kedua yang sama ditulis utuh, lalu lanjut ke kata berikutnya", () => {
+    for (const [lengkap, beda] of [
+      [["Alya Rahma Putri", "Alya Rahma Sari"], ["Alya Rahma P.", "Alya Rahma S."]],
+      [["Alya Rahma Putri", "Alya Rahma Pertiwi"], ["Alya Rahma Put.", "Alya Rahma Per."]],
+      [["Alya Rahma", "Alya Rahma Putri"], ["Alya Rahma", "Alya Rahma P."]],
+      [["Alya Rahma Putri", "Alya Rahma Sari", "Alya Ramadhani", "Alya Rizky"], ["Alya Rahma P.", "Alya Rahma S.", "Alya Ram.", "Alya Riz."]],
+    ]) assert.deepEqual(U.pembedaNama(lengkap), beda, lengkap.join(" / "));
+  });
+
+  test("nama lengkap yang sama persis tetap sama; huruf besar-kecil, aksen, dan spasi tidak dianggap pembeda", () => {
+    assert.deepEqual(U.pembedaNama(["Siti Aminah", "Siti Aminah"]), ["Siti A.", "Siti A."]);
+    assert.deepEqual(U.pembedaNama(["Siti Aminah", " siti  AMINAH "]), ["Siti A.", "siti A."]);
+    assert.deepEqual(U.pembedaNama(["Siti Aminah", "Siti Aminah", "siti amalia"]), ["Siti Ami.", "Siti Ami.", "siti Ama."]);
+    assert.deepEqual(U.pembedaNama(["Zoé Rámadhani", "Zoe Rahmawati"]), ["Zoé Rám.", "Zoe Rah."]);
+    assert.deepEqual(U.pembedaNama(["Alya", "Alya"]), ["Alya", "Alya"]);
+    assert.deepEqual(U.pembedaNama([]), []);
+  });
+});
+
 describe("cariDiAnggota", () => {
   const ang = (uid, nama, ubah = {}) => ({ uid, data: { programId: "p1", peran: "peserta", status: "diterima", kelas: "A", nama, ...ubah } });
   const data = [
@@ -609,6 +639,27 @@ describe("cariDiAnggota", () => {
     // Nama sama tanpa beda huruf besar-kecil: urut nama apa adanya ("D" sebelum "d"), lalu uid.
     const kembar = [ang("z2", "Dina Sari"), ang("z1", "Dina Sari"), ang("z3", "dina sari")];
     assert.deepEqual(U.cariDiAnggota(kembar, "p1", "lengkap", "dina").map((h) => h.uid), ["z1", "z2", "z3"]);
+  });
+
+  test("nama tampil yang sama di kelas yang sama dipanjangkan seperlunya; kelas lain, nama lain, dan mode lengkap tetap (A-215)", () => {
+    const alya = [ang("k1", "Alya Rahmawati"), ang("k2", "Alya Ramadhani"), ang("k3", "Alya Rizky", { kelas: "B" }), ang("k4", "Alya Putri"), ang("k5", "Alya Rahmadani", { status: "menunggu" })];
+    assert.deepEqual(U.cariDiAnggota(alya, "p1", "singkat", "alya"), [
+      { uid: "k4", nama: "Alya P.", kelas: "A" },
+      { uid: "k3", nama: "Alya R.", kelas: "B" },
+      { uid: "k1", nama: "Alya Rah.", kelas: "A" },
+      { uid: "k2", nama: "Alya Ram.", kelas: "A" },
+    ]);
+    // Yang ditanyakan layar fasilitator: nama kembarnya sendiri.
+    assert.deepEqual(U.cariDiAnggota(alya, "p1", "singkat", "Alya R.").map((h) => h.nama), ["Alya R.", "Alya Rah.", "Alya Ram."]);
+    assert.deepEqual(U.cariDiAnggota(alya, "p1", "singkat", "alya rah"), [], "pencocokan tetap pada nama tampil");
+    assert.deepEqual(U.cariDiAnggota(alya, "p1", "lengkap", "alya ra").map((h) => h.nama), ["Alya Rahmawati", "Alya Ramadhani"]);
+    assert.deepEqual(S.periksaKeluaran("kelolaPresensi", { hasil: U.cariDiAnggota(alya, "p1", "singkat", "alya") }, "cariPeserta"), []);
+  });
+
+  test("kembaran di luar 20 hasil pertama tetap memengaruhi nama yang tampil (A-215)", () => {
+    const r = U.cariDiAnggota([ang("aminah", "Rara Aminah"), ...Array.from({ length: 20 }, (_, i) => ang(`amalia${i}`, "Rara Amalia"))], "p1", "singkat", "rara");
+    assert.equal(r.length, 20);
+    assert.ok(r.every((h) => h.uid !== "aminah" && h.nama === "Rara Ama."), JSON.stringify(r));
   });
 
   test("keluaran lolos skema keluaran cariPeserta", () => {

@@ -22,7 +22,15 @@ import 'penyedia_fasilitator.dart';
 /// memberikan poinnya, dan menolak menerima abstrak peserta yang sudah hadir). Hanya untuk fasilitator slot dan admin
 /// (rules membatasi pembacaan abstrak).
 class DaftarAbstrak extends ConsumerStatefulWidget {
-  const DaftarAbstrak({super.key, required this.program, required this.pertemuan, required this.catatanDitulis, required this.padaCatatan, this.bacaSaja = false});
+  const DaftarAbstrak({
+    super.key,
+    required this.program,
+    required this.pertemuan,
+    required this.catatanDitulis,
+    required this.padaCatatan,
+    this.bacaSaja = false,
+    this.berakhir = false,
+  });
 
   final ProgramBimbel program;
   final Pertemuan pertemuan;
@@ -34,6 +42,9 @@ class DaftarAbstrak extends ConsumerStatefulWidget {
   /// Isi [catatanDitulis] berubah.
   final VoidCallback padaCatatan;
   final bool bacaSaja;
+
+  /// Programnya sudah berakhir. Admin masih bisa meninjau, tetapi server tidak lagi membedakan nama yang sama.
+  final bool berakhir;
 
   @override
   ConsumerState<DaftarAbstrak> createState() => _DaftarAbstrakState();
@@ -65,7 +76,7 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
           loading: () => const Padding(padding: EdgeInsets.all(Jarak.s6), child: Memuat(pesan: 'Memuat abstrak...')),
           error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(abstrakPertemuanProvider(_kunci))),
           data: (semua) {
-            final nama = pantauNama(ref, widget.program.id, skor, [for (final a in semua) a.uid]).nama;
+            final nama = pantauNama(ref, widget.program.id, skor, [for (final a in semua) a.uid], bedakan: !widget.berakhir).nama;
             _buangCatatanUsang(semua);
             final menunggu = [for (final a in semua) if (a.status == StatusAbstrak.diajukan) a]
               ..sort((a, b) => (a.dibuat?.millisecondsSinceEpoch ?? 0).compareTo(b.dibuat?.millisecondsSinceEpoch ?? 0));

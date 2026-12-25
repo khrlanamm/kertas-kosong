@@ -177,6 +177,12 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
                     ],
                   ),
                 ),
+              // Server memotong hasilnya tanpa kabar, jadi orang yang dicari bisa ada di luar daftar ini.
+              if (hasil.length >= Kontrak.batasCariPesertaHasilMaks)
+                Text(
+                  'Menampilkan ${Kontrak.batasCariPesertaHasilMaks} nama pertama. Tambahkan huruf pertama nama kedua, misalnya Siti A.',
+                  style: tema.textTheme.bodySmall,
+                ),
             ],
           ],
         ),

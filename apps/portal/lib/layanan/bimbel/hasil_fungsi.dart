@@ -301,7 +301,8 @@ class HasilBatalKampanye {
   }
 }
 
-/// Satu hasil `kelolaPresensi.cariPeserta`: nama tampil, bukan nama lengkap.
+/// Satu hasil `kelolaPresensi.cariPeserta`: nama tampil, bukan nama lengkap. Yang nama tampil dan kelasnya sama bernama sedikit lebih
+/// panjang supaya bisa dibedakan ("Alya Rah.", A-215).
 class PesertaCari {
   const PesertaCari({required this.uid, this.nama = '', this.kelas});
 
