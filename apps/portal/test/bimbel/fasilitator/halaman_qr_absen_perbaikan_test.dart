@@ -10,17 +10,20 @@ import 'package:portal/halaman/bimbel/fasilitator/panel_kode.dart' show KartuKod
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute.dart' show tabelRute;
 import 'package:portal/tema.dart' show buatTema;
+import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/spanduk.dart';
 
 import '../bantu/bantu_qr_tiruan.dart';
+import '../bantu/bantu_telusur.dart' show paragraf;
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_fasilitator.dart';
 
 // Perbaikan layar QR fasilitator: "Coba lagi" pada galat akses, hasil buka/tutup lokal yang tidak basi, kalibrasi jam dari
 // jawaban kodeAbsen, jalan pulang ke beranda, daftar hadir yang tidak bergeser saat bonus diisi, tinjau ulang abstrak, tombol dan
-// keterangan yang mengikuti jam server, tanda saat kode baru tidak bisa diambil, serta QR layar bersama yang memenuhi layar.
+// keterangan yang mengikuti jam server, tanda saat kode baru tidak bisa diambil, QR layar bersama yang memenuhi layar, serta bonus
+// yang salah di luar layar.
 
 const GalatBimbel _galatJaringan = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
 
@@ -944,6 +947,83 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(KodeQr), findsOneWidget);
       expect(tester.getRect(find.byType(KartuKode)), kartu);
+    });
+  });
+
+  group('Simpan bonus dengan isian yang salah di luar layar (A-214)', () {
+    const salah = 'Isi 0 sampai 5';
+
+    /// 30 orang hadir; "Peserta 29" yang terbaru, jadi paling atas.
+    LingkunganQrKhusus tigaPuluh() {
+      final env = _terbuka();
+      env.isiPertemuanSaya(
+        'A_pu_1',
+        absen: [for (var i = 0; i < 30; i++) buatAbsen('uid-peserta-$i', waktu: mulaiUji.add(Duration(seconds: 10 * i)))],
+        skor: [for (var i = 0; i < 30; i++) buatSkor('uid-peserta-$i', 'Peserta $i')],
+      );
+      env.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 2}, aksi: Kontrak.aksiKelolaPresensiBonus);
+      return env;
+    }
+
+    Finder baris(int i) => find.ancestor(of: find.text('Peserta $i'), matching: find.byType(Card)).first;
+    Finder kolom(int i) => find.descendant(of: baris(i), matching: find.byType(TextField));
+
+    /// Kolom bonus Peserta [i] terlihat utuh di antara bilah atas dan bilah Simpan bonus.
+    void terlihat(WidgetTester tester, int i) {
+      final r = tester.getRect(kolom(i));
+      expect(r.top, greaterThan(tester.getRect(find.byType(AppBar)).bottom), reason: '$r');
+      expect(r.bottom, lessThan(tester.getRect(find.byType(BilahAksi)).top), reason: '$r');
+    }
+
+    testWidgets('halaman bergulir ke barisnya, kolomnya berfokus, dan pesannya menyebut namanya', (tester) async {
+      final env = tigaPuluh();
+      await env.pasang(tester);
+      await isiTeks(tester, kolom(29), '-1');
+      expect(find.text(salah), findsNothing, reason: 'baris tidak bergeser selagi mengetik');
+      await isiTeks(tester, kolom(0), '3');
+      expect(tester.getRect(baris(29)).bottom, lessThan(0), reason: 'baris yang salah di luar layar');
+
+      await ketuk(tester, find.text('Simpan bonus (2)'));
+      terlihat(tester, 29);
+      expect(tester.widget<TextField>(kolom(29)).focusNode!.hasFocus, isTrue);
+      expect(find.descendant(of: baris(29), matching: find.text(salah)), findsOneWidget);
+      expect(find.text(salah), findsOneWidget, reason: 'hanya di kolom yang salah');
+      expect(find.text('Bonus Peserta 29 harus bilangan bulat 0 sampai 5. Belum ada bonus yang disimpan.'), findsOneWidget);
+      expect(env.presensi(Kontrak.aksiKelolaPresensiBonus), isEmpty);
+
+      await isiTeks(tester, kolom(29), '4');
+      expect(find.text(salah), findsNothing);
+      expect(find.textContaining('Belum ada bonus yang disimpan.'), findsNothing);
+      await ketuk(tester, find.text('Simpan bonus (2)'));
+      expect(env.presensi(Kontrak.aksiKelolaPresensiBonus).single.data['daftar'], [
+        {'uid': 'uid-peserta-29', 'bonus': 4},
+        {'uid': 'uid-peserta-0', 'bonus': 3},
+      ]);
+    });
+
+    testWidgets('baris yang salah tersembunyi oleh pencarian: pencariannya dikosongkan dan barisnya terlihat', (tester) async {
+      final env = tigaPuluh();
+      await env.pasang(tester);
+      await isiTeks(tester, kolom(12), '');
+      await isiTeks(tester, find.widgetWithText(TextField, 'Cari nama peserta'), 'peserta 29');
+      expect(find.text('Peserta 12'), findsNothing);
+
+      await ketuk(tester, find.text('Simpan bonus (1)'));
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Cari nama peserta')).controller!.text, isEmpty);
+      terlihat(tester, 12);
+      expect(tester.widget<TextField>(kolom(12)).focusNode!.hasFocus, isTrue);
+      expect(env.presensi(Kontrak.aksiKelolaPresensiBonus), isEmpty);
+    });
+
+    testWidgets('layar kecil dengan teks besar: tulisan di kolomnya tidak terpotong', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final env = tigaPuluh();
+      await env.pasang(tester, lebar: 360, tinggi: 640, skala: 2);
+      await isiTeks(tester, kolom(29), '9');
+      await ketuk(tester, find.text('Simpan bonus (1)'));
+      expect(paragraf(tester, find.text(salah)).didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
     });
   });
 

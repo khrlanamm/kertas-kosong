@@ -544,12 +544,12 @@ void main() {
       expect(find.text('Bonus disimpan untuk 1 peserta.'), findsOneWidget);
     });
 
-    testWidgets('bonus di atas batas ditolak dengan pesan kontrak dan tanpa panggilan', (tester) async {
+    testWidgets('bonus di atas batas ditolak dengan pesan yang menyebut namanya dan tanpa panggilan', (tester) async {
       final env = dua();
       await env.pasang(tester, lebar: 1280, tinggi: 800);
       await isiTeks(tester, find.widgetWithText(TextField, 'Bonus').first, '9');
       await ketuk(tester, find.text('Simpan bonus (1)'));
-      expect(find.text('Bonus harus bilangan bulat 0 sampai 5.'), findsWidgets);
+      expect(find.text('Bonus Siti A. harus bilangan bulat 0 sampai 5. Belum ada bonus yang disimpan.'), findsOneWidget);
       expect(env.presensi(Kontrak.aksiKelolaPresensiBonus), isEmpty);
     });
 
@@ -558,7 +558,7 @@ void main() {
       await env.pasang(tester, lebar: 1280, tinggi: 800);
       await isiTeks(tester, find.widgetWithText(TextField, 'Bonus').first, '');
       await ketuk(tester, find.text('Simpan bonus (1)'));
-      expect(find.text('Bonus harus bilangan bulat 0 sampai 5.'), findsWidgets);
+      expect(find.text('Bonus Siti A. harus bilangan bulat 0 sampai 5. Belum ada bonus yang disimpan.'), findsOneWidget);
       expect(env.presensi(Kontrak.aksiKelolaPresensiBonus), isEmpty);
     });
 
