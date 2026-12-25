@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/tab_pengaturan.dart';
+import 'package:portal/layanan/batas_tulis.dart';
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 
 import '../../bimbel/bantu/bantu_telusur.dart';
 import '../../bimbel/bantu/fixture_bimbel.dart' show jamTetap;
@@ -84,6 +86,9 @@ Ujian _ujianLain({
   subtes: [for (final (i, menit) in durasiMenit.indexed) Subtes(id: 's$i', nama: 'Subtes ${i + 1}', durasiDetik: menit * 60)],
   jumlahSoal: {for (final i in durasiMenit.indexed) 's${i.$1}': 20},
 );
+
+/// Ada suntingan yang ditanyakan dulu sebelum halaman ditinggalkan.
+bool _adaTanda(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(TabPengaturan))).read(suntinganBelumDisimpanProvider).ada;
 
 /// Ganti tanggal di baris [baris] ("Dibuka" atau "Ditutup") ke [tanggal] bulan yang sama, dengan jam yang tetap.
 Future<void> _pilihTanggal(WidgetTester tester, String baris, int tanggal) async {
@@ -213,6 +218,77 @@ void main() {
     });
   });
 
+  group('koneksi putus saat menyimpan', () {
+    const menunggu = 'Menunggu koneksi. Perubahan terkirim sendiri.';
+
+    /// Majukan waktu tutup, tekan Simpan, lalu tunggu sampai lewat [batasTulis]. Server menjawab lewat completer-nya.
+    Future<(RepoTryoutPalsu, Completer<void>)> simpanTertunda(WidgetTester tester, ValueNotifier<Ujian> ujian) async {
+      final repo = await _pasang(tester, ujian);
+      await _pilihTanggal(tester, 'Ditutup', 8);
+      final server = Completer<void>();
+      repo.jawabanPerbarui = batasiTulis(server.future);
+      await tester.tap(_simpan);
+      await tester.pump(batasTulis);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(galatTulisTertunda.pesan), findsOneWidget);
+      expect(find.text(menunggu), findsOneWidget);
+      expect(tester.widget<FilledButton>(_simpan).onPressed, isNull, reason: 'sudah diantre; jangan dikirim dua kali');
+      expect(_adaTanda(tester), isFalse, reason: 'keluar halaman tidak membuang apa pun');
+      return (repo, server);
+    }
+
+    testWidgets('terkirim sesudah tersambung: isiannya dilepas dan kembali mengikuti server', (tester) async {
+      final ujian = ValueNotifier(_ujianLain());
+      final (repo, server) = await simpanTertunda(tester, ujian);
+      ujian.value = _ujianLain(tutup: DateTime.utc(2027, 5, 8));
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Pengaturan tersimpan.'), findsOneWidget);
+      expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
+      expect(_adaTanda(tester), isFalse);
+
+      // Admin lain memperpanjang waktu tutupnya: tampil di sini, dan simpanan berikutnya tidak mengembalikannya.
+      ujian.value = _ujianLain(tutup: DateTime.utc(2027, 5, 9));
+      await tester.pumpAndSettle();
+      expect(find.text('Minggu, 9 Mei 2027, 07.00 WIB'), findsOneWidget);
+      repo.jawabanPerbarui = null;
+      await tester.enterText(_petunjuk, 'Siapkan kertas.');
+      await tester.pumpAndSettle();
+      await tester.tap(_simpan);
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, [
+        {'tutup': Timestamp.fromDate(DateTime.utc(2027, 5, 8))},
+        {'deskripsi': 'Siapkan kertas.'},
+      ]);
+    });
+
+    testWidgets('ditolak sesudah tersambung: isian tetap ada, ditandai lagi, dan bisa disimpan ulang', (tester) async {
+      final (repo, server) = await simpanTertunda(tester, ValueNotifier(_ujianLain()));
+      server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gagal menyimpan: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(find.text('Sabtu, 8 Mei 2027, 07.00 WIB'), findsOneWidget);
+      expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
+      expect(_adaTanda(tester), isTrue);
+      repo.jawabanPerbarui = null;
+      await tester.tap(_simpan);
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, hasLength(2));
+      expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
+    });
+
+    testWidgets('yang disunting selagi menunggu ditandai belum disimpan', (tester) async {
+      final (_, server) = await simpanTertunda(tester, ValueNotifier(_ujianLain()));
+      await tester.enterText(_petunjuk, 'Siapkan kertas.');
+      await tester.pump();
+      expect(_adaTanda(tester), isTrue);
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
+      expect(_adaTanda(tester), isTrue);
+    });
+  });
+
   testWidgets('jadwal menjelaskan akibat waktu tutup bagi subtes yang sedang berjalan', (tester) async {
     await _pasang(tester, ValueNotifier(_ujianLain()));
     expect(
@@ -273,6 +349,33 @@ void main() {
       expect(find.text('• Waktu tutup sudah lewat. Ubah jadwalnya, lalu simpan.'), findsOneWidget);
       await tester.tap(find.text('Mengerti'));
       await tester.pumpAndSettle();
+      expect(repo.pembaruan, isEmpty);
+    });
+
+    testWidgets('waktu tutup sudah lewat, tetapi sudah ada yang mengerjakan: bisa diterbitkan lagi dengan konfirmasi sendiri', (tester) async {
+      final repo = await _pasang(tester, ValueNotifier(_ujianLain(durasiMenit: [30], skorDihitung: DateTime.utc(2027, 5, 2, 1))));
+      repo.pesertaAda = true;
+      await tekanTerbitkan(tester);
+      expect(find.text('Belum bisa diterbitkan'), findsNothing);
+      expect(
+        find.text(
+          'Tryout ini sudah ditutup, jadi peserta tidak bisa mulai mengerjakan. '
+          'Yang sudah mengerjakan bisa melihat lagi hasil dan pembahasan yang sudah dirilis.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Terbitkan').last);
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, [
+        {'status': 'terbit'},
+      ]);
+    });
+
+    testWidgets('waktu tutup sudah lewat dan pesertanya belum bisa diperiksa: tidak diterbitkan', (tester) async {
+      final repo = await _pasang(tester, ValueNotifier(_ujianLain(durasiMenit: [30])));
+      repo.galatPeserta = FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+      await tekanTerbitkan(tester);
+      expect(find.textContaining('Belum bisa memeriksa peserta. '), findsOneWidget);
       expect(repo.pembaruan, isEmpty);
     });
 
@@ -349,7 +452,7 @@ void main() {
     testWidgets('tryout yang sedang buka: ditanyakan dulu, menyebut jumlah yang sedang mengerjakan', (tester) async {
       Sesi sesi(String uid, String? aktif) => Sesi(id: 'u1_$uid', uid: uid, ujianId: 'u1', subtesAktif: aktif);
       for (final (daftar, akhir) in [
-        ([sesi('a', 's0'), sesi('b', 's0'), sesi('c', null)], '2 peserta sedang mengerjakan dan tetap mendapat sisa waktu subtesnya.'),
+        ([sesi('a', 's0'), sesi('b', 's0'), sesi('c', null)], '2 peserta tercatat sedang mengerjakan. Yang waktunya belum habis tetap mendapat sisa waktu subtesnya.'),
         ([sesi('c', null)], 'Tidak ada peserta yang sedang mengerjakan.'),
       ]) {
         final repo = await _pasang(tester, ValueNotifier(buka()), sekarang: sekarang, sesi: daftar);

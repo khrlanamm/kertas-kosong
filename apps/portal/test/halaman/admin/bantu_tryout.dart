@@ -33,6 +33,9 @@ class RepoTryoutPalsu implements Repo {
   Map<String, Pengguna> pengguna = const {};
   bool pesertaAda = false;
 
+  /// Galat yang dilempar [adaPeserta], mis. saat luring (null = dijawab [pesertaAda]).
+  Object? galatPeserta;
+
   /// Galat yang dilempar [perbaruiUjian] (null = berhasil).
   Object? galatPerbarui;
 
@@ -101,7 +104,7 @@ class RepoTryoutPalsu implements Repo {
   }
 
   @override
-  Future<bool> adaPeserta(String ujianId) async => pesertaAda;
+  Future<bool> adaPeserta(String ujianId) async => galatPeserta == null ? pesertaAda : throw galatPeserta!;
 
   @override
   Stream<Pengguna?> pantauPengguna(String uid) => Stream.value(pengguna[uid]);
