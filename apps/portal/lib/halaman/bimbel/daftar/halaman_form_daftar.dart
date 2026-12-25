@@ -432,7 +432,25 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (keadaan == KeadaanPeran.penuh && saya == null) {
       return blok('Kuota pendaftaran sudah penuh.', 'Kuota $nama di program ini sudah terisi semua. Lihat program lain yang masih dibuka.', aksi: [keProgram]);
     }
-    return tolakJenjang;
+    return tolakJenjang ?? _terdaftarDiLain(sekarang);
+  }
+
+  /// Pendaftar baru yang masih terdaftar di bimbel lain yang sedang berjalan pasti ditolak server, jadi diberi tahu sebelum mengisi
+  /// apa pun. Diperiksa paling akhir: keluar dari sana hanya disarankan bila di sini memang bisa mendaftar. Program lama yang tidak
+  /// terbaca tidak menghalangi, server yang menentukan.
+  Widget? _terdaftarDiLain(DateTime sekarang) {
+    if (_seminar || widget.saya != null) return null;
+    final konteks = ref.watch(konteksSayaProvider).value;
+    final lain = konteks?.program;
+    if (konteks == null || lain == null || konteks.programId == _program.id || !lain.aktif(sekarang)) return null;
+    return _Blok(
+      judul: 'Kamu masih terdaftar di ${lain.judul}',
+      pesan: 'Satu akun hanya bisa terdaftar di satu program bimbel yang sedang berjalan. Untuk pindah, keluar dulu dari program itu di Data saya.',
+      aksi: [
+        FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
+        OutlinedButton(onPressed: () => context.push(Rute.dataSaya), child: const Text('Buka Data saya')),
+      ],
+    );
   }
 
   /// Pendaftar yang membuka formulir peran lain. Ganti peran berarti melepas pendaftaran [saya] (dan datanya, bila sudah

@@ -1419,6 +1419,51 @@ void main() {
       expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
     });
 
+    group('masih terdaftar di bimbel lain', () {
+      const judulBlok = 'Kamu masih terdaftar di Bimbel Lama';
+      final tujuan = programDaftar(id: 'prog-baru', timpa: {'judul': 'Bimbel Baru'});
+
+      /// Anggota "Bimbel Lama" ([lama] menimpa kolomnya; null = programnya tidak terbaca) membuka formulir [program].
+      Future<Pasangan> pasangAnggota(WidgetTester tester, ProgramBimbel program, {Map<String, Object?>? lama = const {}, DateTime? sekarang, Pengguna? pengguna}) {
+        final repo = FakeRepoBimbel()
+          ..isiKeanggotaan(uidPesertaContoh, keanggotaanPesertaContoh())
+          ..isiProgram(program.id, program)
+          ..isiPendaftarSaya(program.id, uidPesertaContoh, null);
+        if (lama == null) {
+          repo.isiProgram(_pid, null);
+        } else {
+          repo.isiProgram(_pid, programDaftar(timpa: {'judul': 'Bimbel Lama', ...lama}));
+        }
+        return pasangDaftar(tester, lokasi: '/program/${program.id}/daftar/peserta', repo: repo, sekarang: sekarang, pengguna: pengguna);
+      }
+
+      testWidgets('diberi tahu sebelum mengisi apa pun, dengan jalan ke Data saya', (tester) async {
+        final p = await pasangAnggota(tester, tujuan);
+        expect(find.text(judulBlok), findsOneWidget);
+        expect(find.textContaining('Untuk pindah, keluar dulu dari program itu di Data saya.'), findsOneWidget);
+        expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
+        expect(find.text('Ke beranda'), findsOneWidget);
+        await ketuk(tester, find.text('Buka Data saya'));
+        expect(p.lokasi, '/data-saya');
+      });
+
+      testWidgets('program lamanya sudah berakhir atau tidak terbaca, atau yang dibuka seminar: formulir tampil', (tester) async {
+        for (final (program, lama) in [(tujuan, <String, Object?>{'status': 'selesai'}), (tujuan, null), (seminarDaftar(), <String, Object?>{})]) {
+          await pasangAnggota(tester, program, lama: lama);
+          expect(find.text(judulBlok), findsNothing, reason: '${program.judul}, lama: $lama');
+          expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget, reason: '${program.judul}, lama: $lama');
+        }
+      });
+
+      testWidgets('tidak disuruh keluar bila di program yang dituju tetap tidak bisa mendaftar', (tester) async {
+        await pasangAnggota(tester, tujuan, sekarang: waktuSesudahTutup);
+        expect(find.text('Pendaftaran peserta sudah ditutup'), findsOneWidget);
+        await pasangAnggota(tester, tujuan, pengguna: penggunaLengkap(jenjang: _s1));
+        expect(find.text('Pendaftaran ini bukan untuk statusmu'), findsOneWidget);
+        expect(find.textContaining('keluar dulu'), findsNothing);
+      });
+    });
+
     testWidgets('program selesai', (tester) async {
       await pasangForm(tester, program: programDaftar(timpa: {'status': 'selesai'}));
       expect(find.text('Pendaftaran sudah ditutup'), findsOneWidget);
