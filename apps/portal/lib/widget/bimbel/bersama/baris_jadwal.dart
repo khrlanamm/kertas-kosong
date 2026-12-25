@@ -99,7 +99,7 @@ class BarisJadwal extends StatelessWidget {
   Widget build(BuildContext context) {
     final milik = milikSaya(tampil, pertemuan, idSlotSaya);
     final lintas = tampil.peserta && tampil.kelas != null && !milik;
-    final status = statusTampil(pertemuan, sekarang);
+    final status = statusTampil(pertemuan, sekarang, programAktif: tampil.program.aktif(sekarang));
     final judul = pertemuan.judul.trim();
     final tema = Theme.of(context).textTheme;
     // Tombol Meet berbingkai perlu jarak bawah penuh; "Lihat detail" saja sudah punya ruang di sasaran sentuhnya.
