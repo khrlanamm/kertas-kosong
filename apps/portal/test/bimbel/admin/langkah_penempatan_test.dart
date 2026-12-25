@@ -621,6 +621,18 @@ void main() {
       expect(find.text('Belum disimpan (1 sel)'), findsOneWidget);
     });
 
+    testWidgets('Batalkan saran juga mengosongkan sel yang diisinya dengan orang yang tadi dihapus admin', (tester) async {
+      await pasang(tester, _widget, siapkan: isi(slot: semuaSlot(tentor: {'A_pu': ('citra', 'Citra Contoh')})), tinggi: 3000);
+      final citra = find.byKey(const ValueKey('orang-A_pu-citra'));
+      await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pu-citra')));
+      expect(find.text('Belum disimpan (1 sel)'), findsOneWidget);
+      await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
+      expect(citra, findsOneWidget);
+      await ketukDi(tester, find.text('Batalkan saran'));
+      expect(citra, findsNothing);
+      expect(find.text('Belum disimpan (1 sel)'), findsOneWidget);
+    });
+
     testWidgets('perubahan manual sesudah saran menutup pembatalan saran', (tester) async {
       await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
       await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
@@ -904,6 +916,18 @@ void main() {
       expect(orang('A_pu', 'citra'), findsNothing);
       expect(orang('A_lbe', 'hadi'), findsOneWidget);
       expect(orang('fasilitator_pu', 'eka'), findsOneWidget, reason: 'sudah tersimpan di server');
+      expect(find.textContaining('Belum disimpan'), findsNothing);
+    });
+
+    testWidgets('Batalkan saran tidak mengosongkan sel yang sesudah saran diganti orang lain', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isi(slot: semuaSlot(tentor: {'A_pu': ('citra', 'Citra Contoh')})), tinggi: 3000);
+      await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pu-citra')));
+      await ketukDi(tester, find.byKey(const ValueKey('tombol-saran')));
+      expect(orang('A_pu', 'citra'), findsOneWidget);
+      p.repo.isiSlot(pid, semuaSlot(tentor: {'A_pu': ('hadi', 'Hadi Contoh')}));
+      await tester.pumpAndSettle();
+      await ketukDi(tester, find.text('Batalkan saran'));
+      expect(orang('A_pu', 'hadi'), findsOneWidget);
       expect(find.textContaining('Belum disimpan'), findsNothing);
     });
   });

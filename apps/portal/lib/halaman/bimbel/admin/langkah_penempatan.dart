@@ -41,8 +41,9 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
   /// ada di isian yang belum disimpan.
   final Map<String, String> _namaDikenal = {};
 
-  /// Isian dari "Saran penempatan"; ada selama belum ada perubahan lain (hanya pengisian awal yang bisa dibatalkan).
-  List<({String slotId, String peran})>? _isianSaran;
+  /// Isian dari "Saran penempatan"; ada selama belum ada perubahan lain (hanya pengisian awal yang bisa dibatalkan). `semula`:
+  /// sejak diisi sudah sama dengan yang tersimpan, karena orangnya tadi dihapus admin dari sel itu.
+  List<({String slotId, String peran, List<String> uid, bool semula})>? _isianSaran;
   String _pesanSaran = '';
   String? _infoSaran;
 
@@ -56,13 +57,13 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
   String _nama(String uid) => _namaDikenal[uid] ?? orangTidakTerdaftar;
 
   /// Jalankan [ubah] pada papan. Catatan tentang isian sebelumnya tidak berlaku lagi.
-  void _ubah(VoidCallback ubah, {List<({String slotId, String peran})>? isianSaran}) {
+  void _ubah(VoidCallback ubah) {
     setState(() {
-      ubah();
-      _isianSaran = isianSaran;
+      _isianSaran = null;
       _infoSaran = null;
       _hasilSimpan = null;
       _galat = null;
+      ubah();
     });
   }
 
@@ -121,20 +122,26 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       for (final i in isian) {
         _papan.atur([i.slotId], i.peran, i.uid);
       }
+      _isianSaran = [for (final i in isian) (slotId: i.slotId, peran: i.peran, uid: i.uid, semula: !_papan.berubah(i.slotId, i.peran))];
       final perNomor = [
         for (var n = 1; n <= Kontrak.batasPilihanMapelMaks; n++)
           if (hasil.perNomor[n] case final jumlah?) '$jumlah ${teksPreferensi(n)}',
       ].join(', ');
       _pesanSaran = 'Saran diterapkan di ${hasil.terisi} sel ($perNomor). Periksa dulu, lalu simpan. Isian yang sudah kamu pilih tidak diubah.';
-    }, isianSaran: [for (final i in isian) (slotId: i.slotId, peran: i.peran)]);
+    });
   }
 
-  /// Kosongkan lagi yang diisi saran, kecuali yang sementara itu sudah tersimpan di server.
-  void _batalkanSaran() => _ubah(() {
-    for (final i in _isianSaran!) {
-      if (_papan.berubah(i.slotId, i.peran)) _papan.atur([i.slotId], i.peran, const []);
-    }
-  });
+  /// Kosongkan lagi yang diisi saran, kecuali yang sementara itu sudah tersimpan atau diganti orang lain di server.
+  void _batalkanSaran() {
+    final isian = _isianSaran!;
+    _ubah(() {
+      for (final i in isian) {
+        final s = _papan.isi[i.slotId];
+        if (s == null) continue;
+        if (_papan.berubah(s.id, i.peran) || (i.semula && samaIsi(isiPeran(s, i.peran), i.uid))) _papan.atur([s.id], i.peran, const []);
+      }
+    });
+  }
 
   Future<void> _buang(int jumlah) async {
     final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: '$jumlah sel penempatan yang belum disimpan akan dibuang.', ya: 'Buang', bahaya: true);
