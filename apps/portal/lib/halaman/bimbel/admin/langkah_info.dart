@@ -54,6 +54,15 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
     _konsultasi = _p.konsultasi;
   }
 
+  /// Program selesai menyimpan centang Konsultasi Jurusan langsung, jadi yang tampil harus yang tersimpan: juga bila jawaban
+  /// server hilang, atau admin lain yang mengubahnya.
+  @override
+  void didUpdateWidget(LangkahInfo lama) {
+    super.didUpdateWidget(lama);
+    final k = lama.konteks;
+    if (widget.konteks.bacaSaja && (!k.bacaSaja || k.program.konsultasi != _p.konsultasi)) _konsultasi = _p.konsultasi;
+  }
+
   @override
   void dispose() {
     for (final c in [_judul, _deskripsi, _waktuAcara, _tempat]) {
@@ -135,7 +144,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
     if (!mounted) return;
     setState(() {
       _sibuk = false;
-      if (galat != null) _konsultasi = !nilai;
+      if (galat != null) _konsultasi = _p.konsultasi;
     });
   }
 

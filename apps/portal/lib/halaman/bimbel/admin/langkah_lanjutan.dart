@@ -87,6 +87,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     if (!mounted) return;
     if (galat == null) {
       tampilkanPesan(context, 'Program diterbitkan.');
+    } else if (galat == GalatBimbel.pesanTakTerjangkau || galat == pesanTungguSimpanan) {
+      // Bukan penolakan: jawabannya hilang, jadi programnya mungkin sudah terbit.
+      tampilkanPesan(context, galat, galat: true);
     } else {
       await _dialogDitolak(galat);
     }
