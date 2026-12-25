@@ -32,7 +32,7 @@ const tagar = ["#4AYO", "#AyoMembaca", "#AyoMenulis", "#AyoKuliah", "#AyoBerbagi
 
 <BaseLayout>
   <!-- Hero -->
-  <section class="garis-buku relative overflow-hidden border-b border-tinta-100">
+  <section class="garis-buku relative overflow-hidden border-b border-tinta-100 max-sm:[--garis:15%]">
     <div class="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-12 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-16 lg:pt-20">
       <!-- Isi hero tampil langsung, tanpa animasi masuk, supaya tidak menunggu skrip selesai diunduh. -->
       <div>
@@ -70,12 +70,12 @@ const tagar = ["#4AYO", "#AyoMembaca", "#AyoMenulis", "#AyoKuliah", "#AyoBerbagi
 
   <!-- Tagar -->
   <div class="border-b border-tinta-100 bg-tinta-700 py-3 text-lg text-white">
-    <Pita items={tagar} salinan={4} class="tulisan text-2xl leading-none" />
+    <Pita items={tagar} nama="pita tagar" salinan={4} class="tulisan text-2xl leading-none" />
   </div>
 
   <!-- Pendaftaran Ayo Kuliah 2027. Isinya berganti sendiri: pendaftaran, bimbel berjalan, lalu selesai. -->
   <section id="daftar" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-10 sm:px-6 sm:pt-14">
-    <div class="overflow-hidden rounded-3xl border border-tinta-100 bg-tinta-800 text-white">
+    <div class="latar-gelap overflow-hidden rounded-3xl border border-tinta-100 bg-tinta-800 text-white">
       <div class="p-6 sm:p-10" {...saat({ sampai: pendaftaranSelesai })}>
         <div class="lg:flex lg:items-end lg:justify-between lg:gap-10">
           <div class="max-w-2xl">

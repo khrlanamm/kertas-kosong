@@ -2,6 +2,8 @@
 import { Image } from "astro:assets";
 import logo from "../assets/logo.png";
 import { peta, site } from "../config/site";
+import { mitra } from "../data/mitra";
+import Foto from "./Foto.astro";
 import Icon from "./Icon.astro";
 import SocialLinks from "./SocialLinks.astro";
 ---
@@ -45,6 +47,26 @@ import SocialLinks from "./SocialLinks.astro";
       }
     </div>
   </div>
+  {
+    mitra.length > 0 && (
+      <div class="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-tinta-700">Didukung oleh</h2>
+        <ul class="mt-4 flex flex-wrap items-center gap-x-8 gap-y-4">
+          {mitra.map(({ nama, logo, tautan }) => (
+            <li>
+              {tautan ? (
+                <a href={tautan} target="_blank" rel="noopener noreferrer">
+                  <Foto src={logo} alt={nama} widths={[200, 400]} sizes="10rem" class="h-12 w-auto object-contain" />
+                </a>
+              ) : (
+                <Foto src={logo} alt={nama} widths={[200, 400]} sizes="10rem" class="h-12 w-auto object-contain" />
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
   <div class="border-t border-tinta-100">
     <p class="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500 sm:px-6">
       &copy; {site.name} &middot; Sejak 2016 &middot; {site.tagline}

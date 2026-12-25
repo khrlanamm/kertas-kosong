@@ -52,16 +52,30 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-tinta-600;
   }
+  .latar-gelap :focus-visible {
+    outline-color: var(--color-stabilo);
+  }
+  #lightbox :focus-visible {
+    outline: 3px solid white;
+    opacity: 1;
+  }
+  /* Elemen yang difokus tidak boleh berhenti di bawah header lengket, atau di bawah bilah kedua pada halaman yang memilikinya. */
+  main :focus-visible {
+    scroll-margin-top: 5rem;
+  }
+  html:has([data-filter-galeri], .rel-tahun, [data-penampil]) main :focus-visible {
+    scroll-margin-top: 11rem;
+  }
 }
 
-/* Garis buku tulis untuk latar bagian hero. */
+/* Garis buku tulis untuk latar bagian hero. `--garis` mengatur pekatnya; di HP hero memakai 15% supaya teks tidak tercoret. */
 @utility garis-buku {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
     transparent 35px,
-    color-mix(in oklab, var(--color-tinta-300) 35%, transparent) 35px,
-    color-mix(in oklab, var(--color-tinta-300) 35%, transparent) 36px
+    color-mix(in oklab, var(--color-tinta-300) var(--garis, 35%), transparent) 35px,
+    color-mix(in oklab, var(--color-tinta-300) var(--garis, 35%), transparent) 36px
   );
 }
 
@@ -127,11 +141,12 @@
   }
 }
 
-/* Kartu yang terangkat saat disentuh. */
+/* Kartu yang terangkat saat disentuh. `opacity` untuk kartu yang juga masuk dengan [data-muncul]. */
 @utility kartu-angkat {
   transition:
     translate 0.3s var(--ease-kertas),
-    box-shadow 0.3s var(--ease-kertas);
+    box-shadow 0.3s var(--ease-kertas),
+    opacity 0.7s var(--ease-kertas) var(--jeda, 0ms);
   &:hover {
     translate: 0 -0.25rem;
     box-shadow: 0 16px 32px -16px rgb(19 38 47 / 0.3);
@@ -206,7 +221,7 @@
     animation: jalan-pita 36s linear infinite;
   }
   .pita:hover .pita-isi,
-  .pita:focus-within .pita-isi {
+  [data-pita="jeda"] .pita-isi {
     animation-play-state: paused;
   }
   @keyframes jalan-pita {
@@ -295,10 +310,15 @@
     mask-image: none;
   }
   .pita-isi {
+    flex: 1 1 100%;
     flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    padding-inline: 1rem;
     animation: none;
   }
-  .pita-isi[aria-hidden="true"] {
+  .pita-isi[aria-hidden="true"],
+  [data-pita-tombol] {
     display: none;
   }
   ::view-transition-group(*),
@@ -319,5 +339,74 @@ html.js [role="tabpanel"].aktif {
   from {
     opacity: 0;
     translate: 0 0.75rem;
+  }
+}
+
+/* Tanpa JavaScript, tombol yang tidak bisa bekerja disembunyikan. Isinya sudah tampil semua. */
+html:not(.js) :is([role="tablist"], [data-filter-galeri], .peta-pilih, [data-pita-tombol]) {
+  display: none;
+}
+
+/* Layar sangat pendek (HP mendatar, atau zoom 400%): bilah lengket ikut bergulir supaya isi tetap terbaca. */
+@media (max-height: 30rem) {
+  header.sticky,
+  [data-filter-galeri],
+  #baca > .sticky {
+    position: relative;
+    top: auto;
+  }
+}
+
+/* Mode kontras tinggi menghapus warna latar, jadi pilihan aktif ditandai dengan warna sistem. */
+@media (forced-colors: active) {
+  [aria-pressed="true"],
+  [role="tab"][aria-selected="true"],
+  nav [aria-current="page"] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  [role="tab"][aria-selected="true"] * {
+    color: inherit !important;
+  }
+  .tombol-utama,
+  [role="tab"],
+  .peta-pilih {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* Cetak: semua isi ikut tercetak, termasuk panel tab lain dan jawaban yang sedang tertutup. */
+@media print {
+  html.js [data-muncul] {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: 1 !important;
+    transition: none !important;
+  }
+  html.js .stabilo {
+    background-size: 100% 42% !important;
+  }
+  html.js [role="tabpanel"]:not(.aktif) {
+    display: block;
+  }
+  /* Judul panel, karena tab yang menyebut namanya tidak tercetak. */
+  [data-judul]::before {
+    content: attr(data-judul);
+    font-weight: 700;
+  }
+  .faq::details-content {
+    block-size: auto;
+    content-visibility: visible;
+    transition: none;
+  }
+  header.sticky {
+    position: static;
+  }
+  [role="tablist"],
+  [data-filter-galeri],
+  .pita,
+  [data-menu-toggle] {
+    display: none !important;
   }
 }

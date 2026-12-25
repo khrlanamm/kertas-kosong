@@ -67,6 +67,8 @@ const situs = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>document.documentElement.classList.add("js");</script>
+    <!-- Salinan situs di alamat bawaan Firebase diarahkan ke domain sendiri. Nama host dicocokkan persis supaya kanal pratinjau tidak ikut. -->
+    <script is:inline>if (/^kertas-kosong\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) location.replace("https://kertaskosong.id" + location.pathname + location.search + location.hash);</script>
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}

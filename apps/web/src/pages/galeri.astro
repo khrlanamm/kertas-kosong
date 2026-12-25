@@ -20,7 +20,7 @@ const daftarTahun = [...new Set(semuaFoto.flatMap((f) => (f.tahun ? [f.tahun] : 
     <p>Momen pilihan dari kegiatan K3 sejak 2017. Saring menurut kegiatan atau tahun, lalu buka fotonya.</p>
   </PageHero>
 
-  <div class="sticky top-16 z-30 border-b border-tinta-100 bg-kertas/90 backdrop-blur" data-saring>
+  <div class="sticky top-16 z-30 border-b border-tinta-100 bg-kertas/90 backdrop-blur" data-filter-galeri>
     <div class="mx-auto max-w-6xl space-y-2 px-4 py-3 sm:px-6">
       <div class="flex gap-2 overflow-x-auto" role="group" aria-label="Saring menurut kegiatan">
         <button type="button" class="chip" data-album-pilih="" aria-pressed="true">Semua</button>
@@ -30,14 +30,14 @@ const daftarTahun = [...new Set(semuaFoto.flatMap((f) => (f.tahun ? [f.tahun] : 
         <Icon name="CalendarDays" class="size-4 shrink-0 text-tinta-500" />
         <button type="button" class="chip chip-kecil" data-tahun-pilih="" aria-pressed="true">Semua tahun</button>
         {daftarTahun.map((t) => <button type="button" class="chip chip-kecil" data-tahun-pilih={t} aria-pressed="false">{t}</button>)}
-        <span class="ml-auto whitespace-nowrap pl-3 text-sm text-slate-500" aria-live="polite" data-saring-jumlah>{semuaFoto.length} foto</span>
+        <span class="ml-auto whitespace-nowrap pl-3 text-sm text-slate-500" aria-live="polite" data-filter-jumlah>{semuaFoto.length} foto</span>
       </div>
     </div>
   </div>
 
   <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <Galeri album={album} />
-    <p data-saring-kosong hidden class="tulisan py-16 text-center text-3xl text-tinta-600">Belum ada foto untuk pilihan ini.</p>
+    <p data-filter-kosong hidden class="tulisan py-16 text-center text-3xl text-tinta-600">Belum ada foto untuk pilihan ini.</p>
     <p class="mt-8 text-sm text-slate-500">Cuplikan liputan adalah milik media terkait dan ditampilkan dengan menyebutkan sumbernya.</p>
   </div>
 
@@ -78,10 +78,10 @@ const daftarTahun = [...new Set(semuaFoto.flatMap((f) => (f.tahun ? [f.tahun] : 
 </style>
 
 <script>
-  const kotak = document.querySelector("[data-saring]");
+  const kotak = document.querySelector("[data-filter-galeri]");
   const butir = [...document.querySelectorAll<HTMLElement>("[data-galeri] > li")];
-  const jumlah = document.querySelector("[data-saring-jumlah]");
-  const kosong = document.querySelector<HTMLElement>("[data-saring-kosong]");
+  const jumlah = document.querySelector("[data-filter-jumlah]");
+  const kosong = document.querySelector<HTMLElement>("[data-filter-kosong]");
   let album = "";
   let tahun = "";
 
