@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -174,6 +175,9 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   String? _galatServer;
   StatusPendaftar? _hasil;
 
+  /// Pilihan mapel yang tersisa sesudah [_buangMapelHilang]; null bila tidak ada yang dibuang atau pilihannya sudah diubah lagi.
+  List<String>? _mapelSisa;
+
   ProgramBimbel get _program => widget.program;
 
   @override
@@ -192,8 +196,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     if (draf != null && _isian.daripadaDraf(draf)) {
       _drafDipulihkan = true;
       _adaDraf = true;
-      _isian.pilihanMapel.removeWhere((id) => _program.mapelId(id) == null);
     }
+    _buangMapelHilang();
 
     _isian.mulaiPantau();
     _isian.addListener(_berubah);
@@ -205,7 +209,16 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     // Profil berubah (mis. baru disimpan di halaman Profil) atau panitia mengubah pertanyaan: formulir ikut yang terbaru.
     _isian.akun = widget.profil;
     _isian.pertanyaan = widget.program.aturan(widget.peran).pertanyaan;
+    _buangMapelHilang();
     if (_sudahKirim) periksaUlangIsian(_form);
+  }
+
+  /// Buang pilihan mapel yang sudah dihapus panitia dari program. Mapel itu tidak ada di daftar centang, jadi pendaftar tidak bisa
+  /// melepasnya sendiri, sedangkan server menolak kiriman yang memuatnya.
+  void _buangMapelHilang() {
+    final semula = _isian.pilihanMapel.length;
+    _isian.pilihanMapel.removeWhere((id) => _program.mapelId(id) == null);
+    if (_isian.pilihanMapel.length < semula) _mapelSisa = List.of(_isian.pilihanMapel);
   }
 
   /// Buka Profil di atas formulir ini; Profil kembali ke sini (pop) setelah disimpan.
@@ -217,6 +230,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   void _berubah() {
     if (!mounted) return;
     if (_hasil == null) _adaDraf = tulisDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, _isian.keDraf(), sekarang: _sekarang);
+    if (!listEquals(_mapelSisa, _isian.pilihanMapel)) _mapelSisa = null;
     setState(() {});
     if (_sudahKirim) periksaUlangIsian(_form);
   }
@@ -535,7 +549,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
     final isiBagian = <BagianForm, Widget Function()>{
       BagianForm.akun: () => BagianDataAkun(isian: _isian, email: widget.email, keProfil: _keProfil, nonaktif: nonaktif),
-      BagianForm.staf: () => BagianStaf(isian: _isian, program: p, nonaktif: nonaktif),
+      BagianForm.staf: () => BagianStaf(isian: _isian, program: p, mapelDibuang: _mapelSisa != null, nonaktif: nonaktif),
       BagianForm.pertanyaan: () => BagianPertanyaan(isian: _isian, programId: p.id, nonaktif: nonaktif),
       BagianForm.persetujuan: () => BagianPersetujuan(isian: _isian, tampilNama: p.tampilNama, nonaktif: nonaktif),
     };

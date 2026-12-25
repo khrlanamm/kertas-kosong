@@ -141,6 +141,12 @@ Future<void> _lengkapiStaf(WidgetTester tester, {List<String> mapel = const ['pk
 
 const Map<String, Object?> _setujuDewasa = {'data': true, 'versi': Kontrak.versiKebijakan, 'rekaman': true, 'kontrak': true};
 
+/// Program contoh tanpa mapel [id], seperti sesudah panitia menghapusnya di langkah Struktur.
+ProgramBimbel _programTanpaMapel(String id) {
+  final mapel = kasusSah('program').firstWhere((k) => k.nama.startsWith('bimbel lengkap')).data['mapel'] as List;
+  return programDaftar(timpa: {'mapel': [for (final m in mapel) if ((m as Map)['id'] != id) m]});
+}
+
 /// Program contoh yang pertanyaan pesertanya [pertanyaan].
 ProgramBimbel _programTanya(List<Map<String, Object?>> pertanyaan) => programDaftar(
   timpa: {
@@ -1260,6 +1266,51 @@ void main() {
       final data = _payload(p)['data'] as Map;
       expect(data['pilihanMapel'], ['pk', 'pm']);
       expect(data['pengalaman'], 'Pernah mengajar privat dua tahun.');
+    });
+
+    group('mapel yang sudah dihapus panitia', () {
+      const hilang = 'Mapel yang pernah kamu pilih sudah tidak ada di program ini.';
+
+      Future<List<Object?>> mapelTerkirim(WidgetTester tester, Pasangan p) async {
+        await centang(tester, 'setuju-data');
+        await centang(tester, 'setuju-rekaman');
+        await centang(tester, 'setuju-kesanggupan');
+        await kirim(tester);
+        return (_payload(p)['data'] as Map)['pilihanMapel'] as List;
+      }
+
+      testWidgets('dibuang dari isian dengan pemberitahuan sampai pilihannya diubah; sisanya tersimpan', (tester) async {
+        final p = await pasangForm(tester, peran: 'tentor', saya: pendaftarContoh(nama: 'tentor menunggu'), program: _programTanpaMapel('pk'));
+        expect(find.text(hilang), findsOneWidget);
+        expect(tester.widget<Label>(find.byKey(const ValueKey('nomor-mapel-pm'))).teks, 'Pilihan 1');
+        await isi(tester, 'isian-pengalaman', 'Pernah mengajar privat tiga tahun.');
+        expect(find.text(hilang), findsOneWidget, reason: 'isian lain tidak menghilangkannya');
+        await centang(tester, 'mapel-pu');
+        expect(find.text(hilang), findsNothing);
+        expect(await mapelTerkirim(tester, p), ['pm', 'pu']);
+      });
+
+      testWidgets('dihapus selama formulir terbuka: hasilnya sama', (tester) async {
+        final p = await pasangForm(tester, peran: 'tentor', saya: pendaftarContoh(nama: 'tentor menunggu'));
+        expect(find.text(hilang), findsNothing);
+        p.repo.isiProgram(_pid, _programTanpaMapel('pk'));
+        await tester.pumpAndSettle();
+        expect(find.text(hilang), findsOneWidget);
+        expect(await mapelTerkirim(tester, p), ['pm']);
+      });
+
+      testWidgets('dari draf: diberi tahu juga', (tester) async {
+        final draf = PenyimpanDrafMemori({
+          kunciDrafForm(uid: uidPesertaContoh, programId: _pid, peran: 'tentor'): jsonEncode({
+            'v': 2,
+            't': waktuBuka.millisecondsSinceEpoch,
+            'mapel': ['pk'],
+          }),
+        });
+        await pasangForm(tester, peran: 'tentor', program: _programTanpaMapel('pk'), draf: draf);
+        expect(find.text(hilang), findsOneWidget);
+        expect(find.textContaining('Pilihan 1'), findsOneWidget, reason: 'hanya keterangan urutan pilihan; tidak ada mapel yang terpilih');
+      });
     });
 
     testWidgets('ditolak: alasan tampil, tanpa tombol kirim, dan foto tidak dimuat', (tester) async {
