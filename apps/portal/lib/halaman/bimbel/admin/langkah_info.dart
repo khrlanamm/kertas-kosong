@@ -77,7 +77,7 @@ class _LangkahInfoState extends ConsumerState<LangkahInfo> {
     final b = _berakhir;
     final min = batasBerakhirMinimal(_p.fase, _p.poin.abstrakHari);
     if (!_p.bimbel || b == null || min == null || !b.isBefore(min)) return null;
-    return 'Tanggal berakhir harus minimal ${tanggalBatasBerakhir(_p.fase, _p.poin.abstrakHari)}.';
+    return 'Tanggal berakhir harus minimal ${formatTanggal(min)}.';
   }
 
   String? _galatJudul() {

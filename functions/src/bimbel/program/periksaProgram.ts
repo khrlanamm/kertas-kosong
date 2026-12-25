@@ -18,6 +18,7 @@ import {
   type MasukanPertanyaanPendaftaran,
 } from "../skema.js";
 import { konfigPeran, type ProgramPeran } from "../peran.js";
+import { tanggalPanjang } from "../sertifikat/murni.js";
 import { periksaStruktur } from "../struktur.js";
 import { WAKTU_MAKS_MS, nilaiAwalProgram, type DokumenProgram } from "./bawaan.js";
 
@@ -248,8 +249,9 @@ const punyaPendaftar = (d: Readonly<DokumenProgram>): boolean =>
  * struktur lewat `periksaStruktur`, rentang poin, kuota, batas `berakhir`, bentuk dokumen), terakhir transisi status yang
  * tidak butuh database (selesai, kembali ke draf). Gerbang kesiapan saat terbit dijalankan pengendali.
  *
- * Perubahan `fase` tanpa `berakhir` baru: `berakhir` dihitung ulang bila belum diatur atau masih sama dengan nilai
- * bawaan lama; selain itu `berakhir` dibiarkan dan keluar peringatan. Kuota 0 pada bimbel disimpan sebagai null.
+ * Perubahan `fase` atau masa abstrak (`poin`) tanpa `berakhir` baru: `berakhir` dihitung ulang bila belum diatur atau masih sama
+ * dengan nilai bawaan lama, dan tanggal barunya masuk peringatan (A-209); selain itu `berakhir` dibiarkan, dengan peringatan bila
+ * fasenya berubah. Kuota 0 pada bimbel disimpan sebagai null.
  */
 export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   const { lama, sekarangMs } = m;
@@ -333,9 +335,9 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     if (terapan.kuota !== undefined) terapan.kuota = null;
   }
 
-  // 8. `berakhir` mengikuti fase
+  // 8. `berakhir` mengikuti fase dan masa abstrak
   const peringatan: string[] = [];
-  if (terapan.fase !== undefined && terapan.berakhir === undefined) {
+  if ((terapan.fase !== undefined || terapan.poin !== undefined) && terapan.berakhir === undefined) {
     const bawaanLama = berakhirBawaanMs(dasar.fase, dasar.poin);
     const bawaanBaru = berakhirBawaanMs(gabung.fase, gabung.poin);
     if (bawaanBaru !== bawaanLama) {
@@ -343,8 +345,11 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
       if (berakhirLama === null || berakhirLama === bawaanLama) {
         gabung.berakhir = bawaanBaru;
         terapan.berakhir = bawaanBaru;
-      } else {
-        peringatan.push(`Tanggal fase berubah, tetapi tanggal berakhir tetap ${tanggalWibDariMs(berakhirLama)}. Periksa kembali.`);
+        if (berakhirLama !== null && bawaanBaru !== null) {
+          peringatan.push(`Tanggal berakhir ikut berubah menjadi ${tanggalPanjang(tanggalWibDariMs(bawaanBaru))}.`);
+        }
+      } else if (terapan.fase !== undefined) {
+        peringatan.push(`Tanggal fase berubah, tetapi tanggal berakhir tetap ${tanggalPanjang(tanggalWibDariMs(berakhirLama))}. Periksa kembali.`);
       }
     }
   }
@@ -424,7 +429,9 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
   if (typeof gabung.berakhir === "number" && akhirFase !== null) {
     const abstrakHari = abstrakHariDari(gabung.poin);
     if (gabung.berakhir < batasBerakhirMinimalMs(akhirFase, abstrakHari)) {
-      return gagal(`Tanggal berakhir harus minimal ${geserTanggal(akhirFase, Math.max(BATAS.berakhirMinHari, abstrakHari))}.`);
+      const minimal = tanggalPanjang(geserTanggal(akhirFase, Math.max(BATAS.berakhirMinHari, abstrakHari)));
+      // Tidak ikut dikirim: yang disimpan fase atau masa abstrak, dan layarnya tidak punya kolom tanggal berakhir.
+      return gagal(`Tanggal berakhir harus minimal ${minimal}.${perubahan.berakhir === undefined ? " Ubah dulu di langkah Info." : ""}`);
     }
   }
 

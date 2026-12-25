@@ -10,6 +10,7 @@
  */
 
 import { kuotaSah, pesanKuota } from "./program/periksaProgram.js";
+import { tanggalPanjang } from "./sertifikat/murni.js";
 import { periksaStrukturPerBagian, rencanaPertemuan, type Struktur } from "./struktur.js";
 import {
   BATAS,
@@ -163,7 +164,7 @@ export function gerbangTerbit(m: MasukanKesiapan): ButirKesiapan[] {
       Number.isInteger(p.abstrakHari) && p.abstrakHari >= hariMin && p.abstrakHari <= hariMaks ? p.abstrakHari : POIN_BAWAAN.abstrakHari;
     if (p.berakhirMs < batasBerakhirMinimalMs(terakhir, abstrakHari)) {
       const hari = Math.max(BATAS.berakhirMinHari, abstrakHari);
-      hasil.push(butir("berakhirTerlaluAwal", `Tanggal berakhir harus minimal ${geserTanggal(terakhir, hari)}.`, "info"));
+      hasil.push(butir("berakhirTerlaluAwal", `Tanggal berakhir harus minimal ${tanggalPanjang(geserTanggal(terakhir, hari))}.`, "info"));
     }
   }
 

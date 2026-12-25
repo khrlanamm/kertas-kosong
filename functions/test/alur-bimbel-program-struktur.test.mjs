@@ -1314,7 +1314,7 @@ describe("kesiapan: blokir dan peringatan program bimbel", () => {
     const r = await aksi(admin, "kesiapan", { programId: id });
     sah("kesiapan", r);
     assert.deepEqual(kode(r.blokir), ["berakhirTerlaluAwal", "kuotaPeserta"]);
-    assert.equal(r.blokir[0].pesan, "Tanggal berakhir harus minimal 2027-04-25.");
+    assert.equal(r.blokir[0].pesan, "Tanggal berakhir harus minimal 25 April 2027.");
     assert.equal(r.tahap, "terbit");
     // dokumen sudah ada tetapi masih kosong: peringatan gerbang mulaiKelas ikut muncul di samping peringatan pendaftaran
     assert.deepEqual(

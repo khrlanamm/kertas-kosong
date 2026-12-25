@@ -182,8 +182,7 @@ describe("gerbang terbit (blokir)", () => {
     assert.deepEqual(gerbangTerbit(ubah((m) => (m.program.berakhirMs = BERAKHIR_MIN))), []);
     const b = gerbangTerbit(ubah((m) => (m.program.berakhirMs = BERAKHIR_MIN - 1)));
     assert.deepEqual(kode(b), ["berakhirTerlaluAwal"]);
-    assert.equal(b[0].pesan, `Tanggal berakhir harus minimal ${geserTanggal("2027-03-21", 14)}.`);
-    assert.equal(b[0].pesan, "Tanggal berakhir harus minimal 2027-04-04.");
+    assert.equal(b[0].pesan, "Tanggal berakhir harus minimal 4 April 2027.");
   });
 
   test("berakhirTerlaluAwal: masa abstrak kurang dari 7 hari memakai minimal 7 hari", () => {
@@ -191,7 +190,7 @@ describe("gerbang terbit (blokir)", () => {
     assert.equal(min7, batasBerakhirMinimalMs("2027-03-21", 7));
     assert.deepEqual(gerbangTerbit(ubah((m) => ((m.program.abstrakHari = 3), (m.program.berakhirMs = min7)))), []);
     const b = gerbangTerbit(ubah((m) => ((m.program.abstrakHari = 3), (m.program.berakhirMs = min7 - 1))));
-    assert.equal(b[0].pesan, "Tanggal berakhir harus minimal 2027-03-28.");
+    assert.equal(b[0].pesan, "Tanggal berakhir harus minimal 28 Maret 2027.");
   });
 
   test("berakhirTerlaluAwal: abstrakHari tidak sah diganti bawaan 14 hari", () => {

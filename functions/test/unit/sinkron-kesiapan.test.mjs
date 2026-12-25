@@ -746,7 +746,7 @@ describe("bangunMasukanKesiapan dengan hitungKesiapan", () => {
     const { program, ...d } = lengkap();
     const awal = hitung({ ...program, berakhir: stempel("2027-04-12T00:00:00Z") }, d);
     assert.deepEqual(kode(awal.blokir), ["berakhirTerlaluAwal"]);
-    assert.match(awal.blokir[0].pesan, /^Tanggal berakhir harus minimal 2027-04-25\.$/);
+    assert.match(awal.blokir[0].pesan, /^Tanggal berakhir harus minimal 25 April 2027\.$/);
     assert.equal(awal.tahap, "terbit");
     const kelebihan = hitung({ ...program, kelas: ["A", "B", "C", "D", "E"] }, d);
     assert.ok(kode(kelebihan.blokir).includes("kelasTidakSah"));
