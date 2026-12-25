@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/model.dart';
@@ -149,11 +151,15 @@ class _KartuOpsi extends StatelessWidget {
                   // Hurufnya sudah disebut di label.
                   child: ExcludeSemantics(
                     child: jamak && dipilih
-                      ? const Icon(Icons.check, size: 18, color: Colors.white)
-                      : Text(
-                          huruf,
-                          style: TextStyle(fontWeight: FontWeight.w700, color: dipilih ? Colors.white : Warna.tintaTua),
-                        ),
+                        ? const Icon(Icons.check, size: 18, color: Colors.white)
+                        // Dengan teks besar hurufnya mengecil supaya tetap di dalam lingkarannya.
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              huruf,
+                              style: TextStyle(fontWeight: FontWeight.w700, color: dipilih ? Colors.white : Warna.tintaTua),
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -188,118 +194,196 @@ class _TabelBs extends StatelessWidget {
   Map<String, bool> get _isi => jawaban is Map ? (jawaban as Map).map((k, v) => MapEntry('$k', v == true)) : {};
   Map<String, bool>? get _kunci => kunci is Map ? (kunci as Map).map((k, v) => MapEntry('$k', v == true)) : null;
 
+  /// Lebar kartu paling kecil untuk menaruh kedua kolom jawaban di samping pernyataannya, pada ukuran teks biasa.
+  static const double _lebarTabel = 480;
+
+  /// Lebar kata terpanjang di [label] pada ukuran teks sekarang. Tempat yang lebih sempit memenggalnya di tengah ("Memperlema/h").
+  static double _lebarKata(BuildContext context, List<String> label, TextStyle? gaya) {
+    final pengukur = TextPainter(textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context));
+    var lebar = 0.0;
+    for (final l in label) {
+      pengukur
+        ..text = TextSpan(text: l, style: gaya)
+        ..layout();
+      lebar = math.max(lebar, pengukur.minIntrinsicWidth);
+    }
+    pengukur.dispose();
+    return lebar;
+  }
+
+  void _pilih(Map<String, bool> isi, String id, bool nilai) {
+    final baru = {...isi};
+    if (baru[id] == nilai) {
+      baru.remove(id);
+    } else {
+      baru[id] = nilai;
+    }
+    onUbah!(baru.isEmpty ? null : baru);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isi = _isi;
     final kunciBs = _kunci;
-    final tema = Theme.of(context);
-    final kolom = MediaQuery.sizeOf(context).width < 520 ? 88.0 : 104.0;
+    final gayaKepala = Theme.of(context).textTheme.labelLarge;
+    final skala = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final kata = _lebarKata(context, soal.labelBs, gayaKepala);
+
+    Widget pilihan(int i, bool nilai, {required bool bertulisan}) {
+      final id = soal.pernyataan[i].id;
+      final label = soal.labelBs[nilai ? 0 : 1];
+      return _PilihBs(
+        label: '$label untuk pernyataan ${i + 1}',
+        tulisan: bertulisan ? label : null,
+        dipilih: isi[id] == nilai,
+        kunci: kunciBs == null ? null : kunciBs[id] == nilai,
+        onTap: onUbah == null ? null : () => _pilih(isi, id, nilai),
+      );
+    }
+
     return Card(
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
-            decoration: const BoxDecoration(
-              color: Warna.tintaMuda,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(Sudut.besar)),
-            ),
-            child: Row(
-              children: [
-                Expanded(child: Text('Pernyataan', style: tema.textTheme.labelLarge)),
-                for (final l in soal.labelBs)
-                  SizedBox(
-                    width: kolom,
-                    child: Text(l, textAlign: TextAlign.center, style: tema.textTheme.labelLarge),
+      child: LayoutBuilder(
+        builder: (context, batas) {
+          final double kolom = math.max(math.min(skala, 1.5) * 104, kata);
+          // Di ponsel dan di pratinjau editor pernyataannya memakai seluruh lebar kartu, dengan kedua jawabannya sebagai tombol di
+          // bawahnya: di samping dua kolom jawaban tersisa kurang dari 100 px untuk rumusnya.
+          final bertumpuk = batas.maxWidth < math.max(_lebarTabel * skala, kolom * 4);
+          final bersebelahan = (batas.maxWidth - 2 * Jarak.s4) / 2 >= _PilihBs.lebarLingkaran + kata;
+          return Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
+                decoration: const BoxDecoration(
+                  color: Warna.tintaMuda,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(Sudut.besar)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Pernyataan', style: gayaKepala)),
+                    if (!bertumpuk)
+                      for (final l in soal.labelBs)
+                        SizedBox(
+                          width: kolom,
+                          child: Text(l, textAlign: TextAlign.center, style: gayaKepala),
+                        ),
+                  ],
+                ),
+              ),
+              for (var i = 0; i < soal.pernyataan.length; i++) ...[
+                if (i > 0) const Divider(height: 1),
+                if (bertumpuk)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s3, Jarak.s4, Jarak.s1),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Konten(soal.pernyataan[i].teks, soal: true, tautanAktif: onUbah == null),
+                        const SizedBox(height: Jarak.s1),
+                        if (bersebelahan)
+                          Row(
+                            children: [
+                              for (final nilai in [true, false]) Expanded(child: pilihan(i, nilai, bertulisan: true)),
+                            ],
+                          )
+                        else
+                          for (final nilai in [true, false]) pilihan(i, nilai, bertulisan: true),
+                      ],
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s1),
+                    child: Row(
+                      children: [
+                        Expanded(child: Konten(soal.pernyataan[i].teks, soal: true, tautanAktif: onUbah == null)),
+                        for (final nilai in [true, false])
+                          SizedBox(
+                            width: kolom,
+                            child: Center(child: pilihan(i, nilai, bertulisan: false)),
+                          ),
+                      ],
+                    ),
                   ),
               ],
-            ),
-          ),
-          for (var i = 0; i < soal.pernyataan.length; i++) ...[
-            if (i > 0) const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(child: Konten(soal.pernyataan[i].teks, soal: true, tautanAktif: onUbah == null)),
-                  for (final nilai in [true, false])
-                    SizedBox(
-                      width: kolom,
-                      child: Center(
-                        child: _PilihBs(
-                          label: '${soal.labelBs[nilai ? 0 : 1]} untuk pernyataan ${i + 1}',
-                          dipilih: isi[soal.pernyataan[i].id] == nilai,
-                          kunci: kunciBs == null ? null : kunciBs[soal.pernyataan[i].id] == nilai,
-                          onTap: onUbah == null
-                              ? null
-                              : () {
-                                  final baru = {...isi};
-                                  final id = soal.pernyataan[i].id;
-                                  if (baru[id] == nilai) {
-                                    baru.remove(id);
-                                  } else {
-                                    baru[id] = nilai;
-                                  }
-                                  onUbah!(baru.isEmpty ? null : baru);
-                                },
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ],
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _PilihBs extends StatelessWidget {
-  const _PilihBs({required this.label, required this.dipilih, this.kunci, this.onTap});
+  const _PilihBs({required this.label, required this.tulisan, required this.dipilih, this.kunci, this.onTap});
 
+  /// Namanya untuk pembaca layar, lengkap dengan nomor pernyataannya.
   final String label;
+
+  /// Tulisan di samping lingkarannya. Null di dalam tabel, yang menulisnya sekali di kepala kolom.
+  final String? tulisan;
   final bool dipilih;
 
   /// true jika kolom ini kunci jawabannya (mode pembahasan).
   final bool? kunci;
   final VoidCallback? onTap;
 
+  static const double _diameter = 28;
+
+  /// Lingkarannya beserta jarak ke [tulisan].
+  static const double lebarLingkaran = _diameter + Jarak.s2;
+
   @override
   Widget build(BuildContext context) {
+    final tulisan = this.tulisan;
     final keliru = dipilih && kunci == false;
     final tepi = kunci == true ? Warna.benar : (keliru ? Warna.salah : (dipilih ? Warna.tinta : Warna.garisTegas));
     final keterangan = kunci == true ? ', jawaban benar' : (keliru ? ', jawabanmu salah' : '');
+    final lingkaran = Container(
+      width: _diameter,
+      height: _diameter,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: dipilih ? (keliru ? Warna.salah : (kunci == true ? Warna.benar : Warna.tinta)) : Colors.white,
+        border: Border.all(color: tepi, width: kunci == true ? 3 : 2),
+      ),
+      // Pembahasan tidak boleh mengandalkan warna: jawaban keliru bertanda silang, kunci yang tidak dipilih bertanda centang.
+      child: keliru
+          ? const Icon(Icons.close, size: 16, color: Colors.white)
+          : dipilih
+          ? const Icon(Icons.check, size: 16, color: Colors.white)
+          : kunci == true
+          ? const Icon(Icons.check, size: 16, color: Warna.benar)
+          : null,
+    );
     return Semantics(
       button: onTap != null,
       selected: dipilih,
       label: '$label$keterangan',
-      child: InkResponse(
-        onTap: onTap,
-        radius: 24,
-        // Daerah sentuh 48 x 48; lingkarannya sendiri tetap 28.
-        child: SizedBox.square(
-          dimension: 48,
-          child: Center(
-            child: Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: dipilih ? (keliru ? Warna.salah : (kunci == true ? Warna.benar : Warna.tinta)) : Colors.white,
-                border: Border.all(color: tepi, width: kunci == true ? 3 : 2),
+      // Daerah sentuh paling kecil 48 x 48; lingkarannya sendiri tetap 28.
+      child: tulisan == null
+          ? InkResponse(
+              onTap: onTap,
+              radius: 24,
+              child: SizedBox.square(dimension: 48, child: Center(child: lingkaran)),
+            )
+          : InkResponse(
+              onTap: onTap,
+              containedInkWell: true,
+              highlightShape: BoxShape.rectangle,
+              borderRadius: Sudut.rKecil,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  children: [
+                    lingkaran,
+                    const SizedBox(width: Jarak.s2),
+                    // Sudah disebut di label.
+                    Expanded(child: ExcludeSemantics(child: Text(tulisan, style: Theme.of(context).textTheme.labelLarge))),
+                  ],
+                ),
               ),
-              // Pembahasan tidak boleh mengandalkan warna: jawaban keliru bertanda silang, kunci yang tidak dipilih bertanda centang.
-              child: keliru
-                  ? const Icon(Icons.close, size: 16, color: Colors.white)
-                  : dipilih
-                  ? const Icon(Icons.check, size: 16, color: Colors.white)
-                  : kunci == true
-                  ? const Icon(Icons.check, size: 16, color: Warna.benar)
-                  : null,
             ),
-          ),
-        ),
-      ),
     );
   }
 }
