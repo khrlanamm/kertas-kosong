@@ -35,6 +35,9 @@ class DialogTambahHadir extends ConsumerStatefulWidget {
 }
 
 class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
+  /// Mereka juga tidak bisa dicatat hadir, dan justru merekalah yang ditolak saat memindai lalu minta dicatat manual.
+  static const String _tidakMuncul = 'Peserta yang belum diterima atau belum berkelas tidak muncul di sini.';
+
   final TextEditingController _kueri = TextEditingController();
   List<PesertaCari>? _hasil;
 
@@ -155,10 +158,18 @@ class _DialogTambahHadirState extends ConsumerState<DialogTambahHadir> {
             ],
             const SizedBox(height: Jarak.s2),
             if (hasil != null && hasil.isEmpty)
-              const Text('Tidak ada peserta dengan nama itu. Periksa ejaan nama depannya.')
+              const Text('Tidak ada peserta dengan nama itu. Periksa ejaan nama depannya. $_tidakMuncul')
             else if (hasil != null) ...[
               if (_kueriSingkat case final singkat?)
-                Semantics(liveRegion: true, child: Text('${namaLengkap ? '' : 'Portal memakai nama singkat. '}Menampilkan hasil untuk "$singkat".')),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    namaLengkap
+                        ? 'Menampilkan hasil untuk "$singkat".'
+                        : 'Portal memakai nama singkat, jadi yang tampil cocok dengan "$singkat" dan bisa orang lain. '
+                              'Cocokkan kelasnya sebelum mencatat hadir. $_tidakMuncul',
+                  ),
+                ),
               for (final p in hasil)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: Jarak.s2),

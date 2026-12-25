@@ -830,7 +830,7 @@ void main() {
 
     // Server mencocokkan awalan nama tampil ("Siti A."), jadi nama lengkap tidak pernah ketemu dengan sendirinya.
     group('nama lengkap di Tambah hadir manual (A-214)', () {
-      const kosong = 'Tidak ada peserta dengan nama itu. Periksa ejaan nama depannya.';
+      const kosong = 'Tidak ada peserta dengan nama itu. Periksa ejaan nama depannya. Peserta yang belum diterima atau belum berkelas tidak muncul di sini.';
       const tampilSitiA = {'uid': 'uid-peserta-3', 'nama': 'Siti A.', 'kelas': 'B'};
 
       /// Dialog terbuka; `cariPeserta` menjawab [hasil] menurut kuerinya, dan kosong untuk kueri lain.
@@ -863,7 +863,9 @@ void main() {
 
         await cari(tester, 'Siti Aminah');
         expect(kueri(env), ['Siti Aminah', 'Siti A']);
-        const keterangan = 'Portal memakai nama singkat. Menampilkan hasil untuk "Siti A".';
+        const keterangan =
+            'Portal memakai nama singkat, jadi yang tampil cocok dengan "Siti A" dan bisa orang lain. Cocokkan kelasnya sebelum mencatat hadir. '
+            'Peserta yang belum diterima atau belum berkelas tidak muncul di sini.';
         expect(find.text(keterangan), findsOneWidget);
         expect(tester.getTopLeft(find.text(keterangan)).dy, lessThan(tester.getTopLeft(find.text('Siti A.')).dy));
         await ketuk(tester, find.text('Catat hadir Siti A.'));
@@ -873,7 +875,7 @@ void main() {
         // Nama yang langsung ketemu: satu panggilan, keterangannya hilang.
         await cari(tester, 'Budi');
         expect(kueri(env), ['Siti Aminah', 'Siti A', 'Budi']);
-        expect(find.textContaining('Menampilkan hasil untuk'), findsNothing);
+        expect(find.textContaining('nama singkat'), findsNothing);
         expect(find.text('Budi S.'), findsOneWidget);
       });
 
@@ -914,7 +916,7 @@ void main() {
           await cari(tester, nama);
           expect(kueri(env).sublist(sebelum), dipanggil);
           expect(find.text(kosong), findsOneWidget, reason: nama);
-          expect(find.textContaining('Menampilkan hasil untuk'), findsNothing, reason: nama);
+          expect(find.textContaining('nama singkat'), findsNothing, reason: nama);
         }
       });
 
@@ -929,7 +931,7 @@ void main() {
         expect(kueri(env), ['Siti Aminah', 'Siti A']);
         expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
         expect(find.text(kosong), findsNothing);
-        expect(find.textContaining('Menampilkan hasil untuk'), findsNothing);
+        expect(find.textContaining('nama singkat'), findsNothing);
       });
     });
 
