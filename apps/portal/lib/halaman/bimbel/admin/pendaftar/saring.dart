@@ -37,6 +37,13 @@ bool belumBerkelas(PendaftarProgram d, List<String> kelasProgram) => d.kelas == 
 final String pesanPendaftarTerpotong =
     'Program ini punya lebih dari ${Kontrak.kueriPendaftarAktif.limit} pendaftar. Sebagian orang tidak tampil di sini (tidak menurut urutan daftar), tidak ikut dicari, dan tidak ada di CSV.';
 
+/// Cara melihat lagi yang ditolak (A-212): mereka keluar dari daftar utama, jadi hitungan, dialog Tolak, dan pesan sesudahnya
+/// menyebut jalannya.
+const String petunjukFilterDitolak = 'pilih filter Status "Tidak diterima"';
+
+/// Kalimat terakhir setiap dialog Tolak.
+const String penutupDialogTolak = 'Keputusan ini masih bisa diubah lagi: $petunjukFilterDitolak, lalu buka orangnya.';
+
 /// Asal ringkas: sekolah atau kampus menurut jenjang; kosong bila tidak ada.
 String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
 

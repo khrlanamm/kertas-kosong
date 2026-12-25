@@ -121,6 +121,26 @@ void main() {
       expect(find.textContaining('tidak diterima'), findsNothing);
     });
 
+    testWidgets('angka di tab, ringkasan, dan kuota sama di semua filter; petunjuk menyebut di mana yang ditolak dilihat (A-212)', (tester) async {
+      await _pasang(tester, ditolak: [_ditolak('x1', nama: 'Tono Ditolak', menit: 5), _ditolak('x2', nama: 'Umi Ditolak', menit: 6)]);
+      final petunjuk = find.text('Pendaftar yang ditolak tidak dihitung di sini. Untuk melihatnya, pilih filter Status "Tidak diterima".');
+      void angkaTetap(String saat) {
+        for (final teks in ['Peserta (2)', 'Tentor (0)', '2 pendaftar', '1 menunggu', '1 diterima', 'Kuota 2/200']) {
+          expect(find.text(teks), findsOneWidget, reason: '$saat: $teks');
+        }
+      }
+
+      angkaTetap('awal');
+      expect(petunjuk, findsOneWidget);
+      await _pilihStatus(tester, 'Tidak diterima');
+      angkaTetap('filter Tidak diterima');
+      expect(find.text('2 tidak diterima'), findsOneWidget);
+      expect(petunjuk, findsNothing);
+      await _pilihStatus(tester, 'Menunggu');
+      angkaTetap('filter Menunggu');
+      expect(petunjuk, findsOneWidget);
+    });
+
     testWidgets('memuat daftar ditolak: tampil indikator, bukan "tidak ada"', (tester) async {
       await _pasang(tester);
       await _pilihStatusTanpaTunggu(tester, 'Tidak diterima');

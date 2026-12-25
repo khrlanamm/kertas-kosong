@@ -166,6 +166,18 @@ void main() {
       expect(find.text('Batalkan pendaftaran'), findsNothing);
     });
 
+    testWidgets('ditolak sesudah tercatat hadir: hanya kartu statusnya; yang diterima tetap melihat jam hadirnya sesudah absen ditutup (A-212)', (tester) async {
+      const jam = 'Kamu tercatat hadir pukul 08.10 WIB.';
+      final hadir = (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr);
+      for (final program in [seminarContoh(), seminarContoh(nama: 'seminar dengan absen ditutup setelah dibuka ulang')]) {
+        await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(program, saya: _saya(status: StatusPendaftar.ditolak, hadir: hadir)), sekarang: sekarangSeminar);
+        expect(find.byKey(const ValueKey('kartu-absen-seminar')), findsNothing);
+        expect(find.text(jam), findsNothing);
+        await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(program, saya: _saya(hadir: hadir)), sekarang: sekarangSeminar);
+        expect(find.text(jam), findsOneWidget);
+      }
+    });
+
     testWidgets('masih menunggu saat absen dibuka: minta bantuan panitia, tanpa tombol Absen', (tester) async {
       await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh(), saya: _saya(status: StatusPendaftar.menunggu)), sekarang: sekarangSeminar);
       expect(find.textContaining('Minta bantuan panitia di lokasi.'), findsOneWidget);

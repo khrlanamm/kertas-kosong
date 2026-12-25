@@ -338,9 +338,10 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
           ),
         ),
       ),
-      if (saya?.hadir != null || (absenDibuka && saya != null && saya.status != StatusPendaftar.ditolak)) ...[
+      // Yang ditolak hanya melihat kartu statusnya, juga bila ia sempat tercatat hadir (A-212).
+      if (saya != null && saya.status != StatusPendaftar.ditolak && (saya.hadir != null || absenDibuka)) ...[
         const SizedBox(height: Jarak.s3),
-        _KartuAbsenSeminar(program: p, saya: saya!, absenDibuka: absenDibuka),
+        _KartuAbsenSeminar(program: p, saya: saya, absenDibuka: absenDibuka),
       ],
     ];
   }
