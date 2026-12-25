@@ -100,7 +100,7 @@ Negatif:
 - Berkas PDF lebih dari 2 MB ditolak saat dipilih.
 - Mendaftar sebelum **Buka** atau sesudah **Tutup**: "Pendaftaran peserta belum dibuka." dan "Pendaftaran peserta sudah ditutup."
 - Mengirim tanpa mencentang persetujuan atau tanpa jawaban wajib: formulir menolak, menggulir ke isian pertama yang salah, dan menulis daftarnya di atas tombol kirim. Mengetuk satu baris daftar itu membawa ke isiannya. Sebelum tombol kirim ditekan, isian yang masih kosong tidak ditandai merah.
-- Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: berhasil, dan bisa mendaftar lagi.
+- Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: dialognya menyebut bahwa jawaban dan berkasnya ikut terhapus, dan sampai kapan ia bisa mendaftar lagi. Setelah **Ya, batalkan**: berhasil, dan bisa mendaftar lagi.
 
 Centang:
 
@@ -147,13 +147,15 @@ Langkah:
 2. Langkah **Penempatan**: tekan **Saran penempatan** atau pilih manual (tentor di kelas A mapel PU, fasilitator mapel PU), lalu **Simpan penempatan**.
 3. Masuk sebagai tiap peran dan buka `/beranda`: peserta melihat kelasnya, tentor melihat "Slot mengajarmu", fasilitator melihat "Beranda fasilitator".
 4. Admin menekan **Tolak** pada fasilitator yang sudah ditempatkan, lalu cek langkah **Penempatan**: slotnya kosong lagi. Terima kembali dan tempatkan lagi.
-5. Uji kuota: turunkan kuota peserta sama dengan jumlah pendaftar, lalu minta akun lain mendaftar dan satu pendaftar lama menekan **Ubah data**.
-6. Uji "ditolak lengket": **Tolak** satu peserta, biarkan akun itu mendaftar ulang. Lalu admin menekan **Hapus pendaftar** (ketik HAPUS) dan akun itu mendaftar ulang.
+5. Uji catatan: sebelum memutuskan satu pendaftar peserta, admin mengisi **Catatan untuk pendaftar** dan menyimpannya. Lalu terima pendaftar itu tanpa kelas, buka berandanya, dan baru tempatkan di kelas.
+6. Uji kuota: turunkan kuota peserta sama dengan jumlah pendaftar, lalu minta akun lain mendaftar dan satu pendaftar lama menekan **Ubah data**.
+7. Uji "ditolak lengket": **Tolak** satu peserta, biarkan akun itu mendaftar ulang. Lalu admin menekan **Hapus pendaftar** (ketik HAPUS) dan akun itu mendaftar ulang.
 
 Hasil yang diharapkan:
 
 - Peserta berkelas melihat kelasnya; tentor dan fasilitator melihat slotnya.
 - Menolak orang yang sudah ditempatkan mengeluarkannya dari slot dan dari akses kelas.
+- Catatan panitia tampil di beranda pendaftar tanpa memuat ulang, dan **Ubah data** ada di bawahnya. Sesudah diterima tanpa kelas, berandanya menulis "Kamu diterima!" dengan catatan yang sama; begitu kelasnya terisi, beranda lengkap tampil.
 - Kuota penuh menolak pendaftar baru dengan "Kuota pendaftaran sudah penuh." Pendaftar lama tetap bisa menyimpan perubahannya.
 - Peserta yang ditolak mendapat "Pendaftaranmu di program ini tidak diterima." saat mendaftar ulang; setelah **Hapus pendaftar** ia bisa mendaftar lagi.
 - Bagian "Kesiapan program" mengurangi peringatan seiring penempatan selesai.
@@ -226,7 +228,7 @@ Langkah dan hasil:
 | Kamera ponsel, sudah login | Peserta memindai QR dengan kamera bawaan ponsel | Halaman absen terbuka dan langsung mengirim: "Absen berhasil", poin bertambah sebanyak poin hadir, dan peringkat tampil. Memindai lagi menghasilkan "Kamu sudah absen". |
 | Belum login | Buka tautan QR di peramban baru tanpa sesi login | Diarahkan ke halaman masuk dengan kalimat "Masuk untuk absen.", bukan di mode membuat akun. Setelah masuk, kembali ke halaman absen dan absen terkirim otomatis. |
 | Browser dalam aplikasi | Kirim tautan absen ke diri sendiri lewat Instagram atau WhatsApp, lalu buka di dalam aplikasi | Muncul peringatan "Buka di Chrome atau Safari bila gagal masuk". Setelah tautan disalin dan dibuka di Chrome atau Safari, absen berhasil. |
-| Kode 6 digit | Peserta membuka tombol **Absen** di berandanya (atau `/absen`), memilih pertemuan, dan mengetik kode dengan spasi atau strip | Absen berhasil. |
+| Kode 6 digit | Peserta membuka tombol **Absen** di berandanya (atau `/absen`), memilih pertemuan, dan mengetik kode dengan spasi atau strip | Absen berhasil. Di berandanya tombol **Absen** pertemuan itu berganti menjadi "Kamu sudah absen" beserta waktunya. |
 | Kode kedaluwarsa | Simpan tangkapan layar kode, tunggu lebih dari 2 menit, lalu pindai atau ketik | "Kode tidak valid atau sudah kedaluwarsa." |
 | Absen ditutup | Fasilitator menekan **Tutup absen**; peserta lain mencoba | "Absen belum dibuka atau sudah ditutup." Setelah **Buka absen lagi**, peserta lain bisa absen. |
 | Lintas kelas | Peserta kelas A memindai pertemuan kelas B | Berhasil, ditandai "lintas kelas", poin sebesar poin hadir ditambah tambahan lintas kelas, dan lencana Lintas kelas terbuka. |
@@ -339,11 +341,11 @@ Langkah:
 1. Pilih pertemuan yang sudah selesai (sebelum hari ini) dan pasang rekamannya lewat **Pasang rekaman**.
 2. Peserta yang tidak hadir di pertemuan itu membuka halamannya: bagian "Tidak sempat hadir? Kirim abstrak". Isi ringkasan (paling sedikit 100 karakter) dan tekan **Kirim abstrak**.
 3. Fasilitator membuka layar QR pertemuan itu, bagian **Abstrak menunggu tinjauan**, lalu menekan **Terima**.
-4. Uji **Tolak** dengan catatan pada abstrak lain, lalu peserta menekan **Perbaiki dan kirim ulang**.
+4. Uji **Tolak** dengan catatan pada abstrak lain. Peserta membuka berandanya, mengetuk pertemuan itu di kartu **Kelas yang bisa kamu kejar**, lalu menekan **Perbaiki dan kirim ulang**.
 
 Hasil yang diharapkan:
 
-- Setelah diterima, status peserta menjadi "Diterima, +5 poin" dan total poin bertambah 5. Abstrak yang ditolak bisa diperbaiki dan dikirim ulang.
+- Setelah diterima, status peserta menjadi "Diterima, +5 poin" dan total poin bertambah 5. Abstrak yang ditolak bisa diperbaiki dan dikirim ulang, dan pertemuannya hilang dari kartu di beranda selama menunggu tinjauan lagi.
 - Negatif: ringkasan di bawah 100 karakter ditolak; peserta yang hadir di pertemuan itu tidak ditawari abstrak; sesudah masa abstrak lewat tombol kirim hilang ("Batas waktu mengubah abstrak sudah lewat."). Untuk menguji batas waktu, ubah **Masa abstrak (hari)** menjadi 1 pada program uji dan pakai pertemuan yang selesai lebih dari sehari lalu.
 
 Centang:
