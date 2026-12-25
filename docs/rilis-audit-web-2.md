@@ -1,8 +1,8 @@
-# Rilis: perbaikan website tahap 2 (Desember 2026)
+# Rilis: perbaikan website tahap 2 (25 Desember 2026)
 
 Tahap kedua dari audit website, lanjutan dari [tahap 1](rilis-audit-web-1.md). Semua temuan dan statusnya ada di [audit-web-2026-12.md](audit-web-2026-12.md).
 
-- Status: **belum tayang**.
+- Status: **tayang sejak 25 Desember 2026 pukul 14.43 WIB** dengan izin pemilik, dari commit `9f36f5a`, tag `rilis-audit-web-2-2026-12-25`.
 - Yang di-deploy hanya `hosting:kertas-kosong` (website). Portal, fungsi, rules, dan indeks tidak berubah.
 - Daftar foto (`apps/web/media.txt`) tidak berubah. Satu gambar baru, `apps/web/public/twibbon/ayo-kuliah-2027.webp`, ada di git karena hanya berisi bingkai.
 
@@ -39,8 +39,8 @@ Tujuh peninjau memeriksa seluruh perubahan rilis ini: kode, kecocokan fakta, aks
 
 ## Sesudah deploy
 
-- [ ] Semua halaman di produksi sama persis dengan hasil build.
-- [ ] `/privasi` menulis tanggal rilis yang sebenarnya dan versi persetujuan `2026-12-08`.
+- [x] Semua halaman di produksi sama persis dengan hasil build (29 dari 29), dan 16 pengalihan menuju tempat yang benar.
+- [x] `/privasi` menulis tanggal rilis yang sebenarnya dan versi persetujuan `2026-12-08`.
 - [ ] `/ayo-terlibat#donasi`, `/panduan-relawan`, `/galeri`, dan `/twibbon/ayo-kuliah-2027` dicoba di HP sungguhan.
 
 ## Yang harus diingat
