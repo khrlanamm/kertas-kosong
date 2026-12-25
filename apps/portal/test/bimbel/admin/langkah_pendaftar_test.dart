@@ -1380,6 +1380,29 @@ void main() {
       ]));
     });
 
+    testWidgets('tentukan kelas: yang diberi kelas oleh admin lain selagi dialognya terbuka dikonfirmasi dulu (A-213)', (tester) async {
+      PendaftarProgram orang(String uid, String nama, {String status = 'diterima', String? kelas}) => buatPeserta(uid, nama: nama, status: status, kelas: kelas);
+      final p = await pasang(tester, _widget, siapkan: isiDasar(daftar: [orang('k1', 'Ani'), orang('k2', 'Budi'), orang('k3', 'Citra')]), tinggi: 1400);
+      programPutuskan(p.fungsi);
+      await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
+      await ketukDi(tester, diBilah('Tentukan kelas'));
+      expect(find.textContaining('sudah punya kelas'), findsNothing);
+      // Admin lain menekan Bagi kelas otomatis, lalu mengembalikan Citra ke menunggu.
+      p.repo.isiPendaftarProgram(pid, [orang('k1', 'Ani', kelas: 'A'), orang('k2', 'Budi', kelas: 'B'), orang('k3', 'Citra', status: 'menunggu')]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('kelas-massal-A')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pindahkan 1 peserta ke Kelas A?'), findsOneWidget);
+      expect(isiAlert(tester), contains('1 dari Kelas B akan pindah ke Kelas A.'));
+      await tester.tap(dalamAlert(find.text('Pindahkan')));
+      await tester.pumpAndSettle();
+      // Status yang dikirim tetap yang dilihat saat dialognya dibuka, jadi server menolak Citra sendiri.
+      expect(putusan(p.fungsi).data, payloadPutuskan([
+        {'uid': 'k2', 'status': 'diterima', 'kelas': 'A', 'dasar': {'status': 'diterima'}},
+        {'uid': 'k3', 'status': 'diterima', 'kelas': 'A', 'dasar': {'status': 'diterima'}},
+      ]));
+    });
+
     for (final (lebar, tinggi, skala) in const [(390.0, 844.0, 1.0), (360.0, 640.0, 2.0)]) {
       testWidgets('dialog massal muat di ${lebar.toInt()}x${tinggi.toInt()} skala $skala (A-212)', (tester) async {
         final daftar = [
@@ -1465,7 +1488,7 @@ void main() {
       await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
       await ketukDi(tester, find.byKey(const ValueKey('pilih-semua')));
       expect(find.text('300 dipilih'), findsOneWidget);
-      expect(find.text('Yang dipilih hanya 300 pendaftar pertama, batas sekali proses.'), findsOneWidget);
+      expect(find.text('Batas sekali proses 300 pendaftar, jadi 1 yang tampil tidak ikut dipilih.'), findsOneWidget);
       await ketukDi(tester, find.text('Kosongkan pilihan'));
       expect(find.text('300 dipilih'), findsNothing);
     });
@@ -1485,7 +1508,7 @@ void main() {
       expect(bilah, findsNothing);
       await ketukDi(tester, semua);
       expect(find.text('120 dipilih'), findsOneWidget);
-      expect(find.textContaining('Yang dipilih hanya'), findsNothing);
+      expect(find.textContaining('Batas sekali proses'), findsNothing);
       await pilihFilter(tester, 'saring-kelas', 'Kelas A');
       expect(bilah, findsNothing);
       await pilihFilter(tester, 'saring-status', 'Menunggu dan diterima');
@@ -1510,16 +1533,91 @@ void main() {
       expect(tetap, findsNothing);
     });
 
-    testWidgets('mengetik di pencarian mengosongkan pilihan; mengganti urutan tidak (A-212)', (tester) async {
-      await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+    // Nama-nama hasil wawancara dicari satu per satu, lalu diterima sekaligus.
+    group('pilihan bertahan selama mencari dan mengurutkan (A-213)', () {
       final bilah = find.byKey(const ValueKey('batang-massal'));
-      await ketukDi(tester, pilih('p1'));
-      await pilihFilter(tester, 'saring-urutan', 'Nama A-Z');
-      expect(find.text('1 dipilih'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, 'Cari nama, email, sekolah, atau kampus'), 'siti');
-      await tester.pumpAndSettle();
-      expect(bilah, findsNothing);
-      expect(tester.widget<Checkbox>(find.descendant(of: pilih('p1'), matching: find.byType(Checkbox))).value, isFalse);
+      final semua = find.byKey(const ValueKey('pilih-semua'));
+
+      Future<void> cari(WidgetTester tester, String teks) async {
+        await tester.enterText(find.widgetWithText(TextField, 'Cari nama, email, sekolah, atau kampus'), teks);
+        await tester.pumpAndSettle();
+      }
+
+      bool tercentang(WidgetTester tester, String uid) => tester.widget<Checkbox>(find.descendant(of: pilih(uid), matching: find.byType(Checkbox))).value!;
+
+      testWidgets('orang dari dua pencarian diproses bersama; yang tidak tampil disebut di bilah dan di dialognya', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+        programPutuskan(p.fungsi);
+        await ketukDi(tester, pilih('p1'));
+        await pilihFilter(tester, 'saring-urutan', 'Nama A-Z');
+        expect(find.text('1 dipilih'), findsOneWidget);
+        await cari(tester, 'dewi');
+        expect(find.text('1 dipilih, 1 tidak tampil'), findsOneWidget);
+        await ketukDi(tester, pilih('p3'));
+        expect(find.text('2 dipilih, 1 tidak tampil'), findsOneWidget);
+
+        for (final (aksi, tutup) in [('Tolak', 'Batal'), ('Terima', 'Terima')]) {
+          await ketukDi(tester, diBilah(aksi));
+          expect(find.text('$aksi 2 pendaftar?'), findsOneWidget);
+          expect(isiAlert(tester), contains('1 dari 2 yang dipilih tidak tampil di pencarian ini.'), reason: aksi);
+          await tester.tap(dalamAlert(find.text(tutup)));
+          await tester.pumpAndSettle();
+        }
+        expect(putusan(p.fungsi).data, payloadPutuskan([
+          {'uid': 'p3', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
+          {'uid': 'p1', 'status': 'diterima', 'dasar': {'status': 'menunggu'}},
+        ]));
+        expect(bilah, findsNothing);
+      });
+
+      testWidgets('mengosongkan pencarian mengembalikan daftarnya beserta centangnya', (tester) async {
+        await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+        await cari(tester, 'dewi');
+        await ketukDi(tester, pilih('p3'));
+        await cari(tester, '');
+        expect(find.text('1 dipilih'), findsOneWidget);
+        expect([for (final u in ['p1', 'p3']) tercentang(tester, u)], [false, true]);
+        await ketukDi(tester, diBilah('Terima'));
+        expect(isiAlert(tester), isNot(contains('tidak tampil')));
+      });
+
+      testWidgets('Pilih semua yang tampil hanya menambah dan mengurangi yang tampil; Kosongkan pilihan mengosongkan semuanya', (tester) async {
+        await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+        await ketukDi(tester, pilih('p1'));
+        await cari(tester, 'dewi');
+        await ketukDi(tester, semua);
+        expect(find.text('2 dipilih, 1 tidak tampil'), findsOneWidget);
+        await ketukDi(tester, semua);
+        expect(find.text('1 dipilih, 1 tidak tampil'), findsOneWidget);
+        await ketukDi(tester, find.text('Kosongkan pilihan'));
+        expect(bilah, findsNothing);
+        await cari(tester, '');
+        expect(tercentang(tester, 'p1'), isFalse);
+      });
+
+      testWidgets('tentukan kelas menyebut yang tidak tampil juga', (tester) async {
+        final daftar = [buatPeserta('k1', nama: 'Ani', status: 'diterima'), buatPeserta('k2', nama: 'Budi', status: 'diterima', menit: 1)];
+        await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+        await ketukDi(tester, semua);
+        await cari(tester, 'budi');
+        await ketukDi(tester, diBilah('Tentukan kelas'));
+        expect(find.text('Tentukan kelas untuk 2 peserta'), findsOneWidget);
+        expect(dalamAlert(find.text('1 dari 2 yang dipilih tidak tampil di pencarian ini.')), findsOneWidget);
+      });
+
+      testWidgets('batas 300 dihitung bersama yang tidak tampil', (tester) async {
+        final daftar = [
+          for (var i = 0; i < 250; i++) buatPeserta('m$i', nama: 'Peserta $i', sekolah: 'SMA Satu', menit: i % 50),
+          for (var i = 0; i < 120; i++) buatPeserta('d$i', nama: 'Peserta $i', sekolah: 'SMA Dua', menit: i % 50),
+        ];
+        await pasang(tester, _widget, siapkan: isiDasar(daftar: daftar), tinggi: 1400);
+        await cari(tester, 'sma satu');
+        await ketukDi(tester, semua);
+        await cari(tester, 'sma dua');
+        await ketukDi(tester, semua);
+        expect(find.text('300 dipilih, 250 tidak tampil'), findsOneWidget);
+        expect(find.text('Batas sekali proses 300 pendaftar, jadi 70 yang tampil tidak ikut dipilih.'), findsOneWidget);
+      });
     });
 
     testWidgets('pilihan yang sudah keluar dari daftar tidak memakan batas 300 (A-212)', (tester) async {

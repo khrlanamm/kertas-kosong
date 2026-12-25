@@ -115,8 +115,9 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     _kabar = null;
   }
 
-  /// Ubah pencarian, filter status, atau filter kelas. Pilihannya dikosongkan seperti saat mengganti peran (A-212): centang yang
-  /// tidak lagi tampil tidak ikut diproses, jadi tidak boleh memakan batasnya diam-diam.
+  /// Ubah filter status atau kelas. Pilihannya dikosongkan seperti saat mengganti peran (A-212): centang yang di luar filter tidak
+  /// ikut diproses, jadi tidak boleh memakan batasnya diam-diam. Pencarian tidak mengosongkannya (A-213): orang dari beberapa
+  /// pencarian bisa dikumpulkan, dan bilahnya menyebut berapa yang sedang tidak tampil.
   void _saring(VoidCallback ubah) => setState(() {
     ubah();
     _dipilih.clear();
@@ -128,13 +129,14 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     if (_kunciMassal.currentContext == null) ScaffoldMessenger.of(context).hideCurrentSnackBar();
   }
 
-  void _ubahPilihan(String uid, List<PendaftarProgram> daftar) {
+  /// Centang atau lepas satu orang. [bisaDipilih] = semua yang lolos filter, juga yang sedang tidak tampil karena pencarian.
+  void _ubahPilihan(String uid, List<PendaftarProgram> bisaDipilih) {
     if (_dipilih.contains(uid)) {
       setState(() => _dipilih.remove(uid));
       return;
     }
     // Yang sudah keluar dari daftar (mis. baru diputuskan admin lain) tidak ikut diproses, jadi tidak memakan batasnya.
-    _dipilih.retainAll({for (final d in daftar) d.uid});
+    _dipilih.retainAll({for (final d in bisaDipilih) d.uid});
     if (_dipilih.length >= Kontrak.batasPutuskanMaks) {
       _pesan('Paling banyak ${Kontrak.batasPutuskanMaks} pendaftar sekali proses.', galat: true);
       return;
@@ -143,16 +145,25 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     setState(() => _dipilih.add(uid));
   }
 
-  void _pilihSemua(List<PendaftarProgram> daftar, bool semua) {
-    if (semua) _tutupPesanDiDasar();
-    setState(() {
-      _dipilih.clear();
-      if (semua) _dipilih.addAll([for (final d in daftar.take(Kontrak.batasPutuskanMaks)) d.uid]);
-    });
-    if (semua && daftar.length > Kontrak.batasPutuskanMaks) {
-      _pesan('Yang dipilih hanya ${Kontrak.batasPutuskanMaks} pendaftar pertama, batas sekali proses.');
+  /// Centang ([semua]) atau lepas semua yang tampil di [daftar]. Pilihan yang sedang tidak tampil karena pencarian tidak berubah.
+  void _pilihSemua(List<PendaftarProgram> daftar, List<PendaftarProgram> bisaDipilih, bool semua) {
+    final tampil = [for (final d in daftar) d.uid];
+    if (!semua) {
+      setState(() => _dipilih.removeAll(tampil));
+      return;
+    }
+    _tutupPesanDiDasar();
+    _dipilih.retainAll({for (final d in bisaDipilih) d.uid});
+    final baru = [for (final uid in tampil) if (!_dipilih.contains(uid)) uid];
+    final masuk = baru.take(Kontrak.batasPutuskanMaks - _dipilih.length).toList();
+    setState(() => _dipilih.addAll(masuk));
+    if (baru.length > masuk.length) {
+      _pesan('Batas sekali proses ${Kontrak.batasPutuskanMaks} pendaftar, jadi ${baru.length - masuk.length} yang tampil tidak ikut dipilih.');
     }
   }
+
+  /// Untuk dialog keputusan massal: orang yang dipilih di pencarian sebelumnya ikut diproses.
+  static String? _kalimatTidakTampil(int tidakTampil, int dipilih) => tidakTampil == 0 ? null : '$tidakTampil dari $dipilih yang dipilih tidak tampil di pencarian ini.';
 
   String _nama(List<PendaftarProgram> semua, String uid) {
     for (final d in semua) {
@@ -193,20 +204,21 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     }
   }
 
-  Future<void> _terimaMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
-    final sasaran = [for (final d in sasaranTampil) if (d.status != StatusPendaftar.diterima) d];
+  Future<void> _terimaMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> terpilih, int tidakTampil) async {
+    final sasaran = [for (final d in terpilih) if (d.status != StatusPendaftar.diterima) d];
     if (sasaran.isEmpty) {
       _pesan('Semua yang dipilih sudah diterima.');
       return;
     }
-    final dilewati = sasaranTampil.length - sasaran.length;
+    final dilewati = terpilih.length - sasaran.length;
     final dariDitolak = sasaran.where((d) => d.status == StatusPendaftar.ditolak).length;
     final ya = await konfirmasi(
       context,
       judul: 'Terima ${sasaran.length} pendaftar?',
       isi: [
         'Mereka akan ${p.bimbel ? 'menjadi anggota program' : 'terdaftar sebagai peserta'} dan melihat statusnya saat membuka portal (portal tidak mengirim email).',
-        if (dilewati > 0) '$dilewati dari ${sasaranTampil.length} yang dipilih sudah diterima dan dilewati.',
+        ?_kalimatTidakTampil(tidakTampil, terpilih.length),
+        if (dilewati > 0) '$dilewati dari ${terpilih.length} yang dipilih sudah diterima dan dilewati.',
         if (dariDitolak > 0) 'Kuota ikut diperiksa untuk $dariDitolak orang yang sebelumnya ditolak.',
       ].join('\n\n'),
       ya: 'Terima',
@@ -215,8 +227,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     await _kirim('Terima', semua, [for (final d in sasaran) KeputusanPendaftar.terima(d.uid, dariStatus: d.status)]);
   }
 
-  Future<void> _tolakMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
-    final sasaran = [for (final d in sasaranTampil) if (d.status != StatusPendaftar.ditolak) d];
+  Future<void> _tolakMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> terpilih, int tidakTampil) async {
+    final sasaran = [for (final d in terpilih) if (d.status != StatusPendaftar.ditolak) d];
     if (sasaran.isEmpty) {
       _pesan('Semua yang dipilih sudah ditolak.');
       return;
@@ -226,15 +238,16 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     final diterima = [for (final d in sasaran) if (d.status == StatusPendaftar.diterima) d.nama.isEmpty ? '(tanpa nama)' : d.nama];
     final nama = sebutDaftar([...diterima.take(maksNama), if (diterima.length > maksNama) '${diterima.length - maksNama} lainnya']);
     final hadir = sasaran.where((d) => d.hadir != null).length;
-    final dilewati = sasaranTampil.length - sasaran.length;
+    final dilewati = terpilih.length - sasaran.length;
     final ya = await konfirmasi(
       context,
       judul: 'Tolak ${sasaran.length} pendaftar?',
       isi: [
+        ?_kalimatTidakTampil(tidakTampil, terpilih.length),
         if (diterima.isNotEmpty)
           '${diterima.length} di antaranya sudah diterima dan ${p.bimbel ? 'akan dikeluarkan dari kelas, peringkat, atau slot penempatan' : 'tidak bisa lagi absen'}: $nama.',
         if (hadir > 0) '$hadir di antaranya sudah tercatat hadir; catatan hadirnya tetap tersimpan.',
-        if (dilewati > 0) '$dilewati dari ${sasaranTampil.length} yang dipilih sudah ditolak dan dilewati.',
+        if (dilewati > 0) '$dilewati dari ${terpilih.length} yang dipilih sudah ditolak dan dilewati.',
         penutupDialogTolak,
       ].join('\n\n'),
       ya: 'Tolak',
@@ -244,14 +257,14 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     await _kirim('Tolak', semua, [for (final d in sasaran) KeputusanPendaftar.tolak(d.uid, dariStatus: d.status)]);
   }
 
-  Future<void> _kelasMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
-    final sasaran = [for (final d in sasaranTampil) if (d.status == StatusPendaftar.diterima && d.peran == PeranProgram.peserta) d];
+  Future<void> _kelasMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> terpilih, int tidakTampil) async {
+    final sasaran = [for (final d in terpilih) if (d.status == StatusPendaftar.diterima && d.peran == PeranProgram.peserta) d];
     if (sasaran.isEmpty) {
       _pesan('Kelas hanya bisa ditentukan untuk peserta yang sudah diterima.', galat: true);
       return;
     }
     final berkelas = sasaran.where((d) => !belumBerkelas(d, p.kelas)).length;
-    final dilewati = sasaranTampil.length - sasaran.length;
+    final dilewati = terpilih.length - sasaran.length;
     int isiKelas(String k) => semua.where((d) => d.peran == PeranProgram.peserta && d.status == StatusPendaftar.diterima && d.kelas == k).length;
     final kelas = await showDialog<String>(
       context: context,
@@ -263,6 +276,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_kalimatTidakTampil(tidakTampil, terpilih.length) case final kalimat?) ...[Text(kalimat), const SizedBox(height: Jarak.s3)],
             if (berkelas > 0) ...[Text('$berkelas di antaranya sudah punya kelas. Memilih kelas lain akan memindahkannya.'), const SizedBox(height: Jarak.s3)],
             if (dilewati > 0) ...[Text('$dilewati pilihan lain dilewati karena belum diterima.'), const SizedBox(height: Jarak.s3)],
             for (final k in p.kelas)
@@ -276,8 +290,10 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       ),
     );
     if (kelas == null || !mounted) return;
+    // Kelasnya bisa berubah selagi dialog terbuka (mis. admin lain membagi kelas), jadi dipakai yang terbaru.
+    final terbaru = {for (final d in ref.read(pendaftarProgramProvider(widget.programId)).value ?? semua) d.uid: d};
     // Yang sudah di kelas itu tidak dikirim. Yang pindah dari kelas lain dikonfirmasi: pembagian lamanya tidak tersimpan.
-    final kirim = [for (final d in sasaran) if (d.kelas != kelas) d];
+    final kirim = [for (final d in sasaran) if ((terbaru[d.uid] ?? d) case final kini when kini.kelas != kelas) kini];
     if (kirim.isEmpty) {
       _pesan('Semua peserta yang dipilih sudah di Kelas $kelas.');
       return;
@@ -301,7 +317,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       );
       if (!ya || !mounted) return;
     }
-    await _kirim('Tentukan kelas', semua, [for (final d in kirim) KeputusanPendaftar.terima(d.uid, kelas: kelas, dariStatus: d.status)]);
+    // Status yang dilihat saat dialognya dibuka: yang sudah dikeluarkan admin lain sesudah itu tidak diterima kembali (A-212).
+    await _kirim('Tentukan kelas', semua, [for (final d in kirim) KeputusanPendaftar.terima(d.uid, kelas: kelas, dariStatus: StatusPendaftar.diterima)]);
   }
 
   Future<void> _bagiKelas(ProgramBimbel p, List<PendaftarProgram> semua) async {
@@ -423,7 +440,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         TextField(
           controller: _cariCtl,
           decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Cari nama, email, sekolah, atau kampus'),
-          onChanged: (_) => _saring(() {}),
+          onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: Jarak.s3),
         BarisFilter(
@@ -472,7 +489,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
   }
 
-  Widget _spandukHasil(ProgramBimbel p, List<PendaftarProgram> daftar) {
+  Widget _spandukHasil(ProgramBimbel p, List<PendaftarProgram> bisaDipilih) {
     final r = _hasil;
     if (r == null && _kabar == null) return const SizedBox.shrink();
     final tutup = TextButton(
@@ -491,7 +508,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     const batas = 20;
     // Pilihannya hilang begitu admin mengganti filter atau mengosongkannya.
     final gagal = r.uidGalat.toSet();
-    final masihTerpilih = daftar.any((d) => gagal.contains(d.uid) && _dipilih.contains(d.uid));
+    final masihTerpilih = bisaDipilih.any((d) => gagal.contains(d.uid) && _dipilih.contains(d.uid));
     final baris = <String>[
       r.kalimat,
       for (final g in r.galat.take(batas)) '• ${g.nama}: ${pesanRamah(g.pesan, p)}',
@@ -511,7 +528,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   }
 
   /// Centang "Pilih semua yang tampil". Aksinya ada di [_bilahMassal].
-  Widget _pilihSemuaBaris(List<PendaftarProgram> daftar, bool bacaSaja) {
+  Widget _pilihSemuaBaris(List<PendaftarProgram> daftar, List<PendaftarProgram> bisaDipilih, bool bacaSaja) {
     final semuaTerpilih = daftar.isNotEmpty && daftar.every((d) => _dipilih.contains(d.uid));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -523,7 +540,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             label: 'Pilih semua yang tampil',
             child: InkWell(
               key: const ValueKey('pilih-semua'),
-              onTap: _sibuk ? null : () => _pilihSemua(daftar, !semuaTerpilih),
+              onTap: _sibuk ? null : () => _pilihSemua(daftar, bisaDipilih, !semuaTerpilih),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Row(
@@ -539,8 +556,9 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     );
   }
 
-  /// Aksi untuk baris yang dipilih, menempel di bawah daftar supaya tetap terjangkau saat daftar panjang digulir.
-  Widget _bilahMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaran) {
+  /// Aksi untuk baris yang dipilih, menempel di bawah daftar supaya tetap terjangkau saat daftar panjang digulir. [tidakTampil] =
+  /// yang dipilih di pencarian sebelumnya; mereka ikut diproses, jadi jumlahnya disebut.
+  Widget _bilahMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> terpilih, int tidakTampil) {
     final aktif = !_sibuk;
     return BilahAksi(
       key: const ValueKey('batang-massal'),
@@ -551,25 +569,25 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
         children: [
           const Icon(Icons.checklist, size: 20, color: Warna.tinta700),
           const SizedBox(width: Jarak.s2),
-          Flexible(child: Text('${sasaran.length} dipilih', style: Theme.of(context).textTheme.titleSmall)),
+          Flexible(child: Text('${terpilih.length} dipilih${tidakTampil == 0 ? '' : ', $tidakTampil tidak tampil'}', style: Theme.of(context).textTheme.titleSmall)),
         ],
       ),
       aksi: [
         TextButton(onPressed: _sibuk ? null : () => setState(_dipilih.clear), child: const Text('Kosongkan pilihan')),
         if (p.bimbel && _peran == PeranProgram.peserta)
-          OutlinedButton.icon(onPressed: aktif ? () => _kelasMassal(p, semua, sasaran) : null, icon: const Icon(Icons.class_outlined), label: const Text('Tentukan kelas')),
+          OutlinedButton.icon(onPressed: aktif ? () => _kelasMassal(p, semua, terpilih, tidakTampil) : null, icon: const Icon(Icons.class_outlined), label: const Text('Tentukan kelas')),
         OutlinedButton.icon(
-          onPressed: aktif ? () => _tolakMassal(p, semua, sasaran) : null,
+          onPressed: aktif ? () => _tolakMassal(p, semua, terpilih, tidakTampil) : null,
           style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
           icon: const Icon(Icons.close),
           label: const Text('Tolak'),
         ),
-        FilledButton.icon(onPressed: aktif ? () => _terimaMassal(p, semua, sasaran) : null, icon: const Icon(Icons.check), label: const Text('Terima')),
+        FilledButton.icon(onPressed: aktif ? () => _terimaMassal(p, semua, terpilih, tidakTampil) : null, icon: const Icon(Icons.check), label: const Text('Terima')),
       ],
     );
   }
 
-  Widget _kepala(ProgramBimbel p, _Bacaan bacaan, List<PendaftarProgram> peranIni, List<PendaftarProgram> daftar, bool bacaSaja) {
+  Widget _kepala(ProgramBimbel p, _Bacaan bacaan, List<PendaftarProgram> peranIni, List<PendaftarProgram> daftar, List<PendaftarProgram> bisaDipilih, bool bacaSaja) {
     final aktif = !bacaSaja && !_sibuk;
     final peserta = p.bimbel && _peran == PeranProgram.peserta;
     return Column(
@@ -634,8 +652,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
               ],
             ),
           ),
-        _spandukHasil(p, daftar),
-        _pilihSemuaBaris(daftar, bacaSaja),
+        _spandukHasil(p, bisaDipilih),
+        _pilihSemuaBaris(daftar, bisaDipilih, bacaSaja),
         const SizedBox(height: Jarak.s2),
         Text('Menampilkan ${daftar.length} dari ${peranIni.length} pendaftar.', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: Jarak.s2),
@@ -668,15 +686,18 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     // Daftar yang disaring dan ditampilkan: pendaftar aktif, atau yang ditolak bila saringan "Tidak diterima" dibuka.
     final sumber = bacaan.sumber;
     final peranIni = [for (final d in sumber) if (!p.bimbel || d.peran == _peran) d];
-    final daftar = saringPendaftar(
+    List<PendaftarProgram> saring(String cari) => saringPendaftar(
       sumber,
       peran: p.bimbel ? _peran : null,
       status: _status,
       kelas: p.bimbel && _peran == PeranProgram.peserta ? _kelas : kelasSemua,
       kelasProgram: p.kelas,
-      cari: _cariCtl.text,
+      cari: cari,
       urutan: _urutan,
     );
+    final daftar = saring(_cariCtl.text);
+    // Pilihan bertahan selama mencari, jadi yang sedang tidak tampil tetap ikut dihitung dan diproses.
+    final bisaDipilih = _dipilih.isEmpty || _cariCtl.text.trim().isEmpty ? daftar : saring('');
     final urutanUid = [for (final d in daftar) d.uid];
     if (_bukaUid case final uid?) {
       _bukaUid = null;
@@ -686,12 +707,13 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     }
     final tampilKelas = p.bimbel && _peran == PeranProgram.peserta;
     final ditolakDibuka = _status == StatusPendaftar.ditolak;
-    final sasaran = bacaSaja ? const <PendaftarProgram>[] : [for (final d in daftar) if (_dipilih.contains(d.uid)) d];
+    final terpilih = bacaSaja ? const <PendaftarProgram>[] : [for (final d in bisaDipilih) if (_dipilih.contains(d.uid)) d];
+    final tidakTampil = terpilih.length - daftar.where((d) => _dipilih.contains(d.uid)).length;
     final isi = ListView.builder(
       padding: const EdgeInsets.only(bottom: Jarak.s8),
       itemCount: 2 + daftar.length,
       itemBuilder: (context, i) {
-        if (i == 0) return _kolom(_kepala(p, bacaan, peranIni, daftar, bacaSaja));
+        if (i == 0) return _kolom(_kepala(p, bacaan, peranIni, daftar, bisaDipilih, bacaSaja));
         if (i == 1) {
           // Daftar ditolak belum bisa tampil: dibedakan dari "tidak ada" (memuat, atau galat dengan Coba lagi).
           final ganti = bacaan.gantiDaftar(
@@ -726,7 +748,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             dipilih: _dipilih.contains(d.uid),
             bisaPilih: !bacaSaja && !_sibuk,
             tampilKelas: tampilKelas,
-            padaPilih: () => _ubahPilihan(d.uid, daftar),
+            padaPilih: () => _ubahPilihan(d.uid, bisaDipilih),
             padaBuka: () => bukaPanelDetail(context, programId: widget.programId, uid: d.uid, urutan: urutanUid),
           ),
         );
@@ -735,7 +757,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     return Column(
       children: [
         Expanded(child: isi),
-        if (sasaran.isNotEmpty) KeyedSubtree(key: _kunciMassal, child: _bilahMassal(p, bacaan.dibaca, sasaran)),
+        if (terpilih.isNotEmpty) KeyedSubtree(key: _kunciMassal, child: _bilahMassal(p, bacaan.dibaca, terpilih, tidakTampil)),
       ],
     );
   }
