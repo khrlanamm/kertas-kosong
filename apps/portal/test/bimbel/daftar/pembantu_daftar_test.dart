@@ -5,12 +5,13 @@ import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart' show OpsiKabar;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/teks_persetujuan.dart';
-import 'package:portal/data/model.dart' show Pengguna;
+import 'package:portal/data/model.dart' show Pendaftar, Pengguna, StatusPendaftar;
 import 'package:portal/halaman/bimbel/daftar/form/isian_form.dart';
 import 'package:portal/halaman/bimbel/daftar/form/penyedia_daftar.dart';
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/profil.dart' show teksJenjang;
 
+import '../bantu/bantu_seminar.dart' show pendaftaranSemuaJenjang;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
 
@@ -36,6 +37,15 @@ IsianForm _peserta({DateTime? sekarang, Pengguna? akun}) =>
     IsianForm(peran: PeranProgram.peserta, seminar: false, sekarang: () => sekarang ?? DateTime.utc(2027, 2, 1, 5), akun: akun);
 
 const Pertanyaan _asal = Pertanyaan(id: 'asal', label: 'Asal', wajib: false, maks: 100);
+
+/// Seminar contoh ber-id [id] yang dibuat pada tanggal [dibuat] Desember 2026; pendaftarannya dibuka pada [waktuBuka].
+ProgramBimbel _seminar(String id, {required int dibuat, String status = 'terbit'}) {
+  final kasus = kasusSah('program').firstWhere((k) => k.nama.startsWith('seminar'));
+  return ProgramBimbel.dariMap(id, {...kasus.data, 'pendaftaran': pendaftaranSemuaJenjang, 'status': status, 'dibuat': DateTime.utc(2026, 12, dibuat)});
+}
+
+Pendaftar _pendaftaranSaya(String programId, StatusPendaftar status, {bool hadir = false}) =>
+    Pendaftar(uid: uidPesertaContoh, programId: programId, email: 'rani@contoh.id', status: status, data: penggunaLengkap(), sudahHadir: hadir);
 
 void main() {
   group('draf_form', () {
@@ -169,6 +179,51 @@ void main() {
       expect([for (final p in programBimbelTerbuka([programDaftar(), uji], waktuBuka)) p.id], [idProgramContoh]);
       expect([for (final p in programBimbelTerbuka([programDaftar(), uji], waktuBuka, sertakanUji: true)) p.id], unorderedEquals([idProgramContoh, 'prog-uji']));
       expect(programBimbelTerbuka([uji], waktuBuka), isEmpty);
+    });
+
+    test('program yang didaftar sendiri paling atas walau lebih lama, juga program uji miliknya (A-199)', () {
+      ProgramBimbel buat(String id, int dibuat, {bool uji = false, String status = 'terbit'}) =>
+          programDaftar(id: id, timpa: {'dibuat': DateTime.utc(2026, 12, dibuat), 'uji': uji, 'status': status});
+      final semua = [buat('uji-lain', 20, uji: true), buat('lama', 5), buat('baru', 10), buat('uji-ku', 1, uji: true), buat('selesai-ku', 2, status: 'selesai')];
+      List<String> urutan(Set<String> milik) => [for (final p in programBimbelTerbuka(semua, waktuBuka, milik: milik)) p.id];
+      expect(urutan(const {}), ['baru', 'lama']);
+      expect(urutan({'lama'}), ['lama', 'baru']);
+      expect(urutan({'uji-ku', 'lama', 'selesai-ku'}), ['lama', 'uji-ku', 'baru'], reason: 'yang sudah selesai tetap tidak ikut');
+    });
+  });
+
+  group('seminarRumah sesudah seminar selesai (A-199)', () {
+    test('hanya bagi yang diterima dan tercatat hadir', () {
+      List<String> tampil(List<Pendaftar> milik) => [
+        for (final s in seminarRumah([_seminar('s', dibuat: 1, status: 'selesai')], milik, waktuSesudahTutup)) s.program.id,
+      ];
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.diterima, hadir: true)]), ['s']);
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.diterima)]), isEmpty, reason: 'tidak hadir: tidak ada sertifikat atau survei untuknya');
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.menunggu)]), isEmpty);
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.ditolak, hadir: true)]), isEmpty);
+      expect(tampil([_pendaftaranSaya('seminar-lain', StatusPendaftar.diterima, hadir: true)]), isEmpty);
+      expect(tampil(const []), isEmpty);
+    });
+
+    test('urutan: milik sendiri yang berjalan, milik sendiri yang selesai, lalu yang belum didaftar; yang terbaru dulu', () {
+      final hasil = seminarRumah(
+        [
+          _seminar('dibuka-baru', dibuat: 20),
+          _seminar('selesai-lama', dibuat: 2, status: 'selesai'),
+          _seminar('ikut-lama', dibuat: 1),
+          _seminar('selesai-baru', dibuat: 15, status: 'selesai'),
+          _seminar('ikut-baru', dibuat: 10),
+          _seminar('dibuka-lama', dibuat: 5),
+        ],
+        [
+          _pendaftaranSaya('ikut-lama', StatusPendaftar.menunggu),
+          _pendaftaranSaya('ikut-baru', StatusPendaftar.diterima),
+          _pendaftaranSaya('selesai-lama', StatusPendaftar.diterima, hadir: true),
+          _pendaftaranSaya('selesai-baru', StatusPendaftar.diterima, hadir: true),
+        ],
+        waktuBuka,
+      );
+      expect([for (final s in hasil) s.program.id], ['ikut-baru', 'ikut-lama', 'selesai-baru', 'selesai-lama', 'dibuka-baru', 'dibuka-lama']);
     });
   });
 
