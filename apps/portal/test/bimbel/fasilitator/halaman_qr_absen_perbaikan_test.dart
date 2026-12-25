@@ -369,6 +369,30 @@ void main() {
       expect(find.textContaining('1 hadir baru ada di baris paling bawah'), findsOneWidget);
     });
 
+    testWidgets('catatan pendatang menghitung semua yang ditaruh di bawah, juga sesudah kolom bonus diketik lagi (A-215)', (tester) async {
+      final env = tigaDenganPendatang();
+      env.repo.isiSkorSaya(idProgramContoh, 'uid-peserta-4', buatSkor('uid-peserta-4', 'Tono W.'));
+      final hadir = [for (final (i, uid) in ['uid-peserta-2', 'uid-peserta-1', 'uid-peserta-3', 'uid-peserta-4'].indexed) buatAbsen(uid, waktu: mulaiUji.add(Duration(minutes: i)))];
+      void isi(List<Absen> daftar) => env.repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', daftar);
+      String catatan(int n) => '$n hadir baru ada di baris paling bawah. Urutan ditahan sampai bonus selesai diisi.';
+      final kolom = find.widgetWithText(TextField, 'Bonus').first;
+
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      await isiTeks(tester, kolom, '4');
+      for (var n = 1; n <= 2; n++) {
+        isi(hadir.sublist(0, 2 + n));
+        await tester.pumpAndSettle();
+        expect(find.text(catatan(n)), findsOneWidget);
+      }
+      await isiTeks(tester, kolom, '5');
+      expect(find.text(catatan(2)), findsOneWidget);
+
+      // Hadirnya dihapus lagi: tidak ikut dihitung.
+      isi([hadir[0], hadir[1], hadir[3]]);
+      await tester.pumpAndSettle();
+      expect(find.text(catatan(1)), findsOneWidget);
+    });
+
     testWidgets('kolom bonus hanya berfokus (belum diubah) juga menahan urutan', (tester) async {
       final env = tigaDenganPendatang();
       await env.pasang(tester, lebar: 1280, tinggi: 800);

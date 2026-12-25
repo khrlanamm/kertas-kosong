@@ -110,8 +110,8 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
   /// Urutan uid yang sedang tampil, diperbarui tiap bangunan. Selama ada bonus yang sedang diisi, urutan ini ditahan.
   List<String> _urutanTampil = const [];
 
-  /// Jumlah hadir baru yang ditaruh di bawah karena urutan sedang ditahan.
-  int _tertahan = 0;
+  /// Uid hadir baru yang ditaruh di bawah selama urutan ditahan.
+  final Set<String> _uidTertahan = {};
 
   final TextEditingController _cari = TextEditingController();
 
@@ -153,7 +153,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     // Belum ada urutan yang perlu ditahan: daftar baru dibuka, juga saat kembali dari Mode layar bersama dengan bonus terisi.
     if (!mengedit || _urutanTampil.isEmpty) {
       _urutanTampil = [for (final a in terbaruDulu) a.uid];
-      _tertahan = 0;
+      _uidTertahan.clear();
       return terbaruDulu;
     }
     final menurutUid = {for (final a in daftar) a.uid: a};
@@ -162,7 +162,10 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     final baru = [for (final a in terbaruDulu) if (!sudahAda.contains(a.uid)) a];
     final hasil = [...lama, ...baru];
     _urutanTampil = [for (final a in hasil) a.uid];
-    _tertahan = baru.length;
+    // Ditambah, bukan diganti: pendatang dari bangunan sebelumnya masih di bawah. Yang hadirnya sudah dihapus tidak dihitung lagi.
+    _uidTertahan
+      ..addAll([for (final a in baru) a.uid])
+      ..retainAll(menurutUid.keys);
     return hasil;
   }
 
@@ -353,8 +356,8 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
               ),
             ),
         // Di bawah daftar, bukan di atasnya: catatan ini tidak boleh menggeser baris yang sedang diisi.
-        if (_tertahan > 0)
-          Text('$_tertahan hadir baru ada di baris paling bawah. Urutan ditahan sampai bonus selesai diisi.', style: tema.textTheme.bodySmall),
+        if (_uidTertahan.isNotEmpty)
+          Text('${_uidTertahan.length} hadir baru ada di baris paling bawah. Urutan ditahan sampai bonus selesai diisi.', style: tema.textTheme.bodySmall),
       ],
     );
   }
