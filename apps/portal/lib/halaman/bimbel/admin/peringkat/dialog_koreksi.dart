@@ -11,7 +11,7 @@ import '../../../../tema.dart';
 import '../../../../widget/umum.dart' show batasDialog;
 import '../pemantauan/penyedia.dart';
 import '../pendaftar/saring.dart' show IdentitasPeserta;
-import 'susunan_peringkat.dart' show keteranganPeserta, namaPeserta;
+import 'susunan_peringkat.dart' show keteranganPeserta, namaPeserta, teksPoinAdmin;
 
 /// Dialog "Koreksi poin" satu peserta. Memanggil `koreksiPoin` sendiri dan tetap terbuka bila gagal, supaya admin bisa
 /// mencoba lagi dengan id koreksi yang SAMA (idempoten: tidak menerapkan dua kali bila percobaan pertama sebenarnya sampai).
@@ -122,7 +122,7 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
             Text(namaPeserta(widget.skor, widget.identitas), style: tema.titleSmall),
             Text(keteranganPeserta(widget.skor, widget.identitas), style: tema.bodySmall),
             const SizedBox(height: Jarak.s2),
-            Text('Poin sekarang: ${widget.skor.poinTampil}'),
+            Text('Poin sekarang: ${teksPoinAdmin(widget.skor.poin)}'),
             const SizedBox(height: Jarak.s1),
             const Text('Koreksi tercatat dengan alasannya. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
             const SizedBox(height: Jarak.s4),

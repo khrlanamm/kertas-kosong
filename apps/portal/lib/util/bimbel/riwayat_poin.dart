@@ -1,5 +1,6 @@
 import '../../data/bimbel/model_kelas.dart' show Pertemuan;
 import '../../data/bimbel/model_presensi.dart';
+import '../waktu.dart' show formatAngka;
 
 // Riwayat poin peserta: gabungan absen, abstrak diterima, hadiah kampanye, dan koreksi menjadi satu daftar kronologis,
 // plus ringkasan per sumber dan per mapel. Semua fungsi murni. Jumlah semua entri sama dengan `skor.poin` selama skor
@@ -170,6 +171,10 @@ RingkasanSumber ringkasSumber(Iterable<EntriPoin> riwayat) {
     total: dasar + bonus + abstrak + hadiah + koreksi,
   );
 }
+
+/// Keterangan di bawah poin yang tampil 0 padahal [jumlah] catatannya negatif (hadiah atau kehadiran ditarik sesudah koreksi minus),
+/// supaya peserta tahu mengapa poin baru belum menaikkan angkanya (A-216).
+String keteranganPoinNegatif(int jumlah) => 'Jumlah catatan ${formatAngka(jumlah)}. Poin tampil 0 sampai jumlahnya di atas 0.';
 
 /// Ringkasan satu mapel: [mapel] kode mapel ('' = tidak diketahui), [hadir] jumlah kehadiran (termasuk [lintas] kehadiran
 /// lintas kelas), [poinHadir] dasar + bonus, [poinAbstrak] abstrak diterima.

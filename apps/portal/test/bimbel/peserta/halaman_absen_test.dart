@@ -37,6 +37,17 @@ void main() {
       expect(find.textContaining(tokenUji), findsNothing);
     });
 
+    testWidgets('total di bawah nol tampil 0 dengan keterangannya, supaya cocok dengan poin yang baru masuk (A-216)', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAbsen, jawabanAbsen(totalPoin: -5));
+      await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi);
+      expect(find.text('+10'), findsOneWidget);
+      expect(find.text('Jumlah catatan -5. Poin tampil 0 sampai jumlahnya di atas 0.'), findsOneWidget);
+      expect(find.text('-5'), findsNothing);
+      fungsi.atur(Kontrak.callableAbsen, jawabanAbsen(totalPoin: 0));
+      await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi);
+      expect(find.textContaining('Jumlah catatan'), findsNothing);
+    });
+
     testWidgets('berhasil lintas kelas diberi keterangan', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAbsen, jawabanAbsen(lintas: true));
       await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi);

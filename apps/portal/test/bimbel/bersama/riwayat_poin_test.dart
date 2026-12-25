@@ -76,6 +76,24 @@ void main() {
     expect(find.descendant(of: catatan.first, matching: find.text('Salah catat')), findsOneWidget);
   });
 
+  testWidgets('jumlah catatan di bawah nol tampil 0 seperti di beranda, dengan keterangannya; 0 dan 10 tanpa keterangan (A-216)', (tester) async {
+    Future<void> koreksi(int delta) => _pasang(
+      tester,
+      absen: [absenUji('A_pu_1', _uid)],
+      hadiah: const [],
+      koreksi: [Koreksi(id: 'k1', uid: _uid, delta: delta, alasan: 'Salah catat', waktu: DateTime.utc(2027, 3, 4))],
+    );
+    Finder total(String angka) => find.descendant(of: find.ancestor(of: find.text('Total'), matching: find.byType(Row)).first, matching: find.text(angka));
+    await koreksi(-25);
+    expect(total('0'), findsOneWidget);
+    expect(_di('Ringkasan', find.text('Jumlah catatan -15. Poin tampil 0 sampai jumlahnya di atas 0.')), findsOneWidget);
+    for (final (delta, angka) in [(-10, '0'), (0, '10')]) {
+      await koreksi(delta);
+      expect(total(angka), findsOneWidget, reason: '$delta');
+      expect(find.textContaining('Jumlah catatan'), findsNothing, reason: '$delta');
+    }
+  });
+
   testWidgets('saringan jenis dan Tampilkan lebih banyak', (tester) async {
     await _pasang(tester, hadiah: [for (var i = 0; i < 35; i++) _hadiah('kam-$i', 1, judul: 'Hadiah $i', catatan: '', waktu: DateTime.utc(2027, 3, 5, 0, i))]);
     expect(find.text('Hadiah (35)'), findsOneWidget);

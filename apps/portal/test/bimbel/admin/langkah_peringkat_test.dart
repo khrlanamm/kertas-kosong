@@ -173,10 +173,17 @@ void main() {
       expect(find.descendant(of: ani, matching: find.text('Koreksi 0')), findsOneWidget);
     });
 
-    testWidgets('poin negatif tampil 0 dengan nilai aslinya', (tester) async {
-      await _pasang(tester, repo: _repo(skor: [_skor('u1', 'Eka L.', -3)]));
-      expect(find.text('(asli -3)'), findsOneWidget);
+    testWidgets('poin negatif tampil 0 dengan nilai aslinya, juga di dialog koreksi dan pesan sesudahnya (A-216)', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': -10}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: _repo(skor: [_skor('u1', 'Eka L.', -15, koreksi: -25)]), fungsi: fungsi);
+      expect(find.text('(asli -15)'), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('peringkat-u1')), matching: find.text('0 poin')), findsOneWidget);
+      await ketuk(tester, _koreksiUntuk('u1'));
+      expect(_diDialog('Poin sekarang: 0 (asli -15)'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '5');
+      await isi(tester, _kolom('Alasan'), 'Membantu panitia');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(find.text('Koreksi disimpan. Poin Eka L. sekarang 0 (asli -10).'), findsOneWidget);
     });
 
     testWidgets('nama kosong tampil "(tanpa nama)" dan kelas kosong "Tanpa kelas"', (tester) async {

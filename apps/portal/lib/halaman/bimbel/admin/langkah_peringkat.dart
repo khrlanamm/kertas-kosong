@@ -67,13 +67,8 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
     final hasil = await tampilkanDialogKoreksi(context, programId: widget.programId, skor: skor, identitas: identitas);
     if (hasil == null || !mounted) return;
     _segarkan();
-    final nama = namaPeserta(skor, identitas);
-    tampilkanPesan(
-      context,
-      hasil.sudah
-          ? 'Koreksi ini sudah pernah diterapkan. Poin $nama sekarang ${hasil.poin}.'
-          : 'Koreksi disimpan. Poin $nama sekarang ${hasil.poin}.',
-    );
+    final sekarang = 'Poin ${namaPeserta(skor, identitas)} sekarang ${teksPoinAdmin(hasil.poin)}.';
+    tampilkanPesan(context, hasil.sudah ? 'Koreksi ini sudah pernah diterapkan. $sekarang' : 'Koreksi disimpan. $sekarang');
   }
 
   Future<void> _hitungUlang() async {

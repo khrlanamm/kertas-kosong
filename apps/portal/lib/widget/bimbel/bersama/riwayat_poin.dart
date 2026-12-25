@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,7 +82,8 @@ class _AngkaPoin extends StatelessWidget {
   }
 }
 
-/// Ringkasan poin per sumber: kehadiran, bonus, abstrak, hadiah, koreksi, dan totalnya.
+/// Ringkasan poin per sumber: kehadiran, bonus, abstrak, hadiah, koreksi, dan totalnya. Total tampil paling kecil 0, sama dengan
+/// beranda dan peringkat.
 class RingkasanSumberPoin extends StatelessWidget {
   const RingkasanSumberPoin({super.key, required this.ringkasan});
 
@@ -121,7 +124,7 @@ class RingkasanSumberPoin extends StatelessWidget {
         baris('Hadiah', null, r.hadiah),
         baris('Koreksi', null, r.koreksi),
         const Divider(height: Jarak.s4),
-        baris('Total', null, r.total, tebal: true),
+        baris('Total', r.total < 0 ? keteranganPoinNegatif(r.total) : null, math.max(0, r.total), tebal: true),
       ],
     );
   }

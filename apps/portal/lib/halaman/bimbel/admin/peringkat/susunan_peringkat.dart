@@ -35,6 +35,9 @@ String keteranganPeserta(Skor skor, IdentitasPeserta? id) {
   ].join(' · ');
 }
 
+/// Poin untuk dialog dan pesan admin. Papan peserta menampilkan poin negatif sebagai 0, jadi angka aslinya ikut ditulis: "0 (asli -15)".
+String teksPoinAdmin(int poin) => poin < 0 ? '0 (asli $poin)' : '$poin';
+
 /// Saring papan menurut [kueri] pada nama di papan, nama lengkap, dan email. Kueri kosong = semua. Nomor peringkat tidak berubah
 /// karena penyaringan.
 List<BarisPapan> saringPapan(List<BarisPapan> papan, String kueri, Map<String, IdentitasPeserta> identitas) => [
