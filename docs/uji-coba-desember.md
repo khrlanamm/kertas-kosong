@@ -126,6 +126,7 @@ Langkah:
 6. Admin mengubah centang status peserta menjadi hanya **Gap Year**: pendaftar lama tetap terdaftar, akun SMA baru ditolak.
 7. Admin menyalin program (S12): salinan membawa centang status, pertanyaan, dan gambar penjelasnya.
 8. Seminar uji dengan absen dibuka: orang baru daftar di tempat dan diminta profil lengkap serta jawaban wajib.
+9. Admin membuka menu **Pengguna**, memilih program uji di filter **Program**, lalu menekan **Ekspor** dan **Data dan foto (ZIP)**. Ekstrak ZIP-nya, lalu buka `data-pengguna.xlsx` di Excel dan di Google Sheets: nomor WhatsApp utuh, No dan Tahun lulus bisa diurutkan sebagai angka, tiap pendaftaran tampil di barisnya sendiri di dalam sel, dan di Excel tautan di kolom **File foto** membuka fotonya. Ulangi dengan **Data saja (Excel)**.
 
 Centang:
 
@@ -133,6 +134,7 @@ Centang:
 - [ ] Ubah pendaftaran tanpa berkas baru berhasil
 - [ ] Admin melihat profil dan membuka berkas jawaban
 - [ ] CSV lengkap dan terbuka rapi
+- [ ] Ekspor Pengguna terbuka rapi di Excel dan Google Sheets, dengan dan tanpa foto
 - [ ] Ganti foto di Profil sampai ke pendaftaran yang berjalan
 - [ ] Perubahan status hanya berlaku bagi pendaftar baru
 - [ ] Daftar di tempat seminar menegakkan profil dan pertanyaan wajib
@@ -536,6 +538,7 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Ponsel, akun admin: buka satu program, lalu putar ponsel mendatar di langkah **Info** dan **Poin**. Isiannya terlihat, kolom yang diketik tidak tertutup keyboard, dan **Simpan** di kanan atas bisa ditekan. Menu bawah tidak tampil di dalam program dan muncul lagi di daftar program
 - [ ] Ponsel, akun baru di Lengkapi profil: **Tanggal lahir** membuka papan ketik angka dengan kolom kosong, dan mengetik 15082008 menjadi 15/08/2008
 - [ ] Ponsel: salin nomor dari kartu kontak WhatsApp, lalu tempel di **Nomor WhatsApp** pada Profil: diterima
+- [ ] Ponsel, akun admin: salin nomor seorang peserta dari WhatsApp, lalu tempel di kolom cari menu **Pengguna**: akunnya tampil. Buka pendaftarannya, tutup detailnya, lalu tekan Kembali: kata carinya masih ada
 - [ ] Ponsel: ubah alamat di Profil tanpa menyimpan, lalu muat ulang tabnya: alamat itu kembali dengan tulisan "Isianmu yang belum disimpan dipulihkan." Sesudah tabnya ditutup dan Profil dibuka di tab baru, yang tampil alamat yang tersimpan
 - [ ] Ponsel: pilih foto baru di Profil, nyalakan mode pesawat, tekan **Simpan perubahan**, dan tunggu sampai muncul "Koneksi lambat atau terputus." Matikan mode pesawat: data dan fotonya tersimpan sendiri tanpa menekan tombol lagi
 - [ ] Buka Profil di dua perangkat dengan akun yang sama. Ganti nomor WhatsApp di perangkat pertama dan simpan, lalu ganti alamat di perangkat kedua dan simpan: nomor yang baru tetap tersimpan

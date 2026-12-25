@@ -1,7 +1,9 @@
+import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_anggota.dart';
 import '../../data/bimbel/model_program.dart';
 import '../../data/model.dart';
-import '../profil.dart' show instansi, labelJenjang;
+import '../bimbel/validasi.dart' show buangPemisahNoHp;
+import '../profil.dart' show labelJenjang;
 import '../saring.dart';
 
 // Data menu Pengguna (A-182) sebagai logika murni: menggabungkan akun dengan pendaftarannya di semua program, lalu
@@ -50,6 +52,37 @@ List<BarisPengguna> gabungPengguna(List<Pengguna> pengguna, List<PendaftarProgra
   return [for (final p in pengguna) BarisPengguna(pengguna: p, pendaftaran: perUid[p.uid] ?? const [])];
 }
 
+final RegExp _angkaNomor = RegExp(r'^\+?\d{6,}$');
+
+/// Nomor telepon di [kueri] dalam bentuk yang tersimpan di profil: "+62 812-3456-7890" menjadi "081234567890", nomor negara
+/// lain tetap diawali "+". Null bila kuerinya bukan nomor atau kurang dari enam angka ("62", "2027").
+String? nomorDariKueri(String kueri) {
+  final n = buangPemisahNoHp(kueri);
+  if (!_angkaNomor.hasMatch(n)) return null;
+  if (n.startsWith('+62')) return '0${n.substring(3)}';
+  if (n.startsWith('62')) return '0${n.substring(2)}';
+  return n;
+}
+
+/// Akun [p] cocok dengan kata cari: nama, status pendidikan, sekolah, kampus dan prodi (S1 dan S2), kota (juga kota di luar
+/// negeri), dan negara; serta kontaknya, yaitu email, nomor WhatsApp dalam bentuk apa pun, dan Instagram dengan atau tanpa "@".
+bool cocokCariAkun(Pengguna p, String cari) {
+  bool cocok(String kueri) => cocokCari(
+    [p.nama, labelJenjang[p.jenjang], p.sekolah, p.s1?.kampus, p.s1?.prodi, p.s2?.kampus, p.s2?.prodi, p.kota, p.kotaLuar, p.negara],
+    kueri,
+    kontak: [p.email, p.noHp, p.instagram],
+  );
+  final nomor = nomorDariKueri(cari);
+  if (nomor == null) return cocok(cari);
+  // Dicari utuh, bukan per kata: potongan "0812 0000 0001" juga ada di nomor orang lain. Angka seperti yang diketik ikut dicari,
+  // karena email kampus sering berisi nomor induk yang berawalan 62.
+  return cocok(nomor) || cocok(buangPemisahNoHp(cari));
+}
+
+/// Isi profil [isi] cocok dengan [pilihan] filter: null berarti semua, kosong berarti belum diisi. Nilai lama yang tidak ada di
+/// [dikenal] ikut dihitung belum diisi, jadi angka semua pilihan selalu menjumlah ke semua akun.
+bool _pilihanCocok(String? pilihan, String isi, List<String> dikenal) => pilihan == null || (pilihan.isEmpty ? !dikenal.contains(isi) : isi == pilihan);
+
 /// Filter menu Pengguna. Filter pendaftaran berlaku bersama pada SATU pendaftaran: akun cocok bila punya setidaknya satu
 /// pendaftaran yang memenuhi semuanya. Lingkupnya satu dari empat, dijaga oleh [denganProgram], [denganJenis], dan
 /// [denganBelumMendaftar] supaya kombinasinya selalu masuk akal:
@@ -59,7 +92,7 @@ List<BarisPengguna> gabungPengguna(List<Pengguna> pengguna, List<PendaftarProgra
 /// - akun yang belum mendaftar program apa pun ([belumMendaftar]; filter pendaftaran lain kosong).
 /// [peran] hanya ada di lingkup bimbel (seminar selalu peserta); memilih peran saat lingkupnya semua program mempersempit
 /// lingkup ke semua bimbel. Filter akun ([peranAkun], [jenjang], [jenisKelamin],
-/// [adaFoto], [cari]) memeriksa profil akun.
+/// [adaFoto], [cari]) memeriksa profil akun; [jenjang] dan [jenisKelamin] yang kosong ('') berarti belum diisi.
 class FilterPengguna {
   const FilterPengguna({
     this.cari = '',
@@ -173,10 +206,10 @@ class FilterPengguna {
 
   bool akunCocok(Pengguna p) =>
       (peranAkun == null || p.peran == peranAkun) &&
-      (jenjang == null || p.jenjang == jenjang) &&
-      (jenisKelamin == null || p.jenisKelamin == jenisKelamin) &&
+      _pilihanCocok(jenjang, p.jenjang, Kontrak.daftarJenjang) &&
+      _pilihanCocok(jenisKelamin, p.jenisKelamin, Kontrak.daftarJenisKelamin) &&
       (adaFoto == null || p.adaFoto == adaFoto) &&
-      cocokCari([p.nama, p.email, p.noHp, labelJenjang[p.jenjang], instansi(p.isiProfil), p.kota, p.negara, p.instagram], cari);
+      cocokCariAkun(p, cari);
 
   bool cocok(BarisPengguna b) =>
       akunCocok(b.pengguna) &&

@@ -52,10 +52,16 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
   bool _sibuk = false;
   String? _info;
   bool _infoGalat = false;
+
+  /// [_info] menyuruh memilih tulisan catatan yang bentrok; dihapus begitu bentroknya dijawab.
+  bool _infoBentrok = false;
   final PengendaliCatatan _catatanPendaftar = PengendaliCatatan();
   final PengendaliCatatan _catatanTim = PengendaliCatatan();
 
   bool get _adaCatatanBelumDisimpan => _catatanPendaftar.kotor || _catatanTim.kotor;
+
+  /// Judul catatan yang perubahan admin lainnya belum dijawab; null bila tidak ada.
+  String? get _judulBentrok => _catatanPendaftar.judulBentrok ?? _catatanTim.judulBentrok;
 
   @override
   void initState() {
@@ -65,7 +71,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
   }
 
   void _perbarui() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      if (_infoBentrok && _judulBentrok == null) _info = null;
+    });
   }
 
   @override
@@ -88,11 +97,12 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
     return null;
   }
 
-  void _kabar(String pesan, {bool galat = false}) {
+  void _kabar(String pesan, {bool galat = false, bool bentrok = false}) {
     if (!mounted) return;
     setState(() {
       _info = pesan;
       _infoGalat = galat;
+      _infoBentrok = bentrok;
     });
   }
 
@@ -104,14 +114,14 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
     try {
       // Alasan yang sudah diketik ikut tersimpan lebih dulu: setelah ditolak, pendaftar pindah daftar dan kotaknya dibangun ulang.
       // Bentrok dengan catatan admin lain diperiksa lebih dulu, supaya tidak ada satu pun yang terkirim sebelum dipilih.
-      String? bentrok() => _catatanPendaftar.judulBentrok ?? _catatanTim.judulBentrok;
-      if (bentrok() != null || !await _catatanPendaftar.simpanBilaPerlu() || !await _catatanTim.simpanBilaPerlu()) {
-        final judul = bentrok();
+      if (_judulBentrok != null || !await _catatanPendaftar.simpanBilaPerlu() || !await _catatanTim.simpanBilaPerlu()) {
+        final judul = _judulBentrok;
         _kabar(
           judul != null
-              ? '$judul baru diubah admin lain. Pilih dulu tulisan mana yang dipakai.'
+              ? 'Admin lain baru saja mengubah "$judul". Pilih dulu tulisan mana yang dipakai.'
               : 'Catatan belum bisa disimpan, jadi keputusan belum dikirim. Coba lagi.',
           galat: true,
+          bentrok: judul != null,
         );
         return;
       }

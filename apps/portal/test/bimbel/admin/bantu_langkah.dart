@@ -92,7 +92,7 @@ GoRouter routerAdmin({String lokasi = '/admin/program', bool shell = false}) {
   );
 }
 
-/// Pasang aplikasi dengan router admin di [tester].
+/// Pasang aplikasi dengan router admin di [tester]. [tambahan]: penggantian provider di luar [overrideBimbel].
 Future<GoRouter> pasangAdmin(
   WidgetTester tester, {
   required FakeRepoBimbel repo,
@@ -104,6 +104,7 @@ Future<GoRouter> pasangAdmin(
   bool tunggu = true,
   bool shell = false,
   DateTime? sekarang,
+  List<Override> tambahan = const [],
 }) async {
   aturLayar(tester, lebar, tinggi);
   final router = routerAdmin(lokasi: lokasi, shell: shell);
@@ -113,7 +114,7 @@ Future<GoRouter> pasangAdmin(
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
-      overrides: overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang ?? sekarangAdmin),
+      overrides: [...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang ?? sekarangAdmin), ...tambahan],
       child: MaterialApp.router(
         theme: temaUji,
         routerConfig: router,

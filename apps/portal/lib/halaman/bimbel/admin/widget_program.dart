@@ -21,6 +21,9 @@ import '../../../widget/umum.dart';
 /// Pesan server untuk token konkurensi yang basi (kontrak bagian 8.3).
 const String pesanKonflikSimpan = 'Data sudah diubah orang lain. Muat ulang.';
 
+/// Pengganti [pesanKonflikSimpan] bila tokennya basi karena simpanan admin ini sendiri yang belum tampak di dokumen program.
+const String pesanTungguSimpanan = 'Perubahan sebelumnya mungkin sudah tersimpan. Tunggu sebentar, lalu coba lagi.';
+
 /// Apakah [galat] adalah galat konflik token `simpan`.
 bool galatKonflik(Object galat) => GalatBimbel.dari(galat).pesan == pesanKonflikSimpan;
 
@@ -62,7 +65,7 @@ class KonteksLangkah {
   final ValueChanged<bool> padaBerubah;
 
   /// Untuk aksi di luar [simpan] yang membuat server memperbarui dokumen program: `true` sebelum memanggil (versi
-  /// berikutnya milik admin ini sendiri), `false` bila aksinya gagal.
+  /// berikutnya milik admin ini sendiri), `false` bila server menolaknya. Jawaban yang hilang bukan penolakan.
   final ValueChanged<bool> padaTulisSendiri;
 
   /// Dipanggil langkah Struktur sesudah pertemuan berhasil diselaraskan: catatan server yang menyuruh menyelaraskan tidak
