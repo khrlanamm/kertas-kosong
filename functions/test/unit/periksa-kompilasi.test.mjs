@@ -273,6 +273,16 @@ describe("kode Dart", () => {
       "try { try { await d.a(); } finally { galat = 1; } d.b(galat); } catch (e) { return; }",
     ]) assert.deepEqual([...new Set(nama(fungsi(isi)))], ["galat"], isi);
     assert.deepEqual(nama(`void f(D d, {int n = 0}) { try { d.a(); } catch (e) { n++; } d.b(n); d.c(() => n); }`), ["n"]);
+    // Variabel kedua dan seterusnya dalam satu deklarasi.
+    for (const awal of [
+      "Object? hasil, galat;",
+      "var hasil = 0, galat = 0;",
+      "if (d.x) { d.b(); } Map<String, int> hasil = {'a': 1}, lain = {}, galat = {};",
+      "final a = [for (final x in d.c) x]; late final int hasil, galat;",
+    ]) {
+      const isi = `Future<void> f(D d) async { ${awal} try { await d.a(); } catch (e) { galat = e; } if (galat != null) d.b(); d.c(() => d.lihat(hasil, galat)); }`;
+      assert.deepEqual(nama(isi), ["galat"], awal);
+    }
   });
 
   test("kode yang tidak salah dikompilasi tidak dituduh", () => {
@@ -286,6 +296,9 @@ describe("kode Dart", () => {
       "try { await d.a(); } catch (e) { galat = e; } d.b(r'$galat', 'galat', \"\\$galat\"); // galat\n /* galat */",
       "try { await d.a(); } catch (e) { d.b('galat = 1; }'); } if (galat != null) d.b();",
     ]) assert.deepEqual(nama(fungsi(isi)), [], isi);
+    // Isi himpunan sesudah koma bukan deklarasi; variabel di berkas dan kolom kelas juga tidak diperiksa.
+    assert.deepEqual(nama(`int a = 0, galat = 0; void f(D d) { final x = 1; try { d.a(); } catch (e) { galat = 1; } d.b({x, galat}); d.c(() => galat); }`), []);
+    assert.deepEqual(nama(`class A { int a = 0, galat = 0; void f(D d) { try { d.a(); } catch (e) { galat = 1; } d.b(galat); d.c(() => galat); } }`), []);
     const tanpaClosure = "final teks = switch (galat) { A(:final x) => x, _ => galat }; d.b(teks);";
     assert.deepEqual(nama(`void f(D d) { Object? galat; try { d.a(); } catch (e) { galat = e; } ${tanpaClosure} }`), []);
     assert.deepEqual(nama(`class A { Object? galat; void f(D d) { try { d.a(); } catch (e) { galat = e; } d.b(galat); d.c(() => galat); } }`), []);
