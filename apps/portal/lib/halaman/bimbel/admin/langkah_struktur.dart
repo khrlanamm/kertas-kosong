@@ -87,8 +87,9 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   /// Simpan pernah ditolak: pesan galat ikut tampil di kolomnya sampai struktur tersimpan.
   bool _dicoba = false;
 
-  /// Fase tersimpan sudah dihapus di layar tetapi penghapusannya belum disimpan.
-  bool _faseDihapus = false;
+  /// Fase tersimpan yang sudah dihapus di layar tetapi belum di server, sesudah pertemuan dibuat. Fase seperti itu hanya bisa
+  /// dihapus dari yang terakhir, jadi mengembalikannya dari belakang daftar ini memberi tiap fase nomornya semula.
+  final List<_EditFase> _faseDihapus = [];
 
   /// Kunci tiap kolom menurut [_Galat.kunci], untuk menggulir ke kolom pertama yang salah saat Simpan ditolak.
   final Map<String, GlobalKey> _kunciKolom = {};
@@ -113,7 +114,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     for (final m in _mapel) {
       m.dispose();
     }
-    for (final f in _fase) {
+    for (final f in [..._fase, ..._faseDihapus]) {
       f.dispose();
     }
     super.dispose();
@@ -214,8 +215,8 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
   void _tambahFase() {
     if (_fase.length >= Kontrak.batasFaseMaks) return;
     // Fase baru akan memakai nomor fase yang dihapus beserta isinya, dan server mengiranya fase lama yang ganti nama.
-    if (_p.pertemuanDibuat && _faseDihapus) {
-      tampilkanPesan(context, 'Simpan dulu penghapusan fase, baru tambah fase baru.', galat: true);
+    if (_faseDihapus.isNotEmpty) {
+      tampilkanPesan(context, 'Simpan atau kembalikan dulu fase yang dihapus, baru tambah fase baru.', galat: true);
       return;
     }
     var mulai = '';
@@ -239,13 +240,22 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       return;
     }
     setState(() {
-      _faseDihapus = _faseDihapus || _fase[i].tersimpan;
-      _buang([_fase.removeAt(i).dispose]);
+      final f = _fase.removeAt(i);
+      if (_p.pertemuanDibuat && f.tersimpan) {
+        _faseDihapus.add(f);
+      } else {
+        _buang([f.dispose]);
+      }
       // Nama bawaan mengikuti nomor barunya; nama buatan admin tidak disentuh.
       for (var j = i; j < _fase.length; j++) {
         if (_fase[j].nama.text == 'Fase ${j + 2}') _fase[j].nama.text = 'Fase ${j + 1}';
       }
     });
+    _tandai();
+  }
+
+  void _kembalikanFase() {
+    setState(() => _fase.add(_faseDihapus.removeLast()));
     _tandai();
   }
 
@@ -363,7 +373,8 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
       if (hasil == null) {
         _berubah = false;
         _dicoba = false;
-        _faseDihapus = false;
+        _buang([for (final f in _faseDihapus) f.dispose]);
+        _faseDihapus.clear();
         _hasilBuat = null;
         for (final m in _mapel) {
           m.idTerkunci = true;
@@ -620,6 +631,14 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
         if (_fase.isEmpty) Padding(padding: const EdgeInsets.only(bottom: Jarak.s3), child: Text('Belum ada fase.', style: TextStyle(color: Warna.teksRedup))),
         for (var i = 0; i < _fase.length; i++) ...[
           _barisFase(i, galat),
+          const SizedBox(height: Jarak.s3),
+        ],
+        if (_faseDihapus.isNotEmpty) ...[
+          Spanduk(
+            nada: Nada.peringatan,
+            pesan: '${_faseDihapus.length == 1 ? 'Fase ${_fase.length + 1}' : '${_faseDihapus.length} fase'} dihapus begitu kamu menekan Simpan.',
+            aksi: TextButton.icon(onPressed: _aktif ? _kembalikanFase : null, icon: const Icon(Icons.undo), label: Text('Kembalikan fase ${_fase.length + 1}')),
+          ),
           const SizedBox(height: Jarak.s3),
         ],
         Align(
