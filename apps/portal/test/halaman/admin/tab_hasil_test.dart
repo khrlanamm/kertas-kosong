@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -9,13 +11,16 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/olahan_skor/kartu_olahan_skor.dart';
 import 'package:portal/halaman/admin/tab_hasil.dart';
 import 'package:portal/layanan/repo.dart';
+import 'package:portal/tema.dart' show buatTema;
 
+import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 import 'olahan_contoh.dart';
 
 // Tab Hasil tryout: kolom "#" tetap peringkat walau tabel diurutkan ulang, cari nama atau sekolah, chip "Belum selesai" dan
-// "Ada pelanggaran" berhitungan, penjelasan skor di balik ikon info, dan galat ramah dengan Coba lagi.
+// "Ada pelanggaran" berhitungan, penjelasan skor di balik ikon info, dan galat ramah dengan Coba lagi. Tombol Bantu peserta, Skor,
+// dan Pelanggaran ada di layar tanpa menggeser tabel.
 
 final _ujian = ujianContoh();
 
@@ -39,7 +44,15 @@ final _tiga = [
   _sesi('s-ani', 'Ani', 'SMA Satu', selesai: true, skor: 700, benar: 15),
 ];
 
-Future<void> _pasang(WidgetTester tester, {List<Override>? sumber, Ujian? ujian, double lebar = 1280, double tinggi = 900, double skala = 1.0}) async {
+Future<void> _pasang(
+  WidgetTester tester, {
+  List<Override>? sumber,
+  Ujian? ujian,
+  double lebar = 1280,
+  double tinggi = 900,
+  double skala = 1.0,
+  ThemeData? tema,
+}) async {
   aturLayar(tester, lebar, tinggi);
   await tester.pumpWidget(
     ProviderScope(
@@ -49,7 +62,7 @@ Future<void> _pasang(WidgetTester tester, {List<Override>? sumber, Ujian? ujian,
         detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 5, 3))),
         ...(sumber ?? [sesiUjianProvider.overrideWith((ref, id) => Stream.value(_tiga))]),
       ],
-      child: MaterialApp(builder: skalaBuilder(skala), home: Scaffold(body: TabHasil(ujian: ujian ?? _ujian))),
+      child: MaterialApp(theme: tema, builder: skalaBuilder(skala), home: Scaffold(body: TabHasil(ujian: ujian ?? _ujian))),
     ),
   );
   await tester.pumpAndSettle();
@@ -61,7 +74,7 @@ List<(String, String)> _baris(WidgetTester tester) {
   return [
     for (final r in tabel.rows)
       (
-        ((r.cells[1].child as Row).children.first as Text).data!,
+        (r.cells[1].child as Row).children.whereType<Text>().first.data!,
         (r.cells[0].child as Text).data!,
       ),
   ];
@@ -92,7 +105,10 @@ Future<void> _ketuk(WidgetTester tester, Finder f) async {
 }
 
 void main() {
-  setUpAll(() => initializeDateFormatting('id_ID'));
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID');
+    await muatFontPortal();
+  });
 
   testWidgets('awal: urutan peringkat; urut kolom mengubah baris tetapi # tetap peringkat', (tester) async {
     await _pasang(tester);
@@ -112,8 +128,91 @@ void main() {
     await _ketuk(tester, find.text('Skor'));
     expect(_baris(tester), [('Citra', '3'), ('Budi', '2'), ('Ani', '1')]);
 
-    // Indeks kolom urut bergeser sebanyak jumlah subtes (satu subtes: Skor di indeks 4 + 1).
-    expect(tester.widget<DataTable>(find.byType(DataTable)).sortColumnIndex, 5);
+    final tabel = tester.widget<DataTable>(find.byType(DataTable));
+    expect((tabel.columns[tabel.sortColumnIndex!].label as Text).data, 'Skor');
+  });
+
+  group('tryout tujuh subtes: yang paling sering dicari tampil tanpa menggeser tabel (A-224)', () {
+    const singkatan = ['PU', 'PPU', 'PBM', 'PK', 'LIP', 'LBE', 'PM'];
+    final ujian = Ujian(
+      id: 'u1',
+      judul: 'Tryout Contoh',
+      terbit: true,
+      buka: DateTime.utc(2027, 5, 1),
+      tutup: DateTime.utc(2027, 5, 2),
+      subtes: [for (final s in singkatan) Subtes(id: s, nama: 'Subtes $s', singkatan: s, durasiDetik: 1200)],
+    );
+    final sesi = [
+      for (final (i, nama) in ['Muhammad Rizky Ramadhan', 'Siti Aminah', 'Budi'].indexed)
+        Sesi(
+          id: 's$i',
+          uid: 'uid-$i',
+          ujianId: 'u1',
+          nama: nama,
+          sekolah: 'SMA Negeri 1 Manyar Gresik',
+          subtesAktif: i == 0 ? 'PM' : null,
+          hasil: {for (final s in singkatan) s: HasilSubtes(benar: 12 - i, jumlah: 20, skor: 612)},
+          totalBenar: 84 - i,
+          skorRata: 700.0 - i,
+          pelanggaran: i,
+        ),
+    ];
+    final bantu = find.byTooltip('Bantu peserta: tambah waktu, buka ulang, atau ulang subtes');
+    // Rel menu admin memakan tepi kiri layar lebar.
+    const lebarRel = 100.0;
+
+    Future<void> pasang(WidgetTester tester, double lebar, double tinggi) async {
+      await _pasang(
+        tester,
+        lebar: lebar,
+        tinggi: tinggi,
+        ujian: ujian,
+        tema: buatTema(),
+        sumber: [sesiUjianProvider.overrideWith((ref, id) => Stream.value(sesi))],
+      );
+      // Hanya digulir ke bawah: `ensureVisible` ikut menggeser tabelnya mendatar.
+      final gulir = tester.state<ScrollableState>(find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first).position;
+      gulir.jumpTo(gulir.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (lebar, tinggi) in const [(1440.0, 900.0), (1366.0, 650.0), (390.0, 844.0)]) {
+      testWidgets('$lebar x $tinggi: tombol Bantu peserta ada di awal sel nama', (tester) async {
+        await pasang(tester, lebar, tinggi);
+        expect(find.text('Bantuan'), findsNothing);
+        expect(tester.getRect(bantu.first).left, greaterThanOrEqualTo(0));
+        expect(tester.getRect(bantu.first).right, lessThanOrEqualTo(lebar));
+        expect(tester.getRect(bantu.first).right, lessThanOrEqualTo(tester.getRect(find.text('Muhammad Rizky Ramadhan')).left));
+        await tester.tap(bantu.first);
+        await tester.pumpAndSettle();
+        expect(find.text('Bantu Muhammad Rizky Ramadhan'), findsOneWidget);
+      });
+    }
+
+    testWidgets('laptop 1366: Skor, Benar, dan Pelanggaran di sebelah nama; sekolah dan subtes sesudahnya', (tester) async {
+      await pasang(tester, 1366, 650);
+      final tabel = tester.widget<DataTable>(find.byType(DataTable));
+      expect([for (final k in tabel.columns) (k.label as Text).data], ['#', 'Nama', 'Skor', 'Benar', 'Pelanggaran', 'Sekolah atau kampus', ...singkatan]);
+      for (final kolom in ['Skor', 'Benar', 'Pelanggaran']) {
+        expect(tester.getRect(find.text(kolom)).right, lessThanOrEqualTo(1366 - lebarRel), reason: kolom);
+      }
+    });
+
+    testWidgets('batang gulirnya selalu tampil, dan tabelnya bisa ditarik dengan mouse', (tester) async {
+      await pasang(tester, 1366, 650);
+      final batang = tester.widget<Scrollbar>(find.ancestor(of: find.byType(DataTable), matching: find.byType(Scrollbar)));
+      expect(batang.thumbVisibility, isTrue);
+      final kolomAkhir = find.text('PM');
+      expect(tester.getRect(kolomAkhir).left, greaterThan(1366), reason: 'tabelnya memang lebih lebar daripada layar');
+      final mouse = await tester.startGesture(tester.getCenter(find.text('Siti Aminah')), kind: PointerDeviceKind.mouse);
+      for (var i = 0; i < 20; i++) {
+        await mouse.moveBy(const Offset(-60, 0));
+        await tester.pump();
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(kolomAkhir).right, lessThanOrEqualTo(1366));
+    });
   });
 
   testWidgets('cari nama atau sekolah; chip berhitungan; tidak cocok lalu Tampilkan semua', (tester) async {

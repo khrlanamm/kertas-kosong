@@ -222,8 +222,7 @@ class TabelSoalPeriksa extends StatelessWidget {
           jumlah: soal.length,
           batas: 10,
           satuan: 'soal',
-          isi: (tampil) => SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          isi: (tampil) => GulirMendatar(
             child: DataTable(
               headingRowColor: const WidgetStatePropertyAll(Warna.tintaMuda),
               // Tinggi baris mengikuti teks yang diperbesar.

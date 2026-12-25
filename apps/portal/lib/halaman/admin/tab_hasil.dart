@@ -38,11 +38,12 @@ enum _SaringHasil {
   };
 }
 
-/// Kolom tabel hasil yang bisa diurutkan. Indeks kolom DataTable bergeser sebanyak jumlah subtes.
-enum _Urut { peringkat, nama, benar, skor, pelanggaran }
+/// Kolom tabel hasil yang bisa diurutkan, seurut kolomnya: `index` dipakai sebagai indeks kolom DataTable.
+enum _Urut { peringkat, nama, skor, benar, pelanggaran }
 
 /// Hasil peserta satu tryout: hitung skor, unduh CSV, dan tabel peserta yang bisa dicari, disaring, dan diurutkan. Kolom "#"
-/// selalu peringkat (urutan `urutkanSesiTryout`), apa pun urutan tabel.
+/// selalu peringkat (urutan `urutkanSesiTryout`), apa pun urutan tabel. Kolom yang paling sering dicari di depan dan nilai per subtes
+/// paling belakang: tryout tujuh subtes lebih lebar daripada layar laptop.
 class TabHasil extends ConsumerStatefulWidget {
   const TabHasil({super.key, required this.ujian});
 
@@ -204,18 +205,10 @@ class _TabHasilState extends ConsumerState<TabHasil> {
             if (cocokCari([s.nama, s.sekolah], _cari.text)) s,
         ];
         final tampil = _urutkan(cocok.where(_saring.cocok).toList(), peringkat);
-        final n = u.subtes.length;
         void urutkan(_Urut urut, bool naik) => setState(() {
           _urut = urut;
           _naik = naik;
         });
-        final indeksUrut = switch (_urut) {
-          _Urut.peringkat => 0,
-          _Urut.nama => 1,
-          _Urut.benar => 3 + n,
-          _Urut.skor => 4 + n,
-          _Urut.pelanggaran => 5 + n,
-        };
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
@@ -303,21 +296,19 @@ class _TabHasilState extends ConsumerState<TabHasil> {
               else
                 Card(
                 clipBehavior: Clip.antiAlias,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                child: GulirMendatar(
                   child: DataTable(
                     headingRowColor: const WidgetStatePropertyAll(Warna.tintaMuda),
-                    sortColumnIndex: indeksUrut,
+                    sortColumnIndex: _urut.index,
                     sortAscending: _naik,
                     columns: [
                       DataColumn(label: const Text('#'), tooltip: 'Peringkat', onSort: (_, naik) => urutkan(_Urut.peringkat, naik)),
                       DataColumn(label: const Text('Nama'), onSort: (_, naik) => urutkan(_Urut.nama, naik)),
+                      DataColumn(label: const Text('Skor'), numeric: true, onSort: (_, naik) => urutkan(_Urut.skor, naik)),
+                      DataColumn(label: const Text('Benar'), numeric: true, onSort: (_, naik) => urutkan(_Urut.benar, naik)),
+                      DataColumn(label: const Text('Pelanggaran'), numeric: true, onSort: (_, naik) => urutkan(_Urut.pelanggaran, naik)),
                       const DataColumn(label: Text('Sekolah atau kampus')),
                       for (final s in u.subtes) DataColumn(label: Text(s.singkatan.isEmpty ? s.nama : s.singkatan), numeric: true),
-                      DataColumn(label: const Text('Benar'), numeric: true, onSort: (_, naik) => urutkan(_Urut.benar, naik)),
-                      DataColumn(label: const Text('Skor'), numeric: true, onSort: (_, naik) => urutkan(_Urut.skor, naik)),
-                      DataColumn(label: const Text('Pelanggaran'), numeric: true, onSort: (_, naik) => urutkan(_Urut.pelanggaran, naik)),
-                      const DataColumn(label: Text('Bantuan')),
                     ],
                     rows: [
                       for (final x in tampil)
@@ -327,6 +318,11 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                             DataCell(
                               Row(
                                 children: [
+                                  IconButton(
+                                    tooltip: 'Bantu peserta: tambah waktu, buka ulang, atau ulang subtes',
+                                    icon: const Icon(Icons.support_outlined),
+                                    onPressed: () => bukaDialogDarurat(context, ujian: u, sesi: x),
+                                  ),
                                   Text(x.nama),
                                   if (!x.selesai)
                                     const Padding(
@@ -341,10 +337,8 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                                 ],
                               ),
                             ),
-                            DataCell(Text(x.sekolah)),
-                            for (final s in u.subtes) DataCell(Text(_sel(x.hasil[s.id]))),
-                            DataCell(Text(x.hasil.isEmpty ? '-' : '${x.totalBenar}')),
                             DataCell(Text(x.skorRata == null ? '-' : formatSkor(x.skorRata!, desimal: 2))),
+                            DataCell(Text(x.hasil.isEmpty ? '-' : '${x.totalBenar}')),
                             DataCell(
                               x.pelanggaran == 0
                                   ? const Text('0')
@@ -354,13 +348,8 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                                       child: Text('${x.pelanggaran}'),
                                     ),
                             ),
-                            DataCell(
-                              IconButton(
-                                tooltip: 'Bantu peserta: tambah waktu, buka ulang, atau ulang subtes',
-                                icon: const Icon(Icons.support_outlined),
-                                onPressed: () => bukaDialogDarurat(context, ujian: u, sesi: x),
-                              ),
-                            ),
+                            DataCell(Text(x.sekolah)),
+                            for (final s in u.subtes) DataCell(Text(_sel(x.hasil[s.id]))),
                           ],
                         ),
                     ],
