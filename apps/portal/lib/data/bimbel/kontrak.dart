@@ -349,6 +349,7 @@ abstract final class Kontrak {
   static const int batasFotoAkunPendaftarMaks = 20;
   static const int batasFotoAkunAdminUidMaks = 10;
   static const int batasPendaftarSemuaMaks = 5000;
+  static const int batasPendaftarAktifMaks = 3000;
   static const int batasFotoAkunAdminTotalMaksByte = 6291456;
   static const int batasLaporFotoUkuranMaksByte = 1073741824;
   static const int batasLaporFotoPercobaanMaks = 10;
@@ -556,7 +557,7 @@ abstract final class Kontrak {
   static const KueriKlien kueriProgramAdmin = (id: r'programAdmin', jalur: r'program', filter: [], urutan: [], limit: 200, indeks: r'');
   static const KueriKlien kueriAlumniSemua = (id: r'alumniSemua', jalur: r'alumni', filter: [], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriPendaftarSemuaAdmin = (id: r'pendaftarSemuaAdmin', jalur: r'pendaftar', filter: [], urutan: [], limit: 5000, indeks: r'');
-  static const KueriKlien kueriPendaftarAktif = (id: r'pendaftarAktif', jalur: r'program/{pid}/pendaftar', filter: [r'status in'], urutan: [], limit: 900, indeks: r'');
+  static const KueriKlien kueriPendaftarAktif = (id: r'pendaftarAktif', jalur: r'program/{pid}/pendaftar', filter: [r'status in'], urutan: [], limit: 3000, indeks: r'');
   static const KueriKlien kueriPendaftarDitolak = (id: r'pendaftarDitolak', jalur: r'program/{pid}/pendaftar', filter: [r'status =='], urutan: [], limit: 300, indeks: r'');
   static const KueriKlien kueriBankSoalSaya = (id: r'bankSoalSaya', jalur: r'bank_soal', filter: [r'penulisUid =='], urutan: [r'diperbarui desc'], limit: 300, indeks: r'penulisUid:ASC,diperbarui:DESC');
   static const KueriKlien kueriBankSoalSemua = (id: r'bankSoalSemua', jalur: r'bank_soal', filter: [], urutan: [r'diperbarui desc'], limit: 1000, indeks: r'');

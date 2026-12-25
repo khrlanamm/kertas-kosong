@@ -243,6 +243,19 @@ void main() {
       expect(find.text('Berkas CSV diunduh (5 baris).'), findsOneWidget);
     });
 
+    testWidgets('3000 pendaftar: spanduk menyebut bahwa sebagian tidak tampil, tidak dicari, dan tidak ada di CSV; 2999 tidak (A-212)', (tester) async {
+      final banyak = [for (var i = 0; i < 3000; i++) pendaftarSeminar(uid: 'b$i', nama: 'Peserta $i')];
+      await _pasang(tester, repo: _repo(pendaftar: banyak), lebar: 1280, tinggi: 800);
+      expect(find.byKey(const ValueKey('terpotong-hadir')), findsOneWidget);
+      expect(
+        find.text('Program ini punya lebih dari 3000 pendaftar. Sebagian orang tidak tampil di sini (tidak menurut urutan daftar), tidak ikut dicari, dan tidak ada di CSV.'),
+        findsOneWidget,
+      );
+      await _pasang(tester, repo: _repo(pendaftar: banyak.sublist(1)), lebar: 1280, tinggi: 800);
+      expect(find.byKey(const ValueKey('terpotong-hadir')), findsNothing);
+      expect(find.text('0 dari 2999 peserta sudah hadir'), findsOneWidget);
+    });
+
     testWidgets('belum ada pendaftar diterima', (tester) async {
       await _pasang(tester, repo: _repo(pendaftar: const []));
       expect(find.text('0 dari 0 peserta sudah hadir'), findsOneWidget);

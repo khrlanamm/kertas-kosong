@@ -5,6 +5,7 @@ import { muatProgram, ms, refProgram, wajibBimbel, wajibBisaDiubah } from "../pr
 import { CALLABLE, KOLEKSI, periksaMasukan, type KeluaranPendaftarBagiKelas, type MasukanPendaftarBagiKelas } from "../skema.js";
 import {
   bagiSeimbang,
+  belumBerkelas,
   jalankanBerbatas,
   kelasDari,
   kelasProgram,
@@ -20,19 +21,30 @@ const KONKURENSI = 10;
 const MAKS_PERCOBAAN = 8;
 
 /**
- * Tulis kelas satu peserta. Transaksi membaca ulang pendaftar dan hanya menulis bila masih peserta `diterima` tanpa
- * kelas (tidak menimpa keputusan yang berubah sejak daftar dibaca). Mengembalikan true bila menulis.
+ * Tulis kelas satu peserta. Transaksi membaca ulang program dan pendaftar, dan hanya menulis bila ia masih peserta `diterima` yang
+ * belum berkelas (tidak menimpa keputusan yang berubah sejak daftar dibaca). Mengembalikan true bila menulis.
+ *
+ * Kelas tujuan yang baru dibuang admin lain ditolak (A-212). `simpan` hanya membuang kelas yang belum berisi orang, jadi dari dua
+ * tindakan serentak itu salah satunya kalah. Dokumen program hanya dibaca, jadi transaksi serentak di sini tidak saling membatalkan.
  */
-function terapkanKelas(db: Firestore, programId: string, uid: string, kelas: string): Promise<boolean> {
+export function terapkanKelas(db: Firestore, programId: string, uid: string, kelas: string): Promise<boolean> {
   return bungkusTransaksi(() =>
     db.runTransaction(async (tx) => {
+      const refProg = refProgram(db, programId);
       const refPend = refPendaftar(db, programId, uid);
       const refAng = refKeanggotaan(db, uid);
-      const refSkor = refProgram(db, programId).collection(KOLEKSI.skor).doc(uid);
-      const [snapPend, snapAng, snapSkor] = await tx.getAll(refPend, refAng, refSkor);
+      const refSkor = refProg.collection(KOLEKSI.skor).doc(uid);
+      const [snapProgram, snapPend, snapAng, snapSkor] = await tx.getAll(refProg, refPend, refAng, refSkor);
+      if (!snapProgram.exists) throw new HttpsError("not-found", "Program tidak ditemukan.");
+      const program = snapProgram.data() ?? {};
+      wajibBisaDiubah(program);
+      const kelasKini = kelasProgram(program);
       if (!snapPend.exists) return false;
       const pend = snapPend.data() ?? {};
-      if (peranDari(pend) !== "peserta" || statusDari(pend) !== "diterima" || kelasDari(pend) !== null) return false;
+      if (peranDari(pend) !== "peserta" || statusDari(pend) !== "diterima" || !belumBerkelas(pend, kelasKini)) return false;
+      if (!kelasKini.includes(kelas)) {
+        throw new HttpsError("failed-precondition", "Daftar kelas baru diubah admin lain. Tekan Bagi kelas otomatis sekali lagi.");
+      }
 
       tx.update(refPend, { kelas, diperbarui: FieldValue.serverTimestamp() });
       // Keanggotaan milik program lain (tidak seharusnya terjadi) tidak disentuh.
@@ -46,10 +58,10 @@ function terapkanKelas(db: Firestore, programId: string, uid: string, kelas: str
 }
 
 /**
- * `bagiKelas` (admin, bimbel): peserta `diterima` yang belum berkelas dibagi seimbang ke `program.kelas` menurut urutan
- * pendaftaran (kontrak bagian 8.5). Semua pendaftar dibaca lalu disaring di memori (tanpa indeks komposit). Kelas
- * dengan peserta paling sedikit lebih dulu, peserta yang sudah berkelas ikut dihitung. Idempoten: panggilan kedua
- * tidak menemukan calon dan mengembalikan `{dibagi: 0}`.
+ * `bagiKelas` (admin, bimbel): peserta `diterima` yang belum berkelas, atau yang kelasnya sudah tidak ada di program (A-212),
+ * dibagi seimbang ke `program.kelas` menurut urutan pendaftaran (kontrak bagian 8.5). Semua pendaftar dibaca lalu disaring di
+ * memori (tanpa indeks komposit). Kelas dengan peserta paling sedikit lebih dulu, peserta yang sudah berkelas ikut dihitung.
+ * Idempoten: panggilan kedua tidak menemukan calon dan mengembalikan `{dibagi: 0}`.
  */
 export async function bagiKelas(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);
@@ -72,8 +84,8 @@ export async function bagiKelas(req: CallableRequest): Promise<unknown> {
     const p = d.data();
     if (peranDari(p) !== "peserta" || statusDari(p) !== "diterima") continue;
     const k = kelasDari(p);
-    if (k === null) calon.push({ uid: d.id, dibuatMs: ms(p.dibuat) ?? 0 });
-    else if (kelas.includes(k)) sudah[k] = (sudah[k] ?? 0) + 1;
+    if (k === null || belumBerkelas(p, kelas)) calon.push({ uid: d.id, dibuatMs: ms(p.dibuat) ?? 0 });
+    else sudah[k] = (sudah[k] ?? 0) + 1;
   }
 
   const bagian = bagiSeimbang(

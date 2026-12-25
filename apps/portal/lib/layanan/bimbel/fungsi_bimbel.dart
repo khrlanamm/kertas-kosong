@@ -48,15 +48,15 @@ abstract final class BatasWaktu {
 
 /// Satu keputusan untuk `kelolaPendaftar.putuskan`.
 class KeputusanPendaftar {
-  const KeputusanPendaftar({required this.uid, required this.status, this.kelas, this.kosongkanKelas = false});
+  const KeputusanPendaftar({required this.uid, required this.status, this.kelas, this.kosongkanKelas = false, this.dariStatus});
 
   /// Terima peserta ke [kelas] (null bila belum dibagi).
-  const KeputusanPendaftar.terima(this.uid, {this.kelas}) : status = StatusPendaftar.diterima, kosongkanKelas = false;
+  const KeputusanPendaftar.terima(this.uid, {this.kelas, this.dariStatus}) : status = StatusPendaftar.diterima, kosongkanKelas = false;
 
-  const KeputusanPendaftar.tolak(this.uid) : status = StatusPendaftar.ditolak, kelas = null, kosongkanKelas = false;
+  const KeputusanPendaftar.tolak(this.uid, {this.dariStatus}) : status = StatusPendaftar.ditolak, kelas = null, kosongkanKelas = false;
 
   /// Kembalikan ke menunggu; [kelas] ikut dikosongkan.
-  const KeputusanPendaftar.menunggu(this.uid) : status = StatusPendaftar.menunggu, kelas = null, kosongkanKelas = true;
+  const KeputusanPendaftar.menunggu(this.uid, {this.dariStatus}) : status = StatusPendaftar.menunggu, kelas = null, kosongkanKelas = true;
 
   final String uid;
   final StatusPendaftar status;
@@ -65,7 +65,16 @@ class KeputusanPendaftar {
   /// Kirim `kelas: null` secara eksplisit (mengosongkan kelas). Tanpa ini dan tanpa [kelas], kunci `kelas` tidak dikirim.
   final bool kosongkanKelas;
 
-  Map<String, Object?> keMap() => {'uid': uid, 'status': status.name, if (kelas != null || kosongkanKelas) 'kelas': kelas};
+  /// Status yang tampil di layar admin saat ia memutuskan (A-212). Bila admin lain sudah mengubahnya menjadi status yang bukan
+  /// [status], server menolak keputusan untuk orang ini saja. Null = tidak diperiksa.
+  final StatusPendaftar? dariStatus;
+
+  Map<String, Object?> keMap() => {
+    'uid': uid,
+    'status': status.name,
+    if (kelas != null || kosongkanKelas) 'kelas': kelas,
+    if (dariStatus case final s?) 'dasar': {'status': s.name},
+  };
 }
 
 /// Jam mulai dan selesai satu pertemuan. Null keduanya = jadwalnya kosong.

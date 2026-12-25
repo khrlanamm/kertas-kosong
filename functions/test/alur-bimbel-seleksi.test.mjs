@@ -13,6 +13,7 @@ import { PROYEK, fixtureSah, galatDari as galatMentah, siapkanAlur } from "./ban
 const S = await import("../lib/bimbel/skema.js");
 const KS = await import("../lib/bimbel/skor.js");
 const PU = await import("../lib/bimbel/pendaftar/putuskan.js");
+const BK = await import("../lib/bimbel/pendaftar/bagiKelas.js");
 
 const MAPEL = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"];
 const SEMUA_SLOT = ["A", "B"].flatMap((k) => MAPEL.map((m) => `${k}_${m}`));
@@ -895,6 +896,77 @@ test("balapan: dua admin memulihkan orang berbeda untuk sisa kuota yang sama: te
   }
 });
 
+test("putuskan: orang yang statusnya sudah diubah admin lain sejak dilihat (`dasar`) ditolak sendiri, yang lain tetap berjalan (A-212)", async () => {
+  const P = "sel-putus-dasar";
+  await semai(P, {
+    pendaftar: [
+      { uid: "pd1", status: "diterima", kelas: "B" },
+      { uid: "pd2", status: "diterima" },
+      { uid: "pd3" },
+      { uid: "pd4" },
+      { uid: "pd5", status: "diterima", kelas: "A" },
+    ],
+  });
+  const galatStatus = (kini) => `Status orang ini baru diubah admin lain menjadi ${kini}. Periksa lagi, lalu ulangi.`;
+  const dari = (status) => ({ dasar: { status } });
+
+  // Dialog "Tentukan kelas" admin 1 terbuka saat pd1 dan pd2 diterima; admin 2 lalu menolak pd1.
+  await putuskan(P, [{ uid: "pd1", status: "ditolak" }], admin2);
+  let r = await putuskan(P, [
+    { uid: "pd1", status: "diterima", kelas: "A", ...dari("diterima") },
+    { uid: "pd2", status: "diterima", kelas: "A", ...dari("diterima") },
+  ]);
+  keluaranSah("putuskan", r);
+  assert.deepEqual(r.hasil, [{ uid: "pd1", ok: false, galat: galatStatus("tidak diterima") }, { uid: "pd2", ok: true }]);
+  let k = await keadaan(P);
+  assert.equal(k.pendaftar.pd1.status, "ditolak", "keputusan admin 2 tetap");
+  assert.equal(k.keanggotaan.pd1, undefined);
+  assert.equal(k.program.jumlahPendaftar, 4);
+  assert.equal(k.pendaftar.pd2.kelas, "A");
+  periksaKonsistensi(k, P);
+
+  // Dua admin yang memutuskan hal yang sama sama-sama berhasil; keputusan yang berbeda dari yang tersimpan ditolak.
+  const terima = [{ uid: "pd3", status: "diterima", ...dari("menunggu") }];
+  assert.deepEqual((await putuskan(P, terima, admin2)).hasil, [{ uid: "pd3", ok: true }]);
+  assert.deepEqual((await putuskan(P, terima)).hasil, [{ uid: "pd3", ok: true }]);
+  await putuskan(P, [{ uid: "pd5", status: "menunggu" }], admin2);
+  r = await putuskan(P, [
+    { uid: "pd3", status: "ditolak", ...dari("menunggu") },
+    { uid: "pd4", status: "ditolak", ...dari("menunggu") },
+    { uid: "pd5", status: "ditolak", ...dari("diterima") },
+  ]);
+  assert.deepEqual(r.hasil, [
+    { uid: "pd3", ok: false, galat: galatStatus("diterima") },
+    { uid: "pd4", ok: true },
+    { uid: "pd5", ok: false, galat: galatStatus("menunggu") },
+  ]);
+  k = await keadaan(P);
+  assert.deepEqual(["pd3", "pd4", "pd5"].map((u) => k.pendaftar[u].status), ["diterima", "ditolak", "menunggu"]);
+  periksaKonsistensi(k, P);
+
+  // Tanpa `dasar` (portal yang terbuka sejak rilis lama): keputusan mutlak seperti sebelumnya.
+  assert.deepEqual((await putuskan(P, [{ uid: "pd1", status: "diterima", kelas: "A" }])).hasil, [{ uid: "pd1", ok: true }]);
+  k = await keadaan(P);
+  assert.equal(k.keanggotaan.pd1.kelas, "A");
+  periksaKonsistensi(k, P);
+});
+
+test("putuskan seminar: `dasar` berlaku sama seperti bimbel (A-212)", async () => {
+  const P = "sel-putus-dasar-seminar";
+  await semai(P, { seminar: true, pendaftar: [{ uid: "ds1", status: "diterima" }, { uid: "ds2" }] });
+  await putuskan(P, [{ uid: "ds1", status: "ditolak" }], admin2);
+  const r = await putuskan(P, [
+    { uid: "ds1", status: "menunggu", dasar: { status: "diterima" } },
+    { uid: "ds2", status: "diterima", dasar: { status: "menunggu" } },
+  ]);
+  assert.deepEqual(r.hasil, [
+    { uid: "ds1", ok: false, galat: "Status orang ini baru diubah admin lain menjadi tidak diterima. Periksa lagi, lalu ulangi." },
+    { uid: "ds2", ok: true },
+  ]);
+  const k = await keadaan(P);
+  assert.deepEqual([k.pendaftar.ds1.status, k.pendaftar.ds2.status, k.program.jumlahPendaftar], ["ditolak", "diterima", 1]);
+});
+
 test("putuskan massal: 40 uid dengan sebagian gagal tidak membatalkan yang lain; lalu tolak 34 sekaligus menjaga penghitung", async () => {
   const P = "sel-massal";
   const uid = (n) => `m${String(n).padStart(2, "0")}`;
@@ -1241,6 +1313,42 @@ test("bagiKelas: program tanpa kelas ditolak; tanpa calon dibagi nol", async () 
   await semai("sel-bagi-kosong", { pendaftar: [{ uid: "bq-1" }, { uid: "bq-2", status: "diterima", kelas: "B" }] });
   assert.deepEqual(await bagiKelas("sel-bagi-kosong"), { dibagi: 0 });
   assert.equal((await alur.baca("program/sel-bagi-kosong/pendaftar/bq-2")).kelas, "B", "kelas yang ada dipertahankan");
+});
+
+test("bagiKelas: peserta yang kelasnya sudah tidak ada di program ikut dibagi, beserta keanggotaan dan skornya; kelas yang sah tetap (A-212)", async () => {
+  const P = "sel-bagi-yatim";
+  await semai(P, {
+    program: { kelas: ["A", "C"] },
+    pendaftar: [
+      { uid: "by1", status: "diterima", kelas: "B", menit: 1 },
+      { uid: "by2", status: "diterima", kelas: "A", menit: 2 },
+      { uid: "by3", status: "diterima", menit: 3 },
+    ],
+    skor: [{ uid: "by1", kelas: "B", poin: 7, koreksi: 7 }, { uid: "by2", kelas: "A" }],
+  });
+  assert.deepEqual(await bagiKelas(P), { dibagi: 2 });
+  const k = await keadaan(P);
+  // Kelas B tidak ikut dihitung: A berisi 1 dan C kosong, jadi by1 ke C, lalu by3 ke A.
+  assert.deepEqual(["by1", "by2", "by3"].map((u) => k.pendaftar[u].kelas), ["C", "A", "A"]);
+  assert.deepEqual([k.skor.by1.kelas, k.skor.by1.poin, k.skor.by2.kelas], ["C", 7, "A"]);
+  periksaKonsistensi(k, P);
+  assert.deepEqual(await bagiKelas(P), { dibagi: 0 });
+});
+
+test("terapkanKelas: kelas yang dibuang sesudah daftar kelas dibaca ditolak di dalam transaksi, tanpa tulisan (A-212)", async () => {
+  const P = "sel-bagi-basi";
+  await semai(P, { program: { kelas: ["A"] }, pendaftar: [{ uid: "bb1", status: "diterima" }, { uid: "bb2", status: "diterima", kelas: "A" }] });
+  const program = await alur.baca(`program/${P}`);
+  const awal = await keadaan(P);
+  const pesan = "Daftar kelas baru diubah admin lain. Tekan Bagi kelas otomatis sekali lagi.";
+  await assert.rejects(BK.terapkanKelas(dbAdmin, P, "bb1", "B"), galatKode("failed-precondition", pesan));
+  assert.equal(await BK.terapkanKelas(dbAdmin, P, "bb2", "B"), false, "yang sudah berkelas sah dilewati, bukan digagalkan");
+  await tulis([[`program/${P}`, { ...program, status: "dihapus" }]]);
+  await assert.rejects(BK.terapkanKelas(dbAdmin, P, "bb1", "A"), galatKode("failed-precondition", "Program sedang dihapus."));
+  await tulis([[`program/${P}`, program]]);
+  assert.deepEqual(tanpaDiperbarui(await keadaan(P)), tanpaDiperbarui(awal), "tidak ada yang ditulis");
+  assert.equal(await BK.terapkanKelas(dbAdmin, P, "bb1", "A"), true);
+  periksaKonsistensi(await keadaan(P), P);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1758,6 +1866,26 @@ test("balapan: dua bagiKelas serentak membagi tiap peserta tepat satu kali; semu
     assert.equal(dibagi, 21, "tiap peserta dihitung tepat satu kali di seluruh panggilan");
   }
   assert.deepEqual(await bagiKelas(P), { dibagi: 0 }, "setelah reda tidak ada yang tersisa");
+});
+
+test("balapan: bagiKelas serentak dengan simpan yang menghapus kelas kosong: tidak ada peserta di kelas yang sudah tidak ada (A-212)", async () => {
+  for (let ronde = 0; ronde < 4; ronde++) {
+    const P = `sel-balap-bagi-kelas-${ronde}`;
+    const uid = (n) => `bn${ronde}${String(n).padStart(2, "0")}`;
+    await semai(P, { pendaftar: Array.from({ length: 40 }, (_, i) => ({ uid: uid(i + 1), status: "diterima", menit: i })) });
+    const [bagi, simpan] = await Promise.allSettled([
+      bagiKelas(P, admin),
+      admin2.panggil("kelolaProgram", { aksi: "simpan", programId: P, perubahan: { kelas: ["A"] } }),
+    ]);
+    for (const h of [bagi, simpan]) {
+      if (h.status === "rejected") assert.ok(["failed-precondition", "aborted"].includes(kodeGalat(h)), `ronde ${ronde}: galat tak terduga ${h.reason}`);
+    }
+    // Yang tersisa karena daftar kelasnya berubah selesai dengan menekan tombolnya sekali lagi, sesuai pesannya.
+    await bagiKelas(P);
+    const k = await keadaan(P);
+    periksaKonsistensi(k, P);
+    for (const [u, p] of Object.entries(k.pendaftar)) assert.notEqual(p.kelas, null, `ronde ${ronde}: ${u} berkelas`);
+  }
 });
 
 test("balapan: menolak staf serentak dengan aturSlot yang menyebutnya: uid di slot hanya bila masih diterima (invarian 13)", async () => {

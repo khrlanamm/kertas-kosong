@@ -396,6 +396,11 @@ export const BATAS = {
   fotoAkunAdminUidMaks: 10,
   /** Batas kueri collection-group semua pendaftaran di menu Pengguna admin (A-182). */
   pendaftarSemuaMaks: 5000,
+  /**
+   * Batas kueri pendaftar aktif satu program di layar admin (A-212). Bimbel paling banyak 900 (kuota maksimum x tiga peran); seminar
+   * boleh tanpa batas kuota. Di atas batas ini sebagian orang tidak terbaca, tidak menurut urutan daftar.
+   */
+  pendaftarAktifMaks: 3000,
   fotoAkunAdminTotalMaksByte: 6 * MiB,
   /** `ambilFoto {aksi: 'laporGagal'}` (A-187): batas angka laporan. Ukuran longgar karena berkas yang ditolak pemilih bisa besar. */
   laporFotoUkuranMaksByte: 1024 * MiB,
@@ -1512,6 +1517,8 @@ export interface KeputusanPendaftar {
   uid: string;
   status: StatusPendaftar;
   kelas?: string | null;
+  /** Status yang dilihat admin saat memutuskan (A-212). */
+  dasar?: { status: StatusPendaftar };
 }
 export interface MasukanPendaftarPutuskan {
   aksi: "putuskan";
@@ -3734,7 +3741,12 @@ export const SKEMA_CALLABLE: Record<string, PasanganSpek> = {
       aksi: aksiLiteral("putuskan"),
       programId: tPid,
       keputusan: larik(
-        objek({ uid: tId, status: pilihan(ENUM.statusPendaftar), kelas: opsi(atauNull(tKelas)) }),
+        objek({
+          uid: tId,
+          status: pilihan(ENUM.statusPendaftar),
+          kelas: opsi(atauNull(tKelas)),
+          dasar: opsi(objek({ status: pilihan(ENUM.statusPendaftar) })),
+        }),
         1,
         BATAS.putuskanMaks,
         "uid",
@@ -4888,13 +4900,14 @@ export const KUERI_KLIEN: readonly KueriKlien[] = [
   { id: "programTerbit", jalur: "program", filter: ["status in"], urutan: [], limit: 100, indeks: "" },
   { id: "programAdmin", jalur: "program", filter: [], urutan: [], limit: 200, indeks: "" },
   { id: "alumniSemua", jalur: "alumni", filter: [], urutan: [], limit: BATAS.limitAlumni, indeks: "" },
-  // Pendaftar untuk admin dibaca dua kueri. Aktif (`menunggu` + `diterima`) dihitung kuota: paling banyak kuota maksimum per
-  // peran x tiga peran. `ditolak` tidak dihitung kuota dan menetap sampai retensi, jadi jumlahnya tak terbatas dan dibaca
-  // terpisah, hanya saat saringan "Tidak diterima" dibuka. `in` dan `==` pada satu bidang memakai indeks otomatis (tanpa komposit).
+  // Pendaftar untuk admin dibaca dua kueri. Aktif (`menunggu` + `diterima`) dihitung kuota, dan bimbel paling banyak 900 (kuota
+  // maksimum x tiga peran); seminar boleh tanpa batas kuota, jadi batasnya sendiri (A-212). `ditolak` tidak dihitung kuota dan
+  // menetap sampai retensi, jadi jumlahnya tak terbatas dan dibaca terpisah, hanya saat filter "Tidak diterima" dibuka. `in` dan
+  // `==` pada satu bidang memakai indeks otomatis (tanpa komposit).
   // Menu Pengguna admin (A-182): semua pendaftaran semua program. KUERI COLLECTION GROUP: `jalur` adalah id koleksi
   // (`collectionGroup("pendaftar")`, `PelaksanaKueri.ambilGrup`), bukan jalur koleksi. Tanpa saringan (indeks bawaan).
   { id: "pendaftarSemuaAdmin", jalur: "pendaftar", filter: [], urutan: [], limit: BATAS.pendaftarSemuaMaks, indeks: "" },
-  { id: "pendaftarAktif", jalur: "program/{pid}/pendaftar", filter: ["status in"], urutan: [], limit: 3 * BATAS.kuotaMaks, indeks: "" },
+  { id: "pendaftarAktif", jalur: "program/{pid}/pendaftar", filter: ["status in"], urutan: [], limit: BATAS.pendaftarAktifMaks, indeks: "" },
   { id: "pendaftarDitolak", jalur: "program/{pid}/pendaftar", filter: ["status =="], urutan: [], limit: BATAS.limitDaftar300, indeks: "" },
   {
     id: "bankSoalSaya",

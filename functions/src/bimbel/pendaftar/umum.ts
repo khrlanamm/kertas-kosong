@@ -63,6 +63,12 @@ export function kelasProgram(program: DocumentData): string[] {
   return Array.isArray(program.kelas) ? program.kelas.filter((k): k is string => typeof k === "string" && k !== "") : [];
 }
 
+/** Pendaftar ini belum punya kelas yang masih ada di program: kelasnya kosong, atau sudah dibuang dari struktur (A-212). */
+export function belumBerkelas(pendaftar: DocumentData | undefined, kelas: readonly string[]): boolean {
+  const k = kelasDari(pendaftar);
+  return k === null || !kelas.includes(k);
+}
+
 /** Angka terhingga dari kolom penghitung, selain itu 0. */
 export function angkaAman(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;

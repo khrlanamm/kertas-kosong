@@ -27,7 +27,7 @@ import 'widget_program.dart' show KepalaLangkah, programBacaSaja;
 /// pembagian kelas otomatis, dan ekspor CSV. Program seminar menampilkan satu daftar.
 ///
 /// Pendaftar dibaca dua kueri terpisah (kontrak bagian 11). Daftar utama berisi pendaftar AKTIF (menunggu dan diterima; paling
-/// banyak 900), yang dihitung kuota. Pendaftar yang ditolak tidak dibatasi kuota dan bisa banyak, jadi hanya dimuat (paling
+/// banyak 3000), yang dihitung kuota. Pendaftar yang ditolak tidak dibatasi kuota dan bisa banyak, jadi hanya dimuat (paling
 /// banyak 300) saat saringan "Tidak diterima" dibuka. Hasil yang memenuhi batas berarti sisanya tidak terbaca; spanduk memberi tahu.
 class LangkahPendaftar extends ConsumerStatefulWidget {
   const LangkahPendaftar({super.key, required this.programId});
@@ -172,7 +172,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       ya: 'Terima',
     );
     if (!ya || !mounted) return;
-    await _kirim('Terima', semua, [for (final d in sasaran) KeputusanPendaftar.terima(d.uid)]);
+    await _kirim('Terima', semua, [for (final d in sasaran) KeputusanPendaftar.terima(d.uid, dariStatus: d.status)]);
   }
 
   Future<void> _tolakMassal(List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
@@ -189,7 +189,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       bahaya: true,
     );
     if (!ya || !mounted) return;
-    await _kirim('Tolak', semua, [for (final d in sasaran) KeputusanPendaftar.tolak(d.uid)]);
+    await _kirim('Tolak', semua, [for (final d in sasaran) KeputusanPendaftar.tolak(d.uid, dariStatus: d.status)]);
   }
 
   Future<void> _kelasMassal(ProgramBimbel p, List<PendaftarProgram> semua, List<PendaftarProgram> sasaranTampil) async {
@@ -214,7 +214,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       ),
     );
     if (kelas == null || !mounted) return;
-    await _kirim('Tentukan kelas', semua, [for (final d in sasaran) KeputusanPendaftar.terima(d.uid, kelas: kelas)]);
+    await _kirim('Tentukan kelas', semua, [for (final d in sasaran) KeputusanPendaftar.terima(d.uid, kelas: kelas, dariStatus: d.status)]);
   }
 
   Future<void> _bagiKelas(ProgramBimbel p, List<PendaftarProgram> semua) async {
@@ -222,7 +222,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       _pesan('Tambahkan kelas di langkah Struktur terlebih dahulu.', galat: true);
       return;
     }
-    final belum = [for (final d in semua) if (d.peran == PeranProgram.peserta && d.status == StatusPendaftar.diterima && d.kelas == null) d];
+    final belum = [for (final d in semua) if (d.peran == PeranProgram.peserta && d.status == StatusPendaftar.diterima && belumBerkelas(d, p.kelas)) d];
     if (belum.isEmpty) {
       _pesan('Semua peserta yang diterima sudah punya kelas.');
       return;
@@ -492,7 +492,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             key: const ValueKey('terpotong-aktif'),
             ikon: Icons.warning_amber_rounded,
             nada: Nada.peringatan,
-            pesan: 'Hanya ${Kontrak.kueriPendaftarAktif.limit} pendaftar pertama yang dibaca. Sisanya belum tampil di daftar ini.',
+            pesan: pesanPendaftarTerpotong,
           ),
           const SizedBox(height: Jarak.s3),
         ],
@@ -501,7 +501,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             key: const ValueKey('terpotong-ditolak'),
             ikon: Icons.warning_amber_rounded,
             nada: Nada.peringatan,
-            pesan: 'Hanya ${Kontrak.kueriPendaftarDitolak.limit} pendaftar tidak diterima pertama yang dibaca. Sisanya belum tampil di daftar ini.',
+            pesan: 'Lebih dari ${Kontrak.kueriPendaftarDitolak.limit} pendaftar tidak diterima. Sebagian tidak tampil di sini, tidak menurut urutan daftar.',
           ),
           const SizedBox(height: Jarak.s3),
         ],
@@ -575,6 +575,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       peran: p.bimbel ? _peran : null,
       status: _status,
       kelas: p.bimbel && _peran == PeranProgram.peserta ? _kelas : kelasSemua,
+      kelasProgram: p.kelas,
       cari: _cariCtl.text,
       urutan: _urutan,
     );

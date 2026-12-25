@@ -1,5 +1,6 @@
 // Pembantu murni langkah Pendaftar: menyaring, mengurutkan, menghitung, dan menyusun CSV. Tanpa Flutter dan tanpa jam.
 
+import '../../../../data/bimbel/kontrak.dart' show Kontrak;
 import '../../../../data/bimbel/model_anggota.dart';
 import '../../../../data/bimbel/model_kabar.dart' show IsianKabar;
 import '../../../../data/bimbel/model_program.dart';
@@ -23,8 +24,17 @@ enum UrutanPendaftar {
 /// Nilai saringan kelas: semua kelas.
 const String kelasSemua = 'semua';
 
-/// Nilai saringan kelas: belum dibagi (kelas kosong).
+/// Nilai saringan kelas: belum dibagi (kelas kosong, atau sudah tidak ada di program).
 const String kelasBelumDibagi = '-';
+
+/// Pendaftar ini belum punya kelas yang masih ada di program: kelasnya kosong, atau sudah dibuang dari struktur (A-212). Sama
+/// dengan calon `bagiKelas` di server.
+bool belumBerkelas(PendaftarProgram d, List<String> kelasProgram) => d.kelas == null || !kelasProgram.contains(d.kelas);
+
+/// Peringatan saat pendaftar aktif sebanyak batas kueri. Kuerinya tidak berurutan, jadi yang tidak terbaca bukan yang terakhir
+/// mendaftar.
+final String pesanPendaftarTerpotong =
+    'Program ini punya lebih dari ${Kontrak.kueriPendaftarAktif.limit} pendaftar. Sebagian orang tidak tampil di sini (tidak menurut urutan daftar), tidak ikut dicari, dan tidak ada di CSV.';
 
 /// Asal ringkas: sekolah atau kampus menurut jenjang; kosong bila tidak ada.
 String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
@@ -39,12 +49,14 @@ bool cocokCari(PendaftarProgram d, String cari) {
   return '${d.nama}\n${d.email}\n${sekolahAtauKampus(d)}'.toLowerCase().contains(q);
 }
 
-/// Pendaftar peran [peran] (null = semua peran), disaring status, kelas, dan kata kunci, lalu diurutkan.
+/// Pendaftar peran [peran] (null = semua peran), disaring status, kelas, dan kata kunci, lalu diurutkan. [kelasProgram] = kelas yang
+/// ada di program: dengan [kelasBelumDibagi], kelas di luar itu ikut dianggap belum dibagi ([belumBerkelas]).
 List<PendaftarProgram> saringPendaftar(
   List<PendaftarProgram> semua, {
   PeranProgram? peran,
   StatusPendaftar? status,
   String kelas = kelasSemua,
+  List<String>? kelasProgram,
   String cari = '',
   UrutanPendaftar urutan = UrutanPendaftar.terlama,
 }) {
@@ -52,7 +64,7 @@ List<PendaftarProgram> saringPendaftar(
     for (final d in semua)
       if ((peran == null || d.peran == peran) &&
           (status == null || d.status == status) &&
-          (kelas == kelasSemua || (kelas == kelasBelumDibagi ? d.kelas == null : d.kelas == kelas)) &&
+          (kelas == kelasSemua || (kelas == kelasBelumDibagi ? d.kelas == null || (kelasProgram != null && belumBerkelas(d, kelasProgram)) : d.kelas == kelas)) &&
           cocokCari(d, cari))
         d,
   ];

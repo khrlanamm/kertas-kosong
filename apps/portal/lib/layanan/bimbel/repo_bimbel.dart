@@ -105,12 +105,13 @@ class RepoBimbel {
   /// Status pendaftar yang dihitung kuota: isi filter `in` kueri `pendaftarAktif`.
   static const List<Object?> statusPendaftarAktif = [Kontrak.statusPendaftarMenunggu, Kontrak.statusPendaftarDiterima];
 
-  /// Pendaftar AKTIF program (hanya admin): `menunggu` dan `diterima`, paling banyak 900 (kuota maksimum 300 x tiga peran),
-  /// menurut waktu daftar. Pendaftar `ditolak` tidak ada di sini: jumlahnya tidak dibatasi kuota, jadi dibaca terpisah oleh
-  /// [PembacaPendaftarDitolak] dan tidak mengisi batas 900 ini. Hasil sebanyak batas berarti sisanya tidak terbaca.
   /// Profil TERBARU satu akun (`pengguna/{uid}`; admin, A-181), untuk dibandingkan dengan salinan saat mendaftar.
   Stream<Pengguna?> pantauProfilTerbaru(String uid) => _pantauDokumen(_kueri.dokumen(Kontrak.koleksiPengguna, uid), Pengguna.dariDok);
 
+  /// Pendaftar AKTIF program (hanya admin): `menunggu` dan `diterima`, paling banyak 3000 (A-212), menurut waktu daftar.
+  /// Pendaftar `ditolak` tidak ada di sini: jumlahnya tidak dibatasi kuota, jadi dibaca terpisah oleh [PembacaPendaftarDitolak]
+  /// dan tidak mengisi batas ini. Hasil sebanyak batas berarti sisanya tidak terbaca, dan yang tidak terbaca bukan yang terakhir
+  /// mendaftar (kuerinya tidak berurutan).
   Stream<List<PendaftarProgram>> pantauPendaftarProgram(String pid) =>
       _kueri.pantau(Kontrak.kueriPendaftarAktif, PendaftarProgram.dariDok, parameter: {'pid': pid}, nilai: const [statusPendaftarAktif]).map(_urutPendaftar);
 

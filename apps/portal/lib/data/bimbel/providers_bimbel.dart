@@ -74,7 +74,7 @@ final programBimbelProvider = StreamProvider.autoDispose.family<ProgramBimbel?, 
   retry: _tanpaUlang,
 );
 
-/// Pendaftar AKTIF program (menunggu dan diterima; hanya admin), paling banyak 900. Pendaftar ditolak ada di
+/// Pendaftar AKTIF program (menunggu dan diterima; hanya admin), paling banyak 3000. Pendaftar ditolak ada di
 /// [pendaftarDitolakProgramProvider].
 final pendaftarProgramProvider = StreamProvider.autoDispose.family<List<PendaftarProgram>, String>(
   (ref, pid) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauPendaftarProgram(pid)),

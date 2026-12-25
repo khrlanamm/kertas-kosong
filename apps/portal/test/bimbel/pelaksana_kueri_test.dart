@@ -203,11 +203,11 @@ void main() {
   });
 
   group('pendaftar admin dibaca dua kueri (temuan 23)', () {
-    test('aktif: status in [menunggu, diterima] dibatasi 900; ditolak: status == ditolak dibatasi 300; tanpa orderBy', () {
+    test('aktif: status in [menunggu, diterima] dibatasi 3000; ditolak: status == ditolak dibatasi 300; tanpa orderBy', () {
       expect(RepoBimbel.statusPendaftarAktif, ['menunggu', 'diterima'], reason: 'sama dengan status yang dihitung kuota (kontrak bagian 3)');
       expect(rencanaKueri(Kontrak.kueriPendaftarAktif, nilai: [RepoBimbel.statusPendaftarAktif]), const [
         LangkahFilter('status', 'in', ['menunggu', 'diterima']),
-        LangkahBatas(900),
+        LangkahBatas(3000),
       ]);
       expect(rencanaKueri(Kontrak.kueriPendaftarDitolak, nilai: [Kontrak.statusPendaftarDitolak]), const [LangkahFilter('status', '==', 'ditolak'), LangkahBatas(300)]);
       // orderBy bersama where menuntut indeks komposit baru; kedua kueri memakai indeks otomatis satu bidang.
@@ -217,8 +217,9 @@ void main() {
       expect(Kontrak.kueriPendaftarDitolak.indeks, isEmpty);
     });
 
-    test('batas aktif cukup untuk kuota maksimum tiga peran, dan kueri tunggal lama sudah tidak ada', () {
-      expect(Kontrak.kueriPendaftarAktif.limit, 3 * Kontrak.batasKuotaMaks);
+    test('batas aktif cukup untuk kuota maksimum tiga peran dan seminar tanpa batas kuota (A-212); kueri tunggal lama sudah tidak ada', () {
+      expect(Kontrak.kueriPendaftarAktif.limit, Kontrak.batasPendaftarAktifMaks);
+      expect(Kontrak.batasPendaftarAktifMaks, greaterThanOrEqualTo(3 * Kontrak.batasKuotaMaks));
       expect(Kontrak.daftarKueriKlien.map((k) => k.id), isNot(contains('pendaftarProgram')));
       final sumber = File('lib/layanan/bimbel/repo_bimbel.dart').readAsStringSync();
       expect(sumber, isNot(contains('kueriPendaftarProgram')));

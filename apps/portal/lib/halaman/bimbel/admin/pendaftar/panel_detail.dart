@@ -143,7 +143,13 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
 
   Future<void> _terima(PendaftarProgram d, ProgramBimbel p, {bool lanjut = false}) {
     final pilih = d.peran == PeranProgram.peserta && p.bimbel ? (_uidKelas == d.uid ? _kelasPilihan : d.kelas) : null;
-    final k = KeputusanPendaftar(uid: d.uid, status: StatusPendaftar.diterima, kelas: pilih, kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta);
+    final k = KeputusanPendaftar(
+      uid: d.uid,
+      status: StatusPendaftar.diterima,
+      kelas: pilih,
+      kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta,
+      dariStatus: d.status,
+    );
     return _putuskan(d, p, k, 'Terima', lanjut: lanjut);
   }
 
@@ -158,7 +164,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       bahaya: true,
     );
     if (!ya || !mounted) return;
-    await _putuskan(d, p, KeputusanPendaftar.tolak(d.uid), 'Tolak');
+    await _putuskan(d, p, KeputusanPendaftar.tolak(d.uid, dariStatus: d.status), 'Tolak');
   }
 
   Future<void> _kembalikan(PendaftarProgram d, ProgramBimbel p) async {
@@ -174,7 +180,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       );
       if (!ya || !mounted) return;
     }
-    await _putuskan(d, p, KeputusanPendaftar.menunggu(d.uid), 'Kembalikan ke menunggu');
+    await _putuskan(d, p, KeputusanPendaftar.menunggu(d.uid, dariStatus: d.status), 'Kembalikan ke menunggu');
   }
 
   Future<void> _hapus(PendaftarProgram d) async {

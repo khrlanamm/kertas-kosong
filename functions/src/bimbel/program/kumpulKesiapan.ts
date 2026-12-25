@@ -26,7 +26,8 @@ const bilanganAtauNull = (v: unknown): number | null => (typeof v === "number" &
 
 const teksAtauKosong = (v: unknown): string => (typeof v === "string" ? v : "");
 
-const kelasKosong = (v: unknown): boolean => v === undefined || v === null || v === "";
+/** Kelas peserta kosong, atau sudah tidak ada di program (A-212). */
+const tanpaKelas = (v: unknown, kelas: readonly string[]): boolean => typeof v !== "string" || !kelas.includes(v);
 
 function pendaftaranDari(nilai: { buka?: unknown; tutup?: unknown; kuota?: unknown }): KesiapanPendaftaran {
   return { bukaMs: ms(nilai.buka), tutupMs: ms(nilai.tutup), kuota: bilanganAtauNull(nilai.kuota) };
@@ -49,9 +50,9 @@ function nomorFase(d: DokumenPlain): number {
  * tautannya terisi. Kolom yang hilang atau salah bentuk dibaca sebagai kosong, tidak melempar galat.
  *
  * Pendaftar `menunggu` dihitung dari SEMUA peran; "tanpa kelas" hanya peserta (peran kosong = peserta) berstatus
- * `diterima` yang `kelas`-nya null. Slot dan pertemuan di luar struktur program sekarang (belum diselaraskan) tidak dihitung
- * (A-206), supaya kelas atau mapel yang sudah dihapus tidak disebut; struktur yang belum sah tidak punya rencana, jadi semuanya
- * dipetakan apa adanya.
+ * `diterima` yang `kelas`-nya null atau sudah tidak ada di program (A-212), sama dengan calon `bagiKelas`. Slot dan pertemuan di
+ * luar struktur program sekarang (belum diselaraskan) tidak dihitung (A-206), supaya kelas atau mapel yang sudah dihapus tidak
+ * disebut; struktur yang belum sah tidak punya rencana, jadi semuanya dipetakan apa adanya.
  */
 export function bangunMasukanKesiapan(
   program: DocumentData,
@@ -113,7 +114,7 @@ export function bangunMasukanKesiapan(
     else if (status === "diterima") {
       jumlah.diterima += 1;
       const peran = d.data.peran === undefined || d.data.peran === null || d.data.peran === "" ? "peserta" : d.data.peran;
-      if (peran === "peserta" && kelasKosong(d.data.kelas)) jumlah.pesertaDiterimaTanpaKelas += 1;
+      if (peran === "peserta" && tanpaKelas(d.data.kelas, kesiapanProgram.kelas)) jumlah.pesertaDiterimaTanpaKelas += 1;
     }
   }
 
