@@ -9,13 +9,18 @@ import '../../data/bimbel/providers_kabar.dart';
 import '../../data/providers.dart' show penggunaProvider;
 import 'formulir_kabar.dart';
 
-/// Halaman tempat popup kabar boleh muncul (beserta anaknya). Popup tidak pernah muncul di tryout, absen, layar QR, admin,
-/// verifikasi sertifikat, atau halaman masuk.
+/// Halaman tempat popup kabar boleh muncul (beserta anaknya, kecuali formulir pendaftaran). Popup tidak pernah muncul di tryout,
+/// absen, layar QR, admin, verifikasi sertifikat, atau halaman masuk.
 const List<String> rutePopupKabar = ['/beranda', '/jadwal', '/perpustakaan', '/peringkat', '/konsultasi', '/daftar', '/program', '/kabar', '/sertifikat'];
+
+/// Formulir pendaftaran (`/program/<id>/daftar/<peran>`): popup di tengah mengisi memutus pekerjaan yang panjang. Popupnya tampil
+/// begitu formulirnya ditinggalkan, dan layar suksesnya punya tombol pesan penerimaannya sendiri.
+final RegExp _polaFormDaftar = RegExp(r'^/program/[^/]+/daftar/[^/]+$');
 
 /// Apakah popup kabar boleh tampil di [jalur].
 bool ruteBolehPopup(String jalur) {
   final j = jalur.length > 1 && jalur.endsWith('/') ? jalur.substring(0, jalur.length - 1) : jalur;
+  if (_polaFormDaftar.hasMatch(j)) return false;
   for (final awalan in rutePopupKabar) {
     if (j == awalan || j.startsWith('$awalan/')) return true;
   }

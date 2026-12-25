@@ -8,12 +8,13 @@ import 'formulir_kabar.dart';
 /// belum dijawab, **Lihat pesan penerimaan** sesudahnya. Tidak tampil bila program itu tidak punya pesan penerimaan aktif
 /// untuk peran pemanggil, atau selama kabar masih dimuat atau gagal dimuat (popup dan halaman Kabar tetap ada).
 class TombolPesanPenerimaan extends ConsumerWidget {
-  const TombolPesanPenerimaan({super.key, required this.programId, this.jarakAtas = 0});
+  const TombolPesanPenerimaan({super.key, required this.programId, this.jarakAtas = 0, this.rata = Alignment.centerLeft});
 
   final String programId;
 
   /// Jarak di atas tombol, hanya bila tombolnya tampil.
   final double jarakAtas;
+  final Alignment rata;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,7 +24,7 @@ class TombolPesanPenerimaan extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.only(top: jarakAtas),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: rata,
         child: OutlinedButton.icon(
           key: ValueKey('pesan-penerimaan-$programId'),
           onPressed: () => bukaFormulirKabar(context, butir),

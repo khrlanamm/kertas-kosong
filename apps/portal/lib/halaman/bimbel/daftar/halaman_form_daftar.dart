@@ -505,6 +505,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         _ubah ? 'Perubahan tersimpan' : 'Pendaftaran terkirim',
         SingleChildScrollView(
           child: LayarSukses(
+            programId: p.id,
             status: hasil,
             ubah: _ubah,
             seminar: _seminar,
