@@ -340,6 +340,17 @@ class IsianForm extends ChangeNotifier {
     }
   }
 
+  /// Kembalikan isian ke pendaftaran tersimpan [s], seperti saat dibuka tanpa draf. Berkas yang baru dipilih, tanda hapus berkas, dan
+  /// centang persetujuan dibiarkan: ketiganya tidak pernah masuk draf.
+  void kembaliKe(PendaftarProgram s) => ubah(() {
+    for (final c in _semuaTeks) {
+      c.clear();
+    }
+    pilihanMapel.clear();
+    pilihan.clear();
+    isiDariPendaftar(s);
+  });
+
   // ---------------------------------------------------------------------------------------------
   // Draf (isian teks dan pilihan saja; tanpa berkas dan persetujuan)
 
@@ -352,19 +363,22 @@ class IsianForm extends ChangeNotifier {
   };
 
   /// Pulihkan isian dari draf. Mengembalikan true bila ada yang dipulihkan. Draf rusak atau bentuk lama diabaikan.
-  bool daripadaDraf(Map<String, Object?> draf) {
+  ///
+  /// [timpa]: isian sudah memuat pendaftaran tersimpan. Yang kosong di draf ikut dikosongkan, supaya jawaban yang sengaja dihapus
+  /// tidak muncul lagi.
+  bool daripadaDraf(Map<String, Object?> draf, {bool timpa = false}) {
     if (draf['v'] != 2) return false;
-    var ada = false;
+    var ada = timpa;
     String teks(Object? v, int maks) => v is String ? (v.length > maks ? v.substring(0, maks) : v) : '';
     if (staf) {
       final p = teks(draf['pengalaman'], Kontrak.batasPengalamanMaks);
-      if (p.isNotEmpty) {
+      if (p.isNotEmpty || timpa) {
         pengalaman.text = p;
         ada = true;
       }
       final m = draf['mapel'];
       final daftar = [if (m is List) for (final e in m) if (e is String) e].take(Kontrak.batasPilihanMapelMaks).toList();
-      if (daftar.isNotEmpty) {
+      if (daftar.isNotEmpty || timpa) {
         pilihanMapel
           ..clear()
           ..addAll(daftar);
@@ -376,7 +390,7 @@ class IsianForm extends ChangeNotifier {
     for (final q in pertanyaan) {
       if (q.jenis == JenisPertanyaanDaftar.teks && jawabanDraf is Map) {
         final v = teks(jawabanDraf[q.id], q.maksTeks);
-        if (v.isNotEmpty) {
+        if (v.isNotEmpty || (timpa && jawabanDraf.containsKey(q.id))) {
           jawaban(q.id).text = v;
           ada = true;
         }
@@ -385,6 +399,8 @@ class IsianForm extends ChangeNotifier {
         if (v is String && q.opsi.any((o) => o.id == v)) {
           pilihan[q.id] = v;
           ada = true;
+        } else if (timpa) {
+          pilihan.remove(q.id);
         }
       }
     }

@@ -189,11 +189,16 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     _isian = IsianForm(peran: widget.peran, seminar: _seminar, sekarang: () => ref.read(jamServerProvider).sekarang(), akun: widget.profil);
     _isian.pertanyaan = _program.aturan(widget.peran).pertanyaan;
 
-    if (_ubah && saya != null) _isian.isiDariPendaftar(saya);
+    // Kapan data tersimpan terakhir dikirim. `diperbarui` ikut berubah saat panitia menulis catatan atau memutuskan, jadi hanya cadangan.
+    DateTime? dikirim;
+    if (_ubah && saya != null) {
+      _isian.isiDariPendaftar(saya);
+      dikirim = saya.data.setuju.pada ?? saya.diperbarui;
+    }
 
     _kunciDraf = kunciDrafForm(uid: widget.uid, programId: _program.id, peran: widget.peran.nilai);
-    final draf = bacaDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, sekarang: _sekarang);
-    if (draf != null && _isian.daripadaDraf(draf)) {
+    final draf = bacaDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf, sekarang: _sekarang, sesudah: dikirim);
+    if (draf != null && _isian.daripadaDraf(draf, timpa: _ubah)) {
       _drafDipulihkan = true;
       _adaDraf = true;
     }
@@ -243,12 +248,18 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   }
 
   void _hapusDraf() {
+    final tersimpan = _ubah ? widget.saya : null;
+    if (tersimpan != null) {
+      // Sebelum drafnya dihapus: setiap perubahan isian menulis draf lagi.
+      _isian.kembaliKe(tersimpan);
+      _buangMapelHilang();
+    }
     hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
     setState(() {
       _adaDraf = false;
       _drafDipulihkan = false;
     });
-    tampilkanPesan(context, 'Draf dihapus dari browser ini.');
+    tampilkanPesan(context, tersimpan == null ? 'Draf dihapus dari browser ini.' : 'Draf dihapus. Isian kembali ke data yang terakhir tersimpan.');
   }
 
   Future<void> _kirim() async {

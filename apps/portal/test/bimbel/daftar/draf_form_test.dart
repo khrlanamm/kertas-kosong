@@ -145,6 +145,18 @@ void main() {
       expect(bacaDrafForm(m, kunci, sekarang: _sekarang), isi);
     });
 
+    test('data tersimpan yang dikirim sesudah draf ditulis membuang drafnya; tanpa stempel juga', () {
+      for (final (dikirim, terbaca) in [(const Duration(minutes: -1), true), (Duration.zero, false), (const Duration(minutes: 1), false)]) {
+        final m = tersimpan();
+        final hasil = bacaDrafForm(m, kunci, sekarang: _sekarang.add(const Duration(days: 1)), sesudah: _sekarang.add(dikirim));
+        expect(hasil, terbaca ? isi : isNull, reason: '$dikirim');
+        expect(m.isi.containsKey(kunci), terbaca, reason: '$dikirim');
+      }
+      final tanpaStempel = PenyimpanDrafMemori({kunci: jsonEncode(isi)});
+      expect(bacaDrafForm(tanpaStempel, kunci, sekarang: _sekarang, sesudah: _sekarang.subtract(const Duration(days: 1))), isNull);
+      expect(tanpaStempel.isi, isEmpty);
+    });
+
     test('sapuan saat portal dibuka membuang draf yang lewat umur, rusak, atau tanpa stempel dari semua akun, tanpa membuka formulirnya', () {
       String berumur(Duration umur) => jsonEncode({...isi, 't': _sekarang.subtract(umur).millisecondsSinceEpoch});
       final m = PenyimpanDrafMemori({

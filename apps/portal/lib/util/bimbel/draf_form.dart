@@ -99,14 +99,19 @@ String kunciDrafProfil(String uid) => '$awalanKunciDrafProfil$uid';
 /// (menurut [sekarang]; bawaan jam perangkat) atau yang stempel waktunya rusak diabaikan dan dihapus. Stempel waktu
 /// tidak ikut dikembalikan. Draf lama tanpa stempel (ditulis sebelum ada umur draf) tetap dibaca; penulisan berikutnya
 /// memberinya stempel.
-Map<String, Object?>? bacaDrafForm(PenyimpanDraf penyimpan, String kunci, {DateTime? sekarang}) {
+///
+/// [sesudah]: waktu data tersimpannya terakhir dikirim. Draf yang tidak lebih baru dari itu, atau tanpa stempel, juga dihapus: datanya
+/// sudah diperbarui dari tempat lain sesudah draf ditulis.
+Map<String, Object?>? bacaDrafForm(PenyimpanDraf penyimpan, String kunci, {DateTime? sekarang, DateTime? sesudah}) {
   try {
     final mentah = penyimpan.baca(kunci);
     if (mentah == null || mentah.isEmpty) return null;
     final v = jsonDecode(mentah);
     if (v is! Map) return null;
     final isi = {for (final e in v.entries) '${e.key}': e.value};
-    if (_kedaluwarsa(isi.remove(_kunciStempel), sekarang ?? DateTime.now())) {
+    final stempel = isi.remove(_kunciStempel);
+    final tertinggal = sesudah != null && (stempel is! int || stempel <= sesudah.millisecondsSinceEpoch);
+    if (tertinggal || _kedaluwarsa(stempel, sekarang ?? DateTime.now())) {
       penyimpan.hapus(kunci);
       return null;
     }
