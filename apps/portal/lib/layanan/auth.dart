@@ -11,7 +11,7 @@ class LayananAuth {
 
   final FirebaseAuth _auth;
 
-  /// Tempat draf formulir pendaftaran; bawaannya `localStorage` browser. Dipakai [keluar] dan [perubahan] untuk menghapus
+  /// Tempat draf formulir; bawaannya penyimpanan browser. Dipakai [keluar] dan [perubahan] untuk menghapus
   /// semua draf (isinya data pribadi) begitu tidak ada akun yang masuk.
   final PenyimpanDraf penyimpanDraf;
 
@@ -131,7 +131,7 @@ class LayananAuth {
 
   Future<void> aturUlangSandi(String email) => _auth.sendPasswordResetEmail(email: email.trim());
 
-  /// Keluar dari akun. Semua draf formulir pendaftaran di browser ini dihapus lebih dulu: isinya data pribadi (nama, nomor
+  /// Keluar dari akun. Semua draf formulir di browser ini dihapus lebih dulu: isinya data pribadi (nama, nomor
   /// HP, alamat, data wali) dan komputer bisa dipakai orang berikutnya. Semua jalur keluar lewat sini, jadi satu tempat cukup.
   Future<void> keluar() => _keluar(ingatTujuan: false);
 

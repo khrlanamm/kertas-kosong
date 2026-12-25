@@ -360,4 +360,20 @@ describe("privasi.astro: draf formulir pendaftaran di peramban perangkat", () =>
     assert.match(dart, /const String awalanKunciDraf = 'draf-daftar\/';/);
     assert.match(dart, /String kunciDrafForm\([^)]*\) => '\$awalanKunciDraf\$uid\/\$programId\/\$peran';/);
   });
+
+  test("isian profil yang belum disimpan hanya di tab yang dipakai, dan halaman menyebut kapan hilangnya", () => {
+    const profil = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("draf profil"));
+    assert.ok(profil, "inventaris tidak punya baris draf profil");
+    assert.match(profil.pemroses, /sessionStorage/);
+    assert.equal(profil.dihapusSaatAkunDihapus, "ya");
+    const kalimat = (teks.match(/Isian profil yang belum disimpan[^.]*\./i)?.[0] ?? "").toLowerCase();
+    for (const frasa of ["tidak dikirim ke server", "di tab yang sedang kamu pakai", "tersimpan", "kamu buang", "tab itu ditutup", "keluar"]) {
+      assert.ok(kalimat.includes(frasa), `kalimat isian profil harus menyebut "${frasa}": ${kalimat}`);
+    }
+    assert.match(sumberDart("util/bimbel/draf_form.dart"), /const String awalanKunciDrafProfil = 'draf-profil\/';/);
+    assert.match(
+      sumberDart("util/bimbel/draf_form_web.dart"),
+      /_tempat\(String kunci\) => kunci\.startsWith\(awalanKunciDrafProfil\) \? web\.window\.sessionStorage : web\.window\.localStorage;/,
+    );
+  });
 });

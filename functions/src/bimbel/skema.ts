@@ -4854,6 +4854,16 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     retensi: "sampai keluar akun, hapus akun, atau keluar program; paling lama 7 hari",
     dihapusSaatAkunDihapus: "ya",
   },
+  // Juga bukan data di server (A-196): sessionStorage, jadi hanya terbaca di tab itu.
+  {
+    data: "Isian profil yang belum disimpan (tanpa foto dan persetujuan; di peramban perangkat)",
+    pemroses: "Peramban perangkat (sessionStorage)",
+    siapaMelihat: "siapa pun yang memakai tab itu (kunci draf memuat uid akun)",
+    kataKunci: ["draf profil"],
+    istilahTeks: ["isian profil yang belum disimpan"],
+    retensi: "sampai profil tersimpan, perubahan dibuang, tab ditutup, atau keluar akun",
+    dihapusSaatAkunDihapus: "ya",
+  },
 ];
 
 /** Jalur Storage dan baris inventaris terkait (`kataKunci`), atau null bila bukan data pribadi. */

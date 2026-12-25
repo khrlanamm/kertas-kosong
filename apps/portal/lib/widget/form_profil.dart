@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart' show MaxLengthEnforcement;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +18,7 @@ import '../layanan/bimbel/fungsi_bimbel.dart';
 import '../layanan/bimbel/galat_bimbel.dart';
 import '../layanan/bimbel/lapor_foto.dart';
 import '../tema.dart';
+import '../util/bimbel/draf_form.dart';
 import '../util/bimbel/gambar.dart' show FotoSiap;
 import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
@@ -83,12 +86,6 @@ class _IsianKuliah {
     prodi: rapiTeks(prodi.text),
     tahunMasuk: rapiTeks(tahunMasuk.text),
   );
-
-  void buang() {
-    for (final c in [kampus, fakultas, prodi, tahunMasuk]) {
-      c.dispose();
-    }
-  }
 }
 
 /// Satu-satunya formulir profil akun, dipakai `/lengkapi-profil` dan `/profil`: foto profil, data diri, domisili, status
@@ -99,6 +96,9 @@ class _IsianKuliah {
 /// menunggu sampai dokumennya sampai lalu mengirim fotonya sendiri, juga bila halamannya sudah ditinggalkan (A-196). Foto yang
 /// gagal karena koneksi dikirim ulang otomatis; bila tetap gagal, kolom foto menampilkan sebabnya dan tombol kirim ulang
 /// (A-187). [onTersimpan] dipanggil hanya bila keduanya berhasil.
+///
+/// Isian yang belum disimpan ditulis sebagai draf di tab ini ([kunciDrafProfil]), tanpa foto dan tanpa persetujuan, karena browser
+/// ponsel sering memuat ulang tab yang ditinggal sebentar (A-196). Draf hilang begitu tersimpan atau formulirnya ditutup.
 class FormProfil extends ConsumerStatefulWidget {
   const FormProfil({
     super.key,
@@ -178,23 +178,40 @@ class _FormProfilState extends ConsumerState<FormProfil> {
 
   static String? _isiAtauNull(String? v) => (v ?? '').isEmpty ? null : v;
 
-  /// Jejak semua isian, untuk [FormProfil.onBerubah]. [foto] false: seolah tidak ada foto baru yang belum terkirim.
-  String _tanda({bool foto = true}) => [
-    for (final c in [_nama, _noHp, _instagram, _kotaLuar, _alamat, _kodePos, _sekolah, _tahunLulus]) c.text,
-    for (final k in [_s1, _s2]) ...[k.kampus.text, k.fakultas.text, k.prodi.text, k.tahunMasuk.text],
-    for (final m in _minat) '${m.kampus.text}|${m.jurusan.text}',
-    '$_jenisKelamin',
-    _tanggalLahir,
-    '$_luar',
-    '$_negara',
-    '$_provinsi',
-    '$_kota',
-    '$_jenjang',
-    '$_kelas',
-    '$_setuju',
-    '$_izinWali',
-    '${foto && _fotoBaru != null}',
-  ].join('\u0000');
+  /// Kolom teks selain minat, menurut namanya di draf.
+  late final Map<String, TextEditingController> _kolomTeks = {
+    'nama': _nama,
+    'noHp': _noHp,
+    'instagram': _instagram,
+    'kotaLuar': _kotaLuar,
+    'alamat': _alamat,
+    'kodePos': _kodePos,
+    'sekolah': _sekolah,
+    'tahunLulus': _tahunLulus,
+    for (final (nama, k) in [('s1', _s1), ('s2', _s2)]) ...{
+      '$nama.kampus': k.kampus,
+      '$nama.fakultas': k.fakultas,
+      '$nama.prodi': k.prodi,
+      '$nama.tahunMasuk': k.tahunMasuk,
+    },
+  };
+
+  /// Semua isian selain foto dan persetujuan.
+  Map<String, Object?> _isian() => {
+    for (final MapEntry(:key, :value) in _kolomTeks.entries) key: value.text,
+    'minat': [for (final m in _minat) [m.kampus.text, m.jurusan.text]],
+    'jenisKelamin': _jenisKelamin,
+    'tanggalLahir': _tanggalLahir,
+    'luar': _luar,
+    'negara': _negara,
+    'provinsi': _provinsi,
+    'kota': _kota,
+    'jenjang': _jenjang,
+    'kelas': _kelas,
+  };
+
+  /// Jejak seluruh formulir, untuk [_laporBerubah]. [foto] false: seolah tidak ada foto baru yang belum terkirim.
+  String _tanda({bool foto = true}) => jsonEncode([_isian(), _setuju, _izinWali, foto && _fotoBaru != null]);
 
   late String _tandaTersimpan;
   bool _berubahTerlapor = false;
@@ -207,6 +224,14 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   late final FungsiBimbel _fungsi;
   late final PelaporFoto _pelapor;
   late final Duration Function(int ke) _jedaKirim;
+  late final PenyimpanDraf _penyimpanDraf;
+  late final String _kunciDraf = kunciDrafProfil(widget.uid);
+
+  /// [_tanda] isian yang drafnya sekarang tersimpan; null bila tidak ada draf.
+  String? _tandaDraf;
+
+  /// Keterangan di atas formulir sesudah isiannya dipulihkan dari draf.
+  String? _dipulihkan;
 
   @override
   void initState() {
@@ -214,17 +239,68 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     _fungsi = ref.read(fungsiBimbelProvider);
     _pelapor = ref.read(pelaporFotoProvider);
     _jedaKirim = ref.read(jedaKirimFotoProvider);
+    _penyimpanDraf = ref.read(penyimpanDrafProvider);
     _tersimpan = _awal;
     _tandaTersimpan = _tanda();
+    final draf = bacaDrafForm(_penyimpanDraf, _kunciDraf, sekarang: _sekarang());
+    // Ditulis lagi oleh [_laporBerubah] bila isinya dipakai.
+    hapusDrafForm(_penyimpanDraf, _kunciDraf);
+    if (draf != null && draf['dasar'] == _dasarDraf) _pulihkan(draf);
   }
 
+  /// Profil tersimpan yang menjadi dasar draf. Bila sudah berganti di tempat lain, drafnya tidak dipakai.
+  String get _dasarDraf => jsonEncode(_tersimpan?.keSimpan());
+
+  /// Ganti isian dengan [draf]. Nilai yang bentuknya tidak dikenal dilewati: tab bisa dimuat ulang ke versi portal yang lain.
+  void _pulihkan(Map<String, Object?> draf) {
+    for (final MapEntry(:key, :value) in _kolomTeks.entries) {
+      if (draf[key] case final String teks) value.text = teks;
+    }
+    if (draf['minat'] case final List<Object?> daftar) {
+      final minat = [for (final m in daftar) if (m case [final String kampus, final String jurusan]) _BarisMinat(kampus, jurusan)];
+      if (minat.isNotEmpty) {
+        for (final b in _minat) {
+          b.buang();
+        }
+        _minat
+          ..clear()
+          ..addAll(minat);
+      }
+    }
+    // Null juga isian: kabupaten/kota kosong sesudah provinsinya diganti.
+    String? pilihan(String kunci, String? semula) => draf.containsKey(kunci) && draf[kunci] is String? ? draf[kunci] as String? : semula;
+    _jenisKelamin = pilihan('jenisKelamin', _jenisKelamin);
+    _tanggalLahir = pilihan('tanggalLahir', _tanggalLahir) ?? '';
+    if (draf['luar'] case final bool luar) _luar = luar;
+    _negara = pilihan('negara', _negara);
+    _provinsi = pilihan('provinsi', _provinsi);
+    _kota = pilihan('kota', _kota);
+    _jenjang = pilihan('jenjang', _jenjang);
+    _kelas = pilihan('kelas', _kelas);
+    final foto = draf['foto'] == true;
+    // Hanya persetujuan yang sempat dicentang: tidak ada yang dipulihkan.
+    if (foto || _tanda() != _tandaTersimpan) _dipulihkan = 'Isianmu yang belum disimpan dipulihkan.${foto ? ' Foto perlu dipilih lagi.' : ''}';
+  }
+
+  /// Dipanggil setiap isian berubah: perbarui drafnya, dan kabari halaman ([FormProfil.onBerubah]) bila ada tidaknya perubahan
+  /// berganti.
   void _laporBerubah() {
-    final lapor = widget.onBerubah;
-    if (lapor == null || !mounted) return;
-    final berubah = _tanda() != (_tandaTertunda ?? _tandaTersimpan);
+    if (!mounted) return;
+    final tanda = _tanda();
+    // Draf baru dibuang sesudah server menjawab: simpanan yang masih tertunda ikut hilang bila tabnya dimuat ulang.
+    final draf = tanda == _tandaTersimpan ? null : tanda;
+    if (draf != _tandaDraf) {
+      _tandaDraf = draf;
+      if (draf == null) {
+        hapusDrafForm(_penyimpanDraf, _kunciDraf);
+      } else {
+        tulisDrafForm(_penyimpanDraf, _kunciDraf, {..._isian(), 'foto': _fotoBaru != null, 'dasar': _dasarDraf}, sekarang: _sekarang());
+      }
+    }
+    final berubah = tanda != (_tandaTertunda ?? _tandaTersimpan);
     if (berubah == _berubahTerlapor) return;
     _berubahTerlapor = berubah;
-    lapor(berubah);
+    widget.onBerubah?.call(berubah);
   }
 
   List<_BarisMinat> _awalMinat() {
@@ -239,11 +315,11 @@ class _FormProfilState extends ConsumerState<FormProfil> {
 
   @override
   void dispose() {
-    for (final c in [_nama, _noHp, _instagram, _kotaLuar, _alamat, _kodePos, _sekolah, _tahunLulus]) {
+    // Formulir ditutup pemiliknya, sesudah ditanya bila ada perubahan. Tab yang dimuat ulang browser tidak sampai ke sini.
+    hapusDrafForm(_penyimpanDraf, _kunciDraf);
+    for (final c in _kolomTeks.values) {
       c.dispose();
     }
-    _s1.buang();
-    _s2.buang();
     for (final b in _minat) {
       b.buang();
     }
@@ -350,7 +426,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       }
       return;
     }
-    if (mounted) setState(() => _tandaTertunda = null);
+    if (mounted) setState(() => _tandaTertunda = _dipulihkan = null);
     await _kirimFotoLaluSelesai(foto, pesan);
   }
 
@@ -923,7 +999,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     ref.watch(fotoAkunProvider);
     final sibuk = _menyimpan || _memprosesFoto;
     // Sebagian isian (tanggal, pilihan, foto) berubah lewat setState, sedangkan ketikan hanya lewat Form.onChanged.
-    if (widget.onBerubah != null) WidgetsBinding.instance.addPostFrameCallback((_) => _laporBerubah());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _laporBerubah());
     if (_tandai) periksaUlangIsian(_form);
     return Form(
       key: _form,
@@ -934,6 +1010,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_dipulihkan != null) ...[Spanduk(ikon: Icons.restore, pesan: _dipulihkan), const SizedBox(height: Jarak.s4)],
           _subjudul('Foto profil', atas: 0),
           FormField<bool>(
             validator: (_) => _adaFoto ? null : 'Foto profil wajib diunggah.',

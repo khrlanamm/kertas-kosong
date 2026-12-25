@@ -15,14 +15,16 @@ import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_privasi.dart';
 
-// Draf formulir pendaftaran (data pribadi di localStorage) harus hilang saat keluar, hapus akun, dan keluar program.
+// Draf formulir pendaftaran (data pribadi di localStorage) harus hilang saat keluar, hapus akun, dan keluar program. Draf profil
+// (sessionStorage) bukan milik satu program, jadi tetap ada saat keluar program.
 // Hapus akun juga menghadapi batas waktu: server diberi 300 detik, jadi klien yang kehabisan waktu atau kehilangan login
 // SESUDAH panggilan terkirim membaca penghapusan sebagai kemungkinan berhasil.
 
 String _kunci(String uid, String pid, [String peran = 'peserta']) => kunciDrafForm(uid: uid, programId: pid, peran: peran);
 
-/// Draf milik akun ini di dua peran, di program lain, dan draf akun lain.
+/// Draf milik akun ini di dua peran, di program lain, dan di Profil, serta draf akun lain.
 PenyimpanDrafMemori _drafBanyak() => PenyimpanDrafMemori({
+  'draf-profil/$uidSaya': '{}',
   _kunci(uidSaya, idProgramContoh): '{"v":1}',
   _kunci(uidSaya, idProgramContoh, 'tentor'): '{"v":1}',
   _kunci(uidSaya, 'prog-lain'): '{"v":1}',
@@ -157,7 +159,7 @@ void main() {
       // Selama ada akun yang masuk, draf aman.
       auth.perubahan.add(UserPalsu(uidSaya));
       await pumpEventQueue();
-      expect(draf.isi, hasLength(5));
+      expect(draf.isi, hasLength(6));
 
       // Akun hilang (token dicabut, akun dihapus di perangkat lain, keluar di tab lain).
       auth.perubahan.add(null);
@@ -246,7 +248,7 @@ void main() {
       await _tekan(tester, _tombol('Hapus akun saya'));
       await _konfirmasi(tester, 'HAPUS');
       expect(h.auth.keluarDipanggil, 0);
-      expect(draf.isi, hasLength(4));
+      expect(draf.isi, hasLength(5));
     });
 
     for (final kode in ['deadline-exceeded', 'unauthenticated']) {
@@ -275,7 +277,7 @@ void main() {
       expect(h.router.state.uri.path, '/data-saya');
       expect(find.textContaining('Penghapusan mungkin sudah diproses'), findsOneWidget);
       expect(find.textContaining('Penghapusan sedang diproses'), findsNothing);
-      expect(draf.isi, hasLength(4));
+      expect(draf.isi, hasLength(5));
     });
   });
 
@@ -290,7 +292,7 @@ void main() {
       expect(fungsi.kunciPanggilan, [Kontrak.callableKeluarProgram]);
       expect(h.lama.hapusDipanggil, 0);
       expect(h.auth.keluarDipanggil, 0);
-      expect(draf.isi.keys, unorderedEquals([_kunci(uidSaya, 'prog-lain'), _kunci('uid-lain', idProgramContoh)]));
+      expect(draf.isi.keys, unorderedEquals(['draf-profil/$uidSaya', _kunci(uidSaya, 'prog-lain'), _kunci('uid-lain', idProgramContoh)]));
     });
 
     testWidgets('keluar yang gagal tidak membuang draf', (tester) async {
@@ -299,7 +301,7 @@ void main() {
       await pasangDataSaya(tester, isi: isiLengkap, fungsi: fungsi, tambahan: [penyimpanDrafProvider.overrideWithValue(draf)]);
       await _tekan(tester, _tombol('Keluar dari program'));
       await _konfirmasi(tester, 'KELUAR');
-      expect(draf.isi, hasLength(4));
+      expect(draf.isi, hasLength(5));
     });
   });
 

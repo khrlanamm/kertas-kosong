@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'draf_form_stub.dart' if (dart.library.js_interop) 'draf_form_web.dart' as platform;
 
-/// Draf teks formulir pendaftaran di penyimpanan browser (`localStorage`). Hanya isian teks dan pilihan (pengalaman, mapel,
-/// jawaban pertanyaan): TANPA data profil, TANPA berkas, dan TANPA centang persetujuan (persetujuan harus diberikan sadar
-/// setiap kali). Semua metode aman: penyimpanan yang gagal atau rusak dibaca sebagai "tidak ada draf".
+/// Draf teks formulir di penyimpanan browser: isian teks dan pilihan, TANPA berkas dan TANPA centang persetujuan (persetujuan
+/// harus diberikan sadar setiap kali). Semua metode aman: penyimpanan yang gagal atau rusak dibaca sebagai "tidak ada draf".
 ///
-/// Jawaban bisa memuat data pribadi dan komputer bisa dipakai orang lain, jadi draf tidak boleh tinggal selamanya: dihapus
-/// saat keluar akun, hapus akun, dan keluar program, dan paling lama [umurDrafMaks].
+/// Isinya data pribadi dan komputer bisa dipakai orang lain, jadi draf tidak boleh tinggal selamanya: dihapus saat keluar akun
+/// dan hapus akun, dan paling lama [umurDrafMaks].
+/// - Formulir pendaftaran ([kunciDrafForm]): pengalaman, mapel, dan jawaban pertanyaan, di `localStorage`; dihapus juga saat
+///   keluar program.
+/// - Formulir profil ([kunciDrafProfil], A-196): di `sessionStorage`, jadi hanya terbaca di tab itu dan hilang bersama tabnya.
 abstract class PenyimpanDraf {
   const PenyimpanDraf();
 
@@ -23,7 +25,7 @@ abstract class PenyimpanDraf {
   void hapusBerawalan(String awalan);
 }
 
-/// Penyimpan nyata: `localStorage` di web, tidak menyimpan apa pun di platform lain.
+/// Penyimpan nyata: penyimpanan browser di web, tidak menyimpan apa pun di platform lain.
 class PenyimpanDrafBrowser extends PenyimpanDraf {
   const PenyimpanDrafBrowser();
 
@@ -64,6 +66,9 @@ final penyimpanDrafProvider = Provider<PenyimpanDraf>((ref) => const PenyimpanDr
 /// Awalan semua kunci draf pendaftaran.
 const String awalanKunciDraf = 'draf-daftar/';
 
+/// Awalan semua kunci draf formulir profil. Kunci berawalan ini disimpan di `sessionStorage`.
+const String awalanKunciDrafProfil = 'draf-profil/';
+
 /// Awalan antrean laporan unggah foto yang gagal (`PelaporFoto`), satu kunci per uid. Ikut dihapus saat keluar akun.
 const String awalanKunciLaporFoto = 'lapor-foto/';
 
@@ -76,6 +81,9 @@ const Duration _selisihJamMaks = Duration(days: 1);
 /// Kunci draf satu orang untuk satu peran di satu program. Uid ikut supaya akun lain di komputer yang sama tidak
 /// melihat draf orang lain.
 String kunciDrafForm({required String uid, required String programId, required String peran}) => '$awalanKunciDraf$uid/$programId/$peran';
+
+/// Kunci draf formulir profil satu orang.
+String kunciDrafProfil(String uid) => '$awalanKunciDrafProfil$uid';
 
 /// Baca draf sebagai peta; null bila tidak ada, bukan JSON, atau bukan peta. Draf yang sudah lebih tua dari [umurDrafMaks]
 /// (menurut [sekarang]; bawaan jam perangkat) atau yang stempel waktunya rusak diabaikan dan dihapus. Stempel waktu
@@ -129,11 +137,12 @@ void hapusDrafForm(PenyimpanDraf penyimpan, String kunci) {
   }
 }
 
-/// Hapus SEMUA draf pendaftaran di browser ini (semua akun, semua program), beserta antrean laporan unggah foto yang belum
-/// terkirim. Dipanggil saat keluar akun dan hapus akun.
+/// Hapus SEMUA draf pendaftaran di browser ini (semua akun, semua program) dan draf profil di tab ini, beserta antrean laporan
+/// unggah foto yang belum terkirim. Dipanggil saat keluar akun dan hapus akun.
 void hapusSemuaDrafForm(PenyimpanDraf penyimpan) {
-  _hapusBerawalan(penyimpan, awalanKunciDraf);
-  _hapusBerawalan(penyimpan, awalanKunciLaporFoto);
+  for (final awalan in const [awalanKunciDraf, awalanKunciDrafProfil, awalanKunciLaporFoto]) {
+    _hapusBerawalan(penyimpan, awalan);
+  }
 }
 
 /// Hapus draf semua peran milik [uid] di satu program. Dipanggil saat keluar dari program. Garis miring di akhir awalan
