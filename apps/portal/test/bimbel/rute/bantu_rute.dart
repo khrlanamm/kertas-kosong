@@ -15,6 +15,7 @@ import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/bimbel/anggota_shell.dart';
 import 'package:portal/util/judul_tab.dart' show namaPortal, pasangJudulPeramban;
+import 'package:portal/widget/penjaga_tulis.dart';
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -82,7 +83,8 @@ Keanggotaan anggotaMenunggu(PeranProgram peran, {String uid = uidPesertaContoh})
 Widget Function(BuildContext, Widget?) skalaBuilder(double skala) => (context, child) =>
     MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!);
 
-/// Pasang [router] dengan `ProviderScope` berisi [overrides] dan skala teks [skala].
+/// Pasang [router] dengan `ProviderScope` berisi [overrides] dan skala teks [skala]. [PenjagaTulis] ikut dipasang, seperti di
+/// aplikasinya.
 Future<void> pasangRouter(WidgetTester tester, GoRouter router, List<Override> overrides, {double lebar = 390, double tinggi = 844, double skala = 1.0, bool tunggu = true}) async {
   aturLayar(tester, lebar, tinggi);
   addTearDown(router.dispose);
@@ -90,7 +92,7 @@ Future<void> pasangRouter(WidgetTester tester, GoRouter router, List<Override> o
     ProviderScope(
       key: UniqueKey(),
       overrides: overrides,
-      child: MaterialApp.router(theme: temaUji, routerConfig: router, builder: skalaBuilder(skala)),
+      child: MaterialApp.router(theme: temaUji, routerConfig: router, builder: (context, child) => skalaBuilder(skala)(context, PenjagaTulis(child: child!))),
     ),
   );
   if (tunggu) {

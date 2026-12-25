@@ -11,6 +11,8 @@ import '../data/bimbel/teks_persetujuan.dart';
 import '../data/model.dart';
 import '../data/providers.dart';
 import '../data/wilayah.dart';
+import '../layanan/batas_tulis.dart' show tungguTulis;
+import '../layanan/bimbel/fungsi_bimbel.dart';
 import '../layanan/bimbel/galat_bimbel.dart';
 import '../layanan/bimbel/lapor_foto.dart';
 import '../tema.dart';
@@ -20,8 +22,9 @@ import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
 import '../util/tanggal_lahir.dart';
 import 'bimbel/foto_akun.dart';
-import 'umum.dart' show LabelKolom, pembungkusTanggal, periksaUlangIsian, tampilkanPesanDi, tunjukkanDiLayar;
 import 'pilih_negara.dart';
+import 'spanduk.dart';
+import 'umum.dart' show LabelKolom, pembungkusTanggal, periksaUlangIsian, tampilkanPesanDi, tunjukkanDiLayar;
 
 /// Teks persetujuan penyimpanan data di formulir profil.
 const String teksSetujuProfil =
@@ -92,9 +95,10 @@ class _IsianKuliah {
 /// pendidikan, dan persetujuan. Semua wajib, sesuai `periksaProfil`; jenis kelamin juga wajib di sini walau `periksaProfil`
 /// tidak memeriksanya, supaya akun lama tidak tertahan (A-176).
 ///
-/// Menyimpan menulis dokumen profil dulu, baru foto (server menolak foto bila dokumennya belum ada). Foto yang gagal karena
-/// koneksi dikirim ulang otomatis; bila tetap gagal, kolom foto menampilkan sebabnya dan tombol kirim ulang (A-187).
-/// [onTersimpan] dipanggil hanya bila keduanya berhasil.
+/// Menyimpan menulis dokumen profil dulu, baru foto (server menolak foto bila dokumennya belum ada). Di koneksi lambat formulir
+/// menunggu sampai dokumennya sampai lalu mengirim fotonya sendiri, juga bila halamannya sudah ditinggalkan (A-196). Foto yang
+/// gagal karena koneksi dikirim ulang otomatis; bila tetap gagal, kolom foto menampilkan sebabnya dan tombol kirim ulang
+/// (A-187). [onTersimpan] dipanggil hanya bila keduanya berhasil.
 class FormProfil extends ConsumerStatefulWidget {
   const FormProfil({
     super.key,
@@ -195,9 +199,21 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   late String _tandaTersimpan;
   bool _berubahTerlapor = false;
 
+  /// Isian yang masih menunggu koneksi untuk sampai di server; null bila tidak ada. Sudah diantre, jadi keluar dari halaman tidak
+  /// membuangnya.
+  String? _tandaTertunda;
+
+  // Dibaca di awal: foto bisa baru dikirim sesudah halaman ini tertutup, dan `ref` tidak boleh dipakai lagi saat itu.
+  late final FungsiBimbel _fungsi;
+  late final PelaporFoto _pelapor;
+  late final Duration Function(int ke) _jedaKirim;
+
   @override
   void initState() {
     super.initState();
+    _fungsi = ref.read(fungsiBimbelProvider);
+    _pelapor = ref.read(pelaporFotoProvider);
+    _jedaKirim = ref.read(jedaKirimFotoProvider);
     _tersimpan = _awal;
     _tandaTersimpan = _tanda();
   }
@@ -205,7 +221,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   void _laporBerubah() {
     final lapor = widget.onBerubah;
     if (lapor == null || !mounted) return;
-    final berubah = _tanda() != _tandaTersimpan;
+    final berubah = _tanda() != (_tandaTertunda ?? _tandaTersimpan);
     if (berubah == _berubahTerlapor) return;
     _berubahTerlapor = berubah;
     lapor(berubah);
@@ -310,20 +326,31 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       _kirimFoto = null;
     });
     try {
-      await repo.simpanProfil(
-        profil,
-        // Profil di [widget] ikut dilihat: dokumennya bisa baru dibuat di perangkat lain.
-        baru: _tersimpan == null && widget.awal == null,
-        sebelum: _tersimpan,
-        catatSetuju: _perluSetuju || (profil.setujuWali && !_tersimpan!.setujuWali),
+      await tungguTulis(
+        () => repo.simpanProfil(
+          profil,
+          // Profil di [widget] ikut dilihat: dokumennya bisa baru dibuat di perangkat lain.
+          baru: _tersimpan == null && widget.awal == null,
+          sebelum: _tersimpan,
+          catatSetuju: _perluSetuju || (profil.setujuWali && !_tersimpan!.setujuWali),
+        ),
+        tertunda: () {
+          if (mounted) setState(() => _tandaTertunda = tanda);
+        },
       );
       _tersimpan = profil;
       _tandaTersimpan = tanda;
     } catch (e) {
       tampilkanPesanDi(pesan, 'Profil belum tersimpan. ${GalatBimbel.dari(e).pesan}', galat: true);
-      if (mounted) setState(() => _menyimpan = false);
+      if (mounted) {
+        setState(() {
+          _menyimpan = false;
+          _tandaTertunda = null;
+        });
+      }
       return;
     }
+    if (mounted) setState(() => _tandaTertunda = null);
     await _kirimFotoLaluSelesai(foto, pesan);
   }
 
@@ -368,7 +395,8 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       });
       // Isian yang diubah selama atau sesudah penyimpanan belum tersimpan: tetap di halaman ini supaya tidak terbuang.
       final adaPerubahan = _tanda() != _tandaTersimpan;
-      tampilkanPesanDi(pesan, adaPerubahan ? 'Foto terkirim. Simpan lagi untuk menyimpan perubahan isianmu.' : 'Profil tersimpan.');
+      final simpanLagi = '${foto == null ? 'Profil tersimpan' : 'Foto terkirim'}. Simpan lagi untuk menyimpan perubahan isianmu.';
+      tampilkanPesanDi(pesan, adaPerubahan ? simpanLagi : 'Profil tersimpan.');
       _laporBerubah();
       if (!adaPerubahan) widget.onTersimpan?.call();
     } else {
@@ -380,22 +408,19 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   /// Null bila berhasil; galat terakhir bila gagal (juga dicatat lewat [PelaporFoto]). Halaman yang ditinggalkan tidak
   /// mengirim lagi: akun yang masuk bisa sudah berganti.
   Future<GalatBimbel?> _kirimDenganUlang(FotoSiap foto) async {
-    final fungsi = ref.read(fungsiBimbelProvider);
-    final pelapor = ref.read(pelaporFotoProvider);
-    final jeda = ref.read(jedaKirimFotoProvider);
     final jam = Stopwatch()..start();
     for (var ke = 1; ; ke++) {
       try {
-        await fungsi.simpanFotoAkun(foto);
+        await _fungsi.simpanFotoAkun(foto);
         return null;
       } catch (e) {
         final g = GalatBimbel.dari(e);
         if (galatSementara(g) && ke < maksKirimFoto && mounted) {
           setState(() => _kirimFoto = MengirimUlangFoto(ke + 1, maksKirimFoto));
-          await Future<void>.delayed(jeda(ke));
+          await Future<void>.delayed(_jedaKirim(ke));
           if (mounted) continue;
         }
-        pelapor.catat(tahap: Kontrak.tahapFotoKirim, kode: g.kode, ukuran: foto.bytes.length, percobaan: ke, lama: jam.elapsed);
+        _pelapor.catat(tahap: Kontrak.tahapFotoKirim, kode: g.kode, ukuran: foto.bytes.length, percobaan: ke, lama: jam.elapsed);
         return g;
       }
     }
@@ -966,6 +991,14 @@ class _FormProfilState extends ConsumerState<FormProfil> {
           ..._status(),
           _persetujuan(),
           const SizedBox(height: Jarak.s5),
+          if (_tandaTertunda != null) ...[
+            const Spanduk(
+              nada: Nada.peringatan,
+              pesan: 'Koneksi lambat atau terputus. Profilmu tersimpan sendiri begitu tersambung. Jangan tutup tab ini.',
+              umumkan: true,
+            ),
+            const SizedBox(height: Jarak.s4),
+          ],
           FilledButton(
             key: const ValueKey('tombol-simpan-profil'),
             onPressed: sibuk ? null : _simpan,

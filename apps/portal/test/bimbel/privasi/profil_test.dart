@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/data/wilayah.dart';
 import 'package:portal/halaman/auth/lengkapi_profil.dart';
 import 'package:portal/halaman/siswa/profil.dart';
+import 'package:portal/layanan/batas_tulis.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
@@ -20,13 +22,13 @@ import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/versi_portal.dart';
 import 'package:portal/widget/bilah_atas.dart';
-import 'package:portal/widget/bimbel/foto_akun.dart' show pesanFotoProfilBesar;
+import 'package:portal/widget/bimbel/foto_akun.dart' show KolomFotoProfil, pesanFotoProfilBesar;
 import 'package:portal/widget/form_profil.dart';
 
 import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
-import '../daftar/bantu_daftar.dart' show fotoAkunAda, fotoAkunKosong, penggunaLengkap, siapkanLokal;
+import '../daftar/bantu_daftar.dart' show fotoAkunAda, fotoAkunKosong, penggunaLengkap, pngKecil, siapkanLokal;
 import '../rute/bantu_rute.dart';
 import 'bantu_privasi.dart';
 
@@ -63,11 +65,15 @@ class _RepoProfil implements Repo {
   final List<({Pengguna profil, bool baru, Pengguna? sebelum, bool catatSetuju})> disimpan = [];
   Object? galat;
 
+  /// Diisi: simpanannya baru dijawab server lewat ini.
+  Completer<void>? server;
+
   @override
   Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum, bool catatSetuju = false}) async {
     if (galat != null) throw galat!;
     urutan.add('dokumen');
     disimpan.add((profil: p, baru: baru, sebelum: sebelum, catatSetuju: catatSetuju));
+    if (server != null) await batasiTulis(server!.future);
   }
 
   @override
@@ -1086,6 +1092,138 @@ void main() {
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan), isEmpty);
       expect(find.text('Profil belum tersimpan. ${GalatBimbel.pesanTakTerjangkau}'), findsOneWidget);
     });
+  });
+
+  group('koneksi lambat: simpanan belum dijawab server', () {
+    final spanduk = find.text('Koneksi lambat atau terputus. Profilmu tersimpan sendiri begitu tersambung. Jangan tutup tab ini.');
+    bool tombolAktif(WidgetTester tester) => tester.widget<FilledButton>(_kunci('tombol-simpan-profil')).onPressed != null;
+
+    /// Tekan simpan dan tunggu sampai [batasTulis] lewat. Server baru menjawab lewat hasilnya.
+    Future<Completer<void>> tunda(WidgetTester tester, _Pasangan h) async {
+      h.fungsi.atur(Kontrak.callableAmbilFoto, {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      final server = h.repo.server = Completer<void>();
+      await _ketukSimpan(tester);
+      await tester.pump(batasTulis);
+      await tester.pump();
+      return server;
+    }
+
+    /// Tunggu animasi pindah halaman; pumpAndSettle tidak pernah selesai selama tombol simpan berputar.
+    Future<void> tungguPindah(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> kembali(WidgetTester tester) async {
+      await tester.tap(find.byType(BackButton));
+      await tungguPindah(tester);
+    }
+
+    testWidgets('akun baru: diberi tahu selama menunggu; begitu sampai, foto terkirim dan selesai sendiri', (tester) async {
+      final aliran = StreamController<Pengguna?>()..add(null);
+      addTearDown(aliran.close);
+      final h = await _pasang(tester, aliranPengguna: aliran.stream, lokasi: Rute.lengkapiProfil);
+      await _isiAkunBaru(tester);
+      final server = await tunda(tester, h);
+      // Salinan di perangkat langsung terbaca, sebelum dokumennya sampai di server.
+      aliran.add(h.repo.disimpan.single.profil);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pump();
+      expect(spanduk.hitTestable(), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tombolAktif(tester), isFalse);
+      expect(_kirimanFoto(h), isEmpty);
+
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(_kirimanFoto(h), hasLength(1));
+      expect(h.repo.disimpan, hasLength(1));
+      expect(find.text('Profil tersimpan.'), findsOneWidget);
+      expect(spanduk, findsNothing);
+      expect(tombolAktif(tester), isTrue);
+    });
+
+    testWidgets('akhirnya ditolak: sebabnya tampil, foto tidak dikirim, dan simpan lagi tetap membuat dokumennya', (tester) async {
+      final aliran = StreamController<Pengguna?>()..add(null);
+      addTearDown(aliran.close);
+      final h = await _pasang(tester, aliranPengguna: aliran.stream, lokasi: Rute.lengkapiProfil);
+      await _isiAkunBaru(tester);
+      final server = await tunda(tester, h);
+      aliran.add(h.repo.disimpan.single.profil);
+      await tester.pump();
+      server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+      aliran.add(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Profil belum tersimpan. ${GalatBimbel.pesanPerKode['permission-denied']}'), findsOneWidget);
+      expect(spanduk, findsNothing);
+      expect(_kirimanFoto(h), isEmpty);
+
+      h.repo.server = null;
+      await _simpan(tester);
+      expect([for (final s in h.repo.disimpan) s.baru], [true, true]);
+      expect(_kirimanFoto(h), hasLength(1));
+    });
+
+    testWidgets('keluar halaman selagi menunggu: tidak bertanya, dan hasilnya tetap dikabarkan', (tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap());
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      final server = await tunda(tester, h);
+      await kembali(tester);
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(_lokasi(h.router), '/beranda');
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Profil tersimpan.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('foto baru belum terkirim, atau isian diubah lagi: keluar tetap bertanya', (tester) async {
+      for (final foto in [true, false]) {
+        final h = await _pasang(tester, pengguna: penggunaLengkap());
+        await _isi(tester, 'profil-instagram', 'akun.baru');
+        if (foto) tester.widget<KolomFotoProfil>(find.byType(KolomFotoProfil)).onPilih((bytes: pngKecil, lebar: 1, tinggi: 1, tipe: 'image/png'));
+        final server = await tunda(tester, h);
+        if (!foto) await tester.enterText(_kunci('profil-alamat'), 'Jalan Contoh Nomor 2');
+        await tester.pump();
+        await kembali(tester);
+        expect(find.text('Buang perubahan?'), findsOneWidget, reason: 'foto: $foto');
+        server.complete();
+        await tester.pump();
+      }
+    });
+
+    testWidgets('isian diubah selagi menunggu: sesudah sampai, diminta simpan lagi tanpa menyebut foto yang tidak ada', (tester) async {
+      final h = await _pasang(tester, lokasi: Rute.profilKe(_form));
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      final server = await tunda(tester, h);
+      await tester.enterText(_kunci('profil-alamat'), 'Jalan Contoh Nomor 2');
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Profil tersimpan. Simpan lagi untuk menyimpan perubahan isianmu.'), findsOneWidget);
+      expect(_lokasi(h.router), '/profil');
+      expect(_teksKolom(tester, 'profil-alamat'), 'Jalan Contoh Nomor 2');
+    });
+
+    for (final lama in const [Duration(seconds: 3), Duration(seconds: 40)]) {
+      testWidgets('halaman tertutup sebelum server menjawab (${lama.inSeconds} detik): fotonya tetap terkirim', (tester) async {
+        final h = await _pasang(tester, pengguna: penggunaLengkap(adaFoto: false));
+        h.fungsi.atur(Kontrak.callableAmbilFoto, {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+        final server = h.repo.server = Completer<void>();
+        await _ketukSimpan(tester);
+        h.router.go('/beranda');
+        await tungguPindah(tester);
+        expect(find.byType(FormProfil), findsNothing);
+        await tester.pump(lama);
+        await tester.pump();
+        expect(_kirimanFoto(h), isEmpty);
+        server.complete();
+        await tester.pumpAndSettle();
+        expect(_kirimanFoto(h), hasLength(1));
+        expect(find.text('Profil tersimpan.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('kembali ke formulir (query ke)', () {
