@@ -5,6 +5,7 @@ import '../../../../data/model.dart' show Sesi;
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../util/bimbel/kabar.dart' show tabelPeringkatMarkdown, ukuranBerkasTeks;
 import '../../../../util/bimbel/validasi.dart' show namaTampil;
+import '../../../../util/csv.dart' show nomorUntukCsv;
 import '../../../../util/peringkat_tryout.dart';
 import '../../../../util/waktu.dart';
 
@@ -123,7 +124,7 @@ String ringkasSasaran(SasaranKabar s) {
   return s.kelas.isEmpty ? peran : '$peran · Kelas ${s.kelas.join(', ')}';
 }
 
-/// Isian sebagai teks untuk tabel hasil dan CSV: teks apa adanya, pilihan menjadi label opsinya, berkas menjadi nama dan
+/// Isian sebagai teks untuk tabel hasil: teks apa adanya, pilihan menjadi label opsinya, berkas menjadi nama dan
 /// ukurannya.
 String teksIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
   if (isian == null) return '';
@@ -142,6 +143,12 @@ String teksIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
 /// Label peran untuk hasil (kosong bila tidak diketahui).
 String labelPeranKabar(String? peran) => PeranProgram.dariTepat(peran)?.label ?? '';
 
+/// Isian untuk CSV: sama dengan [teksIsianKabar], dengan jawaban teks lewat [nomorUntukCsv].
+String _selIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
+  final teks = isian?.teks;
+  return teks == null ? teksIsianKabar(p, isian) : nomorUntukCsv(teks);
+}
+
 /// Baris CSV hasil formulir: kepala lalu satu baris per jawaban (urutan seperti dari server).
 List<List<Object?>> barisCsvHasilKabar(FormulirKabar f, HasilKabar h) => [
   ['Nama', 'Peran', 'Kelas', 'Dikirim', 'Diperbarui', for (final p in f.pertanyaan) p.label],
@@ -152,7 +159,7 @@ List<List<Object?>> barisCsvHasilKabar(FormulirKabar f, HasilKabar h) => [
       j.kelas ?? '',
       j.dikirim == null ? '' : formatTanggalJam(j.dikirim!),
       j.diperbarui == null ? '' : formatTanggalJam(j.diperbarui!),
-      for (final p in f.pertanyaan) teksIsianKabar(p, j.isian[p.id]),
+      for (final p in f.pertanyaan) _selIsianKabar(p, j.isian[p.id]),
     ],
 ];
 

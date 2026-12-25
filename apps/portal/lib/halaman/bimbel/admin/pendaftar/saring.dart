@@ -8,6 +8,7 @@ import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../util/bimbel/penempatan.dart' show teksPilihanMapel;
 import '../../../../util/csv.dart';
 import '../../../../util/profil.dart' show labelJenisKelamin, labelJenjang;
+import '../../../../util/saring.dart' as umum;
 import '../../../../util/waktu.dart';
 
 /// Urutan daftar pendaftar.
@@ -42,12 +43,8 @@ String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
 /// Kota pendaftar; kosong bila tidak ada.
 String kotaPendaftar(PendaftarProgram d) => d.data.kota;
 
-/// Cocok dengan kata kunci [cari] pada nama, email, atau sekolah/kampus (tanpa membedakan huruf besar atau kecil).
-bool cocokCari(PendaftarProgram d, String cari) {
-  final q = cari.trim().toLowerCase();
-  if (q.isEmpty) return true;
-  return '${d.nama}\n${d.email}\n${sekolahAtauKampus(d)}'.toLowerCase().contains(q);
-}
+/// Cocok dengan kata kunci [cari] pada nama, email, atau sekolah/kampus: tiap kata harus muncul, seperti pencarian lain di portal.
+bool cocokCari(PendaftarProgram d, String cari) => umum.cocokCari([d.nama, d.email, sekolahAtauKampus(d)], cari);
 
 /// Pendaftar peran [peran] (null = semua peran), disaring status, kelas, dan kata kunci, lalu diurutkan. [kelasProgram] = kelas yang
 /// ada di program: dengan [kelasBelumDibagi], kelas di luar itu ikut dianggap belum dibagi ([belumBerkelas]).
@@ -133,19 +130,16 @@ KolomCsv _kolom(String judul, String Function(PendaftarProgram d) isi) => (judul
 
 String _ya(bool? v) => v == null ? '' : (v ? 'Ya' : 'Tidak');
 
-/// Nomor yang hanya berisi angka dikelompokkan per empat supaya Excel dan Sheets membacanya sebagai teks: nol di depan
-/// tidak hilang dan nomor panjang tidak menjadi 8,1E+11.
-String nomorUntukCsv(String nomor) => RegExp(r'^\d{6,}$').hasMatch(nomor) ? nomor.replaceAllMapped(RegExp(r'\d{4}(?=\d)'), (m) => '${m[0]} ') : nomor;
-
 /// Satu isian riwayat kuliah (`s1` atau `s2`) dari salinan profil.
 String _kuliah(PendaftarProgram d, String jenjang, String kunci) {
   final v = d.data.isiProfil[jenjang];
   return v is Map ? '${v[kunci] ?? ''}' : '';
 }
 
-/// Salinan profil saat mendaftar: kontak, domisili, dan pendidikan semua status (yang tidak berlaku kosong).
+/// Salinan profil saat mendaftar (A-181): kontak, domisili, dan pendidikan semua status (yang tidak berlaku kosong). Nomor yang
+/// berlaku sekarang ada di ekspor menu Pengguna (A-182).
 final List<KolomCsv> kolomProfilCsv = List.unmodifiable([
-  _kolom('Nomor WhatsApp', (d) => nomorUntukCsv(d.data.noHp)),
+  _kolom('Nomor WhatsApp saat mendaftar', (d) => nomorUntukCsv(d.data.noHp)),
   _kolom('Instagram', (d) => d.data.instagram),
   _kolom('Jenis kelamin', (d) => labelJenisKelamin[d.data.jenisKelamin] ?? d.data.jenisKelamin),
   _kolom('Tanggal lahir', (d) => d.data.tanggalLahir),
@@ -190,7 +184,9 @@ List<KolomCsv> kolomJawabanCsv(Iterable<PendaftarProgram> daftar, List<Pertanyaa
   final lama = <String>{for (final d in daftar) ...d.data.isian.keys.where((id) => !dikenal.contains(id))};
   String isi(PendaftarProgram d, String id, Pertanyaan? q) {
     final j = d.data.isian[id];
-    return j == null ? '' : teksJawaban(j, q);
+    if (j == null) return '';
+    final teks = j.teks;
+    return teks == null ? teksJawaban(j, q) : nomorUntukCsv(teks);
   }
 
   return [

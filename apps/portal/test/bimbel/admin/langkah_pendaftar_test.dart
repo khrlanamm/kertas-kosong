@@ -82,6 +82,21 @@ void main() {
       expect([for (final d in saringPendaftar(semua, peran: semua[0].peran, urutan: UrutanPendaftar.nama)) d.uid], ['p3', 'p2', 'p1']);
     });
 
+    test('pencarian memakai aturan per kata yang sama dengan daftar lain (A-212)', () {
+      final semua = [
+        buatPeserta('b1', nama: 'Budi Santoso', sekolah: 'SMAN 1 Gresik'),
+        buatPeserta('b2', nama: 'Budi Pratama', sekolah: 'SMAN 2 Gresik'),
+        buatPeserta('b3', nama: "Nur'aini Putri", sekolah: 'SMAN 1 Sidayu'),
+      ];
+      List<String> cari(String kata) => [for (final d in saringPendaftar(semua, cari: kata)) d.uid];
+      expect(cari('budi sman 1'), ['b1']);
+      expect(cari('sidayu nuraini'), ['b3']);
+      expect(cari('nur’aini'), ['b3'], reason: 'papan ketik iPhone mengirim petik lengkung');
+      expect(cari('budi   santoso'), ['b1']);
+      expect(cari('budi sidayu'), isEmpty);
+      expect(cari('  '), ['b1', 'b2', 'b3']);
+    });
+
     test('hitungPendaftar dan menungguBerikutnya', () {
       final h = hitungPendaftar(dasar());
       expect((h.menunggu, h.diterima, h.ditolak, h.total, h.terpakai), (3, 2, 0, 5, 5));
@@ -97,7 +112,7 @@ void main() {
       final tanya = programBimbel().aturan(PeranProgram.peserta).pertanyaan.single.label;
       expect(uraiCsv(isi).first, [
         'Nama', 'Email', 'Peran', 'Status pendaftaran', 'Kelas bimbel', 'Sekolah atau kampus', 'Dibuat', //
-        'Nomor WhatsApp', 'Instagram', 'Jenis kelamin', 'Tanggal lahir', 'Alamat', 'Kabupaten atau kota', 'Provinsi', 'Kode pos', 'Negara', 'Kota di luar negeri', //
+        'Nomor WhatsApp saat mendaftar', 'Instagram', 'Jenis kelamin', 'Tanggal lahir', 'Alamat', 'Kabupaten atau kota', 'Provinsi', 'Kode pos', 'Negara', 'Kota di luar negeri', //
         'Status pendidikan', 'Sekolah', 'Kelas sekolah', 'Tahun lulus', 'Minat jurusan dan kampus', //
         'Kampus S1', 'Fakultas S1', 'Program studi S1', 'Tahun masuk S1', 'Kampus S2', 'Fakultas S2', 'Program studi S2', 'Tahun masuk S2', //
         'Setuju rekaman kelas', 'Setuju kontrak belajar', 'Izin orang tua atau wali', 'Versi kebijakan', 'Catatan untuk pendaftar', //
@@ -106,7 +121,7 @@ void main() {
       final rudi = petaCsv(isi)[1];
       expect(rudi['Nama'], 'Rudi Hartono');
       expect(rudi['Kelas bimbel'], 'A');
-      expect(rudi['Nomor WhatsApp'], '0812 3456 7890');
+      expect(rudi['Nomor WhatsApp saat mendaftar'], '0812 3456 7890');
       expect(rudi['Tanggal lahir'], '2010-05-17');
       expect(rudi['Alamat'], 'Jalan Contoh Nomor 1');
       expect(rudi['Status pendidikan'], 'Siswa SMA');
@@ -148,7 +163,7 @@ void main() {
       );
       final b = petaCsv(csv).single;
       expect(b['Nama'], "'=1+1");
-      expect(b['Nomor WhatsApp'], "'+6591234567");
+      expect(b['Nomor WhatsApp saat mendaftar'], "'+6591234567");
       expect(b['Kota di luar negeri'], "'@kota");
       expect(b['Kampus S1'], 'Kampus Satu');
       expect(b['Program studi S1'], 'Kimia');
@@ -174,6 +189,33 @@ void main() {
       expect(staf['Setuju tampil di tim pengajar'], 'Ya');
       expect(staf['Program studi S1'], 'Matematika');
       expect(staf.keys, isNot(contains('Setuju kontrak belajar')));
+    });
+
+    test('csvPendaftar: jawaban teks berupa angka panjang ditulis berkelompok, juga jawaban lama; pilihan tetap labelnya (A-212)', () {
+      final program = programUbah(nama: 'seminar dengan jenjang dan semua jenis pertanyaan');
+      final tanya = program.aturan(PeranProgram.peserta).pertanyaan;
+      final teks = tanya.firstWhere((q) => q.jenis == JenisPertanyaanDaftar.teks);
+      final pilihan = tanya.firstWhere((q) => q.jenis == JenisPertanyaanDaftar.pilihan);
+      PendaftarProgram isi(String uid, String jawaban) => PendaftarProgram.dariMap(uid, {
+        'uid': uid,
+        'peran': 'peserta',
+        'status': 'menunggu',
+        'data': {
+          'nama': uid,
+          'jenjang': 'sma',
+          'isian': {
+            teks.id: {'teks': jawaban},
+            'dihapus1': {'teks': jawaban},
+            pilihan.id: {'pilihan': [pilihan.opsi.first.id]},
+          },
+        },
+      });
+      final jawaban = ['0061234567', '3525011234567890', '85', 'NIS 0061234567'];
+      final b = petaCsv(csvPendaftar([for (final (i, j) in jawaban.indexed) isi('u$i', j)], program: program, peran: PeranProgram.peserta));
+      const harapan = ['0061 2345 67', '3525 0112 3456 7890', '85', 'NIS 0061234567'];
+      expect([for (final r in b) r[teks.label]], harapan);
+      expect([for (final r in b) r['Jawaban lama (dihapus1)']], harapan);
+      expect(b.first[pilihan.label], pilihan.opsi.first.label);
     });
 
     test('ringkasKeputusan menghitung berhasil, galat, peringatan, dan uid tanpa jawaban', () {
@@ -277,6 +319,24 @@ void main() {
       await tester.enterText(cari, 'tidak ada orang ini');
       await tester.pumpAndSettle();
       expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      expect(
+        find.text('Ubah kata kunci atau filter. Daftar ini memakai nama saat mendaftar; yang sudah ganti nama bisa dicari di menu Pengguna.'),
+        findsOneWidget,
+        reason: 'daftar dan pencarian memakai salinan saat mendaftar (A-181)',
+      );
+    });
+
+    testWidgets('filter tanpa hasil dan tanpa pencarian tidak menyebut menu Pengguna; keterangan CSV selalu tampil (A-212)', (tester) async {
+      await pasang(tester, _widget, siapkan: isiDasar(daftar: [buatPeserta('p1')]), tinggi: 1400);
+      final csv = find.text('CSV berisi data saat mendaftar. Untuk nama dan nomor WhatsApp terbaru, pakai Ekspor di menu Pengguna.');
+      expect(csv, findsOneWidget);
+      expect(tester.getTopLeft(csv).dy, greaterThan(tester.getBottomLeft(find.text('Unduh CSV (1)')).dy));
+      await ketukDi(tester, find.byKey(const ValueKey('saring-status')));
+      await tester.tap(find.text('Diterima').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada yang cocok'), findsOneWidget);
+      expect(find.text('Ubah kata kunci atau filter untuk melihat pendaftar lain.'), findsOneWidget);
+      expect(find.textContaining('yang sudah ganti nama'), findsNothing);
     });
 
     testWidgets('saring status dan kelas, dan urutan nama', (tester) async {

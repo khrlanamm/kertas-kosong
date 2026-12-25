@@ -522,6 +522,8 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
             OutlinedButton.icon(onPressed: daftar.isEmpty ? null : () => _unduh(p, daftar), icon: const Icon(Icons.download), label: Text('Unduh CSV (${daftar.length})')),
           ],
         ),
+        const SizedBox(height: Jarak.s2),
+        Text('CSV berisi data saat mendaftar. Untuk nama dan nomor WhatsApp terbaru, pakai Ekspor di menu Pengguna.', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: Jarak.s5),
         _saringan(p),
         const SizedBox(height: Jarak.s3),
@@ -605,7 +607,13 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
                         ? 'Pendaftar yang ditolak muncul di sini.'
                         : (p.bimbel ? 'Pendaftar ${_peran.label.toLowerCase()} muncul di sini setelah mereka mendaftar lewat portal.' : 'Pendaftar muncul di sini setelah siswa mendaftar lewat portal.'),
                   )
-                : const Kosong(ikon: Icons.search_off, judul: 'Tidak ada yang cocok', pesan: 'Ubah kata kunci atau filter untuk melihat pendaftar lain.'),
+                : Kosong(
+                    ikon: Icons.search_off,
+                    judul: 'Tidak ada yang cocok',
+                    pesan: _cariCtl.text.trim().isEmpty
+                        ? 'Ubah kata kunci atau filter untuk melihat pendaftar lain.'
+                        : 'Ubah kata kunci atau filter. Daftar ini memakai nama saat mendaftar; yang sudah ganti nama bisa dicari di menu Pengguna.',
+                  ),
           );
         }
         final d = daftar[i - 2];

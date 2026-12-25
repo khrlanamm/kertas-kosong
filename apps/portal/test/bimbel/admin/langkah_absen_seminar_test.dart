@@ -189,7 +189,8 @@ void main() {
 
     testWidgets('pencarian nama dan sekolah', (tester) async {
       await _pasang(tester, repo: _repo(), lebar: 1280, tinggi: 800);
-      await isi(tester, find.byKey(const ValueKey('cari-hadir')), 'ma contoh');
+      // Tiap kata harus muncul di nama, email, atau sekolah (A-212), jadi nama dan sekolah boleh digabung.
+      await isi(tester, find.byKey(const ValueKey('cari-hadir')), 'dodi ma contoh');
       expect(find.text('Dodi Pratama'), findsOneWidget);
       expect(find.text('Citra Dewi'), findsNothing);
       await isi(tester, find.byKey(const ValueKey('cari-hadir')), 'tidak ada');
