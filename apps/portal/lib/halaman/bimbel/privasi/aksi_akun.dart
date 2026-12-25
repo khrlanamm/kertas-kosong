@@ -14,6 +14,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesan, tampilkanPesanDi;
+import '../banksoal/penyedia_bank.dart' show aksesTentorProvider;
 import 'dialog_ketik.dart';
 
 /// Kata yang harus diketik untuk menghapus akun.
@@ -32,20 +33,25 @@ const String _soalTetap = 'Soal yang sudah diajukan atau disetujui tetap ada tan
 /// lebih dulu, dan tidak mengulang sendiri.
 const String pesanSisaData = ' Bila pendaftarannya sudah tidak ada di Data saya, hubungi panitia supaya sisa datanya ikut dihapus.';
 
+/// Pemilik akun masih bisa mengajukan soalnya ke panitia: tentor yang diterima, punya mapel, dan programnya belum selesai.
+bool bisaAjukanSoal(WidgetRef ref) => ref.read(aksesTentorProvider).value?.bisaMenulis ?? false;
+
 /// Nasib soal bank yang ditulis pemilik akun saat pendaftaran atau akunnya dihapus (kontrak 8.10); kosong bila ia tidak punya soal.
-String akibatSoal(List<SoalBank> soal) {
+/// [bisaAjukan]: lihat [bisaAjukanSoal].
+String akibatSoal(List<SoalBank> soal, {required bool bisaAjukan}) {
   final hilang = soal.where((s) => s.status.bisaDiubahPenulis).length;
+  final saran = bisaAjukan ? 'ajukan dulu bila masih ingin dipakai panitia' : 'isinya bisa kamu simpan dulu lewat Unduh data saya';
   return [
-    if (hilang > 0) '$hilang soal bank milikmu yang masih draf atau perlu revisi ikut terhapus; ajukan dulu bila masih ingin dipakai panitia.',
+    if (hilang > 0) '$hilang soal bank milikmu yang masih draf atau perlu revisi ikut terhapus; $saran.',
     if (hilang < soal.length) _soalTetap,
   ].join(' ');
 }
 
 /// [akibatSoal] untuk isi dialog, diawali spasi. [soal] null berarti daftarnya belum atau gagal dimuat: tentor tetap diberi tahu, tanpa
 /// jumlah. [program] diisi untuk keluar dari satu program: hanya soal untuk program itu yang dihitung, dan materi tentor ikut disebut.
-String akibatTulisan(List<SoalBank>? soal, {required bool tentor, String? program}) {
+String akibatTulisan(List<SoalBank>? soal, {required bool tentor, required bool bisaAjukan, String? program}) {
   final kalimat = soal != null
-      ? akibatSoal([for (final s in soal) if (program == null || s.programId == program) s])
+      ? akibatSoal([for (final s in soal) if (program == null || s.programId == program) s], bisaAjukan: bisaAjukan)
       : tentor
       ? 'Soal bank milikmu yang masih draf atau perlu revisi ikut terhapus. $_soalTetap'
       : '';
@@ -54,6 +60,14 @@ String akibatTulisan(List<SoalBank>? soal, {required bool tentor, String? progra
     if (tentor && program != null) ' Materi yang kamu unggah tetap ada tanpa namamu.',
   ].join();
 }
+
+/// Semua yang dihapus `keluarProgram` di satu program bimbel dan yang tetap ada, untuk dialog **Keluar dari program** dan **Hapus
+/// pendaftaran ini**.
+String akibatKeluar(List<SoalBank>? soal, {required bool tentor, required bool bisaAjukan, required String program}) =>
+    'Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, jawaban formulir kabar '
+    'beserta berkasnya, dan sertifikatmu di program ini dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang terhapus tidak bisa dibuka '
+    'atau diverifikasi lagi.${akibatTulisan(soal, tentor: tentor, bisaAjukan: bisaAjukan, program: program)} Hasil tryoutmu tetap tersimpan sampai '
+    'akunmu dihapus. Akunmu dan data di profilmu tetap ada.';
 
 /// Aksi yang mengubah atau menghapus data: keluar dari program, hapus akun, dan permintaan menurunkan rekaman. Tiap aksi
 /// menjelaskan dengan bahasa awam apa yang dihapus dan apa yang tidak, sejalan dengan kebijakan privasi.
@@ -92,11 +106,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
     final ya = await konfirmasiKetikGulir(
       context,
       judul: 'Keluar dari program?',
-      isi:
-          'Kamu akan keluar dari $nama. Pendaftaran, keanggotaan, poin, riwayat hadir, abstrak, koreksi poin, hadiah poin, foto dan berkas pendaftaran, '
-          'jawaban formulir kabar beserta berkasnya, dan sertifikatmu di program ini dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang terhapus '
-          'tidak bisa dibuka atau diverifikasi lagi.${akibatTulisan(widget.soal, tentor: _tentor, program: k.programId)} Hasil tryoutmu tetap tersimpan sampai '
-          'akunmu dihapus. Akunmu dan data di profilmu tetap ada.',
+      isi: 'Kamu akan keluar dari $nama. ${akibatKeluar(widget.soal, tentor: _tentor, bisaAjukan: bisaAjukanSoal(ref), program: k.programId)}',
       ya: 'Keluar dari program',
       kata: kataKeluarProgram,
     );
@@ -130,7 +140,7 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       isi:
           'Akun, profil, semua pendaftaran, riwayat hadir, poin, abstrak, koreksi poin, hadiah poin, foto profil, jawaban dan berkas pendaftaran, jawaban '
           'formulir kabar beserta berkasnya, sertifikat, dan hasil tryoutmu dihapus permanen dan tidak bisa dikembalikan.'
-          '${akibatTulisan(widget.soal, tentor: _tentor)}',
+          '${akibatTulisan(widget.soal, tentor: _tentor, bisaAjukan: bisaAjukanSoal(ref))}',
       ya: 'Hapus akun saya',
       kata: kataHapusAkun,
     );

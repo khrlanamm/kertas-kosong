@@ -10,7 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesanDi;
-import 'aksi_akun.dart' show akibatTulisan, pesanSisaData;
+import 'aksi_akun.dart' show akibatKeluar, bisaAjukanSoal, pesanSisaData;
 import 'dialog_ketik.dart';
 
 /// Kata yang harus diketik untuk menghapus satu pendaftaran.
@@ -51,9 +51,8 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
           ? 'Pendaftaranmu di $nama dan semua datanya di seminar itu (data pendaftaran, jawaban dan berkas yang kamu unggah, '
                 'catatan hadir, jawaban formulir kabar, dan sertifikat) dihapus permanen dan tidak bisa dikembalikan. Sertifikat yang '
                 'terhapus tidak bisa dibuka atau diverifikasi lagi. Akunmu dan data di profilmu tetap ada.'
-          : 'Pendaftaranmu di $nama dan semua datanya di program itu (foto, alamat, nomor HP, tanggal lahir, jawaban dan berkas '
-                'yang kamu unggah, dan lainnya) dihapus permanen dan tidak bisa dikembalikan.'
-                '${akibatTulisan(widget.soal, tentor: p.peran == PeranProgram.tentor, program: p.programId)} Akunmu dan data di profilmu tetap ada.',
+          : 'Pendaftaranmu di $nama akan dihapus. '
+                '${akibatKeluar(widget.soal, tentor: p.peran == PeranProgram.tentor, bisaAjukan: bisaAjukanSoal(ref), program: p.programId)}',
       ya: 'Hapus pendaftaran',
       kata: kataHapusPendaftaran,
     );
