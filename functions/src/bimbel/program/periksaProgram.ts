@@ -396,20 +396,25 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
     }
   }
 
+  // Butir 12 sampai 12c diperiksa pada setiap simpanan, juga dari langkah yang tidak memuat isiannya (A-216): pesannya lalu
+  // menyebut langkah tempat isian itu. `kesiapan.ts` memakai kalimat tanpa tambahan ini, karena butirnya sudah menunjuk langkah.
+  const diPendaftaran = (kolom: "kuota" | "pendaftaran"): string =>
+    perubahan[kolom] === undefined ? " Isi dulu di langkah Pendaftaran." : "";
+
   // 12. kuota bimbel: 1..300 bila terisi; wajib terisi saat terbit
   if (jenis === "bimbel") {
     const k = gabung.kuota;
     if (k === null || k === undefined) {
-      if (gabung.status === "terbit") return gagal(PESAN_KUOTA);
+      if (gabung.status === "terbit") return gagal(PESAN_KUOTA + diPendaftaran("kuota"));
     } else if (!kuotaSah(k)) {
-      return gagal(PESAN_KUOTA);
+      return gagal(PESAN_KUOTA + diPendaftaran("kuota"));
     }
   }
 
   // 12b. jenjang per peran wajib dipilih saat terbit (A-164)
   if (gabung.status === "terbit") {
     const peran = peranTanpaJenjang(jenis, gabung.pendaftaran);
-    if (peran !== null) return gagal(pesanJenjangKosong(peran));
+    if (peran !== null) return gagal(pesanJenjangKosong(peran) + diPendaftaran("pendaftaran"));
   }
 
   // 12c. kuota staf wajib terisi saat terbit bila `buka` dan `tutup`-nya terisi (A-209): `daftarProgram` membaca kuota kosong
@@ -419,7 +424,7 @@ export function periksaProgram(m: MasukanPeriksaProgram): HasilPeriksaProgram {
       const k = konfigPeran(gabung as ProgramPeran, r);
       return k.bukaMs !== null && k.tutupMs !== null && !kuotaSah(k.kuota);
     });
-    if (peran !== undefined) return gagal(pesanKuota(peran));
+    if (peran !== undefined) return gagal(pesanKuota(peran) + diPendaftaran("pendaftaran"));
   }
 
   // 12d. kuota baru di bawah jumlah yang sudah mendaftar: boleh (menutup lebih awal), tetapi diberi tahu (A-209). Hanya saat
