@@ -19,6 +19,7 @@ class LayananAuth {
       hapusSemuaDrafForm(penyimpanDraf);
     } else {
       _baruKeluar = false;
+      _akunHilang = false;
       await _selaraskanToken(akun);
     }
     return akun;
@@ -80,7 +81,17 @@ class LayananAuth {
 
   /// Akun yang sedang masuk masih ada di Firebase Auth? False hanya bila Auth memastikan akunnya sudah dihapus. Galat lain (mis.
   /// luring) dianggap masih ada, supaya koneksi buruk tidak mengeluarkan siapa pun.
+  ///
+  /// Di web, SDK Auth mengeluarkan akun yang hilang di dalam `reload()`, sebelum galatnya sampai ke sini. Karena itu
+  /// [baruKeluar] sudah menyala sejak sebelum bertanya, dan padam lagi hanya bila akunnya ternyata masih ada.
   Future<bool> masihAda() async {
+    _akunHilang = true;
+    final ada = await _tanyaMasihAda();
+    if (ada) _akunHilang = false;
+    return ada;
+  }
+
+  Future<bool> _tanyaMasihAda() async {
     try {
       await _auth.currentUser?.reload();
       return true;
@@ -109,17 +120,21 @@ class LayananAuth {
     } catch (_) {
       // Masih masuk: tanda tidak boleh tertinggal untuk pengalihan lain nanti (mis. sesi kedaluwarsa).
       _baruKeluar = false;
+      _akunHilang = false;
       rethrow;
     }
   }
 
   bool _baruKeluar = false;
 
-  /// True sejak [keluar] berhasil sampai akun berikutnya masuk. Router memakainya saat mengalihkan ke halaman masuk:
+  /// Akun yang masuk sedang diperiksa, atau sudah dipastikan hilang ([masihAda]).
+  bool _akunHilang = false;
+
+  /// True sejak [keluar] berhasil, atau akunnya dipastikan hilang ([masihAda]), sampai akun berikutnya masuk. Router memakainya saat mengalihkan ke halaman masuk:
   /// alamat halaman terakhir tidak dibawa sebagai `ke`, supaya akun berikutnya di perangkat yang sama mulai dari berandanya
   /// sendiri, bukan dari halaman akun sebelumnya. Tanda hanya hidup di tab ini: alamat QR absen yang dibuka sesudah keluar
   /// memuat halaman baru, jadi tujuannya tetap terbawa.
-  bool get baruKeluar => _baruKeluar;
+  bool get baruKeluar => _baruKeluar || _akunHilang;
 }
 
 /// Akun email dan kata sandi harus memverifikasi emailnya. Akun Google sudah diverifikasi Google.

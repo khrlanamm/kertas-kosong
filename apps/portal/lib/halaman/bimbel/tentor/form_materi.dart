@@ -8,12 +8,12 @@ import '../../../data/bimbel/model_kelas.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_materi.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/bimbel/validasi.dart' show hitungKarakterTeks;
 import '../../../util/waktu.dart' show formatAngka;
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
-import '../../../widget/umum.dart';
 import 'providers_tentor.dart';
 
 /// Bentuk isian materi.
@@ -74,7 +74,7 @@ class FormMateri extends ConsumerStatefulWidget {
   ConsumerState<FormMateri> createState() => _FormMateriState();
 }
 
-class _FormMateriState extends ConsumerState<FormMateri> {
+class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
   late final TextEditingController _judul;
   late final TextEditingController _isi;
   BerkasPilihan? _berkas;
@@ -103,7 +103,12 @@ class _FormMateriState extends ConsumerState<FormMateri> {
         ModeMateri.berkas => '',
       },
     );
+    for (final c in [_judul, _isi]) {
+      c.addListener(_lapor);
+    }
   }
+
+  void _lapor() => laporIsian(_berubah);
 
   @override
   void dispose() {
@@ -123,11 +128,14 @@ class _FormMateriState extends ConsumerState<FormMateri> {
       };
 
   Future<void> _batal() async {
-    if (_berubah) {
-      final buang = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Isian yang belum disimpan akan hilang.', ya: 'Buang', bahaya: true);
-      if (!buang) return;
-    }
-    if (mounted) Navigator.pop(context, false);
+    if (_berubah && !await tanyaBuangIsian()) return;
+    _tutup(false);
+  }
+
+  void _tutup(bool tersimpan) {
+    if (!mounted) return;
+    laporIsian(false);
+    Navigator.pop(context, tersimpan);
   }
 
   String? get _salahJudul => pesanJudulMateri(_judul.text);
@@ -151,6 +159,7 @@ class _FormMateriState extends ConsumerState<FormMateri> {
           _judul.text = _judulOtomatis = dasar.length > Kontrak.batasMateriJudulMaks ? dasar.substring(0, Kontrak.batasMateriJudulMaks) : dasar;
         }
       });
+      _lapor();
     } catch (e) {
       if (mounted) setState(() => _galat = 'Berkas tidak bisa dibaca. Coba pilih ulang.');
     }
@@ -212,7 +221,7 @@ class _FormMateriState extends ConsumerState<FormMateri> {
             );
         }
       }
-      if (mounted) Navigator.pop(context, true);
+      _tutup(true);
     } catch (e) {
       if (!mounted) return;
       final g = GalatBimbel.dari(e);

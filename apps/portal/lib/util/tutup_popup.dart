@@ -18,7 +18,7 @@ VoidCallback tutupPopupSaatPindah(GoRouter router) {
     final baru = jalur();
     if (baru == lama) return;
     lama = baru;
-    // Dialog, dan halaman penuh yang dibuka tanpa alamat (Kelola materi): halaman go_router selalu ber-settings Page.
+    // Semua yang terbuka tanpa alamat, yaitu dialog, lembar bawah, dan menu: halaman go_router selalu ber-settings Page.
     delegasi.navigatorKey.currentState?.popUntil((r) => r.isFirst || r.settings is Page);
   }
 

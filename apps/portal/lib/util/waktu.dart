@@ -46,6 +46,28 @@ String formatDurasi(int detik) {
   return sisa == 0 ? '$jam jam' : '$jam jam ${formatDurasi(sisa)}';
 }
 
+/// Durasi subtes yang wajar: 1 sampai 240 menit, sama dengan batas menit pada bantuan "Tambah waktu".
+bool durasiSubtesSah(int detik) => detik >= 60 && detik <= 240 * 60;
+
+/// Detik dari menit yang diketik, mis. "42,5" atau "42.5"; null bila bukan angka seperti itu atau tidak [durasiSubtesSah].
+/// "1.000" ditolak: bisa berarti satu menit, bisa seribu.
+int? detikDariMenit(String teks) {
+  final rapi = teks.trim();
+  if (!RegExp(r'^\d{1,3}([.,]\d{1,2})?$').hasMatch(rapi)) return null;
+  final detik = (double.parse(rapi.replaceAll(',', '.')) * 60).round();
+  return durasiSubtesSah(detik) ? detik : null;
+}
+
+/// Kebalikan [detikDariMenit] untuk mengisi kolomnya: "42,5". Dua angka desimal cukup supaya detiknya kembali sama.
+String menitDariDetik(int detik) => (detik / 60).toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '').replaceAll('.', ',');
+
+/// Panjang jendela waktu. Mulai 24 jam ditulis dalam hari dan jam ("2 hari 3 jam", menitnya dibuang), selain itu seperti [formatDurasi].
+String formatJendela(Duration d) {
+  if (d.inHours < 24) return formatDurasi(d.inSeconds);
+  final jam = d.inHours.remainder(24);
+  return '${d.inDays} hari${jam == 0 ? '' : ' $jam jam'}';
+}
+
 /// Hitung mundur, contoh "1:05:09" atau "09:59".
 String formatHitungMundur(Duration d) {
   if (d.isNegative) return '00:00';

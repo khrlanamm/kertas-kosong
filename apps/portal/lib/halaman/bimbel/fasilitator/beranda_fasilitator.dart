@@ -154,7 +154,7 @@ class _BerandaFasilitatorState extends ConsumerState<BerandaFasilitator> {
         const Spanduk(labelIkon: 'Pemberitahuan', ikon: Icons.lock_outline, pesan: 'Program ini sudah selesai. Kamu hanya bisa melihat datanya.'),
         const SizedBox(height: Jarak.s3),
       ],
-      if (meet.hasError) ...[
+      if (!berakhir && meet.hasError) ...[
         Spanduk(
           labelIkon: 'Pemberitahuan',
           nada: Nada.peringatan,

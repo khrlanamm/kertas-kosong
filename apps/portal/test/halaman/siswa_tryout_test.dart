@@ -17,6 +17,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaTinggalkanPengerjaan;
+import 'package:portal/util/pengawas.dart' show Pengawas;
 
 // Halaman tryout siswa: galat ramah dengan Coba lagi, subtes tanpa soal yang punya jalan kembali, Kumpulkan dari daftar soal,
 // dan penanda gagal simpan yang ringkas di ponsel.
@@ -32,6 +33,24 @@ class _Fungsi implements LayananFungsi {
 
   /// Penolakan server atas [mulaiSubtes] dan [pembahasan]; null = berhasil.
   GalatBimbel? galat;
+
+  /// Bantuan admin yang diterima server: akun, subtes, dan tindakannya. Yang subtesnya ada di [tolakSubtes] ditolak.
+  final List<(String, String, AksiPengerjaan)> bantuan = [];
+  final Set<String> tolakSubtes = {};
+
+  @override
+  Future<({DateTime? batas, int menit})> aturPengerjaan({
+    required String ujianId,
+    required String uid,
+    required String subtesId,
+    required AksiPengerjaan aksi,
+    int menit = 0,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    if (tolakSubtes.contains(subtesId)) throw const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+    bantuan.add((uid, subtesId, aksi));
+    return (batas: null, menit: 0);
+  }
 
   /// Jumlah yang dikirim server saat hasil segera tampil; null = tidak dikirim.
   ({int benar, int jumlah, int? kosong})? hasil;
@@ -85,6 +104,9 @@ class _Repo implements Repo {
   Future<void> simpanRagu(String ujianId, String uid, String subtesId, String soalId, bool ragu) async {}
 
   @override
+  Future<void> catatPelanggaran(String ujianId, String uid, String subtesId, String jenis) async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -104,6 +126,20 @@ DataPengerjaan _data({int jumlahSoal = 3, Duration sisa = const Duration(hours: 
   pengawasan: false,
 );
 
+/// Jawaban `mulaiSubtes` untuk subtes yang diawasi, seperti dikirim server; [lain] menimpa kolom tingkat atas.
+DataPengerjaan _diawasi({required int pelanggaran, int batas = 3, Map<String, Object?> lain = const {}}) => DataPengerjaan.dariMap({
+  'status': 'lanjut',
+  'sekarang': DateTime.now().millisecondsSinceEpoch,
+  'batas': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch,
+  'subtes': {'nama': 'Penalaran Umum'},
+  'soal': [
+    {'id': 's1', 'tipe': 'pg', 'teks': 'Soal nomor 1', 'opsi': [{'id': 'a', 'teks': 'Pilihan A'}]},
+  ],
+  'pelanggaran': pelanggaran,
+  'pengawasan': {'aktif': true, 'batasPelanggaran': batas, 'layarPenuh': false},
+  ...lain,
+});
+
 final _ujian = Ujian(
   id: 'u1',
   judul: 'Tryout Contoh',
@@ -121,6 +157,7 @@ Future<GoRouter> _pasang(
   Stream<List<Ujian>>? daftar,
   Stream<Ujian?>? ujian,
   Stream<List<Sesi>>? sesi,
+  Pengguna? pengguna,
   double lebar = 390,
   bool tunggu = true,
 }) async {
@@ -146,7 +183,7 @@ Future<GoRouter> _pasang(
       retry: (_, _) => null,
       overrides: [
         authProvider.overrideWith((ref) => Stream.value(null)),
-        penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(null)),
+        penggunaProvider.overrideWith((ref) => Stream.value(pengguna)),
         sesiSayaProvider.overrideWith((ref) => sesi ?? Stream.value(const <Sesi>[])),
         konteksSayaProvider.overrideWithValue(const AsyncData<KonteksSaya?>(null)),
         detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 6, 1))),
@@ -295,8 +332,23 @@ void main() {
 
     testWidgets('IRT terbit tanpa skor rata-rata: dijelaskan', (tester) async {
       await pasang(tester, tryout(bulanTutup: tutupLalu, terbit: true), sesi());
-      expect(find.textContaining('Skor rata-rata tidak tersedia.'), findsOneWidget);
+      expect(
+        find.text(
+          'Skor rata-rata tidak tersedia. Ini terjadi bila ada subtes yang pesertanya terlalu sedikit, atau bila ada subtes yang '
+          'kamu kerjakan sesudah skor dihitung dan panitia belum menghitungnya lagi.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('12/20 benar'), findsOneWidget);
+    });
+
+    testWidgets('bobot tanpa skor rata-rata, karena ada subtes yang dikerjakan sesudah skor dihitung: dijelaskan', (tester) async {
+      await pasang(tester, tryout(bulanTutup: tutupLalu, metode: MetodeSkor.bobot, terbit: true), sesi(skor: 700));
+      expect(
+        find.text('Skor rata-rata tidak tersedia. Ada subtes yang kamu kerjakan sesudah skor dihitung, dan panitia belum menghitungnya lagi.'),
+        findsOneWidget,
+      );
+      expect(find.text('Skor 700'), findsOneWidget);
     });
 
     testWidgets('tryout dibuka lagi: skor lama tidak tampil, kedua metode', (tester) async {
@@ -339,6 +391,66 @@ void main() {
       expect(find.textContaining('Skor diproses setelah'), findsNothing);
       await kumpulkan(MetodeSkor.irt, null);
       expect(find.textContaining('Hasil:'), findsNothing);
+    });
+  });
+
+  group('percobaan admin', () {
+    const admin = Pengguna(uid: 'x', nama: 'Bu Sari', email: 'sari@contoh.id', peran: Peran.admin);
+    const siswa = Pengguna(uid: 'x', nama: 'Dewi', email: 'dewi@contoh.id', peran: Peran.siswa);
+    final tombol = find.widgetWithText(OutlinedButton, 'Ulangi percobaan');
+    Sesi sesi({bool uji = true, List<String> selesai = const [], String? aktif}) =>
+        Sesi(id: 'u1_x', uid: 'x', ujianId: 'u1', uji: uji, subtesSelesai: selesai, subtesAktif: aktif);
+
+    testWidgets('bisa diulang dari awal: jawaban tiap subtes yang sudah dimulai dihapus sesudah dikonfirmasi', (tester) async {
+      final aliran = StreamController<List<Sesi>>();
+      addTearDown(aliran.close);
+      aliran.add([sesi(selesai: ['pu', 'pbm'], aktif: 'pk')]);
+      final fungsi = _Fungsi(_data())..tolakSubtes.add('pbm');
+      await _pasang(tester, lokasi: '/ujian/u1', pengguna: admin, sesi: aliran.stream, fungsi: fungsi);
+
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      expect(find.text('Ulangi percobaan?'), findsOneWidget);
+      expect(find.text('Jawaban percobaanmu di tryout ini dihapus. Data peserta tidak berubah.'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(fungsi.bantuan, isEmpty);
+
+      // Gagal di tengah: alasannya tampil, dan menekan lagi melanjutkan sisanya.
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Ulangi'));
+      await tester.pump();
+      expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed, isNull, reason: 'tidak bisa ditekan dua kali');
+      await tester.pumpAndSettle(const Duration(milliseconds: 60));
+      expect(fungsi.bantuan, [('x', 'pu', AksiPengerjaan.ulangAwal)]);
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+
+      fungsi.tolakSubtes.clear();
+      aliran.add([sesi(selesai: ['pbm'], aktif: 'pk')]);
+      await tester.pumpAndSettle();
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Ulangi'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 60));
+      expect([for (final b in fungsi.bantuan) b.$2], ['pu', 'pbm', 'pk']);
+
+      aliran.add([sesi()]);
+      await tester.pumpAndSettle();
+      expect(find.text('Ulangi percobaan'), findsNothing, reason: 'tidak ada lagi yang bisa diulang');
+    });
+
+    testWidgets('tidak ditawarkan ke peserta, ke admin yang belum mencoba, dan untuk pengerjaan yang ikut dinilai', (tester) async {
+      for (final (akun, daftar) in [
+        (siswa, [sesi(uji: false, selesai: ['pu'])]),
+        (admin, const <Sesi>[]),
+        (admin, [sesi(uji: false, selesai: ['pu'])]),
+      ]) {
+        await _pasang(tester, lokasi: '/ujian/u1', pengguna: akun, sesi: Stream.value(daftar));
+        expect(find.textContaining('Mode uji admin'), akun.admin ? findsOneWidget : findsNothing);
+        expect(find.text('Ulangi percobaan'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
   });
 
@@ -475,6 +587,55 @@ void main() {
       await tester.tap(find.text('Pilihan A'));
       await tester.pumpAndSettle();
       expect(find.text('Gagal menyimpan. Coba lagi'), findsOneWidget);
+    });
+  });
+
+  group('batas pelanggaran', () {
+    const terkumpul = 'Subtes dikumpulkan otomatis karena catatan pelanggaran mencapai batas.';
+
+    Future<void> kejadian(WidgetTester tester) async {
+      Pengawas.terakhir!.onPelanggaran('salin');
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('subtes yang dibuka ulang: hitungannya mulai lagi dari nol, satu kejadian tidak mengumpulkan', (tester) async {
+      final fungsi = _Fungsi(_diawasi(pelanggaran: 3, lain: {'pelanggaranAwal': 3}));
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: fungsi);
+      expect(find.byTooltip('Catatan pengawasan: 0 dari batas 3'), findsOneWidget);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, isEmpty);
+      expect(find.byTooltip('Catatan pengawasan: 1 dari batas 3'), findsOneWidget);
+      expect(find.text('Tercatat: Mencoba menyalin (1 dari 3, subtes dikumpulkan otomatis jika mencapai batas).'), findsOneWidget);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, isEmpty);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, ['pu']);
+      expect(find.textContaining(terkumpul), findsOneWidget);
+    });
+
+    testWidgets('belum pernah dibuka ulang: hitungan yang lama dilanjutkan', (tester) async {
+      final fungsi = _Fungsi(_diawasi(pelanggaran: 2));
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: fungsi);
+      expect(find.byTooltip('Catatan pengawasan: 2 dari batas 3'), findsOneWidget);
+      await kejadian(tester);
+      expect(fungsi.dikumpulkan, ['pu']);
+    });
+
+    testWidgets('tanpa batas: semua catatan tetap disebut', (tester) async {
+      await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: _Fungsi(_diawasi(pelanggaran: 5, batas: 0, lain: {'pelanggaranAwal': 5})));
+      expect(find.byTooltip('Catatan pengawasan: 5'), findsOneWidget);
+    });
+
+    testWidgets('ditutup server saat dilanjutkan: sebabnya disebut', (tester) async {
+      for (final (lain, pesan) in [
+        ({'status': 'waktuHabis', 'sebab': 'pelanggaran'}, terkumpul),
+        ({'status': 'waktuHabis'}, 'Waktu subtes ini sudah habis. Jawaban yang tersimpan sudah dikumpulkan.'),
+      ]) {
+        final router = await _pasang(tester, lokasi: '/ujian/u1/kerjakan/pu', fungsi: _Fungsi(_diawasi(pelanggaran: 3, lain: lain)));
+        expect(router.state.uri.path, '/ujian/u1');
+        expect(find.text(pesan), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
   });
 

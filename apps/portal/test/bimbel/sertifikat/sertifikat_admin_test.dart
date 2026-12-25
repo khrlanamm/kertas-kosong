@@ -15,6 +15,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_sertifikat.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
 import 'package:portal/halaman/bimbel/admin/sertifikat/daftar_sertifikat.dart' show akunTersambungProvider;
 import 'package:portal/halaman/bimbel/admin/sertifikat/tambahan_sertifikat.dart' show pesanSetujuTampil, saringAkun;
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/sertifikat.dart';
 import 'package:portal/widget/umum.dart' show LabelKolom;
 
@@ -277,6 +278,29 @@ void main() {
       ]);
       expect(find.text('2 sertifikat disiapkan.'), findsOneWidget);
       expect(find.text('Periksa nomor'), findsOneWidget, reason: 'kembali ke pilihan penerima');
+    });
+
+    testWidgets('selama Siapkan berjalan, Ubah baris nonaktif dan warnanya ikut pudar', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final f = _fungsi();
+      final jawaban = f.tahan(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatSiapkan);
+      await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false}), fungsi: f);
+      await _bukaTab(tester, 'siapkan');
+      await isi(tester, _kolom('Minimal hadir'), '10');
+      await ketuk(tester, _tombol('Periksa nomor'));
+      final ubah = find.widgetWithIcon(IconButton, Icons.edit_outlined).last;
+      Color warna() => IconTheme.of(tester.element(find.descendant(of: ubah, matching: find.byType(Icon)))).color!;
+      expect(tester.widget<IconButton>(ubah).onPressed, isNotNull);
+      final aktif = warna();
+      await tester.tap(_tombol('Siapkan'));
+      await tester.pump();
+      // Warna tombol berganti dengan animasi singkat.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<IconButton>(ubah).onPressed, isNull);
+      expect(warna().a, lessThan(aktif.a), reason: 'tombol yang tidak bisa ditekan harus terlihat nonaktif');
+      jawaban.complete({'dibuat': 0, 'sertifikat': <Object?>[], 'dilewati': <Object?>[]});
+      await tester.pumpAndSettle();
     });
 
     testWidgets('nomor ganda dan templat belum diisi ditolak sebelum dikirim', (tester) async {

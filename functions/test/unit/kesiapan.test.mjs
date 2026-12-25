@@ -475,6 +475,18 @@ describe("gerbang mulaiKelas (peringatan)", () => {
     assert.equal(b[0].langkah, "jadwal");
   });
 
+  test("pertemuanTanpaMeet tidak dinilai sesudah program berakhir: tautannya dihapus otomatis (A-219); butir lain tetap", () => {
+    const tanpaMeet = (m) => {
+      m.pertemuan.forEach((p) => (p.adaMeet = false));
+      m.jumlah.pesertaDiterimaTanpaKelas = 1;
+    };
+    assert.deepEqual(kode(gerbangMulaiKelas(ubah((m) => (tanpaMeet(m), (m.berakhir = true))))), ["pesertaTanpaKelas"]);
+    for (const berakhir of [false, undefined]) {
+      const b = gerbangMulaiKelas(ubah((m) => (tanpaMeet(m), (m.berakhir = berakhir))));
+      assert.deepEqual(kode(b), ["pertemuanTanpaMeet", "pesertaTanpaKelas"], String(berakhir));
+    }
+  });
+
   test("pertemuan fase 2 dan 3 yang belum berjadwal tidak memicu peringatan", () => {
     const b = gerbangMulaiKelas(
       ubah((m) => {

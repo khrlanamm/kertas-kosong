@@ -5,8 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/tab_soal.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/kotak_nomor.dart';
 
+import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
+import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 
@@ -52,7 +55,7 @@ class _RepoGagal extends RepoTryoutPalsu {
 /// Router terakhir yang dipasang [_pasang].
 late GoRouter _router;
 
-Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, double lebar = 390, double tinggi = 844, double skala = 1.0}) async {
+Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, double lebar = 390, double tinggi = 844, double skala = 1.0, ThemeData? tema}) async {
   aturLayar(tester, lebar, tinggi);
   final r = repo ?? RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal penalaran umum'), _soal('s-pk', 'pk', 'Soal kuantitatif')], ujian: _ujian);
   addTearDown(r.tutup);
@@ -68,7 +71,7 @@ Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, 
       key: UniqueKey(),
       retry: (_, _) => null,
       overrides: [repoProvider.overrideWithValue(r)],
-      child: MaterialApp.router(builder: skalaBuilder(skala), routerConfig: _router),
+      child: MaterialApp.router(theme: tema, builder: skalaBuilder(skala), routerConfig: _router),
     ),
   );
   await tester.pumpAndSettle();
@@ -88,6 +91,8 @@ Future<void> _bukaTambahSubtes(WidgetTester tester) async {
 Finder _kolom(String label) => find.widgetWithText(TextFormField, label);
 
 void main() {
+  setUpAll(muatFontPortal);
+
   testWidgets('ponsel: strip chip subtes, soal subtes pertama langsung terlihat', (tester) async {
     await _pasang(tester);
     expect(find.text('PU 1/1'), findsOneWidget);
@@ -129,6 +134,59 @@ void main() {
     expect(find.byTooltip('Kelola subtes'), findsNothing);
     expect(find.byTooltip('Aksi subtes'), findsNWidgets(2));
     expect(find.text('2 soal · 50 menit'), findsOneWidget);
+  });
+
+  group('dialog subtes', () {
+    final durasi = find.widgetWithText(TextFormField, 'Durasi (menit)');
+    final target = find.widgetWithText(TextFormField, 'Target jumlah soal');
+    Future<void> simpan(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('durasi dan target yang tidak masuk akal ditolak dengan alasannya', (tester) async {
+      final repo = RepoTryoutPalsu(const [], ujian: _ujian);
+      await _pasang(tester, repo: repo, lebar: 1280);
+      await tester.tap(find.text('Tambah'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nama subtes'), 'Literasi');
+      for (final (menit, soal) in [('1.000', '-3'), ('0,001', '201'), ('Infinity', '')]) {
+        await tester.enterText(durasi, menit);
+        await tester.enterText(target, soal);
+        await simpan(tester);
+        expect(tester.takeException(), isNull, reason: menit);
+        expect(find.text('Isi 1 sampai 240 menit, misalnya 42,5.'), findsOneWidget, reason: menit);
+        expect(find.text('Isi angka 0 sampai 200.'), findsOneWidget, reason: soal);
+      }
+      expect(tester.getTopLeft(durasi).dy, tester.getTopLeft(target).dy);
+      expect(repo.subtesDisimpan, isEmpty);
+
+      await tester.enterText(durasi, '42.5');
+      await tester.enterText(target, '0');
+      await simpan(tester);
+      final baru = repo.subtesDisimpan.single.last;
+      expect((baru.nama, baru.durasiDetik, baru.targetSoal), ('Literasi', 2550, 0));
+    });
+
+    testWidgets('durasi lama yang tidak bulat bisa disimpan ulang tanpa berubah', (tester) async {
+      final lama = Ujian(
+        id: 'u1',
+        judul: 'Tryout Contoh',
+        terbit: false,
+        buka: DateTime.utc(2027, 5, 1),
+        tutup: DateTime.utc(2027, 5, 2),
+        subtes: const [Subtes(id: 'pu', nama: 'Penalaran Umum', durasiDetik: 2555)],
+      );
+      final repo = RepoTryoutPalsu(const [], ujian: lama);
+      await _pasang(tester, repo: repo, ujian: lama, lebar: 1280);
+      await tester.tap(find.byTooltip('Aksi subtes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.descendant(of: durasi, matching: find.byType(TextField))).controller!.text, '42,58');
+      await simpan(tester);
+      expect(repo.subtesDisimpan.single.single.durasiDetik, 2555);
+    });
   });
 
   testWidgets('galat memuat soal: pesan ramah dan Coba lagi', (tester) async {
@@ -203,6 +261,8 @@ void main() {
         expect(tester.takeException(), isNull);
 
         await tester.enterText(_kolom('Nama subtes'), 'Literasi');
+        // Selesaikan dulu gulir otomatis ke kursor; sesudah itu baru penggulirannya milik orang yang mengisi.
+        await tester.pumpAndSettle();
         await tester.ensureVisible(_kolom('Target jumlah soal'));
         await tester.pumpAndSettle();
         expect(_kolom('Target jumlah soal').hitTestable(), findsOneWidget);
@@ -227,6 +287,16 @@ void main() {
           expect(target.top, durasi.top);
         }
         expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final lebar in [320.0, 360.0, 379.0, 380.0, 390.0]) {
+      testWidgets('lebar $lebar dengan font portal: nama kolom Durasi dan Target utuh', (tester) async {
+        await _pasang(tester, lebar: lebar, tema: buatTema());
+        await _bukaTambahSubtes(tester);
+        for (final nama in ['Durasi (menit)', 'Target jumlah soal']) {
+          expect(paragraf(tester, find.text(nama)).didExceedMaxLines, isFalse, reason: '"$nama" terpotong');
+        }
       });
     }
   });

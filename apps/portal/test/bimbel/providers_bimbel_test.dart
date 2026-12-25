@@ -355,6 +355,18 @@ void main() {
       expect(admin().value, hasLength(2));
     });
 
+    test('programAdminProvider: terbaru dulu, walau server mengirimnya menurut id', () async {
+      final repo = FakeRepoBimbel()
+        ..isiProgramAdmin([
+          ProgramBimbel(id: 'a', judul: 'Lama', dibuat: DateTime.utc(2025)),
+          ProgramBimbel(id: 'b', judul: 'Tanpa tanggal'),
+          ProgramBimbel(id: 'c', judul: 'Baru', dibuat: DateTime.utc(2027)),
+        ]);
+      final baca = pantau(buat(repo, uid: uidAdminContoh), programAdminProvider);
+      await tunggu();
+      expect([for (final p in baca().value!) p.id], ['c', 'a', 'b']);
+    });
+
     test('programBimbelProvider(pid) memisahkan program per id', () async {
       final repo = FakeRepoBimbel()
         ..isiProgram('p1', ProgramBimbel(id: 'p1', judul: 'Satu'))

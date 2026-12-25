@@ -93,6 +93,8 @@ export interface MasukanKesiapan {
   jumlah: KesiapanJumlah;
   /** Jumlah jadwal yang bertabrakan (`bangunBentrok`). Tidak diisi = tidak diperiksa. */
   jumlahBentrok?: number;
+  /** Program sudah berakhir (kontrak bagian 1): tautan Meet dihapus otomatis (A-219), jadi tidak dinilai. Tidak diisi = belum. */
+  berakhir?: boolean;
 }
 
 /** Pendaftar `menunggu` di atas ambang ini dianggap menumpuk (kontrak tidak menyebut angka; A-12). */
@@ -261,7 +263,7 @@ export function gerbangMulaiKelas(m: MasukanKesiapan): ButirKesiapan[] {
   }
   const bentrok = m.jumlahBentrok ?? 0;
   if (bentrok > 0) hasil.push(butir("jadwalBentrok", `${bentrok} jadwal bertabrakan. Periksa di langkah Jadwal.`, "jadwal"));
-  const tanpaMeet = faseSatu.filter((x) => !x.adaMeet).map((x) => x.id);
+  const tanpaMeet = m.berakhir === true ? [] : faseSatu.filter((x) => !x.adaMeet).map((x) => x.id);
   if (tanpaMeet.length > 0) {
     hasil.push(butir("pertemuanTanpaMeet", `${tanpaMeet.length} pertemuan fase 1 belum punya tautan Meet: ${ringkasId(tanpaMeet)}.`, "jadwal"));
   }

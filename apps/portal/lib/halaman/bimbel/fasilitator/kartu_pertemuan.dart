@@ -43,7 +43,7 @@ class KartuPertemuan extends ConsumerWidget {
   final String uid;
   final DateTime sekarang;
 
-  /// Program selesai: tanpa tombol ubah.
+  /// Program selesai: tanpa tombol ubah, dan tanpa baris Tautan Meet karena tautannya dihapus otomatis (A-219).
   final bool bacaSaja;
 
   String get _nama => '${program.namaMapel(pertemuan.mapel)}, kelas ${pertemuan.kelas}';
@@ -143,17 +143,18 @@ class KartuPertemuan extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _BarisPeriksa(
-                  selesai: adaMeet,
-                  judul: 'Tautan Meet',
-                  keterangan: !meetSiap
-                      ? 'Belum bisa dimuat'
-                      : adaMeet
-                      ? 'Sudah dipasang${hostMeet == null ? '' : ' ($hostMeet)'}'
-                      : 'Belum dipasang',
-                  labelAksi: bacaSaja || !meetSiap ? null : (adaMeet ? 'Ubah Meet' : 'Pasang Meet'),
-                  padaAksi: () => _ubahMeet(context),
-                ),
+                if (!bacaSaja)
+                  _BarisPeriksa(
+                    selesai: adaMeet,
+                    judul: 'Tautan Meet',
+                    keterangan: !meetSiap
+                        ? 'Belum bisa dimuat'
+                        : adaMeet
+                        ? 'Sudah dipasang${hostMeet == null ? '' : ' ($hostMeet)'}'
+                        : 'Belum dipasang',
+                    labelAksi: !meetSiap ? null : (adaMeet ? 'Ubah Meet' : 'Pasang Meet'),
+                    padaAksi: () => _ubahMeet(context),
+                  ),
                 _BarisPeriksa(
                   selesai: p.adaRekaman,
                   judul: 'Rekaman',

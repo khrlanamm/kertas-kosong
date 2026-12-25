@@ -107,7 +107,8 @@ class _HalamanEditorUjianState extends ConsumerState<HalamanEditorUjian> with Si
           body: TabBarView(
             controller: _tab,
             children: [
-              TabPengaturan(ujian: u),
+              // Berkunci tryout: halaman ini dipakai ulang saat berpindah langsung antar tryout, suntingannya tidak boleh ikut.
+              TabPengaturan(key: ValueKey(u.id), ujian: u),
               TabSoal(ujian: u, subtesAwal: widget.subtes),
               TabHasil(ujian: u),
             ],

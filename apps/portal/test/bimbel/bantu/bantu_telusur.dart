@@ -159,6 +159,18 @@ String namaKolomTerbaca(WidgetTester tester, Finder kolom) {
   return cocok.single;
 }
 
+/// Warna dan tebal garis tepi tombol ikon berpetunjuk [petunjuk] sesudah mendapat fokus lewat papan ketik.
+Future<(Color, double)> garisFokusTombol(WidgetTester tester, String petunjuk) async {
+  FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+  addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
+  final ikon = find.descendant(of: find.byTooltip(petunjuk), matching: find.byType(Icon));
+  Focus.of(tester.element(ikon)).requestFocus();
+  await tester.pumpAndSettle();
+  final bahan = tester.widget<Material>(find.ancestor(of: ikon, matching: find.byType(Material)).first);
+  final garis = (bahan.shape! as OutlinedBorder).side;
+  return (garis.color, garis.width);
+}
+
 /// Paragraf yang digambar untuk widget teks [teks], untuk memeriksa apakah tulisannya terpotong (`didExceedMaxLines`).
 RenderParagraph paragraf(WidgetTester tester, Finder teks) => tester.renderObject<RenderParagraph>(find.descendant(of: teks, matching: find.byType(RichText)));
 

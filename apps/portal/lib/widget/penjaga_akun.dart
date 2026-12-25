@@ -42,8 +42,8 @@ class _PenjagaAkunState extends ConsumerState<PenjagaAkun> {
       if (ke < _percobaan) _ulang = Timer(_jeda, () => unawaited(_periksa(uid, ke + 1)));
       return;
     }
-    // Di web, SDK Auth sudah mengeluarkan akun yang hilang saat diperiksa. `keluar` tetap dipanggil: ia menghapus draf dan membuat
-    // halaman masuk melupakan alamat halaman terakhir. Akun lain yang keburu masuk tidak boleh ikut dikeluarkan.
+    // Di web, SDK Auth sudah mengeluarkan akun yang hilang saat diperiksa. `keluar` tetap dipanggil: ia menghapus draf, dan di
+    // platform lain ia yang mengeluarkan akunnya. Akun lain yang keburu masuk tidak boleh ikut dikeluarkan.
     final kini = auth.pengguna?.uid;
     if (kini != null && kini != uid) return;
     final penyampai = ScaffoldMessenger.of(context);

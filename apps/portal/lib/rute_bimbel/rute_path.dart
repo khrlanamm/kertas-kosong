@@ -73,6 +73,9 @@ abstract final class Rute {
   /// Layar QR fasilitator (dan admin).
   static String qrAbsen(String programId, String pertemuanId) => '${pertemuan(programId, pertemuanId)}/qr';
 
+  /// Kelola materi pertemuan untuk tentor slotnya (dan admin).
+  static String kelolaMateri(String programId, String pertemuanId) => '${pertemuan(programId, pertemuanId)}/materi';
+
   /// `/absen` dengan query `p` (program), `s` (pertemuan), dan `k` (token QR). Bagian yang null atau kosong dibuang;
   /// tanpa `k` halaman meminta kode 6 digit. Bentuk ini sama dengan URL di kode QR (kontrak bagian 9).
   static String absen({String? programId, String? pertemuanId, String? token}) {

@@ -639,7 +639,10 @@ class HasilSubtes {
 /// Tindakan admin untuk peserta yang mengalami kendala saat tryout.
 enum AksiPengerjaan {
   tambahWaktu('Tambah waktu', 'Menambah waktu subtes yang sedang berjalan.'),
-  bukaUlang('Buka ulang', 'Membuka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada.'),
+  bukaUlang(
+    'Buka ulang',
+    'Membuka lagi subtes yang sudah selesai atau habis waktunya. Jawaban tetap ada. Hitungan pelanggaran menuju batas dimulai lagi dari nol.',
+  ),
   ulangAwal('Ulang dari awal', 'Menghapus jawaban subtes ini. Peserta mengulang dengan waktu penuh.');
 
   const AksiPengerjaan(this.label, this.keterangan);
@@ -650,11 +653,16 @@ enum AksiPengerjaan {
 
 /// Catatan satu tindakan admin pada sesi peserta.
 class RiwayatAdmin {
-  const RiwayatAdmin({required this.aksi, required this.subtesId, this.menit = 0, this.oleh = '', this.waktu});
+  const RiwayatAdmin({required this.aksi, required this.subtesId, this.menit = 0, this.olehUid = '', this.oleh = '', this.waktu});
 
   final String aksi;
   final String subtesId;
+
+  /// Menit yang benar-benar diberikan.
   final int menit;
+
+  /// Akun admin yang menolong. Kosong pada catatan sebelum A-220, yang menyimpan namanya di [oleh].
+  final String olehUid;
   final String oleh;
   final DateTime? waktu;
 
@@ -664,6 +672,7 @@ class RiwayatAdmin {
       aksi: m['aksi'] as String? ?? '',
       subtesId: m['subtesId'] as String? ?? '',
       menit: (m['menit'] as num?)?.round() ?? 0,
+      olehUid: m['olehUid'] as String? ?? '',
       oleh: m['oleh'] as String? ?? '',
       waktu: _waktu(m['waktu']),
     );
@@ -706,6 +715,9 @@ class Sesi {
   /// Jumlah catatan pengawasan (keluar tab, salin, tangkap layar, ...) di semua subtes.
   final int pelanggaran;
   final List<RiwayatAdmin> riwayatAdmin;
+
+  /// Subtes yang sudah selesai atau sedang dikerjakan.
+  List<String> get subtesDimulai => [...subtesSelesai, if (subtesAktif case final aktif? when !subtesSelesai.contains(aktif)) aktif];
 
   factory Sesi.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
@@ -785,7 +797,9 @@ class DataPengerjaan {
     required this.stimulus,
     required this.jawaban,
     required this.ragu,
+    this.sebab,
     this.pelanggaran = 0,
+    this.pelanggaranAwal = 0,
     this.pengawasan = true,
     this.batasPelanggaran = 0,
     this.layarPenuh = false,
@@ -793,6 +807,9 @@ class DataPengerjaan {
 
   /// "baru", "lanjut", atau "waktuHabis".
   final String status;
+
+  /// "pelanggaran" bila subtes ditutup karena catatan pelanggaran sudah mencapai batas, walau statusnya "waktuHabis".
+  final String? sebab;
   final DateTime sekarang;
   final DateTime batas;
   final String namaSubtes;
@@ -801,6 +818,9 @@ class DataPengerjaan {
   final Map<String, Object?> jawaban;
   final Map<String, bool> ragu;
   final int pelanggaran;
+
+  /// Jumlah pelanggaran saat admin membuka ulang subtes ini; tidak ikut dihitung menuju [batasPelanggaran].
+  final int pelanggaranAwal;
   final bool pengawasan;
   final int batasPelanggaran;
   final bool layarPenuh;
@@ -813,6 +833,7 @@ class DataPengerjaan {
     final subtes = m['subtes'];
     return DataPengerjaan(
       status: m['status'] as String? ?? 'baru',
+      sebab: m['sebab'] as String?,
       sekarang: waktu(m['sekarang']),
       batas: waktu(m['batas']),
       namaSubtes: subtes is Map ? subtes['nama'] as String? ?? '' : '',
@@ -823,6 +844,7 @@ class DataPengerjaan {
       jawaban: jawaban is Map ? jawaban.map((k, v) => MapEntry('$k', v)) : {},
       ragu: ragu is Map ? ragu.map((k, v) => MapEntry('$k', v == true)) : {},
       pelanggaran: (m['pelanggaran'] as num?)?.round() ?? 0,
+      pelanggaranAwal: (m['pelanggaranAwal'] as num?)?.round() ?? 0,
       pengawasan: (m['pengawasan'] as Map?)?['aktif'] != false,
       batasPelanggaran: ((m['pengawasan'] as Map?)?['batasPelanggaran'] as num?)?.round() ?? 0,
       layarPenuh: (m['pengawasan'] as Map?)?['layarPenuh'] == true,

@@ -12,6 +12,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/auth/masuk.dart';
 import 'package:portal/layanan/auth.dart';
 import 'package:portal/layanan/repo.dart';
+import 'package:portal/rute.dart' show ruteProvider;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/widget/penjaga_akun.dart';
 
@@ -31,8 +32,8 @@ class _AkunPalsu extends UserPalsu {
   final List<Object?> hasil;
   int dimuatUlang = 0;
 
-  /// Dijalankan sebelum `reload()` menjawab.
-  void Function()? saatDimuatUlang;
+  /// Dijalankan dan ditunggu sebelum `reload()` menjawab.
+  FutureOr<void> Function()? saatDimuatUlang;
 
   @override
   String? get displayName => 'Rani Contoh';
@@ -44,7 +45,7 @@ class _AkunPalsu extends UserPalsu {
   Future<void> reload() async {
     final jawaban = hasil[dimuatUlang < hasil.length ? dimuatUlang : hasil.length - 1];
     dimuatUlang++;
-    saatDimuatUlang?.call();
+    await saatDimuatUlang?.call();
     if (jawaban != null) throw jawaban;
   }
 }
@@ -175,6 +176,7 @@ void main() {
       }
       expect((akun.dimuatUlang, dunia.auth.keluarDipanggil), (3, 0));
       expect(find.text(_pesan), findsNothing);
+      expect(dunia.layanan.baruKeluar, isFalse, reason: 'sesi yang berakhir nanti tetap kembali ke halaman terakhir');
     });
 
     testWidgets('galat lain (luring, server sibuk) tidak mengeluarkan siapa pun', (tester) async {
@@ -187,6 +189,21 @@ void main() {
       }
       expect((akun.dimuatUlang, dunia.auth.keluarDipanggil), (3, 0));
       expect(find.text(_pesan), findsNothing);
+      expect(dunia.layanan.baruKeluar, isFalse);
+    });
+
+    testWidgets('orangnya menekan Keluar selagi akunnya diperiksa: tanda dari tombol itu tidak ikut dicabut', (tester) async {
+      final akun = _AkunPalsu(_uid, [null]);
+      final dunia = await _pasang(tester, akun);
+      akun.saatDimuatUlang = () => unawaited(dunia.layanan.keluar());
+      await _profil(tester, dunia, penggunaContoh(uid: _uid));
+      await _profil(tester, dunia, null);
+      await tester.pump();
+      expect((akun.dimuatUlang, dunia.auth.keluarDipanggil), (1, 1));
+      expect(dunia.layanan.baruKeluar, isTrue);
+      expect(find.text(_pesan), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(akun.dimuatUlang, 1, reason: 'tidak ada lagi akun yang diperiksa');
     });
 
     testWidgets('akun baru yang belum punya profil tidak diperiksa', (tester) async {
@@ -231,40 +248,53 @@ void main() {
     });
   });
 
-  testWidgets('PortalApp: akun yang dihapus dari perangkat lain kembali ke halaman masuk dengan pesannya', (tester) async {
-    final akun = _AkunPalsu(_uid, [_galat('user-not-found')]);
-    final auth = _FirebaseAuthPalsu(akun);
-    final repo = _RepoPalsu();
-    final bimbel = FakeRepoBimbel()
-      ..isiProgramTerbit(const [])
-      ..isiKeanggotaan(_uid, null);
-    addTearDown(bimbel.tutup);
-    final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, const {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun);
-    aturLayar(tester, 390, 844);
-    await tester.pumpWidget(
-      ProviderScope(
-        retry: (jumlah, galat) => null,
-        overrides: [
-          ...overrideBimbel(repo: bimbel, fungsi: fungsi, akun: false, sekarang: waktuAktif),
-          layananAuthProvider.overrideWithValue(LayananAuth(auth, penyimpanDraf: PenyimpanDrafMemori())),
-          repoProvider.overrideWithValue(repo),
-        ],
-        child: const PortalApp(),
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-    await _profil(tester, (auth: auth, layanan: LayananAuth(auth), repo: repo), penggunaContoh(uid: _uid));
-    await tester.pumpAndSettle();
-    expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
+  // Di web, SDK Auth mengeluarkan akun yang sudah dihapus di dalam `reload()`, sebelum galatnya sampai ke portal; di platform lain
+  // galatnya yang lebih dulu. Keduanya harus sampai di halaman masuk yang sama.
+  for (final (urutan, dikeluarkanSdk) in [('galat reload() lebih dulu', false), ('SDK Auth mengeluarkannya lebih dulu', true)]) {
+    testWidgets('PortalApp: akun yang dihapus dari perangkat lain kembali ke halaman masuk dengan pesannya, $urutan', (tester) async {
+      final akun = _AkunPalsu(_uid, [_galat('user-token-expired')]);
+      final auth = _FirebaseAuthPalsu(akun);
+      if (dikeluarkanSdk) {
+        // Router sudah menerima peristiwa keluarnya sebelum galat reload() sampai.
+        akun.saatDimuatUlang = () {
+          auth.ganti(null);
+          return Future<void>.delayed(const Duration(milliseconds: 100));
+        };
+      }
+      final repo = _RepoPalsu();
+      final bimbel = FakeRepoBimbel()
+        ..isiProgramTerbit(const [])
+        ..isiKeanggotaan(_uid, null);
+      addTearDown(bimbel.tutup);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAmbilFoto, const {'ada': false}, aksi: Kontrak.aksiAmbilFotoAkun);
+      aturLayar(tester, 390, 844);
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (jumlah, galat) => null,
+          overrides: [
+            ...overrideBimbel(repo: bimbel, fungsi: fungsi, akun: false, sekarang: waktuAktif),
+            layananAuthProvider.overrideWithValue(LayananAuth(auth, penyimpanDraf: PenyimpanDrafMemori())),
+            repoProvider.overrideWithValue(repo),
+          ],
+          child: const PortalApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await _profil(tester, (auth: auth, layanan: LayananAuth(auth), repo: repo), penggunaContoh(uid: _uid));
+      await tester.pumpAndSettle();
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
 
-    repo.profil.add(null);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    expect(auth.keluarDipanggil, 1);
-    expect(find.byType(HalamanMasuk), findsOneWidget);
-    expect(find.text(_pesan), findsOneWidget);
-    await tester.pumpAndSettle(const Duration(seconds: 1));
-  });
+      repo.profil.add(null);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(auth.currentUser, isNull);
+      expect(find.byType(HalamanMasuk), findsOneWidget);
+      expect(find.text(_pesan), findsOneWidget);
+      final alamat = ProviderScope.containerOf(tester.element(find.byType(HalamanMasuk))).read(ruteProvider).routerDelegate.currentConfiguration.uri;
+      expect(alamat.toString(), '/masuk', reason: 'akun berikutnya di tab ini mulai dari berandanya, bukan dari halaman akun yang dihapus');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    });
+  }
 }

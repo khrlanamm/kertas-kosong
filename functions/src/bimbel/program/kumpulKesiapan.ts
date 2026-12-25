@@ -9,6 +9,7 @@ import {
   type KesiapanSlot,
   type MasukanKesiapan,
 } from "../kesiapan.js";
+import { programBerakhir } from "../peran.js";
 import { KOLEKSI, POIN_BAWAAN, uraiIdPertemuan, type Fase, type Mapel } from "../skema.js";
 import { periksaStruktur, rencanaPertemuan } from "../struktur.js";
 import { bangunBentrok, type DokumenPlain } from "./jadwalPembantu.js";
@@ -123,8 +124,8 @@ export function bangunMasukanKesiapan(
  * Hitung kesiapan program. `program` = isi dokumen program (atau keadaan yang akan disimpan: waktu boleh Timestamp atau
  * milidetik). Program seminar tidak membaca apa pun dan mengembalikan hasil kosong. Untuk bimbel: baca slot, pertemuan,
  * id `meet` bertautan, dan pendaftar program (hanya kolom `peran`, `status`, `kelas`; dihitung di memori, tanpa indeks).
- * Tanda tangan dipakai `simpan` untuk gerbang terbit; jangan diubah. `sekarangMs` disuntik demi tanda tangan yang stabil;
- * perhitungan kesiapan tidak bergantung jam.
+ * Tanda tangan dipakai `simpan` untuk gerbang terbit; jangan diubah. `sekarangMs` hanya menentukan apakah program sudah
+ * berakhir: tautan Meet yang sudah dihapus otomatis tidak dinilai lagi (A-219).
  */
 export async function hitungKesiapanProgram(
   db: Firestore,
@@ -143,5 +144,7 @@ export async function hitungKesiapanProgram(
   ]);
   const idMeet = meet.docs.filter((d) => typeof d.get("tautan") === "string" && d.get("tautan") !== "").map((d) => d.id);
   const polos = (d: { id: string; data: () => DocumentData }): DokumenPlain => ({ id: d.id, data: d.data() });
-  return hitungKesiapan(bangunMasukanKesiapan(program, slot.docs.map(polos), pertemuan.docs.map(polos), idMeet, pendaftar.docs.map(polos)));
+  const masukan = bangunMasukanKesiapan(program, slot.docs.map(polos), pertemuan.docs.map(polos), idMeet, pendaftar.docs.map(polos));
+  masukan.berakhir = programBerakhir(program, sekarangMs);
+  return hitungKesiapan(masukan);
 }

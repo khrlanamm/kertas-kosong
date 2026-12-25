@@ -498,7 +498,7 @@ Mengubah soal di tryout yang sudah terbit berakibat ke peserta. Tab ini, konfirm
 - Soal yang dihapus tidak ikut dinilai saat skor dihitung, termasuk bagi yang sudah menjawabnya. Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.
 - Bila skor sudah dihitung, tekan **Hitung ulang skor** di tab **Hasil** supaya perubahan itu masuk ke nilai.
 
-Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya.
+Setelah tryout ditutup, **Rilis pembahasan** di tab **Hasil** membuka kunci dan pembahasan untuk peserta. Di halaman itu peserta melihat kotak nomor bertanda benar, salah, atau tidak dijawab, dan mengetuk nomor untuk langsung menuju pembahasannya. Bila waktu tutup dimajukan selagi ada yang mengerjakan, tunggu mereka selesai sebelum merilis, supaya kuncinya tidak beredar lebih dulu. Konfirmasi rilis menyebut jumlah mereka, dan mereka sendiri baru bisa membuka pembahasan setelah subtesnya selesai.
 
 ### 15.5 Menghitung dan menerbitkan skor tryout
 
@@ -522,6 +522,8 @@ Yang perlu diketahui:
 - Skor bergantung pada peserta tryout itu. Jangan membandingkan skor Tryout 1 dengan Tryout 2, dan jangan menyebutnya skor resmi SNPMB.
 - **Tarik skor** menghapus skor dari halaman peserta; jumlah benar tetap ada. Poin hadiah dan kabar yang sudah dikirim tidak ikut berubah, jadi bagikan hadiah setelah skornya pasti.
 - **Rilis pembahasan** terpisah dari skor. Keduanya boleh dilakukan pada waktu berbeda.
+- Pada kedua metode, skor baru bisa dihitung setelah semua peserta selesai mengerjakan. Memajukan waktu tutup tidak memotong subtes yang sudah berjalan.
+- Bila waktu tutup diperpanjang sesudah skor dihitung, skor tidak tampil selama tryout dibuka lagi. Setelah tryout ditutup, tekan **Hitung ulang skor**. Peserta yang memulai subtes lain kehilangan skor rata-ratanya sampai langkah itu.
 
 ## 16. Batas dan peringatan absen QR
 

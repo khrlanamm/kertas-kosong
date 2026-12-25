@@ -68,6 +68,7 @@ void main() {
     'konsultasi': Rute.konsultasi,
     'pertemuan': Rute.pertemuan('p1', 'A_pu_1'),
     'qrAbsen': Rute.qrAbsen('p1', 'A_pu_1'),
+    'kelolaMateri': Rute.kelolaMateri('p1', 'A_pu_1'),
     'absen': Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1', token: 'abcdefghijklmnop'),
     'absen(tanpa token)': Rute.absen(programId: 'p1', pertemuanId: 'A_pu_1'),
     'absen(seminar)': Rute.absen(programId: 'p1', token: 'abcdefghijklmnop'),
@@ -131,6 +132,7 @@ void main() {
         '/absen',
         '/pertemuan/:programId/:id',
         '/pertemuan/:programId/:id/qr',
+        '/pertemuan/:programId/:id/materi',
         '/ujian',
         '/ujian/:id',
         '/ujian/:id/kerjakan/:subtes',
@@ -170,6 +172,8 @@ void main() {
           (Rute.pertemuan('x', h), 3, 2),
           (Rute.qrAbsen(h, 'x'), 4, 1),
           (Rute.qrAbsen('x', h), 4, 2),
+          (Rute.kelolaMateri(h, 'x'), 4, 1),
+          (Rute.kelolaMateri('x', h), 4, 2),
           (Rute.formDaftar(h, PeranProgram.tentor), 4, 1),
           (Rute.ujianDetail(h), 2, 1),
           (Rute.ujianKerjakan(h, 'pu'), 4, 1),
@@ -209,6 +213,7 @@ void main() {
     test('jalur dasar', () {
       expect(Rute.pertemuan('p1', 'A_pu_1'), '/pertemuan/p1/A_pu_1');
       expect(Rute.qrAbsen('p1', 'A_pu_1'), '/pertemuan/p1/A_pu_1/qr');
+      expect(Rute.kelolaMateri('p1', 'A_pu_1'), '/pertemuan/p1/A_pu_1/materi');
       expect(Rute.soalSayaDetail('s1'), '/soal-saya/s1');
       expect(Rute.program('p1'), '/program/p1');
       expect(Rute.formDaftar('p1', PeranProgram.tentor), '/program/p1/daftar/tentor');

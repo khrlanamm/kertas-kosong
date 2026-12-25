@@ -15,10 +15,14 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/auth/masuk.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
 import 'package:portal/halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
+import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'package:portal/halaman/bimbel/tentor/form_materi.dart';
+import 'package:portal/halaman/bimbel/tentor/halaman_kelola_materi.dart';
 import 'package:portal/halaman/siswa/pengerjaan.dart';
 import 'package:portal/halaman/siswa/profil.dart';
 import 'package:portal/layanan/auth.dart';
 import 'package:portal/layanan/bimbel/tulis_bank.dart';
+import 'package:portal/layanan/bimbel/tulis_materi.dart';
 import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/rute.dart';
@@ -31,6 +35,7 @@ import 'bantu/fake_fungsi_bimbel.dart';
 import 'bantu/fake_repo_bimbel.dart';
 import 'bantu/fixture_bimbel.dart';
 import 'rute/bantu_rute.dart';
+import 'tentor/bantu_tentor.dart' as tentor;
 
 // Penjaga perubahan belum disimpan di tingkat rute (GoRoute.onExit), diuji dengan router aplikasi yang nyata (`ruteProvider`,
 // termasuk pengalihan gerbangnya). PopScope di editor hanya menangani tombol kembali; yang diuji di sini jalur lain: `go()`,
@@ -237,8 +242,9 @@ Future<void> _ubahSoal(WidgetTester tester, [String teks = 'Berapakah 3 + 4?']) 
   await tester.pumpAndSettle();
 }
 
+/// Tekan [tombol] di dialog paling atas: dialog berisian di bawah pertanyaannya bisa punya tombol bernama sama.
 Future<void> _jawab(WidgetTester tester, String tombol) async {
-  await tester.tap(find.widgetWithText(tombol == 'Batal' ? TextButton : FilledButton, tombol));
+  await tester.tap(find.widgetWithText(tombol == 'Batal' ? TextButton : FilledButton, tombol).last);
   await tester.pumpAndSettle();
 }
 
@@ -586,6 +592,129 @@ void main() {
         }
       });
     });
+  });
+
+  // Isian dialog di atas halaman: dulu hanya tombol Batal dialognya yang bertanya, dan Back peramban membuang tulisannya.
+  group('Kelola materi tentor', () {
+    const materi = '/pertemuan/$idProgramContoh/A_pk_1/materi';
+
+    /// Jadwal, Beranda, lalu Kelola materi pertemuan pertama, seperti tentor membukanya. `beranda` = entri riwayat Beranda.
+    Future<({_Dunia dunia, tentor.PenyimpanPalsu penyimpan, RouteInformation beranda})> buka(WidgetTester tester) async {
+      final penyimpan = tentor.PenyimpanPalsu();
+      final dunia = await _mulai(tester, awal: Rute.jadwal, tambahan: [tulisMateriProvider.overrideWithValue(TulisMateriNyata(penyimpan))]);
+      tentor.isiDasbor(dunia.repo);
+      tentor.isiMateriKosong(dunia.repo);
+      dunia.repo.isiAbsenPertemuan(idProgramContoh, 'A_pk_1', const []);
+      await _ke(tester, Rute.beranda);
+      final beranda = _entri(tester);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Kelola materi').first);
+      expect(find.byType(HalamanKelolaMateri), findsOneWidget);
+      return (dunia: dunia, penyimpan: penyimpan, beranda: beranda);
+    }
+
+    Future<void> tulisCatatan(WidgetTester tester) async {
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Tambah catatan'));
+      await isiKolom(tester, 'Judul materi', 'Ringkasan');
+      await isiKolom(tester, 'Catatan', 'Tulisan panjang yang belum disimpan.');
+      await tester.pumpAndSettle();
+    }
+
+    void catatanUtuh(WidgetTester tester) {
+      expect(find.text(_judulDialog), findsNothing);
+      expect(_lokasi(tester), materi);
+      expect(find.byType(FormMateri), findsOneWidget);
+      expect(find.text('Tulisan panjang yang belum disimpan.'), findsWidgets, reason: 'tulisannya tidak hilang');
+    }
+
+    testWidgets('Back peramban selagi menulis catatan: bertanya; Batal mempertahankan tulisan, Buang kembali ke Beranda', (tester) async {
+      final u = await buka(tester);
+      await tulisCatatan(tester);
+      expect(_adaTanda(tester), isTrue);
+
+      await _keEntri(tester, u.beranda);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _jawab(tester, 'Batal');
+      catatanUtuh(tester);
+
+      await _keEntri(tester, u.beranda);
+      await _jawab(tester, 'Buang');
+      expect(_lokasi(tester), Rute.beranda);
+      expect(find.byType(FormMateri), findsNothing);
+      expect(find.byType(HalamanKelolaMateri), findsNothing);
+      expect(_adaTanda(tester), isFalse);
+    });
+
+    testWidgets('tanpa tulisan: Back peramban langsung kembali ke Beranda, bukan ke halaman sebelumnya', (tester) async {
+      final u = await buka(tester);
+      expect(_lokasi(tester), materi, reason: 'halaman ini punya alamat sendiri');
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Tambah catatan'));
+      await _keEntri(tester, u.beranda);
+      expect(find.text(_judulDialog), findsNothing);
+      expect(_lokasi(tester), Rute.beranda);
+      expect(find.byType(FormMateri), findsNothing);
+      expect(find.byType(HalamanKelolaMateri), findsNothing);
+    });
+
+    testWidgets('sesudah tersimpan tidak bertanya', (tester) async {
+      final u = await buka(tester);
+      await tulisCatatan(tester);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(u.penyimpan.dokumen, hasLength(1));
+      expect(find.byType(FormMateri), findsNothing);
+      expect(_adaTanda(tester), isFalse);
+      await _keEntri(tester, u.beranda);
+      expect(find.text(_judulDialog), findsNothing);
+      expect(_lokasi(tester), Rute.beranda);
+    });
+
+    testWidgets('Back peramban saat Batal sedang bertanya: pertanyaannya tidak bertumpuk', (tester) async {
+      final u = await buka(tester);
+      await tulisCatatan(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text(_judulDialog), findsOneWidget);
+      await _keEntri(tester, u.beranda);
+      expect(find.text(_judulDialog), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FormMateri), findsNothing);
+      expect(_lokasi(tester), materi);
+      expect(_adaTanda(tester), isFalse);
+    });
+
+    testWidgets('dokumen program berubah selagi menulis: tidak ada pertanyaan', (tester) async {
+      final u = await buka(tester);
+      await tulisCatatan(tester);
+      u.dunia.repo.isiProgram(idProgramContoh, programContohKonsultasi());
+      await tester.pumpAndSettle();
+      catatanUtuh(tester);
+    });
+
+    testWidgets('alamatnya dibuka langsung: halaman pertemuan ada di bawahnya', (tester) async {
+      final u = await buka(tester);
+      await _keEntri(tester, u.beranda);
+      await _ke(tester, materi);
+      expect(find.byType(HalamanKelolaMateri), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/pertemuan/$idProgramContoh/A_pk_1');
+      expect(find.byType(HalamanPertemuan), findsOneWidget);
+    });
+  });
+
+  testWidgets('tanpa perubahan jawabannya langsung, bukan Future: go_router menunda pindah halaman bila harus menunggu', (tester) async {
+    await _mulai(tester, awal: _editorBaru);
+    final konteks = tester.element(find.byType(HalamanEditorSoalSaya));
+    final keadaan = _router(tester).state;
+    final Object bersih = tanyaBuangSuntingan(konteks, keadaan);
+    expect(bersih, isTrue);
+    final Object subtes = tanyaTinggalkanPengerjaan(konteks, keadaan);
+    expect(subtes, isTrue);
+    await _ubahSoal(tester);
+    final Object kotor = tanyaBuangSuntingan(konteks, keadaan);
+    expect(kotor, isA<Future<bool>>());
+    await tester.pumpAndSettle();
+    await _jawab(tester, 'Batal');
   });
 
   group('editor program admin', () {

@@ -10,7 +10,7 @@ import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
 
-import '../bantu/bantu_telusur.dart' show paragraf;
+import '../bantu/bantu_telusur.dart' show garisFokusTombol, namaKolomTerbaca, paragraf;
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_fasilitator.dart';
@@ -395,6 +395,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('tombol keluar berlatar gelap: garis fokus papan ketiknya putih', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final env = _terbuka();
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      await ketuk(tester, find.text('Mode layar bersama'));
+      expect(await garisFokusTombol(tester, 'Keluar dari mode layar bersama'), (Colors.white, 3.0));
+    });
+
     testWidgets('kode tetap berputar di mode layar bersama', (tester) async {
       final env = _terbuka();
       await env.pasang(tester);
@@ -451,6 +460,15 @@ void main() {
       expect(env.presensi(Kontrak.aksiKelolaPresensiBonus).single.data['daftar'], [
         {'uid': 'uid-peserta-2', 'bonus': 4},
       ]);
+    });
+
+    testWidgets('kolom Bonus dibacakan dengan nama pesertanya, terpisah dari teks di kartunya', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final env = dua();
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      final bonus = find.widgetWithText(TextField, 'Bonus');
+      expect([for (var i = 0; i < 2; i++) namaKolomTerbaca(tester, bonus.at(i))], ['Bonus Siti A.', 'Bonus Budi S.']);
+      semantik.dispose();
     });
 
     testWidgets('meninggalkan layar dengan bonus belum disimpan bertanya dulu', (tester) async {
@@ -656,6 +674,17 @@ void main() {
       expect(find.textContaining('Ringkasan materi hari ini'), findsOneWidget);
       expect(find.textContaining('drive.google.com'), findsWidgets);
       expect(find.text('Siti A.'), findsNothing);
+    });
+
+    testWidgets('kolom catatan dibacakan terpisah dari isi abstraknya', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final env = denganAbstrak();
+      await env.pasang(tester);
+      final kolom = find.widgetWithText(TextField, 'Catatan untuk Budi S. (boleh kosong)');
+      await tester.ensureVisible(kolom);
+      await tester.pumpAndSettle();
+      expect(namaKolomTerbaca(tester, kolom), startsWith('Catatan untuk Budi S. (boleh kosong)'));
+      semantik.dispose();
     });
 
     testWidgets('terima memanggil tinjau dengan poin', (tester) async {
