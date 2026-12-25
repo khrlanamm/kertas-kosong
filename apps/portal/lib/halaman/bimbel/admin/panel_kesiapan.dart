@@ -29,7 +29,7 @@ const double _tinggiIsiMaks = 320;
 /// mengubah pendaftar atau penempatan, saat panel dibuka dari terlipat (tautan Meet dipasang orang lain), dan lewat tombol
 /// "Segarkan". Jenjang yang belum dipilih dan tanggal draf yang sudah lewat tidak ada di `kesiapan`, jadi portal menambahkannya
 /// sendiri. Program seminar tidak punya panel: hanya peringatan jenjang bila perlu. Galat memuat hanya pesan kecil: editor tetap
-/// bisa dipakai.
+/// bisa dipakai. Pemeriksaan ulang yang gagal mempertahankan hasil terakhir dan menandainya.
 class PanelKesiapan extends ConsumerStatefulWidget {
   const PanelKesiapan({super.key, required this.programId, required this.padaLangkah, this.langkahAktif});
 
@@ -91,6 +91,7 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
     return kesiapan.when(
       skipLoadingOnRefresh: true,
       skipLoadingOnReload: true,
+      skipError: true,
       loading: () => _bisaGulir(
         const _KartuKecil(
           ikon: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -118,6 +119,7 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
           program: program,
           terbuka: terbuka,
           memuatUlang: kesiapan.isLoading,
+          gagalUlang: kesiapan.hasError && !kesiapan.isLoading ? GalatBimbel.dari(kesiapan.error!).pesan : null,
           padaLipat: () {
             ref.read(kesiapanTerbukaProvider(id).notifier).atur(!terbuka);
             if (!terbuka) segarkan();
@@ -166,6 +168,7 @@ class _Panel extends StatelessWidget {
     required this.program,
     required this.terbuka,
     required this.memuatUlang,
+    required this.gagalUlang,
     required this.padaLipat,
     required this.padaSegarkan,
     required this.padaLangkah,
@@ -177,6 +180,9 @@ class _Panel extends StatelessWidget {
   final ProgramBimbel program;
   final bool terbuka;
   final bool memuatUlang;
+
+  /// Sebab pemeriksaan ulang terakhir gagal; [tampilan] berasal dari pemeriksaan sebelumnya. Null bila berhasil.
+  final String? gagalUlang;
   final VoidCallback padaLipat;
   final VoidCallback padaSegarkan;
   final BukaLangkah padaLangkah;
@@ -203,6 +209,7 @@ class _Panel extends StatelessWidget {
       for (final status in [StatusLangkah.terblokir, StatusLangkah.perhatian]) ...t.langkah.where((l) => l.status == status && l.jumlah > 0),
     ];
     final ringkasan = [for (final g in grup) '${g.label} ${g.jumlah}'].join(' · ');
+    const tandaGagal = 'Pemeriksaan ulang gagal';
 
     final kepala = InkWell(
       key: const Key('lipat-kesiapan'),
@@ -217,7 +224,7 @@ class _Panel extends StatelessWidget {
             expanded: terbuka,
             label:
                 'Kesiapan program. $status. ${hitungan.isEmpty ? 'Tidak ada butir.' : '$hitungan.'}${ringkasan.isEmpty ? '' : ' $ringkasan.'} '
-                '${terbuka ? 'Tekan untuk melipat.' : 'Tekan untuk membuka.'}',
+                '${gagalUlang == null ? '' : '$tandaGagal. '}${terbuka ? 'Tekan untuk melipat.' : 'Tekan untuk membuka.'}',
             excludeSemantics: true,
             child: Row(
               children: [
@@ -252,6 +259,11 @@ class _Panel extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+                        ),
+                      if (gagalUlang != null)
+                        Text(
+                          tandaGagal,
+                          style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks, fontWeight: FontWeight.w700),
                         ),
                     ],
                   ),
@@ -301,7 +313,15 @@ class _Panel extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-                        child: t.siap
+                        child: gagalUlang != null
+                            ? Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  'Ini hasil pemeriksaan sebelumnya. $gagalUlang',
+                                  style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks),
+                                ),
+                              )
+                            : t.siap
                             ? Text('Semua pemeriksaan sudah terpenuhi.${sudahTerbit ? '' : ' Program siap diterbitkan.'}', key: const Key('kesiapan-siap'))
                             : Text(
                                 sudahTerbit && t.adaBlokir ? 'Program sudah terbit.' : 'Tahap berikutnya: ${t.judulTahap}',

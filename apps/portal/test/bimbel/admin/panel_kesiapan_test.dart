@@ -175,6 +175,13 @@ Future<void> tampil(
   await tester.pump();
 }
 
+/// Pemeriksaan berikutnya gagal karena server tidak terjangkau.
+void gagalkan(Suasana s) => s.fungsi.aturGalat(
+  Kontrak.callableKelolaProgram,
+  const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau),
+  aksi: Kontrak.aksiKelolaProgramKesiapan,
+);
+
 final lipat = find.byKey(const Key('lipat-kesiapan'));
 Finder grup(String langkah) => find.byKey(Key('grup-kesiapan-$langkah'));
 
@@ -575,6 +582,52 @@ void main() {
       expect(s.jumlahPanggilan, 2);
     });
 
+    testWidgets('pemeriksaan ulang yang gagal: butir terakhir tetap terbaca dengan tandanya, dan hilang begitu berhasil (A-210)', (tester) async {
+      final s = siapkan(hasilPeringatan());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      final tanda = find.text('Pemeriksaan ulang gagal');
+      final semantik = tester.ensureSemantics();
+      gagalkan(s);
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
+      expect(s.jumlahPanggilan, 2);
+      expect(find.textContaining('Ada pertemuan Fase 1 yang belum berjadwal.', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Kesiapan program belum bisa diperiksa.'), findsNothing);
+      expect(tanda, findsOneWidget);
+      expect(find.text('Ini hasil pemeriksaan sebelumnya. ${GalatBimbel.pesanTakTerjangkau}'), findsOneWidget);
+      expect(tester.widget<TextButton>(find.byKey(const Key('segarkan-kesiapan'))).onPressed, isNotNull);
+
+      // Terlipat: kepalanya tetap memuat status terakhir dan tandanya, juga untuk pembaca layar.
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
+      expect(find.text('Siap terbit, ada peringatan'), findsOneWidget);
+      expect(tanda, findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Kesiapan program\. Siap terbit, ada peringatan\. 1 peringatan\. .*Pemeriksaan ulang gagal\.')), findsOneWidget);
+
+      s.fungsi.atur(Kontrak.callableKelolaProgram, hasilSiap(), aksi: Kontrak.aksiKelolaProgramKesiapan);
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
+      expect(s.jumlahPanggilan, 3);
+      expect(find.text('Siap terbit'), findsOneWidget);
+      expect(tanda, findsNothing);
+      expect(find.byKey(const Key('kesiapan-siap')), findsOneWidget);
+      semantik.dispose();
+    });
+
+    testWidgets('pemeriksaan otomatis yang gagal sesudah jadwal berubah juga hanya ditandai (A-210)', (tester) async {
+      final s = siapkan(hasilBlokir());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      gagalkan(s);
+      s.repo.isiPertemuan(pid, [pertemuanPu(1)]);
+      await lewatiJeda(tester);
+      expect(s.jumlahPanggilan, 2);
+      expect(find.text('Ada yang perlu diperbaiki'), findsOneWidget);
+      expect(grup('struktur'), findsOneWidget);
+      expect(find.text('Pemeriksaan ulang gagal'), findsOneWidget);
+    });
+
     testWidgets('pilihan admin diingat saat panel dipasang ulang, dan terpisah per program', (tester) async {
       const pid2 = 'program-kedua';
       final s = siapkan(hasilBlokir());
@@ -707,6 +760,19 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.textContaining('Harus diperbaiki: '), findsNothing);
+        });
+
+        testWidgets('pemeriksaan ulang gagal dalam header setinggi 40% layar, $nama', (tester) async {
+          final s = siapkan(hasilBanyak());
+          await tampil(tester, s, lebar: lebar, tinggi: tinggi, skala: skala, batas: tinggi * 0.4 - 60);
+          await tester.pumpAndSettle();
+          gagalkan(s);
+          for (var i = 0; i < 2; i++) {
+            await tester.tap(lipat);
+            await tester.pumpAndSettle();
+          }
+          expect(find.textContaining('Ini hasil pemeriksaan sebelumnya.'), findsOneWidget);
+          expect(tester.takeException(), isNull);
         });
 
         testWidgets('memuat, $nama', (tester) async {
