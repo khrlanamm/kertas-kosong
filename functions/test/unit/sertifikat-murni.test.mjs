@@ -112,7 +112,7 @@ describe("periode", () => {
       { no: 1, mulai: "2027-02-01", selesai: "2027-02-28" },
       { no: 2, mulai: "2027-03-01", selesai: "2027-04-30" },
     ];
-    assert.equal(M.periodeProgram({ jenis: "bimbel", fase }), "1 Februari 2027 – 30 April 2027");
+    assert.equal(M.periodeProgram({ jenis: "bimbel", fase }), "1 Februari 2027 sampai 30 April 2027");
     assert.equal(M.periodeProgram({ jenis: "bimbel", fase: [{ mulai: "2027-02-01", selesai: "2027-02-01" }] }), "1 Februari 2027");
     assert.equal(M.periodeProgram({ jenis: "bimbel", fase: [] }), "");
     assert.equal(M.periodeProgram({ jenis: "bimbel" }), "");
