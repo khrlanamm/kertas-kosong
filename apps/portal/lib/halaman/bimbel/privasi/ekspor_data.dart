@@ -10,6 +10,7 @@ import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart' show PeranProgram, Pertanyaan, ProgramBimbel;
 import '../../../data/bimbel/model_sertifikat.dart';
 import '../../../data/model.dart';
+import '../../../konfigurasi.dart';
 import '../../../util/bimbel/kabar.dart' show labelOpsiKabar;
 import '../../../util/bimbel/sertifikat.dart' show formatKodeSertifikat, urlVerifikasiSertifikat;
 import '../../../util/waktu.dart';
@@ -241,7 +242,7 @@ Map<String, Object?> _sesi(Sesi s, Map<String, String> judul) => {
 String bangunJsonDataSaya(DataSaya d, {required DateTime waktu, required String versiPortal, bool? adaFotoAkun}) {
   final catatanLain = d.catatanProgramLain;
   final peta = <String, Object?>{
-    'judul': 'Data saya di Portal Bimbel',
+    'judul': 'Data saya di ${Konfigurasi.namaPortal}',
     'diunduhPada': _waktu(waktu),
     'versiPortal': versiPortal,
     'versiKebijakan': Kontrak.versiKebijakan,

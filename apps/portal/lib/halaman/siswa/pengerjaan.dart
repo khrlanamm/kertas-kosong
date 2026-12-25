@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,22 +8,37 @@ import 'package:go_router/go_router.dart';
 import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
-import '../../layanan/fungsi.dart';
+import '../../layanan/repo.dart' show KeadaanPengerjaan;
+import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/angka_isian.dart';
+import '../../util/bimbel/jam_server.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/pengawas.dart';
 import '../../util/sebut.dart';
+import '../../util/teks_soal.dart';
 import '../../util/waktu.dart';
+import '../../widget/gambar_jaringan.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/konten.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
+import '../bimbel/peserta/provider_peserta.dart' show jedaUlangAbsenProvider;
 import 'galat_tryout.dart';
+import 'izin_mulai.dart';
 
 enum _StatusSimpan { tersimpan, menyimpan, terputus, gagal }
 
+/// Yang membuat subtes dikumpulkan: tombolnya, hitung mundur yang habis, atau catatan pengawasan yang mencapai batas.
+enum _Pemicu { tombol, waktu, pelanggaran }
+
+/// Indeks soal yang dibuka saat subtes dilanjutkan: sesudah soal terakhir yang terjawab. Bukan soal pertama yang masih kosong, supaya
+/// peserta yang sengaja melewati satu soal tidak selalu dilempar kembali ke sana.
+int nomorLanjut(List<SoalPeserta> soal, bool Function(SoalPeserta) terisi) => math.max(0, math.min(soal.lastIndexWhere(terisi) + 1, soal.length - 1));
+
 /// Halaman pengerjaan satu subtes, mirip tampilan CBT UTBK.
+///
+/// Alamatnya hanya melanjutkan subtes yang sudah berjalan; memulai hanya lewat tombol Mulai di halaman tryout ([IzinMulai]).
 class HalamanPengerjaan extends ConsumerStatefulWidget {
   const HalamanPengerjaan({super.key, required this.ujianId, required this.subtesId});
 
@@ -36,20 +52,44 @@ class HalamanPengerjaan extends ConsumerStatefulWidget {
 class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Untuk menutup laci daftar soal di ponsel. `Navigator.maybePop` tidak bisa: PopScope halaman ini menahan semua pop.
   final GlobalKey<ScaffoldState> _kunciRangka = GlobalKey();
+
+  /// Judul soal yang sedang dibuka: tujuan fokus saat soalnya berganti.
+  final _fokusJudul = FocusNode(debugLabel: 'judul soal');
   DataPengerjaan? _data;
   GalatBimbel? _galat;
   int _indeks = 0;
   final Map<String, Object?> _jawaban = {};
   final Map<String, bool> _ragu = {};
 
-  /// Selisih jam server dan jam perangkat, supaya hitung mundur tidak bergantung pada jam HP.
-  Duration _selisih = Duration.zero;
+  /// Dibuka lewat tombol Mulai, jadi boleh memulai subtes. Dibaca sekali: Coba lagi tetap memakainya.
+  late final bool _izin;
+
+  /// Lama menunggu jawaban server pada tiap percobaan memulai. Membesar: jawaban yang hilang di jalan cepat diulang, dan koneksi yang
+  /// sangat lambat tetap sempat mengunduh soalnya.
+  static const List<Duration> _batasMulai = [Duration(seconds: 15), Duration(seconds: 30), Duration(seconds: 60)];
+
+  /// Percobaan ulang keberapa yang sedang berjalan; 0 pada percobaan pertama.
+  int _mulaiUlangKe = 0;
+
   Duration _sisa = Duration.zero;
   Timer? _detik;
 
   /// Batas waktu terbaru. Bisa berubah saat admin menambah waktu.
   DateTime? _batas;
-  StreamSubscription<DateTime?>? _pantauBatas;
+  StreamSubscription<KeadaanPengerjaan?>? _pantauBatas;
+
+  /// Jam perangkat yang meloncat merusak selisihnya dengan jam server, jadi selisihnya diukur ulang.
+  late final PendeteksiLoncatan _loncatan;
+  late final AppLifecycleListener _siklus;
+
+  /// Selisih jam sedang diukur ulang: hitung mundurnya belum bisa dipercaya.
+  bool _mengukurJam = false;
+
+  /// Lama mengukur ulang sebelum hitung mundur berjalan lagi dengan jam yang ada.
+  static const Duration _batasUkurJam = Duration(seconds: 5);
+
+  /// Kapan (menurut jam yang hanya maju) jam terakhir diukur ulang karena jawaban ditolak.
+  Duration? _ukurKarenaDitolak;
 
   /// Lama satu penyimpanan sebelum koneksi dianggap terputus. Tulisan Firestore tidak pernah gagal saat luring: Future-nya
   /// menunggu sampai tersambung lagi, jadi tanpa batas ini peserta hanya melihat cincin "menyimpan" yang tidak selesai.
@@ -60,7 +100,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Soal yang jawaban terbarunya belum dipastikan tersimpan.
   final Set<String> _antrean = {};
 
-  /// Soal yang penyimpanan terakhirnya ditolak server.
+  /// Soal yang penyimpanan terakhirnya ditolak server. Selalu bagian dari [_antrean].
   final Set<String> _gagal = {};
 
   /// Nomor suntingan per soal: penyimpanan lama yang baru selesai tidak boleh menghapus antrean suntingan yang lebih baru.
@@ -69,9 +109,26 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   bool _terputus = false;
   bool _mengumpulkan = false;
 
+  /// Yang memulai pengumpulan yang sedang berjalan; null bila tidak sedang mengumpulkan.
+  _Pemicu? _pemicu;
+
+  /// Nomor pengumpulan yang berlaku. Berganti saat peserta dikembalikan ke soal, supaya percobaan yang masih menunggu jaringan tidak
+  /// meneruskan pengumpulannya.
+  int _giliran = 0;
+
   /// Pengumpulan otomatis gagal terkirim dan sedang dicoba lagi berkala.
   bool _kumpulTertunda = false;
   Timer? _ulangKumpul;
+
+  /// Permintaan mengumpulkan pernah dikirim dari halaman ini. Jawabannya bisa hilang di jalan walau subtesnya sudah ditutup.
+  bool _sudahDikirim = false;
+
+  /// Menurut dokumennya di server, subtes ini sudah ditutup (dari mana pun asalnya), atau dihapus panitia untuk diulang dari awal.
+  bool _sudahTertutup = false;
+  bool _diulang = false;
+
+  /// Halaman ini sedang ditinggalkan menuju halaman tryout.
+  bool _pulang = false;
 
   /// Disimpan sejak awal: `ref` tidak boleh dipakai lagi di [dispose].
   late final PenandaSuntingan _penandaPengerjaan;
@@ -82,8 +139,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     return _terputus ? _StatusSimpan.terputus : _StatusSimpan.menyimpan;
   }
 
-  // Pengawasan
   static const String _pesanBatasPelanggaran = 'Subtes dikumpulkan otomatis karena catatan pelanggaran mencapai batas.';
+  static const String _pesanDiulang = 'Panitia mengatur ulang subtes ini. Mulai lagi dari halaman tryout.';
+  static const String _pesanDitambah = 'Panitia menambah waktu subtes ini.';
+  static const String _pesanMasihAda = 'Waktu subtes ini masih ada. Lanjutkan mengerjakan.';
+
+  // Pengawasan
   Pengawas? _pengawas;
   int _pelanggaran = 0;
 
@@ -100,6 +161,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   void initState() {
     super.initState();
     _penandaPengerjaan = ref.read(pengerjaanBerjalanProvider);
+    _izin = ref.read(izinMulaiProvider).pakai(Rute.ujianKerjakan(widget.ujianId, widget.subtesId));
+    _loncatan = PendeteksiLoncatan(ref.read(jamPerangkatProvider), ref.read(jamMonotonProvider));
+    // Selama ponsel tidur atau tab tersembunyi, detaknya ditahan browser.
+    _siklus = AppLifecycleListener(onResume: _perbaruiSisa);
     _muat();
   }
 
@@ -108,11 +173,13 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     _detik?.cancel();
     _ulangKumpul?.cancel();
     _pantauBatas?.cancel();
+    _siklus.dispose();
     for (final t in [..._tunda.values, ..._penjaga]) {
       t.cancel();
     }
     _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
+    _fokusJudul.dispose();
     super.dispose();
   }
 
@@ -139,12 +206,16 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   void _catatPelanggaran(String jenis) {
     final data = _data;
     if (data == null || _mengumpulkan || !mounted) return;
+    final tercatat = _pelanggaran;
     setState(() => _pelanggaran++);
-    ref.read(repoProvider).catatPelanggaran(widget.ujianId, _uid, widget.subtesId, jenis).catchError((_) {});
+    ref
+        .read(repoProvider)
+        .catatPelanggaran(widget.ujianId, _uid, widget.subtesId, jenis, waktu: _sekarang, tercatat: tercatat)
+        .catchError((_) {});
     final batas = data.batasPelanggaran;
     final label = labelPelanggaran[jenis] ?? jenis;
     if (batas > 0 && _hitungan >= batas) {
-      _kumpulkan(otomatis: true, sebab: 'pelanggaran');
+      _kumpulkan(_Pemicu.pelanggaran);
       return;
     }
     tampilkanPesan(
@@ -177,18 +248,23 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   String get _uid => ref.read(authProvider).value?.uid ?? '';
 
+  /// Jam server (A-37): jam perangkat peserta tidak dipercaya untuk hitung mundur dan waktu catatan pengawasan.
+  DateTime get _sekarang => ref.read(jamServerProvider).sekarang();
+
   Future<void> _muat() async {
-    setState(() => _galat = null);
+    setState(() {
+      _galat = null;
+      _mulaiUlangKe = 0;
+    });
     try {
-      final data = await ref.read(fungsiProvider).mulaiSubtes(widget.ujianId, widget.subtesId);
+      final data = await _mulaiDenganUlang();
       if (!mounted) return;
       if (data.status == 'waktuHabis') {
-        await _selesai(
+        _selesai(
           pesan: data.sebab == 'pelanggaran' ? _pesanBatasPelanggaran : 'Waktu subtes ini sudah habis. Jawaban yang tersimpan sudah dikumpulkan.',
         );
         return;
       }
-      _selisih = data.sekarang.difference(DateTime.now());
       _mulaiPengawasan(data);
       setState(() {
         _data = data;
@@ -198,51 +274,123 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
         _ragu
           ..clear()
           ..addAll(data.ragu);
+        _indeks = nomorLanjut(data.soal, _terisi);
       });
       if (data.soal.isNotEmpty) _penandaPengerjaan.atur(this, true);
       _batas = data.batas;
-      _pantauBatas = ref.read(repoProvider).pantauBatas(widget.ujianId, _uid, widget.subtesId).listen(_ubahBatas, onError: (_) {});
+      _pantauBatas = ref.read(repoProvider).pantauBatas(widget.ujianId, _uid, widget.subtesId).listen(_ubahKeadaan, onError: (_) {});
       _perbaruiSisa();
       _detik = Timer.periodic(const Duration(seconds: 1), (_) => _perbaruiSisa());
+      unawaited(_siapkanGambar(data));
     } catch (e) {
-      if (mounted) setState(() => _galat = GalatBimbel.dari(e));
+      if (!mounted) return;
+      final galat = GalatBimbel.dari(e);
+      // Alamat yang dibuka sendiri dan tidak bisa dilanjutkan: halaman tryout menjelaskan keadaannya, dan di sana tombol Mulainya.
+      if (!_izin && GalatTryout.kodeDitolak.contains(galat.kode)) return _keHalamanTryout();
+      setState(
+        () => _galat = galat.jawabanHilang
+            ? GalatBimbel(
+                kode: galat.kode,
+                pesan: 'Server belum menjawab. Waktu subtes ini mungkin sudah berjalan, jadi tekan Coba lagi begitu koneksimu kembali.',
+              )
+            : galat,
+      );
     }
   }
 
-  void _ubahBatas(DateTime? baru) {
+  /// Mulai atau lanjutkan di server, dan ulangi sendiri bila jawabannya tidak pernah tiba: server mencatat waktu mulai begitu
+  /// permintaan pertama sampai, jadi menunggu lama memotong waktu peserta. Aman diulang ([LayananFungsi.mulaiSubtes]).
+  Future<DataPengerjaan> _mulaiDenganUlang() async {
+    final jeda = ref.read(jedaUlangAbsenProvider);
+    final jam = ref.read(jamServerProvider.notifier);
+    final monoton = ref.read(jamMonotonProvider);
+    for (var ke = 0; ; ke++) {
+      final dikirim = monoton();
+      try {
+        final data = await jam.ukurDari(
+          () => ref.read(fungsiProvider).mulaiSubtes(widget.ujianId, widget.subtesId, lanjutSaja: !_izin, batas: _batasMulai[ke]),
+          (d) => d.sekarang.millisecondsSinceEpoch,
+        );
+        // Jawabannya memuat semua soal. Bila lama di jalan, jam server di dalamnya sudah basi saat tiba, jadi jam diukur lagi dengan
+        // panggilan yang kecil.
+        if (monoton() - dikirim > const Duration(seconds: 2)) unawaited(jam.selaraskanUlang());
+        return data;
+      } catch (e) {
+        final galat = GalatBimbel.dari(e);
+        final bisaDiulang = galat.jawabanHilang || galat.kode == 'aborted';
+        if (!bisaDiulang || ke + 1 >= _batasMulai.length || !mounted) rethrow;
+        setState(() => _mulaiUlangKe = ke + 1);
+        await Future<void>.delayed(jeda(ke + 1));
+        if (!mounted) rethrow;
+      }
+    }
+  }
+
+  /// Banyaknya gambar yang dimuat lebih dulu per subtes.
+  static const int _maksGambarDimuat = 40;
+
+  /// Muat gambar semua soal lebih dulu, satu per satu menurut nomor soal: soal bergambar tetap utuh bila koneksinya kemudian putus.
+  Future<void> _siapkanGambar(DataPengerjaan data) async {
+    final alamat = <String>{
+      for (final s in data.soal)
+        for (final teks in [data.stimulus[s.stimulusId]?.teks ?? '', s.teks, for (final o in [...s.opsi, ...s.pernyataan]) o.teks]) ...alamatGambar(teks),
+    };
+    for (final url in alamat.take(_maksGambarDimuat)) {
+      if (!mounted || _pulang) return;
+      await GambarJaringan.siapkan(context, url);
+    }
+  }
+
+  void _ubahKeadaan(KeadaanPengerjaan? keadaan) {
     if (!mounted) return;
-    if (baru == null) {
-      if (_mengumpulkan && !_kumpulTertunda) return;
-      _detik?.cancel();
-      _ulangKumpul?.cancel();
-      _selesai(pesan: 'Panitia mengatur ulang subtes ini. Mulai lagi dari halaman tryout.');
+    _diulang = keadaan == null;
+    // Bisa kembali false: panitia membuka ulang subtes yang sudah dikumpulkan.
+    _sudahTertutup = keadaan?.selesai ?? false;
+    if (keadaan == null || keadaan.selesai) {
+      // Permintaan mengumpulkan yang masih berjalan membawa jawabannya sendiri.
+      if (!_mengumpulkan || _kumpulTertunda) _pulangBilaBerakhir();
       return;
     }
     final lama = _batas;
-    _batas = baru;
-    if (lama == null || !baru.isAfter(lama)) return;
-    // Waktu ditambah saat pengumpulan otomatis masih menunggu koneksi: kembali mengerjakan, jangan kumpulkan.
-    if (_kumpulTertunda && _adaWaktu) {
-      _ulangKumpul?.cancel();
-      setState(() {
-        _kumpulTertunda = false;
-        _mengumpulkan = false;
-      });
-    }
-    if (!_mengumpulkan) tampilkanPesan(context, 'Panitia menambah waktu subtes ini.');
+    _batas = keadaan.batas;
+    if (lama == null || !keadaan.batas.isAfter(lama)) return;
+    // Waktu ditambah selagi pengumpulan otomatis berjalan atau menunggu koneksi: kembali mengerjakan, jangan kumpulkan.
+    if (_mengumpulkan && _adaWaktu && (_pemicu == _Pemicu.waktu || _kumpulTertunda)) return _kembaliKeSoal(_pesanDitambah);
+    if (!_mengumpulkan) tampilkanPesan(context, _pesanDitambah);
   }
 
-  bool get _adaWaktu {
-    final batas = _batas;
-    return batas != null && batas.isAfter(DateTime.now().add(_selisih));
-  }
+  bool get _adaWaktu => _batas?.isAfter(_sekarang) ?? false;
 
   void _perbaruiSisa() {
     final batas = _batas;
-    if (batas == null || !mounted) return;
-    final sisa = batas.difference(DateTime.now().add(_selisih));
+    // Selama jam diukur ulang, angka yang tampil dibiarkan dan subtes tidak dikumpulkan atas dasar jam yang mungkin salah.
+    if (batas == null || !mounted || _pulang || _mengukurJam) return;
+    if (_loncatan.terjadi()) {
+      unawaited(_ukurUlangJam());
+      return;
+    }
+    final sisa = batas.difference(_sekarang);
     setState(() => _sisa = sisa);
-    if (sisa <= Duration.zero && !_mengumpulkan) _kumpulkan(otomatis: true);
+    if (sisa <= Duration.zero && !_mengumpulkan) _kumpulkan(_Pemicu.waktu);
+  }
+
+  /// Ukur ulang selisih jam, lalu perbarui hitung mundurnya. Bila server tidak menjawab dalam [_batasUkurJam], hitung mundur berjalan
+  /// lagi dengan jam yang ada: server tidak menutup subtes yang batasnya belum lewat ([HasilKumpul]).
+  Future<void> _ukurUlangJam() async {
+    if (_mengukurJam) return;
+    _mengukurJam = true;
+    await ref.read(jamServerProvider.notifier).selaraskanUlang().timeout(_batasUkurJam, onTimeout: () {});
+    _mengukurJam = false;
+    _perbaruiSisa();
+  }
+
+  /// Jawaban ditolak padahal di layar masih ada sisa waktu: mungkin jamnya yang salah. Bila batasnya ternyata sudah lewat, alur waktu
+  /// habis berjalan sendiri sesudah jam diukur ulang.
+  void _periksaJamSesudahDitolak() {
+    final kini = ref.read(jamMonotonProvider)();
+    if (_ukurKarenaDitolak case final lalu? when kini - lalu < const Duration(seconds: 10)) return;
+    _ukurKarenaDitolak = kini;
+    unawaited(_ukurUlangJam());
   }
 
   void _ubahJawaban(SoalPeserta soal, Object? nilai) {
@@ -274,11 +422,11 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       if (mounted) setState(() => _terputus = true);
     });
     _penjaga.add(penjaga);
-    var ditolak = false;
+    GalatBimbel? ditolak;
     try {
       await ref.read(repoProvider).simpanJawaban(widget.ujianId, _uid, widget.subtesId, soalId, _jawaban[soalId]);
-    } catch (_) {
-      ditolak = true;
+    } catch (e) {
+      ditolak = GalatBimbel.dari(e);
     }
     penjaga.cancel();
     _penjaga.remove(penjaga);
@@ -286,14 +434,16 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     _terputus = false;
     // Sudah disunting lagi selagi disimpan: suntingan baru itu punya penyimpanannya sendiri.
     if (_versi[soalId] == versi) {
-      if (ditolak) {
+      if (ditolak != null) {
         _gagal.add(soalId);
       } else {
         _antrean.remove(soalId);
         _gagal.remove(soalId);
       }
     }
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (ditolak?.kode == 'permission-denied') _periksaJamSesudahDitolak();
   }
 
   /// Simpan semua jawaban yang masih tertunda sebelum dikumpulkan. False bila ada yang belum sampai ke server.
@@ -318,85 +468,182 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   bool _terisi(SoalPeserta s) => jawabanTerisi(s.tipe, _jawaban[s.id], jumlahPernyataan: s.pernyataan.length);
 
-  Future<void> _kumpulkan({bool otomatis = false, String sebab = 'waktu'}) async {
+  /// Tanya dulu sebelum mengumpulkan lewat tombol, dengan ringkasan yang masih kosong, ragu-ragu, dan tidak terbaca.
+  Future<bool> _yakinKumpulkan(DataPengerjaan data) {
+    final kosong = data.soal.where((s) => !_terisi(s)).length;
+    final ragu = data.soal.where((s) => _ragu[s.id] ?? false).length;
+    final takTerbaca = [
+      for (final (i, s) in data.soal.indexed)
+        if (_jawaban[s.id] case final String isi when s.isianAngka && bukanAngka(isi)) '${i + 1}',
+    ];
+    return konfirmasi(
+      context,
+      judul: 'Kumpulkan ${data.namaSubtes}?',
+      isi: [
+        'Terjawab: ${data.soal.length - kosong} dari ${data.soal.length} soal.',
+        if (kosong > 0) 'Belum dijawab: $kosong soal.',
+        if (ragu > 0) 'Ditandai ragu-ragu: $ragu soal.',
+        if (takTerbaca.isNotEmpty) 'Belum terbaca sebagai angka: soal nomor ${sebutDaftar(takTerbaca)}. Jawaban itu akan dinilai salah.',
+        'Setelah dikumpulkan, jawaban subtes ini tidak bisa diubah lagi.',
+      ].join('\n'),
+      ya: 'Kumpulkan',
+    );
+  }
+
+  static String _kalimatSelesai(_Pemicu pemicu) => switch (pemicu) {
+    _Pemicu.tombol => 'Subtes dikumpulkan.',
+    _Pemicu.waktu => 'Waktu habis. Jawabanmu sudah dikumpulkan otomatis.',
+    _Pemicu.pelanggaran => _pesanBatasPelanggaran,
+  };
+
+  /// Kalimat untuk jawaban yang tidak ikut dinilai pada pengumpulan otomatis, menurut sebabnya. Kosong bila semuanya tersimpan.
+  String get _kalimatTertinggal {
+    final ditolak = _gagal.length;
+    final belumTerkirim = _antrean.length - ditolak;
+    return [
+      if (ditolak > 0) ' $ditolak jawaban terakhir tidak diterima ${_adaWaktu ? 'server' : 'karena waktunya sudah habis'}.',
+      if (belumTerkirim > 0) ' $belumTerkirim jawaban terakhir tidak sempat terkirim karena koneksi terputus.',
+    ].join();
+  }
+
+  Future<void> _kumpulkan(_Pemicu pemicu) async {
     final data = _data;
-    if (data == null || _mengumpulkan) return;
+    if (data == null || _mengumpulkan || _pulang) return;
+    final otomatis = pemicu != _Pemicu.tombol;
     if (!otomatis) {
-      final kosong = data.soal.where((s) => !_terisi(s)).length;
-      final ragu = data.soal.where((s) => _ragu[s.id] ?? false).length;
-      final takTerbaca = [
-        for (final (i, s) in data.soal.indexed)
-          if (_jawaban[s.id] case final String isi when s.isianAngka && bukanAngka(isi)) '${i + 1}',
-      ];
-      final ya = await konfirmasi(
-        context,
-        judul: 'Kumpulkan ${data.namaSubtes}?',
-        isi: [
-          'Terjawab: ${data.soal.length - kosong} dari ${data.soal.length} soal.',
-          if (kosong > 0) 'Belum dijawab: $kosong soal.',
-          if (ragu > 0) 'Ditandai ragu-ragu: $ragu soal.',
-          if (takTerbaca.isNotEmpty) 'Belum terbaca sebagai angka: soal nomor ${sebutDaftar(takTerbaca)}. Jawaban itu akan dinilai salah.',
-          'Setelah dikumpulkan, jawaban subtes ini tidak bisa diubah lagi.',
-        ].join('\n'),
-        ya: 'Kumpulkan',
-      );
+      final ya = await _yakinKumpulkan(data);
       // Waktu bisa habis selagi dialog terbuka: pengumpulan otomatis sudah mengambil alih.
-      if (!ya || !mounted || _mengumpulkan) return;
+      if (!ya || !mounted || _mengumpulkan || _pulang) return;
     }
-    setState(() => _mengumpulkan = true);
+    final giliran = ++_giliran;
+    final batasAwal = _batas;
+    setState(() {
+      _mengumpulkan = true;
+      _pemicu = pemicu;
+    });
     final lengkap = await _simpanSemua();
-    if (!mounted) return;
+    if (!mounted || giliran != _giliran) return;
+    if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_batas == batasAwal ? _pesanMasihAda : _pesanDitambah);
     if (!lengkap && !otomatis) {
+      if (_pulangBilaBerakhir()) return;
       // Dikumpulkan sekarang berarti jawaban yang belum terkirim hilang untuk selamanya. Selama masih ada waktu, tahan dulu.
-      setState(() => _mengumpulkan = false);
-      tampilkanPesan(context, 'Subtes belum dikumpulkan: ${_antrean.length} jawaban belum terkirim. Periksa koneksi, lalu coba lagi.', galat: true);
+      _batalKumpulkan();
+      tampilkanPesan(
+        context,
+        _gagal.isEmpty
+            ? 'Subtes belum dikumpulkan: ${_antrean.length} jawaban belum terkirim. Periksa koneksi, lalu coba lagi.'
+            : 'Subtes belum dikumpulkan: ${_gagal.length} jawaban ditolak server. Tekan ikon awan merah di bagian atas layar untuk mencoba '
+                  'lagi, atau muat ulang halaman ini.',
+        galat: true,
+      );
       return;
     }
-    final tertinggal = _antrean.length;
     // Dibaca sebelum menunggu server: `ref` tidak boleh dipakai lagi bila halaman sudah dilepas.
     final skorDiproses = ref.read(ujianProvider(widget.ujianId)).value?.pengaturan.metodeSkor == MetodeSkor.irt;
+    final fungsi = ref.read(fungsiProvider);
+    _sudahDikirim = true;
     try {
-      final hasil = await ref.read(fungsiProvider).kumpulkanSubtes(widget.ujianId, widget.subtesId);
+      final hasil = await ref
+          .read(jamServerProvider.notifier)
+          .ukurDari(
+            () => fungsi.kumpulkanSubtes(widget.ujianId, widget.subtesId, otomatis: pemicu == _Pemicu.waktu),
+            (h) => h.belumHabis?.sekarang.millisecondsSinceEpoch ?? 0,
+          );
+      if (hasil.belumHabis case final b?) {
+        if (!mounted || giliran != _giliran) return;
+        _sudahDikirim = false;
+        _batas = b.batas;
+        return _kembaliKeSoal(_pesanMasihAda);
+      }
       final teksHasil = [
         if (hasil.benar != null) ' Hasil: ${HasilSubtes(benar: hasil.benar!, jumlah: hasil.jumlah ?? 0, kosong: hasil.kosong).rincian}.',
         if (skorDiproses) ' Skor diproses setelah tryout ditutup.',
       ].join();
-      final pesan = !otomatis
-          ? 'Subtes dikumpulkan.'
-          : sebab == 'pelanggaran'
-          ? _pesanBatasPelanggaran
-          : 'Waktu habis. Jawabanmu sudah dikumpulkan otomatis.';
-      final teksTertinggal = tertinggal > 0 ? ' $tertinggal jawaban terakhir tidak sempat terkirim karena koneksi terputus.' : '';
-      await _selesai(pesan: '$pesan$teksTertinggal$teksHasil');
+      if (mounted) _selesai(pesan: '${_kalimatSelesai(pemicu)}${otomatis ? _kalimatTertinggal : ''}$teksHasil');
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || giliran != _giliran || _pulangBilaBerakhir()) return;
+      if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_batas == batasAwal ? _pesanMasihAda : _pesanDitambah);
+      final galat = GalatBimbel.dari(e);
+      if (galat.kode == 'not-found') return _selesai(pesan: _pesanDiulang);
       if (!otomatis) {
-        setState(() => _mengumpulkan = false);
-        tampilkanPesan(context, pesanGalat(e), galat: true);
+        _batalKumpulkan();
+        tampilkanPesan(context, galat.pesan, galat: true);
         return;
       }
+      // Mengulang penolakan ini tidak mengubah jawabannya. Kode lain, juga `unauthenticated`, bisa hanya karena jaringan buruk.
+      if (GalatTryout.kodeDitolak.contains(galat.kode) || galat.kode == 'invalid-argument') return _selesai(pesan: galat.pesan);
       // Terus coba kumpulkan sampai berhasil. Soal tetap tertutup selama menunggu.
       setState(() => _kumpulTertunda = true);
       _ulangKumpul = Timer(const Duration(seconds: 3), () {
         if (!mounted) return;
+        if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_pesanMasihAda);
         _mengumpulkan = false;
-        // Panitia menambah waktu selagi menunggu: lanjut mengerjakan.
-        if (sebab == 'waktu' && _adaWaktu) {
-          setState(() => _kumpulTertunda = false);
-          return;
-        }
-        _kumpulkan(otomatis: true, sebab: sebab);
+        _kumpulkan(pemicu);
       });
     }
   }
 
-  Future<void> _selesai({required String pesan}) async {
+  void _batalKumpulkan() => setState(() {
+    _mengumpulkan = false;
+    _kumpulTertunda = false;
+    _pemicu = null;
+  });
+
+  /// Batalkan pengumpulan otomatis karena waktunya ternyata masih ada.
+  void _kembaliKeSoal(String pesan) {
+    _ulangKumpul?.cancel();
+    _giliran++;
+    if (_pulangBilaBerakhir()) return;
+    _batalKumpulkan();
+    tampilkanPesan(context, pesan);
+    _perbaruiSisa();
+  }
+
+  /// Pulang bila menurut dokumennya subtes ini sudah berakhir; true bila begitu. Subtes yang ditutup bisa oleh permintaan dari halaman
+  /// ini yang jawabannya hilang di jalan, atau dari tab atau perangkat lain.
+  bool _pulangBilaBerakhir() {
+    if (_diulang) {
+      _selesai(pesan: _pesanDiulang);
+    } else if (_sudahTertutup) {
+      final pemicu = _pemicu ?? _Pemicu.tombol;
+      _selesai(
+        pesan: _sudahDikirim && pemicu != _Pemicu.tombol
+            ? '${_kalimatSelesai(pemicu)}$_kalimatTertinggal'
+            : [
+                _sudahDikirim ? _kalimatSelesai(_Pemicu.tombol) : 'Subtes ini sudah dikumpulkan dari tab atau perangkat lain.',
+                if (_antrean.isNotEmpty) '${_antrean.length} jawaban terakhir di halaman ini tidak ikut dikumpulkan.',
+              ].join(' '),
+      );
+    }
+    return _diulang || _sudahTertutup;
+  }
+
+  void _selesai({required String pesan}) {
+    if (_pulang) return;
+    _pulang = true;
     _detik?.cancel();
+    _ulangKumpul?.cancel();
+    _pantauBatas?.cancel();
     _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
-    if (!mounted) return;
     tampilkanPesan(context, pesan);
-    context.go('/ujian/${widget.ujianId}');
+    _keHalamanTryout();
+  }
+
+  /// Pulang ke halaman tryout dengan mengganti entri riwayat halaman ini: tombol Kembali browser tidak boleh membuka lagi subtes yang
+  /// sudah dikumpulkan atau diulang panitia. Penanda `extra` diteruskan (lihat tombol Mulai di halaman tryout).
+  void _keHalamanTryout() {
+    final adaDiBelakang = GoRouterState.of(context).extra == true;
+    Router.neglect(context, () => context.go(Rute.ujianDetail(widget.ujianId), extra: adaDiBelakang ? true : null));
+  }
+
+  /// Buka soal [indeks]. Fokus pindah ke judulnya: Tab berikutnya langsung sampai di jawaban soal itu, dan pembaca layar
+  /// membacakan soal yang baru.
+  void _bukaSoal(int indeks) {
+    setState(() => _indeks = indeks);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fokusJudul.requestFocus();
+    });
   }
 
   String _tandaAir() {
@@ -411,11 +658,25 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     final data = _data;
     // Galat dan subtes tanpa soal: bilah atas dengan tombol kembali ke detail tryout, bukan layar buntu.
     Widget buntu(Widget isi) => Scaffold(
-      appBar: AppBar(leading: BackButton(onPressed: () => context.go('/ujian/${widget.ujianId}'))),
+      appBar: AppBar(leading: BackButton(onPressed: _keHalamanTryout)),
       body: isi,
     );
-    if (_galat case final galat?) return buntu(GalatTryout(galat, ujianId: widget.ujianId, ulangi: _muat));
-    if (data == null) return const Scaffold(body: Memuat(pesan: 'Menyiapkan soal...'));
+    Widget menunggu(String pesan, {bool lambat = false}) => Semantics(
+      container: true,
+      liveRegion: true,
+      child: Padding(padding: const EdgeInsets.all(Jarak.s5), child: Memuat(pesan: pesan, lambat: lambat)),
+    );
+    if (_galat case final galat?) return buntu(GalatTryout(galat, ujianId: widget.ujianId, ulangi: _muat, keTryout: _keHalamanTryout));
+    if (data == null) {
+      return Scaffold(
+        body: _mulaiUlangKe == 0
+            ? menunggu('Menyiapkan soal...', lambat: true)
+            : menunggu(
+                'Koneksi terganggu. Mencoba lagi ($_mulaiUlangKe dari ${_batasMulai.length - 1}). Waktu subtes mungkin sudah berjalan, '
+                'jadi jangan tutup halaman ini.',
+              ),
+      );
+    }
     if (data.soal.isEmpty) return buntu(const PesanGalat('Subtes ini belum memiliki soal.'));
 
     final lebar = MediaQuery.sizeOf(context).width >= 1000;
@@ -428,13 +689,13 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       terisi: _terisi,
       ragu: (id) => _ragu[id] ?? false,
       onPilih: (i) {
-        setState(() => _indeks = i);
+        _bukaSoal(i);
         if (!lebar) _kunciRangka.currentState?.closeEndDrawer();
       },
       // Dari daftar soal juga bisa langsung mengumpulkan, dengan konfirmasi yang sama seperti tombol di bilah bawah.
       onKumpulkan: () {
         if (!lebar) _kunciRangka.currentState?.closeEndDrawer();
-        unawaited(_kumpulkan());
+        unawaited(_kumpulkan(_Pemicu.tombol));
       },
     );
 
@@ -443,149 +704,177 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) tampilkanPesan(context, 'Gunakan tombol Kumpulkan untuk menyelesaikan subtes.');
       },
-      child: Scaffold(
-        key: _kunciRangka,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          titleSpacing: 16,
-          title: JudulBilah(data.namaSubtes),
-          actions: [
-            if (data.pengawasan && _pelanggaran > 0)
-              Tooltip(
-                message: 'Catatan pengawasan: $_hitungan${data.batasPelanggaran > 0 ? ' dari batas ${data.batasPelanggaran}' : ''}',
-                child: Label(
-                  lebar ? '$_hitungan pelanggaran' : '$_hitungan',
-                  nada: _hitungan > 0 ? Nada.bahaya : Nada.info,
-                  ikon: Icons.gpp_maybe_outlined,
-                ),
-              ),
-            const SizedBox(width: Jarak.s2),
-            _IndikatorSimpan(status: _simpan, ringkas: !lebar, ulangi: () => Future.wait(_antrean.toList().map(_simpanSatu))),
-            const SizedBox(width: Jarak.s2),
-            _Pewaktu(sisa: _sisa),
-            const SizedBox(width: Jarak.s2),
-            if (!lebar)
-              Builder(
-                builder: (context) => IconButton(
-                  tooltip: 'Daftar soal',
-                  icon: const Icon(Icons.grid_view_rounded),
-                  onPressed: tertutupi || _mengumpulkan ? null : () => Scaffold.of(context).openEndDrawer(),
-                ),
-              ),
-            const SizedBox(width: Jarak.s2),
-          ],
-        ),
-        endDrawer: lebar ? null : Drawer(child: SafeArea(child: navigasi)),
-        body: _mengumpulkan
-            ? Memuat(
-                pesan: _kumpulTertunda
-                    ? 'Belum tersambung ke server. Pengumpulan dicoba lagi otomatis. Jangan tutup halaman ini.'
-                    : 'Mengumpulkan jawaban...',
-                lambat: false,
-              )
-            : _BingkaiPengawasan(
-                aktif: data.pengawasan,
-                tandaAir: _tandaAir(),
-                tertutup: _tertutup,
-                menungguLayarPenuh: _menungguLayarPenuh,
-                onLanjutkan: _lanjutkan,
-                onLayarPenuh: _masukLayarPenuh,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          if (_simpan == _StatusSimpan.terputus)
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, 0),
-                              child: Spanduk(
-                                key: ValueKey('koneksi-terputus'),
-                                nada: Nada.peringatan,
-                                ikon: Icons.cloud_off,
-                                pesan: 'Koneksi terputus. Tetap kerjakan: jawabanmu terkirim sendiri begitu tersambung. Jangan tutup atau muat ulang halaman ini.',
-                                umumkan: true,
-                              ),
-                            ),
-                          Expanded(
-                            child: _TampilanSoal(
-                              key: ValueKey(soal.id),
-                              nomor: _indeks + 1,
-                              jumlah: data.soal.length,
-                              soal: soal,
-                              stimulus: soal.stimulusId == null ? null : data.stimulus[soal.stimulusId],
-                              jawaban: _jawaban[soal.id],
-                              lebar: lebar,
-                              onUbah: (v) => _ubahJawaban(soal, v),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (lebar)
-                      SizedBox(
-                        width: 300,
-                        child: Material(color: Colors.white, child: navigasi),
-                      ),
-                  ],
-                ),
-              ),
-        bottomNavigationBar: _mengumpulkan || tertutupi
-            ? null
-            : SafeArea(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(top: BorderSide(color: Warna.tintaMuda)),
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: Scaffold(
+          key: _kunciRangka,
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            titleSpacing: 16,
+            title: JudulBilah(data.namaSubtes),
+            actions: [
+              if (data.pengawasan && _pelanggaran > 0)
+                Tooltip(
+                  message: 'Catatan pengawasan: $_hitungan${data.batasPelanggaran > 0 ? ' dari batas ${data.batasPelanggaran}' : ''}',
+                  child: Label(
+                    lebar ? '$_hitungan pelanggaran' : '$_hitungan',
+                    nada: _hitungan > 0 ? Nada.bahaya : Nada.info,
+                    ikon: Icons.gpp_maybe_outlined,
                   ),
+                ),
+              const SizedBox(width: Jarak.s2),
+              _IndikatorSimpan(status: _simpan, ringkas: !lebar, ulangi: () => Future.wait(_antrean.toList().map(_simpanSatu))),
+              const SizedBox(width: Jarak.s2),
+              _Pewaktu(sisa: _sisa),
+              const SizedBox(width: Jarak.s2),
+              if (!lebar)
+                Builder(
+                  builder: (context) => IconButton(
+                    tooltip: 'Daftar soal',
+                    icon: const Icon(Icons.grid_view_rounded),
+                    onPressed: tertutupi || _mengumpulkan ? null : () => Scaffold.of(context).openEndDrawer(),
+                  ),
+                ),
+              const SizedBox(width: Jarak.s2),
+            ],
+          ),
+          endDrawer: lebar ? null : Drawer(child: SafeArea(child: navigasi)),
+          body: _mengumpulkan
+              ? menunggu(
+                  _kumpulTertunda
+                      ? 'Belum tersambung ke server. Pengumpulan dicoba lagi otomatis. Jangan tutup halaman ini.'
+                      : 'Mengumpulkan jawaban...',
+                )
+              : _BingkaiPengawasan(
+                  aktif: data.pengawasan,
+                  tandaAir: _tandaAir(),
+                  tertutup: _tertutup,
+                  menungguLayarPenuh: _menungguLayarPenuh,
+                  onLanjutkan: _lanjutkan,
+                  onLayarPenuh: _masukLayarPenuh,
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      lebar
-                          ? OutlinedButton.icon(
-                              onPressed: _indeks == 0 ? null : () => setState(() => _indeks--),
-                              icon: const Icon(Icons.chevron_left),
-                              label: const Text('Sebelumnya'),
-                            )
-                          : IconButton.outlined(
-                              tooltip: 'Soal sebelumnya',
-                              onPressed: _indeks == 0 ? null : () => setState(() => _indeks--),
-                              icon: const Icon(Icons.chevron_left),
-                            ),
-                      const SizedBox(width: Jarak.s2),
                       Expanded(
-                        child: Center(
-                          heightFactor: 1,
-                          child: FilterChip(
-                            selected: _ragu[soal.id] ?? false,
-                            selectedColor: Warna.ragu.withValues(alpha: 0.35),
-                            label: const Text('Ragu-ragu'),
-                            onSelected: (_) => _ubahRagu(soal.id),
+                        child: _DaerahTab(
+                          1,
+                          child: Column(
+                            children: [
+                              if (_simpan == _StatusSimpan.terputus)
+                                // Dibatasi dan bisa digulir: dengan teks besar di ponsel kecil soalnya tidak boleh terdorong habis.
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+                                  child: SingleChildScrollView(
+                                    primary: false,
+                                    padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, 0),
+                                    child: Spanduk(
+                                      key: const ValueKey('koneksi-terputus'),
+                                      nada: Nada.peringatan,
+                                      ikon: Icons.cloud_off,
+                                      pesan:
+                                          'Koneksi terputus, ${_antrean.length} jawaban belum terkirim. Tetap kerjakan dan cari sinyal: jawaban yang belum '
+                                          'terkirim saat waktu habis tidak dinilai. Jangan tutup atau muat ulang halaman ini.',
+                                      umumkan: true,
+                                    ),
+                                  ),
+                                ),
+                              Expanded(
+                                child: _TampilanSoal(
+                                  key: ValueKey(soal.id),
+                                  nomor: _indeks + 1,
+                                  jumlah: data.soal.length,
+                                  soal: soal,
+                                  stimulus: soal.stimulusId == null ? null : data.stimulus[soal.stimulusId],
+                                  jawaban: _jawaban[soal.id],
+                                  lebar: lebar,
+                                  fokusJudul: _fokusJudul,
+                                  onUbah: (v) => _ubahJawaban(soal, v),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(width: Jarak.s2),
-                      _indeks == data.soal.length - 1
-                          ? FilledButton.icon(onPressed: () => _kumpulkan(), icon: const Icon(Icons.send), label: const Text('Kumpulkan'))
-                          : lebar
-                          ? FilledButton.icon(
-                              onPressed: () => setState(() => _indeks++),
-                              iconAlignment: IconAlignment.end,
-                              icon: const Icon(Icons.chevron_right),
-                              label: const Text('Berikutnya'),
-                            )
-                          : IconButton.filled(
-                              tooltip: 'Soal berikutnya',
-                              onPressed: () => setState(() => _indeks++),
-                              icon: const Icon(Icons.chevron_right),
-                            ),
+                      if (lebar)
+                        SizedBox(
+                          width: 300,
+                          child: _DaerahTab(3, child: Material(color: Colors.white, child: navigasi)),
+                        ),
                     ],
                   ),
                 ),
-              ),
+          bottomNavigationBar: _mengumpulkan || tertutupi
+              ? null
+              : _DaerahTab(
+                  2,
+                  child: SafeArea(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        border: Border(top: BorderSide(color: Warna.tintaMuda)),
+                      ),
+                      child: Row(
+                        children: [
+                          lebar
+                              ? OutlinedButton.icon(
+                                  onPressed: _indeks == 0 ? null : () => _bukaSoal(_indeks - 1),
+                                  icon: const Icon(Icons.chevron_left),
+                                  label: const Text('Sebelumnya'),
+                                )
+                              : IconButton.outlined(
+                                  tooltip: 'Soal sebelumnya',
+                                  onPressed: _indeks == 0 ? null : () => _bukaSoal(_indeks - 1),
+                                  icon: const Icon(Icons.chevron_left),
+                                ),
+                          const SizedBox(width: Jarak.s2),
+                          Expanded(
+                            child: Center(
+                              heightFactor: 1,
+                              child: FilterChip(
+                                selected: _ragu[soal.id] ?? false,
+                                selectedColor: Warna.ragu.withValues(alpha: 0.35),
+                                label: const Text('Ragu-ragu'),
+                                onSelected: (_) => _ubahRagu(soal.id),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: Jarak.s2),
+                          _indeks == data.soal.length - 1
+                              ? FilledButton.icon(onPressed: () => _kumpulkan(_Pemicu.tombol), icon: const Icon(Icons.send), label: const Text('Kumpulkan'))
+                              : lebar
+                              ? FilledButton.icon(
+                                  onPressed: () => _bukaSoal(_indeks + 1),
+                                  iconAlignment: IconAlignment.end,
+                                  icon: const Icon(Icons.chevron_right),
+                                  label: const Text('Berikutnya'),
+                                )
+                              : IconButton.filled(
+                                  tooltip: 'Soal berikutnya',
+                                  onPressed: () => _bukaSoal(_indeks + 1),
+                                  icon: const Icon(Icons.chevron_right),
+                                ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+        ),
       ),
     );
   }
+}
+
+/// Satu daerah halaman dalam urutan tombol Tab, menurut [urutan]. Tanpa ini Flutter mengurutkan menurut baris di layar, sehingga fokus
+/// melompat bolak-balik di antara pilihan jawaban dan daftar soal di sebelahnya. Di dalam daerahnya urutannya tetap menurut letak.
+class _DaerahTab extends StatelessWidget {
+  const _DaerahTab(this.urutan, {required this.child});
+
+  final double urutan;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalOrder(order: NumericFocusOrder(urutan), child: FocusTraversalGroup(child: child));
 }
 
 class _TampilanSoal extends StatelessWidget {
@@ -597,6 +886,7 @@ class _TampilanSoal extends StatelessWidget {
     required this.stimulus,
     required this.jawaban,
     required this.lebar,
+    required this.fokusJudul,
     required this.onUbah,
   });
 
@@ -606,6 +896,7 @@ class _TampilanSoal extends StatelessWidget {
   final StimulusPeserta? stimulus;
   final Object? jawaban;
   final bool lebar;
+  final FocusNode fokusJudul;
   final ValueChanged<Object?> onUbah;
 
   @override
@@ -614,11 +905,19 @@ class _TampilanSoal extends StatelessWidget {
     final bagianSoal = ListView(
       padding: const EdgeInsets.all(Jarak.s5),
       children: [
-        Row(
-          children: [
-            Text('Soal $nomor', style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            Text('  dari $jumlah', style: tema.textTheme.bodyMedium),
-          ],
+        Semantics(
+          container: true,
+          header: true,
+          child: Focus(
+            focusNode: fokusJudul,
+            skipTraversal: true,
+            child: Row(
+              children: [
+                Text('Soal $nomor', style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                Text('  dari $jumlah', style: tema.textTheme.bodyMedium),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: Jarak.s1),
         Text(

@@ -52,3 +52,38 @@ class BilahAksi extends StatelessWidget {
     );
   }
 }
+
+/// [kepala] (bilah aksi di tepi atas, juga tab di bawahnya) yang menempel di atas [isi] yang bergulir. Bila ruangnya tinggal
+/// sedikit (ponsel mendatar, atau ponsel kecil selagi mengetik) kepalanya ikut tergulir bersama [isi], supaya kolom yang sedang
+/// diisi tetap terlihat.
+class IsiBerbilah extends StatelessWidget {
+  const IsiBerbilah({super.key, required this.kepala, required this.isi});
+
+  final Widget kepala;
+  final Widget isi;
+
+  /// Tinggi ruang paling kecil (dikali skala teks) untuk kepala yang menempel. Di ponsel tegak bilah dan tabnya setinggi 180, dan
+  /// isian yang nyaman paling sedikit 140.
+  static const double _ruangMin = 320;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final menempel = c.maxHeight >= MediaQuery.textScalerOf(context).scale(_ruangMin);
+      const kosong = SizedBox.shrink();
+      // Banyak dan urutan anaknya tetap, jadi isian yang sedang diketik tidak dibangun ulang saat kepalanya berpindah.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          menempel ? kepala : kosong,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: Jarak.s10),
+              children: [menempel ? kosong : kepala, isi],
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}

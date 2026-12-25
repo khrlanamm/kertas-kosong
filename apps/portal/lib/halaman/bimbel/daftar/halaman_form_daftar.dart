@@ -582,6 +582,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
             status: hasil,
             ubah: _ubah,
             seminar: _seminar,
+            namaTim: _isian.tampilTimTersimpan == null || _isian.tampilTimTersimpan == _isian.setujuTampilTim ? null : _isian.setujuTampilTim,
             padaLanjut: () => _seminar ? context.go(Rute.program(p.id)) : context.go(Rute.beranda),
           ),
         ),

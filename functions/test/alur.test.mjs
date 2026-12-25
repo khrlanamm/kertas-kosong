@@ -338,3 +338,75 @@ test("isian dinilai dengan aturan saat subtesnya dimulai, juga di Hitung skor be
   const { soal } = await p.panggil("pembahasan", { ujianId: "isian" });
   assert.deepEqual(soal.map((s) => [s.id, s.benar]), [["pu1", false], ["pm1", true]]);
 });
+
+// Subtes hanya dimulai lewat tombol Mulai, dan pengumpulan otomatis memakai batas di server (A-223).
+
+/** Dokumen sesi dan pengerjaan [subtesId] milik [uid] di server, tanpa rules. */
+async function dokumenKerja(ujianId, uid, subtesId) {
+  let hasil;
+  await seed(async (db) => {
+    const [sesi, kerja] = await Promise.all([getDoc(doc(db, `sesi/${ujianId}_${uid}`)), getDoc(doc(db, `sesi/${ujianId}_${uid}/pengerjaan/${subtesId}`))]);
+    hasil = { sesi: sesi.data(), kerja: kerja.data() };
+  });
+  return hasil;
+}
+
+const pindahBatas = (ujianId, uid, subtesId, ms) =>
+  seed((db) => updateDoc(doc(db, `sesi/${ujianId}_${uid}/pengerjaan/${subtesId}`), { batas: Timestamp.fromMillis(ms) }));
+
+test("lanjutSaja melanjutkan subtes yang sudah dimulai, dan tidak pernah memulainya (A-223)", async () => {
+  await semaiTryout("lanjut");
+  const p = await peserta("lanjut", "peserta");
+  const lanjut = (subtesId) => p.panggil("mulaiSubtes", { ujianId: "lanjut", subtesId, lanjutSaja: true });
+  const belumDimulai = (e) => e.code === "functions/failed-precondition" && e.message.startsWith("Subtes ini belum dimulai.");
+
+  await assert.rejects(lanjut("pu"), belumDimulai);
+  assert.deepEqual(await dokumenKerja("lanjut", p.uid, "pu"), { sesi: undefined, kerja: undefined }, "tidak ada yang ditulis");
+
+  const mulai = await p.mulai("pu");
+  await p.jawab("pu", "a");
+  const lagi = await lanjut("pu");
+  assert.deepEqual([lagi.status, lagi.batas, lagi.jawaban], ["lanjut", mulai.batas, { pu1: "a" }]);
+  await p.kumpul("pu");
+  await assert.rejects(lanjut("pu"), /sudah selesai dikerjakan/);
+
+  // Subtes berikutnya belum dimulai: tetap ditolak, dan yang waktunya habis tetap ditutup.
+  await assert.rejects(lanjut("pm"), belumDimulai);
+  await p.mulai("pm");
+  await pindahBatas("lanjut", p.uid, "pm", Date.now() - 60_000);
+  assert.equal((await lanjut("pm")).status, "waktuHabis");
+  assert.equal((await dokumenKerja("lanjut", p.uid, "pm")).kerja.selesai, true);
+});
+
+test("pengumpulan otomatis tidak menutup subtes yang batasnya di server belum lewat (A-223)", async () => {
+  await semaiTryout("otomatis");
+  const p = await peserta("otomatis", "peserta");
+  const otomatis = (subtesId) => p.panggil("kumpulkanSubtes", { ujianId: "otomatis", subtesId, otomatis: true });
+  const { batas } = await p.mulai("pu");
+  await p.jawab("pu", "a");
+
+  const belum = await otomatis("pu");
+  assert.deepEqual([belum.belumHabis, belum.batas], [true, batas]);
+  assert.ok(Math.abs(belum.sekarang - Date.now()) < 60_000, `jam server ${belum.sekarang}`);
+  assert.equal("semuaSelesai" in belum, false);
+  assert.equal((await dokumenKerja("otomatis", p.uid, "pu")).kerja.selesai, false);
+  await p.jawab("pu", "b"); // jawabannya masih diterima
+
+  await pindahBatas("otomatis", p.uid, "pu", Date.now() - 1000);
+  assert.deepEqual(await otomatis("pu"), { semuaSelesai: false, benar: 0, jumlah: 1, kosong: 0 });
+
+  // Tombol Kumpulkan, batas pelanggaran, dan portal lama tidak mengirimnya: selalu menutup.
+  await p.mulai("pm");
+  const hasil = { semuaSelesai: true, benar: 0, jumlah: 1, kosong: 1 };
+  assert.deepEqual(await p.kumpul("pm"), hasil);
+  assert.deepEqual(await otomatis("pm"), hasil, "yang sudah terkumpul dijawab terkumpul walau batasnya masih di depan");
+});
+
+test("pengumpulan otomatis yang datang sedikit sebelum batas tetap menutup (A-223)", async () => {
+  await semaiTryout("sedikit");
+  const p = await peserta("sedikit", "peserta");
+  await p.mulai("pu");
+  await pindahBatas("sedikit", p.uid, "pu", Date.now() + 4000);
+  const hasil = await p.panggil("kumpulkanSubtes", { ujianId: "sedikit", subtesId: "pu", otomatis: true });
+  assert.deepEqual(hasil, { semuaSelesai: false, benar: 0, jumlah: 1, kosong: 1 });
+});

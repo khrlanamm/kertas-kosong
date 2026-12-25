@@ -16,4 +16,4 @@ Program ditutup dengan **Graduation & Gear Up** pada 21 April 2025, berisi apres
 
 ## Hasil
 
-15 peserta tercatat lolos UTBK-SNBT, yaitu di UNESA (5), UTM (3), UNAIR (2), ITS, Polije, PPNS, UNNES, dan Polinema.
+15 peserta tercatat lolos UTBK-SNBT, yaitu di Universitas Negeri Surabaya (5), Universitas Trunojoyo Madura (3), Universitas Airlangga (2), Institut Teknologi Sepuluh Nopember, Politeknik Negeri Jember, Politeknik Perkapalan Negeri Surabaya, Universitas Negeri Semarang, dan Politeknik Negeri Malang.

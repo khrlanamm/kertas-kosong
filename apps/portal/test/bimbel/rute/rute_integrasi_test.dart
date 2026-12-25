@@ -954,7 +954,7 @@ void main() {
         await kembali(tester, riwayat);
         expect(_lokasi(tester), '/daftar');
         expect(riwayat.alamat, ['/daftar'], reason: 'Kembali berikutnya meninggalkan portal');
-        expect(riwayat.judul, ['Pendaftaran | Portal Bimbel Ayo Kuliah']);
+        expect(riwayat.judul, ['Pendaftaran | Portal Ayo Kuliah']);
       });
 
       testWidgets('sesudah Keluar', (tester) async {
@@ -967,7 +967,7 @@ void main() {
         await kembali(tester, riwayat);
         expect(find.byType(HalamanMasuk), findsOneWidget);
         expect(riwayat.alamat, ['/masuk']);
-        expect(riwayat.judul, ['Masuk | Portal Bimbel Ayo Kuliah']);
+        expect(riwayat.judul, ['Masuk | Portal Ayo Kuliah']);
       });
 
       testWidgets('keluar dari akun tanpa profil lewat Data saya, lalu masuk dengan akun yang benar', (tester) async {
@@ -985,7 +985,7 @@ void main() {
         await kembali(tester, riwayat);
         expect(_lokasi(tester), '/beranda');
         expect(riwayat.alamat, ['/beranda']);
-        expect(riwayat.judul, ['Beranda | Portal Bimbel Ayo Kuliah']);
+        expect(riwayat.judul, ['Beranda | Portal Ayo Kuliah']);
       });
     });
   });
@@ -996,15 +996,15 @@ void main() {
     pasangJudulPeramban = judul.add;
     addTearDown(() => pasangJudulPeramban = asli);
     await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta));
-    expect(judul.last, 'Beranda | Portal Bimbel Ayo Kuliah');
+    expect(judul.last, 'Beranda | Portal Ayo Kuliah');
     unawaited(_router(tester).push('/data-saya'));
     await tester.pumpAndSettle();
-    expect(judul.last, 'Data saya | Portal Bimbel Ayo Kuliah');
+    expect(judul.last, 'Data saya | Portal Ayo Kuliah');
     _router(tester).pop();
     await tester.pumpAndSettle();
-    expect(judul.last, 'Beranda | Portal Bimbel Ayo Kuliah');
+    expect(judul.last, 'Beranda | Portal Ayo Kuliah');
     await _ke(tester, '/tidak-ada');
-    expect(judul.last, 'Portal Bimbel Ayo Kuliah');
+    expect(judul.last, 'Portal Ayo Kuliah');
   });
 
   group('profil dimuat ulang', () {

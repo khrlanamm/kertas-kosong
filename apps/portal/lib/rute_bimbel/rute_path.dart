@@ -110,7 +110,7 @@ abstract final class Rute {
 
   /// Editor program. [langkah] jadi query `tab` (info, struktur, pendaftaran, pendaftar, absen, penempatan, jadwal, poin,
   /// pemantauan, peringkat, lanjutan); null berarti langkah pertama. [bagian] jadi query `bagian`: bagian langkah yang dibuka,
-  /// mis. tab peran `tentor` di Pendaftaran.
+  /// mis. tab peran `tentor` di Pendaftaran, atau satu orang di Pendaftar (`{peran}/{uid}`).
   static String adminProgramEditor(String id, {String? langkah, String? bagian}) {
     final query = [
       if (langkah != null && langkah.isNotEmpty) 'tab=${Uri.encodeQueryComponent(langkah)}',

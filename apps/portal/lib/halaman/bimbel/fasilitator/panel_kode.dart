@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,26 +17,41 @@ const double padKartuKode = Jarak.s4;
 /// Lebar kartu kode untuk QR bersisi [ukuranQr]: QR, jarak dalam, dan garis kartu.
 double lebarKartuKode(double ukuranQr) => ukuranQr + 2 * padKartuKode + 2;
 
-/// Lebar kolom kode di samping QR (tata letak mendatar).
-const double _lebarKolomKode = 280;
+/// Lebar kolom kode di samping QR (tata letak mendatar), tersempit dan terlebar.
+const double _kolomKodeTersempit = 280;
+const double _kolomKodeTerlebar = 520;
 
-/// Layar bersama yang pendek dan lebar (ponsel lanskap): QR dan kode bersebelahan supaya keduanya terlihat tanpa menggulir.
-bool layarBersamaMendatar(BoxConstraints box) => box.maxHeight < 560 && box.maxWidth >= 600 && box.maxWidth > box.maxHeight;
+/// Layar bersama yang lebih lebar daripada tingginya (laptop, proyektor, ponsel lanskap): kode di samping QR, supaya QR bisa
+/// setinggi layar dan keduanya terlihat tanpa menggulir.
+bool layarBersamaMendatar(BoxConstraints box) => box.maxWidth >= 600 && box.maxWidth > box.maxHeight;
 
-/// Sisi QR untuk tata letak mendatar, disisakan ruang untuk judul dan [bawah] (mis. jumlah hadir).
-double ukuranQrMendatar(BoxConstraints box, {double bawah = 0}) => (box.maxHeight - 130 - bawah).clamp(150.0, 360.0);
+/// Sisi QR layar bersama mendatar: sebesar mungkin, karena peserta memindainya dari kursi belakang. Disisakan ruang untuk judul,
+/// kolom kode, dan [bawah] (mis. jumlah hadir).
+double ukuranQrMendatar(BoxConstraints box, {double bawah = 0}) =>
+    math.min(box.maxHeight - 130 - bawah, box.maxWidth - 2 * Jarak.s4 - lebarKartuKode(0) - Jarak.s5 - _kolomKodeTersempit).clamp(150.0, 900.0);
+
+/// Lebar kolom kode di samping QR bersisi [ukuranQr]. Angka kodenya ikut membesar bersama kolom ini.
+double lebarKolomKode(BoxConstraints box, double ukuranQr) =>
+    math.min(box.maxWidth - 2 * Jarak.s4 - lebarKartuKode(ukuranQr) - Jarak.s5, ukuranQr * 1.1).clamp(_kolomKodeTersempit, _kolomKodeTerlebar);
+
+/// Sisi QR layar bersama tegak (ponsel dan tablet): selebar layar. Di jendela yang hampir persegi menurut tingginya, supaya kode
+/// dan hitung mundur di bawah QR tidak terdorong keluar layar.
+double ukuranQrTegak(BoxConstraints box, {double bawah = 0}) =>
+    math.min(box.maxWidth - 2 * Jarak.s4 - lebarKartuKode(0), math.max(300.0, box.maxHeight - 390 - bawah)).clamp(180.0, 480.0);
 
 /// Kartu putih bersudut lebar tempat QR, kode, dan keadaan memuat tampil, supaya ukurannya tidak melompat.
 class KartuKode extends StatelessWidget {
-  const KartuKode({super.key, required this.ukuranQr, required this.child, this.mendatar = false});
+  const KartuKode({super.key, required this.ukuranQr, required this.child, this.lebarKolom});
 
   final double ukuranQr;
-  final bool mendatar;
+
+  /// Lebar kolom kode di samping QR; null berarti kodenya di bawah QR.
+  final double? lebarKolom;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: lebarKartuKode(ukuranQr) + (mendatar ? Jarak.s5 + _lebarKolomKode : 0),
+    width: lebarKartuKode(ukuranQr) + (lebarKolom == null ? 0 : Jarak.s5 + lebarKolom!),
     padding: const EdgeInsets.all(padKartuKode),
     decoration: BoxDecoration(
       color: Colors.white,
@@ -49,7 +66,7 @@ class KartuKode extends StatelessWidget {
 /// jam server tiap detik tanpa memanggil server; daftar kodenya diambil layar induk. Tidak memuat nama atau data peserta, jadi
 /// aman dibagikan lewat Meet.
 class PanelKode extends ConsumerWidget {
-  const PanelKode({super.key, required this.programId, this.pertemuanId, required this.kode, required this.ukuranQr, this.mendatar = false});
+  const PanelKode({super.key, required this.programId, this.pertemuanId, required this.kode, required this.ukuranQr, this.lebarKolom, this.peringatan});
 
   final String programId;
 
@@ -60,8 +77,11 @@ class PanelKode extends ConsumerWidget {
   /// Sisi kotak QR (piksel logis).
   final double ukuranQr;
 
-  /// Kode di samping QR, bukan di bawahnya.
-  final bool mendatar;
+  /// Lebar kolom kode di samping QR; null menaruh kodenya di bawah QR.
+  final double? lebarKolom;
+
+  /// Tampil di bawah kode dan hitung mundurnya, supaya tidak menggeser QR maupun kodenya.
+  final Widget? peringatan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,6 +92,7 @@ class PanelKode extends ConsumerWidget {
     if (tampil == null) {
       return KartuKode(
         ukuranQr: ukuranQr,
+        lebarKolom: lebarKolom,
         child: SizedBox.square(
           dimension: ukuranQr,
           child: const Center(child: Text('Menyiapkan kode...', textAlign: TextAlign.center)),
@@ -86,7 +107,7 @@ class PanelKode extends ConsumerWidget {
       url = '';
     }
 
-    final lebarKode = mendatar ? _lebarKolomKode : ukuranQr;
+    final lebarKode = lebarKolom ?? ukuranQr;
     final ukuranKode = (lebarKode / 6.2).clamp(36.0, 84.0);
     // Sepuluh detik terakhir: bilah dan hitungan berwarna peringatan (dengan kata yang sama, jadi tidak hanya warna).
     final hampir = tampil.sisaDetik <= 10;
@@ -94,6 +115,7 @@ class PanelKode extends ConsumerWidget {
     final qr = KodeQr(data: url, ukuran: ukuranQr, labelSemantik: 'Kode QR absen untuk dipindai peserta');
     final kolomKode = Column(
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text('Atau ketik kode ini', textAlign: TextAlign.center, style: tema.labelLarge?.copyWith(color: Warna.teksRedup)),
           const SizedBox(height: Jarak.s1),
@@ -126,32 +148,43 @@ class PanelKode extends ConsumerWidget {
           ),
           const SizedBox(height: Jarak.s3),
           _BarisKeadaan(
-            ikon: Icons.timer_outlined,
+            ikon: tampil.tanpaPengganti ? Icons.hourglass_empty : Icons.timer_outlined,
             warna: hampir ? nadaWaktu.ikon : Warna.tinta600,
             child: Text(
-              'Kode berganti dalam ${tampil.sisaDetik} detik',
+              tampil.tanpaPengganti ? 'Kode berikutnya belum tersedia.' : 'Kode berganti dalam ${tampil.sisaDetik} detik',
               textAlign: TextAlign.center,
               style: tema.titleSmall?.copyWith(color: hampir ? nadaWaktu.teks : Warna.tinta950, fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
-          const SizedBox(height: Jarak.s1),
-          _BarisKeadaan(
-            ikon: tampil.berikutnyaSiap ? Icons.check_circle_outline : Icons.hourglass_empty,
-            warna: tampil.berikutnyaSiap ? Nada.sukses.ikon : Warna.teksRedup,
-            child: Text(
-              tampil.berikutnyaSiap ? 'Kode berikutnya sudah siap.' : 'Menyiapkan kode berikutnya...',
-              textAlign: TextAlign.center,
-              style: tema.bodySmall,
+          if (!tampil.tanpaPengganti) ...[
+            const SizedBox(height: Jarak.s1),
+            _BarisKeadaan(
+              ikon: tampil.berikutnyaSiap ? Icons.check_circle_outline : Icons.hourglass_empty,
+              warna: tampil.berikutnyaSiap ? Nada.sukses.ikon : Warna.teksRedup,
+              child: Text(
+                tampil.berikutnyaSiap ? 'Kode berikutnya sudah siap.' : 'Menyiapkan kode berikutnya...',
+                textAlign: TextAlign.center,
+                style: tema.bodySmall,
+              ),
             ),
-          ),
+          ],
+          if (peringatan != null) ...[const SizedBox(height: Jarak.s3), peringatan!],
         ],
     );
     return KartuKode(
       ukuranQr: ukuranQr,
-      mendatar: mendatar,
-      child: mendatar
-          ? Row(children: [qr, const SizedBox(width: Jarak.s5), Expanded(child: kolomKode)])
-          : Column(mainAxisSize: MainAxisSize.min, children: [qr, const Divider(height: Jarak.s5), kolomKode]),
+      lebarKolom: lebarKolom,
+      child: lebarKolom == null
+          ? Column(mainAxisSize: MainAxisSize.min, children: [qr, const Divider(height: Jarak.s5), kolomKode])
+          : Row(
+              // Kolom kode di tengah tinggi QR. Bila kolomnya lebih tinggi (peringatan di layar pendek, teks besar), QR tetap di atas.
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                qr,
+                const SizedBox(width: Jarak.s5),
+                Expanded(child: ConstrainedBox(constraints: BoxConstraints(minHeight: ukuranQr), child: kolomKode)),
+              ],
+            ),
     );
   }
 }

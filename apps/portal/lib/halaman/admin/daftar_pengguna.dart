@@ -36,8 +36,14 @@ class HalamanDaftarPengguna extends ConsumerStatefulWidget {
 }
 
 class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
-  final _cari = TextEditingController();
-  FilterPengguna _filter = const FilterPengguna();
+  late final TextEditingController _cari;
+  bool _filterBuka = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cari = TextEditingController(text: ref.read(filterPenggunaProvider).cari);
+  }
 
   @override
   void dispose() {
@@ -47,14 +53,20 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
 
   Future<void> _ubahPeran(Pengguna p, Peran peran) async {
     if (p.peran == peran) return;
+    final admin = ref.read(semuaPenggunaProvider).value?.where((x) => x.admin).length ?? 0;
+    if (peran != Peran.admin && admin <= 1) {
+      tampilkanPesan(context, 'Kamu satu-satunya admin. Jadikan orang lain admin dulu.', galat: true);
+      return;
+    }
     final saya = ref.read(authProvider).value?.uid;
     final ya = await konfirmasi(
       context,
       judul: peran == Peran.admin ? 'Jadikan admin?' : 'Jadikan anggota biasa?',
       isi: peran == Peran.admin
           ? '${p.nama} (${p.email}) akan bisa melihat dan mengunduh data pribadi dan foto semua akun, mengelola semua program, pendaftar, '
-                'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.'
-          : '${p.nama} tidak lagi bisa membuka panel admin.${p.uid == saya ? ' Ini akun kamu sendiri.' : ''}',
+                'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.\n\n'
+                'Berandanya menjadi panel admin. Bila ia juga memegang kelas, tombol untuk tautan Meet, rekaman, dan materinya tidak lagi ada di berandanya.'
+          : '${p.nama} tidak lagi bisa membuka panel admin.${p.uid == saya ? ' Ini akun kamu sendiri, dan hanya admin lain yang bisa mengembalikannya.' : ''}',
       ya: 'Ubah peran',
       bahaya: p.uid == saya,
     );
@@ -67,14 +79,15 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     }
   }
 
-  void _reset() => setState(() {
-    _cari.clear();
-    _filter = const FilterPengguna();
-  });
+  void _atur(FilterPengguna filter) => ref.read(filterPenggunaProvider.notifier).atur(filter);
 
   @override
   Widget build(BuildContext context) {
     final semua = ref.watch(semuaPenggunaProvider);
+    // Kata cari yang berganti dari luar kolomnya: "Tampilkan semua", atau akun lain masuk.
+    ref.listen(filterPenggunaProvider.select((f) => f.cari), (_, cari) {
+      if (cari != _cari.text) _cari.text = cari;
+    });
     return Scaffold(
       appBar: AppBar(title: const Text('Pengguna'), actions: const [MenuAkun()]),
       body: semua.when(
@@ -90,7 +103,7 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     if (daftar.isEmpty) {
       return ListView(
         children: const [
-          Lebar(child: Kosong(ikon: Icons.people_outline, judul: 'Belum ada pengguna', pesan: 'Akun yang mendaftar di portal tampil di sini.')),
+          Lebar(child: Kosong(ikon: Icons.people_outline, judul: 'Belum ada pengguna', pesan: 'Akun yang sudah melengkapi profil tampil di sini.')),
         ],
       );
     }
@@ -100,8 +113,10 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     final program = programAsync.value ?? const <ProgramBimbel>[];
     final gabung = gabungPengguna(daftar, pendaftar, program);
 
-    final filter = _filter.denganCari(_cari.text);
-    final hasil = filter.terapkan(gabung);
+    final filter = ref.watch(filterPenggunaProvider);
+    // Selama pendaftarannya belum ada, semua akun tampak belum mendaftar: filter pendaftaran belum bisa dinilai.
+    final belumBisaDinilai = (filter.adaFilterPendaftaran || filter.belumMendaftar) && !(pendaftaranAsync.hasValue && programAsync.hasValue);
+    final hasil = belumBisaDinilai ? const <BarisPengguna>[] : filter.terapkan(gabung);
 
     final kepala = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,8 +124,8 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
         KolomCari(
           key: const ValueKey('cari-pengguna'),
           controller: _cari,
-          label: 'Cari nama, email, WhatsApp, Instagram, status, sekolah, kampus, atau kota',
-          padaUbah: () => setState(() {}),
+          label: 'Cari nama, kontak, sekolah, kota',
+          padaUbah: () => _atur(filter.denganCari(_cari.text)),
         ),
         const SizedBox(height: Jarak.s3),
         BarisFilterPengguna(
@@ -118,7 +133,10 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
           semua: gabung,
           program: program,
           pendaftaranSiap: !pendaftaranAsync.isLoading && !programAsync.isLoading,
-          padaUbah: (f) => setState(() => _filter = f.denganCari('')),
+          programSiap: programAsync.hasValue,
+          padaUbah: _atur,
+          buka: _filterBuka,
+          padaBuka: (v) => setState(() => _filterBuka = v),
         ),
         if (pendaftaranAsync.isLoading || programAsync.isLoading) ...[
           const SizedBox(height: Jarak.s2),
@@ -144,25 +162,31 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
             pesan: 'Pendaftaran yang dimuat mencapai batas ${Kontrak.batasPendaftarSemuaMaks}. Sebagian pendaftaran mungkin tidak tampil.',
           ),
         ],
-        const SizedBox(height: Jarak.s2),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Jarak.s2,
-          runSpacing: Jarak.s2,
-          children: [
-            RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
-            FilledButton.tonalIcon(
-              key: const ValueKey('ekspor-pengguna'),
-              // Tanpa daftar program atau pendaftaran, lembar Pendaftaran akan kosong tanpa penjelasan.
-              onPressed: hasil.isEmpty || !pendaftaranAsync.hasValue || !programAsync.hasValue || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, filter),
-              icon: const Icon(Icons.download_outlined),
-              label: Text('Ekspor (${hasil.length})'),
+        if (!belumBisaDinilai) ...[
+          const SizedBox(height: Jarak.s2),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s2,
+            children: [
+              RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
+              FilledButton.tonalIcon(
+                key: const ValueKey('ekspor-pengguna'),
+                // Tanpa daftar program atau pendaftaran, lembar Pendaftaran akan kosong tanpa penjelasan.
+                onPressed: hasil.isEmpty || !pendaftaranAsync.hasValue || !programAsync.hasValue || pendaftaranAsync.isLoading ? null : () => _ekspor(hasil, filter),
+                icon: const Icon(Icons.download_outlined),
+                label: Text('Ekspor (${hasil.length})'),
+              ),
+            ],
+          ),
+          const SizedBox(height: Jarak.s3),
+          if (hasil.isEmpty)
+            KosongSaring(
+              padaReset: () => _atur(const FilterPengguna()),
+              pesan: 'Coba kata lain atau hapus filter. Akun yang belum selesai mendaftar (email belum diverifikasi atau profil belum diisi) tidak tampil di sini.',
             ),
-          ],
-        ),
-        const SizedBox(height: Jarak.s3),
-        if (hasil.isEmpty) KosongSaring(padaReset: _reset, pesan: 'Coba kata lain atau hapus filter.'),
+        ],
       ],
     );
     // Bisa ratusan akun: dibangun malas, satu kartu per pengguna; foto dimuat hanya untuk kartu yang tampil.
@@ -185,50 +209,71 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
     );
   }
 
-  Future<void> _ekspor(List<BarisPengguna> hasil, FilterPengguna filter) async {
-    final denganFoto = hasil.where((b) => b.pengguna.adaFoto).map((b) => b.uid).toList();
-    final kemajuan = ValueNotifier<(int, int)>((0, denganFoto.length));
-    var batal = false;
-    var dialogTerbuka = true;
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        constraints: batasDialog,
-        scrollable: true,
-        title: const Text('Menyiapkan ekspor'),
-        content: ValueListenableBuilder<(int, int)>(
-          valueListenable: kemajuan,
-          builder: (context, k, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(k.$2 == 0 ? 'Menyusun berkas Excel.' : 'Mengambil foto ${k.$1}/${k.$2}'),
-              const SizedBox(height: Jarak.s3),
-              LinearProgressIndicator(value: k.$2 == 0 ? null : k.$1 / k.$2),
-            ],
-          ),
+  /// Isi ekspor [jumlah] akun, [berfoto] di antaranya punya foto: true dengan foto, false data saja, null batal.
+  Future<bool?> _tanyaIsiEkspor(int jumlah, int berfoto) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      constraints: batasDialog,
+      scrollable: true,
+      title: Text('Ekspor $jumlah pengguna'),
+      content: Text('Dengan foto: satu berkas ZIP berisi berkas Excel dan foto profil $berfoto akun. Data saja: hanya berkas Excel, dan langsung jadi.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        OutlinedButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Data saja (Excel)')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Data dan foto (ZIP)')),
+      ],
+    ),
+  );
+
+  /// Dialog kemajuan selagi foto diambil. Selesai saat dialognya tertutup.
+  Future<void> _tampilkanKemajuan(ValueNotifier<(int, int)> kemajuan, VoidCallback padaBatal) => showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      constraints: batasDialog,
+      scrollable: true,
+      title: const Text('Menyiapkan ekspor'),
+      content: ValueListenableBuilder<(int, int)>(
+        valueListenable: kemajuan,
+        builder: (context, k, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Mengambil foto ${k.$1}/${k.$2}'),
+            const SizedBox(height: Jarak.s3),
+            LinearProgressIndicator(value: k.$1 / k.$2),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              batal = true;
-              Navigator.of(context).pop();
-            },
-            child: const Text('Batal'),
-          ),
-        ],
       ),
-    ).then((_) => dialogTerbuka = false);
+      actions: [
+        TextButton(
+          onPressed: () {
+            padaBatal();
+            Navigator.of(context).pop();
+          },
+          child: const Text('Batal'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _ekspor(List<BarisPengguna> hasil, FilterPengguna filter) async {
+    final berfoto = [for (final b in hasil) if (b.pengguna.adaFoto) b.uid];
+    final denganFoto = berfoto.isEmpty ? false : await _tanyaIsiEkspor(hasil.length, berfoto.length);
+    if (denganFoto == null || !mounted) return;
+    final kemajuan = ValueNotifier<(int, int)>((0, berfoto.length));
+    var batal = false;
+    var dialogTerbuka = denganFoto;
+    if (denganFoto) _tampilkanKemajuan(kemajuan, () => batal = true).then((_) => dialogTerbuka = false);
 
     void tutup() {
       if (dialogTerbuka && mounted) Navigator.of(context, rootNavigator: true).pop();
     }
 
     try {
-      final foto = await ambilFotoEkspor(
+      final ambil = await ambilFotoEkspor(
         ref.read(fungsiBimbelProvider),
-        denganFoto,
+        denganFoto ? berfoto : const [],
         kemajuan: (a, b) => kemajuan.value = (a, b),
         batal: () => batal,
       );
@@ -236,17 +281,24 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
       final fileFoto = <String, String>{};
       final isiFoto = <String, Uint8List>{};
       for (var i = 0; i < hasil.length; i++) {
-        final f = foto[hasil[i].uid];
+        final f = ambil.foto[hasil[i].uid];
         if (f == null) continue;
         final jalur = namaBerkasFotoEkspor(i + 1, hasil[i].pengguna.nama, f.tipe);
         fileFoto[hasil[i].uid] = jalur;
         isiFoto[jalur] = f.bytes;
       }
-      final xlsx = buatXlsx(lembarEksporPengguna(hasil, filter, fileFoto: fileFoto));
-      final zip = zipEksporPengguna(xlsx, isiFoto);
+      final xlsx = buatXlsx(lembarEksporPengguna(hasil, filter, fileFoto: fileFoto, fotoGagal: ambil.gagal, tanpaFoto: !denganFoto));
+      final berkas = denganFoto ? zipEksporPengguna(xlsx, isiFoto) : xlsx;
       tutup();
-      await ref.read(pengunduhByteProvider)(namaBerkasEksporPengguna(DateTime.now()), zip, mime: 'application/zip');
-      if (mounted) tampilkanPesan(context, 'Ekspor ${hasil.length} pengguna dengan ${isiFoto.length} foto siap diunduh.');
+      await ref.read(pengunduhByteProvider)(namaBerkasEksporPengguna(DateTime.now(), denganFoto: denganFoto), berkas, mime: denganFoto ? 'application/zip' : mimeXlsx);
+      if (!mounted) return;
+      final gagal = ambil.gagal.length;
+      tampilkanPesan(
+        context,
+        'Ekspor ${hasil.length} pengguna${denganFoto ? ' dengan ${isiFoto.length} foto' : ''} siap diunduh.'
+        '${gagal == 0 ? '' : ' $gagal foto gagal diambil, lihat kolom File foto.'}',
+        lama: gagal == 0 ? null : const Duration(seconds: 10),
+      );
     } on UnsupportedError {
       tutup();
       if (mounted) tampilkanPesan(context, 'Unduh berkas hanya tersedia di versi web.', galat: true);
@@ -277,7 +329,8 @@ class _KartuPengguna extends StatelessWidget {
         if (b != null && b.trim().isNotEmpty) b.trim(),
     ].join(' · ');
     final kontak = gabung([p.email, p.noHp, if (p.instagram.isNotEmpty) '@${p.instagram}']);
-    final tempat = [p.kota, p.negara].where((x) => x.trim().isNotEmpty).join(', ');
+    // Yang tinggal di luar negeri: `kota` adalah kota asalnya di Indonesia.
+    final tempat = [p.luarNegeri ? p.kotaLuar : p.kota, p.negara].where((x) => x.trim().isNotEmpty).join(', ');
     final profil = gabung([labelJenjang[p.jenjang], instansi(p.isiProfil), if (p.kelas.isNotEmpty) 'Kelas ${p.kelas}', tempat]);
     final tampil = pendaftaran.take(3).toList();
     final sisa = pendaftaran.length - tampil.length;

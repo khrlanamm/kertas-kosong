@@ -89,6 +89,13 @@ abstract final class TeksPersetujuan {
       'Nama lengkapku tampil di daftar tim pengajar kelas yang kupegang dan bisa dilihat semua akun yang masuk ke portal ini, bukan '
       'hanya peserta program. Boleh dikosongkan; pendaftaranmu tetap diproses, dan yang tampil hanya nama depan dan inisialmu.';
 
+  /// Di bawah pilihan itu saat memperbarui pendaftaran yang izinnya sudah diberikan: kotaknya tetap mulai kosong.
+  static const String stafTampilTimSekarang = 'Sekarang nama lengkapmu tampil. Centang lagi bila ingin tetap begitu.';
+
+  /// Di layar sesudah menyimpan, bila izinnya berubah.
+  static String stafTampilTimBerubah({required bool lengkap}) =>
+      'Di tim pengajar, yang tampil ${lengkap ? 'nama lengkapmu' : 'hanya nama depan dan inisialmu'}.';
+
   static const String stafKesanggupanJudul = 'Aku sanggup mengikuti seluruh rangkaian program';
   static const String stafKesanggupan =
       'Aku bersedia hadir dan menjalankan tugas di semua fase program sesuai jadwal yang ditetapkan panitia.';

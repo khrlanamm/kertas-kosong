@@ -1,22 +1,53 @@
 ---
+import Icon from "./Icon.astro";
+
 interface Props {
   items: readonly string[];
+  /** Nama pita untuk tombol jedanya, mis. "pita kampus". */
+  nama: string;
   /** Berapa kali isi diulang. Naikkan bila isinya pendek, supaya pita tetap penuh di layar lebar. */
   salinan?: number;
   class?: string;
 }
 
-const { items, salinan = 2, class: className } = Astro.props;
+/** Dipasang di atas latar gelap: tulisan putih, garis fokus kuning. */
+const { items, nama, salinan = 2, class: className } = Astro.props;
 ---
 
-<div class:list={["pita", className]}>
-  {
-    Array.from({ length: salinan }, (_, i) => (
-      <ul class="pita-isi" aria-hidden={i === 0 ? undefined : "true"}>
-        {items.map((t) => (
-          <li class="whitespace-nowrap">{t}</li>
-        ))}
-      </ul>
-    ))
-  }
+<div class="latar-gelap relative" data-pita="jalan">
+  <div class:list={["pita mr-11 motion-reduce:mr-0", className]}>
+    {
+      Array.from({ length: salinan }, (_, i) => (
+        <ul class="pita-isi" aria-hidden={i === 0 ? undefined : "true"}>
+          {items.map((t) => (
+            <li class="whitespace-nowrap">{t}</li>
+          ))}
+        </ul>
+      ))
+    }
+  </div>
+  <button
+    type="button"
+    data-pita-tombol
+    data-nama={nama}
+    aria-label={`Jeda ${nama}`}
+    class="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full opacity-80 hover:opacity-100 focus-visible:opacity-100 focus-visible:-outline-offset-4"
+  >
+    <span data-pita-ikon="jeda"><Icon name="Pause" class="size-4" /></span>
+    <span data-pita-ikon="putar" class="hidden"><Icon name="Play" class="size-4" /></span>
+  </button>
 </div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-pita-tombol]").forEach((tombol) => {
+    const pita = tombol.closest<HTMLElement>("[data-pita]");
+    tombol.addEventListener("click", () => {
+      if (!pita) return;
+      const jeda = pita.dataset.pita !== "jeda";
+      pita.dataset.pita = jeda ? "jeda" : "jalan";
+      tombol.setAttribute("aria-label", `${jeda ? "Putar" : "Jeda"} ${tombol.dataset.nama}`);
+      tombol.querySelector('[data-pita-ikon="jeda"]')?.classList.toggle("hidden", jeda);
+      tombol.querySelector('[data-pita-ikon="putar"]')?.classList.toggle("hidden", !jeda);
+    });
+  });
+</script>

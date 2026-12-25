@@ -8,6 +8,7 @@ import 'package:portal/data/olahan_skor.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/olahan_skor/kartu_olahan_skor.dart';
 import 'package:portal/halaman/admin/tab_hasil.dart';
+import 'package:portal/layanan/repo.dart';
 
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
@@ -64,6 +65,19 @@ List<(String, String)> _baris(WidgetTester tester) {
         (r.cells[0].child as Text).data!,
       ),
   ];
+}
+
+/// Hanya catatan pengawasan satu peserta.
+class _RepoJejak implements Repo {
+  _RepoJejak(this.jejak);
+
+  final ({List<CatatanPengawasan> catatan, bool penuh}) jejak;
+
+  @override
+  Future<({List<CatatanPengawasan> catatan, bool penuh})> ambilJejak(String sesiId) async => jejak;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Finder _chip(String kunci) => find.byKey(ValueKey('saring-hasil-$kunci'));
@@ -124,6 +138,22 @@ void main() {
     expect(find.byType(DataTable), findsNothing);
     await _ketuk(tester, find.text('Tampilkan semua'));
     expect(_baris(tester), [('Ani', '1'), ('Budi', '2'), ('Citra', '3')]);
+  });
+
+  testWidgets('catatan pengawasan: kejadian dan waktunya, dan batas penyimpanannya disebut bila tercapai', (tester) async {
+    for (final penuh in [false, true]) {
+      await _pasang(
+        tester,
+        sumber: [
+          sesiUjianProvider.overrideWith((ref, id) => Stream.value(_tiga)),
+          repoProvider.overrideWithValue(_RepoJejak((catatan: [(subtesId: 'pk', jenis: 'salin', waktu: DateTime.utc(2027, 5, 3, 4))], penuh: penuh))),
+        ],
+      );
+      await _ketuk(tester, find.widgetWithText(TextButton, '2'));
+      expect(find.text('Catatan pengawasan: Budi'), findsOneWidget);
+      expect(find.text('Mencoba menyalin'), findsOneWidget);
+      expect(find.text('Hanya 300 catatan pertama tiap subtes yang disimpan.'), penuh ? findsOneWidget : findsNothing);
+    }
   });
 
   testWidgets('penjelasan skor di balik ikon info', (tester) async {

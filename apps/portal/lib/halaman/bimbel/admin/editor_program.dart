@@ -18,7 +18,7 @@ import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import '../../admin/admin_shell.dart' show AdminShell;
-import 'jadwal/kesiapan_provider.dart' show kesiapanLengkap, kesiapanProgramProvider;
+import 'jadwal/kesiapan_provider.dart' show kesiapanLengkap, kesiapanProgramProvider, kesiapanTerbukaProvider;
 import 'jadwal/pindah_langkah.dart';
 import 'langkah_absen_seminar.dart';
 import 'langkah_info.dart';
@@ -144,9 +144,10 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Baru menyimpan: ambil token dari kemunculan data berikutnya (itu hasil simpanan kita sendiri).
   bool _adopsi = false;
 
-  /// Program sebelum simpanan yang jawabannya hilang (koneksi putus atau batas waktu); null = tidak ada. Dokumen program
-  /// berikutnya yang menunjukkan apakah simpanan itu masuk.
-  ProgramBimbel? _sebelumPutus;
+  /// Simpanan yang jawabannya hilang (koneksi putus atau batas waktu): program sebelum simpanan itu dan nama langkahnya (bisa
+  /// lebih dari satu bila beberapa simpanan berturut-turut hilang); null = tidak ada. Dokumen program berikutnya yang menunjukkan
+  /// apakah simpanan itu masuk.
+  ({ProgramBimbel program, Set<String> langkah})? _putus;
   bool _konflik = false;
   List<String> _peringatan = const [];
 
@@ -242,7 +243,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _tokenSiap = false;
       _mengirim = false;
       _adopsi = false;
-      _sebelumPutus = null;
+      _putus = null;
       _konflik = false;
       _peringatan = const [];
       _langkah = tab;
@@ -271,6 +272,8 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     final daftar = _daftar(p);
     return daftar.any((d) => d.id == _langkah) ? _langkah : 'info';
   }
+
+  _DefLangkah _defAktif(ProgramBimbel p) => _daftar(p).firstWhere((d) => d.id == _langkahAktif(p));
 
   void _ke(String path) {
     final router = GoRouter.maybeOf(context);
@@ -343,11 +346,13 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     if (!await _bolehBuang('Muat ulang program?', 'Buang dan muat ulang') || !mounted) return;
     setState(() {
       _versi++;
+      // Langkahnya dibangun ulang: panel pendaftar yang ditunjuk alamat sudah pernah dibuka.
+      if (_langkah == 'pendaftar') _bagian = null;
       _berubah = false;
       _konflik = false;
       _tokenSiap = false;
       _adopsi = false;
-      _sebelumPutus = null;
+      _putus = null;
       _peringatan = const [];
     });
   }
@@ -355,6 +360,8 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Kirim satu langkah ke `kelolaProgram.simpan` dengan token konkurensi. Null bila berhasil, selain itu pesan galat.
   Future<String?> _simpan(Map<String, Object?> perubahan, {String? konfirmasi, bool diam = false}) async {
     final program = ref.read(programBimbelProvider(widget.programId)).value;
+    // Diambil sebelum menunggu: admin bisa sudah pindah langkah saat jawabannya hilang.
+    final langkah = program == null ? '' : _defAktif(program).label;
     setState(() => _mengirim = true);
     try {
       final hasil = await ref
@@ -364,7 +371,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       setState(() {
         _mengirim = false;
         _adopsi = true;
-        _sebelumPutus = null;
+        _putus = null;
         _konflik = false;
         _peringatan = hasil.peringatan;
       });
@@ -375,12 +382,12 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       final galat = GalatBimbel.dari(e);
       final basi = galat.pesan == pesanKonflikSimpan;
       // Simpanan sebelumnya belum tampak di dokumen: tokennya basi karena simpanan itu sendiri, bukan karena orang lain.
-      final olehSendiri = basi && (_adopsi || _sebelumPutus != null);
-      final pesan = olehSendiri ? 'Perubahan sebelumnya mungkin sudah tersimpan. Tunggu sebentar, lalu tekan Simpan lagi.' : galat.pesan;
+      final olehSendiri = basi && (_adopsi || _putus != null);
+      final pesan = olehSendiri ? pesanTungguSimpanan : galat.pesan;
       if (mounted) {
         setState(() {
           _mengirim = false;
-          if (galat.jawabanHilang) _sebelumPutus ??= program;
+          if (galat.jawabanHilang && program != null) _putus = (program: _putus?.program ?? program, langkah: {...?_putus?.langkah, langkah});
           if (basi && !olehSendiri) _konflik = true;
         });
         if (!diam) _pesan(pesan, galat: true);
@@ -390,19 +397,21 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   }
 
   /// Simpanan yang jawabannya hilang ternyata sudah masuk ke dokumen program. Isian di layar tetap, jadi admin masih bisa menekan
-  /// Simpan lagi. Nama tampil yang ikut berganti dihitung ulang seperti sesudah simpanan yang jawabannya sampai.
-  void _ternyataTersimpan({required bool namaBerganti}) {
+  /// Simpan lagi. [langkah] disebut karena admin bisa sudah pindah ke langkah lain yang isiannya belum disimpan. Nama tampil yang
+  /// ikut berganti dihitung ulang seperti sesudah simpanan yang jawabannya sampai.
+  void _ternyataTersimpan(Set<String> langkah, {required bool namaBerganti}) {
     if (!mounted) return;
+    final teks = 'Perubahan di langkah ${langkah.join(' atau ')} ternyata sudah tersimpan.';
     if (namaBerganti) {
-      _hitungUlang();
+      _hitungUlang(teks);
     } else {
-      _pesan('Perubahan tadi ternyata sudah tersimpan.');
+      _pesan(teks);
     }
   }
 
   /// Nama tampil berubah: hitung ulang skor sampai selesai (kontrak bagian 8.3).
-  Future<void> _hitungUlang() async {
-    if (mounted) _pesan('Perubahan disimpan. Menghitung ulang nama di peringkat.');
+  Future<void> _hitungUlang([String tersimpan = 'Perubahan disimpan.']) async {
+    if (mounted) _pesan('$tersimpan Menghitung ulang nama di peringkat.');
     try {
       await ref.read(fungsiBimbelProvider).hitungUlangSkorSemua(widget.programId);
       if (mounted) _pesan('Nama di peringkat sudah diperbarui.');
@@ -453,7 +462,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       'jadwal' => LangkahJadwal(key: kunci, programId: p.id, tepi: true),
       'poin' => LangkahPoin(key: kunci, konteks: konteks),
       'lanjutan' => LangkahLanjutan(key: kunci, konteks: konteks),
-      'pendaftar' => LangkahPendaftar(key: kunci, programId: p.id),
+      'pendaftar' => LangkahPendaftar(key: kunci, programId: p.id, bagian: _bagian),
       'absen' => LangkahAbsenSeminar(key: kunci, programId: p.id),
       'penempatan' => LangkahPenempatan(key: kunci, programId: p.id),
       'pemantauan' => LangkahPemantauan(key: kunci, programId: p.id),
@@ -615,10 +624,69 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     );
   }
 
+  /// Tombol panel kesiapan di bilah atas, untuk layar pendek yang sempit: di atas isiannya tidak ada tempat untuk panel itu. Null
+  /// bila tidak ada yang bisa ditampilkan (seminar yang lengkap, program yang tidak bisa diubah lagi).
+  Widget? _tombolKesiapan(ProgramBimbel p, String aktif) {
+    if (programBacaSaja(p)) return null;
+    final hasil = p.bimbel ? ref.watch(kesiapanProgramProvider(p.id)).value : null;
+    final butir = !p.bimbel
+        ? p.peranTanpaJenjang.length
+        : hasil == null
+        ? 0
+        : kesiapanLengkap(ref, p, hasil).tombol.length;
+    if (!p.bimbel && butir == 0) return null;
+    return IconButton(
+      key: const Key('buka-kesiapan'),
+      tooltip: butir == 0 ? 'Kesiapan program' : 'Kesiapan program, $butir butir',
+      onPressed: () => _bukaKesiapan(p, aktif),
+      icon: Badge(isLabelVisible: butir > 0, label: Text('$butir'), child: const Icon(Icons.fact_check_outlined)),
+    );
+  }
+
+  /// Panel kesiapan di jendela sendiri. Sama dengan membuka panel yang terlipat: hasilnya diperiksa ulang, dan panelnya tetap
+  /// terbuka bila layarnya diputar.
+  Future<void> _bukaKesiapan(ProgramBimbel p, String aktif) {
+    if (p.bimbel) {
+      ref.read(kesiapanTerbukaProvider(p.id).notifier).atur(true);
+      ref.invalidate(kesiapanProgramProvider(p.id));
+    }
+    return showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(Jarak.s3),
+        child: NamaDialog(
+          judul: 'Kesiapan program',
+          child: Padding(
+            padding: const EdgeInsets.all(Jarak.s2),
+            // Tombol Tutup di samping, bukan di bawah: tinggi layarnya sudah habis untuk daftar butirnya.
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: PanelKesiapan(
+                    programId: p.id,
+                    langkahAktif: aktif,
+                    gulirSemua: true,
+                    padaLangkah: (l, {bagian}) {
+                      Navigator.of(context).pop();
+                      _pilih(p, l, bagian: bagian);
+                    },
+                  ),
+                ),
+                IconButton(tooltip: 'Tutup', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Header editor: status dan penanda "Belum disimpan", lalu spanduk dan panel kesiapan, setinggi paling banyak [tinggiMaks].
   /// [ringkas] (ruang sempit: sedang mengetik di ponsel, atau layar pendek) menaruh tombol Simpan di baris status.
   /// [mengetik] hanya menampilkan baris status itu. [tanpaKesiapan] (ponsel saat isi sudah digulir turun, atau mendatar) hanya
-  /// menyembunyikan panel kesiapan: spanduk (catatan server sesudah Simpan, konflik) tetap terlihat.
+  /// menyembunyikan panel kesiapan (di layar pendek dibuka dari [_tombolKesiapan]): spanduk (catatan server sesudah Simpan,
+  /// konflik) tetap terlihat.
   ///
   /// Tiap bagian punya ruang gulirnya sendiri: baris status paling banyak setengah tinggi header, lalu spanduk dan panel
   /// berbagi sisanya (panel dua kali bagian spanduk). Kepala panel kesiapan dengan tombol lipatnya jadi selalu terlihat, tidak
@@ -806,18 +874,18 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _tokenSiap = true;
     }
     final ditulisSendiri = p.diperbaruiOleh == ref.watch(uidAktifProvider);
-    if (token != _token && !_mengirim && (_adopsi || _sebelumPutus != null)) {
+    if (token != _token && !_mengirim && (_adopsi || _putus != null)) {
       if (ditulisSendiri) {
         _token = token;
         // Dengan _adopsi, dokumen ini hasil simpanan yang sudah dijawab, bukan bukti untuk simpanan yang jawabannya hilang.
-        final sebelum = _adopsi ? null : _sebelumPutus;
-        if (sebelum != null) {
-          final namaBerganti = sebelum.tampilNama != p.tampilNama;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _ternyataTersimpan(namaBerganti: namaBerganti));
+        final putus = _adopsi ? null : _putus;
+        if (putus != null) {
+          final namaBerganti = putus.program.tampilNama != p.tampilNama;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _ternyataTersimpan(putus.langkah, namaBerganti: namaBerganti));
         }
       }
       _adopsi = false;
-      _sebelumPutus = null;
+      _putus = null;
     }
     final diubahLain = token != _token && !(_mengirim && ditulisSendiri);
     final aktif = _langkahAktif(p);
@@ -877,6 +945,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                 leading: BackButton(onPressed: _kembali),
                 title: JudulBilah(p.judul.isEmpty ? '(tanpa judul)' : p.judul),
                 actions: [
+                  if (pendek && !lebar) ?_tombolKesiapan(p, aktif),
                   IconButton(
                     tooltip: 'Lihat sebagai siswa',
                     onPressed: () {

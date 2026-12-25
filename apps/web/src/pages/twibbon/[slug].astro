@@ -2,6 +2,7 @@
 import Icon from "../../components/Icon.astro";
 import { daftarTwibbon, type Twibbon } from "../../data/twibbon";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { saat } from "../../lib/waktu";
 
 export function getStaticPaths() {
   return daftarTwibbon.map((twibbon) => ({ params: { slug: twibbon.slug }, props: { twibbon } }));
@@ -18,19 +19,24 @@ const { twibbon } = Astro.props as { twibbon: Twibbon };
   imageHeight={630}
   imageAlt={`Contoh ${twibbon.judul}`}
 >
-  <section class="garis-buku border-b border-tinta-100">
+  <section class="garis-buku border-b border-tinta-100 max-sm:[--garis:15%]">
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
       <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Twibbon</p>
       <h1 class="mt-3 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">{twibbon.judul}</h1>
       <p class="mt-4 max-w-2xl text-lg leading-relaxed text-slate-600">
-        Unggah fotomu, atur posisinya, lalu unduh dan bagikan. Fotomu diproses di perangkatmu sendiri dan tidak dikirim ke
+        {twibbon.untuk} Unggah fotomu, atur posisinya, lalu unduh dan bagikan. Fotomu diproses di perangkatmu sendiri dan tidak dikirim ke
         server kami.
       </p>
+      <noscript>
+        <p class="mt-4 max-w-2xl rounded-2xl bg-stabilo/60 p-4 font-medium text-slate-900">
+          Editor twibbon membutuhkan JavaScript. Nyalakan JavaScript di browser, lalu muat ulang halaman ini.
+        </p>
+      </noscript>
     </div>
   </section>
 
   <section
-    class="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-14"
+    class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:py-14"
     data-twibbon
     data-bingkai={twibbon.bingkai}
     data-lebar={twibbon.lebar}
@@ -45,7 +51,7 @@ const { twibbon } = Astro.props as { twibbon: Twibbon };
           height={twibbon.tinggi}
           tabindex="0"
           aria-label="Pratinjau twibbon. Seret untuk menggeser foto, tombol panah untuk menggeser, plus dan minus untuk memperbesar."
-          class="block h-auto w-full touch-none select-none outline-none focus-visible:ring-4 focus-visible:ring-tinta-300"
+          class="block h-auto w-full touch-none select-none focus-visible:outline-4 focus-visible:-outline-offset-4"
           style={`aspect-ratio:${twibbon.lebar}/${twibbon.tinggi}`}></canvas>
         <img
           data-bingkai-statis
@@ -70,15 +76,17 @@ const { twibbon } = Astro.props as { twibbon: Twibbon };
         <label class="flex items-center gap-3 text-sm font-medium text-slate-600">
           <Icon name="ZoomOut" class="size-5 shrink-0 text-tinta-500" />
           <span class="sr-only">Ukuran foto</span>
-          <input data-zoom type="range" min="1" max="4" step="0.01" value="1" class="w-full accent-tinta-600" />
+          <input data-zoom type="range" min="1" max="4" step="0.01" value="1" aria-valuetext="100 persen" class="w-full accent-tinta-600" />
           <Icon name="ZoomIn" class="size-5 shrink-0 text-tinta-500" />
         </label>
         <div class="flex flex-wrap justify-center gap-2">
           <button type="button" data-unduh class="tombol-utama"><Icon name="Download" class="size-4" /> Unduh</button>
           <button type="button" data-bagikan hidden class="tombol-utama"><Icon name="Share2" class="size-4" /> Bagikan</button>
-          <button type="button" data-ganti class="tombol-kedua"><Icon name="RefreshCw" class="size-4" /> Ganti foto</button>
-          <button type="button" data-atur-ulang class="tombol-kedua"><Icon name="Undo2" class="size-4" /> Atur ulang</button>
-          <button type="button" data-hapus class="tombol-kedua"><Icon name="Trash2" class="size-4" /> Hapus foto</button>
+        </div>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" data-ganti class="tombol-kedua px-3" aria-label="Ganti foto"><Icon name="RefreshCw" class="size-4" /> Ganti</button>
+          <button type="button" data-atur-ulang class="tombol-kedua px-3"><Icon name="Undo2" class="size-4" /> Atur ulang</button>
+          <button type="button" data-hapus class="tombol-kedua px-3" aria-label="Hapus foto"><Icon name="Trash2" class="size-4" /> Hapus</button>
         </div>
       </div>
 
@@ -96,7 +104,7 @@ const { twibbon } = Astro.props as { twibbon: Twibbon };
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-stabilo text-sm font-bold text-tinta-900">
                   {i + 1}
                 </span>
-                <span class="pt-0.5 [&_a]:font-semibold [&_a]:text-tinta-700 [&_a]:underline" set:html={langkah} />
+                <span class="min-w-0 pt-0.5 wrap-anywhere [&_a]:font-semibold [&_a]:text-tinta-700 [&_a]:underline" set:html={langkah} />
               </li>
             ))
           }
@@ -104,11 +112,22 @@ const { twibbon } = Astro.props as { twibbon: Twibbon };
       </div>
 
       <div>
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-2xl font-bold tracking-tight">Caption</h2>
           <button type="button" data-salin class="tombol-kedua"><Icon name="Copy" class="size-4" /> <span data-salin-label>Salin caption</span></button>
         </div>
-        <p data-caption class="mt-4 whitespace-pre-line rounded-2xl border border-tinta-100 bg-white p-5 text-[15px] leading-relaxed text-slate-700 shadow-sm">{twibbon.caption}</p>
+        <div data-caption class="mt-4 space-y-5 wrap-anywhere rounded-2xl border border-tinta-100 bg-white p-5 text-[15px] leading-relaxed text-slate-700 shadow-sm">
+          {twibbon.caption.map((p) => (typeof p === "string" ? <p>{p}</p> : <p {...saat(p)}>{p.teks}</p>))}
+        </div>
+        {
+          twibbon.daftar && (
+            <p class="mt-4 text-sm" {...saat({ sampai: twibbon.daftar.sampai })}>
+              <a href={twibbon.daftar.href} class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">
+                {twibbon.daftar.teks}
+              </a>
+            </p>
+          )
+        }
       </div>
     </div>
   </section>

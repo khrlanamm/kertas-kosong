@@ -191,12 +191,21 @@ describe("privasi.astro: alat kelas dan versi kebijakan", () => {
     for (const v of ["2026-1", "26-12", "2026-12-5", "2026-12-05x", "2026/12/05"]) assert.doesNotMatch(v, pola, v);
   });
 
-  test("tanggal pembaruan sama dengan tanggal versi kebijakan", () => {
-    const [tahun, bulan, hari] = S.VERSI_KEBIJAKAN.split("-");
-    // Keputusan pemilik 5 Desember 2026: tanggal "Terakhir diperbarui" adalah tanggal terbit yang sebenarnya, sama dengan versi.
-    const label = `${Number(hari)} ${NAMA_BULAN[Number(bulan) - 1]} ${tahun}`;
-    const pola = new RegExp(`(?<!${HURUF_ANGKA})Terakhir diperbarui ${label}(?!${HURUF_ANGKA})`, "iu");
-    assert.match(teks, pola, `halaman harus berbunyi "Terakhir diperbarui ${label}"`);
+  test("tanggal pembaruan adalah tanggal yang sah dan tidak lebih tua dari versi kebijakan", () => {
+    // Tanggal berubah setiap kali isi berubah; versi hanya naik bila perubahannya memerlukan persetujuan baru.
+    const m = teks.match(/Terakhir diperbarui (\d{1,2}) (\p{L}+) (\d{4})/u);
+    assert.ok(m, 'halaman harus berbunyi "Terakhir diperbarui <tanggal> <bulan> <tahun>"');
+    const bulan = NAMA_BULAN.indexOf(m[2]) + 1;
+    assert.ok(bulan > 0, `nama bulan "${m[2]}" tidak dikenal`);
+    const iso = `${m[3]}-${String(bulan).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    assert.ok(iso >= S.VERSI_KEBIJAKAN, `tanggal pembaruan ${iso} lebih tua dari versi ${S.VERSI_KEBIJAKAN}`);
+  });
+
+  test("setiap tautan daftar isi menuju judul yang ada, dan setiap judul ada di daftar isi", () => {
+    const daftarIsi = [...sumber.matchAll(/\{ id: "([a-z0-9-]+)", judul:/g)].map((m) => m[1]);
+    const judul = [...sumber.matchAll(/<h2 id="([a-z0-9-]+)">/g)].map((m) => m[1]);
+    assert.ok(judul.length > 10, "judul bagian tidak terbaca");
+    assert.deepEqual(daftarIsi, judul);
   });
 });
 

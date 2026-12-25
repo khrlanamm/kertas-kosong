@@ -74,10 +74,14 @@ class _PanelHadirSeminarState extends ConsumerState<PanelHadirSeminar> {
 
   Future<void> _hapus(PendaftarProgram d) async {
     final nama = _namaTampil(d);
+    // Sekolah membedakan dua orang bernama sama. Sertifikat sengaja tidak ikut dicabut: pencabutannya tidak bisa dibatalkan,
+    // sedangkan hadir bisa ditandai lagi.
+    final sekolah = sekolahAtauKampus(d);
     final ya = await konfirmasi(
       context,
       judul: 'Hapus hadir $nama?',
-      isi: '$nama akan tercatat belum hadir di seminar ini. Kamu bisa menandainya hadir lagi nanti.',
+      isi: '$nama${sekolah.isEmpty ? '' : ' ($sekolah)'} akan tercatat belum hadir di seminar ini. Kamu bisa menandainya hadir lagi nanti. '
+          'Sertifikat yang sudah disiapkan untuknya tidak ikut dicabut. Cabut di langkah Sertifikat bila ia memang tidak hadir.',
       ya: 'Hapus hadir',
       bahaya: true,
     );
@@ -281,8 +285,8 @@ class StatistikHadirSeminar extends StatelessWidget {
   }
 }
 
-/// Satu baris daftar hadir seminar. Belum hadir: nama, sekolah, dan **Tandai hadir**. Sudah hadir: nama, jam, cara, dan
-/// **Hapus hadir**. Menunggu keputusan: nama, sekolah, dan petunjuk untuk menerimanya dulu (tidak bisa ditandai).
+/// Satu baris daftar hadir seminar. Belum hadir: nama, sekolah, dan **Tandai hadir**. Sudah hadir: nama, jam, cara, sekolah,
+/// dan **Hapus hadir**. Menunggu keputusan: nama, sekolah, dan petunjuk untuk menerimanya dulu (tidak bisa ditandai).
 class _BarisHadirSeminar extends StatelessWidget {
   const _BarisHadirSeminar({
     required this.pendaftar,
@@ -320,8 +324,8 @@ class _BarisHadirSeminar extends StatelessWidget {
             if (hadir != null) ...[
               _Keterangan(ikon: Icons.schedule, teks: 'Hadir ${formatJam(hadir.waktu)}'),
               Label(hadir.cara.label, nada: hadir.cara == CaraHadir.manual ? Nada.info : Nada.sukses),
-            ] else if (sekolah.isNotEmpty)
-              _Keterangan(ikon: Icons.school_outlined, teks: sekolah),
+            ],
+            if (sekolah.isNotEmpty) _Keterangan(ikon: Icons.school_outlined, teks: sekolah),
             if (menunggu) const Label('Menunggu', nada: Nada.peringatan),
           ],
         ),

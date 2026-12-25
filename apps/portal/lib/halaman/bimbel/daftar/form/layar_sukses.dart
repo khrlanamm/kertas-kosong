@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/bimbel/teks_persetujuan.dart';
 import '../../../../data/model.dart' show StatusPendaftar;
 import '../../../../tema.dart';
 import '../../../../widget/umum.dart';
@@ -8,7 +9,15 @@ import '../../../kabar/tombol_pesan_penerimaan.dart';
 /// Layar konfirmasi setelah pendaftaran terkirim (atau perubahan tersimpan). Yang langsung diterima bisa membuka pesan
 /// penerimaannya dari sini: popupnya tidak muncul di halaman formulir (`ruteBolehPopup`).
 class LayarSukses extends StatelessWidget {
-  const LayarSukses({super.key, required this.programId, required this.status, required this.ubah, required this.seminar, required this.padaLanjut});
+  const LayarSukses({
+    super.key,
+    required this.programId,
+    required this.status,
+    required this.ubah,
+    required this.seminar,
+    required this.padaLanjut,
+    this.namaTim,
+  });
 
   final String programId;
   final StatusPendaftar status;
@@ -16,6 +25,9 @@ class LayarSukses extends StatelessWidget {
   /// Mode ubah: data diperbarui, bukan pendaftaran baru.
   final bool ubah;
   final bool seminar;
+
+  /// Tentor atau fasilitator yang izin tampil namanya berubah: true bila sekarang nama lengkap. Null bila tidak berubah.
+  final bool? namaTim;
 
   /// Lanjut ke beranda (bimbel) atau halaman program (seminar).
   final VoidCallback padaLanjut;
@@ -25,7 +37,10 @@ class LayarSukses extends StatelessWidget {
     final diterima = status == StatusPendaftar.diterima;
     final judul = ubah ? 'Perubahan tersimpan' : 'Pendaftaranmu terkirim';
     final pesan = ubah
-        ? 'Datamu sudah diperbarui. Status pendaftaranmu: ${status.label.toLowerCase()}.'
+        ? [
+            'Datamu sudah diperbarui. Status pendaftaranmu: ${status.label.toLowerCase()}.',
+            if (namaTim case final lengkap?) TeksPersetujuan.stafTampilTimBerubah(lengkap: lengkap),
+          ].join(' ')
         : diterima
         ? (seminar ? 'Kamu langsung terdaftar. Sampai jumpa di acara!' : 'Selamat, kamu langsung diterima. Buka beranda untuk melihat langkah berikutnya.')
         : 'Pendaftaranmu sudah masuk dan menunggu ditinjau panitia. Kamu bisa memantau statusnya di ${seminar ? 'halaman program' : 'beranda'}.';

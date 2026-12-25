@@ -25,7 +25,7 @@ const kartu = pendaftaran
 ---
 
 <!-- Google menolak login dari browser bawaan aplikasi. Kotak ini dibuka skrip di bawah hanya bila halaman dibuka dari sana. -->
-<div data-dalam-aplikasi data-nosnippet hidden class="mb-4 rounded-2xl bg-stabilo p-5 text-slate-900">
+<div data-dalam-aplikasi data-nosnippet hidden class="latar-terang mb-4 rounded-2xl bg-stabilo p-5 text-slate-900">
   <p class="font-bold">Kamu membuka halaman ini di dalam Instagram, TikTok, atau aplikasi lain.</p>
   <p class="mt-1 text-sm leading-relaxed">
     Untuk masuk dengan Google, salin tautan ini lalu tempel di Chrome atau Safari. Daftar dengan email tetap bisa dari sini.
@@ -44,7 +44,7 @@ const kartu = pendaftaran
         <div
           {...atributDaftar(p, status)}
           class:list={[
-            "kartu-daftar kartu-angkat relative flex flex-1 flex-col rounded-2xl bg-white p-5 text-slate-900",
+            "kartu-daftar latar-terang kartu-angkat relative flex flex-1 flex-col rounded-2xl bg-white p-5 text-slate-900",
             latar === "terang" && "border border-tinta-100",
           ]}
         >

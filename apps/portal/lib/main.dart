@@ -7,10 +7,12 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'app.dart';
 import 'konfigurasi.dart';
 import 'util/bimbel/draf_form.dart';
+import 'util/pembaca_layar.dart';
 import 'util/siap.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  aturLabelPembacaLayar('Aktifkan dukungan pembaca layar');
   usePathUrlStrategy();
   // Alamat di browser ikut berubah saat memakai context.push, supaya halaman bisa dimuat ulang atau dibagikan.
   GoRouter.optionURLReflectsImperativeAPIs = true;

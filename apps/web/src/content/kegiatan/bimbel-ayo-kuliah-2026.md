@@ -19,6 +19,6 @@ Program ini diikuti **171 siswa dari 50 sekolah dan 15 kota**. Sebanyak 74,3 per
 ## Hasil
 
 - Rerata skor tryout naik 6 persen, dari 486,46 pada Tryout 1 menjadi 514,81 pada Tryout 2.
-- 15 peserta tercatat lolos SNBT, yaitu di UNESA (7), Universitas Negeri Malang (2), UTM (2), ITERA, Universitas Jember, UPN Veteran Jawa Timur, dan Universitas Brawijaya.
+- 15 peserta tercatat lolos SNBT, yaitu di Universitas Negeri Surabaya (7), Universitas Negeri Malang (2), Universitas Trunojoyo Madura (2), Institut Teknologi Sumatera, Universitas Jember, UPN Veteran Jawa Timur, dan Universitas Brawijaya.
 
 Program ditutup dengan acara Graduation & Gear Up. Selengkapnya tentang program ini ada di halaman [Bimbel Ayo Kuliah](/bimbel).

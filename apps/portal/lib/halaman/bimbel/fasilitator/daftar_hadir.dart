@@ -20,8 +20,19 @@ import '../../../widget/umum.dart';
 import 'dialog_tambah_hadir.dart';
 import 'penyedia_fasilitator.dart';
 
-/// Pesan galat bonus, sama dengan pesan server (kontrak 8.6).
-String pesanBonusSalah(int maks) => 'Bonus harus bilangan bulat 0 sampai $maks.';
+/// Bonus [nama] yang bukan bilangan bulat 0..[maks] ditolak di sini, sebelum ada yang dikirim. Server menolaknya dengan pesan yang
+/// sama tanpa nama (kontrak 8.6).
+String pesanBonusSalah(String nama, int maks) => 'Bonus $nama harus bilangan bulat 0 sampai $maks. Belum ada bonus yang disimpan.';
+
+/// Mengapa fasilitator belum atau tidak lagi bisa mengubah kehadiran [p] (hadir manual, bonus, hapus hadir; jendela kontrak, juga
+/// ditegakkan server); null bila bisa. Admin tidak dibatasi.
+String? alasanKehadiranTertahan(ProgramBimbel program, Pertemuan p, DateTime sekarang, {required bool admin}) {
+  final mulai = p.mulai;
+  if (admin || mulai == null || p.selesai == null || p.dalamJendelaManual(sekarang, program.poin.abstrakHari)) return null;
+  return sekarang.isBefore(mulai)
+      ? 'Hadir manual, bonus, dan hapus hadir bisa dipakai mulai ${formatTanggalSingkat(mulai)}.'
+      : 'Batas waktu mengubah kehadiran pertemuan ini sudah lewat. Hubungi panitia bila masih ada yang perlu diperbaiki.';
+}
 
 /// Bonus dari [teks] bila bilangan bulat 0..[maks], selain itu null.
 int? uraiBonus(String teks, int maks) {
@@ -62,13 +73,17 @@ class PengendaliBonus extends ChangeNotifier {
 /// per baris, pencarian nama, tambah hadir manual, dan hapus hadir. Hanya untuk fasilitator slot dan admin; jangan dibagikan
 /// lewat Meet. Dengan [pengendali], tombol Simpan bonus tidak tampil di sini tetapi di bilah bawah halaman induk.
 class DaftarHadir extends ConsumerStatefulWidget {
-  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false, this.pengendali});
+  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false, this.tertahan, this.pengendali});
 
   final ProgramBimbel program;
   final Pertemuan pertemuan;
 
   /// Program selesai: hanya tampil, tanpa aksi.
   final bool bacaSaja;
+
+  /// Mengapa kehadiran sedang tidak bisa diubah ([alasanKehadiranTertahan]): tombol dan kolomnya mati, dan kalimat ini tampil di
+  /// bawah tombolnya. Null bila bisa.
+  final String? tertahan;
 
   final PengendaliBonus? pengendali;
 
@@ -81,7 +96,12 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
   late final Map<String, String> _teksBonus = widget.pengendali?._teks ?? {};
   bool _menyimpan = false;
   String? _uidDihapus;
+
+  /// Simpan bonus baru saja ditolak karena isian yang salah; null lagi begitu ada bonus yang diubah.
   String? _galatBonus;
+
+  /// Baris yang sedang tampil, per uid.
+  final Map<String, GlobalKey<_BarisHadirState>> _kunciBaris = {};
 
   /// Kunci kumpulan uid tanpa nama yang sudah pernah memicu pembacaan ulang skor (mencegah putaran tanpa akhir).
   String _kunciNamaDicoba = '';
@@ -148,14 +168,19 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     return hasil;
   }
 
-  Future<void> _simpanBonus(List<Absen> daftar) async {
+  Future<void> _simpanBonus(List<Absen> daftar, Map<String, String> nama) async {
     final ubahan = _berubah(daftar);
     final kirim = <BonusPeserta>[];
     for (final a in ubahan) {
       final n = uraiBonus(_teksBonus[a.uid]!, _bonusMaks);
       if (n == null) {
-        // Tanpa SnackBar: ia menutupi kolom terbawah, yaitu kolom yang harus dibetulkan. Kolomnya sendiri bertanda merah.
-        setState(() => _galatBonus = pesanBonusSalah(_bonusMaks));
+        // Tanpa SnackBar: ia menutupi kolom terbawah, yaitu kolom yang harus dibetulkan. Barisnya sendiri yang ditunjukkan, karena
+        // tombol Simpan ada di bilah bawah dan barisnya bisa jauh di luar layar atau tersembunyi oleh pencarian.
+        setState(() {
+          if (_kunciBaris[a.uid]?.currentState == null) _cari.clear();
+          _galatBonus = pesanBonusSalah(labelNama(nama[a.uid] ?? ''), _bonusMaks);
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) => _kunciBaris[a.uid]?.currentState?.tunjukkan());
         return;
       }
       kirim.add(BonusPeserta(uid: a.uid, bonus: n));
@@ -249,7 +274,8 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
     final lintas = daftar.where((a) => a.lintasKelas).length;
     final berubah = _berubah(daftar);
     final sibuk = _menyimpan || _uidDihapus != null;
-    final simpan = widget.bacaSaja || sibuk || berubah.isEmpty ? null : () => _simpanBonus(daftar);
+    final tertahan = widget.tertahan;
+    final simpan = widget.bacaSaja || tertahan != null || sibuk || berubah.isEmpty ? null : () => _simpanBonus(daftar, nama);
     final pengendali = widget.pengendali;
     if (pengendali != null) {
       // Setelah bingkai: halaman induk membangun ulang bilah bawahnya, dan itu tidak boleh terjadi di tengah build ini.
@@ -281,7 +307,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
             runSpacing: Jarak.s2,
             children: [
               OutlinedButton.icon(
-                onPressed: sibuk ? null : _tambah,
+                onPressed: sibuk || tertahan != null ? null : _tambah,
                 icon: const Icon(Icons.person_add_alt_1_outlined),
                 label: const Text('Tambah hadir manual'),
               ),
@@ -290,11 +316,11 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
           ),
         if (!widget.bacaSaja) ...[
           const SizedBox(height: Jarak.s2),
-          Text('Bonus per peserta: 0 sampai $_bonusMaks poin.', style: tema.textTheme.bodySmall),
+          Text(tertahan ?? 'Bonus per peserta: 0 sampai $_bonusMaks poin.', style: tema.textTheme.bodySmall),
         ],
         if (_galatBonus != null) ...[
           const SizedBox(height: Jarak.s2),
-          Spanduk(nada: Nada.bahaya, pesan: _galatBonus!),
+          Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galatBonus!),
         ],
         const SizedBox(height: Jarak.s3),
         if (daftar.length > 1) ...[
@@ -314,12 +340,14 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
               key: ValueKey(a.uid),
               padding: const EdgeInsets.only(bottom: Jarak.s2),
               child: _BarisHadir(
+                key: _kunciBaris[a.uid] ??= GlobalKey(),
                 absen: a,
                 nama: labelNama(nama[a.uid] ?? ''),
                 bonusMaks: _bonusMaks,
                 teksAwal: _teksBonus[a.uid],
                 bacaSaja: widget.bacaSaja,
-                sibuk: sibuk,
+                sibuk: sibuk || tertahan != null,
+                ditolak: _galatBonus != null,
                 menghapus: _uidDihapus == a.uid,
                 padaUbah: (teks) => setState(() {
                   _teksBonus[a.uid] = teks;
@@ -355,12 +383,14 @@ class TombolSimpanBonus extends StatelessWidget {
 
 class _BarisHadir extends StatefulWidget {
   const _BarisHadir({
+    super.key,
     required this.absen,
     required this.nama,
     required this.bonusMaks,
     required this.teksAwal,
     required this.bacaSaja,
     required this.sibuk,
+    required this.ditolak,
     required this.menghapus,
     required this.padaUbah,
     required this.padaFokus,
@@ -373,6 +403,10 @@ class _BarisHadir extends StatefulWidget {
   final String? teksAwal;
   final bool bacaSaja;
   final bool sibuk;
+
+  /// Simpan bonus ditolak: kolom yang salah menulis batasnya. Sebelum itu cukup bingkai merah, supaya baris tidak bergeser selagi
+  /// mengetik.
+  final bool ditolak;
   final bool menghapus;
   final ValueChanged<String> padaUbah;
 
@@ -395,6 +429,9 @@ class _BarisHadirState extends State<_BarisHadir> {
   }
 
   void _saatFokusBerubah() => widget.padaFokus(_fokus.hasFocus);
+
+  /// Gulir ke baris ini dan fokuskan kolom bonusnya.
+  Future<void> tunjukkan() => tunjukkanDiLayar(context, posisi: 0.3, fokus: _fokus);
 
   @override
   void didUpdateWidget(_BarisHadir lama) {
@@ -468,6 +505,7 @@ class _BarisHadirState extends State<_BarisHadir> {
                 label: Text('Bonus', semanticsLabel: 'Bonus ${widget.nama}'),
                 counterText: '',
                 isDense: false,
+                errorText: salah && widget.ditolak ? 'Isi 0 sampai ${widget.bonusMaks}' : null,
                 enabledBorder: salah ? const OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: Warna.salah, width: 2)) : null,
                 suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
               ),

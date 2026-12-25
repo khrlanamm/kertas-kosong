@@ -1,9 +1,9 @@
 ---
+import AjakanTerlibat from "../components/AjakanTerlibat.astro";
 import Foto from "../components/Foto.astro";
 import HpLayar from "../components/HpLayar.astro";
 import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
-import PortalSegera from "../components/PortalSegera.astro";
 import { site } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
@@ -11,12 +11,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 const fiturPortal = [
   {
     ikon: "ClipboardCheck",
-    judul: "Pendaftaran tiga peran",
-    isi: "Daftar sebagai peserta, tentor, atau fasilitator. Profil dan foto profil dilengkapi di portal, lalu panitia menyeleksi.",
+    judul: "Pendaftaran bimbel dan seminar",
+    isi: "Daftar sebagai peserta seminar, peserta bimbel, tentor, atau fasilitator. Untuk bimbel, panitia menyeleksi pendaftar.",
   },
   {
     ikon: "LayoutDashboard",
-    judul: "Dashboard per peran",
+    judul: "Dasbor per peran",
     isi: "Peserta, tentor, dan fasilitator melihat jadwal, tautan Google Meet, rekaman, dan materi sesuai perannya.",
   },
   {
@@ -48,13 +48,13 @@ const fiturPortal = [
   </PageHero>
 
   <!-- Portal Ayo Kuliah -->
-  <section id="portal-bimbel" class="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
+  <section id="portal-bimbel" class="mx-auto grid grid-cols-1 max-w-6xl scroll-mt-20 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
     <div>
       <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">{site.portalNama}</p>
       <h2 class="mt-2 text-3xl font-extrabold tracking-tight">Satu portal untuk seluruh program bimbel</h2>
       <p class="mt-4 text-lg leading-relaxed text-slate-600">
         {site.portalNama} mengurus program bimbel dari pendaftaran sampai penutupan. Peserta, tentor, dan
-        fasilitator masuk dengan akun Google atau email yang sudah diverifikasi, lalu mendapat dashboard sendiri berisi
+        fasilitator masuk dengan akun Google atau email yang sudah diverifikasi, lalu mendapat dasbor sendiri berisi
         jadwal tiga fase, tautan Google Meet, rekaman, dan materi.
       </p>
       <p class="mt-4 text-slate-600">Versi web sudah bisa dipakai, dan versi Android menyusul.</p>
@@ -69,7 +69,7 @@ const fiturPortal = [
         )
       }
     </div>
-    <ul data-urut class="grid gap-3 sm:grid-cols-2">
+    <ul data-urut class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {
         fiturPortal.map(({ ikon, judul, isi }) => (
           <li class="rounded-2xl border border-tinta-100 bg-white p-5 shadow-sm">
@@ -86,7 +86,7 @@ const fiturPortal = [
 
   <!-- Mandu -->
   <section id="mandu" class="scroll-mt-20 border-y border-tinta-100 bg-white">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
+    <div class="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
       <div class="lg:order-2">
         <div class="flex items-center gap-4">
           <Foto src="digital/mandu-logo.png" alt="Logo Mandu Teman Ngadu" widths={[128, 256]} sizes="4rem" class="size-16 rounded-2xl" />
@@ -102,8 +102,8 @@ const fiturPortal = [
         </p>
         <p class="mt-4 text-slate-600">
           Siswa bisa melapor, curhat, menyampaikan aspirasi, meminta bantuan, dan mendapat edukasi, dan identitasnya bisa
-          dirahasiakan saat melapor. Pihak sekolah memantau laporan lewat dasbor{" "}
-          <a href="https://teman-ngadu.web.app" target="_blank" rel="noopener noreferrer" class="font-medium text-tinta-700 underline underline-offset-2">teman-ngadu.web.app</a>.
+          dirahasiakan saat melapor. Pihak sekolah memantau laporan lewat{" "}
+          <a href="https://teman-ngadu.web.app" target="_blank" rel="noopener noreferrer" class="font-medium text-tinta-700 underline underline-offset-2">dasbor web</a>.
         </p>
         <a href={site.links.playMandu} target="_blank" rel="noopener noreferrer" class="tombol-kedua mt-6">
           Mandu di Google Play <Icon name="ExternalLink" class="size-4" />
@@ -122,7 +122,7 @@ const fiturPortal = [
   </section>
 
   <!-- Sabu Saku -->
-  <section id="sabu-saku" class="mx-auto grid max-w-6xl scroll-mt-20 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
+  <section id="sabu-saku" class="mx-auto grid grid-cols-1 max-w-6xl scroll-mt-20 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center">
     <div>
       <Foto src="digital/sabu-saku-logo-horizontal.png" alt="Sabu Saku, Satu Bulan Satu Buku" widths={[400, 800]} sizes="16rem" class="h-auto w-64" />
       <p class="mt-6 text-lg leading-relaxed text-slate-600">
@@ -148,5 +148,5 @@ const fiturPortal = [
     />
   </section>
 
-  <PortalSegera />
+  <AjakanTerlibat />
 </BaseLayout>

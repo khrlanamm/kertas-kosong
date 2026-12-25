@@ -1,6 +1,6 @@
 # Panduan admin: program bimbel
 
-Panduan untuk panitia yang menyiapkan, menjalankan, dan menutup program bimbel (dan seminar) di Portal Bimbel. Tidak perlu paham teknis. Nama tombol, menu, dan langkah ditulis tebal persis seperti di layar; tulisan tebal hanya dipakai untuk itu.
+Panduan untuk panitia yang menyiapkan, menjalankan, dan menutup program bimbel (dan seminar) di Portal Ayo Kuliah. Tidak perlu paham teknis. Nama tombol, menu, dan langkah ditulis tebal persis seperti di layar; tulisan tebal hanya dipakai untuk itu.
 
 Aturan lengkap sistem ada di [program-bimbel.md](program-bimbel.md), gambaran teknisnya di [architecture.md](architecture.md), urutan rilis untuk pemilik di [rilis-bimbel.md](rilis-bimbel.md), dan rencana uji Desember di [uji-coba-desember.md](uji-coba-desember.md). Panduan ini mengikuti portal yang sedang tayang. Hal yang belum bisa dilakukan portal ditulis sebagai "Batasan saat ini".
 
@@ -30,7 +30,7 @@ Istilah yang dipakai:
 | Slot | Pasangan kelas dan mapel yang punya tentor dan fasilitator. Rencana awal: 14 slot. |
 | Peran | Peserta, tentor, atau fasilitator, hanya berlaku di dalam satu program. Admin adalah peran akun, bukan peran program. |
 
-Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**. Hak admin baru berlaku setelah email akun itu terverifikasi.
+Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**. Admin bisa membaca dan mengunduh data pribadi dan foto semua akun, jadi jadikan admin hanya panitia yang memerlukannya. Hak admin baru berlaku setelah email akun itu terverifikasi. Beranda admin adalah panel admin, jadi tentor atau fasilitator yang dijadikan admin tidak lagi menemukan tombol tautan Meet, rekaman, dan materi kelasnya di beranda. Admin yang tinggal satu-satunya tidak bisa diubah menjadi **Anggota**; jadikan orang lain admin dulu.
 
 Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Di ponsel, bilah bawah memuat empat menu pertama dan **Lainnya**; **Alumni** dan **Kabar** ada di dalam **Lainnya**. Di dalam sebuah program, bilah itu tidak tampil di ponsel; tekan tanda panah kembali untuk membuka menu lagi. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
 
@@ -50,9 +50,9 @@ Cara memakai editor:
 - Program bimbel punya tiga belas langkah: **Info**, **Struktur**, **Pendaftaran**, **Pendaftar**, **Penempatan**, **Jadwal**, **Poin**, **Pemantauan**, **Peringkat**, **Hadiah**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Seminar punya tujuh langkah: **Info**, **Pendaftaran**, **Pendaftar**, **Absen**, **Kabar**, **Sertifikat**, dan **Lanjutan**. Langkah **Kabar** dibahas di bagian 20, langkah **Sertifikat** di bagian 21. Langkah **Absen** dipakai di hari acara (bagian 9.6). Di layar lebar langkah ada di sebelah kiri, di ponsel berupa deretan tombol di atas.
 - Langkah yang berisi isian punya tombol **Simpan** sendiri, di bawah isiannya. Di ponsel, tombol itu pindah ke atas selagi kamu mengetik dan selama ponsel diputar mendatar. Tulisan "Belum disimpan" muncul selama ada perubahan yang belum disimpan. Berpindah langkah saat masih ada perubahan akan meminta konfirmasi **Buang dan pindah**. Menekan **Keluar**, memuat ulang halaman, atau menutup tab juga ditanyakan dulu. Pertanyaan saat menutup tab berasal dari browser dan tidak muncul di Safari iPhone, jadi di sana simpan dulu.
 - Judul tab browser menyebut halaman dan langkahnya, misalnya "Admin: Pendaftar" atau "QR seminar", jadi beberapa tab mudah dibedakan di hari acara.
-- Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa. Di ponsel, panel itu tidak tampil selagi kamu mengetik, sesudah isi digulir turun, dan selama ponsel diputar mendatar.
+- Di bagian atas ada panel **Kesiapan program** (bagian 5) dan ikon mata untuk melihat halaman program seperti yang dilihat siswa. Di ponsel, panel itu tidak tampil selagi kamu mengetik dan sesudah isi digulir turun. Selama ponsel diputar mendatar, buka panelnya dengan ikon **Kesiapan program** di sebelah ikon mata.
 - Bila dua admin mengedit program yang sama, muncul pesan bahwa program baru saja diubah orang lain. Tekan **Muat ulang** untuk melihat versi terbaru. Perubahan yang belum disimpan akan hilang. Di langkah **Jadwal** yang diperiksa tiap selnya (bagian 8), jadi isianmu di sel lain tetap aman.
-- Bila sambungan putus saat menyimpan, tunggu sebentar. Pesan "Perubahan tadi ternyata sudah tersimpan." muncul bila simpanannya sampai ke server. Bila tidak muncul, tekan **Simpan** lagi.
+- Bila sambungan putus saat menyimpan, tunggu sebentar. Bila simpanannya ternyata sampai ke server, muncul pesan yang menyebut langkahnya, misalnya "Perubahan di langkah Info ternyata sudah tersimpan." Bila tidak muncul, tekan **Simpan** lagi.
 
 ## 3. Mengisi Struktur (bimbel)
 
@@ -171,7 +171,7 @@ Buka langkah **Pendaftar**.
 1. Pilih peran: **Peserta**, **Tentor**, atau **Fasilitator**. Angka di sebelahnya adalah jumlah pendaftar peran itu yang menunggu atau diterima.
 2. Baca hitungan di atas daftar: jumlah pendaftar, menunggu, diterima, dan pemakaian kuota. Angkanya sama di semua filter dan tidak menghitung yang ditolak. Gunakan pencarian dan filter **Status**, **Kelas**, dan **Urutan**.
    - Yang ditolak tidak ada di daftar utama. Untuk melihat jumlah dan orangnya, pilih filter Status "Tidak diterima".
-   - Pencarian mencocokkan tiap kata pada nama, email, dan sekolah atau kampus, jadi "dodi sma contoh" menemukan Dodi dari SMA Contoh. Yang dipakai adalah nama saat mendaftar; yang sudah ganti nama bisa dicari di menu **Pengguna**.
+   - Pencarian mencocokkan tiap kata pada nama dan sekolah atau kampus, jadi "dodi sma contoh" menemukan Dodi dari SMA Contoh. Angka satu sampai tiga digit harus sama persis: "SMA 2" tidak menampilkan SMA 12. Untuk mencari lewat email, ketik emailnya saja, tanpa kata lain. Yang dipakai adalah nama saat mendaftar; yang sudah ganti nama bisa dicari di menu **Pengguna**.
 3. Ketuk satu baris untuk membuka panel detail. Isinya:
    - Foto (bimbel dan seminar). Tidak langsung dimuat; tekan **Tampilkan foto**. Yang tampil adalah Foto Profil terbaru pendaftar, jadi foto yang diganti setelah mendaftar langsung terlihat. Pendaftaran bimbel juga menyimpan foto saat mendaftar; tekan **Lihat foto saat mendaftar** untuk membandingkannya. Setelah tampil, **Unduh foto** menyimpan berkasnya (persegi 1080 x 1080 untuk foto yang diunggah sejak 10 Desember 2026).
    - Foto hanya terlihat oleh admin dan pemiliknya. Jangan pakai foto ini di luar portal (sertifikat, media sosial komunitas) tanpa izin terpisah: minta lewat WhatsApp atau email setiap kali, sebutkan di mana foto akan tampil, dan catat jawabannya di **Catatan internal**. Untuk peserta di bawah 18 tahun, minta juga izin orang tua atau walinya. Menolak tidak boleh memengaruhi seleksi. Website tidak memakai foto pendaftar.
@@ -191,7 +191,7 @@ Buka langkah **Pendaftar**.
    - **Catatan internal** hanya terlihat oleh admin (untuk hasil wawancara atau penilaian).
    - Bila admin lain menyimpan catatan yang sama selagi kamu mengetik, isi barunya tampil di atas kotak. Pilih **Pakai yang terbaru**, **Tetap pakai isianku**, atau **Gabungkan**; sebelum dipilih, catatan dan keputusanmu belum bisa dikirim.
 
-Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**, lalu tekan **Terima**, **Tolak**, atau **Tentukan kelas**. Paling banyak 300 pendaftar sekali proses. Mengganti pencarian, filter **Status**, atau filter **Kelas** mengosongkan pilihan. Dialognya menyebut berapa yang dilewati dan, untuk **Tolak**, siapa yang sudah diterima dan akan dikeluarkan. Hasilnya dirinci per orang, dan yang gagal tetap terpilih supaya bisa dicoba lagi.
+Untuk banyak pendaftar sekaligus: centang baris atau **Pilih semua yang tampil**, lalu tekan **Terima**, **Tolak**, atau **Tentukan kelas**. Paling banyak 300 pendaftar sekali proses. Mengganti filter **Status** atau **Kelas** mengosongkan pilihan. Mencari tidak: cari dan centang orang satu per satu, lalu proses semuanya sekaligus. Yang dipilih tetapi sedang tidak tampil disebut di bilahnya, misalnya "3 dipilih, 2 tidak tampil", dan di dialognya. Dialognya menyebut berapa yang dilewati dan, untuk **Tolak**, siapa yang sudah diterima dan akan dikeluarkan. Hasilnya dirinci per orang, dan yang gagal tetap terpilih supaya bisa dicoba lagi.
 
 **Tentukan kelas** menampilkan jumlah peserta tiap kelas. Peserta yang sudah punya kelas lain akan pindah, dan portal menanyakannya dulu karena pembagian lamanya tidak bisa dikembalikan otomatis. Untuk mengisi yang belum punya kelas saja, pilih dulu filter **Kelas**: Belum dibagi. **Bagi kelas otomatis** membagi peserta diterima yang belum berkelas, atau yang kelasnya sudah dihapus dari program, secara seimbang menurut urutan mendaftar; kelas tiap peserta tetap bisa diubah sesudahnya.
 
@@ -275,32 +275,34 @@ Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
-Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman, dan boleh menulis catatan pertemuan. Unggah rekaman ke Google Drive atau channel YouTube milik komunitas, bukan ke akun pribadi, supaya admin bisa menghapus berkasnya bila diminta. Admin memberi fasilitator akses unggah ke folder Drive atau channel itu. Rekaman Google Meet masuk ke Drive akun yang membuat rapat. Bila rapat dibuat dengan akun pribadi, pindahkan berkasnya ke folder komunitas sebelum memasang tautan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
+Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman, dan boleh menulis catatan pertemuan. Unggah rekaman ke Google Drive atau channel YouTube milik komunitas, bukan ke akun pribadi, supaya admin bisa menghapus berkasnya bila diminta. Di YouTube pilih visibilitas "Tidak publik", jangan "Publik": website menjanjikan rekaman angkatan 2027 hanya dibagikan lewat portal. Admin memberi fasilitator akses unggah ke folder Drive atau channel itu. Rekaman Google Meet masuk ke Drive akun yang membuat rapat. Bila rapat dibuat dengan akun pribadi, pindahkan berkasnya ke folder komunitas sebelum memasang tautan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
 
 ### 9.3 Absen QR
 
 1. Di kartu pertemuan tekan **Buka layar QR**. Admin bisa membukanya dari langkah **Pemantauan**.
-2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Pertemuan yang belum berjadwal tidak bisa dibuka.
+2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Layarnya boleh disiapkan lebih awal: tombolnya menyala sendiri begitu waktunya tiba, tanpa memuat ulang halaman. Pertemuan yang belum berjadwal tidak bisa dibuka.
 3. Layar menampilkan kode QR besar, kode 6 digit di bawahnya ("Atau ketik kode ini"), dan hitung mundur pergantian kode. Kode berganti tiap 60 detik (bawaan, bisa diubah di langkah **Poin**). Absen tetap terbuka 120 menit sejak dibuka (bawaan).
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen lalu mengetik kode 6 digit.
-5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama") atau tombol Kembali; layar QR tetap terbuka, dan bonus atau catatan yang belum disimpan tetap ada.
+5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Di laptop dan proyektor QR-nya setinggi layar dan kodenya ada di sampingnya. Tekan F11 supaya browser memenuhi layar; QR ikut membesar. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama") atau tombol Kembali; layar QR tetap terbuka, dan bonus atau catatan yang belum disimpan tetap ada.
 6. **Putar ulang kode** mematikan kode yang sedang tampil. Pakai bila kode bocor atau peserta terkunci karena terlalu banyak percobaan. Yang sudah absen tidak terpengaruh.
 7. **Tutup absen** menghentikan absen. Yang sudah absen tetap tercatat.
+
+Bila sambungan laptop putus selama absen dibuka, layar QR memperingatkan dan menyebut sampai pukul berapa kode yang tampil masih berlaku. Artinya ada di bagian 17, "Koneksi lambat atau putus".
 
 ### 9.4 Daftar hadir, bonus, dan hadir manual
 
 Di bawah QR ada **Daftar hadir** yang terisi langsung:
 
 - Tiap baris menunjukkan nama, kelas asal, waktu absen, dan poin dasar, dengan label "Lintas kelas" bila peserta absen di kelas lain dan "Dicatat manual" bila ditambahkan panitia.
-- Isi kolom **Bonus** (0 sampai bonus maksimal, bawaan 5), lalu tekan **Simpan bonus**. Nilai bonus bersifat mutlak: mengisi 3 berarti bonusnya 3, bukan ditambah 3.
-- **Tambah hadir manual**: ketik awal nama peserta (paling sedikit 2 huruf), tekan **Cari**, lalu **Catat hadir** pada nama yang tepat. Pakai hanya untuk peserta yang tidak bisa memindai.
+- Isi kolom **Bonus** (0 sampai bonus maksimal, bawaan 5), lalu tekan **Simpan bonus**. Nilai bonus bersifat mutlak: mengisi 3 berarti bonusnya 3, bukan ditambah 3. Bila ada angka yang salah, layar menggulir ke barisnya dan menyebut nama pesertanya. Belum ada bonus yang disimpan sampai angka itu dibetulkan dan **Simpan bonus** ditekan lagi.
+- **Tambah hadir manual**: ketik nama depan peserta (paling sedikit 2 huruf), tekan **Cari**, lalu **Catat hadir** pada nama yang tepat. Bila banyak yang bernama depan sama, tambahkan huruf pertama nama keduanya, misalnya "Siti A". Nama lengkap juga boleh diketik: portal mencarinya sebagai nama singkat dan menyebut nama yang dipakai. Pakai hanya untuk peserta yang tidak bisa memindai.
 - **Hapus hadir** menghapus catatan hadir yang salah dan mengembalikan poinnya.
 
-Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari saat kelas dimulai sampai 14 hari setelah kelas selesai (sama dengan masa abstrak). Admin tanpa batas waktu.
+Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari saat kelas dimulai sampai 14 hari setelah kelas selesai (sama dengan masa abstrak). Di luar waktu itu tombolnya mati, dan layarnya menyebut kapan bisa dipakai. Admin tanpa batas waktu. Sesudah program selesai atau berakhir daftarnya hanya bisa dibaca, juga oleh admin.
 
 ### 9.5 Abstrak
 
-Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima.
+Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
 
 ### 9.6 Absen seminar
 
@@ -315,11 +317,11 @@ Sebelum hari acara:
 Di hari acara:
 
 1. Buka langkah **Absen**, lalu tekan **Buka absen**. Absen terbuka 4 jam sejak dibuka. Baris keadaan di atas tombol menunjukkan sampai jam berapa.
-2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas atau tombol Kembali; layar QR tetap terbuka. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
+2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Tekan F11 supaya browser memenuhi layar; QR ikut membesar. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas atau tombol Kembali; layar QR tetap terbuka. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
 3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat panitia), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
 5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
-6. Hadir yang salah: buka filter **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi.
+6. Hadir yang salah: buka filter **Sudah hadir**, lalu tekan **Hapus hadir** pada nama itu dan konfirmasi. Baris dan jendela konfirmasinya menyebut sekolah atau kampusnya, supaya dua orang bernama sama tidak tertukar. Sertifikat yang sudah disiapkan untuk orang itu tidak ikut dicabut; cabut di langkah **Sertifikat** bila ia memang tidak hadir (bagian 21).
 7. Bila kode bocor ke luar ruangan, tekan **Putar ulang kode**. Kode lama langsung mati; yang sudah hadir tidak terpengaruh.
 8. Setelah sesi absen selesai, tekan **Tutup absen** dan konfirmasi. Yang sudah hadir tetap tercatat.
 9. Tekan **Unduh CSV** untuk menyimpan daftar hadir (nama, email, sekolah atau kampus, status pendaftaran, hadir atau tidak, jam hadir, dan caranya). Berkas ini tidak memuat nomor WhatsApp, username Instagram, alamat, atau tanggal lahir; data lengkap ada di CSV langkah **Pendaftar**.
@@ -629,6 +631,8 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 | Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung. | Halaman belum termuat sesudah 10 detik. Periksa Wi-Fi atau data seluler. Halaman tidak perlu dimuat ulang. |
 | Server belum menjawab. Masih menunggu... | Jawaban server lebih lama dari 15 detik. Tunggu sampai pesan itu hilang; jangan menutup tab. |
 | Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi. | Portal berhenti menunggu. Server mungkin sudah mengerjakannya, jadi lihat dulu hasilnya di layar sebelum mengulang. |
+| Kode baru belum bisa diambil. (di layar QR) | Kode yang tampil tetap berlaku sampai pukul yang disebut, jadi peserta masih bisa absen. Periksa Wi-Fi laptopnya; portal mencoba lagi sendiri. Selama itu daftar hadirnya mungkin belum terbaru. |
+| Kode belum bisa dimuat. (di layar QR) | Tidak ada kode yang masih berlaku: yang tadi tampil sudah habis, atau kode pertamanya belum sempat diambil. Sambungkan lagi internetnya, lalu tekan **Coba lagi**. Bila Wi-Fi-nya belum pulih, buka layar QR yang sama di perangkat lain, misalnya ponsel dengan data seluler: kodenya sama. |
 | Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Browser bertanya dulu bila tabnya ditutup sebelum itu. Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
 
 ### Lain-lain
@@ -641,6 +645,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 - "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi.": tabnya masih memakai portal versi lama. Salin dulu isian yang panjang, lalu muat ulang.
 - "Versi baru portal tersedia. Simpan dulu isianmu, lalu muat ulang.": portal baru saja diperbarui selagi tabnya terbuka. Simpan yang sedang diisi, lalu tekan **Muat ulang**. **Nanti** menundanya 3 jam. Peserta tidak melihatnya selagi mengerjakan subtes atau absen.
 - Nama di peringkat belum sesuai pengaturan: tekan **Hitung ulang peringkat**.
+- Akun yang dicari tidak ada di menu **Pengguna**: orangnya belum memverifikasi email atau belum melengkapi profil (bagian 22).
 
 ## 18. Kontak dan eskalasi
 
@@ -739,7 +744,7 @@ Langkah kerja:
 
 1. Buka langkah **Sertifikat** di editor program. Isi **Templat nomor**, misalnya `{n}/KK/UTBK/2027`. Portal mengganti `{n}` dengan nomor urut tiga digit (001, 002, dan seterusnya). Biarkan **Sertifikat bisa dibuka** mati dulu, lalu tekan **Simpan**. Pengaturan ini tetap bisa diubah setelah program ditandai selesai.
 2. Bila peserta wajib mengisi survei dulu, buat formulir di langkah **Kabar** (bagian 20) dan nyalakan **Wajib diisi sebelum sertifikat dibuka**. Pemeriksaan ini dilakukan server, jadi tidak bisa dilewati.
-3. Di **Siapkan sertifikat**, isi **Minimal hadir** (bimbel), periksa centangan, dan pilih **Tanggal terbit**. **Pilih semua** dan **Kosongkan** membantu memilih cepat.
+3. Di **Siapkan sertifikat**, isi **Minimal hadir** (bimbel), periksa centangan, dan pilih **Tanggal terbit**. **Pilih semua** dan **Kosongkan** membantu memilih cepat. Sekolah atau kampus tampil di tiap baris, juga saat memeriksa nomor, dan bisa dicari, supaya dua orang bernama sama tidak tertukar.
 4. Tekan **Periksa nomor**. Portal mengisi nomor dari templat dan melewati nomor yang sudah dipakai, termasuk nomor sertifikat yang dicabut. Tekan ikon **Ubah baris** untuk mengganti nomor, nama, peran, atau keterangan satu orang, misalnya "Tentor Penalaran Umum". Nomor yang dipakai dua kali ditolak.
 5. Tekan **Siapkan**. Portal mengirim paling banyak 100 orang sekali kirim dan mengulang sampai selesai. Program draf belum bisa menyiapkan sertifikat.
 6. Di **Sertifikat yang sudah disiapkan**, tekan **Unduh CSV**. Berkasnya berpemisah koma dengan kolom `nomor`, `nama`, `peran`, `keterangan`, `periode`, `tanggal_terbit`, `url_verifikasi`, `kode`, dan `url_berkas`. Sertifikat yang dicabut tidak ikut.
@@ -781,18 +786,23 @@ Data pribadi: tautan berkas hanya dibaca server dan tidak ikut di unduhan **Data
 
 ## 22. Menu Pengguna: data lengkap dan ekspor
 
-Menu **Pengguna** (`/admin/pengguna`) memuat semua akun portal beserta pendaftarannya di semua program (A-182).
+Menu **Pengguna** (`/admin/pengguna`) memuat semua akun yang sudah melengkapi profil beserta pendaftarannya di semua program (A-182). Akun yang belum memverifikasi email atau belum mengisi profil tidak ada di sini; minta orangnya masuk ke portal dan menyelesaikan langkah yang tampil.
 
-- Setiap kartu menampilkan Foto Profil terbaru (atau inisial bila belum ada), kontak, profil singkat, dan pendaftaran akun itu, misalnya "Bimbel UTBK 2027 · Fasilitator · Diterima". Pendaftaran lebih dari tiga diringkas menjadi "+n lagi". Foto dimuat hanya untuk kartu yang tampil, sepuluh akun per panggilan.
-- Cari menurut nama, email, nomor WhatsApp, Instagram, status, sekolah, kampus, atau kota.
-- Di bawah kolom cari ada satu baris filter: **Peran akun**, **Program**, **Peran di program**, **Status pendaftaran**, **Status pendidikan**, **Jenis kelamin**, dan **Foto profil**. **Peran akun** hanya membedakan **Admin** dan **Anggota**; akun tentor dan fasilitator termasuk **Anggota**. Ketuk satu filter untuk memilih; tiap pilihan menunjukkan jumlah akun yang cocok dengan filter lain yang sedang dipakai. Filter yang dipakai berubah warna dan menampilkan pilihannya, mis. "Program: Bimbel Ayo Kuliah 2027"; tekan tanda silang untuk menghapusnya, atau **Hapus semua filter**.
+- Setiap kartu menampilkan Foto Profil terbaru (atau inisial bila belum ada), kontak, profil singkat, dan pendaftaran akun itu, misalnya "Bimbel UTBK 2027 · Fasilitator · Diterima". Pendaftaran lebih dari tiga diringkas menjadi "+n lagi". Foto dimuat hanya untuk kartu yang tampil, sepuluh akun per panggilan. Inisial dengan tanda peringatan merah berarti fotonya ada tetapi gagal dimuat: buka detailnya, lalu tekan **Coba lagi**.
+- Cari menurut nama, status pendidikan, sekolah, kampus atau prodi (S1 dan S2), kota, atau negara. Tiap kata harus cocok, jadi "siti gresik" menemukan Siti dari Gresik. Angka satu sampai tiga digit harus sama persis: "SMA 2" tidak menampilkan SMA 12. Huruf beraksen dan tanda petik tidak berpengaruh.
+- Kontak juga bisa dicari: email, Instagram dengan atau tanpa "@", dan nomor WhatsApp dalam bentuk apa pun, misalnya "+62 812-3456-7890" yang disalin dari WhatsApp. Ketik kontaknya saja, tanpa kata lain.
+- Di bawah kolom cari ada satu baris filter: **Peran akun**, **Program**, **Peran di program**, **Status pendaftaran**, **Status pendidikan**, **Jenis kelamin**, dan **Foto profil**. **Peran akun** hanya membedakan **Admin** dan **Anggota**; akun tentor dan fasilitator termasuk **Anggota**. Ketuk satu filter untuk memilih; tiap pilihan menunjukkan jumlah akun yang cocok dengan filter lain yang sedang dipakai. Filter yang dipakai berubah warna dan menampilkan pilihannya, mis. "Program: Bimbel Ayo Kuliah 2027"; tekan tanda silang untuk menghapusnya, atau **Hapus semua filter**. Di ponsel tombol-tombol itu ada di balik **Filter**, dan yang sedang dipakai tetap tampil.
+- Pilih **Belum diisi** di filter **Status pendidikan** atau **Jenis kelamin** untuk mencari akun yang datanya masih kosong.
+- Pencarian dan filter tidak berubah bila kamu membuka satu pendaftaran atau menu lain lalu kembali. Keduanya kosong lagi setelah kamu keluar dari akun atau memuat ulang halaman.
 - Jenis program dipilih lewat filter **Program**: **Semua program**, **Belum mendaftar program**, **Semua bimbel**, satu program bimbel, **Semua seminar**, atau satu seminar. Jadi program dan jenisnya tidak bisa bertentangan. Program terbaru ada di atas; yang tidak sedang terbit diberi keterangan, mis. "Bimbel UTBK 2027 (draf)". Seminar hanya punya peserta, jadi **Peran di program** tidak tampil untuk seminar; memilih peran saat **Semua program** mengubah Program menjadi **Semua bimbel**. **Status pendaftaran** tidak tampil untuk **Belum mendaftar program**.
 - Filter program, peran, dan status berlaku bersama pada SATU pendaftaran. Contoh: Program = Bimbel UTBK 2027 dan Peran = Fasilitator menampilkan fasilitator program itu saja, bukan peserta program itu yang pernah menjadi fasilitator di program lain. Label pendaftaran di kartu juga hanya menampilkan pendaftaran yang cocok.
-- Ketuk kartu untuk detail: foto besar, semua isi profil, dan daftar pendaftaran. Ketuk satu pendaftaran untuk membuka tab Pendaftar program itu.
-- **Ekspor** (dengan jumlah, mis. "Ekspor (12)") mengunduh tepat sejumlah akun yang sedang tampil sebagai `data-pengguna-<tanggal>.zip`. Isinya:
-  - `data-pengguna.xlsx` dengan lembar **Pengguna** (satu baris per akun, profil terbaru, kolom **File foto**) dan lembar **Pendaftaran** (satu baris per pendaftaran yang cocok filter). Bila filter Program dipilih, lembar Pendaftaran menambah satu kolom per pertanyaan pendaftaran program itu (hanya peran yang dipilih, bila Peran dipilih).
+- Ketuk kartu untuk detail: foto besar, semua isi profil, dan daftar pendaftaran. Ketuk satu pendaftaran untuk membuka detail orang itu di langkah **Pendaftar** program itu, juga bila ia tentor, fasilitator, atau sudah ditolak.
+- **Ekspor** (dengan jumlah, mis. "Ekspor (12)") mengunduh tepat sejumlah akun yang sedang tampil. Bila di antaranya ada yang berfoto, pilih **Data dan foto (ZIP)** untuk `data-pengguna-<tanggal>.zip`, atau **Data saja (Excel)** untuk berkas Excel saja, yang langsung jadi. Isinya:
+  - `data-pengguna.xlsx` dengan lembar **Pengguna** (satu baris per akun, profil terbaru, kolom **File foto**) dan lembar **Pendaftaran** (satu baris per pendaftaran yang cocok filter). Bila filter Program dipilih, lembar Pendaftaran menambah satu kolom per pertanyaan pendaftaran program itu (hanya peran yang dipilih, bila Peran dipilih). Bila lebih dari satu peran punya pertanyaan, kepala kolomnya menyebut perannya, mis. "Tentor: Pengalaman mengajar". Jawaban berupa berkas hanya memuat nama berkasnya. Buka berkasnya dari langkah **Pendaftar** di programnya.
+  - Tanggal lahir ditulis seperti 2008-08-15 dan waktu mendaftar seperti 2026-12-24 20:07 (WIB), supaya bisa diurutkan.
   - Folder `foto/` berisi Foto Profil terbaru, bernama `<No>_<nama>.jpg` (No = nomor baris di lembar Pengguna). Kolom **File foto** berisi jalur itu sebagai tautan. Ekstrak ZIP dulu, lalu buka xlsx dari folder hasil ekstrak, supaya tautan foto terbuka.
-  - Pengambilan foto bisa dibatalkan. Ekspor ratusan akun berfoto butuh beberapa menit.
+  - Foto yang gagal diambil dicoba lagi dua kali. Yang tetap gagal ditulis "gagal diambil" di kolom **File foto**, dan pesan di akhir menyebut jumlahnya. Untuk melengkapinya, ulangi ekspornya.
+  - Pengambilan foto bisa dibatalkan. Ekspor ratusan akun berfoto butuh beberapa menit. Tanpa foto, kolom **File foto** menulis "ada" bagi akun yang berfoto.
 - Bila pendaftaran yang dimuat mencapai 5.000, halaman memberi peringatan bahwa sebagian pendaftaran mungkin tidak tampil.
 
 Data pribadi: berkas ekspor memuat data pribadi lengkap dan foto. Simpan hanya selama diperlukan, jangan dibagikan di grup umum, dan hapus setelah selesai dipakai.

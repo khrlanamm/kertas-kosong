@@ -88,6 +88,9 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
   /// Judul yang diisi otomatis dari nama berkas; masih boleh diganti saat berkasnya diganti.
   String? _judulOtomatis;
 
+  /// Pesan tentang tautan rapat perlu enam baris di layar 320 dengan teks dua kali; kalimat terakhirnya yang memberi jalan keluar.
+  static const int _barisGalat = 6;
+
   KunciPertemuan get _kunci => (programId: widget.programId, pertemuanId: widget.pertemuanId);
   bool get _mengubah => widget.ubah != null;
 
@@ -260,7 +263,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
                 enabled: !_sibuk,
                 maxLength: Kontrak.batasMateriJudulMaks,
                 textInputAction: TextInputAction.next,
-                decoration: InputDecoration(labelText: 'Judul materi', errorText: tampilSalah ? _salahJudul : null),
+                decoration: InputDecoration(labelText: 'Judul materi', errorText: tampilSalah ? _salahJudul : null, errorMaxLines: _barisGalat),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: Jarak.s2),
@@ -273,6 +276,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
                   decoration: InputDecoration(
                     labelText: 'Tautan (https://...)',
                     errorText: tampilSalah ? _salahIsi : null,
+                    errorMaxLines: _barisGalat,
                     helperText: host == null ? null : 'Tujuan tautan: $host',
                     helperMaxLines: 3,
                   ),
@@ -295,6 +299,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
                     labelText: 'Catatan',
                     alignLabelWithHint: true,
                     errorText: tampilSalah ? _salahIsi : null,
+                    errorMaxLines: _barisGalat,
                     helperText: '$bantuanMarkdown\n${hitungKarakterTeks(_isi.text)}/${Kontrak.batasMateriTeksMaks} karakter',
                     helperMaxLines: barisBantuanMarkdown,
                   ),

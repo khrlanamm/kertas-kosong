@@ -1,4 +1,6 @@
-// Teks soal (Markdown dan rumus LaTeX) sebagai kalimat polos satu baris untuk daftar soal.
+import '../widget/konten.dart' show KebijakanKonten;
+
+// Teks soal (Markdown dan rumus LaTeX) sebagai kalimat polos satu baris untuk daftar soal, dan alamat gambar di dalamnya.
 
 const Map<String, String> _simbol = {
   'neq': '≠',
@@ -25,7 +27,7 @@ const Map<String, String> _simbol = {
   'gt': '>',
 };
 
-final RegExp _gambar = RegExp(r'!\[[^\]]*\]\([^)]*\)');
+final RegExp _gambar = RegExp(r'!\[[^\]]*\]\(([^)]*)\)');
 final RegExp _awalBaris = RegExp(r'^\s*(?:>+|#{1,6}|[-*+])\s+', multiLine: true);
 final RegExp _garisTabel = RegExp(r'^\s*\|?[\s:|-]*-{3,}[\s:|-]*$', multiLine: true);
 final RegExp _pecahan = RegExp(r'\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}');
@@ -42,3 +44,11 @@ String polosSoal(String teks) => teks
     .replaceAll(RegExp(r'[#*_`$\\{}]'), '')
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
+
+/// Alamat gambar di [teks] yang boleh dimuat ([KebijakanKonten.gambarTepercaya]), menurut urutannya dan tanpa pengulangan.
+List<String> alamatGambar(String teks) => [
+  ...{
+    for (final m in _gambar.allMatches(teks))
+      if (m[1]!.trim() case final alamat when KebijakanKonten.gambarTepercaya(alamat)) alamat,
+  },
+];

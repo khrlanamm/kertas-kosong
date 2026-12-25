@@ -26,13 +26,18 @@
   const tombolUlang = ambil("muat-ulang");
   const tombolUlangBuntu = ambil("muat-ulang-buntu");
 
+  // Alamat /v dibuka dari QR di sertifikat atau surat, sering oleh orang di luar K3: layar muatnya menyebut verifikasi, bukan
+  // nama portal, dan tidak menyebut akun karena halaman itu tidak memerlukannya.
+  const verifikasi = /^\/v(\/|$)/.test(location.pathname);
+  if (verifikasi) layar.querySelector(".muat-nama").textContent = "Verifikasi dokumen";
+
   // Rentang persen tiap tahap. Di dalam tahap, bilah merayap mendekati batas atasnya: setiap `paruh` milidetik sisa jaraknya
   // tinggal separuh, jadi bilah terus bergerak tanpa pernah mencapai batas sebelum tahap berikutnya datang.
   const TAHAP = {
-    1: { label: "Mengunduh portal", dari: 0, sampai: 60, paruh: 4000 },
+    1: { label: verifikasi ? "Membuka halaman verifikasi" : "Mengunduh portal", dari: 0, sampai: 60, paruh: 4000 },
     2: { label: "Menyiapkan tampilan", dari: 60, sampai: 82, paruh: 1500 },
     3: { label: "Membuka portal", dari: 82, sampai: 92, paruh: 1000 },
-    4: { label: "Memeriksa akunmu", dari: 92, sampai: 99, paruh: 1500 },
+    4: { label: verifikasi ? "Memeriksa dokumen" : "Memeriksa akunmu", dari: 92, sampai: 99, paruh: 1500 },
   };
   const JUMLAH_TAHAP = 4;
   const DETAK_MS = 200;

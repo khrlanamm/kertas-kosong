@@ -31,11 +31,15 @@ const double _tinggiIsiMaks = 320;
 /// sendiri. Program seminar tidak punya panel: hanya peringatan jenjang bila perlu. Galat memuat hanya pesan kecil: editor tetap
 /// bisa dipakai. Pemeriksaan ulang yang gagal mempertahankan hasil terakhir dan menandainya.
 class PanelKesiapan extends ConsumerStatefulWidget {
-  const PanelKesiapan({super.key, required this.programId, required this.padaLangkah, this.langkahAktif});
+  const PanelKesiapan({super.key, required this.programId, required this.padaLangkah, this.langkahAktif, this.gulirSemua = false});
 
   final String programId;
   final BukaLangkah padaLangkah;
   final String? langkahAktif;
+
+  /// Kepala, butir, dan kaki digulir bersama. Untuk panel di jendela sendiri (layar pendek), yang tingginya bisa habis oleh
+  /// kepala dan kakinya saja. Selain itu hanya daftar butirnya yang digulir.
+  final bool gulirSemua;
 
   @override
   ConsumerState<PanelKesiapan> createState() => _PanelKesiapanState();
@@ -128,6 +132,7 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
           padaLangkah: widget.padaLangkah,
           langkahAktif: widget.langkahAktif,
           gulir: _gulir,
+          gulirSemua: widget.gulirSemua,
         );
       },
     );
@@ -174,6 +179,7 @@ class _Panel extends StatelessWidget {
     required this.padaLangkah,
     required this.langkahAktif,
     required this.gulir,
+    required this.gulirSemua,
   });
 
   final TampilanKesiapan tampilan;
@@ -188,6 +194,14 @@ class _Panel extends StatelessWidget {
   final BukaLangkah padaLangkah;
   final String? langkahAktif;
   final ScrollController gulir;
+  final bool gulirSemua;
+
+  /// [anak] dengan penggulung yang selalu terlihat: tanda bahwa masih ada butir di bawah tepinya.
+  Widget _digulir(Widget anak, {EdgeInsets? padding}) => Scrollbar(
+    controller: gulir,
+    thumbVisibility: true,
+    child: SingleChildScrollView(controller: gulir, padding: padding, child: anak),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -279,28 +293,44 @@ class _Panel extends StatelessWidget {
       ),
     );
 
+    const tepiIsi = EdgeInsets.fromLTRB(Jarak.s3, 0, Jarak.s3, Jarak.s2);
+    final butir = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final g in grup)
+          _Grup(key: Key('grup-kesiapan-${g.langkah}'), langkah: g, program: program, aktif: g.langkah == langkahAktif, padaLangkah: padaLangkah),
+      ],
+    );
     final isi = !terbuka || grup.isEmpty
         ? null
-        : ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: _tinggiIsiMaks),
-            child: Scrollbar(
-              controller: gulir,
-              // Selalu terlihat: tanda bahwa masih ada butir di bawah tepi panel.
-              thumbVisibility: true,
-              child: SingleChildScrollView(
-                controller: gulir,
-                padding: const EdgeInsets.fromLTRB(Jarak.s3, 0, Jarak.s3, Jarak.s2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final g in grup)
-                      _Grup(key: Key('grup-kesiapan-${g.langkah}'), langkah: g, program: program, aktif: g.langkah == langkahAktif, padaLangkah: padaLangkah),
-                  ],
-                ),
-              ),
-            ),
-          );
+        : gulirSemua
+        ? Padding(padding: tepiIsi, child: butir)
+        : ConstrainedBox(constraints: const BoxConstraints(maxHeight: _tinggiIsiMaks), child: _digulir(butir, padding: tepiIsi));
 
+    final keterangan = Padding(
+      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
+      child: gagalUlang != null
+          ? Semantics(
+              liveRegion: true,
+              child: Text(
+                'Ini hasil pemeriksaan sebelumnya. $gagalUlang',
+                style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks),
+              ),
+            )
+          : t.siap
+          ? Text('Semua pemeriksaan sudah terpenuhi.${sudahTerbit ? '' : ' Program siap diterbitkan.'}', key: const Key('kesiapan-siap'))
+          : Text(
+              sudahTerbit && t.adaBlokir ? 'Program sudah terbit.' : 'Tahap berikutnya: ${t.judulTahap}',
+              style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+            ),
+    );
+    final tombolSegarkan = TextButton.icon(
+      key: const Key('segarkan-kesiapan'),
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      onPressed: memuatUlang ? null : padaSegarkan,
+      icon: memuatUlang ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh),
+      label: Text(memuatUlang ? 'Memuat...' : 'Segarkan'),
+    );
     final kaki = !terbuka
         ? null
         : Column(
@@ -310,36 +340,9 @@ class _Panel extends StatelessWidget {
               if (isi != null) const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Jarak.s3, 0, Jarak.s1, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-                        child: gagalUlang != null
-                            ? Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  'Ini hasil pemeriksaan sebelumnya. $gagalUlang',
-                                  style: tema.bodySmall?.copyWith(color: Nada.bahaya.teks),
-                                ),
-                              )
-                            : t.siap
-                            ? Text('Semua pemeriksaan sudah terpenuhi.${sudahTerbit ? '' : ' Program siap diterbitkan.'}', key: const Key('kesiapan-siap'))
-                            : Text(
-                                sudahTerbit && t.adaBlokir ? 'Program sudah terbit.' : 'Tahap berikutnya: ${t.judulTahap}',
-                                style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
-                              ),
-                      ),
-                    ),
-                    TextButton.icon(
-                      key: const Key('segarkan-kesiapan'),
-                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                      onPressed: memuatUlang ? null : padaSegarkan,
-                      icon: memuatUlang ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh),
-                      label: Text(memuatUlang ? 'Memuat...' : 'Segarkan'),
-                    ),
-                  ],
-                ),
+                child: gulirSemua
+                    ? Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [keterangan, tombolSegarkan])
+                    : Row(children: [Expanded(child: keterangan), tombolSegarkan]),
               ),
             ],
           );
@@ -349,6 +352,9 @@ class _Panel extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, c) {
           final atasIsi = [if (terbuka) const Divider(height: 1)];
+          if (gulirSemua) {
+            return _digulir(Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [kepala, ...atasIsi, ?isi, ?kaki]));
+          }
           // Tanpa batas tinggi (panel di dalam halaman bergulir, atau sedang disembunyikan): semua menurut tinggi aslinya.
           if (!c.hasBoundedHeight) {
             return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [kepala, ...atasIsi, ?isi, ?kaki]);

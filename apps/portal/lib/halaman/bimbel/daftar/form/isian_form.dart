@@ -94,6 +94,9 @@ class IsianForm extends ChangeNotifier {
   bool izinOrangTua = false;
   bool kesanggupan = false;
 
+  /// Izin tampil di tim pengajar yang sekarang berlaku (`setuju.tampilTim` tersimpan); null bila pendaftaran baru atau bukan staf.
+  bool? tampilTimTersimpan;
+
   final Map<String, GlobalKey> _jangkar = {};
   final Map<TextEditingController, String> _teksTerakhir = {};
   bool _dibuang = false;
@@ -321,10 +324,12 @@ class IsianForm extends ChangeNotifier {
   // ---------------------------------------------------------------------------------------------
   // Isian awal
 
-  /// Isi dari pendaftaran sendiri (mode ubah). Persetujuan TIDAK diisi: harus dicentang lagi saat menyimpan.
+  /// Isi dari pendaftaran sendiri (mode ubah). Persetujuan TIDAK diisi: harus dicentang lagi saat menyimpan. Izin tampil di tim
+  /// pengajar tidak wajib, jadi keadaannya sekarang disebut di layar ([tampilTimTersimpan]) supaya tidak hilang tanpa sengaja.
   void isiDariPendaftar(PendaftarProgram s) {
     final d = s.data;
     if (staf) {
+      tampilTimTersimpan = d.setuju.tampilTim ?? false;
       pilihanMapel
         ..clear()
         ..addAll(d.pilihanMapel.take(Kontrak.batasPilihanMapelMaks));

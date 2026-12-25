@@ -40,8 +40,8 @@ const daftar = await Promise.all(
           <Image
             src={img}
             alt={ket}
-            widths={[320, 640]}
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+            widths={[320, 400, 520, 640]}
+            sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, calc(50vw - 22px)"
             class="h-auto w-full transition duration-500 ease-kertas group-hover:scale-[1.04]"
           />
           <span class="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-tinta-950/80 to-transparent p-3 pt-8 text-left text-sm font-medium leading-snug text-white opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">

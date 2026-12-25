@@ -30,18 +30,18 @@ const tahun = [...new Set(capaian.map((c) => c.tahun))];
     <SectionHeading eyebrow="Ayo Kuliah 2024-2026" title="Tiga tahun bimbel dan seminar gratis" />
     <StatGrid items={dampakBimbel.angka} class="mt-8" />
 
-    <div class="mt-8 grid gap-4 lg:grid-cols-3">
-      {
-        dampakBimbel.perTahun.map(({ tahun, isi }) => (
-          <div data-muncul class="rounded-2xl border border-tinta-100 bg-white p-5 shadow-sm">
-            <p class="tulisan text-3xl leading-none text-tinta-600">{tahun}</p>
-            <p class="mt-2 text-slate-700">{isi}</p>
-          </div>
-        ))
-      }
-    </div>
+    <p class="mt-4 text-slate-600">
+      Jumlah tentor dan fasilitator adalah gabungan tiga angkatan, jadi relawan yang ikut lebih dari satu angkatan dihitung di
+      setiap angkatan. Fasilitator 2024 waktu itu disebut pendamping.
+    </p>
 
-    <div class="mt-8 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+    <!-- Hapus paragraf ini saat rekaman 2026 diturunkan, paling lambat 12 April 2027 (lihat angka rekaman di data/dampak.ts). -->
+    <p class="mt-4 text-slate-600">
+      Sebagian rekaman kelas 2026 terbuka di YouTube. Rekaman kelas 2027 hanya dibagikan lewat portal.{" "}
+      <a href={site.social.youtube} target="_blank" rel="noopener noreferrer" class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Tonton rekaman 2026 di YouTube</a>
+    </p>
+
+    <div class="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
       <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6">
         <h3 class="text-lg font-bold text-slate-900">Tentor dari 3 negara</h3>
         <ul class="mt-3 space-y-2 text-slate-700">
@@ -60,35 +60,39 @@ const tahun = [...new Set(capaian.map((c) => c.tahun))];
             ))
           }
         </dl>
-        <a href="https://www.youtube.com/@komunitaskertaskosong" class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-tinta-700 hover:text-tinta-900">
-          Tonton rekaman kelas di YouTube <Icon name="ArrowRight" class="size-4" />
-        </a>
+        <p class="mt-4 text-sm text-slate-600">{dampakBimbel.seminar.sumber}</p>
       </div>
     </div>
   </section>
 
-  <section class="mx-auto max-w-6xl space-y-14 px-4 py-16 sm:px-6 sm:py-20">
-    {
-      tahun.map((t) => (
-        <div class="grid gap-6 lg:grid-cols-[10rem_1fr]">
-          <h2 data-muncul class="tulisan text-5xl leading-none text-tinta-600">{t}</h2>
-          <dl data-urut class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {capaian
-              .filter((c) => c.tahun === t)
-              .map(({ capaian: label, angka }) => (
-                <div class="kartu-angkat rounded-2xl border border-tinta-100 bg-white p-5 shadow-sm">
-                  <dt class="text-sm text-slate-600">{label}</dt>
-                  <dd class="mt-1 text-2xl font-extrabold leading-tight text-tinta-700">{angka}</dd>
-                </div>
-              ))}
-          </dl>
-        </div>
-      ))
-    }
+  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+    <SectionHeading eyebrow="Per tahun" title="Capaian dari tahun ke tahun">
+      Angka kelulusan berasal dari pendataan alumni, jadi belum mencakup semua peserta.
+    </SectionHeading>
+    <div class="mt-12 space-y-14">
+      {
+        tahun.map((t) => (
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-[10rem_1fr]">
+            <h3 data-muncul class:list={["tulisan text-5xl leading-none text-tinta-600", t.length > 4 && "lg:whitespace-nowrap lg:text-4xl"]}>{t}</h3>
+            <dl data-urut class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {capaian
+                .filter((c) => c.tahun === t)
+                .map(({ capaian: label, angka, rincian }) => (
+                  <div class="kartu-angkat rounded-2xl border border-tinta-100 bg-white p-5 shadow-sm">
+                    <dt class="text-sm text-slate-600">{label}</dt>
+                    <dd class="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-tinta-700">{angka}</dd>
+                    {rincian && <dd class="mt-1 text-sm text-slate-600">{rincian}</dd>}
+                  </div>
+                ))}
+            </dl>
+          </div>
+        ))
+      }
+    </div>
   </section>
 
   <section class="border-y border-tinta-100 bg-white">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center">
+    <div class="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center">
       <GrafikTryout />
       <div>
         <h2 class="text-3xl font-extrabold tracking-tight">Rerata tryout naik 6 persen</h2>
@@ -96,7 +100,10 @@ const tahun = [...new Set(capaian.map((c) => c.tahun))];
           Pada Bimbel Ayo Kuliah 2026, rerata skor tryout peserta naik dari 486,46 pada Tryout 1 menjadi 514,81 pada
           Tryout 2. Sebanyak 15 peserta tercatat lolos SNBT di 7 kampus.
         </p>
-        <a href="/bimbel#hasil" class="tombol-kedua mt-6">Hasil per angkatan <Icon name="ArrowRight" class="size-4" /></a>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="/bimbel#hasil" class="tombol-kedua">Hasil per angkatan <Icon name="ArrowRight" class="size-4" /></a>
+          <a href="/bimbel" class="tombol-kedua">Lihat peta asal peserta <Icon name="ArrowRight" class="size-4" /></a>
+        </div>
       </div>
     </div>
   </section>

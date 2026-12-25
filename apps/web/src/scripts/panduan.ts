@@ -9,15 +9,22 @@
 import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 
-/** Batas kepadatan piksel supaya HP tidak kehabisan memori. */
+/** Batas kepadatan dan jumlah piksel per halaman supaya HP tidak kehabisan memori, juga saat halaman diperbesar. */
 const DPR_MAKS = 2;
+const PIKSEL_MAKS = 8_000_000;
+
+/** Halaman digambar sejak berjarak 1,5 tinggi layar, dan dilepas lagi setelah berjarak 4 tinggi layar. */
+const JARAK_GAMBAR = 1.5;
+const JARAK_LEPAS = 4;
 
 interface Halaman {
   nomor: number;
-  bingkai: HTMLDivElement;
-  kanvas: HTMLCanvasElement;
+  bingkai: HTMLElement;
+  /** Kosong selama halaman belum digambar atau sudah dilepas. */
+  kanvas?: HTMLCanvasElement;
   lebarTergambar: number;
   sedangGambar: boolean;
+  jauh: boolean;
 }
 
 interface AnotasiTautan {
@@ -28,145 +35,217 @@ interface AnotasiTautan {
 }
 
 const akar = document.querySelector<HTMLElement>("[data-penampil]");
-if (akar) jalankan(akar).catch((e) => gagal(akar, e));
+if (akar) {
+  siapkanBilah(akar);
+  jalankan(akar).catch((e) => gagal(akar, e));
+}
 
 function gagal(akar: HTMLElement, e: unknown) {
   console.error(e);
-  const url = akar.dataset.pdf!;
-  akar.innerHTML = "";
+  document.querySelectorAll<HTMLElement>("[data-alat]").forEach((el) => (el.hidden = true));
   const p = document.createElement("p");
   p.className = "rounded-2xl bg-white p-6 text-center text-slate-600";
   p.append("Buku tidak bisa ditampilkan di browser ini. ");
   const a = document.createElement("a");
-  a.href = url;
+  a.href = akar.dataset.pdf!;
   a.className = "font-semibold text-tinta-700 underline";
   a.textContent = "Buka PDF-nya langsung";
   p.append(a, ".");
-  akar.append(p);
+  akar.replaceChildren(p);
+}
+
+const semuaBingkai = (akar: HTMLElement) => [...akar.querySelectorAll<HTMLElement>("[data-nomor]")];
+
+/** Menu "Daftar isi" dan tombol "Perbesar". Keduanya sudah berfungsi sebelum PDF selesai diunduh. */
+function siapkanBilah(akar: HTMLElement) {
+  const isi = document.querySelector<HTMLDetailsElement>("[data-isi]");
+  isi?.addEventListener("click", (e) => {
+    if ((e.target as Element).closest("a")) isi.open = false;
+  });
+  isi?.addEventListener("focusout", (e) => {
+    if (e.relatedTarget && !isi.contains(e.relatedTarget as Node)) isi.open = false;
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (isi?.open && !isi.contains(e.target as Node)) isi.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !isi?.open) return;
+    isi.open = false;
+    isi.querySelector("summary")?.focus();
+  });
+
+  const wadah = akar.closest<HTMLElement>("[data-wadah]");
+  const tombol = document.querySelector<HTMLButtonElement>("[data-perbesar]");
+  tombol?.addEventListener("click", () => {
+    if (!wadah) return;
+    // Titik baca di tepi bawah bilah dipertahankan, karena tinggi semua halaman berubah.
+    const garis = tombol.getBoundingClientRect().bottom;
+    const kini = semuaBingkai(akar).find((b) => b.getBoundingClientRect().bottom > garis);
+    const lama = kini?.getBoundingClientRect();
+    const besar = wadah.classList.toggle("besar");
+    tombol.querySelector("[data-perbesar-teks]")!.textContent = besar ? "Kecilkan" : "Perbesar";
+    tombol.querySelector<HTMLElement>("[data-ikon-besar]")!.hidden = besar;
+    tombol.querySelector<HTMLElement>("[data-ikon-kecil]")!.hidden = !besar;
+    // Wadah yang bisa digeser harus bisa dijangkau keyboard: Tab, lalu panah kiri dan kanan.
+    if (besar) {
+      wadah.tabIndex = 0;
+      wadah.setAttribute("role", "region");
+      wadah.setAttribute("aria-label", "Halaman buku yang diperbesar, bisa digeser ke samping");
+    } else for (const a of ["tabindex", "role", "aria-label"]) wadah.removeAttribute(a);
+    if (kini && lama) {
+      const baru = kini.getBoundingClientRect();
+      const terbaca = Math.max(0, garis - lama.top) / lama.height;
+      scrollBy({ top: baru.top - lama.top + terbaca * (baru.height - lama.height), behavior: "instant" });
+    }
+    dispatchEvent(new Event("resize"));
+  });
 }
 
 async function jalankan(akar: HTMLElement) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  const pdf: PDFDocumentProxy = await pdfjs.getDocument({ url: akar.dataset.pdf! }).promise;
+  const muat = pdfjs.getDocument({ url: akar.dataset.pdf! });
+  const status = akar.querySelector<HTMLElement>("[data-status]");
+  // Jumlah total dari server tidak dipakai, karena berisi ukuran terkompresi.
+  muat.onProgress = ({ loaded }: { loaded: number }) => {
+    if (status) status.textContent = `Memuat buku... ${(loaded / 1e6).toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} dari ${akar.dataset.ukuran}`;
+  };
+  const pdf: PDFDocumentProxy = await muat.promise;
+  if (status) status.textContent = "Menyiapkan halaman...";
 
-  const penanda = document.querySelector<HTMLElement>("[data-penanda]");
-  akar.querySelector("[data-status]")?.remove();
-
-  // Ukuran semua halaman diambil dulu supaya tinggi bingkai benar sebelum digambar (tidak melompat saat menggulir).
-  const halaman: Halaman[] = [];
-  for (let n = 1; n <= pdf.numPages; n++) {
-    const page = await pdf.getPage(n);
-    const vp = page.getViewport({ scale: 1 });
-    const bingkai = document.createElement("div");
-    bingkai.id = `hal-${n}`;
-    bingkai.className = "relative scroll-mt-28 overflow-hidden rounded-md bg-white shadow-sm ring-1 ring-tinta-100";
-    bingkai.style.aspectRatio = `${vp.width} / ${vp.height}`;
-    bingkai.dataset.nomor = String(n);
-    bingkai.setAttribute("role", "img");
-    bingkai.setAttribute("aria-label", `Halaman ${n} dari ${pdf.numPages}`);
-    const kanvas = kanvasKosong();
-    bingkai.append(kanvas);
-    akar.append(bingkai);
-    halaman.push({ nomor: n, bingkai, kanvas, lebarTergambar: 0, sedangGambar: false });
-    pasangTautan(pdf, page, vp, bingkai);
+  // Jumlah bingkai di HTML berasal dari data/panduan.ts. Bila PDF baru lebih panjang atau lebih pendek, bingkainya disesuaikan.
+  const bingkai = semuaBingkai(akar);
+  bingkai.splice(pdf.numPages).forEach((b) => b.remove());
+  for (let n = bingkai.length + 1; n <= pdf.numPages; n++) {
+    const b = bingkai[n - 2].cloneNode(true) as HTMLElement;
+    b.id = `hal-${n}`;
+    b.dataset.nomor = String(n);
+    b.querySelector("p")!.textContent = `Halaman ${n}`;
+    akar.append(b);
+    bingkai.push(b);
   }
-  if (penanda) penanda.textContent = `${pdf.numPages} halaman`;
+  const jumlah = document.querySelector<HTMLElement>("[data-jumlah]");
+  if (jumlah) jumlah.textContent = String(pdf.numPages);
+  const halaman: Halaman[] = bingkai.map((b, i) => {
+    b.setAttribute("aria-label", `Halaman ${i + 1} dari ${pdf.numPages}`);
+    return { nomor: i + 1, bingkai: b, lebarTergambar: 0, sedangGambar: false, jauh: false };
+  });
+  const dari = (e: IntersectionObserverEntry) => halaman[Number((e.target as HTMLElement).dataset.nomor) - 1];
 
-  const gambar = async (h: Halaman) => {
+  const gambar = async (h: Halaman): Promise<void> => {
     const lebar = h.bingkai.clientWidth;
-    if (h.sedangGambar || lebar === 0 || Math.abs(lebar - h.lebarTergambar) < 2) return;
+    if (h.sedangGambar || h.jauh || lebar === 0 || Math.abs(lebar - h.lebarTergambar) < 2) return;
     h.sedangGambar = true;
     try {
       const page = await pdf.getPage(h.nomor);
-      const dpr = Math.min(window.devicePixelRatio || 1, DPR_MAKS);
-      const vp = page.getViewport({ scale: (lebar / page.getViewport({ scale: 1 }).width) * dpr });
+      const asli = page.getViewport({ scale: 1 });
+      const skala = lebar / asli.width;
+      const dpr = Math.min(window.devicePixelRatio || 1, DPR_MAKS, Math.sqrt(PIKSEL_MAKS / (lebar * asli.height * skala)));
+      const vp = page.getViewport({ scale: skala * dpr });
       // Gambar ke kanvas baru lalu tukar, supaya halaman tidak berkedip putih saat digambar ulang.
       const baru = document.createElement("canvas");
-      baru.className = h.kanvas.className;
+      baru.className = "absolute inset-0 h-full w-full";
+      baru.setAttribute("aria-hidden", "true");
       baru.width = Math.floor(vp.width);
       baru.height = Math.floor(vp.height);
       await page.render({ canvas: baru, canvasContext: baru.getContext("2d")!, viewport: vp }).promise;
-      h.kanvas.replaceWith(baru);
-      lepas(h.kanvas);
+      const lama = h.kanvas;
+      if (lama) {
+        lama.replaceWith(baru);
+        kosongkan(lama);
+      } else {
+        // Kanvas menutup teks penampung, tetapi tetap di bawah tautan. Sampul HTML tidak diperlukan lagi.
+        h.bingkai.querySelector("[data-sampul]")?.remove();
+        const penampung = h.bingkai.querySelector(":scope > p");
+        if (penampung) penampung.after(baru);
+        else h.bingkai.prepend(baru);
+      }
       h.kanvas = baru;
       h.lebarTergambar = lebar;
     } finally {
       h.sedangGambar = false;
     }
+    // Selama digambar, halaman ini bisa sudah menjauh, atau lebarnya berubah.
+    if (h.jauh) lepas(h);
+    else if (Math.abs(h.bingkai.clientWidth - lebar) >= 2) await gambar(h);
   };
+
+  // Safari iOS membatasi total memori kanvas per tab. Kanvas halaman yang sudah jauh dari layar dilepas,
+  // lalu digambar lagi saat halaman itu didekati kembali.
+  const lepas = (h: Halaman) => {
+    if (!h.kanvas || h.sedangGambar) return;
+    h.kanvas.remove();
+    kosongkan(h.kanvas);
+    h.kanvas = undefined;
+    h.lebarTergambar = 0;
+    pdf.getPage(h.nomor).then((p) => p.cleanup()).catch(console.error);
+  };
+
+  const jauh = new IntersectionObserver(
+    (entri) => {
+      for (const e of entri) {
+        const h = dari(e);
+        h.jauh = !e.isIntersecting;
+        if (h.jauh) lepas(h);
+      }
+    },
+    { rootMargin: `${JARAK_LEPAS * 100}% 0px` },
+  );
+  halaman.forEach((h) => jauh.observe(h.bingkai));
 
   const dekat = new IntersectionObserver(
     (entri) => {
       for (const e of entri) {
         if (!e.isIntersecting) continue;
-        const h = halaman[Number((e.target as HTMLElement).dataset.nomor) - 1];
+        const h = dari(e);
+        h.jauh = false;
         gambar(h).catch(console.error);
       }
     },
-    { rootMargin: "150% 0px" },
+    { rootMargin: `${JARAK_GAMBAR * 100}% 0px` },
   );
   halaman.forEach((h) => dekat.observe(h.bingkai));
 
-  // Safari iOS membatasi total memori kanvas per tab. Kanvas halaman yang sudah jauh dari layar dilepas,
-  // lalu digambar lagi oleh pengamat di atas saat halaman itu didekati kembali.
-  const jauh = new IntersectionObserver(
-    (entri) => {
-      for (const e of entri) {
-        if (e.isIntersecting) continue;
-        const h = halaman[Number((e.target as HTMLElement).dataset.nomor) - 1];
-        if (!h.lebarTergambar || h.sedangGambar) continue;
-        const kosong = kanvasKosong();
-        h.kanvas.replaceWith(kosong);
-        lepas(h.kanvas);
-        h.kanvas = kosong;
-        h.lebarTergambar = 0;
-      }
-    },
-    { rootMargin: "400% 0px" },
-  );
-  halaman.forEach((h) => jauh.observe(h.bingkai));
-
   // Penanda halaman: halaman yang paling banyak terlihat.
+  const penanda = document.querySelector<HTMLElement>("[data-penanda]");
   const terlihat = new Map<number, number>();
   const pengamatPenanda = new IntersectionObserver(
     (entri) => {
-      for (const e of entri) terlihat.set(Number((e.target as HTMLElement).dataset.nomor), e.intersectionRatio);
+      for (const e of entri) terlihat.set(dari(e).nomor, e.intersectionRatio);
       let terbaik = 1;
       let rasio = -1;
       terlihat.forEach((r, n) => {
         if (r > rasio) [terbaik, rasio] = [n, r];
       });
-      if (penanda && rasio > 0) penanda.textContent = `Halaman ${terbaik} dari ${pdf.numPages}`;
+      if (penanda && rasio > 0) penanda.textContent = String(terbaik);
     },
-    { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
   );
   halaman.forEach((h) => pengamatPenanda.observe(h.bingkai));
 
-  // Gambar ulang halaman yang sudah tergambar bila lebar layar berubah (misalnya HP diputar).
+  // Gambar ulang halaman di dekat layar bila lebarnya berubah, misalnya HP diputar atau halaman diperbesar.
+  // Halaman lain digambar ulang oleh pengamat `dekat` saat didekati.
   let tunda = 0;
   window.addEventListener("resize", () => {
     clearTimeout(tunda);
     tunda = window.setTimeout(() => {
       for (const h of halaman) {
         const r = h.bingkai.getBoundingClientRect();
-        if (h.lebarTergambar && r.bottom > -innerHeight && r.top < innerHeight * 2) gambar(h).catch(console.error);
-        else if (h.lebarTergambar) h.lebarTergambar = -1;
+        if (r.bottom > -innerHeight * JARAK_GAMBAR && r.top < innerHeight * (1 + JARAK_GAMBAR)) gambar(h).catch(console.error);
       }
     }, 200);
   });
-}
 
-/** Kanvas penampung tanpa piksel (bawaan browser 300 x 150) untuk halaman yang belum atau tidak lagi digambar. */
-function kanvasKosong() {
-  const kanvas = document.createElement("canvas");
-  kanvas.className = "absolute inset-0 h-full w-full";
-  lepas(kanvas);
-  return kanvas;
+  for (const h of halaman) {
+    const page = await pdf.getPage(h.nomor);
+    const vp = page.getViewport({ scale: 1 });
+    h.bingkai.style.aspectRatio = `${vp.width} / ${vp.height}`;
+    pasangTautan(pdf, page, vp, h.bingkai).catch(console.error);
+  }
 }
 
 /** Kosongkan kanvas yang tidak dipakai lagi: Safari baru melepas memorinya bila ukurannya dinolkan. */
-function lepas(kanvas: HTMLCanvasElement) {
+function kosongkan(kanvas: HTMLCanvasElement) {
   kanvas.width = 0;
   kanvas.height = 0;
 }

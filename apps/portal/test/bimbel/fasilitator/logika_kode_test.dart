@@ -50,6 +50,20 @@ void main() {
       final kode = _kode(dasar, periode: 30);
       expect(tampilanKode(kode, dasar + 31000)!.sisaDetik, 29);
     });
+
+    test('kode terakhir yang menitnya sudah lewat: tanpa pengganti sampai masa berlakunya habis', () {
+      final kode = _kode(dasar);
+      expect(tampilanKode(kode, dasar + 6 * 60000 - 1)!.tanpaPengganti, isFalse);
+      expect(tampilanKode(kode, dasar + 6 * 60000)!.tanpaPengganti, isTrue);
+      expect(tampilanKode(kode, dasar + 7 * 60000 - 1)!.tanpaPengganti, isTrue);
+      expect(tampilanKode(kode, dasar + 5 * 60000)!.tanpaPengganti, isFalse, reason: 'baru mulai, hitung mundurnya masih berjalan');
+    });
+  });
+
+  test('kodeBerlakuSampai: akhir jendela terakhir, atau batas absen bila lebih dulu', () {
+    KodeAbsen kode(int absenSampaiMs) => KodeAbsen.dariMap(jawabanKode(sekarangMs: dasar, absenSampaiMs: absenSampaiMs));
+    expect(kodeBerlakuSampai(kode(dasar + 7200000)).millisecondsSinceEpoch, dasar + 7 * 60000);
+    expect(kodeBerlakuSampai(kode(dasar + 90000)).millisecondsSinceEpoch, dasar + 90000);
   });
 
   group('alasanAmbilKode', () {

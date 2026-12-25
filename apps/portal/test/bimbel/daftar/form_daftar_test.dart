@@ -1253,6 +1253,53 @@ void main() {
       expect(find.text('Perubahan tersimpan'), findsNothing);
     });
 
+    group('izin tampil di tim pengajar', () {
+      const tampilLengkap = 'Sekarang nama lengkapmu tampil. Centang lagi bila ingin tetap begitu.';
+      const jadiSingkat = 'Di tim pengajar, yang tampil hanya nama depan dan inisialmu.';
+      const jadiLengkap = 'Di tim pengajar, yang tampil nama lengkapmu.';
+
+      /// Tentor yang sudah diterima, dengan izin tampil [izin] di pendaftaran yang tersimpan.
+      PendaftarProgram tentor({required bool izin}) {
+        final kasus = kasusSah('pendaftar').firstWhere((k) => k.nama == 'tentor menunggu');
+        final data = Map<String, Object?>.from(kasus.data['data']! as Map);
+        data['setuju'] = {...data['setuju']! as Map, 'tampilTim': izin};
+        return PendaftarProgram.dariMap(uidPesertaContoh, {...kasus.data, 'status': 'diterima', 'data': data}, programIdInduk: idProgramContoh);
+      }
+
+      bool dicentang(WidgetTester tester) =>
+          tester.widget<CheckboxListTile>(find.descendant(of: find.byKey(const ValueKey('setuju-tampil-tim')), matching: find.byType(CheckboxListTile))).value!;
+
+      Future<void> simpan(WidgetTester tester, {required bool izin}) async {
+        await centang(tester, 'setuju-data');
+        await centang(tester, 'setuju-rekaman');
+        await centang(tester, 'setuju-kesanggupan');
+        if (izin) await centang(tester, 'setuju-tampil-tim');
+        await kirim(tester);
+        expect(find.textContaining('Datamu sudah diperbarui'), findsOneWidget);
+      }
+
+      testWidgets('izin yang sudah diberikan disebut, dan namanya yang berubah disebut sesudah menyimpan', (tester) async {
+        await pasangForm(tester, peran: 'tentor', saya: tentor(izin: true));
+        expect(dicentang(tester), isFalse, reason: 'persetujuan tidak pernah dicentang sendiri');
+        expect(find.text(tampilLengkap), findsOneWidget);
+        await simpan(tester, izin: false);
+        expect(find.textContaining(jadiSingkat), findsOneWidget);
+      });
+
+      testWidgets('izin yang diberikan lagi: tidak ada yang berubah', (tester) async {
+        await pasangForm(tester, peran: 'tentor', saya: tentor(izin: true));
+        await simpan(tester, izin: true);
+        expect(find.textContaining('Di tim pengajar'), findsNothing);
+      });
+
+      testWidgets('izin yang belum pernah diberikan', (tester) async {
+        await pasangForm(tester, peran: 'tentor', saya: tentor(izin: false));
+        expect(find.text(tampilLengkap), findsNothing);
+        await simpan(tester, izin: true);
+        expect(find.textContaining(jadiLengkap), findsOneWidget);
+      });
+    });
+
     testWidgets('mengubah staf: mapel dan pengalaman diisi dari pendaftaran', (tester) async {
       final p = await pasangForm(tester, peran: 'tentor', saya: pendaftarContoh(nama: 'tentor menunggu'));
       expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('mapel-pk'))).value, isTrue);

@@ -569,50 +569,48 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
         ],
       ],
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        bilah,
-        if (adaHasil)
-          Lebar(
-            maks: _lebarIsi,
-            padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)),
-            child: TabBagian(
-              awalanKunci: 'kabar',
-              terpilih: _tabHasil ? 1 : 0,
-              padaPilih: (i) => setState(() {
-                _tabHasil = i == 1;
-                if (_tabHasil) _hasilDimuat = true;
-              }),
-              tab: [
-                const ItemTabBagian(id: 'isian', label: 'Isian'),
-                ItemTabBagian(id: 'hasil', label: 'Hasil (${k.jumlahJawaban} jawaban)'),
-              ],
-            ),
-          ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.only(top: Jarak.s3, bottom: Jarak.s10),
-            children: [
-              Lebar(
-                maks: _lebarIsi,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Isian tetap terpasang saat tab Hasil dibuka: kolom, pembangun formulir, dan perubahannya tidak hilang.
-                    Offstage(offstage: _tabHasil, child: TickerMode(enabled: !_tabHasil, child: isian)),
-                    if (adaHasil && _hasilDimuat)
-                      Offstage(
-                        offstage: !_tabHasil,
-                        child: TickerMode(enabled: _tabHasil, child: HasilKabarAdmin(programId: widget.programId!, kabar: k)),
-                      ),
-                  ],
-                ),
+    return IsiBerbilah(
+      kepala: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          bilah,
+          if (adaHasil)
+            Lebar(
+              maks: _lebarIsi,
+              padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)),
+              child: TabBagian(
+                awalanKunci: 'kabar',
+                terpilih: _tabHasil ? 1 : 0,
+                padaPilih: (i) => setState(() {
+                  _tabHasil = i == 1;
+                  if (_tabHasil) _hasilDimuat = true;
+                }),
+                tab: [
+                  const ItemTabBagian(id: 'isian', label: 'Isian'),
+                  ItemTabBagian(id: 'hasil', label: 'Hasil (${k.jumlahJawaban} jawaban)'),
+                ],
               ),
+            ),
+        ],
+      ),
+      isi: Padding(
+        padding: const EdgeInsets.only(top: Jarak.s3),
+        child: Lebar(
+          maks: _lebarIsi,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Isian tetap terpasang saat tab Hasil dibuka: kolom, pembangun formulir, dan perubahannya tidak hilang.
+              Offstage(offstage: _tabHasil, child: TickerMode(enabled: !_tabHasil, child: isian)),
+              if (adaHasil && _hasilDimuat)
+                Offstage(
+                  offstage: !_tabHasil,
+                  child: TickerMode(enabled: _tabHasil, child: HasilKabarAdmin(programId: widget.programId!, kabar: k)),
+                ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

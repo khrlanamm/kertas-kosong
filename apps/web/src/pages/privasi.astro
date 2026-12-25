@@ -1,26 +1,108 @@
 ---
+import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import { site } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+// Hapus kalimat rekaman angkatan 2026 di butir Rekaman kelas saat rekamannya diturunkan, paling lambat 12 April 2027 (daftar
+// tempatnya di data/dampak.ts).
+
+/** Daftar isi, urut menurut halaman. Setiap id harus ada di sebuah h2 di bawah. */
+const bagian = [
+  { id: "siapa-kami", judul: "Siapa kami" },
+  { id: "website", judul: "Website" },
+  { id: "data", judul: `Data yang dikumpulkan ${site.portalNama}` },
+  { id: "untuk-apa", judul: "Untuk apa data dipakai" },
+  { id: "di-bawah-18", judul: "Peserta di bawah 18 tahun" },
+  { id: "siapa-melihat", judul: "Siapa yang bisa melihat data" },
+  { id: "layanan", judul: "Layanan yang kami pakai" },
+  { id: "lama-simpan", judul: "Berapa lama data disimpan" },
+  { id: "hak-kamu", judul: "Hak kamu" },
+  { id: "jejak", judul: "Jejak tindakan pengurus" },
+  { id: "konsultasi", judul: "Direktori Konsultasi Jurusan" },
+  { id: "sertifikat-tambahan", judul: "Sertifikat tambahan untuk pemateri dan panitia" },
+  { id: "keamanan", judul: "Keamanan" },
+  { id: "perubahan", judul: "Perubahan kebijakan" },
+  { id: "foto-kegiatan", judul: "Foto kegiatan" },
+];
 ---
 
 <BaseLayout title="Kebijakan Privasi" description={`Kebijakan privasi website dan ${site.portalNama} ${site.name}.`}>
   <PageHero eyebrow="Kebijakan Privasi" title={`Privasi di website dan ${site.portalNama}`}>
-    <p>Terakhir diperbarui 8 Desember 2026. Versi persetujuan: 2026-12-08.</p>
+    <p>Terakhir diperbarui 25 Desember 2026. Versi persetujuan: 2026-12-08.</p>
   </PageHero>
 
-  <section class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-    <div class="isi-artikel text-lg text-slate-700">
-      <h2>Siapa kami</h2>
+  <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-12">
+    <a href="#di-bawah-18" class="flex items-center gap-4 rounded-2xl border border-tinta-200 bg-tinta-50 p-5 font-semibold text-tinta-900 hover:border-tinta-400">
+      <Icon name="Users" class="size-6 shrink-0 text-tinta-600" />
+      <span class="flex-1">Untuk orang tua: peserta di bawah 18 tahun</span>
+      <Icon name="ArrowDown" class="size-5 shrink-0 text-tinta-600" />
+    </a>
+
+    <h2 class="mt-10 text-2xl font-extrabold tracking-tight">Ringkasnya</h2>
+    <ul class="mt-4 space-y-3 text-lg leading-relaxed text-slate-700">
+      <li class="flex gap-3">
+        <Icon name="ClipboardList" class="mt-1 size-5 shrink-0 text-tinta-500" />
+        <span>
+          Website ini tidak meminta data pribadi. Portal meminta data diri, alamat, pendidikan, nomor HP, dan foto profil.{" "}
+          <a href="#data" class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Data yang dikumpulkan</a>
+        </span>
+      </li>
+      <li class="flex gap-3">
+        <Icon name="Eye" class="mt-1 size-5 shrink-0 text-tinta-500" />
+        <span>
+          Foto profil, alamat, dan nomor HP hanya dilihat kamu dan panitia. Di bimbel, rekaman kelas, nama tampil, poin, dan waktu
+          hadir bisa dilihat semua akun portal.{" "}
+          <a href="#siapa-melihat" class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Siapa yang bisa melihat</a>
+        </span>
+      </li>
+      <li class="flex gap-3">
+        <Icon name="CalendarClock" class="mt-1 size-5 shrink-0 text-tinta-500" />
+        <span>
+          Data pendaftar dihapus 2 tahun setelah program berakhir, dan rekaman kelas diturunkan paling lambat 12 bulan setelah
+          program berakhir. Data di profil tersimpan sampai akunmu dihapus.{" "}
+          <a href="#lama-simpan" class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Lama disimpan</a>
+        </span>
+      </li>
+      <li class="flex gap-3">
+        <Icon name="ShieldCheck" class="mt-1 size-5 shrink-0 text-tinta-500" />
+        <span>
+          Kamu bisa keluar dari program bimbel atau menghapus akun kapan saja. Pendaftaran seminar bisa kamu batalkan sendiri
+          selama pendaftaran masih dibuka dan kamu belum tercatat hadir. Permintaan lewat email kami tindak lanjuti paling lambat
+          3 × 24 jam.{" "}
+          <a href="#hak-kamu" class="font-semibold text-tinta-700 underline underline-offset-2 hover:text-tinta-900">Hak kamu</a>
+        </span>
+      </li>
+    </ul>
+
+    <nav aria-labelledby="daftar-isi" class="mt-10 rounded-2xl border border-tinta-100 bg-white p-5 sm:p-6">
+      <h2 id="daftar-isi" class="font-bold text-tinta-950">Daftar isi</h2>
+      <ol class="mt-2 grid gap-x-6 sm:grid-cols-2">
+        {
+          bagian.map(({ id, judul }) => (
+            <li>
+              <a href={`#${id}`} class="block py-2 text-tinta-700 underline underline-offset-2 hover:text-tinta-900">
+                {judul}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </div>
+
+  <section class="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div class="isi-artikel text-lg text-slate-700 [&_h2]:scroll-mt-20">
+      <h2 id="siapa-kami">Siapa kami</h2>
       <p>
         Website ini dan {site.portalNama} dikelola oleh {site.name}. Untuk pertanyaan atau permintaan soal data pribadi, kirim
         email ke <a href={`mailto:${site.social.email}`}>{site.social.email}</a>.
       </p>
 
-      <h2>Website</h2>
+      <h2 id="website">Website</h2>
       <p>
         Website ini adalah halaman informasi. Website tidak memiliki formulir, tidak meminta data pribadi, dan tidak memakai
-        cookie pelacak atau iklan. Pendaftaran program dilakukan di {site.portalNama}, bukan di website. Website di-hosting di
+        cookie pelacak atau iklan. Pendaftaran program dilakukan di {site.portalNama}, bukan di website. Website disimpan di
         Firebase Hosting milik Google, yang dapat mencatat data teknis standar seperti alamat IP untuk keperluan keamanan dan
         operasional server.
       </p>
@@ -29,7 +111,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         tidak dikirim ke server, tidak disimpan, dan hilang saat halaman ditutup.
       </p>
 
-      <h2>Data yang dikumpulkan {site.portalNama}</h2>
+      <h2 id="data">Data yang dikumpulkan {site.portalNama}</h2>
       <p>Portal meminta data yang berbeda untuk tiap peran. Berikut semuanya.</p>
 
       <h3>Akun dan profil</h3>
@@ -82,8 +164,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h3>Selama program berjalan</h3>
       <ul>
         <li>
-          <strong>Keanggotaan program:</strong> program, peran, status, kelas, mapel, dan nama lengkapmu. Dengan ini satu
-          orang hanya terdaftar di satu program bimbel dan satu peran pada satu waktu. Seminar tidak dibatasi.
+          <strong>Keanggotaan program bimbel:</strong> program, peran, status, kelas, mapel, dan nama lengkapmu. Dengan ini
+          satu orang hanya terdaftar di satu program bimbel dan satu peran pada satu waktu. Pendaftaran seminar tidak
+          dihitung.
         </li>
         <li><strong>Nama tampil, kelas, dan poin</strong> untuk papan peringkat.</li>
         <li>
@@ -118,7 +201,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li><strong>Fasilitator:</strong> tautan Google Meet dan tautan rekaman yang kamu pasang.</li>
         <li>
           <strong>Rekaman kelas:</strong> video kelas yang memuat wajah dan suara pengajar dan peserta. Berkasnya ada di
-          Google Drive atau YouTube, dan portal hanya menyimpan tautannya.
+          Google Drive atau YouTube, dan portal hanya menyimpan tautannya. Sebagian rekaman angkatan 2026 terbuka di YouTube
+          untuk siapa saja, paling lambat sampai 12 April 2027. Rekaman angkatan 2027 hanya dibagikan lewat portal.
         </li>
       </ul>
 
@@ -129,7 +213,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </li>
       </ul>
 
-      <h2>Untuk apa data dipakai</h2>
+      <h2 id="untuk-apa">Untuk apa data dipakai</h2>
       <ul>
         <li>
           Memproses pendaftaran, menyeleksi pendaftar, membagi kelas, menempatkan tentor dan fasilitator, serta memberi
@@ -152,7 +236,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         dengan keluar dari program atau menghapus akun.
       </p>
 
-      <h2>Peserta di bawah 18 tahun</h2>
+      <h2 id="di-bawah-18">Peserta di bawah 18 tahun</h2>
       <p>
         Peserta di bawah 18 tahun membutuhkan izin orang tua atau wali. Saat melengkapi profil dan saat mendaftar ke
         program (bimbel maupun seminar), termasuk sebagai tentor atau fasilitator, pendaftar di bawah 18 tahun menyatakan
@@ -169,7 +253,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         yang memuat anaknya, lewat email di atas. Kami menindaklanjutinya paling lambat 3 × 24 jam setelah email diterima.
       </p>
 
-      <h2>Siapa yang bisa melihat data</h2>
+      <h2 id="siapa-melihat">Siapa yang bisa melihat data</h2>
       <p>
         Kami tidak menjual data. Selain yang dijelaskan di sini, kami tidak membagikan data kepada pihak lain, kecuali jika
         diwajibkan hukum. Tanda air berisi nama dan email tampil di layar tryout supaya bocoran soal bisa dilacak.
@@ -249,7 +333,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         memeriksanya.
       </p>
 
-      <h2>Layanan yang kami pakai</h2>
+      <h2 id="layanan">Layanan yang kami pakai</h2>
       <ul>
         <li>
           <strong>Firebase milik Google:</strong> Firestore menyimpan data, Storage menyimpan berkas seperti foto profil,
@@ -261,118 +345,118 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </ul>
       <p>Setiap layanan itu memiliki kebijakan privasinya sendiri.</p>
 
-      <h2>Berapa lama data disimpan</h2>
+      <h2 id="lama-simpan">Berapa lama data disimpan</h2>
       <div class="overflow-x-auto rounded-2xl border border-tinta-100">
-        <table class="w-full min-w-[34rem] text-left text-base">
+        <table class="w-full table-fixed wrap-break-word text-left text-base sm:min-w-[34rem] sm:table-auto">
           <thead class="bg-tinta-50 text-tinta-900">
             <tr>
-              <th scope="col" class="px-4 py-3 font-semibold">Data</th>
-              <th scope="col" class="px-4 py-3 font-semibold">Lama disimpan</th>
+              <th scope="col" class="px-3 py-3 font-semibold sm:px-4">Data</th>
+              <th scope="col" class="px-3 py-3 font-semibold sm:px-4">Lama disimpan</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-tinta-100 bg-white">
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
                 Foto profil di pendaftaran dan data pendaftar: alamat, nomor HP, username Instagram, jenis kelamin, tanggal lahir, jenjang pendidikan, jawaban
                 pendaftaran, dan data tentor dan fasilitator
               </th>
-              <td class="px-4 py-3 text-slate-700">2 tahun setelah program berakhir, lalu dihapus.</td>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">2 tahun setelah program berakhir, lalu dihapus.</td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
                 Catatan internal seleksi, abstrak, koreksi poin, hadiah poin, keanggotaan program, dan catatan percobaan kode
                 absen
               </th>
-              <td class="px-4 py-3 text-slate-700">2 tahun setelah program berakhir, lalu dihapus.</td>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">2 tahun setelah program berakhir, lalu dihapus.</td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
                 Nama tampil, kelas, poin, dan waktu hadir (papan peringkat dan daftar hadir)
               </th>
-              <td class="px-4 py-3 text-slate-700">
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Selama program berjalan, dan tetap tampil sesudahnya sebagai peringkat akhir. Lalu dihapus bersama data
                 pendaftar, 2 tahun setelah program berakhir.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Jawaban formulir beserta berkas yang kamu unggah</th>
-              <td class="px-4 py-3 text-slate-700">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Jawaban formulir beserta berkas yang kamu unggah</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Bimbel: dihapus bersama data pendaftar, 2 tahun setelah program berakhir. Seminar: ikut terhapus bersama
                 pendaftaran seminar.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
                 Jawaban pendaftaran beserta berkas dan gambar yang kamu unggah saat mendaftar
               </th>
-              <td class="px-4 py-3 text-slate-700">
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Bimbel: dihapus bersama data pendaftar, 2 tahun setelah program berakhir. Seminar: ikut terhapus bersama
                 pendaftaran seminar.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Rekaman kelas</th>
-              <td class="px-4 py-3 text-slate-700">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Rekaman kelas</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Diturunkan paling lambat 12 bulan setelah program berakhir. Tautannya dicabut dari portal, dan berkasnya
                 dihapus panitia di Google Drive atau YouTube.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Tautan Google Meet dan nama tim pengajar</th>
-              <td class="px-4 py-3 text-slate-700">Selama program.</td>
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Tautan Google Meet dan nama tim pengajar</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">Selama program.</td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Materi dan catatan tentor</th>
-              <td class="px-4 py-3 text-slate-700">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Materi dan catatan tentor</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Selama program. Bila akun penulisnya dihapus, materinya tetap ada tanpa nama penulis.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Soal di bank soal</th>
-              <td class="px-4 py-3 text-slate-700">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Soal di bank soal</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Sampai dihapus. Bila akun penulisnya dihapus, draf soal ikut terhapus, sedangkan soal yang sudah diajukan
                 atau disetujui tetap ada tanpa nama penulis.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
                 Data pendaftaran di profil (nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, jenjang pendidikan, pilihan kampus dan jurusan,
                 pernyataan izin orang tua atau wali)
               </th>
-              <td class="px-4 py-3 text-slate-700">Sampai akunmu dihapus.</td>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai akunmu dihapus.</td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
                 Sertifikat, tautan berkas sertifikat, dan data di halaman verifikasi
               </th>
-              <td class="px-4 py-3 text-slate-700">
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Sampai akunmu dihapus, kamu keluar dari program itu, atau panitia menghapusmu dari program itu. Tidak ikut
                 dihapus 2 tahun setelah program berakhir, supaya sertifikat tetap bisa diperiksa.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
                 Sertifikat tambahan untuk orang yang tidak mendaftar (pemateri, MC, panitia, dan lainnya), beserta data di
                 halaman verifikasinya
               </th>
-              <td class="px-4 py-3 text-slate-700">
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
                 Sampai panitia menghapusnya, misalnya atas permintaan orang yang bersangkutan. Bila tersambung ke akun portal,
                 ikut terhapus saat akun itu dihapus. Tidak terhapus saat keluar dari program.
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Direktori Konsultasi Jurusan (data alumni dan konselor jurusan)</th>
-              <td class="px-4 py-3 text-slate-700">Sampai dihapus panitia, atau sampai orang yang bersangkutan meminta datanya dihapus.</td>
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Direktori Konsultasi Jurusan (data alumni dan konselor jurusan)</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai dihapus panitia, atau sampai orang yang bersangkutan meminta datanya dihapus.</td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-4 py-3 font-medium text-slate-900">Profil akun, foto profil, status baca kabar, dan hasil tryout</th>
-              <td class="px-4 py-3 text-slate-700">Sampai akun dihapus.</td>
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Profil akun, foto profil, status baca kabar, dan hasil tryout</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai akun dihapus.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <h2>Hak kamu</h2>
+      <h2 id="hak-kamu">Hak kamu</h2>
       <ul>
         <li>Melihat dan memperbaiki data profil di halaman Profil portal.</li>
         <li>
@@ -385,6 +469,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <strong>Keluar dari program</strong> kapan saja tanpa menghapus akun. Pendaftaran, keanggotaan, absen, poin,
           abstrak, koreksi poin, hadiah poin, jawaban formulir, sertifikat, salinan foto profil, dan jawaban pendaftaran
           beserta berkasnya di program itu ikut terhapus. Foto profil dan data pendaftaran di profil tetap tersimpan sampai akun dihapus.
+          Pendaftaran seminar bisa kamu batalkan sendiri selama pendaftaran masih dibuka dan kamu belum tercatat hadir. Sesudah itu,
+          minta panitia menghapusnya lewat email di atas, atau hapus akunmu.
         </li>
         <li>
           <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,
@@ -418,7 +504,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>Jejak tindakan pengurus, seperti dijelaskan di bawah.</li>
       </ul>
 
-      <h2>Jejak tindakan pengurus</h2>
+      <h2 id="jejak">Jejak tindakan pengurus</h2>
       <p>
         Admin, tentor, atau fasilitator yang melakukan suatu tindakan, misalnya memutuskan pendaftaran, memberi bonus,
         mencatat hadir manual, atau meninjau abstrak, meninggalkan kode akunnya (bukan namanya) di dokumen peserta yang
@@ -427,7 +513,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         orangnya.
       </p>
 
-      <h2>Direktori Konsultasi Jurusan</h2>
+      <h2 id="konsultasi">Direktori Konsultasi Jurusan</h2>
       <p>
         Untuk program bimbel atau seminar tertentu, panitia membuka halaman Konsultasi Jurusan: daftar alumni dan konselor jurusan yang
         bersedia ditanya tentang kampus dan jurusannya. Isinya foto, nama, kampus, fakultas, jurusan, program studi, label
@@ -443,7 +529,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         alamat di atas, dan kami menindaklanjutinya paling lambat 3 × 24 jam setelah email diterima.
       </p>
 
-      <h2>Sertifikat tambahan untuk pemateri dan panitia</h2>
+      <h2 id="sertifikat-tambahan">Sertifikat tambahan untuk pemateri dan panitia</h2>
       <p>
         Panitia juga bisa membuat sertifikat untuk orang yang tidak mendaftar di program, misalnya pemateri, narasumber,
         moderator, MC, atau panitia. Isinya nama yang dicetak, peran, keterangan, nomor sertifikat, dan tanggal terbit. Data
@@ -463,20 +549,20 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         itu dihapus.
       </p>
 
-      <h2>Keamanan</h2>
+      <h2 id="keamanan">Keamanan</h2>
       <p>
         Akses data diatur lewat aturan akses di server, sehingga tiap jenis data hanya bisa dibuka oleh pihak yang
         disebutkan di atas, dan koneksi ke portal terenkripsi. Tidak ada sistem yang sepenuhnya aman. Jika terjadi
         kebocoran data, kami akan memberi tahu pengguna yang terdampak.
       </p>
 
-      <h2>Perubahan kebijakan</h2>
+      <h2 id="perubahan">Perubahan kebijakan</h2>
       <p>
-        Kalau kebijakan ini berubah, tanggal di bagian atas halaman dan versi persetujuannya ikut berubah. Sebelum
-        mendaftar ke program baru, kamu diminta menyetujui versi terbaru.
+        Kalau isi kebijakan ini berubah, tanggal di bagian atas halaman ikut berubah. Versi persetujuan naik bila
+        perubahannya memerlukan persetujuan baru. Sebelum mendaftar ke program baru, kamu diminta menyetujui versi terbaru.
       </p>
 
-      <h2>Foto kegiatan</h2>
+      <h2 id="foto-kegiatan">Foto kegiatan</h2>
       <p>
         Foto di website ini adalah dokumentasi kegiatan K3 seperti seminar, bimbingan belajar, dan kegiatan relawan. Kami
         tidak menampilkan foto anak penerima bantuan, dan tidak mencantumkan nama orang di keterangan foto.

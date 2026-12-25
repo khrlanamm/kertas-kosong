@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/bimbel/teks_persetujuan.dart';
 import '../../data/providers.dart';
+import '../../konfigurasi.dart';
 import '../../layanan/auth.dart';
 import '../../rute_bimbel/tujuan_daftar.dart';
 import '../../tema.dart';
@@ -154,12 +157,12 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
         // Di layar lebar nama portal sudah ada di panel kiri; kolom formulir cukup menyebut langkahnya.
         Semantics(
           header: true,
-          child: Text(lebar ? (_daftar ? 'Daftar' : 'Masuk') : 'Portal Bimbel Ayo Kuliah', textAlign: rata, style: tema.headlineSmall),
+          child: Text(lebar ? (_daftar ? 'Daftar' : 'Masuk') : Konfigurasi.namaPortal, textAlign: rata, style: tema.headlineSmall),
         ),
         const SizedBox(height: Jarak.s2),
         Text(
           switch (_tujuan) {
-            null => _daftar ? 'Buat akun untuk seminar, bimbel, dan tryout.' : 'Masuk untuk seminar, bimbel, dan tryout.',
+            null => _daftar ? 'Buat akun untuk mengikuti seminar, bimbel, dan tryout.' : 'Masuk untuk mengikuti seminar, bimbel, dan tryout.',
             _ when masukDulu => _daftar ? 'Buat akun dulu untuk absen.' : 'Masuk untuk absen.',
             _ => _daftar ? 'Buat akun dulu untuk melanjutkan pendaftaran.' : 'Masuk untuk melanjutkan pendaftaran.',
           },
@@ -185,6 +188,8 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
             child: AutofillGroup(child: _formulir(context)),
           ),
         ),
+        const SizedBox(height: Jarak.s4),
+        _KakiMasuk(lebar: lebar),
       ],
     );
   }
@@ -280,6 +285,57 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   }
 }
 
+/// Di bawah formulir: siapa yang mengelola portal, lalu tautan ke kebijakan privasi, kontak, dan website. Bantuan menuju
+/// halaman kontak website supaya nomor dan alamatnya hanya diubah di satu tempat.
+class _KakiMasuk extends StatelessWidget {
+  const _KakiMasuk({required this.lebar});
+
+  final bool lebar;
+
+  Future<void> _buka(BuildContext context, String url) async {
+    var terbuka = false;
+    try {
+      terbuka = await launchUrl(Uri.parse(url));
+    } catch (_) {
+      // Ditangani di bawah, sama seperti tautan yang ditolak browser.
+    }
+    if (!terbuka && context.mounted) tampilkanPesan(context, 'Halaman tidak bisa dibuka. Coba lagi nanti.', galat: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tautan = {
+      'Kebijakan Privasi': TeksPersetujuan.urlPrivasi,
+      'Bantuan': '${Konfigurasi.urlWebsite}/kontak',
+      Uri.parse(Konfigurasi.urlWebsite).host: Konfigurasi.urlWebsite,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Gratis. Dikelola Komunitas Kertas Kosong.',
+          textAlign: lebar ? TextAlign.start : TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup),
+        ),
+        const SizedBox(height: Jarak.s1),
+        // Di layar lebar tautan sejajar dengan teks di atasnya; di HP jaraknya cukup rapat untuk satu baris.
+        Wrap(
+          alignment: lebar ? WrapAlignment.start : WrapAlignment.center,
+          spacing: lebar ? Jarak.s5 : 0,
+          children: [
+            for (final MapEntry(key: label, value: url) in tautan.entries)
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.symmetric(horizontal: lebar ? 0 : Jarak.s2)),
+                onPressed: () => _buka(context, url),
+                child: Text(label),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Panel merek di kiri halaman masuk pada layar lebar: latar tinta tua bergaris buku, tanda kertas, dan nama portal.
 class _PanelMerek extends StatelessWidget {
   const _PanelMerek();
@@ -311,7 +367,7 @@ class _PanelMerek extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Portal Bimbel Ayo Kuliah', style: tema.headlineLarge?.copyWith(color: Colors.white, height: 1.15)),
+                          Text(Konfigurasi.namaPortal, style: tema.headlineLarge?.copyWith(color: Colors.white, height: 1.15)),
                           const SizedBox(height: Jarak.s4),
                           Text(
                             'Satu akun untuk seminar, kelas bimbel, dan tryout.',

@@ -6,6 +6,7 @@ import '../../data/olahan_skor.dart';
 import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/fungsi.dart';
+import '../../layanan/repo.dart' show maksJejak;
 import '../../tema.dart';
 import '../../util/csv.dart';
 import '../../util/pengawas.dart';
@@ -400,12 +401,14 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                 );
               }
               if (!snap.hasData) return const SizedBox(height: 120, child: Memuat(pesan: 'Memuat catatan'));
-              final jejak = snap.data!;
-              if (jejak.isEmpty) return const Text('Tidak ada catatan.');
+              final (:catatan, :penuh) = snap.data!;
+              if (catatan.isEmpty && !penuh) return const Text('Tidak ada catatan.');
               return ListView(
                 shrinkWrap: true,
                 children: [
-                  for (final j in jejak)
+                  if (penuh)
+                    const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: Text('Hanya $maksJejak catatan pertama tiap subtes yang disimpan.')),
+                  for (final j in catatan)
                     ListTile(
                       dense: true,
                       leading: const Icon(Icons.warning_amber, color: Warna.ragu),

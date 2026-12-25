@@ -11,6 +11,7 @@ import 'package:portal/halaman/bimbel/tentor/form_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/providers_tentor.dart' show PemilihBerkas;
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/konten.dart' show bantuanMarkdown;
 
 import '../bantu/fake_repo_bimbel.dart';
@@ -99,7 +100,10 @@ PemilihBerkas _pemilih(String nama, {int? ukuran, Uint8List? data, bool tanpaDat
     () async => BerkasPilihan(nama: nama, ukuran: ukuran ?? (data?.length ?? 1024), data: tanpaData ? null : (data ?? Uint8List.fromList(List.filled(1024, 1))));
 
 void main() {
-  setUpAll(siapkanLokal);
+  setUpAll(() async {
+    await siapkanLokal();
+    await muatFontPortal();
+  });
 
   group('daftar materi', () {
     testWidgets('menampilkan jenis, judul, penulis, dan aksi hanya untuk milik sendiri', (tester) async {
@@ -216,6 +220,27 @@ void main() {
       }
       expect(u.penyimpan.log.where((l) => l.startsWith('buat')), isEmpty);
       expect(find.text('Tujuan tautan: contoh.id'), findsNothing);
+    });
+
+    testWidgets('pesan tautan rapat terbaca utuh di layar 320 dengan teks dua kali', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      await _buka(tester, lebar: 320, tinggi: 1600, skala: 2);
+      // Yang pertama selalu pesan di bawah kolomnya; catatan menampilkan pesan yang sama sekali lagi di spanduk.
+      void utuh(String pesan) => expect(paragraf(tester, find.text(pesan).first).didExceedMaxLines, isFalse, reason: pesan);
+
+      await _bukaForm(tester, 'Tambah tautan');
+      await _isi(tester, 'Judul materi', 'Kelas https://meet.google.com/abc-defg-hij');
+      await _isi(tester, 'Tautan (https://...)', 'https://meet.google.com/abc-defg-hij');
+      await sentuh(tester, _simpan);
+      utuh('Judul tidak boleh memuat tautan rapat (Meet atau Zoom).');
+      utuh('Tautan rapat (Meet atau Zoom) tidak bisa dijadikan materi. Tautan rapat dibagikan fasilitator.');
+      await _batalBuang(tester);
+
+      await _bukaForm(tester, 'Tambah catatan');
+      await _isi(tester, 'Catatan', 'Gabung https://meet.google.com/abc-defg-hij');
+      await sentuh(tester, _simpan);
+      utuh('Catatan tidak boleh memuat tautan rapat (Meet atau Zoom). Tautan rapat dibagikan fasilitator.');
     });
 
     testWidgets('judul kosong ditolak', (tester) async {

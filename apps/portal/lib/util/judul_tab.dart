@@ -1,20 +1,19 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../konfigurasi.dart';
 import 'peramban_stub.dart' if (dart.library.js_interop) 'peramban_web.dart' show aturJudulPeramban;
-
-const String namaPortal = 'Portal Bimbel Ayo Kuliah';
 
 /// Memasang judul di browser. Sengaja tidak lewat `SystemChrome.setApplicationSwitcherDescription`, yang ikut mengganti warna bilah
 /// browser. Tes menggantinya untuk melihat judul yang dikirim.
 @visibleForTesting
 void Function(String judul) pasangJudulPeramban = aturJudulPeramban;
 
-/// Judul tab browser untuk [alamat], mis. "Jadwal | Portal Bimbel Ayo Kuliah". Sengaja tanpa nama program, tryout, atau orang:
+/// Judul tab browser untuk [alamat], mis. "Jadwal | Portal Ayo Kuliah". Sengaja tanpa nama program, tryout, atau orang:
 /// judul tersimpan di riwayat browser, dan harus tampil tanpa menunggu data.
 String judulTab(Uri alamat) {
   final nama = _namaHalaman(alamat.pathSegments, alamat.queryParameters['tab']);
-  return nama == null ? namaPortal : '$nama | $namaPortal';
+  return nama == null ? Konfigurasi.namaPortal : '$nama | ${Konfigurasi.namaPortal}';
 }
 
 /// Null (hanya nama portal) untuk `/`, `/memuat`, dan alamat yang tidak dikenal.
@@ -75,7 +74,7 @@ const Map<String, String> _langkahProgram = {
 };
 
 /// Judul halaman teratas [router]. Halaman yang dibuka dengan push hanya terlihat di `router.state`, bukan di alamat dasar.
-String _judulHalaman(GoRouter router) => router.routerDelegate.currentConfiguration.isEmpty ? namaPortal : judulTab(router.state.uri);
+String _judulHalaman(GoRouter router) => router.routerDelegate.currentConfiguration.isEmpty ? Konfigurasi.namaPortal : judulTab(router.state.uri);
 
 /// Dua frame: alamat baru dikirim ke browser sesudah frame pertama, dan browser memberi judul ke entri riwayat yang sedang aktif.
 /// Judul yang dipasang lebih awal akan menempel ke halaman sebelumnya.
@@ -96,7 +95,7 @@ void ulangJudulTab(GoRouter router) => _sesudahAlamat(() {
 /// Ganti judul tab browser setiap kali halaman teratas [router] berganti. Mengembalikan pelepas pendengar.
 VoidCallback ikutiJudulTab(GoRouter router) {
   final delegasi = router.routerDelegate;
-  var judul = namaPortal;
+  var judul = Konfigurasi.namaPortal;
   var hidup = true;
 
   void pasang() {

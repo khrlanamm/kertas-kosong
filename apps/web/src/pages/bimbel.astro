@@ -10,10 +10,24 @@ import SocialLinks from "../components/SocialLinks.astro";
 import StatGrid from "../components/StatGrid.astro";
 import TombolDaftar from "../components/TombolDaftar.astro";
 import VideoLoop from "../components/VideoLoop.astro";
-import { site } from "../config/site";
-import { alurFase, angkatan, caraKerja, faqBimbel, hasil, jangkauan2026, kampusLolos, materi, pesertaBimbel } from "../data/bimbel";
+import { site, waDengan } from "../config/site";
+import {
+  alurFase,
+  angkatan,
+  caraKerja,
+  faqBimbel,
+  hasil,
+  jangkauan2026,
+  kampusLolos,
+  kelas2027,
+  materi,
+  pesertaBimbel,
+  untukOrangTua,
+} from "../data/bimbel";
+import { daftarPeran, kapanDaftar, programSelesai } from "../data/pendaftaran";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { pratinjauFoto } from "../lib/pratinjau";
+import { saat } from "../lib/waktu";
 
 const baris = [
   ["Waktu", "waktu"],
@@ -25,7 +39,9 @@ const baris = [
   ["Durasi per sesi", "durasi"],
 ] as const;
 
-const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumlah}, ${tahun}`);
+const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus}: ${jumlah} siswa (${tahun})`);
+const waOrangTua = waDengan("Halo K3, saya orang tua atau wali siswa dan ingin bertanya tentang Bimbel Ayo Kuliah: ");
+const tautan = "font-medium text-tinta-700 underline underline-offset-2";
 ---
 
 <BaseLayout
@@ -37,13 +53,20 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
   <PageHero
     eyebrow="#AyoKuliah"
     title="Bimbel Ayo Kuliah, persiapan UTBK-SNBT gratis"
-    foto="bimbel/bimbel-2024-kelas-luring.jpg"
-    fotoAlt="Suasana kelas luring Bimbel 2024 di SMAN 1 Sukodadi"
+    foto="bimbel/bimbel-2024-offline-foto-bersama.jpg"
+    fotoAlt="Peserta dan tentor Bimbel 2024 berfoto bersama di kelas"
   >
     <p>
-      Bimbel <strong class="stabilo font-semibold text-tinta-950">gratis</strong> ini bertujuan meningkatkan minat kuliah
+      UTBK-SNBT adalah tes tulis nasional untuk masuk perguruan tinggi negeri. Bimbel{" "}
+      <strong class="stabilo font-semibold text-tinta-950">gratis</strong> ini bertujuan meningkatkan minat kuliah
       dan membantu siswa mempersiapkan UTBK-SNBT secara optimal, dengan akses yang lebih baik terhadap materi, strategi
       pengerjaan soal, dan latihan intensif.
+    </p>
+    <p {...saat({ sampai: programSelesai })}>
+      <strong class="font-semibold text-tinta-950">Angkatan 2027.</strong>{" "}
+      <span {...saat({ sampai: daftarPeran("peserta").tutup })}>Pendaftaran peserta dibuka {kapanDaftar("peserta")}.</span>{" "}
+      Kelas berlangsung {kelas2027}.{" "}
+      <a href="/kegiatan/bimbel-ayo-kuliah-2027" class={tautan}>Jadwal lengkap</a>
     </p>
     <Fragment slot="actions">
       <a href="#daftar" class="tombol-utama">Cara mendaftar <Icon name="ArrowRight" class="size-4" /></a>
@@ -57,7 +80,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
       <div>
         <SectionHeading eyebrow="Jangkauan 2026" title="Dari Lamongan ke berbagai kota di Indonesia" />
         <StatGrid items={jangkauan2026.ringkas} class="mt-8 grid-cols-3!" />
-        <p class="mt-5 text-slate-600">{jangkauan2026.sebaran}</p>
+        <p class="mt-5 text-slate-600">{jangkauan2026.kalimat}</p>
       </div>
       <PetaJangkauan />
     </div>
@@ -70,12 +93,12 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
 
   <!-- Mapel dan cara kerja -->
   <section class="border-y border-tinta-100 bg-white">
-    <div class="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
       <div>
         <SectionHeading eyebrow="Mapel" title="Tujuh mapel UTBK-SNBT">
           Program berjalan dalam tiga fase. Setiap mapel punya tiga pertemuan, satu di tiap fase.
         </SectionHeading>
-        <ol data-urut class="mt-6 grid gap-2">
+        <ol data-urut class="mt-6 grid grid-cols-1 gap-2">
           {
             materi.map((m, i) => (
               <li class="flex items-center gap-3 rounded-xl bg-kertas px-4 py-3">
@@ -88,7 +111,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
       </div>
       <div>
         <SectionHeading eyebrow="Cara kerja" title="Tiga fase yang terstruktur" />
-        <div role="tablist" aria-label="Alur program" class="mt-6 flex gap-1.5">
+        <div role="tablist" aria-label="Alur program" class="mt-6 flex flex-wrap gap-1.5">
           {
             alurFase.map(({ judul, lebar }, i) => (
               <button
@@ -107,12 +130,16 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
           }
         </div>
         {
-          alurFase.map(({ isi }, i) => (
-            <div role="tabpanel" id={`panel-fase-${i}`} aria-labelledby={`tab-fase-${i}`} class:list={["mt-3 rounded-xl bg-kertas p-4 text-slate-700", i === 0 && "aktif"]}>
-              {isi}
+          alurFase.map(({ judul, tanggal, isi }, i) => (
+            <div role="tabpanel" data-judul={judul} id={`panel-fase-${i}`} aria-labelledby={`tab-fase-${i}`} class:list={["mt-3 rounded-xl bg-kertas p-4 text-slate-700", i === 0 && "aktif"]}>
+              <p class="font-bold text-tinta-950">{tanggal}</p>
+              <p class="mt-1">{isi}</p>
             </div>
           ))
         }
+        <p class="mt-3">
+          <a href="/kegiatan/bimbel-ayo-kuliah-2027" class={tautan}>Jadwal lengkap angkatan 2027</a>
+        </p>
         <ul class="mt-6 space-y-3">
           {
             caraKerja.map((item) => (
@@ -130,7 +157,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
   <!-- Per angkatan -->
   <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
     <SectionHeading eyebrow="Dari tahun ke tahun" title="Tiga angkatan terakhir" />
-    <div role="tablist" aria-label="Pilih angkatan" class="mt-8 flex gap-2">
+    <div role="tablist" aria-label="Pilih angkatan" class="mt-8 flex flex-wrap gap-2">
       {
         angkatan.map(({ tahun }, i) => (
           <button type="button" role="tab" id={`tab-angkatan-${tahun}`} aria-controls={`panel-angkatan-${tahun}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} class="pilih-tahun">
@@ -141,7 +168,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
     </div>
     {
       angkatan.map((a, i) => (
-        <div role="tabpanel" id={`panel-angkatan-${a.tahun}`} aria-labelledby={`tab-angkatan-${a.tahun}`} class:list={["mt-4", i === 0 && "aktif"]}>
+        <div role="tabpanel" data-judul={`Angkatan ${a.tahun}`} id={`panel-angkatan-${a.tahun}`} aria-labelledby={`tab-angkatan-${a.tahun}`} class:list={["mt-4", i === 0 && "aktif"]}>
           <h3 class="sr-only">Angkatan {a.tahun}</h3>
           <dl class="grid gap-px overflow-hidden rounded-2xl border border-tinta-100 bg-tinta-100 sm:grid-cols-2 lg:grid-cols-3">
             {baris.map(([label, kunci]) => (
@@ -152,7 +179,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
             ))}
           </dl>
           <p class="mt-3 text-sm">
-            <a href={`/kegiatan/${a.kegiatan}`} class="font-semibold text-tinta-700 underline underline-offset-2">Rincian bimbel {a.tahun}</a>
+            <a href={`/kegiatan/${a.kegiatan}`} class="inline-block py-1 font-semibold text-tinta-700 underline underline-offset-2">Rincian bimbel {a.tahun}</a>
           </p>
         </div>
       ))
@@ -160,7 +187,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
 
     <h3 id="hasil" class="mt-14 scroll-mt-24 text-2xl font-extrabold">Hasil yang tercatat</h3>
     <div class="mt-5 rounded-xl bg-tinta-700 py-2.5 text-white">
-      <Pita items={kampus} class="tulisan text-2xl leading-none" />
+      <Pita items={kampus} nama="pita kampus" class="tulisan text-2xl leading-none motion-reduce:[&_li]:whitespace-normal motion-reduce:[&_li]:text-center" />
     </div>
     <div data-urut class="mt-6 grid gap-5 lg:grid-cols-3">
       {
@@ -179,7 +206,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
 
   <!-- Pendaftaran -->
   <section id="daftar" class="scroll-mt-20 border-y border-tinta-100 bg-white">
-    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
       <div>
         <p class="text-sm font-semibold uppercase tracking-[0.18em] text-tinta-600">Pendaftaran angkatan {site.bimbel.angkatan}</p>
         {
@@ -196,6 +223,9 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
                 dari gerakan{" "}
                 <a href="/program/ayo-kuliah" class="font-medium text-tinta-700 underline underline-offset-2">Ayo Kuliah</a>.
               </p>
+              <p class="mt-3">
+                <a href="/daftar" class={tautan}>Lihat semua pendaftaran</a>
+              </p>
             </>
           ) : (
             <>
@@ -211,7 +241,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
         <h3 class="mt-6 font-bold text-tinta-950">Seleksi</h3>
         <p class="mt-1 text-slate-700">{pesertaBimbel.seleksi}</p>
       </div>
-      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         <div class="rounded-2xl bg-kertas p-6">
           <h3 class="font-bold text-tinta-950">Syarat umum</h3>
           <ul class="mt-3 space-y-2 text-slate-700">
@@ -225,6 +255,32 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
           </ul>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Orang tua. Ditautkan dari /daftar. -->
+  <section id="orang-tua" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-20">
+    <SectionHeading eyebrow="Orang tua dan wali" title="Untuk Bapak/Ibu yang anaknya ingin ikut" />
+    <dl class="mt-8 grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
+      {
+        untukOrangTua.map(({ judul, isi }) => (
+          <div class="border-l-4 border-tinta-200 pl-4 md:last:col-span-2">
+            <dt class="font-bold text-tinta-950">{judul}</dt>
+            <dd class="mt-1 text-slate-700">{isi}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      {
+        waOrangTua && (
+          <a href={waOrangTua} class="tombol-utama" target="_blank" rel="noopener noreferrer">
+            <Icon name="MessageCircle" class="size-4" /> Tanya lewat WhatsApp
+          </a>
+        )
+      }
+      <a href="/privasi#di-bawah-18" class={tautan}>Kebijakan Privasi untuk peserta di bawah 18 tahun</a>
+      <a href={`mailto:${site.social.email}`} class={tautan}>Email {site.social.email}</a>
     </div>
   </section>
 
@@ -273,9 +329,6 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
     border-color: var(--color-tinta-700);
     background: var(--color-tinta-700);
     color: white;
-  }
-  html:not(.js) [role="tablist"]:has(.pilih-tahun, .langkah-minggu) {
-    display: none;
   }
 </style>
 

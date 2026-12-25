@@ -9,6 +9,7 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/halaman_qr_seminar.dart';
 import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
@@ -163,6 +164,7 @@ void main() {
       await ketuk(tester, find.byTooltip('Tentang mode layar bersama'));
       expect(find.textContaining('tanpa nama peserta, jadi aman untuk proyektor'), findsOneWidget);
       expect(find.textContaining('Pantau daftar hadir dari perangkat lain.'), findsOneWidget);
+      expect(find.textContaining('Tekan F11 supaya browser memenuhi layar; QR ikut membesar.'), findsOneWidget);
       await ketuk(tester, _tombol('Tutup').last);
       expect(find.textContaining('aman untuk proyektor'), findsNothing);
       expect(find.byType(KodeQr), findsOneWidget, reason: 'tetap di layar QR, bukan mode layar bersama');
@@ -191,6 +193,49 @@ void main() {
       expect(find.text('3 dari 4 hadir'), findsOneWidget);
       await ketuk(tester, find.byTooltip('Keluar dari mode layar bersama'));
       expect(find.text('Citra Dewi'), findsOneWidget);
+    });
+
+    // Laptop kecil dengan bilah browser, proyektor, laptop layar penuh, proyektor lama, dan layar besar.
+    for (final (lebar, tinggi, terkecil) in const [(1366.0, 650.0, 450.0), (1280.0, 720.0, 450.0), (1366.0, 768.0, 550.0), (1024.0, 768.0, 550.0), (1920.0, 1080.0, 850.0)]) {
+      testWidgets('mode layar bersama ${lebar.toInt()}x${tinggi.toInt()}: QR memenuhi tinggi layar, semuanya terlihat tanpa menggulir (A-214)', (tester) async {
+        temaUji = buatTema();
+        addTearDown(() => temaUji = null);
+        final env = _Env();
+        await env.pasang(tester, lebar: lebar, tinggi: tinggi);
+        final biasa = tester.getSize(find.byType(KodeQr)).width;
+        await ketuk(tester, _tombol('Mode layar bersama'));
+        final qr = tester.getRect(find.byType(KodeQr));
+        expect(qr.width, greaterThanOrEqualTo(terkecil));
+        expect(qr.width, greaterThan(biasa), reason: 'mode untuk proyektor tidak lebih kecil daripada tampilan biasa');
+        expect(tester.getRect(find.text('123 456')).left, greaterThan(qr.right));
+        final layar = Offset.zero & Size(lebar, tinggi);
+        for (final f in [find.text(seminarContoh().judul), find.byType(KodeQr), find.text('123 456'), find.textContaining('Kode berganti dalam'), find.byKey(const ValueKey('hadir-proyektor'))]) {
+          final r = tester.getRect(f);
+          expect(layar.expandToInclude(r), layar, reason: '$f di $r');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('mode layar bersama: ponsel lanskap tidak berubah, tablet dan ponsel tegak memakai lebar layarnya (A-214)', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      for (final (lebar, tinggi, sisi) in const [(844.0, 390.0, 190.0), (768.0, 1024.0, 480.0), (390.0, 844.0, 324.0)]) {
+        final env = _Env();
+        await env.pasang(tester, lebar: lebar, tinggi: tinggi);
+        await ketuk(tester, _tombol('Mode layar bersama'));
+        expect(tester.getSize(find.byType(KodeQr)).width, sisi, reason: '${lebar}x$tinggi');
+      }
+    });
+
+    testWidgets('tampilan biasa: ukuran QR tetap (A-214)', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      for (final (lebar, tinggi, sisi) in const [(1366.0, 650.0, 294.0), (1280.0, 720.0, 364.0), (390.0, 844.0, 300.0)]) {
+        final env = _Env();
+        await env.pasang(tester, lebar: lebar, tinggi: tinggi);
+        expect(tester.getSize(find.byType(KodeQr)).width, sisi, reason: '${lebar}x$tinggi');
+      }
     });
 
     testWidgets('mode layar bersama: garis fokus papan ketik tombol keluarnya putih di latar gelap', (tester) async {
@@ -244,6 +289,33 @@ void main() {
       await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Putar ulang')));
       expect(env.presensi(Kontrak.aksiKelolaPresensiBukaSeminar).single.data, {'aksi': 'bukaSeminar', 'programId': idSeminar, 'rotasi': true});
       expect(env.fungsi.panggilanUntuk(Kontrak.callableKodeAbsen).length, greaterThan(sebelum));
+    });
+
+    testWidgets('sambungan putus: QR tetap tampil dengan batas berlakunya, lalu kartu galat, lalu pulih (A-214)', (tester) async {
+      final env = _Env();
+      await env.pasang(tester);
+      Future<void> maju(Duration d) async {
+        env.jam.maju(d);
+        await tester.pump();
+        await tester.pump();
+      }
+
+      final kodeAsli = jawabanKode(sekarangMs: env.jam.ms + 7 * 60000, absenSampaiMs: _sampai.millisecondsSinceEpoch);
+      env.fungsi.aturGalat(Kontrak.callableKodeAbsen, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await maju(const Duration(minutes: 3));
+      expect(find.byType(KodeQr), findsOneWidget);
+      // Jam tes 08.00 WIB: jendela terakhir mulai 08.05 dan diterima sampai 08.07.
+      expect(find.textContaining('Kode yang tampil tetap berlaku sampai pukul 08.07 WIB.'), findsOneWidget);
+      await ketuk(tester, _tombol('Mode layar bersama'));
+      expect(find.textContaining('Kode yang tampil tetap berlaku sampai pukul 08.07 WIB.'), findsOneWidget);
+
+      await maju(const Duration(minutes: 4));
+      expect(find.byType(KodeQr), findsNothing);
+      expect(find.text('Kode belum bisa dimuat. ${GalatBimbel.pesanTakTerjangkau}'), findsOneWidget);
+      env.fungsi.atur(Kontrak.callableKodeAbsen, kodeAsli);
+      await ketuk(tester, _tombol('Coba lagi'));
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.textContaining('belum bisa'), findsNothing);
     });
 
     testWidgets('batas absen lewat: layar berpindah sendiri ke tertutup', (tester) async {

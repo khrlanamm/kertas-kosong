@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilBuatPertemuan;
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart' show geserTanggal;
@@ -394,14 +395,22 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
     final menandai = !_p.pertemuanDibuat;
     if (menandai) widget.konteks.padaTulisSendiri(true);
     setState(() => _membuat = true);
-    final hasil = await cobaAksi(context, () => ref.read(fungsiBimbelProvider).buatPertemuan(_p.id));
-    if (!mounted) return;
-    if (menandai && hasil == null) widget.konteks.padaTulisSendiri(false);
-    setState(() {
-      _membuat = false;
-      if (hasil != null) _hasilBuat = hasil;
-    });
-    if (hasil != null) widget.konteks.padaPertemuanSelaras?.call();
+    try {
+      final hasil = await ref.read(fungsiBimbelProvider).buatPertemuan(_p.id);
+      if (!mounted) return;
+      setState(() {
+        _membuat = false;
+        _hasilBuat = hasil;
+      });
+      widget.konteks.padaPertemuanSelaras?.call();
+    } catch (e) {
+      if (!mounted) return;
+      final galat = GalatBimbel.dari(e);
+      setState(() => _membuat = false);
+      // Jawaban yang hilang: tandanya mungkin sudah tertulis, jadi dokumen berikutnya dari akun ini tetap miliknya sendiri.
+      if (menandai && !galat.jawabanHilang) widget.konteks.padaTulisSendiri(false);
+      tampilkanPesan(context, galat.pesan, galat: true);
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -476,7 +485,7 @@ class _LangkahStrukturState extends ConsumerState<LangkahStruktur> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Kelas $k', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900)),
+                    Flexible(child: Text('Kelas $k', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900))),
                     if (_aktif) IconButton(tooltip: 'Hapus kelas $k', onPressed: () => _hapusKelas(k), icon: const Icon(Icons.close, size: 20)),
                     if (!_aktif) const SizedBox(width: Jarak.s4, height: 40),
                   ],
