@@ -351,6 +351,29 @@ describe("periksaProgram: ubah program yang ada", () => {
     harusGagal(periksa(lamaBimbel({ status: "selesai" }), { status: "draf" }), "Program yang sudah selesai tidak bisa diubah.", "failed-precondition");
   });
 
+  test("program yang data pesertanya sudah dihapus menjadi arsip: hanya status selesai dan sertifikat yang diterima (A-209)", () => {
+    const arsip = { status: "terbit", dataDihapus: stempel("2029-05-01T00:00:00Z") };
+    const sertifikat = { templatNomor: "{n}/K3/2027", terbuka: true };
+    const lama = lamaBimbel({ ...arsip, pertemuanDibuat: true, fase: [{ no: 1, nama: "Fase 1", mulai: "2026-01-01", selesai: "2026-01-07" }], berakhir: stempel("2026-02-01T00:00:00Z") });
+    for (const perubahan of [
+      { berakhir: BATAS_BERAKHIR },
+      { tutup: BATAS_BERAKHIR },
+      { fase: FASE_3 },
+      { pendaftaran: pendaftaranMs() },
+      { status: "draf" },
+      { status: "selesai", judul: "Angkatan baru" },
+    ]) {
+      harusGagal(periksa(lama, perubahan), "Data peserta program ini sudah dihapus. Salin program untuk angkatan baru.", "failed-precondition");
+    }
+    assert.deepEqual(harusOk(periksa(lama, { sertifikat })).tulis, { sertifikat });
+    assert.equal(harusOk(periksa(lama, { status: "selesai" }, { konfirmasi: lama.judul })).dokumenBaru.status, "selesai");
+
+    // Seminar tidak punya Salin program.
+    const seminar = lamaSeminar(arsip);
+    harusGagal(periksa(seminar, { tutup: BATAS_BERAKHIR }), "Data pendaftar seminar ini sudah dihapus. Buat program baru untuk acara berikutnya.", "failed-precondition");
+    harusOk(periksa(seminar, { status: "selesai" }, { konfirmasi: seminar.judul }));
+  });
+
   test("jenis tidak bisa diubah: parameter jenis beda, atau jenis di dalam perubahan", () => {
     harusGagal(periksa(lamaBimbel(), { judul: "x" }, { jenis: "seminar" }), "Jenis program tidak bisa diubah.");
     harusGagal(periksa(lamaBimbel(), { jenis: "seminar" }), "Jenis program tidak bisa diubah.");

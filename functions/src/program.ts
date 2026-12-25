@@ -22,7 +22,7 @@ import { susunPendaftaran, type HasilSusun, type KeadaanDaftar, type KirimanDaft
 import { batalkanPendaftaran, daftarBimbel, daftarSeminar, type HasilDaftar } from "./bimbel/daftar/transaksi.js";
 import { bacaFotoAkun, type FotoSiap } from "./bimbel/foto/berkasAkun.js";
 import { hapusBerkasJawabanTerbaik, simpanBerkasJawaban } from "./bimbel/kabar/berkas.js";
-import { jendelaDaftar, konfigPeran, programAktif } from "./bimbel/peran.js";
+import { jendelaDaftar, konfigPeran, programAktif, programArsip } from "./bimbel/peran.js";
 import { muatProgram } from "./bimbel/program/umum.js";
 import { KOLEKSI, periksaMasukan, type MasukanDaftarProgram, type Peran } from "./bimbel/skema.js";
 
@@ -124,9 +124,11 @@ export const daftarProgram = onCall({ timeoutSeconds: 120, memory: "1GiB", cpu: 
     ? galatJendelaSeminar(jendela, cerminSeminarTerbuka(program, sekarangMs), lama !== null)
     : galatJendela(jendela, peran);
   if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
-  // Program yang sudah berakhir menutup pendaftaran walau jendela perannya masih terbuka (A-72). Diperiksa DI SINI, sebelum
-  // berkas ditulis; transaksi memeriksa ulang.
-  if (!seminar && !programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatProgramBerakhir(peran));
+  // Program yang sudah berakhir (A-72) atau yang data pesertanya sudah dihapus (A-209) menutup pendaftaran walau jendela perannya
+  // masih terbuka. Diperiksa DI SINI, sebelum berkas ditulis; transaksi memeriksa ulang.
+  if (programArsip(program) || (!seminar && !programAktif(program, sekarangMs))) {
+    throw new HttpsError("failed-precondition", galatProgramBerakhir(seminar ? null : peran));
+  }
 
   const jalur = new Map<string, string>();
   for (const qid of Object.keys(masukan.berkas ?? {})) {

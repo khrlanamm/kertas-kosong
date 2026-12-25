@@ -4,7 +4,7 @@ import { bungkusTransaksi } from "../../akses.js";
 import { adaTebakanBerjalan, cerminSeminarTerbuka, sudahHadirSeminar } from "../absen/seminar.js";
 import { jalurFoto } from "../berkasFoto.js";
 import { gantiNamaSlot, koleksiSlot, namaDiSlot } from "../pendaftar/umum.js";
-import { jendelaDaftar, konfigPeran, programAktif, putusanKunci, type KeanggotaanLama } from "../peran.js";
+import { jendelaDaftar, konfigPeran, programAktif, programArsip, putusanKunci, type KeanggotaanLama } from "../peran.js";
 import { idDokumenAman, KOLEKSI, type JenisProgram, type Peran } from "../skema.js";
 import {
   galatJendela,
@@ -102,9 +102,9 @@ export async function daftarBimbel(m: MasukanDaftarBimbel): Promise<HasilDaftar>
       const konfig = konfigPeran(program, peran);
       const galatWaktu = galatJendela(jendelaDaftar(konfig, sekarangMs), peran);
       if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
-      // Program yang sudah berakhir menutup pendaftaran walau jendela peran masih terbuka (A-72). Pengendali memeriksanya
-      // lebih dulu, sebelum foto ditulis; ini pemeriksaan ulang pada keadaan terbaru.
-      if (!programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatProgramBerakhir(peran));
+      // Program yang sudah berakhir (A-72) atau yang data pesertanya sudah dihapus (A-209) menutup pendaftaran walau jendela
+      // peran masih terbuka. Pengendali memeriksanya lebih dulu, sebelum foto ditulis; ini pemeriksaan ulang pada keadaan terbaru.
+      if (programArsip(program) || !programAktif(program, sekarangMs)) throw new HttpsError("failed-precondition", galatProgramBerakhir(peran));
       const lama = sPendaftar.exists ? (sPendaftar.data() ?? {}) : null;
       const siap = susun({ program, konfig, profil: sPengguna.data(), lama, sekarang: new Date(sekarangMs) });
       const { data } = siap;
@@ -233,6 +233,7 @@ export async function daftarSeminar(m: MasukanDaftarSeminar): Promise<HasilDafta
       const konfig = konfigPeran(program, "peserta");
       const galatWaktu = galatJendelaSeminar(jendelaDaftar(konfig, sekarangMs), absenTerbuka, lama !== null);
       if (galatWaktu !== null) throw new HttpsError("failed-precondition", galatWaktu);
+      if (programArsip(program)) throw new HttpsError("failed-precondition", galatProgramBerakhir(null));
       const siap = susun({ program, konfig, profil: sPengguna.data(), lama, sekarang: new Date(sekarangMs) });
       const data = { ...siap.data, setuju: { ...siap.data.setuju, pada: Timestamp.fromMillis(sekarangMs) } };
       if (lama) {

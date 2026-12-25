@@ -1415,6 +1415,24 @@ describe("simpan: transisi status", () => {
     });
   });
 
+  test("program yang data pesertanya sudah dihapus hanya bisa ditandai selesai atau diatur sertifikatnya (A-209)", async () => {
+    const id = await semaiTerbitDenganFase("arsip", 800, { dataDihapus: Timestamp.now() });
+    const sebelum = await bacaProgram(id);
+    const besok = Date.now() + HARI;
+    for (const perubahan of [{ berakhir: besok }, { tutup: besok }, { deskripsi: "Angkatan baru" }, { status: "draf" }]) {
+      await harapkan(
+        simpan(admin, { programId: id, perubahan }),
+        "failed-precondition",
+        "Data peserta program ini sudah dihapus. Salin program untuk angkatan baru.",
+        JSON.stringify(perubahan),
+      );
+    }
+    assert.deepEqual(await bacaProgram(id), sebelum);
+    sah("simpan", await simpan(admin, { programId: id, perubahan: { sertifikat: { templatNomor: "{n}/K3/2027", terbuka: true } } }));
+    sah("simpan", await simpan(admin, { programId: id, konfirmasi: sebelum.judul, perubahan: { status: "selesai" } }));
+    assert.equal((await bacaProgram(id)).status, "selesai");
+  });
+
   describe("dihapus dan selesai tidak bisa diubah", () => {
     test("status dihapus tidak boleh dikirim klien (buat maupun ubah)", async () => {
       const id = await semaiProgram(idBaru("kirim-dihapus"));
