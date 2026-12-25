@@ -208,7 +208,13 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Reset kunci percobaan
+  // Layar QR dan reset kunci percobaan
+
+  /// Sepulang dari layar QR kehadirannya bisa sudah berubah, jadi hitungan yang sudah tampil dibaca lagi.
+  Future<void> _bukaQr(Pertemuan p) async {
+    await context.push(Rute.qrAbsen(_pid, p.id));
+    if (mounted && _data[p.id] is MuatanSiap) unawaited(_muatSatu(p));
+  }
 
   Future<void> _reset(Pertemuan p) async {
     if (_sibuk) return;
@@ -344,7 +350,8 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
               padaBuka: () => _bukaBaris(p),
               padaMuatUlang: () => _muatSatu(p),
               padaReset: () => _reset(p),
-              padaBukaQr: () => context.push(Rute.qrAbsen(_pid, p.id)),
+              padaBukaQr: () => _bukaQr(p),
+              padaLihat: () => context.push(Rute.pertemuan(_pid, p.id)),
             ),
       ],
     );

@@ -117,6 +117,7 @@ Future<GoRouter> _pasang(
     initialLocation: '/uji',
     routes: [
       GoRoute(path: '/uji', builder: (context, state) => const Scaffold(body: LangkahPemantauan(programId: _pid))),
+      GoRoute(path: '/pertemuan/:p/:s', builder: (context, state) => Scaffold(body: Text('Pertemuan palsu ${state.pathParameters['s']}'))),
       GoRoute(path: '/pertemuan/:p/:s/qr', builder: (context, state) => Scaffold(body: Text('Layar QR palsu ${state.pathParameters['s']}'))),
     ],
   );
@@ -355,25 +356,54 @@ void main() {
       expect(tester.widget<ButtonStyleButton>(_tombol('Muat hitungan')).onPressed, isNull);
     });
 
-    testWidgets('pertemuan dengan absen terbuka ditandai dan menaut ke layar QR', (tester) async {
-      final router = await _pasang(tester, repo: _repo());
-      expect(find.text('Absen terbuka'), findsOneWidget, reason: 'tanda di baris yang absennya terbuka');
-      expect(find.text('Absen terbuka sekarang'), findsOneWidget, reason: 'ringkasan');
-      expect(find.byIcon(Icons.qr_code_2), findsOneWidget);
-      await _buka(tester, 'A_pu_1');
-      expect(find.text('Buka layar QR'), findsNothing, reason: 'absen pertemuan lain tidak terbuka');
-      await _buka(tester, 'A_ppu_1');
-      await ketuk(tester, find.text('Buka layar QR'));
-      expect(router.state.uri.path, Rute.qrAbsen(_pid, 'A_ppu_1'));
-      expect(find.text('Layar QR palsu A_ppu_1'), findsOneWidget);
-    });
+    group('jalan ke layar QR dan halaman pertemuan (A-215)', () {
+      Finder tombolDi(String id, String teks) => find.descendant(of: _baris(id), matching: _tombol(teks));
 
-    testWidgets('absen yang sudah lewat batas dianggap tertutup', (tester) async {
-      final repo = _repo(pertemuan: [_pt('A', 'pu', 1, dibuka: true, absenSampai: _sekarang.subtract(const Duration(minutes: 5)), bukaKe: 1)]);
-      await _pasang(tester, repo: repo);
-      expect(find.text('Absen terbuka'), findsNothing);
-      await _buka(tester, 'A_pu_1');
-      expect(find.text('Buka layar QR'), findsNothing);
+      testWidgets('Buka layar QR ada di setiap pertemuan yang sudah dijadwalkan, apa pun keadaan absennya', (tester) async {
+        final lewat = _pt('B', 'ppu', 1, dibuka: true, absenSampai: _sekarang.subtract(const Duration(minutes: 5)), bukaKe: 1);
+        final router = await _pasang(tester, repo: _repo(pertemuan: [..._daftar().where((p) => p.id != 'B_ppu_1'), lewat]));
+        expect(find.text('Absen terbuka'), findsOneWidget, reason: 'yang batas absennya sudah lewat dianggap tertutup');
+        expect(find.text('Absen terbuka sekarang'), findsOneWidget, reason: 'ringkasan');
+        for (final id in ['A_pu_1', 'B_pu_1', 'B_ppu_1', 'A_pu_2', 'B_pu_2', 'A_ppu_1']) {
+          await _buka(tester, id);
+        }
+        for (final id in ['A_pu_1', 'B_pu_1', 'B_ppu_1', 'A_pu_2']) {
+          expect(tester.widget(tombolDi(id, 'Buka layar QR')), isA<OutlinedButton>(), reason: id);
+        }
+        expect(tester.widget(tombolDi('A_ppu_1', 'Buka layar QR')), isA<FilledButton>(), reason: 'absennya sedang terbuka');
+        expect(tombolDi('B_pu_2', 'Buka layar QR'), findsNothing, reason: 'belum dijadwalkan');
+        expect(tombolDi('B_pu_2', 'Lihat pertemuan'), findsOneWidget);
+
+        await ketuk(tester, tombolDi('B_pu_1', 'Buka layar QR'));
+        expect(router.state.uri.path, Rute.qrAbsen(_pid, 'B_pu_1'));
+        expect(find.text('Layar QR palsu B_pu_1'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        await ketuk(tester, tombolDi('B_pu_2', 'Lihat pertemuan'));
+        expect(router.state.uri.path, Rute.pertemuan(_pid, 'B_pu_2'));
+        expect(find.text('Pertemuan palsu B_pu_2'), findsOneWidget);
+      });
+
+      testWidgets('kembali dari layar QR memuat ulang hitungan yang sudah tampil, dan hanya itu', (tester) async {
+        final repo = _repo()..gagal(KunciRepo.absenPertemuan(_pid, 'B_pu_1'), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+        final router = await _pasang(tester, repo: repo);
+        Future<void> pulangPergi(String id) async {
+          await ketuk(tester, tombolDi(id, 'Buka layar QR'));
+          repo
+            ..isiAbsenPertemuan(_pid, 'A_pu_1', [_absen('A_pu_1', 'u1')])
+            ..isiAbsenPertemuan(_pid, 'B_pu_1', [_absen('B_pu_1', 'u1')]);
+          router.pop();
+          await tester.pumpAndSettle();
+        }
+
+        await _buka(tester, 'A_pu_1');
+        await _buka(tester, 'B_pu_1');
+        expect(find.text('Hadir 3 · Lintas kelas 1 · Manual 1'), findsOneWidget);
+        await pulangPergi('A_pu_1');
+        expect(find.text('Hadir 1 · Lintas kelas 0 · Manual 0'), findsOneWidget);
+        await pulangPergi('B_pu_1');
+        expect(find.text('Hitungan gagal dimuat'), findsOneWidget, reason: 'yang gagal menunggu Coba lagi');
+      });
     });
 
     testWidgets('lebih dari 300 absen: hitungan ditandai terpotong', (tester) async {
@@ -579,7 +609,7 @@ void main() {
         await tester.pumpAndSettle();
         await _buka(tester, 'A_pu_1');
         await _buka(tester, 'A_ppu_1');
-        expect(find.text('Buka layar QR'), findsOneWidget);
+        expect(find.text('Buka layar QR'), findsNWidgets(2));
         expect(tester.takeException(), isNull);
         await ketuk(tester, find.text('Reset kunci percobaan').first);
         expect(tester.takeException(), isNull);

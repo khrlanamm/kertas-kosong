@@ -44,6 +44,7 @@ class BarisPertemuan extends StatelessWidget {
     required this.padaMuatUlang,
     required this.padaReset,
     required this.padaBukaQr,
+    required this.padaLihat,
   });
 
   final ProgramBimbel program;
@@ -57,6 +58,9 @@ class BarisPertemuan extends StatelessWidget {
   final VoidCallback padaMuatUlang;
   final VoidCallback padaReset;
   final VoidCallback padaBukaQr;
+
+  /// Buka halaman pertemuannya.
+  final VoidCallback padaLihat;
 
   String _ringkas() => switch (muatan) {
     null => 'Hitungan belum dimuat',
@@ -108,15 +112,20 @@ class BarisPertemuan extends StatelessWidget {
             spacing: Jarak.s2,
             runSpacing: Jarak.s2,
             children: [
-              if (terbuka)
-                FilledButton.tonalIcon(onPressed: padaBukaQr, icon: const Icon(Icons.qr_code_2), label: const Text('Buka layar QR')),
+              // Di sana absen dibuka dan kehadiran dibetulkan, jadi tombolnya tidak menunggu absennya terbuka.
+              if (pertemuan.terjadwal)
+                if (pertemuan.absenTerbuka(sekarang))
+                  FilledButton.tonalIcon(onPressed: padaBukaQr, icon: const Icon(Icons.qr_code_2), label: const Text('Buka layar QR'))
+                else
+                  OutlinedButton.icon(onPressed: padaBukaQr, icon: const Icon(Icons.qr_code_2), label: const Text('Buka layar QR')),
+              TextButton.icon(onPressed: padaLihat, icon: const Icon(Icons.open_in_new), label: const Text('Lihat pertemuan')),
+              if (muatan is MuatanSiap)
+                TextButton.icon(onPressed: sibuk ? null : padaMuatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang hitungan')),
               OutlinedButton.icon(
                 onPressed: sibuk ? null : padaReset,
                 icon: const Icon(Icons.lock_reset),
                 label: const Text('Reset kunci percobaan'),
               ),
-              if (muatan is MuatanSiap)
-                TextButton.icon(onPressed: sibuk ? null : padaMuatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang hitungan')),
             ],
           ),
         ],
