@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -5,6 +7,7 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/bantu_seminar.dart';
 import '../bantu/bantu_telusur.dart';
@@ -105,6 +108,72 @@ void main() {
       await _setujuLaluKirim(tester);
       expect(fungsi.panggilanUntuk(Kontrak.callableDaftarProgram), hasLength(1));
       expect(p.router.state.uri.toString(), _keAbsen);
+    });
+
+    group('pendaftarannya tersimpan, jawaban servernya belum atau tidak sampai', () {
+      const putus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      final kirim = find.byKey(const ValueKey('tombol-kirim'));
+
+      Future<(Pasangan, Completer<Map<String, Object?>>)> kirimTertahan(WidgetTester tester, {String? ke}) async {
+        final fungsi = FakeFungsiBimbel();
+        final tahan = fungsi.tahan(Kontrak.callableDaftarProgram);
+        final p = await pasangDaftar(tester, lokasi: _lokasiForm(ke: ke), repo: _repoProgram(seminarContoh()), fungsi: fungsi, sekarang: sekarangSeminar);
+        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('setuju-data')), matching: find.byType(Checkbox)));
+        await tester.ensureVisible(kirim);
+        await tester.tap(kirim);
+        await tester.pump();
+        return (p, tahan);
+      }
+
+      Future<void> tiba(WidgetTester tester, Pasangan p, [StatusPendaftar status = StatusPendaftar.diterima]) async {
+        p.repo.isiPendaftarSaya(idSeminar, uidPesertaContoh, _saya(status: status));
+        await tester.pump();
+        await tester.pump();
+      }
+
+      testWidgets('formulir tetap "Mengirim" selama menunggu; jawaban yang hilang diganti jalan ke absen', (tester) async {
+        final (p, tahan) = await kirimTertahan(tester, ke: _keAbsen);
+        await tiba(tester, p);
+        expect(find.text('Mengirim'), findsOneWidget);
+        expect(find.textContaining('sudah ditutup'), findsNothing);
+        tahan.completeError(putus);
+        await tester.pumpAndSettle();
+        expect(find.text('Kamu sudah terdaftar di seminar ini.'), findsOneWidget);
+        expect(find.text('Absen sedang dibuka. Lanjutkan dengan absen.'), findsOneWidget);
+        expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing, reason: 'tidak menyuruh mencoba lagi');
+        await ketuk(tester, _tombol('Absen sekarang'));
+        expect(p.router.state.uri.toString(), _keAbsen);
+      });
+
+      testWidgets('pendaftarannya baru terbaca sesudah galat: galatnya diganti jalan ke absen', (tester) async {
+        final (p, tahan) = await kirimTertahan(tester);
+        tahan.completeError(putus);
+        await tester.pumpAndSettle();
+        expect(kirim, findsOneWidget);
+        await tiba(tester, p);
+        await tester.pumpAndSettle();
+        expect(kirim, findsNothing);
+        await tutupPesan(tester);
+        await ketuk(tester, _tombol('Absen sekarang'));
+        expect(p.router.state.uri.toString(), _keAbsen);
+      });
+
+      testWidgets('masih menunggu panitia: minta bantuan di lokasi', (tester) async {
+        final (p, tahan) = await kirimTertahan(tester, ke: _keAbsen);
+        await tiba(tester, p, StatusPendaftar.menunggu);
+        tahan.completeError(putus);
+        await tester.pumpAndSettle();
+        expect(find.text('Pendaftaranmu menunggu panitia. Minta bantuan panitia di lokasi.'), findsOneWidget);
+        expect(_tombol('Absen sekarang'), findsNothing);
+        expect(_tombol('Ke beranda'), findsOneWidget);
+      });
+    });
+
+    testWidgets('sudah hadir membuka formulir lagi: pendaftaran ditutup, tidak disuruh absen', (tester) async {
+      final saya = _saya(hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr));
+      await pasangDaftar(tester, lokasi: _lokasiForm(ke: _keAbsen), repo: _repoProgram(seminarContoh(), saya: saya), sekarang: sekarangSeminar);
+      expect(find.text('Pendaftaran peserta sudah ditutup'), findsOneWidget);
+      expect(_tombol('Absen sekarang'), findsNothing);
     });
 
     testWidgets('di luar periode pendaftaran dan absen ditutup: pendaftaran tetap tertutup', (tester) async {

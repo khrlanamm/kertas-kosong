@@ -320,7 +320,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       final galat = GalatBimbel.dari(e);
       if (mounted) {
         setState(() => _galatServer = galat.pesan);
-        tampilkanPesan(context, galat.pesan, galat: true);
+        // Pendaftarannya ternyata tersimpan: layar menawarkan absen, jadi jangan menyuruh mencoba lagi.
+        if (!_tinggalAbsen(_sekarang)) tampilkanPesan(context, galat.pesan, galat: true);
       }
     } finally {
       if (mounted) setState(() => _sibuk = false);
@@ -382,6 +383,14 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   /// (kontrak `daftarProgram`). Kirim ulang tetap mengikuti periode biasa.
   bool _diTempat(DateTime sekarang) => _seminar && widget.saya == null && _program.terbit && _program.absenSeminarTerbukaPada(sekarang);
 
+  /// Sudah terdaftar di seminar yang absennya sedang dibuka di luar periode pendaftaran: tidak ada yang bisa diubah lagi, ia tinggal
+  /// absen. Termasuk pendaftar di tempat yang pendaftarannya tersimpan tetapi jawaban servernya tidak sampai.
+  bool _tinggalAbsen(DateTime sekarang) {
+    final saya = widget.saya;
+    if (!_seminar || saya == null || saya.status == StatusPendaftar.ditolak || saya.hadir != null) return false;
+    return _program.absenSeminarTerbukaPada(sekarang) && keadaanPeran(_program, PeranProgram.peserta, sekarang, baru: false) != KeadaanPeran.dibuka;
+  }
+
   /// Keadaan yang menghalangi pengisian formulir, atau null bila formulir boleh tampil.
   Widget? _halangan(BuildContext context, DateTime sekarang) {
     final p = _program;
@@ -424,6 +433,19 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         return blok('Kuota pendaftaran sudah penuh.', 'Kuota seminar ini sudah terisi semua. Minta bantuan panitia di lokasi.', aksi: [keProgram]);
       }
       if (p.aturan(peran).jenjang.isNotEmpty) return tolakJenjang;
+    }
+    if (_tinggalAbsen(sekarang)) {
+      final diterima = saya?.status == StatusPendaftar.diterima;
+      return blok(
+        'Kamu sudah terdaftar di seminar ini.',
+        diterima ? 'Absen sedang dibuka. Lanjutkan dengan absen.' : 'Pendaftaranmu menunggu panitia. Minta bantuan panitia di lokasi.',
+        aksi: [
+          if (diterima)
+            FilledButton(onPressed: () => context.go(widget.ke ?? Rute.absen(programId: p.id)), child: const Text('Absen sekarang'))
+          else
+            keBeranda,
+        ],
+      );
     }
     final keadaan = keadaanPeran(p, peran, sekarang, baru: saya == null);
     if (keadaan == KeadaanPeran.belumBuka || keadaan == KeadaanPeran.belumDiatur) {
@@ -566,7 +588,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       );
     }
 
-    final halangan = _halangan(context, sekarang);
+    // Selama mengirim, formulirnya tetap tampil: pendaftaran yang tersimpan bisa terbaca lebih dulu daripada jawaban servernya.
+    final halangan = _sibuk ? null : _halangan(context, sekarang);
     if (halangan != null) return _kerangka(_judul, SingleChildScrollView(child: Lebar(maks: 640, child: halangan)));
 
     final aturan = p.aturan(widget.peran);
@@ -591,7 +614,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
           KepalaHalaman(
             judul: p.judul,
             keterangan: _seminar
-                ? (_diTempat(sekarang) && keadaanPeran(p, PeranProgram.peserta, sekarang) != KeadaanPeran.dibuka
+                ? (p.absenSeminarTerbukaPada(sekarang) && keadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null) != KeadaanPeran.dibuka
                       ? 'Daftar di tempat. Absen seminar sedang dibuka, jadi kamu masih bisa mendaftar.'
                       : 'Pendaftaran seminar. ${teksKeadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null)}')
                 : 'Peran: ${widget.peran.label}. ${teksKeadaanPeran(p, widget.peran, sekarang, baru: saya == null)}',
