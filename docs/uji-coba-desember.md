@@ -378,17 +378,17 @@ Centang:
 
 Langkah:
 
-1. Di menu **Program**, buka menu titik tiga pada program uji lalu pilih **Salin**. Beri judul "[UJI] Salinan" dan pilih **Mulai fase 1 baru** beberapa pekan setelah fase 1 sumber.
-2. Buka salinannya: periksa fase, tanggal buka dan tutup, tanggal berakhir, dan jadwal yang bergeser; pertemuan 42 dan slot ada; tidak ada pendaftar, penempatan, materi, tautan Meet, atau absen.
+1. Di menu **Program**, buka menu titik tiga pada program uji lalu pilih **Salin**. Beri judul "[UJI] Salinan", pilih **Mulai fase 1 baru** beberapa pekan setelah fase 1 sumber, dan biarkan **Program uji coba (bisa dihapus bersih)** tercentang.
+2. Buka salinannya: periksa fase, tanggal buka dan tutup, tanggal berakhir, dan jadwal yang bergeser; pertemuan 42 dan slot ada; tidak ada pendaftar, penempatan, materi, tautan Meet, absen, kabar, pesan penerimaan, atau templat nomor sertifikat.
 3. Hapus kedua program uji: di langkah **Lanjutan** tekan **Hapus program**, baca "Yang ikut terhapus", centang tryout uji bila ada, ketik judul, dan tekan **Hapus program**.
 4. Periksa Storage: folder `foto/<id program>/` dan `materi/<id program>/` hilang.
-5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 bila tidak dicentang di langkah 3 (menu **Tryout**, tab Pengaturan, **Hapus tryout**; tryout yang sudah dikerjakan peserta baru bisa dihapus di sana setelah akun pesertanya dihapus lewat **Hapus akun saya**), dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
+5. Bersihkan sisa yang tidak ikut terhapus: tryout uji dari S9 bila tidak dicentang di langkah 3, yang kembali menjadi draf bila masih terbit dan belum ditutup (menu **Tryout**, tab Pengaturan, **Hapus tryout**; tryout yang sudah dikerjakan peserta baru bisa dihapus di sana setelah akun pesertanya dihapus lewat **Hapus akun saya**), dan butir bank soal uji yang sudah diajukan atau disetujui (penghapusan program hanya melepaskannya dari program; hapus lewat Firebase Console, koleksi `bank_soal`).
 6. Hapus akun uji yang tersisa lewat **Hapus akun saya** atau lewat Firebase Console (Authentication).
 7. Jalankan lagi `node functions/scripts/periksa-produksi.mjs --proyek=<id-proyek>` dan bandingkan dengan hasil awal. `akunDihapus` (penanda akun yang baru dihapus) baru kembali 0 paling lama 2 hari kemudian.
 
 Hasil yang diharapkan:
 
-- Salinan berstatus Draf dengan semua tanggal bergeser sebanyak selisih hari yang dipilih (jam pertemuan tetap), tanpa data orang.
+- Salinan berstatus Draf dan bertanda "Uji", dengan semua tanggal bergeser sebanyak selisih hari yang dipilih (jam pertemuan tetap), tanpa data orang.
 - Penghapusan program uji menghapus semua datanya; butir bank soal yang masih draf atau perlu revisi ikut terhapus, yang sudah disetujui dipertahankan tanpa program.
 - Hasil pemeriksaan produksi sesudah pembersihan kembali sama dengan sebelum uji: semua koleksi baru bernilai 0 dan tidak ada ujian uji yang tersisa. Selama butir bank soal uji masih ada, pemeriksaan melaporkan `bank_soal` tidak kosong; itu bukan kegagalan penghapusan program, melainkan sisa yang harus dihapus manual (langkah 5).
 - Program asli (bukan uji) tidak menawarkan **Hapus program** sebelum datanya dibersihkan.

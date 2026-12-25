@@ -1339,15 +1339,19 @@ describe("simpan: transisi status", () => {
       });
     }
 
-    test("bimbel tanpa pendaftar boleh kembali ke draf; seminar boleh walau berpendaftar (perilaku lama)", async () => {
+    test("tanpa pendaftar boleh kembali ke draf, bimbel maupun seminar; seminar yang masih punya pendaftar ditolak (A-210)", async () => {
       const bimbel = await semaiProgram(idBaru("draf-kosong"), { status: "terbit", jumlahPendaftar: 0, jumlahTentor: 0, jumlahFasilitator: 0 });
       sah("simpan", await simpan(admin, { programId: bimbel, perubahan: { status: "draf" } }));
+      assert.equal((await bacaProgram(bimbel)).status, "draf");
+
       const seminar = await semaiProgram(idBaru("draf-seminar"), { jumlahPendaftar: 3 }, SEMINAR_LAMA);
-      assert.equal((await bacaProgram(seminar)).status, "terbit");
+      const sebelum = await bacaProgram(seminar);
+      assert.equal(sebelum.status, "terbit");
+      await harapkan(simpan(admin, { programId: seminar, perubahan: { status: "draf" } }), "failed-precondition", "Program yang sudah punya pendaftar tidak bisa dikembalikan ke draf.");
+      assert.deepEqual(await bacaProgram(seminar), sebelum);
+      await tulis(`program/${seminar}`, { jumlahPendaftar: 0 });
       sah("simpan", await simpan(admin, { programId: seminar, perubahan: { status: "draf" } }));
-      const data = await bacaProgram(seminar);
-      assert.equal(data.status, "draf");
-      assert.equal(data.jumlahPendaftar, 3, "penghitung seminar tidak tersentuh");
+      assert.equal((await bacaProgram(seminar)).status, "draf");
     });
   });
 
@@ -1368,7 +1372,7 @@ describe("simpan: transisi status", () => {
       await harapkan(
         simpan(admin, { programId: depan, konfirmasi: judul, perubahan: { status: "selesai" } }),
         "failed-precondition",
-        "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.",
+        "Program belum melewati fase terakhir. Bila ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.",
       );
       assert.equal((await bacaProgram(depan)).status, "terbit");
 
@@ -1388,6 +1392,20 @@ describe("simpan: transisi status", () => {
       await harapkan(simpan(admin, { programId: lalu, perubahan: { status: "draf" } }), "failed-precondition", pesan);
       await harapkan(simpan(admin, { programId: lalu, perubahan: {} }), "failed-precondition", pesan);
       assert.deepEqual(await bacaProgram(lalu), sebelum);
+    });
+
+    test("sesudah selesai Konsultasi Jurusan masih bisa dibuka dan ditutup admin; isian lain tetap beku (A-210)", async () => {
+      const id = await semaiTerbitDenganFase("selesai-konsultasi", 30, { status: "selesai", konsultasi: true });
+      for (const konsultasi of [false, true]) {
+        sah("simpan", await simpan(admin, { programId: id, diperbaruiMs: await token(id), perubahan: { konsultasi } }));
+        const p = await bacaProgram(id);
+        assert.deepEqual([p.konsultasi, p.status, p.diperbaruiOleh], [konsultasi, "selesai", admin.uid]);
+      }
+      const sebelum = await bacaProgram(id);
+      await harapkan(simpan(admin, { programId: id, perubahan: { konsultasi: false, deskripsi: "Mengubah" } }), "failed-precondition", "Program yang sudah selesai tidak bisa diubah.");
+      await harapkan(simpan(admin, { programId: id, diperbaruiMs: 1, perubahan: { konsultasi: false } }), "failed-precondition", "Data sudah diubah orang lain. Muat ulang.");
+      await harapkan(simpan(biasa, { programId: id, perubahan: { konsultasi: false } }), "permission-denied", "Hanya admin yang boleh melakukan ini.");
+      assert.deepEqual(await bacaProgram(id), sebelum);
     });
 
     test("program uji bebas dari syarat tanggal (fase di masa depan) tetapi tetap butuh konfirmasi", async () => {
@@ -1415,7 +1433,7 @@ describe("simpan: transisi status", () => {
     });
   });
 
-  test("program yang data pesertanya sudah dihapus hanya bisa ditandai selesai atau diatur sertifikatnya (A-209)", async () => {
+  test("program yang data pesertanya sudah dihapus hanya bisa ditandai selesai atau diatur sertifikat dan konsultasinya (A-209, A-210)", async () => {
     const id = await semaiTerbitDenganFase("arsip", 800, { dataDihapus: Timestamp.now() });
     const sebelum = await bacaProgram(id);
     const besok = Date.now() + HARI;
@@ -1429,6 +1447,8 @@ describe("simpan: transisi status", () => {
     }
     assert.deepEqual(await bacaProgram(id), sebelum);
     sah("simpan", await simpan(admin, { programId: id, perubahan: { sertifikat: { templatNomor: "{n}/K3/2027", terbuka: true } } }));
+    sah("simpan", await simpan(admin, { programId: id, perubahan: { konsultasi: true } }));
+    assert.equal((await bacaProgram(id)).konsultasi, true);
     sah("simpan", await simpan(admin, { programId: id, konfirmasi: sebelum.judul, perubahan: { status: "selesai" } }));
     assert.equal((await bacaProgram(id)).status, "selesai");
   });

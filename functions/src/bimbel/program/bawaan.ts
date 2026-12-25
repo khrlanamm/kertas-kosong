@@ -117,7 +117,8 @@ export type HasilSusunSalinan =
 
 /**
  * Susun `perubahan` untuk program salinan dari dokumen sumber (kontrak 8.3 `salin`, A-33). Menyalin deskripsi, kelas,
- * mapel, fase, kuota, seleksi, konfigurasi pendaftaran SEMUA peran, poin, tampilNama, konsultasi (A-117), dan panduan. Semua tanggal (fase,
+ * mapel, fase, kuota, seleksi, konfigurasi pendaftaran SEMUA peran, poin, tampilNama, konsultasi (A-117), dan panduan. Pengaturan
+ * sertifikat tidak ikut: templat nomornya memuat angkatan dan tahun program sumber (A-210). Semua tanggal (fase,
  * buka dan tutup semua peran, berakhir) digeser sebesar selisih hari kalender antara `fase[0].mulai` sumber dan
  * `mulaiFase1Baru`; waktu digeser `selisih hari x 86400000 ms` (jam dinding WIB tetap karena Indonesia tanpa DST).
  * `berakhir` yang kosong di sumber tidak disalin (nilai bawaan dihitung dari fase baru). Penghitung, orang, materi,
@@ -158,11 +159,6 @@ export function susunPerubahanSalinan(sumber: Readonly<DokumenProgram>, judul: s
   const perubahan: DokumenProgram = { judul, fase: faseBaru };
   for (const k of ["deskripsi", "kelas", "mapel", "kuota", "seleksi", "panduan", "poin", "tampilNama", "konsultasi"] as const) {
     if (polos[k] !== undefined) perubahan[k] = polos[k];
-  }
-  // Templat nomor sertifikat ikut, tetapi sakelar "bisa dibuka" selalu mati di program baru (A-150).
-  const sertifikat = polos.sertifikat;
-  if (adalahObjek(sertifikat) && typeof sertifikat.templatNomor === "string") {
-    perubahan.sertifikat = { templatNomor: sertifikat.templatNomor, terbuka: false };
   }
   for (const k of ["buka", "tutup"] as const) {
     if (polos[k] !== undefined) perubahan[k] = geserWaktu(polos[k]);

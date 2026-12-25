@@ -17,7 +17,7 @@ import { FieldValue, type DocumentData, type DocumentReference, type Firestore, 
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../akses.js";
-import { muatProgram } from "./program/umum.js";
+import { muatProgram, ms } from "./program/umum.js";
 import {
   idDokumenAman,
   KOLEKSI,
@@ -174,6 +174,17 @@ export function rencanakanUjian(merujuk: readonly string[], hapusUjianIds: reado
     lepas: merujuk.filter((id) => !diminta.has(id)).sort(),
     asing: hapusUjianIds.filter((id) => !ada.has(id)),
   };
+}
+
+/**
+ * Kolom yang ditulis ke tryout yang dilepas dari programnya (A-210). Tryout terbit tanpa program terbuka untuk semua akun, jadi
+ * yang belum ditutup kembali menjadi draf; admin menerbitkannya lagi sesudah memilih program lain. Waktu tutup yang tidak
+ * terbaca dianggap belum lewat.
+ */
+export function perubahanLepasUjian(ujian: DocumentData | undefined, sekarangMs: number): { programId: null; status?: "draf" } {
+  const tutup = ms(ujian?.tutup);
+  const masihTerbuka = ujian?.status === "terbit" && (tutup === null || tutup > sekarangMs);
+  return masihTerbuka ? { programId: null, status: "draf" } : { programId: null };
 }
 
 /** Jumlah soal dari `ujian.jumlahSoal` (peta subtes ke bilangan): jumlah nilainya; null bila bukan peta. */
@@ -358,8 +369,9 @@ export interface HasilUjian {
 
 /**
  * Tryout yang merujuk program (kontrak 8.4): yang id-nya ada di `hapusUjianIds` dihapus beserta isinya, sisanya dilepas
- * (`ujian.programId` menjadi null, sama dengan bentuk yang ditulis layar pengaturan tryout). Ulangi sampai tidak ada lagi
- * tryout yang merujuk program. Id yang tidak merujuk program ini dilewati (pemeriksaan ada di `periksaUjianTerkait`).
+ * (`ujian.programId` menjadi null, sama dengan bentuk yang ditulis layar pengaturan tryout; lihat `perubahanLepasUjian`). Ulangi
+ * sampai tidak ada lagi tryout yang merujuk program. Id yang tidak merujuk program ini dilewati (pemeriksaan ada di
+ * `periksaUjianTerkait`).
  */
 export async function lepasAtauHapusUjian(
   db: Firestore,
@@ -372,6 +384,8 @@ export async function lepasAtauHapusUjian(
   for (let halaman = 0; halaman < HALAMAN_MAKS; halaman++) {
     const snap = await db.collection(KOLEKSI.ujian).where("programId", "==", programId).limit(HALAMAN_TULIS).get();
     if (snap.empty) break;
+    const sekarangMs = Date.now();
+    const isi = new Map(snap.docs.map((d) => [d.id, d.data()]));
     const rencana = rencanakanUjian(
       snap.docs.map((d) => d.id),
       hapusUjianIds,
@@ -379,7 +393,7 @@ export async function lepasAtauHapusUjian(
     for (const kelompok of potong(rencana.lepas, HALAMAN_TULIS)) {
       const batch = db.batch();
       for (const id of kelompok) {
-        batch.update(db.collection(KOLEKSI.ujian).doc(id), { programId: null, diperbarui: FieldValue.serverTimestamp() });
+        batch.update(db.collection(KOLEKSI.ujian).doc(id), { ...perubahanLepasUjian(isi.get(id), sekarangMs), diperbarui: FieldValue.serverTimestamp() });
       }
       await batch.commit();
     }

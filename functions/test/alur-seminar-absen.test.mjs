@@ -828,6 +828,72 @@ test("simpan setelah bukaSeminar tidak basi (PESAN_BASI) dan cermin absen tetap;
   assert.equal((await baca.program(P)).absenDibuka, true);
 });
 
+/** Ubah status program seminar seperti tombol di langkah Lanjutan. */
+const simpanStatus = (P, status) =>
+  admin.panggil("kelolaProgram", { aksi: "simpan", programId: P, jenis: "seminar", konfirmasi: "Seminar Absen Uji", perubahan: { status } });
+
+test("menandai seminar selesai menutup absen yang masih terbuka: rahasia dan cermin tertutup saat itu juga, hadir tetap (A-210)", async () => {
+  const P = "sa-selesai-tutup";
+  const [p1, p2] = [await akunKe(1), await akunKe(2)];
+  await semai(P, { terbuka: false, pendaftar: [{ uid: p1.uid }, { uid: p2.uid }] });
+  const b = await presensi(admin, "bukaSeminar", P);
+  assert.equal((await absen(p1, P, { token: (await kodeDariRahasia(P)).token })).status, "berhasil");
+  const hadir = (await baca.pendaftar(P, p1.uid)).hadir;
+  const { kunci } = await baca.rahasia(P);
+
+  const sebelum = Date.now();
+  keluaranSah("kelolaProgram", await simpanStatus(P, "selesai"), "simpan");
+  const sesudah = Date.now();
+  const p = await baca.program(P);
+  const rahasia = await baca.rahasia(P);
+  dokumenSah("program", p, P);
+  dokumenSah("rahasiaSeminar", rahasia, S.DOKUMEN_KUNCI);
+  assert.deepEqual([p.status, p.absenDibuka, p.bukaKe], ["selesai", false, b.bukaKe]);
+  assert.deepEqual([rahasia.dibuka, rahasia.bukaKe, rahasia.kunci], [false, b.bukaKe, kunci]);
+  assert.ok(ms(p.absenSampai) >= sebelum && ms(p.absenSampai) <= sesudah, "ditutup saat itu, bukan jam tutup yang lama");
+  assert.equal(ms(rahasia.absenSampai), ms(p.absenSampai));
+
+  await harusAlasan(kodeAbsen(admin, P), "programTidakAktif", "kodeAbsen sesudah selesai");
+  await harusAlasan(absen(p2, P, { token: (await kodeDariRahasia(P)).token }), "programTidakAktif", "absen sesudah selesai");
+  assert.equal((await baca.pendaftar(P, p2.uid)).hadir, undefined);
+  assert.deepEqual((await baca.pendaftar(P, p1.uid)).hadir, hadir);
+  // Daftar hadir masih bisa diperbaiki admin.
+  assert.equal((await presensi(admin, "hadirSeminar", P, { uid: p2.uid })).status, "berhasil");
+});
+
+test("seminar kembali ke draf: ditolak selama ada pendaftar dan absennya tidak tersentuh; sesudah pendaftar terakhir dihapus boleh dan absennya tertutup (A-210)", async () => {
+  const P = "sa-draf-tutup";
+  const p1 = await akunKe(1);
+  await semai(P, { terbuka: false, pendaftar: [{ uid: p1.uid }] });
+  await presensi(admin, "bukaSeminar", P);
+  const [program, rahasia] = [await baca.program(P), await baca.rahasia(P)];
+  harusGalat(await galatDari(simpanStatus(P, "draf")), { code: "failed-precondition", pesan: "Program yang sudah punya pendaftar tidak bisa dikembalikan ke draf." });
+  assert.deepEqual([await baca.program(P), await baca.rahasia(P)], [program, rahasia]);
+
+  assert.deepEqual(await admin.panggil("kelolaPendaftar", { aksi: "hapus", programId: P, uid: p1.uid }), { dihapus: true });
+  await simpanStatus(P, "draf");
+  const p = await baca.program(P);
+  assert.deepEqual([p.status, p.absenDibuka, (await baca.rahasia(P)).dibuka], ["draf", false, false]);
+
+  // Diterbitkan lagi: absen tetap tertutup sampai admin membukanya.
+  await simpanStatus(P, "terbit");
+  await harusAlasan(kodeAbsen(admin, P), "absenTutup", "terbit lagi");
+});
+
+test("menandai seminar selesai: absen yang belum pernah dibuka tidak menulis rahasia atau cermin; jam tutup yang sudah lewat tidak dimajukan (A-210)", async () => {
+  await semai("sa-selesai-belum", { terbuka: false });
+  await simpanStatus("sa-selesai-belum", "selesai");
+  const p = await baca.program("sa-selesai-belum");
+  assert.deepEqual([p.status, "absenDibuka" in p, "absenSampai" in p, "bukaKe" in p], ["selesai", false, false, false]);
+  assert.equal(await baca.rahasia("sa-selesai-belum"), undefined);
+
+  const lewat = Date.now() - 2 * HARI;
+  await semai("sa-selesai-lewat", { program: cerminTerbuka(1, lewat), rahasia: { absenSampai: ts(lewat) } });
+  await simpanStatus("sa-selesai-lewat", "selesai");
+  const [q, rahasia] = [await baca.program("sa-selesai-lewat"), await baca.rahasia("sa-selesai-lewat")];
+  assert.deepEqual([q.absenDibuka, ms(q.absenSampai), rahasia.dibuka, ms(rahasia.absenSampai)], [false, lewat, false, lewat]);
+});
+
 test("hapusProgram menghapus rahasia seminar bersama pendaftar dan hadir (hapusPohon rekursif)", async () => {
   const P = "sa-hapus-program";
   const p1 = await akunKe(1);

@@ -2,13 +2,15 @@ import { getApp } from "firebase-admin/app";
 import { FieldValue, Timestamp, getFirestore, type DocumentData, type DocumentReference, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { bebasDuplikat, bungkusTransaksi, wajibAdmin, wajibMasuk } from "../../akses.js";
+import { putuskanTutupSeminar } from "../absen/seminar.js";
+import { refRahasiaSeminar } from "../absen/transaksiSeminar.js";
 import { KOLEKSI, periksaMasukan, type KeluaranProgramSimpan, type MasukanProgramSimpan } from "../skema.js";
 import { kelasSlot, mapelSlot, petakanTransaksiTertutup } from "../pendaftar/umum.js";
 import { faseBergeserDari, perubahanStruktur, rencanaPertemuan } from "../struktur.js";
 import { buatKonteksGambar } from "../banksoal/salin/gambar.js";
 import { GALAT_ILUSTRASI, ilustrasiPendaftaranSah } from "./ilustrasi.js";
 import { hitungKesiapanProgram } from "./kumpulKesiapan.js";
-import { hanyaSertifikat, peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
+import { hanyaSetelahSelesai, peringatanJadwalLuarFase, periksaProgram, petakanWaktuProgram, type DokumenProgram } from "./periksaProgram.js";
 import { batasiPeringatanTeks, dimensiHilang, judulBawaanBerubah, pertemuanKosong, slotKosong, strukturProgram } from "./sinkron.js";
 import { muatProgram, ms, refProgram, wajibBisaDiubah } from "./umum.js";
 
@@ -242,8 +244,8 @@ async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, program
       db.runTransaction(async (tx) => {
         const sekarangMs = Date.now();
         const { ref, data: lama } = await muatProgram(db, programId, tx);
-        // Program selesai hanya boleh mengubah pengaturan sertifikat (A-150); periksaProgram menegakkannya.
-        if (!(lama.status === "selesai" && hanyaSertifikat(m.perubahan))) wajibBisaDiubah(lama);
+        // Program selesai hanya boleh mengubah pengaturan sertifikat dan konsultasi (A-150, A-210); periksaProgram menegakkannya.
+        if (!(lama.status === "selesai" && hanyaSetelahSelesai(m.perubahan))) wajibBisaDiubah(lama);
         if (m.diperbaruiMs !== undefined && m.diperbaruiMs !== ms(lama.diperbarui)) throw new HttpsError("failed-precondition", PESAN_BASI);
 
         const periksa = periksaProgram({ lama, perubahan: m.perubahan, jenis: m.jenis, sekarangMs, konfirmasi: m.konfirmasi });
@@ -262,8 +264,21 @@ async function ubah(db: Firestore, uid: string, m: MasukanProgramSimpan, program
           if (pertama !== undefined) throw new HttpsError("failed-precondition", `Program belum siap diterbitkan: ${pertama.pesan}`);
         }
 
+        // Seminar yang berhenti terbit tidak menerima absen lagi: absennya yang masih terbuka ditutup di transaksi ini juga (A-210).
+        // Transaksi `absen` hanya membaca rahasia, bukan status program.
+        const refRahasia = refRahasiaSeminar(db, programId);
+        const tutupAbsen =
+          lama.jenis === "seminar" && lama.status === "terbit" && periksa.dokumenBaru.status !== "terbit"
+            ? putuskanTutupSeminar({ program: lama, rahasia: (await tx.get(refRahasia)).data() ?? null, sekarangMs })
+            : null;
+
         const jejak = { diperbarui: FieldValue.serverTimestamp(), diperbaruiOleh: uid };
         const data: DocumentData = { ...petakanWaktuProgram(periksa.tulis, keStempel), ...jejak };
+        if (tutupAbsen?.jenis === "tutup") {
+          const absenSampai = Timestamp.fromMillis(tutupAbsen.absenSampaiMs);
+          Object.assign(data, { absenDibuka: false, absenSampai });
+          if (tutupAbsen.tulisRahasia) tx.update(refRahasia, { dibuka: false, absenSampai });
+        }
         tx.update(ref, data);
         for (const p of judulBaru) tx.update(p.ref, { judul: p.judul, ...jejak });
         return { periksa, peringatan, lama };

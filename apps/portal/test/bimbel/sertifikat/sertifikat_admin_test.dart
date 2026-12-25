@@ -99,7 +99,7 @@ Map<String, Object?> _tambahan(String kode, String nomor, String nama, {String? 
   'tambahan': true,
 };
 
-Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? fungsi, double lebar = 1280, double tinggi = 1000, double skala = 1}) async {
+Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? fungsi, DateTime? sekarang, double lebar = 1280, double tinggi = 1000, double skala = 1}) async {
   aturLayar(tester, lebar, tinggi);
   final perekam = PerekamSimpan();
   final teks = <(String, String)>[];
@@ -115,7 +115,7 @@ Future<_Hasil> _pasang(WidgetTester tester, ProgramBimbel p, {FakeFungsiBimbel? 
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: fungsi ?? _fungsi(), uid: uidAdminContoh),
+        ...overrideBimbel(repo: repo, fungsi: fungsi ?? _fungsi(), uid: uidAdminContoh, sekarang: sekarang),
         unduhTeksProvider.overrideWithValue((nama, isi, {mime = 'text/plain'}) async => teks.add((nama, isi))),
         pengunduhByteProvider.overrideWithValue((nama, data, {mime = 'application/octet-stream'}) async => byte.add((nama, data))),
         semuaPenggunaProvider.overrideWith((ref) => Stream.value(const [_akunTamu, _akunLain])),
@@ -180,6 +180,23 @@ void main() {
         'sertifikat': {'templatNomor': '{n}/KK/UTBK/2027', 'terbuka': true},
       });
       expect(h.perekam.perubahanBerganti, [true, false]);
+    });
+
+    testWidgets('contoh templat memakai tahun selesainya fase terakhir, atau tahun ini bila tanpa fase (A-210)', (tester) async {
+      String contoh() => tester.widget<TextField>(_kolom('Templat nomor')).decoration!.hintText!;
+      // Sudah 1 Januari 2028 di WIB.
+      final sekarang = DateTime.utc(2027, 12, 31, 17);
+      await _pasang(tester, _program(), sekarang: sekarang);
+      expect(contoh(), '{n}/KK/UTBK/2027');
+      final angkatan2029 = programUbah(id: idProgramContoh, timpa: {
+        'fase': [
+          {'no': 1, 'nama': 'Fase 1', 'mulai': '2028-12-18', 'selesai': '2029-01-14'},
+        ],
+      });
+      await _pasang(tester, angkatan2029, sekarang: sekarang);
+      expect(contoh(), '{n}/KK/UTBK/2029');
+      await _pasang(tester, _program(seminar: true), fungsi: _fungsi(calon: _calonSeminar), sekarang: sekarang);
+      expect(contoh(), '{n}/KK/UTBK/2028');
     });
 
     testWidgets('kolom Templat nomor dibacakan terpisah dari keterangan kartunya', (tester) async {

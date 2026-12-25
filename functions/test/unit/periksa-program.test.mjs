@@ -16,6 +16,7 @@ import {
   PESAN_BELUM_LEWAT_FASE,
   PESAN_KONSULTASI_BOOL,
   PESAN_KUOTA,
+  PESAN_SERTIFIKAT_TEMPLAT,
   PESAN_TUTUP_SETELAH_BUKA,
   WAKTU_MAKS_MS,
   berakhirBawaanMs,
@@ -453,6 +454,33 @@ describe("periksaProgram: konsultasi (A-117)", () => {
   test("konsultasi bukan boolean ditolak", () => {
     harusGagal(buat("bimbel", { judul: "B", konsultasi: "ya" }), PESAN_KONSULTASI_BOOL);
     harusGagal(periksa(lamaBimbel(), { konsultasi: 1 }), PESAN_KONSULTASI_BOOL);
+  });
+
+  test("program selesai atau arsip: konsultasi boleh dibuka dan ditutup, sendiri atau bersama sertifikat (A-210)", () => {
+    const BEKU = "Program yang sudah selesai tidak bisa diubah.";
+    const ARSIP_SEMINAR = "Data pendaftar seminar ini sudah dihapus. Buat program baru untuk acara berikutnya.";
+    const ARSIP_BIMBEL = "Data peserta program ini sudah dihapus. Salin program untuk angkatan baru.";
+    const sertifikat = { templatNomor: "{n}/K3/2027", terbuka: true };
+    const arsip = { status: "terbit", dataDihapus: stempel("2029-05-01T00:00:00Z") };
+    for (const [lama, pesan] of [
+      [lamaBimbel({ status: "selesai" }), BEKU],
+      [lamaSeminar({ status: "selesai", konsultasi: true }), BEKU],
+      [lamaBimbel({ ...arsip, konsultasi: true }), ARSIP_BIMBEL],
+      [lamaSeminar(arsip), ARSIP_SEMINAR],
+    ]) {
+      for (const konsultasi of [true, false]) {
+        const h = harusOk(periksa(lama, { konsultasi }));
+        assert.deepEqual(h.tulis, { konsultasi });
+        assert.equal(h.dokumenBaru.konsultasi, konsultasi);
+        assert.equal(h.dokumenBaru.status, lama.status);
+      }
+      assert.deepEqual(harusOk(periksa(lama, { konsultasi: true, sertifikat })).tulis, { sertifikat, konsultasi: true });
+      harusGagal(periksa(lama, { konsultasi: "ya" }), PESAN_KONSULTASI_BOOL);
+      harusGagal(periksa(lama, { konsultasi: true, sertifikat: { templatNomor: "KK/2027", terbuka: true } }), PESAN_SERTIFIKAT_TEMPLAT);
+      harusGagal(periksa(lama, { konsultasi: true, deskripsi: "x" }), pesan, "failed-precondition");
+      harusGagal(periksa(lama, {}), pesan, "failed-precondition");
+    }
+    harusGagal(periksa(lamaBimbel({ status: "dihapus" }), { konsultasi: false }), "Program sedang dihapus.", "failed-precondition");
   });
 
   test("salinan membawa pilihan konsultasi sumber", () => {
@@ -979,9 +1007,11 @@ describe("periksaProgram: transisi status", () => {
       });
     }
 
-    test("seminar boleh walau berpendaftar (perilaku lama)", () => {
-      const h = harusOk(periksa(lamaSeminar({ jumlahPendaftar: 25 }), { status: "draf" }));
-      assert.equal(h.dokumenBaru.status, "draf");
+    test("seminar mengikuti aturan yang sama: ditolak selama punya pendaftar, boleh sesudah pendaftar terakhirnya dihapus (A-210)", () => {
+      harusGagal(periksa(lamaSeminar({ jumlahPendaftar: 1 }), { status: "draf" }), "Program yang sudah punya pendaftar tidak bisa dikembalikan ke draf.", "failed-precondition");
+      for (const jumlahPendaftar of [0, undefined]) {
+        assert.equal(harusOk(periksa(lamaSeminar({ jumlahPendaftar }), { status: "draf" })).dokumenBaru.status, "draf");
+      }
     });
   });
 
@@ -1022,7 +1052,18 @@ describe("periksaProgram: transisi status", () => {
     });
 
     test("pesan belum lewat fase persis kontrak", () => {
-      assert.equal(PESAN_BELUM_LEWAT_FASE, "Program belum melewati fase terakhir. Ubah tanggal berakhir bila ingin menutup lebih awal.");
+      assert.equal(
+        PESAN_BELUM_LEWAT_FASE,
+        "Program belum melewati fase terakhir. Bila ingin menutup lebih awal, ubah dulu tanggal selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.",
+      );
+    });
+
+    test("cara menutup lebih awal yang ditulis pesannya bekerja; memajukan tanggal berakhir tidak (A-210)", () => {
+      const lama = dariTerbit();
+      const k = { konfirmasi: lama.judul, sekarangMs: Date.parse("2027-04-01T03:00:00Z") };
+      harusGagal(periksa(lama, { berakhir: k.sekarangMs }, k), "Tanggal berakhir harus minimal 25 April 2027.");
+      const dimajukan = harusOk(periksa(lama, { fase: FASE_3.map((f, i) => (i === 2 ? { ...f, selesai: "2027-03-31" } : f)) }, k));
+      harusOk(periksa({ ...lama, ...dimajukan.tulis }, { status: "selesai" }, k));
     });
 
     test("syarat fase terakhir memakai fase TERSIMPAN: mengubah fase di panggilan yang sama tidak melewatinya", () => {
@@ -1360,6 +1401,12 @@ describe("susunPerubahanSalinan", () => {
     for (const k of ["jumlahPendaftar", "jumlahTentor", "jumlahFasilitator", "status", "uji", "pertemuanDibuat", "dibuatOleh", "diperbaruiOleh", "dibuat", "diperbarui", "waktuAcara", "tempat", "rekamanDiturunkan", "dataDihapus"]) {
       assert.equal(k in perubahan, false, `${k} tidak boleh ikut`);
     }
+  });
+
+  test("templat nomor sertifikat tidak ikut: nomornya memuat angkatan dan tahun program lama (A-210)", () => {
+    const { perubahan } = susunPerubahanSalinan({ ...SUMBER(), sertifikat: { templatNomor: "{n}/KK/UTBK/2027", terbuka: true } }, "Baru", "2027-06-07");
+    assert.equal("sertifikat" in perubahan, false);
+    assert.equal("sertifikat" in harusOk(buat("bimbel", perubahan)).dokumenBaru, false);
   });
 
   test("hasilnya lolos periksaProgram sebagai program baru: draf, penghitung 0, uji dari parameter, berakhir minimal terpenuhi", () => {

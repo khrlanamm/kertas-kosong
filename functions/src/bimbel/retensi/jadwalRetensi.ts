@@ -7,7 +7,8 @@
  * (b) data peserta dihapus bila sekarang >= akhir + 24 bulan dan `dataDihapus` kosong (bimbel dan seminar).
  * Tautan Meet program bimbel dihapus begitu programnya berakhir (`meetJatuhTempo`).
  * Tanggal akhir bimbel adalah `berakhir`. Seminar tidak punya kolom itu: akhirnya yang paling akhir dari `tutup` (pendaftaran)
- * dan `absenSampai` (absen). Status `draf`, `terbit`, dan `selesai` sama-sama diproses: yang menentukan hanya tanggalnya.
+ * dan `absenSampai` (absen). Status `draf`, `terbit`, dan `selesai` sama-sama diproses: yang menentukan hanya tanggalnya. Draf yang
+ * masih kosong dilewati pelaksananya (`jalankan.ts`, A-210), karena butuh bacaan database.
  * Angka bulan dari `RETENSI` di `skema.ts`.
  *
  * Bulan dihitung menurut kalender UTC (bukan WIB; selisihnya paling banyak 7 jam di batas hari). Hari yang tidak ada di
@@ -17,8 +18,20 @@
 import { programBerakhir, type ProgramPeran } from "../peran.js";
 import { RETENSI } from "../skema.js";
 
-/** Kolom dokumen program yang dibaca keputusan ini (untuk `select()` pada query pelaksana). */
-export const KOLOM_RETENSI = ["jenis", "uji", "status", "berakhir", "tutup", "absenSampai", "rekamanDiturunkan", "dataDihapus"] as const;
+/** Kolom dokumen program untuk `select()` pada query pelaksana: yang dibaca keputusan ini, dan penghitung untuk mengenali draf kosong. */
+export const KOLOM_RETENSI = [
+  "jenis",
+  "uji",
+  "status",
+  "berakhir",
+  "tutup",
+  "absenSampai",
+  "rekamanDiturunkan",
+  "dataDihapus",
+  "jumlahPendaftar",
+  "jumlahTentor",
+  "jumlahFasilitator",
+] as const;
 
 export interface MasukanRetensi {
   /** Isi dokumen program (boleh longgar atau rusak; tidak pernah melempar galat). */

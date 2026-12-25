@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show galatKonflik, pesanKonflikSimpan;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/bimbel/pesan_skema.dart';
 import 'package:portal/layanan/fungsi.dart' show pesanGalat;
+
+import 'bantu/fixture_bimbel.dart' show muatFixture;
 
 /// Konstruktor `FirebaseFunctionsException` bertanda protected; subkelas tes boleh memakainya.
 class _GalatFungsi extends FirebaseFunctionsException {
@@ -128,6 +131,80 @@ void main() {
     test('pesan panjang dari server jatuh ke peta kode', () {
       final g = GalatBimbel.dari(_GalatFungsi('aborted', 'Pesan ${'panjang ' * 40}'));
       expect(g.pesan, 'Server sedang sibuk. Coba lagi.');
+    });
+  });
+
+  // Server menolak masukan dengan teks untuk log, misalnya "masukan.perubahan.deskripsi: panjang harus 0..5000". Vektornya sama dengan
+  // tes server (functions/test/unit/pesan-skema.test.mjs), yang menjaga teks mentahnya tetap seperti ini.
+  group('pesan pemeriksa bentuk server diterjemahkan (A-210)', () {
+    const muatUlang = 'Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi.';
+    const tidakSesuai = 'Data yang dikirim tidak sesuai. Periksa lagi isiannya.';
+    String tampil(String pesan) => GalatBimbel.dari(_GalatFungsi('invalid-argument', pesan)).pesan;
+    final vektor = muatFixture('vektor-pesan-skema');
+
+    test('pola pengenalnya sama dengan yang dijaga tes server', () {
+      expect(polaPesanSkema.pattern, vektor['pola']);
+    });
+
+    for (final k in (vektor['kasus'] as List).cast<Map<String, dynamic>>()) {
+      test('${k['nama']}', () {
+        expect(tampil(k['pesan'] as String), k['hasil']);
+        expect(tampil('${k['pesan']} [400]'), k['hasil'], reason: 'dengan akhiran status HTTP dari SDK web');
+      });
+    }
+
+    test('teks tanpa jalur kolom', () {
+      expect(tampil('Masukan tidak valid.'), tidakSesuai);
+      for (final pesan in ['Aksi tidak dikenal.', 'Tindakan tidak dikenal.', 'Parameter ujianId tidak valid.']) {
+        expect(tampil(pesan), muatUlang, reason: pesan);
+      }
+    });
+
+    test('rentang poin memakai nama isiannya, bukan kunci datanya', () {
+      expect(tampil('Poin kodeDetik harus bilangan bulat 20 sampai 300.'), 'Pergantian kode QR (detik) harus 20 sampai 300.');
+      expect(tampil('Poin hadir harus bilangan bulat 0 sampai 100.'), 'Poin hadir harus 0 sampai 100.');
+      expect(tampil('Poin aneh harus bilangan bulat 0 sampai 100.'), tidakSesuai);
+    });
+
+    test('kolom tanpa label, aturan silang, dan jalur yang sangat panjang tidak menampilkan jalurnya', () {
+      expect(tampil('kuota: harus 1..300 untuk bimbel'), 'Kuota peserta harus 1 sampai 300.');
+      expect(tampil('struktur: kelas x mapel x fase maksimal 100 pertemuan'), tidakSesuai);
+      expect(tampil('absenSampai: wajib saat absen dibuka'), tidakSesuai);
+      expect(tampil('masukan.isian.${'q' * 200}.teks: panjang harus 0..2000'), 'Salah satu jawabanmu paling banyak 2000 karakter (satu emoji bisa dihitung dua atau lebih).');
+    });
+
+    test('setiap label dengan setiap aturan menjadi kalimat tanpa jalur, tanda kurung siku, atau tempat isian yang tersisa', () {
+      const aturan = [
+        'wajib',
+        'harus teks',
+        'harus larik',
+        'harus objek',
+        'harus true atau false',
+        'harus bilangan bulat',
+        'harus bilangan bulat tak nol, maksimal 1000',
+        'harus 0..50',
+        'harus 100..1500 karakter',
+        'panjang harus 0..5000',
+        'panjang harus 1..60',
+        'panjang harus 3..200',
+        'jumlah harus 0..4',
+        'nilai tidak dikenal',
+        'bentuk tidak sah',
+        'tanggal WIB tidak sah',
+        'tautan tidak sah',
+        'harus tautan https',
+        'nomor harus 1..60 karakter: huruf, angka, spasi, atau . / _ ( ) -',
+      ];
+      for (final kunci in labelKolomSkema.keys) {
+        final jalur = kunci.replaceFirst('isian.*', 'isian.q1').replaceFirst('*', 'fasilitator').replaceAll('[]', '[2]');
+        for (final a in aturan) {
+          final hasil = tampil('masukan.perubahan.$jalur: $a');
+          final keterangan = '$jalur: $a = $hasil';
+          expect(hasil, isNot(anyOf(tidakSesuai, muatUlang)), reason: keterangan);
+          expect(hasil, isNot(matches(RegExp(r'masukan|perubahan\.|\.\.|[\[\]{}*]'))), reason: keterangan);
+          expect(hasil, matches(RegExp(r'^[A-Z].*\.$')), reason: keterangan);
+        }
+      }
     });
   });
 

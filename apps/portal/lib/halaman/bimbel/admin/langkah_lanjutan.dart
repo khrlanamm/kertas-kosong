@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/model.dart' show StatusPendaftar;
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilPratinjauHapus;
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart';
@@ -48,9 +49,14 @@ class LangkahLanjutan extends ConsumerStatefulWidget {
 }
 
 class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
+  static const String _tetapBisaDiatur = 'Kabar, formulir, dan sertifikat tetap bisa diatur.';
+
   bool _sibuk = false;
 
   ProgramBimbel get _p => widget.konteks.program;
+
+  /// Peserta masih bisa mengirim abstrak, yang mensyaratkan rekaman pertemuannya.
+  bool get _masihBerjalan => _p.aktif(ref.read(jamServerProvider).sekarang());
 
   /// Jalankan [aksi] dengan semua tombol dinonaktifkan selama proses.
   Future<T?> _jalankan<T>(Future<T?> Function() aksi) async {
@@ -114,12 +120,25 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     tampilkanPesan(context, galat ?? 'Program dikembalikan ke draf.', galat: galat != null);
   }
 
-  Future<void> _selesai() async {
+  /// Isi dialog Tandai selesai: yang tetap bisa diatur sesudahnya, lalu yang tertutup bersama programnya. [menunggu] = pendaftar yang
+  /// belum diputuskan.
+  String _akibatSelesai(int menunggu) {
+    final waktu = _p.waktuAcara.trim();
+    return [
+      'Program yang selesai tidak bisa dibuka lagi. Pendaftaran ditutup dan isian program menjadi hanya-baca. $_tetapBisaDiatur'
+          '${_p.bimbel ? ' Peserta tetap bisa melihat peringkat akhir.' : ''}',
+      _p.bimbel
+          ? 'Abstrak yang belum ditinjau sesudah ini hanya bisa ditinjau admin, dari layar QR pertemuannya.'
+          : 'Absen yang masih dibuka ikut ditutup; daftar hadir masih bisa diperbaiki.${waktu.isEmpty ? '' : ' Waktu acara seminar ini: $waktu.'}',
+      if (menunggu > 0) 'Masih ada $menunggu pendaftar yang menunggu keputusan. Sesudah ini mereka tidak bisa diterima lagi.',
+    ].join('\n\n');
+  }
+
+  Future<void> _selesai(int menunggu) async {
     final ya = await konfirmasiKetik(
       context,
       judul: 'Tandai program selesai?',
-      isi:
-          'Program yang selesai tidak bisa diubah atau dibuka lagi. Pendaftaran ditutup dan semua isian menjadi hanya-baca.${_p.bimbel ? ' Peserta tetap bisa melihat peringkat akhir.' : ''}',
+      isi: _akibatSelesai(menunggu),
       ya: 'Tandai selesai',
       kata: _p.judul,
     );
@@ -150,7 +169,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final ya = await konfirmasi(
       context,
       judul: 'Turunkan semua rekaman?',
-      isi: 'Tautan rekaman di semua pertemuan program ini dikosongkan dari portal. Peserta tidak bisa lagi menontonnya dan tautan tidak bisa dikembalikan otomatis.',
+      isi:
+          'Tautan rekaman di semua pertemuan program ini dikosongkan dari portal. Peserta tidak bisa lagi menontonnya'
+          '${_masihBerjalan ? ' dan tidak bisa lagi mengirim abstrak untuk pertemuan itu' : ''}. Tautannya tidak bisa dikembalikan otomatis.',
       ya: 'Turunkan rekaman',
       bahaya: true,
     );
@@ -213,7 +234,12 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final sekarang = ref.read(jamServerProvider).sekarang();
     final akhir = p.fase.isEmpty ? null : p.fase.last.akhir;
     final belumLewat = !p.uji && p.bimbel && akhir != null && sekarang.isBefore(akhir);
-    final adaPendaftar = p.bimbel && !p.penghitung.kosong;
+    final adaPendaftar = !p.penghitung.kosong;
+    final bisaSelesai = p.status == StatusProgram.terbit && !bacaSaja && !belumLewat;
+    // Untuk dialog Tandai selesai; 0 selama daftarnya belum datang.
+    final menunggu = !bisaSelesai
+        ? 0
+        : ref.watch(pendaftarProgramProvider(p.id)).value?.where((d) => d.status == StatusPendaftar.menunggu).length ?? 0;
     return KartuBagian(
       judul: 'Status program',
       ikon: Icons.flag_outlined,
@@ -238,11 +264,16 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
             _blok(
               garisAtas: true,
               judul: 'Tandai selesai',
-              keterangan: 'Menutup program untuk selamanya: tidak bisa diubah atau dibuka lagi.${p.bimbel ? ' Anggota tetap bisa melihat peringkat akhir.' : ''}',
-              alasan: belumLewat ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Ubah tanggal fase atau tanggal berakhir bila ingin menutup lebih awal.' : null,
+              keterangan:
+                  'Menutup program untuk selamanya: tidak bisa dibuka lagi dan isiannya menjadi hanya-baca. $_tetapBisaDiatur'
+                  '${p.bimbel ? ' Anggota tetap bisa melihat peringkat akhir.' : ''}',
+              alasan: belumLewat
+                  ? 'Program belum melewati fase terakhir (${tanggalIndonesia(p.fase.last.selesai)}). Bila ingin menutup lebih awal, ubah dulu tanggal '
+                        'selesai fase terakhir di langkah Struktur menjadi sebelum hari ini.'
+                  : null,
               tombol: FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: Warna.salah),
-                onPressed: _sibuk || belumLewat ? null : _selesai,
+                onPressed: _sibuk || belumLewat ? null : () => _selesai(menunggu),
                 icon: const Icon(Icons.flag_outlined),
                 label: const Text('Tandai selesai'),
               ),
@@ -266,7 +297,7 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
           garisAtas: garis,
           judul: 'Salin program',
           keterangan: p.bimbel
-              ? 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. Orang, materi, tautan, dan absen tidak ikut disalin.'
+              ? 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. $teksTidakIkutDisalin'
               : 'Membuat draf acara baru dengan pengaturan yang sama dan tanggal yang digeser. Pendaftar dan absen tidak ikut disalin.',
           tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _salin, icon: const Icon(Icons.copy_all), label: const Text('Salin program')),
         ),
@@ -282,7 +313,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
         (garis) => _blok(
           garisAtas: garis,
           judul: 'Turunkan rekaman',
-          keterangan: 'Mengosongkan tautan rekaman semua pertemuan dari portal. Tidak bisa dikembalikan otomatis.',
+          keterangan:
+              'Mengosongkan tautan rekaman semua pertemuan dari portal'
+              '${_masihBerjalan ? '; peserta juga tidak bisa lagi mengirim abstrak untuk pertemuan itu' : ''}. Tidak bisa dikembalikan otomatis.',
           tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _turunkanRekaman, icon: const Icon(Icons.videocam_off_outlined), label: const Text('Turunkan rekaman')),
         ),
     ];
@@ -486,7 +519,10 @@ class _DialogPratinjauHapusState extends State<_DialogPratinjauHapus> {
               const SizedBox(height: Jarak.s4),
               Text('Tryout yang terhubung dengan program ini', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: Jarak.s1),
-              const Text('Centang tryout yang ikut dihapus bersama soal dan hasil pengerjaannya. Yang tidak dicentang hanya dilepas dari program.'),
+              const Text(
+                'Centang tryout yang ikut dihapus bersama soal dan hasil pengerjaannya. Yang tidak dicentang tetap ada tetapi dilepas dari program. '
+                'Bila masih terbit dan belum ditutup, tryout itu kembali menjadi draf supaya tidak terbuka untuk semua akun.',
+              ),
               for (final t in tryout)
                 CheckboxListTile(
                   value: _dipilih.contains(t.ujianId),

@@ -493,7 +493,11 @@ describe("tentukanTindakanRetensi: kemurnian", () => {
   });
 
   test("KOLOM_RETENSI memuat semua kolom yang dibaca: dokumen yang hanya berisi kolom itu memberi keputusan yang sama", () => {
-    assert.deepEqual([...KOLOM_RETENSI].sort(), ["absenSampai", "berakhir", "dataDihapus", "jenis", "rekamanDiturunkan", "status", "tutup", "uji"]);
+    // Penghitung bukan bagian keputusan ini: pelaksana memakainya untuk mengenali draf yang masih kosong (A-210).
+    assert.deepEqual(
+      [...KOLOM_RETENSI].sort(),
+      ["absenSampai", "berakhir", "dataDihapus", "jenis", "jumlahFasilitator", "jumlahPendaftar", "jumlahTentor", "rekamanDiturunkan", "status", "tutup", "uji"],
+    );
     const penuh = [
       program({ judul: "Bimbel Contoh", kuota: 100, pendaftaran: { peserta: {} }, jumlahPendaftar: 7 }),
       program({ uji: true, judul: "Uji" }),

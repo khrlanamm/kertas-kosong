@@ -449,7 +449,7 @@ void main() {
   testWidgets('selesai: banner, semua isian nonaktif, dan tanpa tombol Simpan', (tester) async {
     await _buka(tester, programUbah(nama: 'tampilNama lengkap dan rekaman diturunkan'));
     final spanduk = tester.widget<Text>(find.textContaining('sudah selesai dan tidak bisa diubah lagi')).data!;
-    for (final masihBisa in ['sertifikat', 'koreksi', 'hadiah poin', 'hitung ulang peringkat', 'menurunkan rekaman']) {
+    for (final masihBisa in ['kabar dan formulir', 'sertifikat', 'Konsultasi Jurusan', 'koreksi', 'hadiah poin', 'hitung ulang peringkat', 'menurunkan rekaman']) {
       expect(spanduk, contains(masihBisa));
     }
     expect(spanduk, isNot(contains('daftar hadir')));
@@ -463,10 +463,42 @@ void main() {
     expect(_simpan, findsNothing);
   });
 
-  testWidgets('seminar selesai: banner menyebut sertifikat dan daftar hadir, bukan aksi bimbel', (tester) async {
+  testWidgets('selesai: Konsultasi Jurusan yang dimatikan di langkah Info langsung sampai ke server (A-210)', (tester) async {
+    final program = programUbah(timpa: {'status': 'selesai', 'konsultasi': true});
+    final h = await _buka(tester, program, fungsi: fungsiEditorSimpan(program.id));
+    await ketuk(tester, find.widgetWithText(CheckboxListTile, 'Aktifkan Konsultasi Jurusan'));
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Tutup konsultasi'));
+    final p = h.fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan).single;
+    expect(p.data['perubahan'], {'konsultasi': false});
+    expect(p.data['diperbaruiMs'], program.tokenKonkurensi);
+    expect(find.text('Perubahan disimpan.'), findsOneWidget);
+  });
+
+  testWidgets('keterangan langkah seminar tidak menyebut yang hanya ada di bimbel; keterangan bimbel tetap (A-210)', (tester) async {
+    const bimbel = {
+      'info': 'Judul, deskripsi, cara nama tampil di papan peringkat, dan tanggal program berakhir.',
+      'pendaftaran': 'Waktu buka dan tutup, kuota, info, dan pertanyaan tambahan untuk setiap peran.',
+      'lanjutan': 'Status program, salin ke angkatan baru, data contoh, rekaman, dan hapus program.',
+    };
+    const seminar = {
+      'info': 'Judul, deskripsi, waktu, dan tempat acara.',
+      'pendaftaran': 'Waktu buka dan tutup, kuota, info, dan pertanyaan tambahan.',
+      'lanjutan': 'Status program dan hapus program.',
+    };
+    for (final (p, keterangan) in [(programUbah(), bimbel), (programSeminar(), seminar)]) {
+      for (final MapEntry(key: id, value: teks) in keterangan.entries) {
+        await _buka(tester, p, tab: id);
+        expect(find.text(teks), findsOneWidget, reason: '${p.jenis.name}, langkah $id');
+      }
+    }
+  });
+
+  testWidgets('seminar selesai: banner menyebut kabar, sertifikat, Konsultasi Jurusan, dan daftar hadir, bukan aksi bimbel', (tester) async {
     await _buka(tester, programUbah(nama: 'seminar lama dengan kuota besar', timpa: {'status': 'selesai'}));
     final spanduk = tester.widget<Text>(find.textContaining('sudah selesai dan tidak bisa diubah lagi')).data!;
-    expect(spanduk, allOf(contains('sertifikat'), contains('daftar hadir')));
+    for (final masihBisa in ['kabar dan formulir', 'sertifikat', 'Konsultasi Jurusan', 'daftar hadir']) {
+      expect(spanduk, contains(masihBisa));
+    }
     expect(spanduk, allOf(isNot(contains('rekaman')), isNot(contains('poin')), isNot(contains('peringkat'))));
   });
 

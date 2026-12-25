@@ -37,10 +37,10 @@ DataSaya _data({PendaftarProgram? pendaftar, List<PendaftarProgram> lain = const
 
 Map<String, dynamic> _urai(DataSaya d) => jsonDecode(bangunJsonDataSaya(d, waktu: DateTime.utc(2027, 3, 15, 5), versiPortal: 'uji-1')) as Map<String, dynamic>;
 
-Future<void> _pasang(WidgetTester tester, PendaftarProgram p) => tester.pumpWidget(
+Future<void> _pasang(WidgetTester tester, PendaftarProgram p, {bool terbaca = true}) => tester.pumpWidget(
   MaterialApp(
     theme: temaUji,
-    home: Scaffold(body: SingleChildScrollView(child: IsiPendaftaran(pendaftar: p, program: seminarContoh(), tampilJudul: true))),
+    home: Scaffold(body: SingleChildScrollView(child: IsiPendaftaran(pendaftar: p, program: terbaca ? seminarContoh() : null, tampilJudul: true))),
   ),
 );
 
@@ -59,6 +59,14 @@ void main() {
       await _pasang(tester, _seminar());
       expect(find.text('Hadir di seminar'), findsOneWidget);
       expect(find.text('Belum tercatat'), findsOneWidget);
+    });
+
+    testWidgets('program yang tidak terbaca (mis. sedang dihapus) ditulis dengan kalimat, bukan id-nya (A-210)', (tester) async {
+      await _pasang(tester, _seminar());
+      expect(find.text(judulSeminar), findsOneWidget);
+      await _pasang(tester, _seminar(), terbaca: false);
+      expect(find.text('Nama program tidak tersedia'), findsOneWidget);
+      expect(find.text(idSeminar), findsNothing);
     });
 
     testWidgets('pendaftaran bimbel tanpa baris hadir seminar', (tester) async {
