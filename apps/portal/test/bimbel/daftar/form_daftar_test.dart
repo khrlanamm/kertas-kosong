@@ -1022,16 +1022,17 @@ void main() {
     });
 
     group('izin tampil di tim pengajar', () {
-      const tampilLengkap = 'Sekarang nama lengkapmu tampil. Centang lagi bila ingin tetap begitu.';
-      const jadiSingkat = 'Di tim pengajar, yang tampil hanya nama depan dan inisialmu.';
-      const jadiLengkap = 'Di tim pengajar, yang tampil nama lengkapmu.';
+      // Bicara tentang izinnya, bukan tentang nama yang sedang tampil: yang masih menunggu belum ada di tim mana pun.
+      const pernahLengkap = 'Sebelumnya kamu mengizinkan nama lengkapmu tampil. Centang lagi bila ingin tetap begitu.';
+      const jadiSingkat = 'Yang boleh tampil di tim pengajar sekarang hanya nama depan dan inisialmu.';
+      const jadiLengkap = 'Yang boleh tampil di tim pengajar sekarang nama lengkapmu.';
 
-      /// Tentor yang sudah diterima, dengan izin tampil [izin] di pendaftaran yang tersimpan.
-      PendaftarProgram tentor({required bool izin}) {
+      /// Tentor dengan izin tampil [izin] di pendaftaran yang tersimpan.
+      PendaftarProgram tentor({required bool izin, String status = 'diterima'}) {
         final kasus = kasusSah('pendaftar').firstWhere((k) => k.nama == 'tentor menunggu');
         final data = Map<String, Object?>.from(kasus.data['data']! as Map);
         data['setuju'] = {...data['setuju']! as Map, 'tampilTim': izin};
-        return PendaftarProgram.dariMap(uidPesertaContoh, {...kasus.data, 'status': 'diterima', 'data': data}, programIdInduk: idProgramContoh);
+        return PendaftarProgram.dariMap(uidPesertaContoh, {...kasus.data, 'status': status, 'data': data}, programIdInduk: idProgramContoh);
       }
 
       bool dicentang(WidgetTester tester) =>
@@ -1046,23 +1047,25 @@ void main() {
         expect(find.textContaining('Datamu sudah diperbarui'), findsOneWidget);
       }
 
-      testWidgets('izin yang sudah diberikan disebut, dan namanya yang berubah disebut sesudah menyimpan', (tester) async {
-        await pasangForm(tester, peran: 'tentor', saya: tentor(izin: true));
-        expect(dicentang(tester), isFalse, reason: 'persetujuan tidak pernah dicentang sendiri');
-        expect(find.text(tampilLengkap), findsOneWidget);
-        await simpan(tester, izin: false);
-        expect(find.textContaining(jadiSingkat), findsOneWidget);
-      });
+      for (final status in ['diterima', 'menunggu']) {
+        testWidgets('$status: izin yang sudah diberikan disebut, dan izin yang berubah disebut sesudah menyimpan', (tester) async {
+          await pasangForm(tester, peran: 'tentor', saya: tentor(izin: true, status: status));
+          expect(dicentang(tester), isFalse, reason: 'persetujuan tidak pernah dicentang sendiri');
+          expect(find.text(pernahLengkap), findsOneWidget);
+          await simpan(tester, izin: false);
+          expect(find.textContaining(jadiSingkat), findsOneWidget);
+        });
+      }
 
       testWidgets('izin yang diberikan lagi: tidak ada yang berubah', (tester) async {
         await pasangForm(tester, peran: 'tentor', saya: tentor(izin: true));
         await simpan(tester, izin: true);
-        expect(find.textContaining('Di tim pengajar'), findsNothing);
+        expect(find.textContaining('tampil di tim pengajar'), findsNothing);
       });
 
       testWidgets('izin yang belum pernah diberikan', (tester) async {
         await pasangForm(tester, peran: 'tentor', saya: tentor(izin: false));
-        expect(find.text(tampilLengkap), findsNothing);
+        expect(find.text(pernahLengkap), findsNothing);
         await simpan(tester, izin: true);
         expect(find.textContaining(jadiLengkap), findsOneWidget);
       });
