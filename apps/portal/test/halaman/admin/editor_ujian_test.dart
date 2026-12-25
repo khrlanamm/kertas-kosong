@@ -278,6 +278,48 @@ void main() {
     expect(find.text('daftar program'), findsOneWidget);
   });
 
+  testWidgets('bacaan yang belum disimpan, lalu menu: satu dialog saja walau Pengaturan juga berubah; Batal mempertahankan tulisannya (A-194)', (tester) async {
+    await _pasang(tester);
+    await _ubahJudul(tester);
+    await _ketukTab(tester, 'Subtes & soal');
+    await tester.tap(find.text('Tambah bacaan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Judul bacaan'), 'Teks tentang sampah plastik');
+    await tester.pumpAndSettle();
+
+    await _ke(tester, Rute.adminProgram);
+    expect(find.text(_judulDialog), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Batal').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Teks tentang sampah plastik'), findsOneWidget);
+
+    await _ke(tester, Rute.adminProgram);
+    await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+    await tester.pumpAndSettle();
+    expect(find.text(_judulDialog), findsNothing);
+    expect(find.text('daftar program'), findsOneWidget);
+    expect(find.text('Teks tentang sampah plastik'), findsNothing);
+    expect(_penanda(tester).ada, isFalse);
+  });
+
+  testWidgets('bacaan yang belum disimpan dijaga juga saat Pengaturan tidak berubah; sesudah tersimpan tidak bertanya (A-194)', (tester) async {
+    final repo = await _pasang(tester);
+    await _ketukTab(tester, 'Subtes & soal');
+    await tester.tap(find.text('Tambah bacaan'));
+    await tester.pumpAndSettle();
+    expect(_penanda(tester).ada, isFalse);
+    await tester.enterText(find.widgetWithText(TextField, 'Judul bacaan'), 'Teks 1');
+    await tester.pumpAndSettle();
+    expect(_penanda(tester).adaDi(_editor), isTrue);
+    await tester.enterText(find.byType(TextField).last, 'Isi bacaan satu.');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+    await tester.pumpAndSettle();
+    expect(repo.stimulusTersimpan.single.judul, 'Teks 1');
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(_penanda(tester).ada, isFalse);
+  });
+
   group('hapus tryout', () {
     final tombol = find.widgetWithText(TextButton, 'Hapus tryout');
 

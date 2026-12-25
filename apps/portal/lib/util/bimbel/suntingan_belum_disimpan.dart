@@ -162,9 +162,10 @@ List<(String, String)> _halamanPush(Object? keadaan) => [
 ];
 
 /// Dialog berisian yang melapor ke penjaga rute, supaya Back peramban dan menu bertanya dulu seperti tombol **Batal** dialog itu.
+/// Bisa juga dipakai kotak isian yang menyimpan dirinya sendiri di dalam halaman atau panel (catatan peninjau, catatan pendaftar).
 ///
-/// Pemakainya memanggil [laporIsian] dari pendengar kolomnya setiap kali isiannya berubah, dan `laporIsian(false)` tepat sebelum
-/// menutup dirinya. Jangan melapor dari `build`: dialog masih dibangun selama animasi tutupnya, dan tandanya akan terpasang lagi.
+/// Pemakainya memanggil [laporIsian] dari pendengar kolomnya setiap kali isiannya berubah, dan menutup dialognya dengan
+/// [tutupIsian]. Jangan melapor dari `build`: dialog masih dibangun selama animasi tutupnya, dan tandanya akan terpasang lagi.
 mixin LaporIsianDialog<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   late final PenandaSuntingan _penanda;
 
@@ -182,6 +183,17 @@ mixin LaporIsianDialog<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   void laporIsian(bool berubah) => _penanda.atur(this, berubah, lingkup: lingkupIsian);
+
+  /// Lepas tanda isiannya, lalu tutup dialog ini dengan [hasil]. Jangan memakai `Navigator.pop` langsung sesudah menunggu server:
+  /// Back peramban bisa sudah membuka pertanyaannya di atas dialog, dan `pop` menutup yang teratas.
+  void tutupIsian([Object? hasil]) {
+    laporIsian(false);
+    final rute = ModalRoute.of(context);
+    if (rute == null || !rute.isActive) return;
+    Navigator.of(context)
+      ..popUntil((r) => r == rute)
+      ..pop(hasil);
+  }
 
   /// Pertanyaan tombol tutup dialog. Tidak bertumpuk dengan pertanyaan penjaga rute ([PenandaSuntingan.tanya]).
   Future<bool> tanyaBuangIsian({String judul = 'Buang perubahan?', String isi = 'Isian yang belum disimpan akan hilang.', String ya = 'Buang'}) =>

@@ -31,6 +31,7 @@ const _lokasiPenting = [
   '/konsultasi',
   '/pertemuan/p1/A_pu_1',
   '/pertemuan/p1/A_pu_1/qr',
+  '/pertemuan/p1/A_pu_1/materi',
   '/absen?p=p1&s=A_pu_1&k=abcdefghijklmnop',
   '/absen?p=p1&s=A_pu_1',
   '/absen',
@@ -407,6 +408,7 @@ void main() {
       '/soal-saya/s1',
       '/pertemuan/p1/A_pu_1',
       '/pertemuan/p1/A_pu_1/qr',
+      '/pertemuan/p1/A_pu_1/materi',
     ];
 
     test('/konsultasi terbuka untuk akun tanpa keanggotaan (peserta seminar, A-179); halamannya menjaga sendiri', () {

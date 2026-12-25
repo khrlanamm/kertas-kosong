@@ -353,6 +353,44 @@ void main() {
       expect(find.text('Rekaman dan catatan disimpan.'), findsOneWidget);
     });
 
+    testWidgets('tulisan yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {
+      final env = _dasar();
+      env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(linkRekaman: 'https://youtu.be/abc123', catatan: 'Lama')]);
+      await env.pasang(tester, lokasi: '/beranda');
+      final tanya = find.text('Buang perubahan?');
+      final catatan = find.widgetWithText(TextField, 'Catatan pertemuan');
+      Finder batal() => find.widgetWithText(TextButton, 'Batal').last;
+
+      // Isian yang sama dengan yang tersimpan (spasi di ujung diabaikan) tidak ditanyakan.
+      await ketuk(tester, find.text('Ubah rekaman').first);
+      await isiTeks(tester, catatan, 'Bab 1');
+      await isiTeks(tester, catatan, 'Lama ');
+      await ketuk(tester, batal());
+      expect(tanya, findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      await ketuk(tester, find.text('Ubah rekaman').first);
+      await isiTeks(tester, catatan, 'Bahas bab 1 sampai 3.');
+      await ketuk(tester, batal());
+      expect(tanya, findsOneWidget);
+      expect(find.text('Isian yang belum disimpan akan hilang.'), findsOneWidget);
+      await ketuk(tester, batal());
+      expect(find.text('Bahas bab 1 sampai 3.'), findsOneWidget, reason: 'tulisannya tetap ada');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tanya, findsOneWidget);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(env.penulis.rekaman, isEmpty);
+      expect(find.text('Rekaman dan catatan disimpan.'), findsNothing);
+
+      // Hanya tautannya yang diubah.
+      await ketuk(tester, find.text('Ubah rekaman').first);
+      await isiTeks(tester, find.widgetWithText(TextField, 'Tautan rekaman'), 'https://youtu.be/baru');
+      await ketuk(tester, batal());
+      expect(tanya, findsOneWidget);
+    });
+
     testWidgets('tautan Meet ditolak sebagai rekaman', (tester) async {
       final env = _dasar();
       await env.pasang(tester, lokasi: '/beranda');

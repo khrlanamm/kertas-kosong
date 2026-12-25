@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +13,7 @@ import '../../../../data/providers.dart' show semuaPenggunaProvider;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/sertifikat.dart';
+import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../../widget/kartu_bagian.dart';
 import '../../../../widget/umum.dart';
 import '../widget_program.dart' show TombolTanggal, hariIniWib, pilihTanggalWib;
@@ -148,7 +151,7 @@ Future<HasilSertifikatTambahan?> bukaDialogSertifikatTambahan(
       builder: (context) => _DialogSertifikatTambahan(nomor: nomor, terbit: terbit, awal: awal),
     );
 
-class _DialogSertifikatTambahan extends StatefulWidget {
+class _DialogSertifikatTambahan extends ConsumerStatefulWidget {
   const _DialogSertifikatTambahan({required this.nomor, required this.terbit, this.awal});
 
   final String nomor;
@@ -158,10 +161,10 @@ class _DialogSertifikatTambahan extends StatefulWidget {
   final HasilSertifikatTambahan? awal;
 
   @override
-  State<_DialogSertifikatTambahan> createState() => _DialogSertifikatTambahanState();
+  ConsumerState<_DialogSertifikatTambahan> createState() => _DialogSertifikatTambahanState();
 }
 
-class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
+class _DialogSertifikatTambahanState extends ConsumerState<_DialogSertifikatTambahan> with LaporIsianDialog {
   late final TextEditingController _nomor = TextEditingController(text: widget.awal?.isi.nomor ?? widget.nomor);
   late final TextEditingController _nama = TextEditingController(text: widget.awal?.isi.nama);
   late final TextEditingController _peran = TextEditingController(text: widget.awal?.isi.peranLabel);
@@ -170,6 +173,39 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
   late Pengguna? _akun = widget.awal?.akun;
   late bool _setuju = widget.awal?.setuju ?? false;
   bool _dicoba = false;
+
+  /// Ada isian yang hilang bila dialog ditutup. Isian yang ditolak server ([_DialogSertifikatTambahan.awal]) belum tersimpan di
+  /// mana pun, jadi selalu dihitung.
+  bool get _berubah =>
+      widget.awal != null ||
+      _nomor.text.trim() != widget.nomor.trim() ||
+      [_nama, _peran, _keterangan].any((c) => c.text.trim().isNotEmpty) ||
+      _terbit != widget.terbit ||
+      _akun != null ||
+      _setuju;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final c in [_nomor, _nama, _peran, _keterangan]) {
+      c.addListener(_ubah);
+    }
+    _lapor();
+  }
+
+  void _lapor() => laporIsian(_berubah);
+
+  /// Dipanggil setiap isian berubah; [ganti] untuk yang bukan kotak teks.
+  void _ubah([VoidCallback? ganti]) {
+    setState(() => ganti?.call());
+    _lapor();
+  }
+
+  /// Batal dan tombol mundur: isian yang belum tersimpan ditanyakan dulu.
+  Future<void> _batal() async {
+    if (_berubah && !await tanyaBuangIsian()) return;
+    if (mounted) tutupIsian();
+  }
 
   @override
   void dispose() {
@@ -185,16 +221,24 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
   void _simpan({required bool lagi}) {
     setState(() => _dicoba = true);
     if (galatIsiSertifikat(_isi) != null || !_setuju) return;
-    Navigator.of(context).pop((isi: _isi, terbit: _terbit, akun: _akun, setuju: _setuju, lagi: lagi));
+    tutupIsian((isi: _isi, terbit: _terbit, akun: _akun, setuju: _setuju, lagi: lagi));
   }
 
   Future<void> _pilihAkun() async {
     final p = await bukaDialogPilihAkun(context);
-    if (p != null && mounted) setState(() => _akun = p.akun);
+    if (p != null && mounted) _ubah(() => _akun = p.akun);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_berubah,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) unawaited(_batal());
+    },
+    child: _dialog(context),
+  );
+
+  Widget _dialog(BuildContext context) {
     final isi = _isi;
     final tema = Theme.of(context).textTheme;
     String? galat(bool salah, String pesan) => _dicoba && salah ? pesan : null;
@@ -212,7 +256,6 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
               key: const ValueKey('tambahan-nama'),
               controller: _nama,
               maxLength: Kontrak.batasSertifikatNamaMaks,
-              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'Nama di sertifikat',
                 helperText: 'Tulis lengkap dengan gelar bila perlu.',
@@ -224,7 +267,6 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
               key: const ValueKey('tambahan-peran'),
               controller: _peran,
               maxLength: Kontrak.batasSertifikatPeranLabelMaks,
-              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'Peran di sertifikat',
                 helperText: 'Pilih di bawah atau tulis sendiri.',
@@ -239,7 +281,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
                   ChoiceChip(
                     label: Text(p),
                     selected: isi.peranLabel == p,
-                    onSelected: (_) => setState(() => _peran.text = p),
+                    onSelected: (_) => _peran.text = p,
                   ),
               ],
             ),
@@ -257,7 +299,6 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
               key: const ValueKey('tambahan-nomor'),
               controller: _nomor,
               maxLength: Kontrak.batasSertifikatNomorMaks,
-              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'Nomor',
                 helperText: widget.nomor.isEmpty ? 'Isi templat nomor di Pengaturan sertifikat supaya nomor terisi sendiri.' : 'Nomor berikutnya dari templat.',
@@ -273,7 +314,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
                 nilai: _terbit,
                 padaPilih: () async {
                   final t = await pilihTanggalWib(context, awal: _terbit, bantuan: 'Tanggal terbit');
-                  if (t != null && mounted) setState(() => _terbit = t);
+                  if (t != null && mounted) _ubah(() => _terbit = t);
                 },
               ),
             ),
@@ -290,7 +331,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
                 children: [
                   Expanded(child: Text('${akun.nama} (${akun.email})', style: tema.bodyMedium)),
                   TextButton(onPressed: _pilihAkun, child: const Text('Ganti')),
-                  TextButton(onPressed: () => setState(() => _akun = null), child: const Text('Lepas')),
+                  TextButton(onPressed: () => _ubah(() => _akun = null), child: const Text('Lepas')),
                 ],
               ),
             Text(
@@ -303,7 +344,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
               value: _setuju,
-              onChanged: (v) => setState(() => _setuju = v ?? false),
+              onChanged: (v) => _ubah(() => _setuju = v ?? false),
               title: const Text('Orang ini setuju namanya tampil di halaman verifikasi'),
               subtitle: _dicoba && !_setuju
                   ? Text(pesanSetujuTampil, style: tema.bodySmall?.copyWith(color: Warna.salah))
@@ -314,7 +355,7 @@ class _DialogSertifikatTambahanState extends State<_DialogSertifikatTambahan> {
       ),
       actionsOverflowButtonSpacing: Jarak.s2,
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        TextButton(onPressed: _batal, child: const Text('Batal')),
         OutlinedButton(onPressed: () => _simpan(lagi: true), child: const Text('Simpan dan tambah lagi')),
         FilledButton(onPressed: () => _simpan(lagi: false), child: const Text('Simpan')),
       ],

@@ -13,6 +13,7 @@ import '../../layanan/bimbel/hasil_fungsi.dart';
 import '../../layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import '../../tema.dart';
 import '../../util/bimbel/kabar.dart';
+import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/waktu.dart';
 import '../../widget/konten.dart';
 import '../../widget/pertanyaan.dart';
@@ -59,7 +60,7 @@ class PopupKabarDilewati extends Notifier<bool> {
 const String pesanLewatiSemuaKabar = 'Pengumuman lain tetap bisa dibaca di halaman Kabar.';
 
 /// Buka formulir [butir]. [popup] true: dialog tidak bisa ditutup dengan mengetuk luar, dan tombol tutupnya **Nanti**.
-/// Setelah ada isian yang berubah, menutup dialog (ketuk luar, Esc, tombol Tutup atau Nanti) meminta konfirmasi dulu.
+/// Setelah ada isian yang berubah, menutup dialog (ketuk luar, Esc, tombol Tutup atau Nanti, Back peramban) meminta konfirmasi dulu.
 /// [lewatiSemua] (hanya popup, bila masih ada popup lain di antrean) menambah tombol **Lewati semua**.
 Future<HasilFormulirKabar?> bukaFormulirKabar(BuildContext context, ButirKabar butir, {bool popup = false, bool lewatiSemua = false}) =>
     showDialog<HasilFormulirKabar>(
@@ -94,7 +95,7 @@ class DialogFormulirKabar extends ConsumerStatefulWidget {
   ConsumerState<DialogFormulirKabar> createState() => _DialogFormulirKabarState();
 }
 
-class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
+class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with LaporIsianDialog {
   final Map<String, TextEditingController> _teks = {};
   final Map<String, List<String>> _pilihan = {};
   final Map<String, BerkasKirimKabar> _berkasBaru = {};
@@ -147,6 +148,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
       _kotor = true;
       if (_dicoba) _galat = galatIsianKabar(_formulir, teks: _isiTeks, pilihan: _pilihan, berkasAda: _berkasAda);
     });
+    laporIsian(true);
   }
 
   void _pilihSatu(PertanyaanKabar p, String? opsi) {
@@ -207,7 +209,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
         context,
         _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (widget.butir.sudahDiisi ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
       );
-      Navigator.of(context).pop(HasilFormulirKabar.terkirim);
+      tutupIsian(HasilFormulirKabar.terkirim);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -219,21 +221,13 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> {
 
   /// Tutup dialog. Isian yang sudah diubah tidak dibuang tanpa konfirmasi. [lewati]: popup lain juga tidak tampil lagi.
   Future<void> _tutup({bool lewati = false}) async {
-    if (_kotor) {
-      final buang = await konfirmasi(
-        context,
-        judul: 'Tutup formulir?',
-        isi: 'Jawaban yang sudah kamu isi belum dikirim dan akan hilang.',
-        ya: 'Tutup',
-        bahaya: true,
-      );
-      if (!buang || !mounted) return;
-    }
+    if (_kotor && !await tanyaBuangIsian(judul: 'Tutup formulir?', isi: 'Jawaban yang sudah kamu isi belum dikirim dan akan hilang.', ya: 'Tutup')) return;
+    if (!mounted) return;
     if (lewati) {
       ref.read(popupKabarDilewatiProvider.notifier).lewati();
       tampilkanPesan(context, pesanLewatiSemuaKabar);
     }
-    Navigator.of(context).pop(widget.popup ? HasilFormulirKabar.nanti : null);
+    tutupIsian(widget.popup ? HasilFormulirKabar.nanti : null);
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_pertemuan.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 
 /// Dialog pasang atau ubah tautan Meet satu pertemuan. Menutup dengan true bila tersimpan.
 class DialogUbahMeet extends ConsumerStatefulWidget {
@@ -130,12 +133,30 @@ class DialogUbahRekaman extends ConsumerStatefulWidget {
   ConsumerState<DialogUbahRekaman> createState() => _DialogUbahRekamanState();
 }
 
-class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
+class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> with LaporIsianDialog {
   late final TextEditingController _rekaman = TextEditingController(text: widget.rekamanAwal);
   late final TextEditingController _catatan = TextEditingController(text: widget.catatanAwal);
   bool _menyimpan = false;
   bool _sudahCoba = false;
   String? _galatServer;
+
+  /// Spasi di ujung tidak ikut tersimpan, jadi bukan perubahan.
+  bool get _berubah => _rekaman.text.trim() != widget.rekamanAwal.trim() || _catatan.text.trim() != widget.catatanAwal.trim();
+
+  @override
+  void initState() {
+    super.initState();
+    _rekaman.addListener(_lapor);
+    _catatan.addListener(_lapor);
+  }
+
+  void _lapor() => laporIsian(_berubah);
+
+  /// Batal dan tombol mundur: isian yang belum tersimpan ditanyakan dulu.
+  Future<void> _batal() async {
+    if (_berubah && !await tanyaBuangIsian()) return;
+    if (mounted) tutupIsian(false);
+  }
 
   @override
   void dispose() {
@@ -159,7 +180,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
         linkRekaman: _rekaman.text,
         catatan: _catatan.text,
       );
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) tutupIsian(true);
     } on GalatBimbel catch (e) {
       if (!mounted) return;
       setState(() {
@@ -170,7 +191,15 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_berubah && !_menyimpan,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && !_menyimpan) unawaited(_batal());
+    },
+    child: _dialog(context),
+  );
+
+  Widget _dialog(BuildContext context) {
     final tema = Theme.of(context);
     return AlertDialog(
       title: Text('Rekaman dan catatan: ${widget.judul}'),
@@ -222,7 +251,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _menyimpan ? null : () => Navigator.pop(context, false), child: const Text('Batal')),
+        TextButton(onPressed: _menyimpan ? null : _batal, child: const Text('Batal')),
         FilledButton(
           onPressed: _menyimpan ? null : _simpan,
           child: _menyimpan ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Simpan'),

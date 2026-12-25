@@ -12,11 +12,11 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilGeserJadwal;
 import '../../../tema.dart';
 import '../../../util/bimbel/jadwal_grid.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/bimbel/tautan.dart' show bukanTautanRapat;
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/spanduk.dart';
-import '../../../widget/umum.dart' show konfirmasi;
 import '../admin/jadwal/kerangka_dialog.dart';
 import '../admin/jadwal/model_jadwal.dart'
     show bentrokUsulan, faseJadwal, jadwalEfektif, samaWaktu, tanggalDariTeks, teksRentangFase, teksTanggalKalender;
@@ -67,7 +67,7 @@ class DialogGeserJadwal extends ConsumerStatefulWidget {
   ConsumerState<DialogGeserJadwal> createState() => _DialogGeserJadwalState();
 }
 
-class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
+class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> with LaporIsianDialog {
   final TextEditingController _alasan = TextEditingController();
 
   /// Jadwal yang tersimpan sekarang: awalnya dari pertemuan, lalu dari geser yang berhasil di dialog ini ("Geser lagi").
@@ -102,7 +102,13 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
   void initState() {
     super.initState();
     _isiDari(_p.mulai, _p.selesai);
-    _alasan.addListener(() => setState(() => _galatServer = null));
+    _alasan.addListener(() => _ubah(() => _galatServer = null));
+  }
+
+  /// Ganti isian lewat [ganti], lalu laporkan apakah ada yang belum tersimpan.
+  void _ubah(VoidCallback ganti) {
+    setState(ganti);
+    laporIsian(_berubah);
   }
 
   /// Jadwal tersimpan sekarang [mulai] sampai [selesai], dan isian berangkat dari sana.
@@ -185,7 +191,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       bantuan: 'Tanggal baru',
     );
     if (t != null && mounted) {
-      setState(() {
+      _ubah(() {
         _tanggal = t;
         _diubah = true;
         _galatServer = null;
@@ -196,7 +202,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
   Future<void> _pilihMulai() async {
     final j = await ref.read(pemilihWaktuProvider).pilihJam(context, awal: _jamMulai ?? const TimeOfDay(hour: 8, minute: 0), bantuan: 'Jam mulai (WIB)');
     if (j != null && mounted) {
-      setState(() {
+      _ubah(() {
         _jamMulai = j;
         final (mulai, selesai) = (_mulaiKini, _selesaiKini);
         // Memindahkan pertemuan: lamanya tetap, jadi jam selesai ikut bergeser.
@@ -223,7 +229,7 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       bantuan: 'Jam selesai (WIB)',
     );
     if (j == null || !mounted) return;
-    setState(() {
+    _ubah(() {
       _jamSelesai = j;
       _selesaiDipilih = true;
       _hariBerikut = _tengahMalam(j);
@@ -250,11 +256,11 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
       );
       if (!mounted) return;
       if (hasil.peringatan.isEmpty && !hasil.sudahAdaAbsen) {
-        Navigator.pop(context, hasil);
+        tutupIsian(hasil);
         return;
       }
       _alasan.clear();
-      setState(() {
+      _ubah(() {
         _menyimpan = false;
         _hasil = _hasilTersimpan = hasil;
         _isiDari(hasil.mulai ?? mulai, hasil.selesai ?? selesai);
@@ -271,11 +277,8 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> {
 
   /// Batal, Tutup, dan tombol mundur. Isian yang belum tersimpan ditanyakan dulu.
   Future<void> _tutup() async {
-    if (_berubah) {
-      final buang = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Jadwal baru dan alasannya belum disimpan.', ya: 'Buang', bahaya: true);
-      if (!buang || !mounted) return;
-    }
-    Navigator.pop(context, _hasilTersimpan);
+    if (_berubah && !await tanyaBuangIsian(isi: 'Jadwal baru dan alasannya belum disimpan.')) return;
+    if (mounted) tutupIsian(_hasilTersimpan);
   }
 
   String get _judul => '${widget.program.namaMapel(_p.mapel)}, kelas ${_p.kelas}';

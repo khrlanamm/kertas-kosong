@@ -15,6 +15,7 @@ import 'package:portal/halaman/bimbel/admin/langkah_sertifikat.dart';
 import 'package:portal/halaman/bimbel/admin/pendaftar/providers_pendaftar.dart' show unduhTeksProvider;
 import 'package:portal/halaman/bimbel/admin/sertifikat/daftar_sertifikat.dart' show akunTersambungProvider;
 import 'package:portal/halaman/bimbel/admin/sertifikat/tambahan_sertifikat.dart' show pesanSetujuTampil, saringAkun;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/sertifikat.dart';
 import 'package:portal/widget/umum.dart' show LabelKolom;
@@ -599,6 +600,46 @@ void main() {
       expect([kirim['uid'], kirim['peranLabel'], kirim['setujuTampil']], [null, 'Pembawa acara', true]);
       await ketuk(tester, diDialog(find.text('Batal')));
       expect(dialog, findsNothing);
+    });
+
+    testWidgets('isian yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {
+      final f = _fungsi()..aturGalat(Kontrak.callableKelolaKabar, const GalatBimbel(kode: 'already-exists', pesan: 'Nomor sertifikat sudah dipakai.'), aksi: Kontrak.aksiKelolaKabarSertifikatTambahan);
+      await _pasang(tester, _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false}), fungsi: f);
+      await _bukaTab(tester, 'tambahan');
+      final tanya = find.text('Buang perubahan?');
+      final batal = find.widgetWithText(TextButton, 'Batal');
+      Future<void> buka() => ketuk(tester, _tombol('Tambah sertifikat tambahan'));
+
+      // Nomor dan tanggal yang terisi sendiri bukan ketikan.
+      await buka();
+      await ketuk(tester, batal);
+      expect(tanya, findsNothing);
+      expect(dialog, findsNothing);
+
+      await buka();
+      await isi(tester, find.byKey(const ValueKey('tambahan-nama')), 'Nadia Putri');
+      await ketuk(tester, batal);
+      expect(tanya, findsOneWidget);
+      await tester.tap(batal.last);
+      await tester.pumpAndSettle();
+      expect(find.text('Nadia Putri'), findsOneWidget, reason: 'isiannya tetap ada');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tanya, findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan), isEmpty);
+
+      // Ditolak server: isian yang dikembalikan ke dialog juga belum tersimpan.
+      await buka();
+      await isi(tester, find.byKey(const ValueKey('tambahan-nama')), 'Nadia Putri');
+      await isi(tester, find.byKey(const ValueKey('tambahan-peran')), 'Pembawa acara');
+      await ketuk(tester, find.byKey(const ValueKey('tambahan-setuju')));
+      await ketuk(tester, diDialog(find.text('Simpan')));
+      expect(find.text('Nadia Putri'), findsOneWidget);
+      await ketuk(tester, batal);
+      expect(tanya, findsOneWidget);
     });
 
     testWidgets('daftar: lencana Tambahan, akun tersambung, Hapus hanya untuk tambahan dengan konfirmasi', (tester) async {

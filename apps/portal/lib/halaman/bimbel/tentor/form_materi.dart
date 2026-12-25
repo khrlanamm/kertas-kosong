@@ -133,9 +133,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
   }
 
   void _tutup(bool tersimpan) {
-    if (!mounted) return;
-    laporIsian(false);
-    Navigator.pop(context, tersimpan);
+    if (mounted) tutupIsian(tersimpan);
   }
 
   String? get _salahJudul => pesanJudulMateri(_judul.text);
