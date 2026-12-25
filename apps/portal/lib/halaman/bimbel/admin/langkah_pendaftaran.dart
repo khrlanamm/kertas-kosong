@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/dasar.dart' show keMs;
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
+import '../../../data/bimbel/providers_bimbel.dart' show pendaftarProgramProvider;
+import '../../../data/model.dart' show StatusPendaftar;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/pilih_foto.dart';
 import '../../../layanan/bimbel/tulis_bank.dart' show batasGambarBankByte;
@@ -21,6 +23,7 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/tab_bagian.dart';
 import '../../../widget/umum.dart';
 import 'editor_pertanyaan.dart';
+import 'jadwal/pindah_langkah.dart';
 import 'kabar/pesan_penerimaan.dart';
 import 'widget_program.dart';
 
@@ -409,6 +412,24 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
     );
   }
 
+  /// Seleksi otomatis hanya berlaku saat orang mendaftar: peserta yang sudah menunggu tetap menunggu sampai panitia memutuskannya.
+  /// Null bila tidak ada yang menunggu, atau daftarnya belum termuat.
+  Widget? _masihMenunggu(_EditPeran e) {
+    if (e.seleksiManual || widget.konteks.bacaSaja) return null;
+    final pendaftar = ref.watch(pendaftarProgramProvider(_p.id)).value ?? const [];
+    final menunggu = pendaftar.where((d) => d.peran == e.peran && d.status == StatusPendaftar.menunggu).length;
+    if (menunggu == 0) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: Jarak.s2),
+      child: Spanduk(
+        nada: Nada.peringatan,
+        umumkan: true,
+        pesan: '$menunggu peserta masih menunggu. Seleksi otomatis hanya berlaku untuk pendaftar baru, jadi terima atau tolak mereka di langkah Pendaftar.',
+        aksi: TextButton(onPressed: () => const PindahLangkahNotification('pendaftar').dispatch(context), child: const Text('Buka Pendaftar')),
+      ),
+    );
+  }
+
   Widget _kartuPeran(_EditPeran e) {
     final peran = e.peran;
     final galat = _berubah ? _galat(e) : const <({String kunci, String pesan})>[];
@@ -466,7 +487,7 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
             padaUbah: _tandai,
           ),
           const SizedBox(height: Jarak.s3),
-          if (peserta)
+          if (peserta) ...[
             RadioGroup<bool>(
               groupValue: e.seleksiManual,
               onChanged: (v) {
@@ -486,8 +507,9 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
                   ),
                 ],
               ),
-            )
-          else
+            ),
+            ?_masihMenunggu(e),
+          ] else
             const Text('Seleksi tentor dan fasilitator selalu manual oleh panitia.'),
           const SizedBox(height: Jarak.s3),
           ..._pilihJenjang(e),

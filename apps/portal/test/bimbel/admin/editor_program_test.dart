@@ -22,6 +22,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 
 import 'bantu_langkah.dart';
+import 'pendaftar/bantu_seleksi.dart' show buatPeserta;
 import '../bantu/bantu_telusur.dart';
 
 const _bimbel = ['info', 'struktur', 'pendaftaran', 'pendaftar', 'penempatan', 'jadwal', 'poin', 'pemantauan', 'peringkat', 'hadiah', 'kabar', 'sertifikat', 'lanjutan'];
@@ -827,6 +828,14 @@ void main() {
     await ketuk(tester, find.text('Buang dan pindah'));
     expect(_kolom('Poin hadir'), findsOneWidget);
     expect(find.text('Belum disimpan'), findsNothing);
+  });
+
+  testWidgets('Pendaftaran otomatis selagi ada peserta menunggu: tombol Buka Pendaftar membuka langkah Pendaftar (A-211)', (tester) async {
+    final p = programUbah(timpa: {'seleksi': Kontrak.seleksiOtomatis});
+    final h = await _buka(tester, p, tab: 'pendaftaran', repo: _repo(p)..isiPendaftarProgram(p.id, [buatPeserta('p1')]));
+    await ketuk(tester, find.widgetWithText(TextButton, 'Buka Pendaftar'));
+    expect(h.router.state.uri.queryParameters['tab'], 'pendaftar');
+    expect(find.byType(LangkahPendaftar), findsOneWidget);
   });
 
   testWidgets('Jadwal tanpa pertemuan: tombol Ke langkah Struktur membuka langkah Struktur', (tester) async {

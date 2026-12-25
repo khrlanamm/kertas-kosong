@@ -2,13 +2,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/halaman/bimbel/admin/jadwal/pindah_langkah.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_pendaftaran.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show PermintaanBagian;
 import 'package:portal/tema.dart' show Warna;
 
 import 'bantu_langkah.dart';
+import 'pendaftar/bantu_seleksi.dart' show buatPeserta, buatStaf;
 import '../bantu/bantu_telusur.dart';
+import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart' show kasusSah;
 
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
@@ -25,9 +29,18 @@ Future<PerekamSimpan> _pasang(
   bool bacaSaja = false,
   PermintaanBagian? bagian,
   Map<String, int> peringatanBagian = const {},
+  FakeRepoBimbel? repo,
+  ValueChanged<String>? padaPindah,
 }) => pasangLangkah(
   tester,
-  (r) => LangkahPendaftaran(konteks: r.konteks(p, bacaSaja: bacaSaja, bagian: bagian, peringatanBagian: peringatanBagian), asalTautan: _asal),
+  (r) => NotificationListener<PindahLangkahNotification>(
+    onNotification: (n) {
+      padaPindah?.call(n.langkah);
+      return true;
+    },
+    child: LangkahPendaftaran(konteks: r.konteks(p, bacaSaja: bacaSaja, bagian: bagian, peringatanBagian: peringatanBagian), asalTautan: _asal),
+  ),
+  repo: repo,
   lebar: lebar,
   tinggi: tinggi,
   skala: skala,
@@ -178,6 +191,48 @@ void main() {
     expect((pendaftaran['fasilitator'] as Map)['kuota'], 14);
     expect(p['panduan'], {'peserta': 'Panduan peserta.', 'tentor': 'Panduan tentor.', 'fasilitator': 'Panduan fasilitator.'});
     expect(find.text('Tersimpan'), findsOneWidget);
+  });
+
+  group('Otomatis tidak menerima yang sudah menunggu (A-211)', () {
+    final spanduk = find.textContaining('masih menunggu');
+    final program = programUbah();
+    FakeRepoBimbel repo(List<PendaftarProgram> daftar) => FakeRepoBimbel()..isiPendaftarProgram(program.id, daftar);
+
+    testWidgets('jumlah peserta yang menunggu tampil selama Otomatis dipilih, dengan jalan ke langkah Pendaftar', (tester) async {
+      final pindah = <String>[];
+      await _pasang(
+        tester,
+        program,
+        repo: repo([buatPeserta('p1'), buatPeserta('p2'), buatPeserta('p3', status: 'diterima', kelas: 'A'), buatStaf('t1')]),
+        padaPindah: pindah.add,
+      );
+      expect(spanduk, findsNothing, reason: 'Seleksi manual');
+      await ketuk(tester, find.text('Otomatis'));
+      expect(
+        find.text('2 peserta masih menunggu. Seleksi otomatis hanya berlaku untuk pendaftar baru, jadi terima atau tolak mereka di langkah Pendaftar.'),
+        findsOneWidget,
+      );
+      await ketuk(tester, find.widgetWithText(TextButton, 'Buka Pendaftar'));
+      expect(pindah, ['pendaftar']);
+      await ketuk(tester, find.text('Seleksi manual'));
+      expect(spanduk, findsNothing);
+    });
+
+    testWidgets('tidak tampil bila hanya tentor yang menunggu, dan selama daftar pendaftar belum termuat', (tester) async {
+      await _pasang(tester, program, repo: repo([buatStaf('t1'), buatPeserta('p1', status: 'diterima', kelas: 'A')]));
+      await ketuk(tester, find.text('Otomatis'));
+      expect(spanduk, findsNothing);
+      await _pasang(tester, program);
+      await ketuk(tester, find.text('Otomatis'));
+      expect(spanduk, findsNothing);
+    });
+
+    testWidgets('tidak tampil di program yang hanya bisa dibaca: pendaftarnya tidak bisa diputuskan lagi', (tester) async {
+      final otomatis = programUbah(timpa: {'status': 'selesai', 'seleksi': Kontrak.seleksiOtomatis});
+      await _pasang(tester, otomatis, repo: repo([buatPeserta('p1')]), bacaSaja: true);
+      expect(tester.widget<RadioGroup<bool>>(find.byType(RadioGroup<bool>)).groupValue, isFalse);
+      expect(spanduk, findsNothing);
+    });
   });
 
   testWidgets('kuota di luar 1..300 ditolak; kosong ditolak bila program sudah terbit, boleh saat draf', (tester) async {
