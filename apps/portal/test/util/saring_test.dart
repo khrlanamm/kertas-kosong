@@ -31,6 +31,16 @@ void main() {
     expect(cocokCari(['P0123456'], '1234'), isTrue);
   });
 
+  test('nol di depan angka pendek diabaikan, juga di kata yang diketik (B7-t01)', () {
+    expect(cocokCari(['SMAN 2 Gresik'], 'sman 02'), isTrue);
+    expect(cocokCari(['SMAN 02 Gresik'], 'sman 002'), isTrue);
+    expect(cocokCari(['SMAN 12 Gresik'], 'sman 02'), isFalse);
+    expect(cocokCari(['Ruang 0'], 'ruang 00'), isTrue, reason: 'nol tetap nol');
+    expect(cocokCari(['Ruang 10'], 'ruang 0'), isFalse);
+    expect(cocokCari(['Budi'], '081', kontak: ['081234567822']), isTrue, reason: 'potongan nomor dicari seperti yang diketik');
+    expect(cocokCari(['Budi'], '081', kontak: ['628123456782']), isFalse);
+  });
+
   test('kontak hanya dicari dengan satu kata atau kata yang jelas kontak', () {
     bool cocok(String kueri) => cocokCari(['Budi Santoso', 'SMA Negeri 1 Gresik'], kueri, kontak: ['budi2009@gmail.com', '081234567822', 'budi_s']);
     expect(cocok('sma negeri 2 gresik'), isFalse, reason: 'angka 2 hanya ada di email dan nomornya');

@@ -57,7 +57,8 @@ final RegExp _kataKontak = RegExp(r'[@._]|\d{4}');
 
 /// Cocok bila setiap kata di [kueri] muncul di salah satu [kolom]. Kueri kosong selalu cocok; kolom null dilewati.
 ///
-/// Angka satu sampai tiga digit harus berdiri sendiri: "SMA 2" tidak cocok dengan "SMA 12" atau "2027". Nol di depan diabaikan.
+/// Angka satu sampai tiga digit harus berdiri sendiri: "SMA 2" tidak cocok dengan "SMA 12" atau "2027". Nol di depan diabaikan, di
+/// [kueri] maupun di [kolom]: "SMAN 02" dan "SMAN 2" saling menemukan.
 ///
 /// [kontak] (email, nomor, Instagram) hanya dicocokkan bila kuerinya satu kata, atau untuk kata yang jelas kontak, dengan atau
 /// tanpa "@" di depannya. Potongan kontak kebetulan memuat kata dari nama sekolah ("ma" di "gmail", "2" di hampir semua nomor),
@@ -69,7 +70,8 @@ bool cocokCari(Iterable<String?> kolom, String kueri, {Iterable<String?> kontak 
   final teks = gabung(kolom);
   final teksKontak = gabung(kontak);
   return kata.every((k) {
-    if (_angkaPendek.hasMatch(k) ? RegExp('(^|\\D)0*$k(\\D|\$)').hasMatch(teks) : teks.contains(k)) return true;
+    // int.parse membuang nol di depannya: "02" menjadi 2.
+    if (_angkaPendek.hasMatch(k) ? RegExp('(^|\\D)0*${int.parse(k)}(\\D|\$)').hasMatch(teks) : teks.contains(k)) return true;
     return (kata.length == 1 || _kataKontak.hasMatch(k)) && teksKontak.contains(k.startsWith('@') ? k.substring(1) : k);
   });
 }

@@ -172,6 +172,16 @@ void main() {
       expect(temukan(akun, '+60 12-345 6789'), ['b']);
     });
 
+    // Sampai Desember 2026 formulir profil menyimpan nomor seperti yang diketik.
+    test('nomor lama yang tersimpan dengan tanda hubung, spasi, atau +62 tetap ditemukan (B7-t02)', () {
+      for (final tersimpan in ['0812-3456-7890', '+62 812 3456 7890', '62812-3456-7890']) {
+        final akun = [nomor('a', tersimpan), nomor('b', '081200010000'), nomor('c', 'belum punya')];
+        for (final cari in ['0812-3456-7890', '+62 812 3456 7890', '081234567890', '34567890', '0812 3456']) {
+          expect(temukan(akun, cari), ['a'], reason: '$tersimpan dicari dengan $cari');
+        }
+      }
+    });
+
     test('nomor yang diketik berspasi dicari utuh, bukan sepotong-sepotong', () {
       final akun = [nomor('a', '081200000001'), nomor('b', '081200010000')];
       expect(temukan(akun, '0812 0000 0001'), ['a']);

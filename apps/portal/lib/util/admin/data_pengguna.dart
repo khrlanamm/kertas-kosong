@@ -54,7 +54,7 @@ List<BarisPengguna> gabungPengguna(List<Pengguna> pengguna, List<PendaftarProgra
 
 final RegExp _angkaNomor = RegExp(r'^\+?\d{6,}$');
 
-/// Nomor telepon di [kueri] dalam bentuk yang tersimpan di profil: "+62 812-3456-7890" menjadi "081234567890", nomor negara
+/// Nomor telepon di [kueri] dalam bentuk yang sekarang tersimpan di profil: "+62 812-3456-7890" menjadi "081234567890", nomor negara
 /// lain tetap diawali "+". Null bila kuerinya bukan nomor atau kurang dari enam angka ("62", "2027").
 String? nomorDariKueri(String kueri) {
   final n = buangPemisahNoHp(kueri);
@@ -70,7 +70,8 @@ bool cocokCariAkun(Pengguna p, String cari) {
   bool cocok(String kueri) => cocokCari(
     [p.nama, labelJenjang[p.jenjang], p.sekolah, p.s1?.kampus, p.s1?.prodi, p.s2?.kampus, p.s2?.prodi, p.kota, p.kotaLuar, p.negara],
     kueri,
-    kontak: [p.email, p.noHp, p.instagram],
+    // Akun lama bisa menyimpan nomornya seperti yang diketik ("0812-3456-7890"), jadi bentuknya disamakan dulu.
+    kontak: [p.email, nomorDariKueri(p.noHp) ?? p.noHp, p.instagram],
   );
   final nomor = nomorDariKueri(cari);
   if (nomor == null) return cocok(cari);
