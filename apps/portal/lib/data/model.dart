@@ -61,6 +61,7 @@ class Pengguna {
     this.setujuData = false,
     this.setujuWali = false,
     this.versiPersetujuan = '',
+    this.setujuPada,
     this.adaFoto = false,
   });
 
@@ -110,6 +111,10 @@ class Pengguna {
   final bool setujuData;
   final bool setujuWali;
   final String versiPersetujuan;
+
+  /// Waktu server saat persetujuan data atau izin orang tua terakhir diberikan (A-196); null pada akun lama. Ditulis lewat
+  /// `Repo.simpanProfil(catatSetuju:)`, bukan [keSimpan].
+  final DateTime? setujuPada;
 
   /// Foto Profil sudah diunggah. Hanya ditulis server.
   final bool adaFoto;
@@ -199,6 +204,7 @@ class Pengguna {
     setujuData: m['setujuData'] == true,
     setujuWali: m['setujuWali'] == true,
     versiPersetujuan: _teks(m['versiPersetujuan']),
+    setujuPada: _waktu(m['setujuPada']),
     adaFoto: m['adaFoto'] == true,
   );
 }

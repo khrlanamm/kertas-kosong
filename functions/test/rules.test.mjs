@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, Timestamp } from "firebase/firestore";
+import { deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc, Timestamp } from "firebase/firestore";
 
 let env;
 
@@ -77,6 +77,27 @@ test("profil menyimpan persetujuan orang tua; kunci lama dan penanda foto ditola
   await assertFails(updateDoc(ref, { wali: { nama: "Ibu", noHp: "081211112222" } }));
   await assertFails(updateDoc(ref, { setujuWali: "ya" }));
   await assertFails(updateDoc(ref, { adaFoto: true }));
+});
+
+test("waktu persetujuan profil hanya diisi waktu server dan tidak bisa dihapus; profil tanpa kolom itu tetap bisa disimpan", async () => {
+  const ref = doc(siswa(), "pengguna/siswa1");
+  const baru = profil("siswa1@contoh.id");
+  await assertFails(setDoc(ref, { ...baru, setujuPada: Timestamp.fromMillis(Date.now() - 86_400_000) }));
+  await assertFails(setDoc(ref, { ...baru, setujuPada: null }));
+  // Akun lama dan portal lama tidak mengirimnya; kolomnya bisa menyusul.
+  await assertSucceeds(setDoc(ref, baru));
+  await assertSucceeds(updateDoc(ref, { kota: "Gresik" }));
+  await assertFails(updateDoc(ref, { setujuPada: Timestamp.fromMillis(Date.now() - 86_400_000) }));
+  await assertSucceeds(updateDoc(ref, { setujuPada: serverTimestamp() }));
+  const pada = (await getDoc(ref)).data().setujuPada;
+  await assertSucceeds(updateDoc(ref, { kota: "Lamongan" }));
+  assert.deepEqual((await getDoc(ref)).data().setujuPada, pada);
+  await assertFails(updateDoc(ref, { setujuPada: deleteField() }));
+  await assertFails(updateDoc(doc(admin(), "pengguna/siswa1"), { setujuPada: serverTimestamp() }));
+  await assertSucceeds(updateDoc(ref, { setujuPada: serverTimestamp() }));
+
+  await env.clearFirestore();
+  await assertSucceeds(setDoc(ref, { ...baru, setujuPada: serverTimestamp() }));
 });
 
 test("siswa tidak bisa menaikkan perannya, admin bisa mengatur peran", async () => {

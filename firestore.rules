@@ -57,11 +57,12 @@ service cloud.firestore {
 
     // Profil akun (A-160): rules hanya memeriksa bentuk dan ukuran. Kelengkapan per jenjang diperiksa server
     // (functions/src/profil.ts) saat mendaftar. `adaFoto` hanya ditulis server (lihat create dan update di /pengguna).
-    // `jenisKelamin` (A-176) wajib di formulir Profil, tetapi boleh tidak ada supaya akun lama tetap bisa disimpan.
+    // `jenisKelamin` (A-176) wajib di formulir Profil, tetapi boleh tidak ada supaya akun lama tetap bisa disimpan. Nilai
+    // `setujuPada` (A-196) diperiksa di create dan update.
     function profilValid(d) {
       return d.keys().hasOnly(['nama', 'email', 'peran', 'noHp', 'instagram', 'jenisKelamin', 'tanggalLahir', 'negara', 'kotaLuar', 'provinsi', 'kota',
           'alamat', 'kodePos', 'jenjang', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2', 'setujuData',
-          'setujuWali', 'versiPersetujuan', 'adaFoto', 'dibuat', 'diperbarui'])
+          'setujuWali', 'versiPersetujuan', 'setujuPada', 'adaFoto', 'dibuat', 'diperbarui'])
         && teks(d.nama, 100) && d.nama.size() > 0
         && opsional(d, 'noHp', 20)
         && opsional(d, 'instagram', 30)
@@ -366,6 +367,7 @@ service cloud.firestore {
         && request.resource.data.peran == 'siswa'
         && request.resource.data.email == request.auth.token.email
         && !('adaFoto' in request.resource.data)
+        && (!('setujuPada' in request.resource.data) || request.resource.data.setujuPada == request.time)
         && profilValid(request.resource.data)
         // Akun yang baru dihapus (A-219): token di perangkat lain masih berlaku sampai sekitar satu jam. Penandanya ditulis
         // `hapusAkunSaya`, disapu `retensi` setelah 1 hari, dan sengaja tanpa rule sendiri.
@@ -375,6 +377,8 @@ service cloud.firestore {
       allow update: if masuk() && (
         (request.auth.uid == uid
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['peran', 'email', 'dibuat', 'adaFoto'])
+          // Waktu persetujuan adalah bukti: hanya bisa diisi waktu server, tidak bisa dimundurkan atau dihapus.
+          && request.resource.data.get('setujuPada', null) in [resource.data.get('setujuPada', null), request.time]
           && profilValid(request.resource.data))
         || (admin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['peran', 'diperbarui'])

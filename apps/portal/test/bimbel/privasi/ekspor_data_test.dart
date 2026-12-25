@@ -1,11 +1,12 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
-import 'package:portal/data/model.dart' show HasilSubtes, Sesi;
+import 'package:portal/data/model.dart' show HasilSubtes, Pengguna, Sesi;
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/halaman/bimbel/privasi/ekspor_data.dart';
 
@@ -19,9 +20,10 @@ DataSaya _data({
   AsyncValue<PendaftarProgram?>? pendaftar,
   Keanggotaan? anggota,
   List<Sesi> tryout = const [],
+  Pengguna? profil,
 }) => DataSaya(
   uid: uidSaya,
-  pengguna: AsyncData(penggunaContoh()),
+  pengguna: AsyncData(profil ?? penggunaContoh()),
   keanggotaan: AsyncData(anggota),
   pendaftar: pendaftar ?? AsyncData(pendaftarPeserta()),
   skor: skor ?? AsyncData(skorSaya()),
@@ -114,6 +116,17 @@ void main() {
     for (final k in ['wali', 'eligibleSnbp', 'nomorSnbp', 'negara', 'kotaLuar', 's1', 's2', 'tahunLulus']) {
       expect(profil.containsKey(k), isFalse, reason: k);
     }
+  });
+
+  test('waktu persetujuan profil ikut di unduhan bila tercatat', () {
+    Object? pada(Map<String, Object?> isi) {
+      final d = _data(profil: Pengguna.dariMap(uidSaya, {...penggunaContoh().keSimpan(), ...isi}));
+      return (_urai(d)['profil'] as Map<String, dynamic>)['setujuPada'];
+    }
+
+    expect(pada({'setujuPada': Timestamp.fromDate(DateTime.utc(2027, 1, 5, 3))}), '2027-01-05T03:00:00.000Z');
+    expect(pada(const {}), isNull);
+    expect((_urai(_data())['profil'] as Map<String, dynamic>).containsKey('setujuPada'), isFalse);
   });
 
   test('bagian memuat dilewati dan bagian galat dicatat', () {

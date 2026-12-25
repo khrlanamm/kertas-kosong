@@ -32,17 +32,16 @@ class Repo {
   /// Simpan profil sendiri. [p] dibuat formulir profil; yang ditulis hanya [Pengguna.keSimpan]. [baru] membuat dokumennya
   /// (peran `siswa`); selain itu peran, email, waktu dibuat, dan `adaFoto` tidak disentuh (ditolak rules), dan yang ditulis
   /// hanya yang berbeda dari [sebelum], yaitu profil yang terakhir dilihat formulirnya ([perubahanProfil]). Tanpa [sebelum]
-  /// semua kolom ditulis.
-  Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum}) {
+  /// semua kolom ditulis. [catatSetuju]: persetujuannya baru diberikan di simpanan ini, jadi waktunya ikut dicatat.
+  Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum, bool catatSetuju = false}) {
     final isi = p.keSimpan();
     final dok = _pengguna.doc(p.uid);
-    if (baru) {
-      return batasiTulis(dok.set({...isi, 'email': p.email, 'peran': 'siswa', 'dibuat': FieldValue.serverTimestamp(), 'diperbarui': FieldValue.serverTimestamp()}));
-    }
+    final waktu = {'diperbarui': FieldValue.serverTimestamp(), if (catatSetuju) 'setujuPada': FieldValue.serverTimestamp()};
+    if (baru) return batasiTulis(dok.set({...isi, 'email': p.email, 'peran': 'siswa', 'dibuat': FieldValue.serverTimestamp(), ...waktu}));
     return batasiTulis(dok.update({
       for (final MapEntry(:key, :value) in perubahanProfil(isi, sebelum?.keSimpan() ?? const {}).entries) key: value ?? FieldValue.delete(),
       for (final k in kolomProfilLama) k: FieldValue.delete(),
-      'diperbarui': FieldValue.serverTimestamp(),
+      ...waktu,
     }));
   }
 

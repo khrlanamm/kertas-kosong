@@ -11,6 +11,7 @@ import 'package:portal/data/bimbel/providers_bimbel.dart' show fungsiBimbelProvi
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/data/wilayah.dart';
+import 'package:portal/halaman/auth/lengkapi_profil.dart';
 import 'package:portal/halaman/siswa/profil.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart';
@@ -36,6 +37,7 @@ GoRouter _router({String lokasi = '/profil'}) => GoRouter(
   initialLocation: lokasi,
   routes: [
     GoRoute(path: '/profil', builder: (context, state) => HalamanProfil(ke: state.uri.queryParameters['ke'])),
+    GoRoute(path: Rute.lengkapiProfil, builder: (context, state) => const HalamanLengkapiProfil()),
     GoRoute(
       path: _form,
       builder: (context, state) => Scaffold(
@@ -58,14 +60,14 @@ class _RepoProfil implements Repo {
 
   /// Catatan bersama urutan penyimpanan (dokumen dulu, baru foto).
   final List<String> urutan;
-  final List<({Pengguna profil, bool baru, Pengguna? sebelum})> disimpan = [];
+  final List<({Pengguna profil, bool baru, Pengguna? sebelum, bool catatSetuju})> disimpan = [];
   Object? galat;
 
   @override
-  Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum}) async {
+  Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum, bool catatSetuju = false}) async {
     if (galat != null) throw galat!;
     urutan.add('dokumen');
-    disimpan.add((profil: p, baru: baru, sebelum: sebelum));
+    disimpan.add((profil: p, baru: baru, sebelum: sebelum, catatSetuju: catatSetuju));
   }
 
   @override
@@ -156,6 +158,27 @@ Future<void> _pilih(WidgetTester tester, String kunci, String nilai) async {
 }
 
 Future<void> _simpan(WidgetTester tester) => _ketuk(tester, _kunci('tombol-simpan-profil'));
+
+/// Isi semua kolom wajib akun baru di Lengkapi profil. Fotonya dari akun ([fotoAkunAda]).
+Future<void> _isiAkunBaru(WidgetTester tester) async {
+  await _isi(tester, 'profil-nama', 'Rani Contoh');
+  await _ketuk(tester, _kunci('profil-jenis-kelamin-${Kontrak.jenisKelaminPerempuan}'));
+  await _isi(tester, 'profil-nohp', '081234567890');
+  await _isi(tester, 'profil-instagram', 'rani.contoh');
+  await _ketuk(tester, _kunci('profil-tanggal-lahir-'));
+  await tester.enterText(find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextFormField)), '20012005');
+  await _ketuk(tester, find.text('OK'));
+  await _pilih(tester, 'profil-provinsi', 'Jawa Timur');
+  await _pilih(tester, 'profil-kota', 'Kota Contoh');
+  await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 1');
+  await _isi(tester, 'profil-kodepos', '61155');
+  await _ketuk(tester, _kunci('profil-jenjang-${Kontrak.jenjangSma}'));
+  await _isi(tester, 'profil-sekolah', 'SMA Contoh 1');
+  await _pilih(tester, 'profil-kelas', 'XII');
+  await _isi(tester, 'profil-minat-jurusan-0', 'Kedokteran');
+  await _isi(tester, 'profil-minat-kampus-0', 'Universitas Airlangga');
+  await _ketuk(tester, _kunci('profil-setuju-data'));
+}
 
 /// Isi kolom teks berkunci [kunci].
 String _teksKolom(WidgetTester tester, String kunci) => tester.widget<TextFormField>(_kunci(kunci)).controller!.text;
@@ -358,6 +381,7 @@ void main() {
 
       final s = h.repo.disimpan.single;
       expect(s.baru, isFalse);
+      expect(s.catatSetuju, isFalse);
       expect(s.profil.keSimpan(), penggunaContoh().keSimpan());
       expect(h.fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoAkunSimpan), isEmpty);
       expect(find.text('Profil tersimpan.'), findsOneWidget);
@@ -626,6 +650,10 @@ void main() {
       await _ketuk(tester, _kunci('profil-setuju-wali'));
       await _simpan(tester);
       expect(h.repo.disimpan.single.profil.setujuWali, isTrue);
+      expect(h.repo.disimpan.single.catatSetuju, isTrue, reason: 'waktu izin orang tua dicatat');
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      await _simpan(tester);
+      expect(h.repo.disimpan.last.catatSetuju, isFalse, reason: 'izinnya sudah tercatat');
     });
 
     testWidgets('kebijakan berganti versi: persetujuan data diminta lagi', (tester) async {
@@ -636,6 +664,23 @@ void main() {
       await _ketuk(tester, _kunci('profil-setuju-data'));
       await _simpan(tester);
       expect(h.repo.disimpan.single.profil.versiPersetujuan, Kontrak.versiKebijakan);
+      expect(h.repo.disimpan.single.catatSetuju, isTrue);
+      // Sudah tersimpan: tidak diminta lagi, dan simpan berikutnya tidak mengganti waktunya.
+      expect(_kunci('profil-setuju-data'), findsNothing);
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      await _simpan(tester);
+      expect(h.repo.disimpan.last.catatSetuju, isFalse);
+    });
+
+    testWidgets('akun baru: dokumen dibuat beserta waktu persetujuannya', (tester) async {
+      final h = await _pasang(tester, aliranPengguna: Stream.value(null), lokasi: Rute.lengkapiProfil);
+      h.fungsi.atur(Kontrak.callableAmbilFoto, {'disinkron': 0}, aksi: Kontrak.aksiAmbilFotoAkunSimpan);
+      await _isiAkunBaru(tester);
+      await _simpan(tester);
+      final s = h.repo.disimpan.single;
+      expect((s.baru, s.sebelum, s.catatSetuju), (true, null, true));
+      expect(s.profil.setujuData, isTrue);
+      expect(_kirimanFoto(h), hasLength(1));
     });
   });
 

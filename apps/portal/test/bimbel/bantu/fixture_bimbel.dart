@@ -163,6 +163,9 @@ class UserPalsu implements User {
   final String? email;
 
   @override
+  String? get displayName => null;
+
+  @override
   bool get emailVerified => true;
 
   @override

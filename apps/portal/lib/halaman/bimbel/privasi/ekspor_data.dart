@@ -34,6 +34,7 @@ Map<String, Object?> _profil(Pengguna p) => {
   'email': p.email,
   'peranAkun': p.admin ? 'admin' : 'siswa',
   ...p.keSimpan(),
+  if (p.setujuPada != null) 'setujuPada': _waktu(p.setujuPada),
 };
 
 Map<String, Object?> _keanggotaan(Keanggotaan k) => {

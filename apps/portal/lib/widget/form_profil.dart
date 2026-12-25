@@ -219,7 +219,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   DateTime _sekarang() => ref.read(jamServerProvider).sekarang();
 
   /// Persetujuan diminta bila belum pernah diberikan atau kebijakannya sudah berganti versi.
-  bool get _perluSetuju => !(_awal?.setujuData ?? false) || _awal!.versiPersetujuan != Kontrak.versiKebijakan;
+  bool get _perluSetuju => !(_tersimpan?.setujuData ?? false) || _tersimpan!.versiPersetujuan != Kontrak.versiKebijakan;
 
   @override
   void dispose() {
@@ -310,8 +310,13 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       _kirimFoto = null;
     });
     try {
-      // Profil di [widget] ikut dilihat: dokumennya bisa baru dibuat di perangkat lain.
-      await repo.simpanProfil(profil, baru: _tersimpan == null && widget.awal == null, sebelum: _tersimpan);
+      await repo.simpanProfil(
+        profil,
+        // Profil di [widget] ikut dilihat: dokumennya bisa baru dibuat di perangkat lain.
+        baru: _tersimpan == null && widget.awal == null,
+        sebelum: _tersimpan,
+        catatSetuju: _perluSetuju || (profil.setujuWali && !_tersimpan!.setujuWali),
+      );
       _tersimpan = profil;
       _tandaTersimpan = tanda;
     } catch (e) {

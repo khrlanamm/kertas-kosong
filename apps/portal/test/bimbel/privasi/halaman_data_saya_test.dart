@@ -10,8 +10,8 @@ import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart' show BerkasJawaban, IsianKabar;
 import 'package:portal/data/bimbel/model_presensi.dart' show Skor;
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show StatusPendaftar;
-import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show MemuatBagian;
+import 'package:portal/data/model.dart' show Pengguna, StatusPendaftar;
+import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show IsiProfil, MemuatBagian;
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/kartu_bagian.dart';
@@ -66,6 +66,17 @@ Future<void> _isiKonfirmasi(WidgetTester tester, String kata) async {
 
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
+
+  testWidgets('Profil: waktu persetujuan tampil bila tercatat, tanpa baris kosong pada akun lama', (tester) async {
+    Finder pada() => find.descendant(of: find.byType(IsiProfil), matching: find.text('Disetujui pada'));
+    Future<void> pasang(Map<String, Object?> isi) =>
+        pasangDataSaya(tester, pengguna: Pengguna.dariMap(uidSaya, {...penggunaContoh().keSimpan(), ...isi}));
+    await pasang({'setujuPada': Timestamp.fromDate(DateTime.utc(2027, 1, 5, 3))});
+    expect(pada(), findsOneWidget);
+    expect(find.descendant(of: find.byType(IsiProfil), matching: find.text('Selasa, 5 Januari 2027, 10.00 WIB')), findsOneWidget);
+    await pasang(const {});
+    expect(pada(), findsNothing);
+  });
 
   group('semua bagian', () {
     testWidgets('peserta diterima melihat semua datanya', (tester) async {

@@ -117,6 +117,7 @@ class IsiProfil extends StatelessWidget {
         BarisData('Setuju data disimpan', p.setujuData ? 'Ya' : 'Belum'),
         if (p.setujuWali) const BarisData('Izin orang tua atau wali', 'Ya'),
         BarisData('Versi kebijakan yang disetujui', p.versiPersetujuan, tampilBilaKosong: false),
+        BarisData('Disetujui pada', p.setujuPada == null ? '' : formatTanggalJam(p.setujuPada!), tampilBilaKosong: false),
       ],
     );
   }
