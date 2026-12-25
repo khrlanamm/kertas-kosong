@@ -277,15 +277,57 @@ void main() {
       expect(find.text('Semua perubahan tersimpan.'), findsOneWidget);
     });
 
+    const sebagian = 'Menunggu koneksi. Yang kamu ubah sesudah menekan Simpan belum tersimpan.';
+
     testWidgets('yang disunting selagi menunggu ditandai belum disimpan', (tester) async {
       final (_, server) = await simpanTertunda(tester, ValueNotifier(_ujianLain()));
       await tester.enterText(_petunjuk, 'Siapkan kertas.');
       await tester.pump();
       expect(_adaTanda(tester), isTrue);
+      expect(find.text(sebagian), findsOneWidget);
+      expect(find.text(menunggu), findsNothing);
       server.complete();
       await tester.pumpAndSettle();
       expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
       expect(_adaTanda(tester), isTrue);
+    });
+
+    // Isian tetap bisa disunting sebelum batas waktunya lewat, dan yang disunting sesudah Simpan ditekan tidak ikut diantre.
+    testWidgets('yang disunting di antara Simpan dan batas waktunya tetap ditandai belum disimpan', (tester) async {
+      final repo = await _pasang(tester, ValueNotifier(_ujianLain()));
+      await tester.enterText(_petunjuk, 'Siapkan');
+      await tester.pump();
+      final server = Completer<void>();
+      repo.jawabanPerbarui = batasiTulis(server.future);
+      await tester.tap(_simpan);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.enterText(_petunjuk, 'Siapkan kertas.');
+      await tester.pump(batasTulis);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(galatTulisTertunda.pesan), findsOneWidget);
+      expect(_adaTanda(tester), isTrue, reason: 'keluar halaman masih membuang ketikan sesudah Simpan');
+      expect(find.text(sebagian), findsOneWidget);
+      expect(find.text(menunggu), findsNothing);
+
+      // Dikembalikan ke yang sudah diantre: tidak ada lagi yang hilang bila halamannya ditinggalkan.
+      await tester.enterText(_petunjuk, 'Siapkan');
+      await tester.pump();
+      expect(_adaTanda(tester), isFalse);
+      expect(find.text(menunggu), findsOneWidget);
+
+      await tester.enterText(_petunjuk, 'Siapkan kertas dan pensil.');
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Ada perubahan yang belum disimpan.'), findsOneWidget);
+      expect(_adaTanda(tester), isTrue);
+      repo.jawabanPerbarui = null;
+      await tester.tap(_simpan);
+      await tester.pumpAndSettle();
+      expect(repo.pembaruan, [
+        {'deskripsi': 'Siapkan'},
+        {'deskripsi': 'Siapkan kertas dan pensil.'},
+      ]);
+      expect(_adaTanda(tester), isFalse);
     });
   });
 
