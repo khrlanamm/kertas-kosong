@@ -26,7 +26,16 @@ Tujuh peninjau memeriksa seluruh perubahan rilis ini: kode, kecocokan fakta, aks
 
 ## Tes
 
-Diisi sebelum tayang.
+- Unit: `situs`, `situs-waktu`, `dokumen`, dan `privasi-konsisten`, 180 lulus. `astro check` tanpa error dan tanpa peringatan.
+- Chrome tanpa layar pada build yang sama, lewat `firebase serve`:
+  - 28 halaman di 360, 390, 820, 1366, dan 1920 piksel: tidak ada halaman yang meluap ke samping, gambar rusak, atau error di konsol.
+  - Status tombol dan teks bertanggal, dari 25 Desember 2026 sampai sesudah program selesai.
+  - 503 tautan dicapai dengan tombol Tab: semuanya terlihat dan tidak tertutup bilah atas.
+  - 2.723 garis fokus di semua halaman: kontrasnya paling rendah 3 banding 1.
+  - Tulisan browser 150% dan 200% di layar 360 piksel, dan ukuran biasa di layar 320 piksel: tidak ada tulisan yang terpotong.
+  - 129 pemeriksaan untuk temuan peninjau: semua lulus. Pada build sebelum perbaikan, 66 di antaranya gagal, jadi tesnya memang menangkap cacatnya.
+- Hasil cetak beranda, Dampak, Bimbel, dan Karya Digital dilihat langsung.
+- Belum dicoba: iPhone sungguhan dan browser di dalam aplikasi Instagram.
 
 ## Sesudah deploy
 
