@@ -295,7 +295,11 @@
     mask-image: none;
   }
   .pita-isi {
+    flex: 1 1 100%;
     flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    padding-inline: 1rem;
     animation: none;
   }
   .pita-isi[aria-hidden="true"] {

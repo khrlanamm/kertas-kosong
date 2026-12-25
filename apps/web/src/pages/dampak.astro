@@ -5,6 +5,7 @@ import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import StatGrid from "../components/StatGrid.astro";
+import { site } from "../config/site";
 import { capaian, dampakBimbel } from "../data/dampak";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { pratinjauFoto } from "../lib/pratinjau";
@@ -14,6 +15,7 @@ const tahun = [...new Set(capaian.map((c) => c.tahun))];
 
 <BaseLayout
   title="Dampak Bimbel dan Seminar Ayo Kuliah"
+  judulSeo={`Dampak Bimbel dan Seminar | ${site.name}`}
   description="Capaian Komunitas Kertas Kosong dari tahun ke tahun: 313 peserta bimbel gratis sejak 2024, kelulusan SNBT, relawan, dan baju Lebaran yang tersalurkan."
   {...await pratinjauFoto("seminar/seminar-2026-foto-bersama-aula.jpg", "Foto bersama peserta dan panitia Seminar Ayo Kuliah 2026 di aula SMAN 1 Dukun, Gresik")}
 >

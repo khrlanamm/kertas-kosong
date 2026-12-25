@@ -10,7 +10,7 @@ const pada = (iso) => Date.parse(iso);
 const seminar = {
   buka: "2026-12-31T00:00:00+07:00",
   tutup: "2027-01-16T00:00:00+07:00",
-  lokasiSampai: "2027-01-17T00:00:00+07:00",
+  lokasiSampai: "2027-01-16T13:00:00+07:00",
 };
 const peserta = { buka: "2026-12-31T00:00:00+07:00", tutup: "2027-02-01T00:00:00+07:00" };
 
@@ -20,8 +20,8 @@ describe("statusDaftar", () => {
     ["2026-12-31T00:00:00+07:00", "dibuka"],
     ["2027-01-15T23:59:59+07:00", "dibuka"],
     ["2027-01-16T00:00:00+07:00", "lokasi"],
-    ["2027-01-16T23:59:59+07:00", "lokasi"],
-    ["2027-01-17T00:00:00+07:00", "ditutup"],
+    ["2027-01-16T12:59:59+07:00", "lokasi"],
+    ["2027-01-16T13:00:00+07:00", "ditutup"],
   ]) {
     test(`seminar pada ${waktu}: ${harap}`, () => assert.equal(statusDaftar(seminar, pada(waktu)), harap));
   }
@@ -34,16 +34,19 @@ describe("statusDaftar", () => {
 
 describe("teks pendaftaran", () => {
   test("rentang memakai hari terakhir, bukan hari berikutnya", () => {
-    assert.equal(rentangPendek(seminar), "31 Des - 15 Jan 2027");
+    assert.equal(rentangPendek(seminar), "31 Des 2026 - 15 Jan 2027");
+    assert.equal(rentangPendek({ buka: "2027-01-02T00:00:00+07:00", tutup: "2027-01-16T00:00:00+07:00" }), "2 Jan - 15 Jan 2027");
     assert.equal(rentangPanjang(seminar), "31 Desember 2026 sampai 15 Januari 2027");
     assert.equal(rentangPanjang(peserta), "31 Desember 2026 sampai 31 Januari 2027");
   });
 
   test("tombol mengikuti status", () => {
     const t = (status) => tampilanDaftar(status, seminar, "Daftar jadi peserta");
-    assert.deepEqual([t("belum").tombol, t("belum").lencana, t("belum").utama], ["Siapkan akun dulu", "Dibuka 31 Des", false]);
+    assert.deepEqual([t("belum").tombol, t("belum").lencana, t("belum").utama], ["Buat akun dulu", "Dibuka 31 Des", false]);
     assert.deepEqual([t("dibuka").tombol, t("dibuka").utama, t("dibuka").tujuan], ["Daftar jadi peserta", true, "formulir"]);
     assert.match(t("lokasi").catatan, /^Hari ini, 16 Januari,/);
+    assert.doesNotMatch(t("lokasi").masa, /15 Jan/, "masa pendaftaran yang sudah lewat tidak tampil di sebelah tombol yang aktif");
+    assert.equal(t("dibuka").masa, "31 Des 2026 - 15 Jan 2027");
     assert.deepEqual([t("ditutup").tombol, t("ditutup").utama, t("ditutup").tujuan], ["Cek status di portal", false, "portal"]);
   });
 });
@@ -86,6 +89,7 @@ test("tanggal di data/pendaftaran.ts berzona WIB dan berurutan", () => {
   const tutup = nilai("tutup");
   assert.equal(buka.length, 4);
   assert.equal(tutup.length, 4);
-  for (const v of [...buka, ...tutup, ...nilai("lokasiSampai")]) assert.match(v, /^\d{4}-\d{2}-\d{2}T00:00:00\+07:00$/);
+  for (const v of [...buka, ...tutup]) assert.match(v, /^\d{4}-\d{2}-\d{2}T00:00:00\+07:00$/);
+  for (const v of nilai("lokasiSampai")) assert.match(v, /^\d{4}-\d{2}-\d{2}T\d{2}:00:00\+07:00$/);
   buka.forEach((b, i) => assert.ok(pada(b) < pada(tutup[i]), `peran ke-${i + 1}: buka harus sebelum tutup`));
 });

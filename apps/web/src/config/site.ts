@@ -64,6 +64,9 @@ export const nomorWhatsapp = site.social.whatsapp
 export const waDengan = (pesan: string): string =>
   site.social.whatsapp && `${site.social.whatsapp}?text=${encodeURIComponent(pesan)}`;
 
+/** Tautan email kemitraan dengan subjek yang diminta di halaman Kontak. */
+export const emailKemitraan = `mailto:${site.social.email}?subject=${encodeURIComponent("Kemitraan - [nama instansi]")}`;
+
 export interface MenuUtama {
   href: string;
   label: string;

@@ -3,7 +3,7 @@ import Icon from "../components/Icon.astro";
 import KartuDaftar from "../components/KartuDaftar.astro";
 import PageHero from "../components/PageHero.astro";
 import { site, waDengan } from "../config/site";
-import { pendaftaranSelesai, pengumumanBimbel } from "../data/pendaftaran";
+import { daftarPeran, pendaftaranSelesai, pengumumanBimbel } from "../data/pendaftaran";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { saat } from "../lib/waktu";
 
@@ -12,7 +12,7 @@ const langkah = [
   {
     ikon: "ClipboardList",
     judul: "Lengkapi profil",
-    isi: "Isi data diri, tanggal lahir, alamat, pendidikan, nomor HP, dan foto profil. Cukup sekali untuk semua pendaftaran.",
+    isi: "Isi data diri, tanggal lahir, alamat, pendidikan, nomor HP, username Instagram, dan foto profil. Siswa dan gap year juga mengisi pilihan kampus dan jurusan. Cukup sekali untuk semua pendaftaran.",
   },
   { ikon: "FilePenLine", judul: "Isi formulir", isi: "Jawab pertanyaan untuk peran yang kamu pilih, periksa lagi, lalu kirim." },
   {
@@ -25,42 +25,44 @@ const langkah = [
 const bantuan = waDengan("Halo K3, saya butuh bantuan mendaftar Ayo Kuliah 2027 sebagai ");
 const rombongan = waDengan("Halo K3, saya guru dan ingin membawa rombongan siswa ke Seminar Ayo Kuliah 2027. Kami dari ");
 const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
+
+const seminar = daftarPeran("seminar");
+const seminarSelesai = "lokasiSampai" in seminar ? seminar.lokasiSampai : seminar.tutup;
 ---
 
 <BaseLayout
   title="Daftar Ayo Kuliah 2027"
-  description="Daftar Seminar dan Bimbel Ayo Kuliah 2027 sebagai peserta seminar, peserta bimbel, tentor, atau fasilitator. Gratis, lewat Portal Ayo Kuliah."
+  description="Daftar Seminar dan Bimbel Ayo Kuliah 2027 sebagai peserta seminar, peserta bimbel, atau tentor relawan. Gratis, lewat Portal Ayo Kuliah."
   image="/og-daftar.jpg"
   imageWidth={1200}
   imageHeight={630}
   imageAlt="Daftar Ayo Kuliah 2027: seminar dan bimbel gratis untuk siswa SMA, SMK, dan sederajat"
 >
-  <PageHero eyebrow="Seminar dan bimbel gratis" title="Daftar Ayo Kuliah 2027">
-    <p>
-      Pilih peranmu. Pendaftaran peserta seminar dan bimbel dibuka mulai 31 Desember 2026, dan tentor mulai 23 Desember 2026. Semua pendaftaran gratis dan
-      dilakukan lewat {site.portalNama}. Seminar dan bimbel boleh diikuti keduanya dengan satu akun.
-    </p>
+  <PageHero eyebrow="Seminar dan bimbel gratis" title="Daftar Ayo Kuliah 2027" padat>
+    <!-- Sependek mungkin, supaya kartu pertama sudah terlihat di layar HP. Tanggal ada di tiap kartu. -->
+    <p {...saat({ sampai: pendaftaranSelesai })}>Pilih peranmu. Semua pendaftaran gratis dan dilakukan lewat {site.portalNama}.</p>
     {
       site.links.portal && (
         <p class="mt-3 text-base">
           Sudah mendaftar?{" "}
           <a href={site.links.portal} class={tautan}>
-            Masuk ke portal
-          </a>{" "}
-          untuk melihat statusmu.
+            Cek statusmu di portal
+          </a>
         </p>
       )
     }
   </PageHero>
 
-  <section class="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-    <p {...saat({ mulai: pendaftaranSelesai })} class="mb-6 rounded-2xl bg-stabilo/60 p-5 font-medium text-slate-900">
-      Semua pendaftaran Ayo Kuliah 2027 sudah ditutup. Tanggal angkatan berikutnya diumumkan di Instagram{" "}
+  <section class="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
+    <!-- Mesin pencari juga membaca teks yang tersembunyi, jadi kalimatnya ditulis supaya benar pada tanggal berapa pun. -->
+    <div {...saat({ mulai: pendaftaranSelesai })} data-nosnippet class="mb-6 rounded-2xl bg-stabilo/60 p-5 font-medium text-slate-900">
+      Pendaftaran Ayo Kuliah 2027 berakhir pada 31 Januari 2027. Tanggal angkatan berikutnya diumumkan di Instagram{" "}
       <a href={site.social.instagram} target="_blank" rel="noopener noreferrer" class="font-semibold underline underline-offset-2">@komunitaskertaskosong</a>.
-    </p>
+    </div>
     <KartuDaftar tingkat={2} />
     <p class="mt-6 text-sm text-slate-600">
-      Semua tanggal memakai WIB. Masih kelas X atau XI? Mulai dari seminar. Bimbel dibuka untuk siswa kelas XII dan lulusan yang akan mengikuti UTBK-SNBT.
+      Semua tanggal memakai WIB. Seminar dan bimbel boleh diikuti keduanya dengan satu akun. Bimbel khusus siswa kelas XII dan lulusan yang akan mengikuti
+      UTBK-SNBT.
     </p>
   </section>
 
@@ -82,16 +84,16 @@ const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
         }
       </ol>
 
-      <div class="mt-8 grid gap-4 lg:grid-cols-2">
+      <div class="mt-8 grid gap-4 lg:auto-cols-fr lg:grid-flow-col">
         <div class="rounded-2xl bg-kertas p-5">
-          <h3 class="flex items-center gap-2 font-bold text-tinta-950"><Icon name="ShieldCheck" class="size-5 text-tinta-500" /> Belum 18 tahun?</h3>
+          <h3 class="flex items-center gap-2 font-bold text-tinta-950"><Icon name="ShieldCheck" class="size-5 shrink-0 text-tinta-500" /> Belum 18 tahun?</h3>
           <p class="mt-2 text-slate-700">
             Minta izin orang tua atau wali dulu. Alamat, nomor HP, tanggal lahir, dan foto profil hanya dilihat kamu dan panitia. Baca{" "}
             <a href="/privasi" class={tautan}>Kebijakan Privasi</a>.
           </p>
         </div>
-        <div class="rounded-2xl bg-kertas p-5">
-          <h3 class="flex items-center gap-2 font-bold text-tinta-950"><Icon name="School" class="size-5 text-tinta-500" /> Bapak/Ibu guru membawa rombongan ke seminar?</h3>
+        <div class="rounded-2xl bg-kertas p-5" {...saat({ sampai: seminarSelesai })}>
+          <h3 class="flex items-center gap-2 font-bold text-tinta-950"><Icon name="School" class="size-5 shrink-0 text-tinta-500" /> Bapak/Ibu guru membawa rombongan ke seminar?</h3>
           <p class="mt-2 text-slate-700">
             Setiap siswa mendaftar dengan akunnya sendiri. Kabari sekretariat jumlah siswa dan guru pendamping.{" "}
             {

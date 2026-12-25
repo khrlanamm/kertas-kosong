@@ -53,10 +53,11 @@ const diDaftar = path === "/daftar";
     </button>
   </div>
 
+  <!-- Menu menutupi halaman, tidak mendorongnya. Kalau halaman ikut bergeser saat menu ditutup, ketukan di luar menu mengenai tautan yang salah. -->
   <nav
     id="menu-hp"
     aria-label="Navigasi utama"
-    class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-tinta-100 bg-kertas lg:hidden"
+    class="absolute inset-x-0 top-full hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-y border-tinta-100 bg-kertas shadow-lg lg:hidden"
   >
     <ul class="mx-auto grid max-w-6xl grid-cols-2 gap-1 px-4 pt-3">
       {

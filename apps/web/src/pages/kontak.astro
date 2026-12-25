@@ -2,7 +2,7 @@
 import { siInstagram, siWhatsapp } from "simple-icons";
 import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
-import { nomorWhatsapp, site, waDengan } from "../config/site";
+import { emailKemitraan, nomorWhatsapp, site, waDengan } from "../config/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const { email, instagram, linkedin, whatsapp } = site.social;
@@ -64,7 +64,9 @@ const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
       <div class="rounded-2xl bg-tinta-50 p-5 sm:p-6">
         <h2 class="text-lg font-bold text-tinta-950">Kemitraan dan media</h2>
         <p class="mt-2 text-slate-700">
-          Untuk kemitraan, kirim email dengan subjek <strong>Kemitraan - nama instansi</strong>. Untuk wawancara, foto, atau data, pakai subjek{" "}
+          Untuk kemitraan,{" "}
+          <a href={emailKemitraan} class={tautan}>kirim email</a>{" "}
+          dengan subjek <strong>Kemitraan - nama instansi</strong>. Untuk wawancara, foto, atau data, pakai subjek{" "}
           <strong>Media</strong>. Angka dan sejarah komunitas ada di halaman{" "}
           <a href="/dampak" class={tautan}>Dampak</a>{" "}
           dan{" "}
@@ -75,7 +77,10 @@ const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
         site.links.verifikasi && (
           <div class="rounded-2xl bg-tinta-50 p-5 sm:p-6">
             <h2 class="text-lg font-bold text-tinta-950">Menerima sertifikat atau surat dari K3?</h2>
-            <p class="mt-2 text-slate-700">Periksa keasliannya dengan kode yang tertulis di dokumen.</p>
+            <p class="mt-2 text-slate-700">
+              Periksa keasliannya dengan kode yang tertulis di dokumen. Alamat kertas-kosong-portal.web.app/v yang tercetak di
+              dokumen juga milik K3 dan membuka halaman yang sama.
+            </p>
             <a href={site.links.verifikasi} class="tombol-kedua mt-4">
               <Icon name="ShieldCheck" class="size-4" /> Periksa keaslian
             </a>
