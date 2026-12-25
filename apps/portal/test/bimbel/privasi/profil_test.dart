@@ -154,6 +154,12 @@ Future<void> _pilih(WidgetTester tester, String kunci, String nilai) async {
 
 Future<void> _simpan(WidgetTester tester) => _ketuk(tester, _kunci('tombol-simpan-profil'));
 
+/// Isi kolom teks berkunci [kunci].
+String _teksKolom(WidgetTester tester, String kunci) => tester.widget<TextFormField>(_kunci(kunci)).controller!.text;
+
+/// Pesan galat [pesan] tampil di dalam isian berkunci [kunci].
+Finder _galatDi(String kunci, String pesan) => find.descendant(of: _kunci(kunci), matching: find.text(pesan));
+
 const GalatBimbel _putus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
 
 /// Tekan simpan tanpa menunggu jeda kiriman ulang.
@@ -618,6 +624,114 @@ void main() {
       await _ketuk(tester, _kunci('profil-setuju-data'));
       await _simpan(tester);
       expect(h.repo.disimpan.single.profil.versiPersetujuan, Kontrak.versiKebijakan);
+    });
+  });
+
+  group('pilihan minat', () {
+    /// Baris minat yang tampil, berurutan.
+    List<(String, String)> minat(WidgetTester tester) => [
+      for (var i = 0; _kunci('profil-minat-jurusan-$i').evaluate().isNotEmpty; i++)
+        (_teksKolom(tester, 'profil-minat-jurusan-$i'), _teksKolom(tester, 'profil-minat-kampus-$i')),
+    ];
+
+    /// Simpan ditolak karena jenis kelamin kosong, lalu tambah pilihan kedua: Farmasi di Kampus Dua.
+    Future<_Pasangan> ditolakLaluDuaPilihan(WidgetTester tester) async {
+      final h = await _pasang(tester, pengguna: penggunaLengkap(jenisKelamin: ''));
+      await _simpan(tester);
+      await _adaPesan(tester, ['Pilih jenis kelamin.']);
+      await _ketuk(tester, _kunci('profil-tambah-minat'));
+      await _isi(tester, 'profil-minat-jurusan-1', 'Farmasi');
+      await _isi(tester, 'profil-minat-kampus-1', 'Kampus Dua');
+      return h;
+    }
+
+    testWidgets('Hapus pilihan 1 sesudah simpan ditolak: formulir tetap tampil dan pilihan 2 naik', (tester) async {
+      final h = await ditolakLaluDuaPilihan(tester);
+      await _ketuk(tester, find.byTooltip('Hapus pilihan 1'));
+      expect(tester.takeException(), isNull);
+      expect(minat(tester), [('Farmasi', 'Kampus Dua')]);
+      await _ketuk(tester, _kunci('profil-jenis-kelamin-${Kontrak.jenisKelaminPerempuan}'));
+      await _simpan(tester);
+      expect([for (final m in h.repo.disimpan.single.profil.minat) (m.jurusan, m.kampus)], [('Farmasi', 'Kampus Dua')]);
+    });
+
+    testWidgets('Hapus pilihan 2 sesudah simpan ditolak: formulir tetap tampil dan pilihan 1 utuh', (tester) async {
+      await ditolakLaluDuaPilihan(tester);
+      await _ketuk(tester, find.byTooltip('Hapus pilihan 2'));
+      expect(tester.takeException(), isNull);
+      expect(minat(tester), [('Teknik Contoh', 'Universitas Contoh')]);
+      expect(find.byTooltip('Hapus pilihan 1'), findsNothing, reason: 'pilihan terakhir tidak bisa dihapus');
+    });
+
+    testWidgets('datang dari formulir (kolom langsung diperiksa): Hapus pilihan 1 tidak merusak halaman', (tester) async {
+      final p = Pengguna.dariMap(uidSaya, {
+        ...penggunaLengkap().keSimpan(),
+        'minat': [
+          {'kampus': 'Kampus Satu', 'jurusan': 'Hukum'},
+          {'kampus': 'Kampus Dua', 'jurusan': 'Farmasi'},
+        ],
+        'adaFoto': true,
+      });
+      await _pasang(tester, pengguna: p, lokasi: Rute.profilKe(_form));
+      await _ketuk(tester, find.byTooltip('Hapus pilihan 1'));
+      expect(tester.takeException(), isNull);
+      expect(minat(tester), [('Farmasi', 'Kampus Dua')]);
+    });
+
+    testWidgets('pilihan yang sama dengan pilihan sebelumnya ditolak; jurusan sama di kampus lain diterima', (tester) async {
+      const sama = 'Pilihan ini sama dengan pilihan 1.';
+      final h = await _pasang(tester);
+      await _ketuk(tester, _kunci('profil-tambah-minat'));
+      await _isi(tester, 'profil-minat-jurusan-1', '  teknik   CONTOH ');
+      await _isi(tester, 'profil-minat-kampus-1', 'universitas contoh');
+      await _simpan(tester);
+      expect(h.repo.disimpan, isEmpty);
+      expect(_galatDi('profil-minat-kampus-1', sama), findsOneWidget);
+      expect(find.text(sama), findsOneWidget, reason: 'hanya pilihan yang belakangan yang ditandai');
+
+      await _isi(tester, 'profil-minat-kampus-1', 'Kampus Lain');
+      expect(find.text(sama), findsNothing);
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.minat, hasLength(2));
+    });
+
+    testWidgets('dua pilihan kosong bukan pilihan yang sama', (tester) async {
+      final h = await _pasang(tester);
+      await _ketuk(tester, _kunci('profil-tambah-minat'));
+      await _ketuk(tester, _kunci('profil-tambah-minat'));
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.profil.minat, hasLength(1));
+    });
+  });
+
+  group('tanda isian yang salah', () {
+    testWidgets('hanya sesudah simpan ditolak; membetulkan satu isian menghapus tandanya, merusaknya lagi memunculkannya', (tester) async {
+      await _pasang(tester, pengguna: penggunaLengkap(tanggalLahir: '', jenisKelamin: '', jenjang: Kontrak.jenjangGapYear));
+      await _isi(tester, 'profil-sekolah', '');
+      expect(find.text('Asal sekolah wajib diisi.'), findsNothing, reason: 'belum pernah menyimpan');
+      await _simpan(tester);
+      await _adaPesan(tester, ['Asal sekolah wajib diisi.', 'Tanggal lahir wajib diisi.', 'Pilih jenis kelamin.']);
+
+      await _isi(tester, 'profil-sekolah', 'S');
+      expect(find.text('Asal sekolah wajib diisi.'), findsNothing);
+      await _isi(tester, 'profil-sekolah', '');
+      expect(find.text('Asal sekolah wajib diisi.'), findsOneWidget);
+      await _ketuk(tester, _kunci('profil-jenis-kelamin-${Kontrak.jenisKelaminPerempuan}'));
+      expect(find.text('Pilih jenis kelamin.'), findsNothing);
+      expect(find.text('Tanggal lahir wajib diisi.'), findsOneWidget, reason: 'isian lain tetap ditandai');
+    });
+
+    testWidgets('pembaca layar mendengar galat sekali saat simpan ditolak, tidak di setiap ketikan', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _pasang(tester, pengguna: penggunaLengkap(jenisKelamin: ''));
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      expect(tester.takeAnnouncements(), isEmpty);
+      await _simpan(tester);
+      expect(tester.takeAnnouncements(), hasLength(1));
+      await _isi(tester, 'profil-instagram', 'akun.baru.lagi');
+      await _isi(tester, 'profil-alamat', 'Jalan Contoh Nomor 9');
+      expect(tester.takeAnnouncements(), isEmpty);
     });
   });
 

@@ -18,7 +18,7 @@ import '../util/bimbel/jam_server.dart' show jamServerProvider;
 import '../util/bimbel/validasi.dart' show rapiTeks;
 import '../util/profil.dart';
 import 'bimbel/foto_akun.dart';
-import 'umum.dart' show LabelKolom, pembungkusTanggal, tampilkanPesanDi, tunjukkanDiLayar;
+import 'umum.dart' show LabelKolom, pembungkusTanggal, periksaUlangIsian, tampilkanPesanDi, tunjukkanDiLayar;
 import 'pilih_negara.dart';
 
 /// Teks persetujuan penyimpanan data di formulir profil.
@@ -46,6 +46,12 @@ class _BarisMinat {
   final TextEditingController jurusan;
 
   bool get kosong => rapiTeks(kampus.text).isEmpty && rapiTeks(jurusan.text).isEmpty;
+
+  /// Kampus dan jurusan yang sama: huruf besar-kecil dan spasi berlebih diabaikan.
+  bool samaDengan(_BarisMinat lain) {
+    String rapi(TextEditingController c) => rapiTeks(c.text).toLowerCase();
+    return rapi(kampus) == rapi(lain.kampus) && rapi(jurusan) == rapi(lain.jurusan);
+  }
 
   void buang() {
     kampus.dispose();
@@ -159,7 +165,9 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   bool _memprosesFoto = false;
   bool _menyimpan = false;
   KeadaanKirimFoto? _kirimFoto;
-  late AutovalidateMode _validasi = widget.validasiAwal ? AutovalidateMode.always : AutovalidateMode.disabled;
+
+  /// Isian yang salah ditandai: sejak dibuka ([FormProfil.validasiAwal]) atau sesudah simpan pertama ditolak.
+  late bool _tandai = widget.validasiAwal;
 
   static String? _isiAtauNull(String? v) => (v ?? '').isEmpty ? null : v;
 
@@ -278,7 +286,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   bool _periksa(ScaffoldMessengerState pesan) {
     final salah = _form.currentState!.validateGranularly();
     if (salah.isEmpty) return true;
-    setState(() => _validasi = AutovalidateMode.onUserInteraction);
+    setState(() => _tandai = true);
     double atas(FormFieldState<Object?> f) {
       final kotak = f.context.findRenderObject();
       return kotak is RenderBox && kotak.hasSize ? kotak.localToGlobal(Offset.zero).dy : double.infinity;
@@ -650,61 +658,71 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     ];
   }
 
-  String? _cekMinat(int i, {required bool jurusan}) {
-    final b = _minat[i];
+  String? _cekMinat(_BarisMinat b, {required bool jurusan}) {
+    final i = _minat.indexOf(b);
+    // Baru dihapus: kolomnya bisa masih terdaftar di Form.
+    if (i < 0) return null;
     final isi = rapiTeks((jurusan ? b.jurusan : b.kampus).text);
     if (isi.length > Kontrak.batasMinatTeksMaks) return 'Paling banyak ${Kontrak.batasMinatTeksMaks} karakter.';
-    if (isi.isEmpty && (i == 0 || !b.kosong)) return jurusan ? 'Jurusan wajib diisi.' : 'Kampus wajib diisi.';
-    return null;
+    if (isi.isEmpty) return i == 0 || !b.kosong ? '${jurusan ? 'Jurusan' : 'Kampus'} wajib diisi.' : null;
+    if (jurusan) return null;
+    final kembar = _minat.indexWhere(b.samaDengan);
+    return kembar < i ? 'Pilihan ini sama dengan pilihan ${kembar + 1}.' : null;
   }
 
-  List<Widget> _daftarMinat() {
-    final tema = Theme.of(context).textTheme;
-    return [
-      _subjudul('Minat jurusan dan kampus', keterangan: 'Isi 1-${Kontrak.batasMinatMaks} pilihan, urut dari yang paling diminati.', atas: Jarak.s2),
-      for (var i = 0; i < _minat.length; i++)
-        Column(
-          key: ObjectKey(_minat[i]),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _barisMinat(int i) {
+    final b = _minat[i];
+    return Column(
+      key: ObjectKey(b),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(child: Text('Pilihan ${i + 1}', style: tema.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900))),
-                if (_minat.length > 1)
-                  IconButton(tooltip: 'Hapus pilihan ${i + 1}', onPressed: () => setState(() => _minat.removeAt(i).buang()), icon: const Icon(Icons.close)),
-              ],
+            Expanded(
+              child: Text(
+                'Pilihan ${i + 1}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: Warna.tinta900),
+              ),
             ),
-            const SizedBox(height: Jarak.s1),
-            _teks(
-              kunci: 'profil-minat-jurusan-$i',
-              controller: _minat[i].jurusan,
-              label: 'Jurusan',
-              petunjuk: 'Contoh: Kedokteran',
-              batas: Kontrak.batasMinatTeksMaks,
-              validator: (_) => _cekMinat(i, jurusan: true),
-            ),
-            _teks(
-              kunci: 'profil-minat-kampus-$i',
-              controller: _minat[i].kampus,
-              label: 'Kampus',
-              petunjuk: 'Contoh: Universitas Airlangga',
-              batas: Kontrak.batasMinatTeksMaks,
-              validator: (_) => _cekMinat(i, jurusan: false),
-            ),
+            if (_minat.length > 1)
+              IconButton(tooltip: 'Hapus pilihan ${i + 1}', onPressed: () => setState(() => _minat.removeAt(i).buang()), icon: const Icon(Icons.close)),
           ],
         ),
-      if (_minat.length < Kontrak.batasMinatMaks)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const ValueKey('profil-tambah-minat'),
-            onPressed: () => setState(() => _minat.add(_BarisMinat())),
-            icon: const Icon(Icons.add),
-            label: const Text('Tambah pilihan'),
-          ),
+        const SizedBox(height: Jarak.s1),
+        _teks(
+          kunci: 'profil-minat-jurusan-$i',
+          controller: b.jurusan,
+          label: 'Jurusan',
+          petunjuk: 'Contoh: Kedokteran',
+          batas: Kontrak.batasMinatTeksMaks,
+          validator: (_) => _cekMinat(b, jurusan: true),
         ),
-    ];
+        _teks(
+          kunci: 'profil-minat-kampus-$i',
+          controller: b.kampus,
+          label: 'Kampus',
+          petunjuk: 'Contoh: Universitas Airlangga',
+          batas: Kontrak.batasMinatTeksMaks,
+          validator: (_) => _cekMinat(b, jurusan: false),
+        ),
+      ],
+    );
   }
+
+  List<Widget> _daftarMinat() => [
+    _subjudul('Minat jurusan dan kampus', keterangan: 'Isi 1-${Kontrak.batasMinatMaks} pilihan, urut dari yang paling diminati.', atas: Jarak.s2),
+    for (var i = 0; i < _minat.length; i++) _barisMinat(i),
+    if (_minat.length < Kontrak.batasMinatMaks)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('profil-tambah-minat'),
+          onPressed: () => setState(() => _minat.add(_BarisMinat())),
+          icon: const Icon(Icons.add),
+          label: const Text('Tambah pilihan'),
+        ),
+      ),
+  ];
 
   List<Widget> _kuliah(String awalan, String judul, _IsianKuliah isi) => [
     _subjudul(judul, atas: Jarak.s2),
@@ -873,14 +891,15 @@ class _FormProfilState extends ConsumerState<FormProfil> {
     // Foto dipantau di sini juga, supaya pemeriksaan wajib foto membaca nilai terbaru.
     ref.watch(fotoAkunProvider);
     final sibuk = _menyimpan || _memprosesFoto;
-    if (widget.onBerubah != null) {
-      // Sebagian isian (tanggal, pilihan, foto) berubah lewat setState, bukan lewat Form.onChanged.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _laporBerubah());
-    }
+    // Sebagian isian (tanggal, pilihan, foto) berubah lewat setState, sedangkan ketikan hanya lewat Form.onChanged.
+    if (widget.onBerubah != null) WidgetsBinding.instance.addPostFrameCallback((_) => _laporBerubah());
+    if (_tandai) periksaUlangIsian(_form);
     return Form(
       key: _form,
-      autovalidateMode: _validasi,
-      onChanged: widget.onBerubah == null ? null : _laporBerubah,
+      onChanged: () {
+        _laporBerubah();
+        if (_tandai) periksaUlangIsian(_form);
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
