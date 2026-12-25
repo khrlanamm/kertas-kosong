@@ -1,5 +1,3 @@
-import 'dart:math' show max;
-
 // Isian angka: kembaran `bacaAngka` di functions/src/penilaian.ts (aturan isian 2, A-221). Dipakai untuk memeriksa kunci di editor
 // dan memberi tahu peserta bagaimana jawabannya terbaca. Vektor uji kedua bahasa satu berkas:
 // functions/test/fixtures/bimbel/vektor-isian.json.
@@ -35,9 +33,13 @@ List<double> bacaAngkaIsian(String s) {
   final t = s
       .replaceAll(_takTerlihat, '')
       .replaceAll(_hubung, '-')
+      // Papan ketik ponsel mengganti tiga titik dengan satu tanda.
+      .replaceAll('\u2026', '...')
       .trim()
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAllMapped(RegExp(r' ?([/.,]) ?'), (m) => m[1]!)
+      // Desimal yang tidak berhenti biasa ditulis "0,333...".
+      .replaceFirstMapped(RegExp(r'([.,]\d+)\.{2,}$'), (m) => m[1]!)
       .replaceFirst(RegExp(r'[.,]$'), '');
   final campuran = _campuran.firstMatch(t);
   if (campuran != null) {
@@ -50,10 +52,12 @@ List<double> bacaAngkaIsian(String s) {
   if (bagian.length == 1) return atas;
   final bawah = _bacaBilangan(bagian[1]);
   if (atas.isEmpty || bawah.isEmpty) return const [];
-  // "2.500/1.250" ditulis dengan satu cara: kedua sisinya ribuan, atau kedua sisinya desimal.
+  // "2.500/1.250" ditulis dengan satu cara: kedua sisinya ribuan, atau kedua sisinya desimal. Hasil baginya sama, jadi cukup dihitung
+  // sekali; pembulatan membuat hasil keduanya bisa berbeda di angka terakhir.
+  final cara = atas.length == bawah.length ? 1 : 2;
   double ambil(List<double> x, int i) => x[i < x.length ? i : 0];
   return {
-    for (var i = 0; i < max(atas.length, bawah.length); i++)
+    for (var i = 0; i < cara; i++)
       if (ambil(bawah, i) != 0) ambil(atas, i) / ambil(bawah, i),
   }.toList();
 }

@@ -5,6 +5,9 @@ import 'package:portal/tema.dart';
 import 'package:portal/widget/jawaban.dart';
 import 'package:portal/widget/konten.dart';
 
+import '../bimbel/bantu/bantu_telusur.dart' show paragraf;
+import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
+
 const _bs = SoalPeserta(
   id: 'b1',
   tipe: TipeSoal.bs,
@@ -64,6 +67,29 @@ void main() {
     final kolom = tester.widget<TextField>(find.byType(TextField));
     expect((kolom.autocorrect, kolom.enableSuggestions), (false, false));
     expect(find.textContaining('terbaca'), findsNothing);
+  });
+
+  group('di layar 320 dengan teks dua kali', () {
+    setUpAll(muatFontPortal);
+
+    testWidgets('keterangan di bawah isian angka terbaca utuh', (tester) async {
+      await _pasang(
+        tester,
+        // Jarak tepi yang sama dengan halaman pengerjaan.
+        Padding(
+          padding: const EdgeInsets.all(Jarak.s5),
+          child: InputJawaban(soal: const SoalPeserta(id: 'i1', tipe: TipeSoal.isian, teks: 'Berapa?', isianAngka: true), jawaban: null, onUbah: (_) {}),
+        ),
+      );
+      tester.view.physicalSize = const Size(320, 800);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final isi in ['dua', '1.250', '1.250/3']) {
+        await tester.enterText(find.byType(TextField), isi);
+        await tester.pumpAndSettle();
+        expect(paragraf(tester, find.textContaining(RegExp('^(Belum terbaca|Terbaca) '))).didExceedMaxLines, isFalse, reason: isi);
+      }
+    });
   });
 
   test('rumus satu simbol selalu digambar dengan dua goresan', () {

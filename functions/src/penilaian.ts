@@ -45,7 +45,8 @@ export interface Soal {
 /**
  * Aturan membaca isian yang dicatat di `pengerjaan.aturanIsian` saat subtes dimulai atau dibuka ulang (A-221). Pengerjaan tanpa
  * kolom itu dinilai dengan aturan 1 (`keAngkaLama`, `normalTeksLama`) selamanya, supaya skor yang sudah keluar tidak berubah
- * saat dihitung ulang.
+ * saat dihitung ulang. Hanya kunci angka yang tidak dikenal aturan 1 dibaca dengan aturan 2, karena dengan aturan 1 kunci itu tidak
+ * pernah bisa dijawab benar.
  */
 export const ATURAN_ISIAN = 2;
 
@@ -85,9 +86,13 @@ export function bacaAngka(s: string): number[] {
   const t = s
     .replace(TAK_TERLIHAT, "")
     .replace(HUBUNG, "-")
+    // Papan ketik ponsel mengganti tiga titik dengan satu tanda.
+    .replace(/\u2026/g, "...")
     .trim()
     .replace(/\s+/g, " ")
     .replace(/ ?([/.,]) ?/g, "$1")
+    // Desimal yang tidak berhenti biasa ditulis "0,333...".
+    .replace(/([.,]\d+)\.{2,}$/, "$1")
     .replace(/[.,]$/, "");
   const campuran = /^([+-]?) ?(\d+) (\d+)\/(\d+)$/.exec(t);
   if (campuran !== null) {
@@ -100,9 +105,11 @@ export function bacaAngka(s: string): number[] {
   if (bagian.length === 1) return atas;
   const bawah = bacaBilangan(bagian[1]);
   if (atas.length === 0 || bawah.length === 0) return [];
-  // "2.500/1.250" ditulis dengan satu cara: kedua sisinya ribuan, atau kedua sisinya desimal.
+  // "2.500/1.250" ditulis dengan satu cara: kedua sisinya ribuan, atau kedua sisinya desimal. Hasil baginya sama, jadi cukup dihitung
+  // sekali; pembulatan membuat hasil keduanya bisa berbeda di angka terakhir.
+  const cara = atas.length === bawah.length ? 1 : 2;
   const hasil = new Set<number>();
-  for (let i = 0; i < Math.max(atas.length, bawah.length); i++) {
+  for (let i = 0; i < cara; i++) {
     const b = bawah[i] ?? bawah[0];
     if (b !== 0) hasil.add((atas[i] ?? atas[0]) / b);
   }
@@ -172,10 +179,16 @@ function samaHimpunan(a: string[], b: string[]): boolean {
 /** Isian cocok dengan salah satu kunci. Untuk angka, cukup satu bacaan jawaban yang sama dengan satu bacaan kunci. */
 function isianCocok(kunci: KunciIsian, jawaban: string, lama: boolean): boolean {
   if (kunci.numerik) {
-    const baca = lama ? (s: string) => [keAngkaLama(s)].filter((x) => x !== null) : bacaAngka;
+    const bacaLama = (s: string) => [keAngkaLama(s)].filter((x) => x !== null);
+    const bacaKunci = (s: string) => {
+      // Editor menerima kunci yang terbaca dengan aturan 2. Kunci tryout lama yang diperbaiki menjadi "1.250.000" atau minus dari Word
+      // tidak dikenal aturan 1, dan tanpa ini semua jawabannya dinilai salah.
+      const angka = lama ? bacaLama(s) : [];
+      return angka.length > 0 ? angka : bacaAngka(s);
+    };
     const selisih = Math.abs(kunci.toleransi ?? 0) + 1e-9;
-    const x = baca(jawaban);
-    return x.length > 0 && kunci.jawaban.some((k) => baca(k).some((y) => x.some((v) => Math.abs(v - y) <= selisih)));
+    const x = lama ? bacaLama(jawaban) : bacaAngka(jawaban);
+    return x.length > 0 && kunci.jawaban.some((k) => bacaKunci(k).some((y) => x.some((v) => Math.abs(v - y) <= selisih)));
   }
   const normal = lama ? normalTeksLama : normalTeks;
   const teks = normal(jawaban);

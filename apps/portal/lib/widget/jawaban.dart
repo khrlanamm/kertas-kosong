@@ -345,6 +345,8 @@ class _IsianState extends State<_Isian> {
               hintText: angka ? 'Contoh: 12, 2,5, 3/4, atau 3 1/2' : 'Ketik jawaban singkat',
               counterText: '',
               helperText: angka && widget.onUbah != null ? keteranganAngka(_c.text) : null,
+              // Di layar 320 px dengan teks dua kali, contoh penulisannya baru muncul sesudah baris ketiga.
+              helperMaxLines: 6,
               helperStyle: angka && bukanAngka(_c.text) ? const TextStyle(color: Warna.salah) : null,
             ),
             onChanged: (v) {

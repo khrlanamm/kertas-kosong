@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/editor_soal.dart';
+import 'package:portal/tema.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/editor_konten.dart';
 
 import '../../halaman/admin/bantu_tryout.dart';
 import '../rute/bantu_rute.dart';
 import '../bantu/bantu_telusur.dart';
+import '../bantu/fixture_bimbel.dart' show muatFontPortal, temaUji;
 
 // Regresi editor soal tryout lama setelah formulirnya diekstrak (KontrolSoal, FormulirSoal, PratinjauSoal) dan EditorKonten
 // diberi parameter: perilaku yang sama untuk admin tryout (kunci, simpan, gambar ke soal/{ujianId}/, batas 2 MB).
@@ -238,6 +240,21 @@ void main() {
       await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
       expect(find.textContaining('Kunci "1.250" bisa berarti 1250 atau 1,25.'), findsOneWidget);
       expect(repo.disimpan, isEmpty);
+    });
+
+    testWidgets('keterangan di bawah kunci isian terbaca utuh di layar 320 dengan teks dua kali (A-221)', (tester) async {
+      await tester.runAsync(muatFontPortal);
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      await _pasang(tester, 's3', lebar: 320, skala: 2);
+      await _isi(tester, 'Jawaban yang diterima (satu per baris)', '1.250\n1.250.000\n3/4\n0,333...\ndua setengah');
+      final bacaan = find.textContaining('Terbaca sebagai: ');
+      expect(tester.widget<Text>(bacaan).data, endsWith('"dua setengah" bukan angka'));
+      expect(paragraf(tester, bacaan).didExceedMaxLines, isFalse);
+      await _isi(tester, 'Toleransi (±)', 'setengah');
+      expect(paragraf(tester, find.text('Toleransi harus berupa angka 0 atau lebih.')).didExceedMaxLines, isFalse);
+      await _ketuk(tester, find.text('Jawaban berupa angka'));
+      expect(paragraf(tester, find.textContaining('Tidak membedakan huruf besar')).didExceedMaxLines, isFalse);
     });
 
     testWidgets('pilihan jawaban bisa ditambah dan dihapus; kunci pgk dicentang', (tester) async {

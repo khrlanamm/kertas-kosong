@@ -213,6 +213,7 @@ Untuk isian angka, yang dibandingkan adalah nilainya, bukan tulisannya:
 | "3 1/2" | 3,5 |
 | "1.250.000", "1 250 000" | 1250000 |
 | "1.250" | 1250 atau 1,25; benar bila salah satunya sama dengan kunci |
+| "0,333..." | 0,333 |
 | "12 50", "3 5/2", "1,250.5", "5 cm", "25%" | tidak terbaca, dinilai salah |
 
 - Semua bentuk tanda minus dari papan ketik ponsel, Word, atau PDF dibaca sebagai minus.
@@ -223,6 +224,8 @@ Untuk isian angka, yang dibandingkan adalah nilainya, bukan tulisannya:
 Isian kata tidak membedakan huruf besar atau kecil, spasi berlebih, bentuk petik, dan titik di akhir. Jadi "Jum’at" sama dengan "Jum'at", dan "surabaya." sama dengan "Surabaya". Bentuk tanda hubung juga tidak dibedakan, tetapi "anak anak" dan "anak-anak" berbeda. Tambahkan variasi seperti itu di baris kunci sendiri.
 
 Cara membaca isian dicatat server di tiap pengerjaan (`pengerjaan.aturanIsian`). Subtes yang dimulai sebelum A-221 tetap dinilai dengan cara lama, juga saat **Hitung ulang skor** ditekan, jadi skor tryout lama tidak berubah. Subtes lama yang dibuka ulang admin memakai cara baru.
+
+Untuk subtes lama itu, kunci angka juga dibaca dengan cara lama. Kunci yang tidak dikenal cara lama, misalnya 1.250.000 atau minus dari Word, dibaca dengan cara baru, supaya kunci yang baru diperbaiki tidak membuat semua jawaban salah. Satu bentuk perlu hati-hati: kunci "3 1/2" di sana tetap berarti 15,5 walau di bawah kolomnya tertulis 3,5. Tulis 3,5 atau 7/2.
 
 Seperti UTBK, setiap soal bernilai 1 atau 0 tanpa nilai minus.
 
