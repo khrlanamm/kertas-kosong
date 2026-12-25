@@ -7,6 +7,7 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/tab_soal.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/kotak_nomor.dart';
+import 'package:portal/widget/umum.dart' show Kosong;
 
 import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
 import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
@@ -355,6 +356,17 @@ void main() {
       expect(repo.subtesDihapus, isEmpty);
       expect(repo.subtesDisimpan, isEmpty);
     });
+  });
+
+  testWidgets('tryout tanpa subtes: kartunya tidak menempel di tepi, dan muat di ponsel mendatar (A-224)', (tester) async {
+    final kosong = Ujian(id: 'u1', judul: 'Tryout Contoh', terbit: false, buka: DateTime.utc(2027, 5, 1), tutup: DateTime.utc(2027, 5, 2));
+    for (final (lebar, tinggi) in const [(390.0, 844.0), (844.0, 300.0)]) {
+      await _pasang(tester, ujian: kosong, repo: RepoTryoutPalsu(const [], ujian: kosong), lebar: lebar, tinggi: tinggi, tema: buatTema());
+      final kartu = tester.getRect(find.byType(Kosong));
+      expect((kartu.left, lebar - kartu.right), (16.0, 16.0));
+      expect(kartu.top, tester.getRect(find.byType(Divider)).bottom + 16);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   group('dialog subtes di layar pendek dan sempit', () {

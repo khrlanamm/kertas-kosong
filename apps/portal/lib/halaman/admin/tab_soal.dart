@@ -158,11 +158,14 @@ class _TabSoalState extends ConsumerState<TabSoal> {
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(soalProvider(_u.id))),
       data: (semua) {
         if (terpilih == null) {
-          return Kosong(
-            ikon: Icons.view_list,
-            judul: 'Belum ada subtes',
-            pesan: 'Soal dikelompokkan per subtes. Tambahkan subtes pertama dulu.',
-            aksi: FilledButton.icon(onPressed: () => _editSubtes(), icon: const Icon(Icons.add), label: const Text('Tambah subtes')),
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Kosong(
+              ikon: Icons.view_list,
+              judul: 'Belum ada subtes',
+              pesan: 'Soal dikelompokkan per subtes. Tambahkan subtes pertama dulu.',
+              aksi: FilledButton.icon(onPressed: () => _editSubtes(), icon: const Icon(Icons.add), label: const Text('Tambah subtes')),
+            ),
           );
         }
         final subtes = _u.subtes.firstWhere((s) => s.id == terpilih);
