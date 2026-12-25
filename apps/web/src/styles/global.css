@@ -52,6 +52,13 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-tinta-600;
   }
+  /* Elemen yang difokus tidak boleh berhenti di bawah header lengket, atau di bawah bilah kedua pada halaman yang memilikinya. */
+  main :focus-visible {
+    scroll-margin-top: 5rem;
+  }
+  html:has([data-filter-galeri], .rel-tahun, [data-penampil]) main :focus-visible {
+    scroll-margin-top: 11rem;
+  }
 }
 
 /* Garis buku tulis untuk latar bagian hero. */

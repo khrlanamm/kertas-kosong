@@ -55,7 +55,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         {
           hambatan.map(({ judul, isi }, i) => (
             <div class="rounded-2xl border border-dashed border-tinta-200 bg-kertas p-6">
-              <span class="text-4xl font-extrabold text-tinta-200">{String(i + 1).padStart(2, "0")}</span>
+              <span class="text-4xl font-extrabold text-tinta-200" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <h3 class="mt-3 text-lg font-bold">{judul}</h3>
               <p class="mt-1.5 text-slate-600">{isi}</p>
             </div>
