@@ -15,7 +15,16 @@ DateTime? _waktu(Object? v) => v is Timestamp ? v.toDate() : null;
 String _teks(Object? v) => v is String ? v : '';
 List<T> _daftar<T>(Object? v, T Function(Object? e) ubah) => v is List ? v.map(ubah).toList() : <T>[];
 
-enum Peran { siswa, admin }
+/// Peran akun. Yang tersimpan [Enum.name], yaitu `siswa` atau `admin`. `siswa` berarti semua akun yang bukan admin, termasuk tentor
+/// dan fasilitator, jadi di layar namanya Anggota.
+enum Peran {
+  siswa('Anggota'),
+  admin('Admin');
+
+  const Peran(this.label);
+
+  final String label;
+}
 
 /// Data satu jenjang kuliah di profil (`s1` atau `s2`).
 class Kuliah {

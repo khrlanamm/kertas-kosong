@@ -78,6 +78,19 @@ void main() {
     expect(pada(), findsNothing);
   });
 
+  testWidgets('Profil: jenis akun tentor "Anggota", bukan "Siswa"; admin "Admin"', (tester) async {
+    Finder jenis(String label) => find.descendant(of: find.byType(IsiProfil), matching: find.text(label));
+    await pasangDataSaya(
+      tester,
+      isi: (repo) => isiLengkap(repo, anggota: anggotaDiterima(PeranProgram.tentor, uid: uidSaya), pendaftar: pendaftarTentor()),
+    );
+    expect(jenis('Anggota'), findsOneWidget);
+    expect(jenis('Siswa'), findsNothing);
+    await pasangDataSaya(tester, isi: isiKosong, admin: true);
+    expect(jenis('Admin'), findsOneWidget);
+    expect(jenis('Anggota'), findsNothing);
+  });
+
   group('semua bagian', () {
     testWidgets('peserta diterima melihat semua datanya', (tester) async {
       await _pasangLengkap(tester);
