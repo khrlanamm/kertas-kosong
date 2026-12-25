@@ -196,9 +196,9 @@ void main() {
 
   testWidgets('tanpa tautan pendaftaran: kalimat pembuka menyebut seminar di kedua mode, juga di panel layar lebar', (tester) async {
     await _pasang(tester, _AuthPalsu(), lebar: 1280);
-    expect(find.text('Masuk untuk seminar, bimbel, dan tryout.'), findsOneWidget);
+    expect(find.text('Masuk untuk mengikuti seminar, bimbel, dan tryout.'), findsOneWidget);
     expect(find.text('Satu akun untuk seminar, kelas bimbel, dan tryout.'), findsOneWidget);
     await _tekan(tester, _keDaftar);
-    expect(find.text('Buat akun untuk seminar, bimbel, dan tryout.'), findsOneWidget);
+    expect(find.text('Buat akun untuk mengikuti seminar, bimbel, dan tryout.'), findsOneWidget);
   });
 }

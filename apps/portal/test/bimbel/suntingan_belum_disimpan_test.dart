@@ -607,7 +607,7 @@ void main() {
       await _jawab(tester, 'Batal');
       expect(_lokasi(tester), lokasi);
       expect(riwayat.alamat, sebelum);
-      expect(riwayat.judul.last, 'Mengerjakan tryout | Portal Bimbel Ayo Kuliah');
+      expect(riwayat.judul.last, 'Mengerjakan tryout | Portal Ayo Kuliah');
     });
 
     testWidgets('Back dan Forward peramban di antara halaman yang tetap terbuka: tanpa dialog; meninggalkannya tetap bertanya', (tester) async {
@@ -707,7 +707,7 @@ void main() {
           await tester.pumpAndSettle();
           await _jawab(tester, 'Batal');
           expect(riwayat.alamat, [...alamat, Rute.profil]);
-          expect(riwayat.judul, [...judul, 'Profil | Portal Bimbel Ayo Kuliah']);
+          expect(riwayat.judul, [...judul, 'Profil | Portal Ayo Kuliah']);
         }
       });
 
@@ -1384,7 +1384,7 @@ void main() {
       expect(find.byType(PanelDetailPendaftar), findsNothing);
       expect(_lokasi(tester), langkah);
       expect(find.byKey(const ValueKey('baris-p1')), findsOneWidget);
-      expect(riwayat.judul.last, 'Admin: Pendaftar | Portal Bimbel Ayo Kuliah');
+      expect(riwayat.judul.last, 'Admin: Pendaftar | Portal Ayo Kuliah');
 
       await riwayat.kembali(_router(tester));
       await tester.pumpAndSettle();
@@ -1498,7 +1498,7 @@ void main() {
       expect(find.text(_judulDialog), findsOneWidget);
       await _jawab(tester, 'Buang');
       expect(riwayat.alamat, ['/admin/program']);
-      expect(riwayat.judul, ['Admin: Program | Portal Bimbel Ayo Kuliah']);
+      expect(riwayat.judul, ['Admin: Program | Portal Ayo Kuliah']);
     });
 
     testWidgets('tombol kembali bilah atas: hanya dialog milik editor', (tester) async {

@@ -26,6 +26,9 @@ class Konfigurasi {
 
   static const urlWebsite = String.fromEnvironment('URL_WEBSITE', defaultValue: 'https://kertaskosong.id');
 
+  /// Nama resmi portal. Sama dengan `portalNama` di website, web/index.html, dan web/manifest.json.
+  static const namaPortal = 'Portal Ayo Kuliah';
+
   /// Sama dengan tautan Instagram di website (`apps/web/src/config/site.ts`).
   static const urlInstagram = 'https://www.instagram.com/komunitaskertaskosong';
 

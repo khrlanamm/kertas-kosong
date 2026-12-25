@@ -6,12 +6,12 @@ import 'package:go_router/go_router.dart';
 
 import 'data/providers.dart';
 import 'halaman/kabar/penjaga_kabar.dart';
+import 'konfigurasi.dart';
 import 'layanan/bimbel/lapor_foto.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
 import 'util/bimbel/jam_server.dart' show jamServerProvider;
-import 'util/judul_tab.dart' show namaPortal;
 import 'util/siap.dart';
 import 'widget/penanda_lambat.dart';
 import 'widget/penjaga_akun.dart';
@@ -92,7 +92,7 @@ class _PortalAppState extends ConsumerState<PortalApp> {
     });
     return MaterialApp.router(
       // Judul sebelum halaman pertama tampil; selanjutnya `ikutiJudulTab` (rute.dart) menyebut halamannya.
-      title: namaPortal,
+      title: Konfigurasi.namaPortal,
       debugShowCheckedModeBanner: false,
       theme: buatTema(),
       routerConfig: router,

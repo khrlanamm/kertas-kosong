@@ -1,11 +1,11 @@
 {
-    "name": "Portal Bimbel Ayo Kuliah",
-    "short_name": "Portal Bimbel",
+    "name": "Portal Ayo Kuliah",
+    "short_name": "Ayo Kuliah",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FBFAF6",
     "theme_color": "#3B7186",
-    "description": "Tryout UTBK-SNBT dan kegiatan Bimbel Ayo Kuliah, Komunitas Kertas Kosong.",
+    "description": "Pendaftaran, kelas, absen, dan tryout Ayo Kuliah dari Komunitas Kertas Kosong.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

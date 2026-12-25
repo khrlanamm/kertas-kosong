@@ -69,7 +69,7 @@ void main() {
 
   test('berkas memuat judul, tanggal, versi, dan tidak memuat uid pengurus', () {
     final j = _urai(_data(anggota: keanggotaanPesertaContoh()));
-    expect(j['judul'], 'Data saya di Portal Bimbel');
+    expect(j['judul'], 'Data saya di Portal Ayo Kuliah');
     expect(j['diunduhPada'], '2027-03-15T05:00:00.000Z');
     expect(j['versiPortal'], 'uji-1');
     expect(j['versiKebijakan'], Kontrak.versiKebijakan);

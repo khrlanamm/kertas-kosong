@@ -2,7 +2,18 @@
  * Tab yang bisa dipakai ulang. Tandai dengan role="tablist", isi dengan button role="tab"
  * yang punya aria-controls, dan panel role="tabpanel". Panel aktif memakai class "aktif".
  * Tanpa JavaScript semua panel tampil berurutan.
+ * Tab dengan data-hash menulis pilihannya di alamat, jadi muat ulang dan tautan yang disalin membuka panel yang sama.
  */
+
+/** Hash yang rusak, misalnya "#100%", dianggap tidak ada supaya tab tetap berfungsi. */
+function idDariHash() {
+  try {
+    return decodeURIComponent(location.hash.slice(1).split(/[?&]/)[0]);
+  } catch {
+    return "";
+  }
+}
+
 document.querySelectorAll<HTMLElement>('[role="tablist"]').forEach((daftar) => {
   const tab = [...daftar.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 
@@ -23,8 +34,7 @@ document.querySelectorAll<HTMLElement>('[role="tablist"]').forEach((daftar) => {
    * (#donasi?fbclid=...), jadi bagian itu dibuang dulu.
    */
   const dariTautan = () => {
-    const [id] = location.hash.slice(1).split(/[?&]/);
-    const el = id ? document.getElementById(decodeURIComponent(id)) : null;
+    const el = document.getElementById(idDariHash());
     const panel = el?.closest('[role="tabpanel"]');
     const terkait = tab.find((t) => t.getAttribute("aria-controls") === panel?.id);
     if (el && terkait) {
@@ -35,8 +45,16 @@ document.querySelectorAll<HTMLElement>('[role="tablist"]').forEach((daftar) => {
   dariTautan();
   addEventListener("hashchange", dariTautan);
 
+  // Hanya untuk pilihan pengunjung. Di `pilih`, tautan #fasilitator akan berubah menjadi #tentor.
+  const catat = ({ dataset }: HTMLButtonElement) => {
+    if (dataset.hash) history.replaceState(history.state, "", `#${dataset.hash}`);
+  };
+
   tab.forEach((t, i) => {
-    t.addEventListener("click", () => pilih(t));
+    t.addEventListener("click", () => {
+      pilih(t);
+      catat(t);
+    });
     t.addEventListener("keydown", (e) => {
       const tujuan: Record<string, number> = {
         ArrowRight: i + 1,
@@ -48,7 +66,9 @@ document.querySelectorAll<HTMLElement>('[role="tablist"]').forEach((daftar) => {
       };
       if (!(e.key in tujuan)) return;
       e.preventDefault();
-      pilih(tab[(tujuan[e.key] + tab.length) % tab.length], true);
+      const baru = tab[(tujuan[e.key] + tab.length) % tab.length];
+      pilih(baru, true);
+      catat(baru);
     });
   });
 });

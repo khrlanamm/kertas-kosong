@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/konfigurasi.dart';
 import 'package:portal/data/bimbel/model_program.dart' show PeranProgram;
 import 'package:portal/rute.dart' show tabelRute;
 import 'package:portal/rute_bimbel/rute_path.dart';
@@ -68,14 +69,14 @@ final Map<String, String?> _tabel = {
   Rute.adminKabar: 'Admin: Kabar',
 };
 
-String _judul(String nama) => '$nama | $namaPortal';
+String _judul(String nama) => '$nama | ${Konfigurasi.namaPortal}';
 
 void main() {
   group('judulTab', () {
     test('tiap halaman menyebut namanya, tanpa id program, tryout, orang, atau kode sertifikat', () {
       for (final MapEntry(key: alamat, value: nama) in _tabel.entries) {
         final judul = judulTab(Uri.parse(alamat));
-        expect(judul, nama == null ? namaPortal : _judul(nama), reason: alamat);
+        expect(judul, nama == null ? Konfigurasi.namaPortal : _judul(nama), reason: alamat);
         expect(judul, isNot(contains(_id)), reason: alamat);
       }
     });
@@ -95,7 +96,7 @@ void main() {
 
       final semua = alamat(tabelRute(), '').toSet();
       expect(semua, contains('/pertemuan/$_id/$_id/qr'));
-      expect(semua.where((a) => judulTab(Uri.parse(a)) == namaPortal), unorderedEquals([Rute.akar, Rute.memuat, '/admin']));
+      expect(semua.where((a) => judulTab(Uri.parse(a)) == Konfigurasi.namaPortal), unorderedEquals([Rute.akar, Rute.memuat, '/admin']));
     });
 
     test('tiap langkah editor program menyebut labelnya', () {
@@ -139,7 +140,7 @@ void main() {
       addTearDown(router.dispose);
       lepas = ikutiJudulTab(router);
       addTearDown(() => lepas());
-      await tester.pumpWidget(MaterialApp.router(title: namaPortal, theme: buatTema(), routerConfig: router));
+      await tester.pumpWidget(MaterialApp.router(title: Konfigurasi.namaPortal, theme: buatTema(), routerConfig: router));
       await tester.pumpAndSettle();
       return router;
     }

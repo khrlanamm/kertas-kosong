@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/konfigurasi.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
@@ -14,7 +15,7 @@ import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/bimbel/anggota_shell.dart';
-import 'package:portal/util/judul_tab.dart' show namaPortal, pasangJudulPeramban;
+import 'package:portal/util/judul_tab.dart' show pasangJudulPeramban;
 import 'package:portal/widget/penjaga_tulis.dart';
 
 import '../bantu/fake_repo_bimbel.dart';
@@ -190,7 +191,7 @@ class RiwayatPeramban {
   final List<({RouteInformation info, String judul})> _entri = [];
 
   /// `document.title`, awalnya dari `index.html`.
-  String _judulHalaman = namaPortal;
+  String _judulHalaman = Konfigurasi.namaPortal;
 
   List<String> get alamat => [for (final e in _entri) e.info.uri.toString()];
 
