@@ -493,6 +493,14 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     );
   }
 
+  /// Judul program lama yang masih ditunjuk keanggotaan pendaftar baru bimbel, atau null. Begitu pendaftaran terkirim, keanggotaannya
+  /// berpindah ke program ini, juga bila pendaftarannya nanti batal atau ditolak, jadi ia diberi tahu sebelum mengirim.
+  String? _programSebelumnya() {
+    if (_seminar || widget.saya != null) return null;
+    final konteks = ref.watch(konteksSayaProvider).value;
+    return konteks == null || !konteks.diterima || konteks.programId == _program.id ? null : konteks.program?.judul;
+  }
+
   /// Pendaftar yang membuka formulir peran lain. Ganti peran berarti melepas pendaftaran [saya] (dan datanya, bila sudah
   /// diterima), jadi hanya disarankan bila akun ini memang bisa mendaftar di peran yang dituju.
   Widget _peranLain(PendaftarProgram saya, DateTime sekarang) {
@@ -605,6 +613,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final tema = Theme.of(context);
     final nonaktif = _sibuk;
     final saya = widget.saya;
+    final sebelumnya = _programSebelumnya();
     final tampil = _isian.bagianTampil;
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
     // Yang tidak pernah masuk draf harus diisi lagi sesudah isian dipulihkan.
@@ -661,6 +670,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
               child: KartuBagianForm(jangkar: _kunciBagian[b], nomor: tampil.indexOf(b) + 1, jumlah: tampil.length, child: isiBagian[b]!()),
             ),
           const SizedBox(height: Jarak.s2),
+          if (sebelumnya != null) ...[
+            Spanduk(
+              key: const ValueKey('spanduk-pindah-program'),
+              pesan:
+                  'Sesudah mendaftar, beranda, jadwal, peringkat, dan perpustakaanmu berpindah ke program ini. '
+                  'Peringkat akhir dan perpustakaan $sebelumnya tetap bisa dibuka dari halaman programnya.',
+            ),
+            const SizedBox(height: Jarak.s3),
+          ],
           if (galat.isNotEmpty) ...[_ringkasanGalat(context, galat), const SizedBox(height: Jarak.s3)],
           if (_galatServer != null) ...[_bannerGalat(context, _galatServer!), const SizedBox(height: Jarak.s3)],
           FilledButton(

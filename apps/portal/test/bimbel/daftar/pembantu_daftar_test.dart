@@ -192,6 +192,28 @@ void main() {
     });
   });
 
+  test('programPernahDiikuti: bimbel yang sudah berakhir dan pendaftarannya diterima, yang terbaru dulu (A-199)', () {
+    ProgramBimbel buat(String id, int dibuat, [Map<String, Object?> timpa = const {'status': 'selesai'}]) =>
+        programDaftar(id: id, timpa: {'dibuat': DateTime.utc(2026, 12, dibuat), ...timpa});
+    final semua = [
+      buat('selesai-lama', 1),
+      buat('selesai-baru', 9),
+      buat('lewat-berakhir', 5, {'berakhir': waktuBuka.subtract(const Duration(days: 1))}),
+      buat('berjalan', 6, const {}),
+      buat('ditolak', 7),
+      buat('menunggu', 8),
+      buat('tidak-ikut', 4),
+      _seminar('seminar', dibuat: 3, status: 'selesai'),
+    ];
+    final milik = [
+      for (final id in ['selesai-lama', 'selesai-baru', 'lewat-berakhir', 'berjalan', 'seminar']) _pendaftaranSaya(id, StatusPendaftar.diterima, hadir: true),
+      _pendaftaranSaya('ditolak', StatusPendaftar.ditolak),
+      _pendaftaranSaya('menunggu', StatusPendaftar.menunggu),
+    ];
+    expect([for (final p in programPernahDiikuti(semua, milik, waktuBuka)) p.id], ['selesai-baru', 'lewat-berakhir', 'selesai-lama']);
+    expect(programPernahDiikuti(semua, const [], waktuBuka), isEmpty);
+  });
+
   group('seminarRumah sesudah seminar selesai (A-199)', () {
     test('hanya bagi yang diterima dan tercatat hadir', () {
       List<String> tampil(List<Pendaftar> milik) => [

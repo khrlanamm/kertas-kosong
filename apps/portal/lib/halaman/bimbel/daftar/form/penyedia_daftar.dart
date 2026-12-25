@@ -124,6 +124,12 @@ List<ProgramBimbel> programBimbelTerbuka(List<ProgramBimbel> semua, DateTime sek
   return hasil;
 }
 
+/// Program bimbel yang sudah berakhir dan pernah diikuti sendiri (pendaftarannya diterima), yang terbaru lebih dulu.
+List<ProgramBimbel> programPernahDiikuti(List<ProgramBimbel> semua, List<Pendaftar> milik, DateTime sekarang) {
+  final diterima = {for (final d in milik) if (d.status == StatusPendaftar.diterima) d.programId};
+  return [for (final p in semua) if (p.bimbel && p.sudahBerakhir(sekarang) && diterima.contains(p.id)) p]..sort(_terbaru);
+}
+
 /// Seminar terbit yang absennya sedang dibuka pada [sekarang], yang absennya paling cepat ditutup lebih dulu. Seminar uji
 /// coba hanya muncul bagi admin ([sertakanUji]).
 List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false}) {

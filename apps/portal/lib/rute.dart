@@ -22,6 +22,7 @@ import 'halaman/bimbel/anggota_shell.dart';
 import 'halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
 import 'halaman/bimbel/banksoal/halaman_soal_saya.dart';
 import 'halaman/bimbel/banksoal/modul_bank.dart' show FilterBank;
+import 'halaman/bimbel/bersama/halaman_arsip.dart';
 import 'halaman/bimbel/bersama/halaman_jadwal.dart';
 import 'halaman/bimbel/bersama/halaman_perpustakaan.dart';
 import 'halaman/bimbel/bersama/halaman_peringkat.dart';
@@ -67,7 +68,7 @@ import 'widget/umum.dart';
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
 /// - Publik tanpa login (tidak pernah dialihkan): `/v` dan `/v/:kode` (verifikasi sertifikat dari QR).
 /// - Tanpa shell: `/profil` (query `ke`), `/data-saya`, `/kabar`, `/sertifikat`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
-///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` beserta `.../qr` dan `.../materi` (Kelola materi),
+///   `ke`), `/program/:id/peringkat` dan `/program/:id/perpustakaan` (arsip program lama), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` beserta `.../qr` dan `.../materi` (Kelola materi),
 ///   `/admin/program/:id/qr` (layar QR seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`.
 /// - `AnggotaShell`: `/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/soal-saya`, `/konsultasi`, dan daftar tryout
@@ -204,6 +205,19 @@ List<RouteBase> tabelRute() => [
           peran: state.pathParameters['peran']!,
           ke: state.uri.queryParameters['ke'],
         ),
+      ),
+      // Kabar pop-up boleh tampil di kedua halaman ini, jadi Back pertama menutup pop-upnya.
+      GoRoute(
+        path: 'peringkat',
+        onExit: tanyaBuangSuntingan,
+        builder: (context, state) =>
+            HalamanArsipProgram(programId: idProgramDariAlamat(state.pathParameters['id']!), isi: IsiArsip.peringkat),
+      ),
+      GoRoute(
+        path: 'perpustakaan',
+        onExit: tanyaBuangSuntingan,
+        builder: (context, state) =>
+            HalamanArsipProgram(programId: idProgramDariAlamat(state.pathParameters['id']!), isi: IsiArsip.perpustakaan),
       ),
     ],
   ),

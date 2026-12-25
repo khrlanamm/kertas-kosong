@@ -210,17 +210,25 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     // Yang sudah tercatat hadir di seminar tidak bisa membatalkan (server menolak).
     final bisaBatal =
         aktif && saya.hadir == null && (saya.status == StatusPendaftar.menunggu || (saya.status == StatusPendaftar.diterima && !aturan.seleksiManual && dibuka));
-    final anggota = p.bimbel && saya.status != StatusPendaftar.ditolak;
+    // Beranda menampilkan program keanggotaan. Sesudah pendaftaran di program berikutnya, keanggotaan tidak lagi menunjuk program lama
+    // ini, juga bila pendaftaran barunya batal atau ditolak: yang tersisa peringkat akhir dan perpustakaannya.
+    final keanggotaan = ref.watch(keanggotaanSayaProvider);
+    final bukaBeranda = p.bimbel && saya.status != StatusPendaftar.ditolak && (!keanggotaan.hasValue || keanggotaan.value?.programId == p.id);
+    final bukaArsip = p.bimbel && !bukaBeranda && saya.status == StatusPendaftar.diterima && p.sudahBerakhir(sekarang);
     return KartuStatusDaftar(
       saya: saya,
       jenis: p.jenis,
       selesai: p.sudahBerakhir(sekarang),
-      aksi: (anggota || bisaUbah || bisaBatal)
+      aksi: (bukaBeranda || bukaArsip || bisaUbah || bisaBatal)
           ? Wrap(
               spacing: Jarak.s2,
               runSpacing: Jarak.s2,
               children: [
-                if (anggota) FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Buka beranda')),
+                if (bukaBeranda) FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Buka beranda')),
+                if (bukaArsip) ...[
+                  FilledButton(onPressed: () => context.push(Rute.programPeringkat(p.id)), child: const Text('Peringkat akhir')),
+                  OutlinedButton(onPressed: () => context.push(Rute.programPerpustakaan(p.id)), child: const Text('Perpustakaan')),
+                ],
                 if (bisaUbah)
                   OutlinedButton.icon(
                     onPressed: () => context.push(Rute.formDaftar(p.id, saya.peran)),

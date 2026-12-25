@@ -213,6 +213,37 @@ void main() {
       expect(find.text('Buka beranda'), findsOneWidget);
     });
 
+    group('program selesai dan keanggotaannya (A-199)', () {
+      Future<void> pasang(WidgetTester tester, {required Keanggotaan? anggota, String status = 'diterima'}) => pasangDaftar(
+        tester,
+        lokasi: '/program/$_pid',
+        repo: _repo(programDaftar(timpa: {'status': 'selesai'}), saya: pendaftarStatus(status, kelas: status == 'diterima' ? 'A' : null))
+          ..isiKeanggotaan(uidPesertaContoh, anggota),
+      );
+
+      testWidgets('masih menunjuk program ini: Buka beranda', (tester) async {
+        await pasang(tester, anggota: keanggotaanPesertaContoh());
+        expect(find.text('Buka beranda'), findsOneWidget);
+        expect(find.text('Peringkat akhir'), findsNothing);
+      });
+
+      testWidgets('sudah pindah atau hilang: peringkat akhir dan perpustakaan program ini, bukan beranda program lain', (tester) async {
+        for (final anggota in [null, const Keanggotaan(uid: uidPesertaContoh, programId: 'prog-baru')]) {
+          await pasang(tester, anggota: anggota);
+          expect(find.text('Buka beranda'), findsNothing);
+          expect(find.widgetWithText(FilledButton, 'Peringkat akhir'), findsOneWidget);
+          expect(find.widgetWithText(OutlinedButton, 'Perpustakaan'), findsOneWidget);
+        }
+      });
+
+      testWidgets('yang tidak sempat diputuskan: tanpa keduanya', (tester) async {
+        await pasang(tester, anggota: null, status: 'menunggu');
+        expect(find.text('Buka beranda'), findsNothing);
+        expect(find.text('Peringkat akhir'), findsNothing);
+        expect(find.text('Perpustakaan'), findsNothing);
+      });
+    });
+
     testWidgets('ditolak: alasan tampil, tanpa tombol beranda, ubah, atau daftar', (tester) async {
       await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(), saya: pendaftarStatus('ditolak', catatan: 'Berkas belum lengkap.')));
       expect(find.text('Tidak diterima'), findsOneWidget);

@@ -95,6 +95,12 @@ abstract final class Rute {
   /// Halaman program. Program yang punya alamat tetap (`alamat_program.dart`) memakai slug-nya, bukan id dokumen.
   static String program(String id) => '/program/${_k(alamatProgramDariId(id))}';
 
+  /// Peringkat akhir program [id], untuk anggotanya yang sudah pindah ke program lain (halaman `/peringkat` mengikuti keanggotaan).
+  static String programPeringkat(String id) => '${program(id)}/peringkat';
+
+  /// Perpustakaan program [id], untuk anggotanya yang sudah pindah ke program lain.
+  static String programPerpustakaan(String id) => '${program(id)}/perpustakaan';
+
   /// Formulir pendaftaran. [ke] (opsional) = tujuan setelah pendaftaran terkirim, mis. `/absen?p=<id>` untuk daftar di
   /// tempat saat absen seminar dibuka; formulir hanya memakainya bila tujuan itu aman (`layak`).
   static String formDaftar(String programId, PeranProgram peran, {String? ke}) {

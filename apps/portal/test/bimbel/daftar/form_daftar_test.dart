@@ -1513,6 +1513,28 @@ void main() {
         }
       });
 
+      testWidgets('program lamanya sudah berakhir: diberi tahu apa yang berpindah, tepat sebelum mengirim (A-199)', (tester) async {
+        final spanduk = find.byKey(const ValueKey('spanduk-pindah-program'));
+        await pasangAnggota(tester, tujuan, lama: const {'status': 'selesai'});
+        expect(
+          find.descendant(
+            of: spanduk,
+            matching: find.text(
+              'Sesudah mendaftar, beranda, jadwal, peringkat, dan perpustakaanmu berpindah ke program ini. '
+              'Peringkat akhir dan perpustakaan Bimbel Lama tetap bisa dibuka dari halaman programnya.',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getBottomLeft(spanduk).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('tombol-kirim'))).dy));
+        // Program lama yang tidak terbaca tidak punya halaman, dan seminar tidak memindahkan keanggotaan.
+        for (final (program, lama) in [(tujuan, null), (seminarDaftar(), <String, Object?>{'status': 'selesai'})]) {
+          await pasangAnggota(tester, program, lama: lama);
+          expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget);
+          expect(spanduk, findsNothing, reason: '${program.judul}, lama: $lama');
+        }
+      });
+
       testWidgets('tidak disuruh keluar bila di program yang dituju tetap tidak bisa mendaftar', (tester) async {
         await pasangAnggota(tester, tujuan, sekarang: waktuSesudahTutup);
         expect(find.text('Pendaftaran peserta sudah ditutup'), findsOneWidget);

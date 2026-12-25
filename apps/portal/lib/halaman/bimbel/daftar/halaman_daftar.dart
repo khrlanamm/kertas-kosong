@@ -15,6 +15,7 @@ import '../../../tema.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
+import '../../../widget/kartu_bagian.dart';
 import '../../../widget/keluar_akun.dart';
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/spanduk.dart';
@@ -25,9 +26,10 @@ import 'form/baris_peran.dart';
 import 'form/kartu_status.dart';
 import 'form/penyedia_daftar.dart';
 
-/// Beranda akun yang belum menjadi anggota program, dan daftar program bagi yang lain (rute /daftar). Di atas bagian Seminar
-/// ([BagianSeminar]: spanduk absen, seminar yang didaftar, dan yang dibuka), lalu program bimbel yang pendaftarannya terbuka.
-/// Tiap kartu bimbel menunjukkan keadaan pendaftaran tiga peran; bila akun sudah mendaftar, kartu menampilkan statusnya.
+/// Beranda akun yang belum menjadi anggota program, dan daftar program bagi yang lain (rute /daftar). Urutannya: penjelasan bila orangnya
+/// dialihkan dari halaman khusus anggota ([ke]), spanduk absen seminar, program bimbel yang didaftar sendiri (hasil pendaftarannya),
+/// kartu Seminar ([BagianSeminar]), program bimbel lain yang pendaftarannya terbuka, lalu program yang pernah diikuti. Tiap kartu
+/// bimbel menunjukkan keadaan pendaftaran tiga peran; bila akun sudah mendaftar, kartu menampilkan statusnya.
 class HalamanDaftar extends ConsumerWidget {
   const HalamanDaftar({super.key, this.ke});
 
@@ -60,6 +62,7 @@ class HalamanDaftar extends ConsumerWidget {
           final daftar = programBimbelTerbuka(semua, sekarang, sertakanUji: admin, milik: milik);
           final sendiri = [for (final p in daftar) if (milik.contains(p.id)) p];
           final lain = [for (final p in daftar) if (!milik.contains(p.id)) p];
+          final pernah = programPernahDiikuti(semua, pendaftaran.value ?? const [], sekarang);
           final memuat = seminar.memuat || (!pendaftaran.hasValue && !pendaftaran.hasError);
           // Spanduk absen dan seminar yang sudah selesai bukan pendaftaran yang dibuka: keadaan kosong tetap tampil di bawahnya.
           final adaSeminar = seminar.daftar.any((s) => !s.program.sudahBerakhir(sekarang));
@@ -88,6 +91,7 @@ class HalamanDaftar extends ConsumerWidget {
                       const Memuat(pesan: 'Memuat program')
                     else if (sendiri.isEmpty && !adaSeminar && !seminar.galat)
                       const Kosong(ikon: Icons.event_busy_outlined, judul: 'Belum ada pendaftaran yang dibuka.', aksi: TautanInstagram()),
+                    if (pernah.isNotEmpty) _PernahDiikuti(daftar: pernah),
                   ],
                 ),
               ),
@@ -117,6 +121,36 @@ class _DialihkanKeSini extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Jalan ke program lama: keanggotaannya hilang begitu mendaftar di program berikutnya, tetapi peringkat akhir dan perpustakaannya
+/// tetap terbuka dari halaman programnya (A-199).
+class _PernahDiikuti extends StatelessWidget {
+  const _PernahDiikuti({required this.daftar});
+
+  final List<ProgramBimbel> daftar;
+
+  @override
+  Widget build(BuildContext context) => KartuBagian(
+    judul: 'Program yang pernah kamu ikuti',
+    ikon: Icons.history,
+    keterangan: 'Peringkat akhir dan perpustakaannya masih bisa kamu buka.',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, p) in daftar.indexed) ...[
+          if (i > 0) const Divider(height: Jarak.s2),
+          ListTile(
+            key: ValueKey('pernah-${p.id}'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s2),
+            title: Text(p.judul, style: Theme.of(context).textTheme.titleSmall),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Rute.program(p.id)),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _KartuProgram extends ConsumerWidget {

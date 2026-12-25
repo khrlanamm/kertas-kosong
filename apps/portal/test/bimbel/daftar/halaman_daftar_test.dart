@@ -424,6 +424,44 @@ void main() {
     });
   });
 
+  group('Program yang pernah kamu ikuti (A-199)', () {
+    const judul = 'Program yang pernah kamu ikuti';
+    const lamaId = 'prog-lama';
+    final lama = programDaftar(id: lamaId, timpa: {'judul': 'Bimbel Lama', 'status': 'selesai'});
+    Pendaftar pendaftaranDi(String programId, StatusPendaftar status) =>
+        Pendaftar(uid: uidPesertaContoh, programId: programId, email: 'rani@contoh.id', status: status, data: penggunaLengkap());
+
+    testWidgets('di bawah program yang dibuka; mengetuknya membuka halaman programnya', (tester) async {
+      final repo = _repoDengan([programDaftar(), lama])
+        ..isiProgram(lamaId, lama)
+        ..isiPendaftarSaya(lamaId, uidPesertaContoh, pendaftarStatus('diterima', kelas: 'A'));
+      final p = await pasangDaftar(tester, repo: repo, pendaftaranKabar: [pendaftaranDi(lamaId, StatusPendaftar.diterima)], tinggi: 4000);
+      expect(_atas(tester, 'Bimbel UTBK Angkatan Contoh'), lessThan(_atas(tester, judul)));
+      expect(_atas(tester, judul), lessThan(_atas(tester, 'Bimbel Lama')));
+      await ketuk(tester, find.text('Bimbel Lama'));
+      expect(p.lokasi, '/program/$lamaId');
+    });
+
+    testWidgets('tanpa pendaftaran yang dibuka, keadaan kosongnya tetap disebut', (tester) async {
+      await pasangDaftar(tester, repo: _repoDengan([lama]), pendaftaranKabar: [pendaftaranDi(lamaId, StatusPendaftar.diterima)]);
+      expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
+      expect(find.text(judul), findsOneWidget);
+    });
+
+    testWidgets('tidak tampil bagi yang ditolak di sana atau tidak pernah ikut', (tester) async {
+      for (final milik in [<Pendaftar>[], [pendaftaranDi(lamaId, StatusPendaftar.ditolak)]]) {
+        await pasangDaftar(tester, repo: _repoDengan([programDaftar(), lama]), pendaftaranKabar: milik, tinggi: 4000);
+        expect(find.text(judul), findsNothing);
+        expect(find.text('Bimbel Lama'), findsNothing);
+      }
+    });
+
+    testWidgets('ponsel 320 px dengan teks 200%: tanpa luapan', (tester) async {
+      await pasangDaftar(tester, repo: _repoDengan([lama]), pendaftaranKabar: [pendaftaranDi(lamaId, StatusPendaftar.diterima)], lebar: 320, tinggi: 640, skala: 2);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('dibawa ke sini dari halaman khusus anggota (A-199)', () {
     const judul = 'Halaman tadi hanya untuk peserta, tentor, dan fasilitator program';
     final dariPertemuan = '/daftar?ke=${Uri.encodeComponent('/pertemuan/$_pid/A_pu_1')}';
