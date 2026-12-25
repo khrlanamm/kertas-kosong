@@ -161,6 +161,17 @@ void main() {
       expect(find.text('Pendaftaran dibatalkan.'), findsOneWidget);
     });
 
+    for (final (nama, waktu, akhir) in [
+      ('selama dibuka', waktuBuka, 'Kamu bisa mendaftar lagi sampai 20 Feb 2027, 23.59 WIB.'),
+      ('sesudah ditutup', waktuSesudahTutup, 'Pendaftaran sudah ditutup, jadi kamu tidak bisa mendaftar lagi di program ini.'),
+    ]) {
+      testWidgets('dialog batal $nama: menyebut yang ikut terhapus dan apakah bisa mendaftar lagi', (tester) async {
+        await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(), saya: pendaftarStatus('menunggu')), sekarang: waktu);
+        await ketuk(tester, find.text('Batalkan pendaftaran'));
+        expect(find.text('Pendaftaranmu beserta jawaban dan berkas yang sudah kamu kirim akan dihapus. $akhir'), findsOneWidget);
+      });
+    }
+
     testWidgets('Batalkan pendaftaran yang sudah diputuskan: pesan server tampil', (tester) async {
       final fungsi = FakeFungsiBimbel()
         ..aturGalat(Kontrak.callableBatalDaftarProgram, const GalatBimbel(kode: 'failed-precondition', pesan: 'Pendaftaran ini sudah diputuskan panitia. Untuk mundur, buka halaman Data saya.'));

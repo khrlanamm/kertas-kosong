@@ -22,6 +22,7 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import '../sertifikat/halaman_sertifikat.dart' show SertifikatProgramSaya;
 import 'form/baris_peran.dart';
+import 'form/batal_daftar.dart';
 import 'form/kartu_status.dart';
 import 'form/penyedia_daftar.dart';
 
@@ -44,15 +45,8 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
 
   void _kembali() => context.canPop() ? context.pop() : context.go(Rute.daftar);
 
-  Future<void> _batal() async {
-    final ya = await konfirmasi(
-      context,
-      judul: 'Batalkan pendaftaran?',
-      isi: 'Pendaftaranmu di program ini akan dihapus. Kamu bisa mendaftar lagi selama pendaftaran masih dibuka.',
-      ya: 'Ya, batalkan',
-      tidak: 'Tidak',
-      bahaya: true,
-    );
+  Future<void> _batal(ProgramBimbel p, PeranProgram peran) async {
+    final ya = await konfirmasiBatalDaftar(context, program: p, peran: peran, sekarang: ref.read(jamServerProvider).sekarang());
     if (!ya || !mounted) return;
     setState(() => _membatalkan = true);
     try {
@@ -217,7 +211,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                   ),
                 if (bisaBatal)
                   TextButton(
-                    onPressed: _membatalkan ? null : _batal,
+                    onPressed: _membatalkan ? null : () => _batal(p, saya.peran),
                     style: TextButton.styleFrom(foregroundColor: Warna.salah),
                     child: const Text('Batalkan pendaftaran'),
                   ),
