@@ -108,13 +108,17 @@ class _TabSoalState extends ConsumerState<TabSoal> {
   }
 
   Future<void> _pindahSubtes(int i, int arah) async {
-    final daftar = [..._u.subtes];
-    final j = i + arah;
-    if (j < 0 || j >= daftar.length) return;
-    final t = daftar[i];
-    daftar[i] = daftar[j];
-    daftar[j] = t;
-    if (await _yakinUbahSubtes(pindah: true)) await _simpanSubtes(daftar);
+    final id = _u.subtes[i].id;
+    // Dari daftar terkini, dan null bila tidak ada yang dipindah: subtesnya bisa berubah dari tab lain selagi konfirmasinya terbuka.
+    List<Subtes>? dipindah() {
+      final daftar = [..._u.subtes];
+      final dari = daftar.indexWhere((s) => s.id == id);
+      final ke = dari + arah;
+      return dari < 0 || ke < 0 || ke >= daftar.length ? null : (daftar..insert(ke, daftar.removeAt(dari)));
+    }
+
+    if (dipindah() == null || !await _yakinUbahSubtes(pindah: true)) return;
+    if (dipindah() case final daftar?) await _simpanSubtes(daftar);
   }
 
   /// Lembar bawah berisi daftar subtes lengkap (tambah, ubah, urutkan, hapus) untuk layar sempit. Tryout dipantau langsung

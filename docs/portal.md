@@ -313,7 +313,7 @@ Skor rata-rata peserta dihitung dari seluruh subtes tryout. Subtes yang tidak di
 
 ### Siswa
 
-- Daftar tryout dengan statusnya: akan dibuka, bisa dikerjakan, sedang dikerjakan, selesai, atau ditutup. Yang sedang dibuka ada di atas (paling cepat ditutup dulu), lalu yang akan dibuka, lalu yang sudah ditutup. Tryout milik program tampil bagi anggotanya yang sudah diterima dan bagi yang pernah mengerjakannya, jadi nilai dan pembahasan angkatan lama tetap bisa dibuka.
+- Daftar tryout dengan statusnya: akan dibuka, bisa dikerjakan, sedang dikerjakan, selesai, atau ditutup. Yang sedang dibuka ada di atas (paling cepat ditutup dulu), lalu yang akan dibuka, lalu yang sudah ditutup. Yang ditutup selagi subtesnya masih berjalan naik ke paling atas dengan label "Ditutup, ada subtes yang belum dikumpulkan". Tryout milik program tampil bagi anggotanya yang sudah diterima dan bagi yang pernah mengerjakannya, jadi nilai dan pembahasan angkatan lama tetap bisa dibuka.
 - Tentor dan fasilitator membaca "Sedang berlangsung" pada tryout programnya, bukan "Bisa dikerjakan sekarang". Bagi mereka, peserta program lain, dan akun yang belum diterima, halaman tryoutnya menyebut kenapa tidak bisa dikerjakan dan tidak menampilkan tombol **Mulai**.
 - Dialog **Mulai** menyebut waktu yang benar-benar didapat. Bila tryout ditutup sebelum durasi subtesnya habis, dialog menyebut sisanya dan waktu tutupnya, supaya peserta bisa menghubungi panitia dulu.
 - Kartu subtes yang sedang berjalan menyebut jam berakhirnya. Sesudah waktunya habis tombolnya menjadi **Kumpulkan**. Subtes itu tetap bisa dilanjutkan sampai batasnya sendiri walau tryout sudah ditutup; subtes lain tidak bisa dimulai lagi.
