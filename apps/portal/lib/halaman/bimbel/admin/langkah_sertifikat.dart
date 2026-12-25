@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/model_sertifikat.dart';
+import '../../../data/bimbel/providers_bimbel.dart' show jamServerProvider;
 import '../../../data/bimbel/providers_sertifikat.dart' show daftarSertifikatProvider;
 import '../../../tema.dart';
 import '../../../util/bimbel/sertifikat.dart';
+import '../../../util/waktu.dart' show keWib;
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/tab_bagian.dart';
@@ -47,6 +49,12 @@ class _LangkahSertifikatState extends ConsumerState<LangkahSertifikat> {
   bool get _bacaSaja => _p.status == StatusProgram.dihapus;
 
   bool get _aktif => !_bacaSaja && !_sibuk;
+
+  /// Tahun di contoh templat nomor: tahun selesainya fase terakhir, atau tahun ini bila tanpa fase (seminar).
+  int get _tahunContoh {
+    final akhir = _p.fase.isEmpty ? null : Fase.tanggal(_p.fase.last.selesai);
+    return (akhir ?? keWib(ref.read(jamServerProvider).sekarang())).year;
+  }
 
   @override
   void dispose() {
@@ -107,7 +115,7 @@ class _LangkahSertifikatState extends ConsumerState<LangkahSertifikat> {
               onChanged: (_) => _tandai(),
               decoration: InputDecoration(
                 labelText: 'Templat nomor',
-                hintText: '{n}/KK/UTBK/2027',
+                hintText: '{n}/KK/UTBK/$_tahunContoh',
                 helperText: contoh == null
                     ? 'Tulis {n} di tempat nomor urut; portal mengisinya 001, 002, dan seterusnya.'
                     : 'Nomor pertama: $contoh',

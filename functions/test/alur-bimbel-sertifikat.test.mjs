@@ -381,7 +381,7 @@ describe("sertifikat bimbel: calon, siapkan, tautan, buka, ubah, cabut", () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("program.sertifikat lewat kelolaProgram", () => {
-  test("program selesai: hanya sertifikat yang boleh diubah; templat salah ditolak; salin mematikan sakelar", async () => {
+  test("program selesai: pengaturan sertifikat tetap bisa diubah, judul tidak; templat salah ditolak; salinan mulai tanpa templat (A-210)", async () => {
     const pid = idBaru("srt-selesai");
     const { sertifikat: _, ...tanpaSertifikat } = { ...PROGRAM, status: "selesai", uji: false };
     await tulis(`program/${pid}`, tanpaSertifikat);
@@ -398,7 +398,7 @@ describe("program.sertifikat lewat kelolaProgram", () => {
     const g = await galatDari(admin.panggil("kelolaProgram", { aksi: "simpan", programId: pid, perubahan: { sertifikat: { templatNomor: "KK/2027", terbuka: true } } }));
     assert.equal(g.code, "invalid-argument");
     const salin = await admin.panggil("kelolaProgram", { aksi: "salin", sumberId: pid, judul: "Salinan bersertifikat", mulaiFase1Baru: "2028-03-06", uji: true });
-    assert.deepEqual((await baca(`program/${salin.programId}`)).sertifikat, { templatNomor: TEMPLAT, terbuka: false });
+    assert.equal("sertifikat" in (await baca(`program/${salin.programId}`)), false, "nomornya memuat angkatan dan tahun program lama");
   });
 });
 

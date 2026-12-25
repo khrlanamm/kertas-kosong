@@ -1403,6 +1403,12 @@ describe("susunPerubahanSalinan", () => {
     }
   });
 
+  test("templat nomor sertifikat tidak ikut: nomornya memuat angkatan dan tahun program lama (A-210)", () => {
+    const { perubahan } = susunPerubahanSalinan({ ...SUMBER(), sertifikat: { templatNomor: "{n}/KK/UTBK/2027", terbuka: true } }, "Baru", "2027-06-07");
+    assert.equal("sertifikat" in perubahan, false);
+    assert.equal("sertifikat" in harusOk(buat("bimbel", perubahan)).dokumenBaru, false);
+  });
+
   test("hasilnya lolos periksaProgram sebagai program baru: draf, penghitung 0, uji dari parameter, berakhir minimal terpenuhi", () => {
     const { perubahan } = susunPerubahanSalinan(SUMBER(), "Baru", "2027-06-07");
     const h = harusOk(buat("bimbel", perubahan, { uji: false }));
