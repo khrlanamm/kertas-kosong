@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/widgets.dart' show BuildContext, VoidCallback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../util/bimbel/kesiapan_ui.dart';
+import '../../../../util/bimbel/tanggal_lewat.dart';
 
 /// Jeda sebelum kesiapan dimuat ulang sendiri. Buat pertemuan dan simpan jadwal mengubah puluhan dokumen yang datang bertahap;
 /// server cukup memeriksa sekali, sesudah yang terakhir.
@@ -40,6 +42,14 @@ VoidCallback penyegarKesiapan(BuildContext context, String programId) {
   final wadah = ProviderScope.containerOf(context, listen: false);
   return () => wadah.invalidate(kesiapanProgramProvider(programId));
 }
+
+/// [tampilan] ditambah yang diperiksa portal sendiri: jenjang yang belum dipilih, dan tanggal draf yang sudah lewat. Jam hanya
+/// dibaca untuk draf.
+TampilanKesiapan kesiapanLengkap(WidgetRef ref, ProgramBimbel p, TampilanKesiapan tampilan) => tambahButirJenjang(
+  tampilan,
+  [for (final r in p.peranTanpaJenjang) r.nilai],
+  peringatan: p.status == StatusProgram.draf ? butirTanggalLewat(p, ref.watch(jamServerProvider).sekarang()) : const [],
+);
 
 /// Pilihan admin membuka atau melipat panel kesiapan satu program: null = belum memilih (panel terbuka sendiri hanya bila ada
 /// penghalang). Sengaja tidak autoDispose: pilihan diingat selama sesi, juga saat editor ditutup lalu dibuka lagi.

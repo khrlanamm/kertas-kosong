@@ -8,6 +8,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart' show HasilPratinjauHapus;
 import '../../../tema.dart';
 import '../../../util/bimbel/kesiapan_ui.dart';
+import '../../../util/bimbel/tanggal_lewat.dart';
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -68,7 +69,10 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final ya = await konfirmasi(
       context,
       judul: 'Terbitkan program?',
-      isi: 'Program akan tampil di portal dan pendaftaran mengikuti tanggal buka dan tutup yang sudah diatur. Kamu masih bisa mengembalikannya ke draf selama belum ada pendaftar.',
+      isi: [
+        'Program akan tampil di portal dan pendaftaran mengikuti tanggal buka dan tutup yang sudah diatur. Kamu masih bisa mengembalikannya ke draf selama belum ada pendaftar.',
+        for (final b in butirTanggalLewat(_p, ref.read(jamServerProvider).sekarang())) b.pesan,
+      ].join('\n\n'),
       ya: 'Terbitkan',
     );
     if (!ya || !mounted) return;

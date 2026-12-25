@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
@@ -59,6 +60,7 @@ ProgramBimbel programContohPanel({
   JenisProgram jenis = JenisProgram.bimbel,
   List<String> jenjang = const ['sma'],
   StatusProgram status = StatusProgram.draf,
+  DateTime? berakhir,
 }) => ProgramBimbel(
   id: pid,
   jenis: jenis,
@@ -68,6 +70,7 @@ ProgramBimbel programContohPanel({
   mapel: const [Mapel(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU')],
   fase: const [Fase(no: 1, nama: 'Fase 1')],
   aturanPerPeran: {PeranProgram.peserta: AturanPeran(jenjang: jenjang)},
+  berakhir: berakhir,
 );
 
 class Suasana {
@@ -176,6 +179,8 @@ final lipat = find.byKey(const Key('lipat-kesiapan'));
 Finder grup(String langkah) => find.byKey(Key('grup-kesiapan-$langkah'));
 
 void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
   group('keadaan', () {
     testWidgets('siap: status siap terbit, ringkas (terlipat), bisa dibuka', (tester) async {
       final s = siapkan(hasilSiap());
@@ -311,6 +316,20 @@ void main() {
       expect(find.byType(Card), findsNothing);
       expect(s.jumlahPanggilan, 0);
     });
+  });
+
+  testWidgets('draf yang tanggalnya sudah lewat: diperingatkan walaupun server bilang siap', (tester) async {
+    final s = siapkan(hasilSiap());
+    s.repo.isiProgram(pid, programContohPanel(berakhir: DateTime.utc(2020, 3, 2)));
+    final r = PerekamLangkah();
+    await tampil(tester, s, padaLangkah: r.call);
+    await tester.pumpAndSettle();
+    expect(find.text('Siap terbit, ada peringatan'), findsOneWidget);
+    await tester.tap(lipat);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Program sudah berakhir sejak 2 Maret 2020, jadi tidak ada yang bisa mendaftar atau absen. Periksa tahunnya.', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Buka Info'));
+    expect(r.dibuka, [('info', null)]);
   });
 
   // `kesiapan` di server tidak memuat jenjang, padahal tanpa jenjang program tidak bisa diterbitkan (A-164).

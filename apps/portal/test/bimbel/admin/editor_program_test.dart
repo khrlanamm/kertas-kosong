@@ -552,6 +552,21 @@ void main() {
     expect(find.byKey(const Key('sedang-dibuka-info')), findsOneWidget);
   });
 
+  testWidgets('draf yang pendaftarannya sudah tutup: peringatan di panel dan lencana di tab perannya', (tester) async {
+    final p = programDraf();
+    Future<void> buka(DateTime sekarang) =>
+        pasangAdmin(tester, repo: _repo(p), fungsi: fungsiEditor(), lokasi: '/admin/program/${p.id}?tab=pendaftaran', lebar: 1280, tinggi: 1000, sekarang: sekarang);
+    final lencana = find.byKey(const ValueKey('lencana-kesiapan-tentor'));
+    await buka(DateTime.utc(2027, 2, 20));
+    expect(lencana, findsNothing);
+    await buka(DateTime.utc(2027, 2, 21));
+    expect(lencana, findsOneWidget);
+    await ketuk(tester, find.byKey(const Key('lipat-kesiapan')));
+    expect(find.textContaining('Pendaftaran tentor sudah ditutup sejak 20 Februari 2027.', findRichText: true), findsOneWidget);
+    await ketuk(tester, find.text('Buka tab Tentor'));
+    expect(find.text('Pendaftaran Tentor'), findsOneWidget);
+  });
+
   testWidgets('Hadiah: kampanye baru yang sudah diisi menahan pindah langkah; yang masih kosong tidak', (tester) async {
     await _buka(tester, programUbah(), tab: 'hadiah');
     await ketuk(tester, find.text('Buat kampanye'));
