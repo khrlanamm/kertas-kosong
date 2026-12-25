@@ -50,7 +50,7 @@ String teksJumlahHadir(List<Absen> daftar) {
 
 /// Daftar hadir satu pertemuan: nama tampil, kelas asal, penanda lintas kelas, dan waktu. Nama diambil dari skor semua
 /// peserta (absen tidak menyimpan nama) dan dibentuk menurut `program.tampilNama`. Paling banyak [batasBarisKehadiran] baris.
-class DaftarKehadiran extends ConsumerStatefulWidget {
+class DaftarKehadiran extends ConsumerWidget {
   const DaftarKehadiran({super.key, required this.program, required this.pertemuanId, required this.uidSaya, this.mulai});
 
   final ProgramBimbel program;
@@ -63,32 +63,7 @@ class DaftarKehadiran extends ConsumerStatefulWidget {
   final String uidSaya;
 
   @override
-  ConsumerState<DaftarKehadiran> createState() => _DaftarKehadiranState();
-}
-
-class _DaftarKehadiranState extends ConsumerState<DaftarKehadiran> {
-  /// Kumpulan uid tanpa nama yang sudah pernah memicu pembacaan ulang skor (mencegah putaran tanpa akhir).
-  String _namaDicoba = '';
-
-  /// Peserta yang baru absen pertama kali belum ada di skor yang dibaca saat halaman dibuka: baca ulang sekali per kumpulan.
-  void _periksaNama(List<Absen> daftar, AsyncValue<List<Skor>> skor) {
-    if (!skor.hasValue || skor.isLoading) return;
-    final ada = {for (final s in skor.requireValue) s.uid};
-    final hilang = [for (final a in daftar) if (!ada.contains(a.uid)) a.uid]..sort();
-    final kunci = hilang.join(',');
-    if (hilang.isEmpty || kunci == _namaDicoba) return;
-    _namaDicoba = kunci;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.invalidate(skorSemuaProvider(widget.program.id));
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final program = widget.program;
-    final pertemuanId = widget.pertemuanId;
-    final mulai = widget.mulai;
-    final uidSaya = widget.uidSaya;
+  Widget build(BuildContext context, WidgetRef ref) {
     final kunci = (pid: program.id, pertemuanId: pertemuanId);
     final absen = ref.watch(absenPertemuanProvider(kunci));
     final skor = ref.watch(skorSemuaProvider(program.id));
@@ -100,14 +75,13 @@ class _DaftarKehadiranState extends ConsumerState<DaftarKehadiran> {
         if (daftar.isEmpty) {
           return Text('Belum ada yang hadir di pertemuan ini.', style: redup);
         }
-        _periksaNama(daftar, skor);
-        final nama = {for (final s in skor.value ?? const []) s.uid: s.nama};
         final urut = [...daftar]
           ..sort((a, b) {
             final c = (a.waktu?.millisecondsSinceEpoch ?? 0).compareTo(b.waktu?.millisecondsSinceEpoch ?? 0);
             return c != 0 ? c : a.uid.compareTo(b.uid);
           });
         final tampil = urut.take(batasBarisKehadiran).toList();
+        final nama = pantauNama(ref, program.id, skor, [for (final a in tampil) a.uid]).nama;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -133,7 +107,7 @@ class _DaftarKehadiranState extends ConsumerState<DaftarKehadiran> {
     );
   }
 
-  String _namaTampil(String? nama) => labelNama(namaTampil(nama ?? '', widget.program.tampilNama.nilai));
+  String _namaTampil(String? nama) => labelNama(namaTampil(nama ?? '', program.tampilNama.nilai));
 }
 
 class _BarisHadir extends StatelessWidget {

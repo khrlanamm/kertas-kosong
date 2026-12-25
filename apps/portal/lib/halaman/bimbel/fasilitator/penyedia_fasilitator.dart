@@ -27,13 +27,6 @@ final abstrakPertemuanProvider = StreamProvider.autoDispose.family<List<Abstrak>
   retry: _tanpaUlang,
 );
 
-/// Skor semua peserta program (dibaca sekali): sumber nama tampil dan kelas. `absen` dan `abstrak` tidak menyimpan nama.
-/// Layar memanggil `ref.invalidate` bila ada peserta baru yang belum punya baris skor.
-final skorSemuaProvider = FutureProvider.autoDispose.family<List<Skor>, String>(
-  (ref, programId) => ref.watch(repoBimbelProvider).ambilPeringkat(programId),
-  retry: _tanpaUlang,
-);
-
 /// Alamat asal aplikasi (`https://host`) untuk tautan di kode QR. Kosong di luar browser (mis. uji), tempat `Uri.base`
 /// bukan alamat http(s); QR lalu menampilkan "belum tersedia" dan kode 6 digit tetap bisa dipakai.
 final asalAplikasiProvider = Provider<String>((ref) {

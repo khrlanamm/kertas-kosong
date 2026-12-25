@@ -1,16 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart' show Hadiah;
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
+import 'package:portal/data/model.dart' show Pengguna;
+import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/peserta/kartu_poin.dart' show KartuPoin;
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
+import 'package:portal/halaman/bimbel/peserta/provider_peserta.dart' show agenPenggunaProvider;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/umum.dart';
 
 import '../bantu/bantu_seminar.dart';
+import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_peserta.dart';
@@ -265,6 +270,80 @@ void main() {
     await ketuk(tester, find.byTooltip('Segarkan peringkat'));
     expect(find.text('300+'), findsNothing);
     expect(find.text('dari 2 peserta'), findsOneWidget);
+  });
+
+  group('peringkat dipakai lagi selama 5 menit (A-215)', () {
+    final kunci = KunciRepo.peringkat(idProgramContoh);
+
+    Future<(FakeRepoBimbel, Future<void> Function())> buka(WidgetTester tester, {bool gagal = false}) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo);
+      if (gagal) repo.gagal(kunci, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      return (
+        repo,
+        () async {
+          router.go('/jadwal');
+          await tester.pumpAndSettle();
+          expect(find.text('Halaman jadwal'), findsOneWidget);
+          router.go('/beranda');
+          await tester.pumpAndSettle();
+        },
+      );
+    }
+
+    int dibaca(FakeRepoBimbel repo) => repo.diambil.where((k) => k == kunci).length;
+
+    testWidgets('kembali ke beranda tidak membaca ulang semua skor; sesudah 5 menit dibaca lagi', (tester) async {
+      final (repo, pergiLaluKembali) = await buka(tester);
+      await pergiLaluKembali();
+      expect(find.text('dari 4 peserta'), findsOneWidget);
+      expect(dibaca(repo), 1);
+      await tester.pump(const Duration(minutes: 5));
+      expect(dibaca(repo), 1, reason: 'selama beranda terbuka tidak dibaca ulang sendiri');
+      await pergiLaluKembali();
+      expect(dibaca(repo), 2);
+    });
+
+    testWidgets('Segarkan membaca lagi, dan hasil barunya yang dipakai sesudahnya', (tester) async {
+      final (repo, pergiLaluKembali) = await buka(tester);
+      repo.isiPeringkat(idProgramContoh, [skorUji('u1', 'Ayu P.', 'B', 50), skorUji(uidPesertaContoh, 'Rani C.', 'A', 60)]);
+      await ketuk(tester, find.byTooltip('Segarkan peringkat'));
+      expect(dibaca(repo), 2);
+      await pergiLaluKembali();
+      expect(find.text('dari 2 peserta'), findsOneWidget);
+      expect(dibaca(repo), 2);
+    });
+
+    testWidgets('sesudah absen sendiri, posisinya dibaca lagi begitu kembali ke beranda', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo);
+      final jam = JamGeser(sekarangUji);
+      addTearDown(jam.tutup);
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAbsen, jawabanAbsen());
+      final router = await pasangBeranda(
+        tester,
+        repo: repo,
+        fungsi: fungsi,
+        tinggi: tinggiPenuh,
+        tambahan: [...jam.overrides, penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(penggunaUji())), agenPenggunaProvider.overrideWithValue('')],
+      );
+      expect(dibaca(repo), 1);
+      router.go(lokasiAbsenToken);
+      await tester.pumpAndSettle();
+      expect(find.text('Absen berhasil'), findsOneWidget);
+      await ketuk(tester, find.text('Ke beranda'));
+      expect(find.text('Posisimu'), findsOneWidget);
+      expect(dibaca(repo), 2);
+    });
+
+    testWidgets('yang gagal dibaca tidak disimpan', (tester) async {
+      final (repo, pergiLaluKembali) = await buka(tester, gagal: true);
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      repo.isiPeringkat(idProgramContoh, [skorUji(uidPesertaContoh, 'Rani C.', 'A', 60)]);
+      await pergiLaluKembali();
+      expect(find.text('dari 1 peserta'), findsOneWidget);
+    });
   });
 
   testWidgets('belum punya skor: pesan ajakan absen', (tester) async {

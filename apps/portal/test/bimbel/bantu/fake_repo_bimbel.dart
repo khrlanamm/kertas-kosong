@@ -162,7 +162,15 @@ class FakeRepoBimbel implements RepoBimbel {
 
   Stream<T> _alir<T>(String kunci) => _ambil(kunci).alir<T>();
 
+  /// Kunci [KunciRepo] yang dibaca lewat metode `ambil...`, urut waktu.
+  final List<String> diambil = [];
+
+  /// Pembacaan `ambil...` untuk kunci ini menunggu completer-nya (keadaan memuat).
+  final Map<String, Completer<void>> tahanAmbil = {};
+
   Future<T> _ambilNilai<T>(String kunci, T bawaan) async {
+    diambil.add(kunci);
+    await tahanAmbil[kunci]?.future;
     final s = _ambil(kunci);
     final g = s.galat;
     if (g != null) throw g;

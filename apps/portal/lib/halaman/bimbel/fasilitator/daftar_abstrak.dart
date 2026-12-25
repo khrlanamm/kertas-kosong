@@ -13,6 +13,7 @@ import '../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show pantauNama, skorSemuaProvider;
 import '../../../widget/umum.dart';
 import 'penyedia_fasilitator.dart';
 
@@ -39,19 +40,7 @@ class DaftarAbstrak extends ConsumerStatefulWidget {
 }
 
 class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
-  String _kunciNamaDicoba = '';
-
   KunciPertemuan get _kunci => (programId: widget.program.id, pertemuanId: widget.pertemuan.id);
-
-  void _periksaNama(List<Abstrak> daftar, Map<String, String> nama) {
-    final hilang = [for (final a in daftar) if (!nama.containsKey(a.uid)) a.uid]..sort();
-    final kunci = hilang.join(',');
-    if (hilang.isEmpty || kunci == _kunciNamaDicoba) return;
-    _kunciNamaDicoba = kunci;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.invalidate(skorSemuaProvider(widget.program.id));
-    });
-  }
 
   /// Buang catatan yang tidak bisa dikirim lagi (abstraknya sudah tidak ada, atau programnya berakhir) atau yang sudah tersimpan,
   /// supaya halaman tidak bertanya tentang tulisan yang tidak terlihat di mana pun. Abstrak yang baru ditinjau bisa sampai
@@ -76,8 +65,7 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
           loading: () => const Padding(padding: EdgeInsets.all(Jarak.s6), child: Memuat(pesan: 'Memuat abstrak...')),
           error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(abstrakPertemuanProvider(_kunci))),
           data: (semua) {
-            final nama = {for (final s in skor.value ?? const <Skor>[]) s.uid: s.nama};
-            _periksaNama(semua, nama);
+            final nama = pantauNama(ref, widget.program.id, skor, [for (final a in semua) a.uid]).nama;
             _buangCatatanUsang(semua);
             final menunggu = [for (final a in semua) if (a.status == StatusAbstrak.diajukan) a]
               ..sort((a, b) => (a.dibuat?.millisecondsSinceEpoch ?? 0).compareTo(b.dibuat?.millisecondsSinceEpoch ?? 0));

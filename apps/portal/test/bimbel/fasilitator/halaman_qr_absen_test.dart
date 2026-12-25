@@ -505,6 +505,53 @@ void main() {
       expect(find.text('(tanpa nama)'), findsOneWidget);
     });
 
+    group('nama peserta yang baru pertama kali hadir (A-215)', () {
+      final semua = KunciRepo.peringkat(idProgramContoh);
+      String satu(String uid) => KunciRepo.skorSaya(idProgramContoh, uid);
+
+      testWidgets('dua pendatang: daftar skor dibaca sekali, dan skor masing-masing sekali', (tester) async {
+        final env = dua();
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(env.repo.diambil, [semua], reason: 'absen yang termuat lebih dulu tidak mengulang pembacaan skor');
+
+        final hadir = [
+          buatAbsen('uid-peserta-2', waktu: mulaiUji.add(const Duration(minutes: 12))),
+          buatAbsen('uid-peserta-1', kelasAsal: 'B', lintas: true, waktu: mulaiUji.add(const Duration(minutes: 5))),
+        ];
+        for (final (uid, nama) in const [('uid-peserta-3', 'Rina P.'), ('uid-peserta-4', 'Tono W.')]) {
+          env.repo.isiSkorSaya(idProgramContoh, uid, buatSkor(uid, nama));
+          hadir.add(buatAbsen(uid, waktu: mulaiUji.add(const Duration(minutes: 20))));
+          env.repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', [...hadir]);
+          await tester.pumpAndSettle();
+          expect(find.text(nama), findsOneWidget);
+        }
+        expect(find.text('(tanpa nama)'), findsNothing);
+        expect(env.repo.diambil, [semua, satu('uid-peserta-3'), satu('uid-peserta-4')]);
+      });
+
+      testWidgets('daftar skor yang gagal dibaca dicoba lagi sendiri, begitu juga skor satu orang', (tester) async {
+        const putus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+        final env = _terbuka();
+        env.isiPertemuanSaya('A_pu_1', absen: [buatAbsen('uid-peserta-1'), buatAbsen('uid-baru')]);
+        env.repo.gagal(semua, putus);
+        env.repo.gagal(satu('uid-baru'), putus);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(find.text('(tanpa nama)'), findsNWidgets(2));
+
+        env.repo.isiPeringkat(idProgramContoh, [buatSkor('uid-peserta-1', 'Budi S.')]);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.text('Budi S.'), findsOneWidget);
+        expect(find.text('(tanpa nama)'), findsOneWidget);
+
+        env.repo.isiSkorSaya(idProgramContoh, 'uid-baru', buatSkor('uid-baru', 'Rina P.'));
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.text('Rina P.'), findsOneWidget);
+        expect(find.text('(tanpa nama)'), findsNothing);
+      });
+    });
+
     testWidgets('galat memuat daftar hadir ditampilkan dengan coba lagi', (tester) async {
       final env = _terbuka();
       env.repo.gagal(KunciRepo.absenPertemuan(idProgramContoh, 'A_pu_1'), const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
@@ -828,6 +875,16 @@ void main() {
       expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
       final tombol = tester.widget<FilledButton>(find.ancestor(of: find.text('Terima (+5 poin)'), matching: find.byType(FilledButton)));
       expect(tombol.onPressed, isNotNull);
+    });
+
+    testWidgets('abstrak dari yang belum ada di daftar skor: skornya sendiri yang dibaca, bukan seluruh daftar lagi (A-215)', (tester) async {
+      final env = denganAbstrak();
+      await env.pasang(tester);
+      env.repo.isiSkorSaya(idProgramContoh, 'uid-peserta-3', buatSkor('uid-peserta-3', 'Rina P.'));
+      env.repo.isiAbstrakPertemuan(idProgramContoh, 'A_pu_1', [buatAbstrak('uid-peserta-1'), buatAbstrak('uid-peserta-3')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Rina P.'), findsOneWidget);
+      expect(env.repo.diambil, [KunciRepo.peringkat(idProgramContoh), KunciRepo.skorSaya(idProgramContoh, 'uid-peserta-3')]);
     });
 
     testWidgets('tidak ada yang menunggu', (tester) async {

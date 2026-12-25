@@ -14,6 +14,7 @@ import '../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../util/saring.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show pantauNama, skorSemuaProvider;
 import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -102,9 +103,6 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
 
   /// Baris yang sedang tampil, per uid.
   final Map<String, GlobalKey<_BarisHadirState>> _kunciBaris = {};
-
-  /// Kunci kumpulan uid tanpa nama yang sudah pernah memicu pembacaan ulang skor (mencegah putaran tanpa akhir).
-  String _kunciNamaDicoba = '';
 
   /// Uid yang kolom bonusnya sedang berfokus.
   final Set<String> _fokusBonus = {};
@@ -251,22 +249,10 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       loading: () => const Padding(padding: EdgeInsets.all(Jarak.s6), child: Memuat(pesan: 'Memuat daftar hadir...')),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(_kunci))),
       data: (daftar) {
-        final nama = {for (final s in skor.value ?? const <Skor>[]) s.uid: s.nama};
-        _periksaNama(daftar, nama);
-        return _isi(context, _urutkan(daftar), nama);
+        final peserta = pantauNama(ref, widget.program.id, skor, [for (final a in daftar) a.uid]);
+        return _isi(context, _urutkan(daftar), peserta.nama);
       },
     );
-  }
-
-  /// Peserta yang baru absen belum tentu ada di skor yang dibaca sebelumnya: baca ulang sekali per kumpulan uid.
-  void _periksaNama(List<Absen> daftar, Map<String, String> nama) {
-    final hilang = [for (final a in daftar) if (!nama.containsKey(a.uid)) a.uid]..sort();
-    final kunci = hilang.join(',');
-    if (hilang.isEmpty || kunci == _kunciNamaDicoba) return;
-    _kunciNamaDicoba = kunci;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.invalidate(skorSemuaProvider(widget.program.id));
-    });
   }
 
   Widget _isi(BuildContext context, List<Absen> daftar, Map<String, String> nama) {

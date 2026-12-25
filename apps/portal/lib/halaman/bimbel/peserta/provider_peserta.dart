@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -31,11 +33,21 @@ final koreksiSayaProvider = StreamProvider.autoDispose.family<List<Koreksi>, Kun
   retry: _tanpaUlang,
 );
 
-/// Daftar skor (maks. 300 baris, menurut poin) diambil SEKALI. Segarkan dengan `ref.invalidate`.
-final peringkatPesertaProvider = FutureProvider.autoDispose.family<List<Skor>, String>(
-  (ref, programId) => ref.watch(repoBimbelProvider).ambilPeringkat(programId),
-  retry: _tanpaUlang,
-);
+/// Lama daftar skor beranda dipakai lagi, supaya bolak-balik ke halaman lain tidak membaca ulang skor semua peserta.
+const Duration masaPeringkat = Duration(minutes: 5);
+
+/// Daftar skor (maks. 300 baris, menurut poin) diambil SEKALI dan disimpan [masaPeringkat], juga selama beranda ditinggalkan.
+/// Segarkan dengan `ref.invalidate`.
+final peringkatPesertaProvider = FutureProvider.autoDispose.family<List<Skor>, String>((ref, programId) async {
+  final daftar = await ref.watch(repoBimbelProvider).ambilPeringkat(programId);
+  // Hanya yang berhasil dibaca yang disimpan; yang gagal dibaca lagi begitu beranda dibuka.
+  if (ref.mounted) {
+    final simpanan = ref.keepAlive();
+    final habis = Timer(masaPeringkat, simpanan.close);
+    ref.onDispose(habis.cancel);
+  }
+  return daftar;
+}, retry: _tanpaUlang);
 
 /// Jam server yang berdetak tiap detik, diturunkan dari [detakDetikProvider]. Sebelum detak pertama memakai
 /// [jamServerProvider], jadi jam perangkat mentah tidak pernah dipakai langsung.

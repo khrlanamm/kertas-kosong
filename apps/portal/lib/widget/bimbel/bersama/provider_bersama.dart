@@ -63,11 +63,46 @@ final abstrakSayaProvider = StreamProvider.autoDispose.family<List<Abstrak>, Kun
   retry: _tanpaUlang,
 );
 
-/// Semua skor program (sumber nama tampil untuk daftar hadir), diambil sekali.
+/// Nama peserta yang gagal dibaca dicoba lagi sendiri, paling banyak lima kali (2, 4, 8, 16, lalu 32 detik): daftar hadir dan abstrak
+/// tetap tampil tanpa nama, jadi tidak ada galat dengan tombol "Coba lagi" untuknya.
+Duration? _ulangNama(int percobaan, Object galat) => percobaan < 5 ? Duration(seconds: 2 << percobaan) : null;
+
+/// Semua skor program, diambil sekali: sumber nama tampil, karena `absen` dan `abstrak` tidak menyimpan nama. Yang tidak ada di sini
+/// dibaca satu per satu lewat [skorSatuProvider].
 final skorSemuaProvider = FutureProvider.autoDispose.family<List<Skor>, String>(
   (ref, pid) => ref.watch(repoBimbelProvider).ambilPeringkat(pid),
-  retry: _tanpaUlang,
+  retry: _ulangNama,
 );
+
+/// Skor satu orang, diambil sekali; null bila tidak ada. Orang di daftar hadir yang tidak punya skor bukan peserta lagi: absen selalu
+/// ditulis bersama skornya, dan skornya dihapus begitu pendaftarannya tidak diterima.
+final skorSatuProvider = FutureProvider.autoDispose.family<Skor?, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).ambilSkorSaya(k.pid, k.uid),
+  retry: _ulangNama,
+);
+
+/// Nama tampil per uid, dan uid yang sudah pasti tidak punya skor. Yang masih dimuat atau gagal dibaca tidak ada di keduanya.
+typedef NamaPeserta = ({Map<String, String> nama, Set<String> tanpaSkor});
+
+/// Nama tampil orang-orang di [uid] menurut [semua] (isi [skorSemuaProvider]). Yang belum ada di sana, misalnya karena baru pertama
+/// kali hadir, dibaca skornya sendiri, jadi satu pendatang tidak membaca ulang seluruh daftar. Hanya dipanggil di dalam `build`.
+NamaPeserta pantauNama(WidgetRef ref, String pid, AsyncValue<List<Skor>> semua, Iterable<String> uid) {
+  final nama = {for (final s in semua.value ?? const <Skor>[]) s.uid: s.nama};
+  final tanpaSkor = <String>{};
+  if (semua.hasValue) {
+    for (final u in uid) {
+      if (nama.containsKey(u)) continue;
+      final satu = ref.watch(skorSatuProvider((pid: pid, uid: u)));
+      if (!satu.hasValue) continue;
+      if (satu.value case final s?) {
+        nama[u] = s.nama;
+      } else {
+        tanpaSkor.add(u);
+      }
+    }
+  }
+  return (nama: nama, tanpaSkor: tanpaSkor);
+}
 
 DateTime _bulatkanMenit(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);
 

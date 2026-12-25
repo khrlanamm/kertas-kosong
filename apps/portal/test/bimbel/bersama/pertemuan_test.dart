@@ -313,6 +313,17 @@ void main() {
       expect(find.text('(tanpa nama)'), findsNWidgets(3));
     });
 
+    testWidgets('yang baru pertama kali hadir: skornya sendiri yang dibaca, daftar skor tetap sekali (A-215)', (tester) async {
+      final l = await _pasang(tester, absen: absen.sublist(0, 2), skor: skor.sublist(0, 2));
+      expect(l.repo.peringkatDibaca, hasLength(1));
+      l.repo.isiSkorSaya(idProgramContoh, 'u3', skor.last);
+      l.repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', absen);
+      await tester.pumpAndSettle();
+      expect(find.text('Budi S.'), findsOneWidget);
+      expect(l.repo.peringkatDibaca, hasLength(1));
+      expect(l.repo.diambil.where((k) => k.startsWith('skorSaya:')), [KunciRepo.skorSaya(idProgramContoh, 'u3')]);
+    });
+
     testWidgets('nama diambil dari skor, bukan dari nama lengkap keanggotaan', (tester) async {
       await _pasang(tester, absen: absen, skor: skor);
       expect(find.textContaining('Lengkap'), findsNothing);

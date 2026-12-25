@@ -251,6 +251,8 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
         hasil = await fungsi.absen(programId: programId, pertemuanId: pertemuanId, kode: kode);
       }
       if (!mounted) return;
+      // Poinnya berubah: beranda membaca lagi posisinya, bukan memakai daftar yang masih disimpan.
+      ref.invalidate(peringkatPesertaProvider(programId));
       setState(() {
         _hasil = hasil;
         _mengirim = false;
