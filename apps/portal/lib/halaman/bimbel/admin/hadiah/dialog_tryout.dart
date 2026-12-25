@@ -10,6 +10,7 @@ import '../../../../data/providers.dart' show semuaUjianProvider, sesiUjianProvi
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/peringkat_tryout.dart';
+import '../../../../util/waktu.dart' show formatSkor;
 import '../../../../widget/umum.dart';
 import '../../../admin/status_tryout.dart' show pesanBelumAdaSkor;
 import 'susunan_hadiah.dart';
@@ -151,8 +152,8 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
                 title: Text('${c.peringkat}. ${c.sesi.nama.isEmpty ? 'Tanpa nama' : c.sesi.nama}'),
                 subtitle: Text(
                   c.peserta
-                      ? 'Skor ${c.sesi.skorRata!.toStringAsFixed(2).replaceAll('.', ',')}${c.kelas == null ? '' : ' · Kelas ${c.kelas}'}'
-                      : 'Skor ${c.sesi.skorRata!.toStringAsFixed(2).replaceAll('.', ',')} · Bukan peserta program',
+                      ? 'Skor ${formatSkor(c.sesi.skorRata!, desimal: 2)}${c.kelas == null ? '' : ' · Kelas ${c.kelas}'}'
+                      : 'Skor ${formatSkor(c.sesi.skorRata!, desimal: 2)} · Bukan peserta program',
                 ),
               ),
             if (calon.length > tampil.length) Text('Hanya $_barisMaks teratas yang ditampilkan.', style: tema.bodySmall),

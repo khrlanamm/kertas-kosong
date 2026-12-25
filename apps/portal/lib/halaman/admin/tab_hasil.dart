@@ -344,7 +344,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                             DataCell(Text(x.sekolah)),
                             for (final s in u.subtes) DataCell(Text(_sel(x.hasil[s.id]))),
                             DataCell(Text(x.hasil.isEmpty ? '-' : '${x.totalBenar}')),
-                            DataCell(Text(x.skorRata == null ? '-' : formatAngka(x.skorRata!, desimal: 2))),
+                            DataCell(Text(x.skorRata == null ? '-' : formatSkor(x.skorRata!, desimal: 2))),
                             DataCell(
                               x.pelanggaran == 0
                                   ? const Text('0')
@@ -428,6 +428,6 @@ class _TabHasilState extends ConsumerState<TabHasil> {
 
   String _sel(HasilSubtes? h) {
     if (h == null) return '-';
-    return h.skor != null ? '${h.skor!.toStringAsFixed(0)} (${h.benar})' : '${h.benar}/${h.jumlah}';
+    return h.skor != null ? '${formatSkor(h.skor!)} (${h.benar})' : '${h.benar}/${h.jumlah}';
   }
 }

@@ -187,7 +187,7 @@ class _Isi extends ConsumerWidget {
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.emoji_events_outlined, color: Warna.tinta700),
-                    title: Text('Skor rata-rata: ${formatAngka(sesi!.skorRata!, desimal: 2)}'),
+                    title: Text('Skor rata-rata: ${formatSkor(sesi!.skorRata!, desimal: 2)}'),
                     subtitle: Text(
                       ujian.skorMetode == MetodeSkor.irt
                           ? 'Estimasi skala UTBK, bukan skor resmi SNPMB.'
@@ -330,7 +330,7 @@ class _KartuSubtes extends StatelessWidget {
         hasil == null
             ? const Label('Selesai', nada: Nada.sukses)
             : Label(
-                skor != null ? 'Skor ${formatAngka(skor, desimal: 0)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
+                skor != null ? 'Skor ${formatSkor(skor)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
                 nada: Nada.info,
               ),
       _StatusSubtes.aktif => FilledButton(onPressed: bisa ? () => onMulai(true) : null, child: const Text('Lanjutkan')),

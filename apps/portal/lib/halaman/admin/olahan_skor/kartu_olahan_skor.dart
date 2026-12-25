@@ -209,7 +209,7 @@ class _KartuOlahanSkorState extends ConsumerState<KartuOlahanSkor> {
       if (o.gabungan.peserta == 0)
         const Text('Tidak ada skor rata-rata, karena ada subtes tanpa skor skala.')
       else ...[
-        Text('Rata-rata ${formatAngka(o.gabungan.rata)}, terendah ${formatAngka(o.gabungan.min)}, tertinggi ${formatAngka(o.gabungan.maks)}.'),
+        Text('Rata-rata ${formatSkor(o.gabungan.rata)}, terendah ${formatSkor(o.gabungan.min)}, tertinggi ${formatSkor(o.gabungan.maks)}.'),
         const SizedBox(height: Jarak.s2),
         HistogramSkor(judul: 'Sebaran skor rata-rata', kotak: o.gabungan.histogram),
       ],

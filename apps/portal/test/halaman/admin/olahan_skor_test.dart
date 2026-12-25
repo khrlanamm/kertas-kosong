@@ -256,6 +256,13 @@ void main() {
       expect(find.textContaining('Rasch: hanya tingkat kesulitan soal'), findsOneWidget);
     });
 
+    testWidgets('skor penuh ditulis 1000, tanpa titik ribuan (A-224)', (tester) async {
+      final penuh = {...ringkasanContoh(), 'maks': 1000};
+      await _pasang(tester, olahan: olahanContoh(peserta: 1, lain: {'gabungan': penuh, 'subtes': [{...subtesContoh('pu'), 'skor': penuh}]}));
+      expect(find.text('Rata-rata 500, terendah 232, tertinggi 1000.'), findsOneWidget);
+      expect(find.text('120 peserta · skor 232 sampai 1000'), findsOneWidget);
+    });
+
     testWidgets('subtes tanpa skor skala: tidak ada rata-rata, dan konfirmasi terbit menyebutnya', (tester) async {
       final hasil = await _pasang(
         tester,

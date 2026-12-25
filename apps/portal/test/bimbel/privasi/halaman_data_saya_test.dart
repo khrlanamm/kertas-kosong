@@ -125,6 +125,7 @@ void main() {
       expect(find.textContaining('Status: Diterima (5 poin)'), findsOneWidget);
       // Tryout dan pendaftaran lain.
       expect(find.text('Tryout UTBK Contoh'), findsOneWidget);
+      expect(find.textContaining('skor rata-rata 612,50'), findsOneWidget);
       expect(find.text('Pendaftaran di program lain'), findsOneWidget);
       expect(find.text('Seminar Contoh'), findsOneWidget);
       // Aksi dan keterangan.

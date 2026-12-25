@@ -143,7 +143,7 @@ class _DialogPesertaState extends State<_DialogPeserta> {
     final nama = namaPendekSubtes(widget.ujian, subtesId);
     final h = p.hasil[subtesId];
     if (h == null) return '$nama tidak dikerjakan';
-    return h.skor == null ? '$nama ${h.benar} benar' : '$nama ${formatAngka(h.skor!)} (${h.benar} benar)';
+    return h.skor == null ? '$nama ${h.benar} benar' : '$nama ${formatSkor(h.skor!)} (${h.benar} benar)';
   }
 
   @override

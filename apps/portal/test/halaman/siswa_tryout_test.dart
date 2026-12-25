@@ -149,6 +149,12 @@ void main() {
       expect(find.textContaining('berbobot'), findsNothing);
     });
 
+    testWidgets('skor penuh ditulis tanpa titik ribuan, sama seperti di Pembahasan dan tab Hasil (A-224)', (tester) async {
+      await pasang(tester, tryout(bulanTutup: tutupLalu, terbit: true), sesi(skor: 1000, rata: 1000));
+      expect(find.text('Skor 1000'), findsOneWidget);
+      expect(find.text('Skor rata-rata: 1000,00'), findsOneWidget);
+    });
+
     testWidgets('IRT terbit tanpa skor rata-rata: dijelaskan', (tester) async {
       await pasang(tester, tryout(bulanTutup: tutupLalu, terbit: true), sesi());
       expect(
