@@ -1285,6 +1285,9 @@ void main() {
         },
         aksi: Kontrak.aksiAmbilFotoAkunAdmin,
       );
+      dunia.repo
+        ..isiPendaftarProgram(idProgramContoh, [buatPeserta('s1', nama: 'Siti Contoh')])
+        ..isiCatatanInternal(idProgramContoh, 's1', null);
       final sebelum = _entri(tester);
       await _ke(tester, Rute.adminPengguna);
       await tester.enterText(cari, 'siti');
@@ -1304,11 +1307,22 @@ void main() {
       expect(_lokasi(tester), Rute.adminProgram);
     });
 
-    testWidgets('ponsel: pendaftaran di detail tetap langsung membuka editor programnya', (tester) async {
+    testWidgets('ponsel: pendaftaran di detail membuka orangnya di editor program; Back menutupnya, Back berikutnya ke hasil pencarian tadi (A-213)', (tester) async {
       await buka(tester);
+      final pengguna = _entri(tester);
       await ketuk(tester, find.byIcon(Icons.chevron_right).last);
       expect(find.byType(DetailPengguna), findsNothing);
-      expect(_lokasi(tester), Rute.adminProgramEditor(idProgramContoh, langkah: 'pendaftar'));
+      final editor = Rute.adminProgramEditor(idProgramContoh, langkah: 'pendaftar', bagian: 'peserta/s1');
+      expect(_lokasi(tester), editor);
+      expect(find.byType(PanelDetailPendaftar), findsOneWidget);
+
+      await _keEntri(tester, pengguna);
+      expect(find.byType(PanelDetailPendaftar), findsNothing);
+      expect(_lokasi(tester), editor);
+      await _keEntri(tester, pengguna);
+      expect(_lokasi(tester), Rute.adminPengguna);
+      expect(tester.widget<TextField>(cari).controller!.text, 'siti');
+      expect(find.text('Tono Contoh'), findsNothing);
     });
 
     testWidgets('layar lebar: Back peramban meninggalkan halaman', (tester) async {
