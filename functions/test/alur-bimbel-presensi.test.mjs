@@ -1105,8 +1105,8 @@ test("hapusHadir: hasil hitungan tidak konsisten dan skor hilang atau rusak dipu
 test("hapusHadir: absen milik bukan-peserta ditolak; tanpa absen menjawab {dihapus: false} tanpa memeriksa keanggotaan", async () => {
   const P = "pr-hapus-sasaran";
   await semai(P, {
-    peserta: [{ uid: "hs-menunggu", status: "menunggu" }, { uid: "hs-tanpa-kelas", kelas: null }, { uid: "hs-ok" }],
-    absen: [{ uid: "hs-menunggu" }, { uid: "hs-tanpa-kelas" }, { uid: "hs-ok" }],
+    peserta: [{ uid: "hs-tanpa-kelas", kelas: null }, { uid: "hs-ok" }],
+    absen: [{ uid: "hs-tanpa-kelas" }, { uid: "hs-ok" }],
   });
   const awal = await keadaan(P);
   await diTolak(hapusHadir(fasil, P, "A_pu_1", "hs-menunggu"), "failed-precondition", MSG_BUKAN_PESERTA, "menunggu dengan absen");
@@ -1117,6 +1117,34 @@ test("hapusHadir: absen milik bukan-peserta ditolak; tanpa absen menjawab {dihap
   assert.deepEqual(await keadaan(P), awal);
   assert.deepEqual(await hapusHadir(fasil, P, "A_pu_1", "hs-ok"), { dihapus: true });
 });
+test("hapusHadir: hadir orang yang bukan peserta lagi bisa dihapus tanpa menyentuh skor, dan tidak dihitung lagi bila ia diterima kembali (A-215)", async () => {
+  const P = "pr-hapus-bukan-peserta";
+  const uid = "hb-dikeluarkan";
+  const contoh = fixtureSah("pendaftar", "peserta dewasa gap year, diterima berkelas").data;
+  await semai(P, {
+    program: { jumlahPendaftar: 1 },
+    peserta: [{ uid, nama: "Tono Wijaya" }, { uid: "hb-menunggu", status: "menunggu" }],
+    absen: [{ uid, poinBonus: 3 }, { uid, pertemuanId: "A_pu_5" }, { uid: "hb-menunggu" }],
+  });
+  await tulis([[`program/${P}/pendaftar/${uid}`, { ...contoh, uid, email: `${uid}@contoh.id`, programId: P, kelas: "A", fotoPath: `foto/${P}/${uid}/formal`, data: { ...contoh.data, nama: "Tono Wijaya" } }]]);
+  const putuskan = (keputusan) => admin.panggil("kelolaPendaftar", { aksi: "putuskan", programId: P, keputusan: [{ uid, ...keputusan }] });
+
+  assert.deepEqual((await putuskan({ status: "ditolak" })).hasil, [{ uid, ok: true, peringatan: "Orang ini punya absen." }]);
+  assert.equal(await alur.baca(`program/${P}/skor/${uid}`), undefined, "penolakan menghapus skornya");
+  const r = await hapusHadir(fasil, P, "A_pu_1", uid);
+  assert.deepEqual(r, { dihapus: true });
+  keluaranSah("hapusHadir", r);
+  assert.deepEqual(await hapusHadir(fasil, P, "A_pu_1", "hb-menunggu"), { dihapus: true }, "pendaftarannya kembali menunggu");
+  const sesudah = await keadaan(P);
+  assert.deepEqual(Object.keys(sesudah.absen), [`A_pu_5_${uid}`]);
+  assert.deepEqual(sesudah.skor, {}, "tidak ada skor yang dibuat");
+  assert.deepEqual(await hapusHadir(fasil, P, "A_pu_1", uid), { dihapus: false }, "idempoten");
+
+  assert.equal((await putuskan({ status: "diterima", kelas: "A" })).hasil[0].ok, true);
+  assert.deepEqual(hitungan(await alur.baca(`program/${P}/skor/${uid}`)), { hadir: 1, lintas: 0, bonus: 0, abstrak: 0, koreksi: 0, poin: 10 });
+  await periksaSkorKonsisten(P, uid);
+});
+
 
 // ---------------------------------------------------------------------------------------------
 // cariPeserta
