@@ -53,7 +53,7 @@ class _DialogPeringkatTryoutState extends ConsumerState<_DialogPeringkatTryout> 
     if (ujian.isLoading && !ujian.hasValue) {
       isi = const Memuat(pesan: 'Memuat tryout');
     } else if (ujian.hasError && !ujian.hasValue) {
-      isi = PesanGalat(GalatBimbel.dari(ujian.error!).pesan);
+      isi = PesanGalat(GalatBimbel.dari(ujian.error!).pesan, ulangi: () => ref.invalidate(semuaUjianProvider));
     } else if (milik.isEmpty) {
       isi = const Kosong(
         ikon: Icons.quiz_outlined,
@@ -84,7 +84,7 @@ class _DialogPeringkatTryoutState extends ConsumerState<_DialogPeringkatTryout> 
           if (sesi != null && sesi.isLoading && !sesi.hasValue)
             const Memuat(pesan: 'Memuat hasil tryout')
           else if (sesi != null && sesi.hasError && !sesi.hasValue)
-            PesanGalat(GalatBimbel.dari(sesi.error!).pesan)
+            PesanGalat(GalatBimbel.dari(sesi.error!).pesan, ulangi: () => ref.invalidate(sesiUjianProvider(terpilih!.id)))
           else if (daftar != null && !adaSkor)
             Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: pesanBelumAdaSkor(terpilih!))
           else if (tabel != null) ...[

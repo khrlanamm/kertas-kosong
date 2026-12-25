@@ -56,8 +56,20 @@ Kampanye _kampanye(String id, String judul, {bool batal = false, int penerima = 
 Hadiah _hadiah(String kampanyeId, String uid, int poin, {String catatan = ''}) =>
     Hadiah.dariMap('${kampanyeId}_$uid', {'uid': uid, 'kampanyeId': kampanyeId, 'judul': 'Juara', 'catatan': catatan, 'poin': poin});
 
-FakeRepoBimbel _repo({List<Kampanye>? kampanye, Map<String, List<Hadiah>> hadiah = const {}}) {
-  final r = FakeRepoBimbel()
+/// Repo yang menghitung berapa kali hadiah kampanye dilanggani: pendengar Firestore yang gagal tidak pulih sendiri, jadi "Coba
+/// lagi" harus membuka langganan baru.
+class _RepoHitung extends FakeRepoBimbel {
+  int langgananHadiah = 0;
+
+  @override
+  Stream<List<Hadiah>> pantauHadiahKampanye(String pid, String idKampanye) {
+    langgananHadiah++;
+    return super.pantauHadiahKampanye(pid, idKampanye);
+  }
+}
+
+_RepoHitung _repo({List<Kampanye>? kampanye, Map<String, List<Hadiah>> hadiah = const {}}) {
+  final r = _RepoHitung()
     ..isiProgram(_pid, programUbah())
     ..isiPendaftarProgram(_pid, _pendaftar)
     ..isiKampanye(_pid, kampanye ?? const []);
@@ -84,7 +96,14 @@ final List<Sesi> _sesi = [
   const Sesi(id: 's5', uid: 'u-admin', ujianId: 'ujian-akbar', nama: 'Uji Admin', skorRata: 999, uji: true),
 ];
 
-/// [lapor]: pasang di dalam [SaluranBerubah] seperti di editor program, dan catat laporannya. [sesi]: sumber hasil tryout.
+/// Aliran yang gagal pada langganan pertama dan berisi [data] pada langganan berikutnya.
+Stream<T> Function() _gagalSekali<T>(T data) {
+  var n = 0;
+  return () => n++ == 0 ? Stream<T>.error(const GalatBimbel(kode: 'unavailable', pesan: 'Koneksi terputus.')) : Stream<T>.value(data);
+}
+
+/// [lapor]: pasang di dalam [SaluranBerubah] seperti di editor program, dan catat laporannya. [ujian] dan [sesi]: sumber daftar
+/// tryout dan hasilnya.
 Future<void> _pasang(
   WidgetTester tester, {
   required FakeRepoBimbel repo,
@@ -93,6 +112,7 @@ Future<void> _pasang(
   double tinggi = 844,
   double skala = 1,
   List<bool>? lapor,
+  Stream<List<Ujian>> Function()? ujian,
   Stream<List<Sesi>> Function()? sesi,
 }) async {
   aturLayar(tester, lebar, tinggi);
@@ -112,10 +132,15 @@ Future<void> _pasang(
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
+      retry: (_, _) => null,
       overrides: [
         ...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh),
         pembuatIdKampanyeProvider.overrideWithValue(() => _idBaru),
-        semuaUjianProvider.overrideWith((ref) => Stream.value([_tryout, Ujian(id: 'lain', judul: 'Tryout lain', terbit: true, buka: DateTime.utc(2027), tutup: DateTime.utc(2027), programId: 'prog-lain')])),
+        semuaUjianProvider.overrideWith(
+          (ref) => ujian != null
+              ? ujian()
+              : Stream.value([_tryout, Ujian(id: 'lain', judul: 'Tryout lain', terbit: true, buka: DateTime.utc(2027), tutup: DateTime.utc(2027), programId: 'prog-lain')]),
+        ),
         sesiUjianProvider.overrideWith((ref, id) => sesi != null ? sesi() : Stream.value(id == _tryout.id ? _sesi : const <Sesi>[])),
       ],
       child: MaterialApp.router(
@@ -378,6 +403,38 @@ void main() {
     expect(find.text('Buang perubahan?'), findsOneWidget);
     await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
     expect(find.text('Belum ada kampanye'), findsOneWidget);
+  });
+
+  group('galat memuat punya Coba lagi (A-225)', () {
+    testWidgets('editor: Coba lagi membuka langganan baru, dan Semua kampanye kembali ke daftar', (tester) async {
+      final repo = _repo(kampanye: [_kampanye('kam-a', 'Juara')])..gagal(KunciRepo.hadiahKampanye(_pid, 'kam-a'), const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya akses.'));
+      await _pasang(tester, repo: repo);
+      await ketuk(tester, find.text('Juara'));
+      expect(find.text('Kamu tidak punya akses.'), findsOneWidget);
+      await ketuk(tester, find.text('Semua kampanye'));
+      expect(_tombol('Buat kampanye'), findsOneWidget);
+
+      await ketuk(tester, find.text('Juara'));
+      final awal = repo.langgananHadiah;
+      await ketuk(tester, find.text('Coba lagi'));
+      expect(repo.langgananHadiah, greaterThan(awal), reason: 'Coba lagi harus membuka langganan baru ke sumber');
+      repo.isiHadiahKampanye(_pid, 'kam-a', [_hadiah('kam-a', 'u-ani', 50)]);
+      await tester.pumpAndSettle();
+      expect(find.text('Penerima (1)'), findsOneWidget);
+    });
+
+    testWidgets('Ambil dari tryout: daftar tryout dan hasilnya bisa dimuat ulang', (tester) async {
+      await _pasang(tester, repo: _repo(), ujian: _gagalSekali([_tryout]), sesi: _gagalSekali(_sesi));
+      await ketuk(tester, _tombol('Buat kampanye'));
+      await ketuk(tester, _tombol('Ambil dari tryout'));
+      expect(find.text('Koneksi terputus.'), findsOneWidget);
+      await ketuk(tester, find.text('Coba lagi'));
+      expect(find.text('Koneksi terputus.'), findsNothing);
+      await _pilihTryout(tester);
+      expect(find.text('Koneksi terputus.'), findsOneWidget);
+      await ketuk(tester, find.text('Coba lagi'));
+      expect(find.byKey(const ValueKey('calon-u-budi')), findsOneWidget);
+    });
   });
 
   testWidgets('ambil dari tryout: peserta dengan skor yang sama persis ikut tercentang, berbagi peringkat, dan diberi tahu (A-225)', (tester) async {

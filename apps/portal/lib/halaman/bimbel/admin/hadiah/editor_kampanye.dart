@@ -66,6 +66,8 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
   bool get _baru => _kepalaTersimpan == null;
   bool get _dibatalkan => widget.kampanye?.dibatalkan ?? false;
 
+  ({String programId, String idKampanye}) get _kunci => (programId: widget.programId, idKampanye: widget.idKampanye);
+
   @override
   void dispose() {
     _judul.dispose();
@@ -442,13 +444,30 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
   @override
   Widget build(BuildContext context) {
     final pendaftar = ref.watch(pendaftarProgramProvider(widget.programId));
-    final hadiah = _baru ? const AsyncData<List<Hadiah>>([]) : ref.watch(hadiahKampanyeProvider((programId: widget.programId, idKampanye: widget.idKampanye)));
+    final hadiah = _baru ? const AsyncData<List<Hadiah>>([]) : ref.watch(hadiahKampanyeProvider(_kunci));
     // Setelah baris terisi, editor tidak lagi diganti layar memuat (mis. kampanye baru yang baru dibuat mulai dipantau):
     // isian admin tetap di layar, dan hadiah tersimpan dianggap kosong sampai datanya tiba.
     if (!_terisi) {
       if ((pendaftar.isLoading && !pendaftar.hasValue) || (hadiah.isLoading && !hadiah.hasValue)) return const Memuat(pesan: 'Memuat kampanye...');
       final galat = pendaftar.error ?? hadiah.error;
-      if (galat != null && (!pendaftar.hasValue || !hadiah.hasValue)) return PesanGalat(GalatBimbel.dari(galat).pesan);
+      if (galat != null && (!pendaftar.hasValue || !hadiah.hasValue)) {
+        // Bilah atas belum ada, jadi jalan kembali ke daftar ditaruh di bawah pesannya.
+        return Center(
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                PesanGalat(
+                  GalatBimbel.dari(galat).pesan,
+                  ulangi: () => ref
+                    ..invalidate(pendaftarProgramProvider(widget.programId))
+                    ..invalidate(hadiahKampanyeProvider(_kunci)),
+                ),
+                TextButton.icon(onPressed: widget.padaSelesai, icon: const Icon(Icons.arrow_back), label: const Text('Semua kampanye')),
+              ],
+            ),
+          ),
+        );
+      }
     }
     final peserta = pesertaDiterima(pendaftar.value ?? const []);
     final tersimpan = hadiah.value ?? const <Hadiah>[];

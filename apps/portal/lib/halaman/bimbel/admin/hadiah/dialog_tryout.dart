@@ -105,7 +105,7 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
     final sesi = ref.watch(sesiUjianProvider(ujian.id));
     return sesi.when(
       loading: () => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat hasil tryout...')),
-      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan),
+      error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(sesiUjianProvider(ujian.id))),
       data: (daftar) {
         final calon = calonDariTryout(daftar, widget.peserta);
         if (calon.isEmpty) {
@@ -196,7 +196,7 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
             if (ujian.isLoading && !ujian.hasValue)
               const Memuat(pesan: 'Memuat tryout...')
             else if (ujian.hasError && !ujian.hasValue)
-              PesanGalat(GalatBimbel.dari(ujian.error!).pesan)
+              PesanGalat(GalatBimbel.dari(ujian.error!).pesan, ulangi: () => ref.invalidate(semuaUjianProvider))
             else
               _pilihUjian(milik),
             if (terpilih != null) ...[
