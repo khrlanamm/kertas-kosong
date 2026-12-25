@@ -124,6 +124,54 @@ void main() {
     expect(find.text('Formulir ini sudah ditanggapi, jadi tidak bisa diubah menjadi pengumuman.', skipOffstage: false), findsOneWidget);
   });
 
+  testWidgets('tulisan yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {
+    final (fungsi, _) = await _pasang(tester, const []);
+    final tanya = find.text('Buang perubahan?');
+    Future<void> buka() async {
+      await tester.tap(find.byKey(const ValueKey('buat-penerimaan-fasilitator')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> ketuk(Finder f) async {
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await buka();
+    await ketuk(find.text('Batal'));
+    expect(tanya, findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await buka();
+    await tester.enterText(find.byKey(const ValueKey('judul-penerimaan')), 'Selamat bergabung');
+    await tester.pumpAndSettle();
+    await ketuk(find.text('Batal'));
+    expect(tanya, findsOneWidget);
+    await ketuk(find.text('Batal').last);
+    expect(find.text('Selamat bergabung'), findsOneWidget, reason: 'tulisannya tetap ada');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tanya, findsOneWidget);
+    await ketuk(find.widgetWithText(FilledButton, 'Buang'));
+    expect(find.byType(AlertDialog), findsNothing);
+
+    // Isi pesan, label tombol, dan bentuknya juga dihitung.
+    for (final (nama, ubah) in <(String, Future<void> Function())>[
+      ('isi', () => tester.enterText(find.descendant(of: find.byKey(const ValueKey('isi-penerimaan')), matching: find.byType(TextField)), 'Tulisan.')),
+      ('label', () => tester.enterText(find.byKey(const ValueKey('label-penerimaan')), 'Oke')),
+      ('bentuk', () => tester.tap(find.text('Formulir'))),
+    ]) {
+      await buka();
+      await ubah();
+      await tester.pumpAndSettle();
+      await ketuk(find.text('Batal'));
+      expect(tanya, findsOneWidget, reason: nama);
+      await ketuk(find.widgetWithText(FilledButton, 'Buang'));
+      expect(find.byType(AlertDialog), findsNothing, reason: nama);
+    }
+    expect(fungsi.panggilan, isEmpty);
+  });
+
   for (final lebar in [360.0, 1280.0]) {
     testWidgets('tanpa overflow pada lebar $lebar', (tester) async {
       await _pasang(tester, [_penerimaan(status: StatusKabar.terbit, jumlahJawaban: 3)], lebar: lebar);

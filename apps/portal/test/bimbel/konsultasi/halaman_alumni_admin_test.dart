@@ -333,13 +333,59 @@ void main() {
       expect(u.tulis.data.containsKey('alumniBaru1'), isFalse);
     });
 
-    testWidgets('Batal menutup dialog tanpa menulis apa pun', (tester) async {
-      final u = await _pasang(tester);
+    testWidgets('isian yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {
+      final u = await _pasang(tester, pilih: () async => (nama: 'saya.png', bytes: _png));
+      final tanya = find.text('Buang perubahan?');
+      final batal = find.widgetWithText(TextButton, 'Batal');
+      final buang = find.widgetWithText(FilledButton, 'Buang');
+
+      await _bukaTambah(tester);
+      await ketuk(tester, batal);
+      expect(tanya, findsNothing);
+      expect(_dialog, findsNothing);
+
       await _bukaTambah(tester);
       await isi(tester, _kolom('Nama'), 'Batal Saja');
-      await ketuk(tester, _diDialog(find.text('Batal')));
+      await ketuk(tester, batal);
+      expect(tanya, findsOneWidget);
+      await tester.tap(batal.last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(_kolom('Nama')).controller!.text, 'Batal Saja');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tanya, findsOneWidget);
+      await ketuk(tester, buang);
       expect(_dialog, findsNothing);
+
+      // Tanpa ketikan pun foto, penanda konselor, dan persetujuan ikut dihitung.
+      for (final (nama, ubah) in <(String, Future<void> Function())>[
+        ('foto', () => ketuk(tester, find.text('Pilih foto'))),
+        ('konselor', () => ketuk(tester, find.byType(SwitchListTile))),
+        ('persetujuan', () => ketuk(tester, _centangSetuju)),
+      ]) {
+        await _bukaTambah(tester);
+        await ubah();
+        await ketuk(tester, batal);
+        expect(tanya, findsOneWidget, reason: nama);
+        await ketuk(tester, buang);
+        expect(_dialog, findsNothing, reason: nama);
+      }
       expect(u.tulis.log, isEmpty);
+    });
+
+    testWidgets('mengubah: kembali ke isi yang tersimpan tidak dianggap perubahan (A-194)', (tester) async {
+      await _pasang(tester);
+      await _ketukDiBaris(tester, 'a2', 'Ubah');
+      await isi(tester, _kolom('Jurusan'), 'Statistika');
+      await isi(tester, _kolom('Jurusan'), 'Matematika ');
+      await ketuk(tester, find.widgetWithText(TextButton, 'Batal'));
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(_dialog, findsNothing);
+
+      await _ketukDiBaris(tester, 'a2', 'Ubah');
+      await ketuk(tester, find.text('Hapus foto'));
+      await ketuk(tester, find.widgetWithText(TextButton, 'Batal'));
+      expect(find.text('Buang perubahan?'), findsOneWidget);
     });
   });
 

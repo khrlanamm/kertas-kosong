@@ -640,6 +640,52 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.tulis.tulisan, isEmpty);
     });
+
+    testWidgets('catatan yang belum dikirim tidak dibuang tanpa bertanya, lewat Batal maupun Back peramban (A-194)', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: _semua);
+      final tanya = find.text('Buang perubahan?');
+      const catatan = 'Pembahasan perlu diperjelas.';
+      Future<void> tulis() async {
+        await tester.tap(tombolBank('Minta revisi'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), catatan);
+        await tester.pumpAndSettle();
+      }
+
+      await tulis();
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(tanya, findsOneWidget);
+      await tester.tap(find.text('Batal').last);
+      await tester.pumpAndSettle();
+      expect(find.text(catatan), findsOneWidget, reason: 'tulisannya tetap ada');
+
+      await h.peramban('/admin/bank-soal');
+      await tester.pumpAndSettle();
+      expect(tanya, findsOneWidget);
+      await tester.tap(find.text('Batal').last);
+      await tester.pumpAndSettle();
+      expect(find.text(catatan), findsOneWidget);
+      expect(h.lokasi, '/admin/bank-soal/d1');
+
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(h.tulis.tulisan, isEmpty);
+
+      // Sesudah terkirim tidak ada lagi yang perlu ditanyakan.
+      await tulis();
+      await tester.tap(tombolBank('Kirim revisi'));
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.payload['catatanAdmin'], catatan);
+      expect(tanya, findsNothing);
+      await h.peramban('/admin/bank-soal');
+      await tester.pumpAndSettle();
+      expect(tanya, findsNothing);
+      expect(h.lokasi, '/admin/bank-soal');
+    });
   });
 
   group('kembalikan ke diajukan', () {

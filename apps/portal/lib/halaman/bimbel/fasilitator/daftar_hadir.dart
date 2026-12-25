@@ -30,8 +30,11 @@ int? uraiBonus(String teks, int maks) {
 }
 
 /// Keadaan bonus yang belum disimpan, dibagikan [DaftarHadir] ke halaman induknya supaya tombol Simpan bonus bisa menempel di
-/// bilah bawah halaman dan halaman bisa bertanya sebelum ditinggalkan.
+/// bilah bawah halaman dan halaman bisa bertanya sebelum ditinggalkan. Ketikannya juga dipegang di sini, jadi tidak hilang selama
+/// Mode layar bersama menyembunyikan daftar hadirnya.
 class PengendaliBonus extends ChangeNotifier {
+  /// Isi kolom bonus yang sedang diketik, per uid.
+  final Map<String, String> _teks = {};
   int _berubah = 0;
   bool _sibuk = false;
   VoidCallback? _simpan;
@@ -74,7 +77,7 @@ class DaftarHadir extends ConsumerStatefulWidget {
 
 class _DaftarHadirState extends ConsumerState<DaftarHadir> {
   /// Isi kolom bonus yang sedang diketik, per uid.
-  final Map<String, String> _teksBonus = {};
+  late final Map<String, String> _teksBonus = widget.pengendali?._teks ?? {};
   bool _menyimpan = false;
   String? _uidDihapus;
   String? _galatBonus;
@@ -127,7 +130,8 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       return c != 0 ? c : a.uid.compareTo(b.uid);
     });
     final mengedit = _fokusBonus.isNotEmpty || _berubah(daftar).isNotEmpty;
-    if (!mengedit) {
+    // Belum ada urutan yang perlu ditahan: daftar baru dibuka, juga saat kembali dari Mode layar bersama dengan bonus terisi.
+    if (!mengedit || _urutanTampil.isEmpty) {
       _urutanTampil = [for (final a in terbaruDulu) a.uid];
       _tertahan = 0;
       return terbaruDulu;

@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
+import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 
 /// Keadaan satu [EditorCatatan] bagi panel yang memuatnya: apakah ada ketikan yang belum disimpan, dan cara menyimpannya
 /// sebelum panel mengirim keputusan.
@@ -38,8 +40,9 @@ class PengendaliCatatan extends ChangeNotifier {
 }
 
 /// Satu kotak catatan dengan tombol simpan. [awal] = isi tersimpan saat ini; kotak ditandai "Belum disimpan" selama isinya
-/// berbeda. [simpan] mengembalikan null bila berhasil, selain itu pesan galat yang ditampilkan di bawah kotak.
-class EditorCatatan extends StatefulWidget {
+/// berbeda, dan Back peramban bertanya dulu. [simpan] mengembalikan null bila berhasil, selain itu pesan galat yang ditampilkan di
+/// bawah kotak.
+class EditorCatatan extends ConsumerStatefulWidget {
   const EditorCatatan({
     super.key,
     required this.judul,
@@ -62,10 +65,10 @@ class EditorCatatan extends StatefulWidget {
   final PengendaliCatatan? pengendali;
 
   @override
-  State<EditorCatatan> createState() => _EditorCatatanState();
+  ConsumerState<EditorCatatan> createState() => _EditorCatatanState();
 }
 
-class _EditorCatatanState extends State<EditorCatatan> {
+class _EditorCatatanState extends ConsumerState<EditorCatatan> with LaporIsianDialog {
   late final TextEditingController _teks = TextEditingController(text: widget.awal)..addListener(_berubah);
   late String _dasar = widget.awal;
   bool _sibuk = false;
@@ -82,6 +85,7 @@ class _EditorCatatanState extends State<EditorCatatan> {
   void _berubah() {
     setState(() {});
     widget.pengendali?._atur(this, _kotor);
+    laporIsian(_kotor);
   }
 
   @override
@@ -94,6 +98,7 @@ class _EditorCatatanState extends State<EditorCatatan> {
     } else if (lama.awal != widget.awal) {
       _dasar = widget.awal;
     }
+    laporIsian(_kotor);
   }
 
   @override
@@ -120,6 +125,7 @@ class _EditorCatatanState extends State<EditorCatatan> {
       }
     });
     widget.pengendali?._atur(this, _kotor);
+    laporIsian(_kotor);
     return galat == null;
   }
 

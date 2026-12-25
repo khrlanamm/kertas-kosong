@@ -156,8 +156,10 @@ List<RouteBase> tabelRute() => [
   // onExit: Back peramban dan go() dari menu tidak lewat PopScope halaman Profil.
   GoRoute(path: Rute.profil, onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanProfil(ke: keDariAlamat(state.uri))),
   GoRoute(path: Rute.dataSaya, builder: (context, state) => HalamanDataSaya(bagian: state.uri.queryParameters['bagian'])),
-  GoRoute(path: Rute.kabar, builder: (context, state) => const HalamanKabar()),
-  GoRoute(path: Rute.sertifikat, builder: (context, state) => const HalamanSertifikat()),
+  // onExit di halaman-halaman berikut (dan di Beranda, Jadwal, Perpustakaan, Peringkat, Konsultasi): formulir kabar yang sedang
+  // diisi, dari popup di halaman mana pun (`rutePopupKabar`) atau dari tombolnya. Beranda juga untuk dialog fasilitator.
+  GoRoute(path: Rute.kabar, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanKabar()),
+  GoRoute(path: Rute.sertifikat, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanSertifikat()),
   GoRoute(
     path: Rute.verifikasi,
     builder: (context, state) => const HalamanVerifikasi(),
@@ -165,17 +167,20 @@ List<RouteBase> tabelRute() => [
   ),
   GoRoute(
     path: Rute.daftar,
+    onExit: tanyaBuangSuntingan,
     builder: (context, state) => const HalamanDaftar(),
     routes: [
-      GoRoute(path: ':peran', builder: (context, state) => HalamanDaftarPeran(peran: state.pathParameters['peran']!)),
+      GoRoute(path: ':peran', onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanDaftarPeran(peran: state.pathParameters['peran']!)),
     ],
   ),
   GoRoute(
     path: '/program/:id',
+    onExit: tanyaBuangSuntingan,
     builder: (context, state) => HalamanProgram(programId: idProgramDariAlamat(state.pathParameters['id']!)),
     routes: [
       GoRoute(
         path: 'daftar/:peran',
+        onExit: tanyaBuangSuntingan,
         builder: (context, state) => HalamanFormDaftar(
           programId: idProgramDariAlamat(state.pathParameters['id']!),
           peran: state.pathParameters['peran']!,
@@ -201,8 +206,9 @@ List<RouteBase> tabelRute() => [
     routes: [
       GoRoute(
         path: 'qr',
-        // Bonus yang belum disimpan: Back peramban dan go() dari menu tidak lewat PopScope layar QR.
-        onExit: tanyaBuangSuntingan,
+        // Bonus dan catatan peninjau yang belum disimpan: Back peramban dan go() dari menu tidak lewat PopScope layar QR. Di Mode
+        // layar bersama, Back pertama hanya menutup mode itu.
+        onExit: tutupLapisanAtauTanya,
         // Kunci: berpindah dari QR satu pertemuan ke pertemuan lain harus membuat layar baru, bukan memakai sumber QR yang lama.
         builder: (context, state) => HalamanQrAbsen(
           key: ValueKey(state.uri.path),
@@ -231,16 +237,17 @@ List<RouteBase> tabelRute() => [
   ShellRoute(
     builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
     routes: [
-      GoRoute(path: Rute.beranda, builder: (context, state) => const HalamanBeranda()),
-      GoRoute(path: Rute.jadwal, builder: (context, state) => const HalamanJadwalProgram()),
-      GoRoute(path: Rute.perpustakaan, builder: (context, state) => const HalamanPerpustakaan()),
+      GoRoute(path: Rute.beranda, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanBeranda()),
+      GoRoute(path: Rute.jadwal, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanJadwalProgram()),
+      GoRoute(path: Rute.perpustakaan, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanPerpustakaan()),
       GoRoute(
         path: Rute.peringkat,
+        onExit: tanyaBuangSuntingan,
         builder: (context, state) => const HalamanPeringkat(),
-        routes: [GoRoute(path: 'riwayat', builder: (context, state) => const HalamanRiwayatPoin())],
+        routes: [GoRoute(path: 'riwayat', onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanRiwayatPoin())],
       ),
       GoRoute(path: Rute.soalSaya, builder: (context, state) => const HalamanSoalSaya()),
-      GoRoute(path: Rute.konsultasi, builder: (context, state) => const HalamanKonsultasi()),
+      GoRoute(path: Rute.konsultasi, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanKonsultasi()),
       // Daftar tryout di dalam cangkang supaya menu Tryout tidak membuang bilah bawah atau rel. Detail, pengerjaan, dan
       // pembahasan tetap layar penuh di bawah.
       GoRoute(path: Rute.ujian, builder: (context, state) => const HalamanDaftarTryout()),
@@ -260,7 +267,8 @@ List<RouteBase> tabelRute() => [
   ),
   // Layar QR seminar: layar penuh tanpa kerangka admin (proyektor), jadi di luar ShellRoute admin dan sebelum rute
   // `/admin/program/:id` di dalamnya. Pengalihan `/admin` sudah mewajibkan admin; layarnya juga memeriksa sendiri.
-  GoRoute(path: '${Rute.adminProgram}/:id/qr', builder: (context, state) => HalamanQrSeminar(programId: state.pathParameters['id']!)),
+  // onExit: di Mode layar bersama, Back pertama hanya menutup mode itu.
+  GoRoute(path: '${Rute.adminProgram}/:id/qr', onExit: tutupLapisanAtauTanya, builder: (context, state) => HalamanQrSeminar(programId: state.pathParameters['id']!)),
   ShellRoute(
     builder: (context, state, child) => AdminShell(lokasi: state.matchedLocation, child: child),
     routes: [
@@ -300,7 +308,8 @@ List<RouteBase> tabelRute() => [
         routes: [
           GoRoute(
             path: ':id',
-            onExit: tanyaBuangSuntingan,
+            // Di ponsel, detail pendaftar memenuhi layar: Back pertama menutupnya.
+            onExit: tutupLapisanAtauTanya,
             builder: (context, state) => HalamanEditorProgram(
               programId: state.pathParameters['id']!,
               tab: state.uri.queryParameters['tab'],
@@ -326,8 +335,10 @@ List<RouteBase> tabelRute() => [
           ),
         ],
       ),
-      GoRoute(path: Rute.adminPengguna, builder: (context, state) => const HalamanDaftarPengguna()),
-      GoRoute(path: Rute.adminAlumni, builder: (context, state) => const HalamanAlumniAdmin()),
+      // Di ponsel, detail akun memenuhi layar: Back pertama menutupnya.
+      GoRoute(path: Rute.adminPengguna, onExit: tutupLapisanAtauTanya, builder: (context, state) => const HalamanDaftarPengguna()),
+      // Isian alumni yang belum disimpan.
+      GoRoute(path: Rute.adminAlumni, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanAlumniAdmin()),
       // Editor kabar umum terbuka di halaman ini (tanpa rute anak); ia melapor ke PenandaSuntingan tanpa lingkup.
       GoRoute(path: Rute.adminKabar, onExit: tanyaBuangSuntingan, builder: (context, state) => const HalamanKabarAdmin()),
     ],

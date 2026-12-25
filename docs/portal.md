@@ -39,6 +39,7 @@ Di `/program/<id>`, `<id>` boleh berupa alamat tetap program (slug) dari `apps/p
 | `/konsultasi` | anggota diterima program bimbel yang mencentang Konsultasi Jurusan, dan pendaftar diterima seminar yang mencentangnya (A-179) | konselor jurusan dan alumni: cari, filter kampus dan jurusan, tombol kontak (WhatsApp, Email, Instagram, TikTok) |
 | `/pertemuan/<programId>/<id>` | anggota | detail pertemuan: jadwal, Meet, rekaman, materi, kehadiran, abstrak |
 | `/pertemuan/<programId>/<id>/qr` | fasilitator slot itu, admin | layar QR absen |
+| `/pertemuan/<programId>/<id>/materi` | tentor slot itu, admin | **Kelola materi** satu pertemuan: tambah, ubah, dan hapus tautan, catatan, atau berkas; akun lain diarahkan ke halaman pertemuan |
 | `/ujian`, `/ujian/<id>` | akun masuk | daftar tryout (di dalam kerangka anggota, dengan menu bawah atau samping) dan detail tryout |
 | `/ujian/<id>/kerjakan/<subtes>`, `/ujian/<id>/pembahasan` | peserta tryout | pengerjaan dan pembahasan |
 | `/admin/program`, `/admin/program/<id>` | admin | daftar program dan editor program (parameter `tab` memilih langkah) |
@@ -159,7 +160,7 @@ Semua anggota memakai `/jadwal` (jadwal kedua kelas dengan kelas sendiri disorot
 
 ### Kabar
 
-Lonceng di bilah atas menghitung kabar terbit yang masih tayang dan dimulai sesudah `bacaanKabar.terakhirDilihat`; membuka `/kabar` menandai semuanya sudah dilihat. Halaman itu memuat kabar umum dan kabar program dari keanggotaan diterima, difilter menurut sasaran peran dan kelas, terbaru di atas. Kabar `popup` tampil sebagai dialog satu per satu (yang mulai paling awal dulu) hanya di halaman anggota (`/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/konsultasi`, `/daftar`, `/program/<id>`, `/kabar`, `/sertifikat`), tidak saat mengerjakan tryout, absen, atau di halaman admin. Popup info hilang setelah **Mengerti** (tercatat di `bacaanKabar.dikonfirmasi`); popup formulir kembali setiap sesi sampai diisi, dan **Nanti** hanya menundanya di sesi itu. Bila beberapa popup mengantre, **Lewati semua** menutup yang sedang tampil dan menahan sisanya selama sesi itu tanpa mencatat apa pun. Formulir yang isiannya sudah diubah meminta konfirmasi sebelum ditutup (ketuk di luar, Esc, **Tutup**, atau **Nanti**). Formulir dikirim lewat `kelolaKabar.jawab`: pertanyaan bersyarat yang tersembunyi tidak dikirim, dan berkas (PDF, JPG, PNG, atau WebP, paling besar 2 MB) dikirim sebagai base64. **Ubah jawaban** tersedia selama formulir dibuka. Beranda peserta, tentor, dan fasilitator, juga kartu penjelasan di `/beranda` (mis. pendaftaran yang sedang ditinjau atau program selesai), memuat kartu **Kabar terbaru**: paling banyak tiga kabar terbaru dengan penanda **Baru** menurut aturan lonceng; mengetuk kabar atau **Lihat semua kabar** membuka `/kabar`, dan kartu ini tidak menandai kabar sudah dilihat. Kartu tidak tampil selama kabar dimuat, saat gagal dimuat, atau bila belum ada kabar. Cara admin menyusun kabar ada di [panduan admin bagian 20](panduan-admin-bimbel.md#20-kabar-dan-formulir).
+Lonceng di bilah atas menghitung kabar terbit yang masih tayang dan dimulai sesudah `bacaanKabar.terakhirDilihat`; membuka `/kabar` menandai semuanya sudah dilihat. Halaman itu memuat kabar umum dan kabar program dari keanggotaan diterima, difilter menurut sasaran peran dan kelas, terbaru di atas. Kabar `popup` tampil sebagai dialog satu per satu (yang mulai paling awal dulu) hanya di halaman anggota (`/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/konsultasi`, `/daftar`, `/program/<id>`, `/kabar`, `/sertifikat`), tidak saat mengerjakan tryout, mengisi formulir pendaftaran, absen, atau di halaman admin; popup yang tertunda muncul di halaman berikutnya. Popup info hilang setelah **Mengerti** (tercatat di `bacaanKabar.dikonfirmasi`); popup formulir kembali setiap sesi sampai diisi, dan **Nanti** hanya menundanya di sesi itu. Bila beberapa popup mengantre, **Lewati semua** menutup yang sedang tampil dan menahan sisanya selama sesi itu tanpa mencatat apa pun. Formulir yang isiannya sudah diubah meminta konfirmasi sebelum ditutup (ketuk di luar, Esc, **Tutup**, **Nanti**, atau Kembali di browser). Formulir dikirim lewat `kelolaKabar.jawab`: pertanyaan bersyarat yang tersembunyi tidak dikirim, dan berkas (PDF, JPG, PNG, atau WebP, paling besar 2 MB) dikirim sebagai base64. **Ubah jawaban** tersedia selama formulir dibuka. Beranda peserta, tentor, dan fasilitator, juga kartu penjelasan di `/beranda` (mis. pendaftaran yang sedang ditinjau atau program selesai), memuat kartu **Kabar terbaru**: paling banyak tiga kabar terbaru dengan penanda **Baru** menurut aturan lonceng; mengetuk kabar atau **Lihat semua kabar** membuka `/kabar`, dan kartu ini tidak menandai kabar sudah dilihat. Kartu tidak tampil selama kabar dimuat, saat gagal dimuat, atau bila belum ada kabar. Cara admin menyusun kabar ada di [panduan admin bagian 20](panduan-admin-bimbel.md#20-kabar-dan-formulir).
 
 ### Sertifikat
 
@@ -565,13 +566,15 @@ Untuk pembaca layar dan layar sempit:
 
 ## 15. Berpindah halaman dan perubahan yang belum disimpan
 
-Aturan yang sama berlaku di semua halaman (A-193). Halaman baru memakai pembantu yang ada, tidak membuat versi sendiri.
+Aturan yang sama berlaku di semua halaman (A-193, A-194). Halaman baru memakai pembantu yang ada, tidak membuat versi sendiri.
 
 | Kejadian | Yang terjadi | Pembantu |
 |---|---|---|
 | Akun, profil, keanggotaan, atau program berubah selagi halaman terbuka | Halaman tetap, kecuali gerbang memang melarangnya | `tentukanRedirect`, `periksaGerbang` di `rute.dart` |
 | Gerbang memindahkan halaman | Alamat di riwayat browser diganti, jadi Kembali tidak singgah di `/memuat` atau `/masuk` | `periksaGerbang` |
 | Halaman dengan perubahan yang belum disimpan ditinggalkan lewat menu atau tombol Kembali | Dialog **Buang perubahan?** | `suntinganBelumDisimpanProvider`, `onExit: tanyaBuangSuntingan` |
+| Dialog atau kotak isian yang memuat tulisan ditutup, atau halaman di belakangnya ditinggalkan | Dialog **Buang perubahan?**. Menutup formulir kabar bertanya **Tutup formulir?**, dan menutup detail pendaftar **Buang catatan?** | `LaporIsianDialog` di `suntingan_belum_disimpan.dart` |
+| Kembali ditekan di Mode layar bersama, atau di detail pendaftar dan detail pengguna yang memenuhi layar ponsel | Hanya mode atau detail itu yang tertutup; Kembali berikutnya baru meninggalkan halamannya | `LapisanTerbuka`, `LapisanDialog`, `onExit: tutupLapisanAtauTanya` |
 | Tab ditutup, dimuat ulang, atau alamat lain diketik | Browser bertanya dengan kalimatnya sendiri, selama ada perubahan yang belum disimpan atau simpanan yang masih tertunda karena koneksi (bagian 14) | `tahanTutup`; dipasang otomatis oleh `suntinganBelumDisimpanProvider` dan `PenjagaTulis` |
 | **Keluar** ditekan selagi ada perubahan yang belum disimpan | Dialog **Keluar tanpa menyimpan?** | `keluarAkun` |
 | Subtes tryout yang sedang dikerjakan ditinggalkan | Dialog **Tinggalkan pengerjaan?**. Tab yang ditutup tidak ditanyakan: jawabannya tersimpan sendiri dan waktu tetap berjalan | `pengerjaanBerjalanProvider`, `onExit: tanyaTinggalkanPengerjaan` |
@@ -580,6 +583,10 @@ Aturan yang sama berlaku di semua halaman (A-193). Halaman baru memakai pembantu
 Untuk pengembang:
 
 - Editor baru melapor ke `suntinganBelumDisimpanProvider` (`atur` saat isiannya berubah, `lepas` di `dispose`) dan rutenya diberi `onExit: tanyaBuangSuntingan`. Pertanyaan browser dan pertanyaan **Keluar** ikut berlaku tanpa kode tambahan.
+- Dialog baru yang memuat tulisan memakai mixin `LaporIsianDialog`: `laporIsian` dari pendengar kolomnya (bukan dari `build`), `tanyaBuangIsian` di tombol Batal, dan `tutupIsian` untuk menutupnya. `Navigator.pop` sesudah menunggu server bisa menutup pertanyaan yang sedang terbuka di atas dialog, bukan dialognya. Dialog dengan satu atau dua isian pendek tidak perlu.
+- `PopScope` hanya menangkap tombol kembali di dalam portal, Esc, dan ketukan di luar dialog. Kembali di browser atau ponsel hanya bisa ditahan `onExit` di `rute.dart`.
+- Detail yang memenuhi layar ponsel (`Dialog.fullscreen`) dibungkus `LapisanDialog`, dan rute halamannya memakai `tutupLapisanAtauTanya`.
+- Halaman tempat popup kabar boleh muncul (`rutePopupKabar`) wajib punya `onExit`, karena formulirnya bisa sedang diisi di sana; tesnya menolak yang belum.
 - Router sengaja tidak memakai `refreshListenable`. Setiap penyegaran membuat go_router memanggil `onExit` semua halaman yang dibuka dengan `push`, seolah halaman itu ditinggalkan.
 - Rute baru mendapat nama di `apps/portal/lib/util/judul_tab.dart`; tesnya menolak rute tanpa nama. Judul tidak memuat nama program, tryout, atau orang, dan tidak memuat kode sertifikat, karena browser menyimpannya di riwayat.
 - Safari di iPhone tidak bertanya saat tab ditutup atau dibuang. Sesudah **Keluar**, Kembali ke halaman anggota yang lama membuka `/masuk` lagi.

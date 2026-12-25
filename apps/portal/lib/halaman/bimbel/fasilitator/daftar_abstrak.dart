@@ -8,8 +8,10 @@ import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
+import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/peringkat.dart' show labelNama;
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
@@ -21,10 +23,14 @@ import 'penyedia_fasilitator.dart';
 /// memberikan poinnya, dan menolak menerima abstrak peserta yang sudah hadir). Hanya untuk fasilitator slot dan admin
 /// (rules membatasi pembacaan abstrak).
 class DaftarAbstrak extends ConsumerStatefulWidget {
-  const DaftarAbstrak({super.key, required this.program, required this.pertemuan, this.bacaSaja = false});
+  const DaftarAbstrak({super.key, required this.program, required this.pertemuan, required this.catatanDitulis, this.bacaSaja = false});
 
   final ProgramBimbel program;
   final Pertemuan pertemuan;
+
+  /// Catatan peninjau yang belum dikirim, per id abstrak. Dipegang halaman induknya, jadi tidak hilang selama Mode layar bersama
+  /// menyembunyikan daftar ini.
+  final Map<String, String> catatanDitulis;
   final bool bacaSaja;
 
   @override
@@ -93,6 +99,7 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                         nama: labelNama(nama[a.uid] ?? ''),
                         program: widget.program,
                         pertemuanId: widget.pertemuan.id,
+                        catatanDitulis: widget.catatanDitulis,
                         bacaSaja: widget.bacaSaja,
                       ),
                     ),
@@ -113,6 +120,7 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                             nama: labelNama(nama[a.uid] ?? ''),
                             program: widget.program,
                             pertemuanId: widget.pertemuan.id,
+                            catatanDitulis: widget.catatanDitulis,
                             bacaSaja: widget.bacaSaja,
                           ),
                         ),
@@ -128,25 +136,60 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
 }
 
 class _KartuAbstrak extends ConsumerStatefulWidget {
-  const _KartuAbstrak({required this.abstrak, required this.nama, required this.program, required this.pertemuanId, required this.bacaSaja});
+  const _KartuAbstrak({
+    required this.abstrak,
+    required this.nama,
+    required this.program,
+    required this.pertemuanId,
+    required this.catatanDitulis,
+    required this.bacaSaja,
+  });
 
   final Abstrak abstrak;
   final String nama;
   final ProgramBimbel program;
   final String pertemuanId;
+  final Map<String, String> catatanDitulis;
   final bool bacaSaja;
 
   @override
   ConsumerState<_KartuAbstrak> createState() => _KartuAbstrakState();
 }
 
-class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
+class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> with LaporIsianDialog {
   // Catatan peninjau yang sudah ada ikut terisi: mengubah keputusan tanpa menyentuhnya tidak boleh menghapus catatan lama
   // (server membaca catatan yang tidak dikirim sebagai kosong).
-  late final TextEditingController _catatan = TextEditingController(text: widget.abstrak.catatan);
+  late final TextEditingController _catatan = TextEditingController(text: widget.catatanDitulis[widget.abstrak.id] ?? widget.abstrak.catatan);
   StatusAbstrak? _memproses;
 
   bool get _sudahDitinjau => widget.abstrak.status != StatusAbstrak.diajukan;
+
+  @override
+  String get lingkupIsian => Rute.qrAbsen(widget.program.id, widget.pertemuanId);
+
+  @override
+  void initState() {
+    super.initState();
+    _catatan.addListener(_lapor);
+    _lapor();
+  }
+
+  @override
+  void didUpdateWidget(_KartuAbstrak lama) {
+    super.didUpdateWidget(lama);
+    final (dulu, kini) = (lama.abstrak.catatan, widget.abstrak.catatan);
+    // Catatannya baru saja tersimpan, di sini atau oleh peninjau lain: kolom yang belum disentuh mengikutinya.
+    if (dulu != kini && _catatan.text.trim() == dulu.trim()) _catatan.text = kini;
+    if (dulu != kini || lama.bacaSaja != widget.bacaSaja) _lapor();
+  }
+
+  void _lapor() => _tandai(!widget.bacaSaja && _catatan.text.trim() != widget.abstrak.catatan.trim());
+
+  /// [belumDikirim]: catatannya disimpan sementara di halaman induk, dan meninggalkan layar QR bertanya dulu.
+  void _tandai(bool belumDikirim) {
+    laporIsian(belumDikirim);
+    belumDikirim ? widget.catatanDitulis[widget.abstrak.id] = _catatan.text : widget.catatanDitulis.remove(widget.abstrak.id);
+  }
 
   @override
   void dispose() {
@@ -203,6 +246,8 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
         catatan: catatan.isEmpty ? null : catatan,
       );
       if (!mounted) return;
+      // Tanpa menunggu daftarnya disegarkan: tombol kembali bisa ditekan lebih dulu.
+      _tandai(false);
       tampilkanPesan(
         context,
         status == StatusAbstrak.diterima

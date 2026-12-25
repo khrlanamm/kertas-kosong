@@ -127,7 +127,7 @@ Tekan **Simpan** di bilah bawah editor setelah mengisi semua tab. Satu **Simpan*
 
 ### Pesan penerimaan (A-183)
 
-Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: langsung setelah mendaftar bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya, dan kartu status pendaftaran menampilkan tombol **Tanggapi pesan penerimaan**.
+Di bawah tombol **Simpan** tiap tab ada kartu **Pesan penerimaan** untuk peran itu (seminar: peserta saja). Pesan ini muncul sebagai popup bagi pendaftar yang sudah diterima: begitu mereka meninggalkan formulir pendaftaran bila seleksinya otomatis, atau setelah kamu menerimanya di langkah Pendaftar. Popup terus muncul setiap pendaftar membuka portal sampai mereka menanggapinya. Lonceng juga terus menghitungnya. Tombol **Tanggapi pesan penerimaan** ada di kartu status pendaftaran, dan di layar sesudah mendaftar bila pendaftarannya langsung diterima.
 
 1. Tekan **Buat pesan penerimaan**. Isi judul dan isi pesan, misalnya tautan grup WhatsApp peserta.
 2. Pilih cara menanggapi:
@@ -273,7 +273,7 @@ Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan taut
 2. Tekan **Buka absen** (setelah ditutup: **Buka absen lagi**). Fasilitator bisa membukanya mulai 60 menit sebelum kelas dimulai sampai 3 jam setelah kelas selesai; admin tanpa batas waktu. Pertemuan yang belum berjadwal tidak bisa dibuka.
 3. Layar menampilkan kode QR besar, kode 6 digit di bawahnya ("Atau ketik kode ini"), dan hitung mundur pergantian kode. Kode berganti tiap 60 detik (bawaan, bisa diubah di langkah **Poin**). Absen tetap terbuka 120 menit sejak dibuka (bawaan).
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen lalu mengetik kode 6 digit.
-5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama").
+5. **Mode layar bersama** hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol, jadi aman dibagikan lewat layar Meet. Keluar dengan ikon di pojok kanan atas ("Keluar dari mode layar bersama") atau tombol Kembali; layar QR tetap terbuka, dan bonus atau catatan yang belum disimpan tetap ada.
 6. **Putar ulang kode** mematikan kode yang sedang tampil. Pakai bila kode bocor atau peserta terkunci karena terlalu banyak percobaan. Yang sudah absen tidak terpengaruh.
 7. **Tutup absen** menghentikan absen. Yang sudah absen tetap tercatat.
 
@@ -305,7 +305,7 @@ Sebelum hari acara:
 Di hari acara:
 
 1. Buka langkah **Absen**, lalu tekan **Buka absen**. Absen terbuka 4 jam sejak dibuka. Baris keadaan di atas tombol menunjukkan sampai jam berapa.
-2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
+2. Tekan **Buka layar QR**. Di laptop proyektor, tekan **Mode layar bersama**: layar hanya menampilkan judul seminar, QR besar, kode 6 digit, dan jumlah yang sudah hadir ("X dari Y hadir"), tanpa nama peserta. Ikon info di samping tombol itu menjelaskan mode ini. Keluar dengan ikon di pojok kanan atas atau tombol Kembali; layar QR tetap terbuka. Di ponsel, tombol **Buka absen** dan **Tutup absen** ada di atas QR, jadi bisa ditekan tanpa menggulir.
 3. Di perangkat kedua, buka langkah **Absen** (atau **Buka layar QR** tanpa mode layar bersama). Angka "X dari Y peserta sudah hadir", rincian cara hadir (QR, kode, dicatat panitia), dan daftar **Belum hadir** berubah sendiri setiap ada yang absen.
 4. Peserta memindai QR dengan kamera ponsel, atau membuka halaman absen di portal dan mengetik kode 6 digit dari layar.
 5. Peserta yang tidak bisa memindai: cari namanya di kolom pencarian, lalu tekan **Tandai hadir**. Pendaftar yang masih menunggu tampil dengan petunjuk "Terima dulu di langkah Pendaftar" dan belum bisa ditandai.
@@ -677,7 +677,7 @@ Membuat kabar:
 6. Tekan **Simpan**. Kabar tersimpan sebagai draf dan belum terlihat anggota.
 7. Tekan **Terbitkan**. Bila ada perubahan yang belum disimpan, perubahan disimpan dulu.
 
-Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
+Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout, mengisi formulir pendaftaran, atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
 
 Menyusun formulir:
 

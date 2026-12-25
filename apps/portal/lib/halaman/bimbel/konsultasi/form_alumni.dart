@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_alumni.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/saring_alumni.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/bimbel/tautan_wa.dart' show normalEmailAlumni, normalTiktokAlumni;
 import '../../../util/bimbel/validasi.dart' show normalNoHp;
 import '../../../util/profil.dart' show normalInstagramProfil;
@@ -41,7 +43,7 @@ class FormAlumni extends ConsumerStatefulWidget {
   ConsumerState<FormAlumni> createState() => _FormAlumniState();
 }
 
-class _FormAlumniState extends ConsumerState<FormAlumni> {
+class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
   late final TextEditingController _nama;
   late final TextEditingController _kampus;
   late final TextEditingController _fakultas;
@@ -52,6 +54,10 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
   late final TextEditingController _instagram;
   late final TextEditingController _tiktok;
   late final TextEditingController _label;
+  late final List<TextEditingController> _kolom = [_nama, _kampus, _fakultas, _jurusan, _prodi, _noWa, _email, _instagram, _tiktok, _label];
+
+  /// Isi [_kolom] saat dialog dibuka, sesudah dipangkas: spasi di ujung tidak ikut tersimpan.
+  late final List<String> _isiAwal;
 
   /// Autocomplete yang diberi pengendali sendiri juga harus diberi fokusnya sendiri.
   final _fokusKampus = FocusNode();
@@ -79,6 +85,22 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
   bool get _mengubah => _lama != null;
   bool get _nonaktif => _sibuk || _memprosesFoto;
 
+  /// Ada isian yang hilang bila dialog ditutup.
+  bool get _berubah {
+    for (final (i, c) in _kolom.indexed) {
+      if (c.text.trim() != _isiAwal[i]) return true;
+    }
+    return _konselor != (_lama?.konselor ?? false) || _setuju || _foto is! FotoTetap;
+  }
+
+  void _lapor() => laporIsian(_berubah);
+
+  /// Ganti isian yang bukan teks lewat [ganti], lalu laporkan apakah ada yang belum tersimpan.
+  void _ubahIsian(VoidCallback ganti) {
+    setState(ganti);
+    _lapor();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -100,11 +122,15 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
     _saranJurusan = pilihanUnik(semua.map((x) => x.jurusan));
     _saranProdi = pilihanUnik(semua.map((x) => x.prodi));
     _saranLabel = pilihanUnik(semua.map((x) => x.label));
+    _isiAwal = [for (final c in _kolom) c.text.trim()];
+    for (final c in _kolom) {
+      c.addListener(_lapor);
+    }
   }
 
   @override
   void dispose() {
-    for (final c in [_nama, _kampus, _fakultas, _jurusan, _prodi, _noWa, _email, _instagram, _tiktok, _label]) {
+    for (final c in _kolom) {
       c.dispose();
     }
     for (final f in [_fokusKampus, _fokusFakultas, _fokusJurusan, _fokusProdi, _fokusLabel]) {
@@ -183,7 +209,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
           if (mounted) setState(() => _memprosesFoto = v);
         },
       );
-      if (hasil != null && mounted) setState(() => _foto = FotoBaru(hasil.foto.bytes));
+      if (hasil != null && mounted) _ubahIsian(() => _foto = FotoBaru(hasil.foto.bytes));
     } on FormatException catch (e) {
       if (mounted) setState(() => _galatFoto = e.message);
     } finally {
@@ -191,7 +217,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
     }
   }
 
-  void _hapusFoto() => setState(() {
+  void _hapusFoto() => _ubahIsian(() {
     _galatFoto = null;
     // Foto lama ikut dibuang; tanpa foto lama, cukup lupakan foto baru yang belum diunggah.
     _foto = (_lama?.berfoto ?? false) ? const FotoDihapus() : const FotoTetap();
@@ -231,7 +257,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
     );
     try {
       final hasil = await simpanAlumni(ref.read(tulisAlumniProvider), uid: uid, isi: isi, foto: _foto, lama: _lama);
-      if (mounted) Navigator.pop(context, hasil);
+      if (mounted) tutupIsian(hasil);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -239,6 +265,12 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
         _galat = GalatBimbel.dari(e).pesan;
       });
     }
+  }
+
+  /// Batal dan tombol mundur: isian yang belum tersimpan ditanyakan dulu.
+  Future<void> _batal() async {
+    if (_berubah && !await tanyaBuangIsian()) return;
+    if (mounted) tutupIsian();
   }
 
   // -------------------------------------------------------------------------------------------------------------------------
@@ -388,7 +420,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
     final salah = _dicoba ? _salahSetuju : null;
     return CheckboxListTile(
       value: _setuju,
-      onChanged: _nonaktif ? null : (v) => setState(() => _setuju = v ?? false),
+      onChanged: _nonaktif ? null : (v) => _ubahIsian(() => _setuju = v ?? false),
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
       isError: salah != null,
@@ -400,7 +432,10 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_sibuk,
+      canPop: !_berubah && !_sibuk,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_sibuk) unawaited(_batal());
+      },
       child: AlertDialog(
         scrollable: true,
         insetPadding: const EdgeInsets.all(Jarak.s4),
@@ -519,7 +554,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
               const SizedBox(height: Jarak.s2),
               SwitchListTile(
                 value: _konselor,
-                onChanged: _nonaktif ? null : (v) => setState(() => _konselor = v),
+                onChanged: _nonaktif ? null : (v) => _ubahIsian(() => _konselor = v),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Konselor jurusan'),
                 subtitle: const Text('Tampil di bagian atas halaman Konsultasi Jurusan.'),
@@ -537,7 +572,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> {
           ),
         ),
         actions: [
-          TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+          TextButton(onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
           FilledButton(onPressed: _nonaktif ? null : _simpan, child: Text(_sibuk ? 'Menyimpan' : (_mengubah ? 'Simpan perubahan' : 'Simpan'))),
         ],
       ),

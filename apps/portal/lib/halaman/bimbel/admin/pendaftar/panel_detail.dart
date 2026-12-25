@@ -10,6 +10,7 @@ import '../../../../layanan/bimbel/fungsi_bimbel.dart' show KeputusanPendaftar;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/sebutan_id.dart';
+import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../../util/waktu.dart';
 import '../../../../widget/bimbel/berkas_pendaftaran.dart';
 import '../../../../widget/spanduk.dart';
@@ -44,7 +45,7 @@ class PanelDetailPendaftar extends ConsumerStatefulWidget {
   ConsumerState<PanelDetailPendaftar> createState() => _PanelDetailPendaftarState();
 }
 
-class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
+class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> with LaporIsianDialog {
   late String _uid = widget.uidAwal;
   String? _kelasPilihan;
   String? _uidKelas;
@@ -75,11 +76,9 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
   }
 
   Future<void> _tutup() async {
-    if (_adaCatatanBelumDisimpan) {
-      final ya = await konfirmasi(context, judul: 'Buang catatan?', isi: 'Catatan yang belum disimpan akan hilang.', ya: 'Buang', bahaya: true);
-      if (!ya) return;
-    }
-    if (mounted) Navigator.of(context).pop();
+    // Setiap [EditorCatatan] melapor sendiri ke penjaga rute; panel ini hanya bertanya.
+    if (_adaCatatanBelumDisimpan && !await tanyaBuangIsian(judul: 'Buang catatan?', isi: 'Catatan yang belum disimpan akan hilang.')) return;
+    if (mounted) tutupIsian();
   }
 
   PendaftarProgram? _cari(List<PendaftarProgram> semua, String uid) {
@@ -195,7 +194,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       segarkanKesiapan();
       if (!mounted) return;
       final pesan = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
+      tutupIsian();
       pesan
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('Data ${d.nama} dihapus.'), behavior: SnackBarBehavior.floating));
@@ -333,7 +332,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
 
     const judul = 'Detail pendaftar';
     Widget kerangka(Widget isi) => sempit
-        ? Dialog.fullscreen(child: NamaDialog(judul: judul, child: isi))
+        ? Dialog.fullscreen(child: NamaDialog(judul: judul, child: LapisanDialog(tutup: _tutup, child: isi)))
         : Dialog(
             child: NamaDialog(
               judul: judul,

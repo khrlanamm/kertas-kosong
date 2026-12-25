@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../rute_bimbel/buka_halaman.dart';
 import '../rute_bimbel/rute_path.dart';
 import '../tema.dart';
 import 'keluar_akun.dart';
@@ -21,13 +22,6 @@ Widget? tombolBerandaBilaPerlu(BuildContext context, {String tujuan = Rute.beran
 class MenuAkun extends ConsumerWidget {
   const MenuAkun({super.key});
 
-  /// Buka halaman akun di atas halaman ini, kecuali halaman itu sendiri yang sedang tampil: halaman kedua yang sama menutupi isian
-  /// yang belum disimpan dan membuat Kembali harus ditekan dua kali.
-  static void _buka(BuildContext context, String rute) {
-    final router = GoRouter.of(context);
-    if (router.state.uri.path != rute) router.push(rute);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) => Row(mainAxisSize: MainAxisSize.min, children: [const LoncengKabar(), _menu(context, ref)]);
 
@@ -44,11 +38,11 @@ class MenuAkun extends ConsumerWidget {
           case 'tryout':
             context.go(Rute.ujian);
           case 'profil':
-            _buka(context, Rute.profil);
+            bukaDiAtas(GoRouter.of(context), ref, Rute.profil);
           case 'sertifikat':
-            _buka(context, Rute.sertifikat);
+            bukaDiAtas(GoRouter.of(context), ref, Rute.sertifikat);
           case 'dataSaya':
-            _buka(context, Rute.dataSaya);
+            bukaDiAtas(GoRouter.of(context), ref, Rute.dataSaya);
           case 'admin':
             context.go(Rute.adminProgram);
           case 'keluar':

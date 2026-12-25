@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
+import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/bimbel/providers_kabar.dart' show keadaanKabarProvider;
 import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/halaman/bimbel/daftar/form/bagian_pertanyaan.dart';
 import 'package:portal/halaman/bimbel/daftar/form/isian_form.dart';
@@ -17,7 +20,7 @@ import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
-import 'package:portal/util/bimbel/kabar.dart' show namaGambarJawaban;
+import 'package:portal/util/bimbel/kabar.dart' show ButirKabar, KeadaanKabar, namaGambarJawaban;
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/pertanyaan.dart';
 import 'package:portal/widget/umum.dart' show Label;
@@ -218,6 +221,44 @@ void main() {
       await kirim(tester);
       expect(find.text('Pendaftaranmu terkirim'), findsOneWidget);
       expect(find.textContaining('langsung diterima'), findsOneWidget);
+    });
+
+    testWidgets('layar sukses membuka pesan penerimaan begitu diterima, tidak selama menunggu (A-194)', (tester) async {
+      final tombol = find.byKey(const ValueKey('pesan-penerimaan-$_pid'));
+      final pesan = Kabar(
+        id: 'penerimaan-peserta',
+        programId: _pid,
+        judul: 'Selamat, kamu diterima',
+        isi: 'Gabung grup WhatsApp peserta.',
+        jenis: JenisKabar.formulir,
+        popup: true,
+        mulai: DateTime.utc(2027),
+        status: StatusKabar.terbit,
+        formulir: const FormulirKabar(labelKonfirmasi: 'Sudah bergabung grup'),
+        sumber: Kontrak.sumberKabarPenerimaan,
+      );
+      for (final status in ['diterima', 'menunggu']) {
+        await pasangForm(
+          tester,
+          fungsi: FakeFungsiBimbel()..atur(Kontrak.callableDaftarProgram, {'status': status}),
+          program: programDaftar(timpa: {'seleksi': 'otomatis'}),
+          tambahan: [
+            keadaanKabarProvider.overrideWithValue(AsyncData(KeadaanKabar(butir: [ButirKabar(kabar: pesan)], sekarang: waktuBuka))),
+          ],
+        );
+        await _lengkapiPeserta(tester);
+        await kirim(tester);
+        expect(find.text('Pendaftaranmu terkirim'), findsOneWidget);
+        expect(tombol, status == 'diterima' ? findsOneWidget : findsNothing, reason: status);
+        if (status != 'diterima') continue;
+        // Di tengah kartu, di atas tombol lanjut.
+        final lanjut = tester.getRect(find.byKey(const ValueKey('tombol-lanjut')));
+        expect(tester.getRect(tombol).center.dx, closeTo(lanjut.center.dx, 1));
+        expect(tester.getRect(tombol).bottom, lessThan(lanjut.top));
+        await ketuk(tester, tombol);
+        expect(find.text('Selamat, kamu diterima'), findsOneWidget);
+        expect(find.text('Sudah bergabung grup'), findsOneWidget);
+      }
     });
 
     testWidgets('persetujuan wajib: satu centang kurang menahan pengiriman', (tester) async {

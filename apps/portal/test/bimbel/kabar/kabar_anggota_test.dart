@@ -53,7 +53,7 @@ Future<_Pasangan> _pasang(
   final router = GoRouter(
     initialLocation: awal,
     routes: [
-      for (final r in [Rute.beranda, Rute.jadwal, '/ujian/u1', Rute.adminProgram])
+      for (final r in [Rute.beranda, Rute.jadwal, '/ujian/u1', Rute.adminProgram, '/program/p1', '/program/p1/daftar/peserta'])
         GoRoute(
           path: r,
           builder: (context, state) => Scaffold(appBar: AppBar(title: Text('halaman $r'), actions: const [MenuAkun()])),
@@ -109,6 +109,15 @@ void main() {
       await _ke(tester, h.router, Rute.adminProgram);
       expect(_dialog, findsNothing);
       await _ke(tester, h.router, Rute.beranda);
+      expect(find.descendant(of: _dialog, matching: find.text('Info i1')), findsOneWidget);
+    });
+
+    testWidgets('tidak memotong formulir pendaftaran yang sedang diisi; tampil begitu formulirnya ditinggalkan (A-194)', (tester) async {
+      final h = await _pasang(tester, awal: '/program/p1/daftar/peserta');
+      h.repo.isiKabarUmum([infoKabar('i1')]);
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      await _ke(tester, h.router, '/program/p1');
       expect(find.descendant(of: _dialog, matching: find.text('Info i1')), findsOneWidget);
     });
 

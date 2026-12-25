@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,7 @@ import '../../../../data/bimbel/providers_kabar.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/kabar.dart';
+import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../../widget/kartu_bagian.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
@@ -212,7 +215,7 @@ class DialogPesanPenerimaan extends ConsumerStatefulWidget {
   ConsumerState<DialogPesanPenerimaan> createState() => _DialogPesanPenerimaanState();
 }
 
-class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
+class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> with LaporIsianDialog {
   late final TextEditingController _judul = TextEditingController(text: widget.lama?.judul ?? 'Selamat, kamu diterima');
   late final TextEditingController _isi = TextEditingController(text: widget.lama?.isi ?? '');
   late final TextEditingController _label = TextEditingController(
@@ -224,6 +227,9 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
   bool _sibuk = false;
   String? _galatKirim;
 
+  /// Ada isian yang diubah sejak dialog dibuka.
+  bool _kotor = false;
+
   bool get _dijawab => widget.lama?.dijawab ?? false;
 
   /// Banyak pertanyaan yang terkunci karena sudah ada tanggapan.
@@ -231,6 +237,21 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
 
   /// Formulir yang sudah ditanggapi tidak bisa kembali menjadi pengumuman.
   bool get _pengumumanTerkunci => _dijawab && (widget.lama?.formulir?.pertanyaan.isNotEmpty ?? false);
+
+  /// Dipanggil setiap isian berubah; [ganti] untuk yang bukan kotak teks.
+  void _ubah([VoidCallback? ganti]) {
+    setState(() {
+      ganti?.call();
+      _kotor = true;
+    });
+    laporIsian(true);
+  }
+
+  /// Batal dan tombol mundur: isian yang belum tersimpan ditanyakan dulu.
+  Future<void> _batal() async {
+    if (_kotor && !await tanyaBuangIsian()) return;
+    if (mounted) tutupIsian(false);
+  }
 
   @override
   void dispose() {
@@ -272,7 +293,7 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
         pertanyaan: _mode == _Mode.formulir ? formulirKirim(_pertanyaan).pertanyaan : const [],
         labelKonfirmasi: _label.text.trim(),
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) tutupIsian(true);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -284,7 +305,15 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_kotor && !_sibuk,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && !_sibuk) unawaited(_batal());
+    },
+    child: _dialog(context),
+  );
+
+  Widget _dialog(BuildContext context) {
     final aktif = !_sibuk;
     final galat = _dicoba ? _galat() : const <String>[];
     final tema = Theme.of(context).textTheme;
@@ -303,7 +332,7 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
               enabled: aktif,
               maxLength: Kontrak.batasKabarJudulMaks,
               decoration: const InputDecoration(labelText: 'Judul'),
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => _ubah(),
             ),
             const SizedBox(height: Jarak.s2),
             EditorMarkdown(
@@ -312,7 +341,7 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
               label: 'Isi pesan',
               maks: Kontrak.batasKabarIsiMaks,
               aktif: aktif,
-              padaUbah: () => setState(() {}),
+              padaUbah: _ubah,
               minBaris: 4,
             ),
             const SizedBox(height: Jarak.s4),
@@ -327,7 +356,7 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
                 const ButtonSegment(value: _Mode.formulir, label: Text('Formulir'), icon: Icon(Icons.assignment_outlined)),
               ],
               selected: {_mode},
-              onSelectionChanged: aktif ? (v) => setState(() => _mode = v.single) : null,
+              onSelectionChanged: aktif ? (v) => _ubah(() => _mode = v.single) : null,
             ),
             const SizedBox(height: Jarak.s2),
             Text(
@@ -346,17 +375,17 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> {
                 enabled: aktif,
                 maxLength: Kontrak.batasKabarLabelKonfirmasiMaks,
                 decoration: const InputDecoration(labelText: 'Label tombol', helperText: 'Mis. "Sudah bergabung grup"'),
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => _ubah(),
               )
             else
-              PembangunFormulir(awal: _pertanyaan, terkunci: _terkunci, aktif: aktif, padaUbah: (v) => setState(() => _pertanyaan = v)),
+              PembangunFormulir(awal: _pertanyaan, terkunci: _terkunci, aktif: aktif, padaUbah: (v) => _ubah(() => _pertanyaan = v)),
             if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s3), DaftarGalat(galat)],
             if (_galatKirim != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: _galatKirim!, umumkan: true)],
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: _sibuk ? null : () => Navigator.of(context).pop(false), child: const Text('Batal')),
+        TextButton(onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
         FilledButton(key: const ValueKey('simpan-penerimaan'), onPressed: _sibuk ? null : _simpan, child: Text(_sibuk ? 'Menyimpan' : 'Simpan')),
       ],
     );

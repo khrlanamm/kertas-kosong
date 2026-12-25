@@ -521,11 +521,11 @@ void main() {
   });
 
   group('rute popup', () {
-    test('hanya halaman anggota; tidak di tryout, absen, QR, admin, verifikasi, atau gerbang', () {
+    test('hanya halaman anggota; tidak di tryout, absen, QR, admin, verifikasi, gerbang, atau formulir pendaftaran (A-194)', () {
       for (final j in ['/beranda', '/jadwal', '/perpustakaan', '/peringkat/riwayat', '/konsultasi', '/daftar', '/daftar/peserta', '/program/p1', '/kabar', '/sertifikat']) {
         expect(ruteBolehPopup(j), isTrue, reason: j);
       }
-      for (final j in ['/', '/masuk', '/memuat', '/lengkapi-profil', '/ujian', '/ujian/u1/kerjakan/pu', '/absen', '/pertemuan/p1/a/qr', '/admin', '/admin/program/p1', '/v/abc', '/profil', '/berandaku']) {
+      for (final j in ['/', '/masuk', '/memuat', '/lengkapi-profil', '/ujian', '/ujian/u1/kerjakan/pu', '/absen', '/pertemuan/p1/a/qr', '/admin', '/admin/program/p1', '/v/abc', '/profil', '/berandaku', '/program/p1/daftar/peserta', '/program/p1/daftar/peserta/']) {
         expect(ruteBolehPopup(j), isFalse, reason: j);
       }
     });

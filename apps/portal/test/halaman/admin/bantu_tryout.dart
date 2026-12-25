@@ -109,6 +109,15 @@ class RepoTryoutPalsu implements Repo {
   @override
   Stream<List<Stimulus>> pantauStimulus(String ujianId) => Stream.value(const []);
 
+  /// Bacaan yang disimpan lewat [simpanStimulus].
+  final List<Stimulus> stimulusTersimpan = [];
+
+  @override
+  Future<String> simpanStimulus(String ujianId, Stimulus s) async {
+    stimulusTersimpan.add(s);
+    return s.id.isEmpty ? 'baru' : s.id;
+  }
+
   @override
   Stream<List<Program>> pantauSemuaProgram() => Stream.value(program);
 
