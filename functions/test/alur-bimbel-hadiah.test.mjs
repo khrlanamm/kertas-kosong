@@ -471,6 +471,20 @@ test("kampanyeBatal melanjutkan penarikan yang tertinggal pada kampanye yang sud
   await periksaKampanyeKonsisten(P, "kam-s");
 });
 
+test("kampanyeBatal menolkan penghitung yang sudah melenceng: penerimanya pernah keluar program sebelum penghitungnya ikut berkurang (A-225)", async () => {
+  const P = "pr-hadiah-batal-melenceng";
+  await semai(P, {
+    peserta: [{ uid: "hm1" }],
+    // Penghitung lama masih memuat orang yang hadiahnya sudah dihapus.
+    kampanye: { "kam-m": { jumlahPenerima: 2, totalPoin: 80 }, "kam-kosong": { status: "dibatalkan", jumlahPenerima: 1, totalPoin: 30 } },
+    hadiah: [{ uid: "hm1", kampanyeId: "kam-m", poin: 30 }],
+  });
+  assert.deepEqual(await batal(admin, P, "kam-m"), { ditarik: 1, selesai: true });
+  await periksaKampanyeKonsisten(P, "kam-m");
+  assert.deepEqual(await batal(admin, P, "kam-kosong"), { ditarik: 0, selesai: true }, "kampanye yang sudah dibatalkan");
+  await periksaKampanyeKonsisten(P, "kam-kosong");
+});
+
 // ---------------------------------------------------------------------------------------------
 // Kerja sama dengan sumber poin lain
 // ---------------------------------------------------------------------------------------------

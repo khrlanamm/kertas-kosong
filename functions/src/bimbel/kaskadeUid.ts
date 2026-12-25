@@ -27,10 +27,19 @@
  * awal tanpa kunci lebih dulu), supaya panggilan ulang dan balapan tidak saling menunggu; transaksi yang ditutup
  * Firestore karena rebutan diulang (`jalankanTransaksi`).
  */
-import { FieldValue, type BulkWriter, type DocumentReference, type Firestore, type Query, type Transaction } from "firebase-admin/firestore";
+import {
+  FieldValue,
+  type BulkWriter,
+  type CollectionReference,
+  type DocumentReference,
+  type Firestore,
+  type Query,
+  type Transaction,
+} from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { bungkusTransaksi } from "../akses.js";
 import { konfigPeran, peranValid } from "./peran.js";
+import { poinHadiahTersimpan } from "./presensi/hadiahMurni.js";
 import {
   idDokumenAman,
   INDEKS_FIRESTORE,
@@ -64,7 +73,8 @@ export interface OpsiHapusDataUid {
   penghitung?: boolean;
   /**
    * Hapus `pendaftar` PALING AKHIR (bukan urutan registri). Untuk penghapusan massal yang dicari lewat dokumen
-   * `pendaftar`: bila proses mati di tengah satu uid, dokumen itu masih ada dan panggilan ulang melanjutkannya.
+   * `pendaftar`: bila proses mati di tengah satu uid, dokumen itu masih ada dan panggilan ulang melanjutkannya. Jumlah
+   * penerima dan total poin kampanye tidak dikurangi: penghapusan massal menyimpan kampanye sebagai catatan panitia.
    */
   pendaftarTerakhir?: boolean;
   /** Bucket Storage; bawaan bucket proyek. Untuk tes. */
@@ -132,6 +142,7 @@ export const TINDAKAN_JANGKAU: Readonly<Record<CaraJangkau, Tindakan>> = {
 };
 
 const NAMA_PENDAFTAR = "pendaftar";
+const NAMA_HADIAH = "hadiah";
 
 /** Paling banyak program yang diproses serentak saat hapus akun. */
 const PROGRAM_SERENTAK = 4;
@@ -625,6 +636,8 @@ interface Konteks {
   uid: string;
   penulis: PenulisMassal;
   penghitung: boolean;
+  /** Kurangi `jumlahPenerima` dan `totalPoin` kampanye bersama hadiah yang dihapus. */
+  penghitungKampanye: boolean;
   bucket: () => Promise<Bucket>;
   ringkasan: Record<string, number>;
 }
@@ -717,9 +730,50 @@ async function jalankanDokumenUid(k: Konteks, e: EntriDataPerUid, pid: string | 
   await k.penulis.tunggu();
 }
 
+/** `nilai` penghitung dikurangi `n`, tidak pernah di bawah 0; nilai yang rusak dibaca 0. */
+const sisaPenghitung = (nilai: unknown, n: number): number => (typeof nilai === "number" && Number.isInteger(nilai) ? Math.max(0, nilai - n) : 0);
+
+/**
+ * Hapus semua hadiah uid di satu program bersama pengurangan `jumlahPenerima` dan `totalPoin` kampanyenya (A-225), SATU
+ * transaksi: panggilan ulang dan balapan tidak menemukan hadiahnya lagi, jadi penghitung berkurang tepat sekali. Kampanye yang
+ * sudah hilang diabaikan.
+ */
+async function hapusHadiahTransaksi(k: Konteks, koleksi: CollectionReference, kolom: string, pid: string): Promise<number> {
+  const kueri = koleksi.where(kolom, "==", k.uid);
+  // Pemeriksaan awal tanpa transaksi (lihat `hapusPendaftarTransaksi`): kebanyakan orang tidak punya hadiah.
+  if ((await kueri.limit(1).select().get()).empty) return 0;
+  const refKampanye = k.db.collection(KOLEKSI.program).doc(pid).collection(KOLEKSI.kampanye);
+  return jalankanTransaksi(k.db, async (tx) => {
+    const hadiah = await tx.get(kueri.select("kampanyeId", "poin"));
+    const kurang = new Map<string, { penerima: number; poin: number }>();
+    for (const d of hadiah.docs) {
+      const id: unknown = d.get("kampanyeId");
+      if (!segmenAman(id)) continue;
+      const lama = kurang.get(id) ?? { penerima: 0, poin: 0 };
+      kurang.set(id, { penerima: lama.penerima + 1, poin: lama.poin + poinHadiahTersimpan(d.data()) });
+    }
+    const kampanye = kurang.size === 0 ? [] : await tx.getAll(...[...kurang.keys()].map((id) => refKampanye.doc(id)));
+    for (const s of kampanye) {
+      const n = kurang.get(s.id);
+      if (!s.exists || n === undefined) continue;
+      tx.update(s.ref, {
+        jumlahPenerima: sisaPenghitung(s.get("jumlahPenerima"), n.penerima),
+        totalPoin: sisaPenghitung(s.get("totalPoin"), n.poin),
+      });
+    }
+    for (const d of hadiah.docs) tx.delete(d.ref);
+    return hadiah.size;
+  });
+}
+
 async function jalankanKueriUid(k: Konteks, e: EntriDataPerUid, pid: string): Promise<void> {
   if (!e.kolom) throw new Error(`Entri ${e.nama}: kolom wajib`);
-  const snap = await k.db.collection(isiJalur(e.jalur, { pid })).where(e.kolom, "==", k.uid).select().get();
+  const koleksi = k.db.collection(isiJalur(e.jalur, { pid }));
+  if (e.nama === NAMA_HADIAH && k.penghitungKampanye) {
+    tambah(k, e.nama, await hapusHadiahTransaksi(k, koleksi, e.kolom, pid));
+    return;
+  }
+  const snap = await koleksi.where(e.kolom, "==", k.uid).select().get();
   for (const d of snap.docs) k.penulis.hapus(d.ref);
   tambah(k, e.nama, snap.size);
   await k.penulis.tunggu();
@@ -917,6 +971,7 @@ export async function hapusDataUid(db: Firestore, uid: string, opsi: OpsiHapusDa
     uid,
     penulis,
     penghitung: opsi.penghitung !== false,
+    penghitungKampanye: opsi.pendaftarTerakhir !== true,
     bucket: () => {
       if (opsi.bucket) return Promise.resolve(opsi.bucket);
       bucket ??= bucketBawaan();
