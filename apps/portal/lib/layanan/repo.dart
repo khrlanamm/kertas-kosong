@@ -6,11 +6,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../data/model.dart';
 import '../data/olahan_skor.dart';
+import '../util/profil.dart' show perubahanProfil;
 import 'aliran_dokumen.dart';
 import 'batas_tulis.dart';
-
-/// Kolom profil yang hanya ada pada sebagian jenjang atau domisili: dihapus dari dokumen bila tidak berlaku lagi.
-const List<String> kolomProfilBersyarat = ['negara', 'kotaLuar', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2'];
 
 /// Kolom profil lama (data wali dan SNBP) yang dihapus setiap menyimpan.
 const List<String> kolomProfilLama = ['wali', 'eligibleSnbp', 'nomorSnbp'];
@@ -32,17 +30,18 @@ class Repo {
   Stream<Pengguna?> pantauPengguna(String uid) => pantauDokumen(_pengguna.doc(uid)).map((d) => d.exists ? Pengguna.dariDok(d) : null);
 
   /// Simpan profil sendiri. [p] dibuat formulir profil; yang ditulis hanya [Pengguna.keSimpan]. [baru] membuat dokumennya
-  /// (peran `siswa`); selain itu peran, email, waktu dibuat, dan `adaFoto` tidak disentuh (ditolak rules).
-  Future<void> simpanProfil(Pengguna p, {required bool baru}) {
+  /// (peran `siswa`); selain itu peran, email, waktu dibuat, dan `adaFoto` tidak disentuh (ditolak rules), dan yang ditulis
+  /// hanya yang berbeda dari [sebelum], yaitu profil yang terakhir dilihat formulirnya ([perubahanProfil]). Tanpa [sebelum]
+  /// semua kolom ditulis.
+  Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum}) {
     final isi = p.keSimpan();
     final dok = _pengguna.doc(p.uid);
     if (baru) {
       return batasiTulis(dok.set({...isi, 'email': p.email, 'peran': 'siswa', 'dibuat': FieldValue.serverTimestamp(), 'diperbarui': FieldValue.serverTimestamp()}));
     }
     return batasiTulis(dok.update({
-      ...isi,
-      for (final k in [...kolomProfilBersyarat, ...kolomProfilLama])
-        if (!isi.containsKey(k)) k: FieldValue.delete(),
+      for (final MapEntry(:key, :value) in perubahanProfil(isi, sebelum?.keSimpan() ?? const {}).entries) key: value ?? FieldValue.delete(),
+      for (final k in kolomProfilLama) k: FieldValue.delete(),
       'diperbarui': FieldValue.serverTimestamp(),
     }));
   }

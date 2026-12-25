@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../data/bimbel/kontrak.dart';
 import 'bimbel/validasi.dart';
 
@@ -158,6 +160,27 @@ String instansi(Object? profil) {
   if (p['jenjang'] == Kontrak.jenjangS2) return rapiTeks(_rekam(p['s2'])['kampus']);
   if (p['jenjang'] == Kontrak.jenjangS1) return rapiTeks(_rekam(p['s1'])['kampus']);
   return rapiTeks(p['sekolah']);
+}
+
+/// Kolom profil yang hanya benar bersama-sama, jadi selalu ditulis sekelompok: provinsi dari satu perangkat tidak boleh
+/// bertemu kota dari perangkat lain.
+const List<List<String>> _kelompokKolom = [
+  ['negara', 'kotaLuar', 'provinsi', 'kota', 'alamat', 'kodePos'],
+  ['jenjang', 'sekolah', 'kelas', 'tahunLulus', 'minat', 's1', 's2'],
+  ['tanggalLahir', 'setujuData', 'setujuWali', 'versiPersetujuan'],
+];
+
+/// Yang perlu ditulis supaya profil [sebelum] menjadi [isi] (A-196): kolom yang berbeda, beserta seluruh kelompoknya. Null
+/// berarti kolomnya dihapus. Kolom lain tidak ditulis, jadi yang sudah diganti di perangkat lain tidak kembali ke isi lama.
+Map<String, Object?> perubahanProfil(Map<String, Object?> isi, Map<String, Object?> sebelum) {
+  final kolom = {
+    for (final k in {...isi.keys, ...sebelum.keys})
+      if (jsonEncode(isi[k]) != jsonEncode(sebelum[k])) k,
+  };
+  for (final kelompok in _kelompokKolom) {
+    if (kelompok.any(kolom.contains)) kolom.addAll(kelompok);
+  }
+  return {for (final k in kolom) k: isi[k]};
 }
 
 // ---------------------------------------------------------------------------------------------

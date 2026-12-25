@@ -3,9 +3,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/model.dart';
 import 'package:portal/util/bimbel/tautan_wa.dart';
 import 'package:portal/util/profil.dart';
 import 'package:portal/widget/ringkasan_profil.dart';
+
+import '../bimbel/daftar/bantu_daftar.dart' show penggunaLengkap;
 
 // Vektor yang sama dengan `functions/test/profil.test.ts`.
 const _berkas = '../../functions/test/fixtures/bimbel/vektor-validasi.json';
@@ -146,6 +149,68 @@ void main() {
       expect(inisialNama('  '), '?');
       expect(inisialNama(' siti'), 'S');
       expect(inisialNama('\u{1F600}\u{1F600}'), '\u{1F600}');
+    });
+  });
+
+  group('perubahanProfil (A-196)', () {
+    Map<String, Object?> isi(String jenjang, [Map<String, Object?> ganti = const {}]) =>
+        Pengguna.dariMap('u', {...penggunaLengkap(jenjang: jenjang).keSimpan(), ...ganti}).keSimpan();
+    final sma = isi(Kontrak.jenjangSma);
+
+    test('tidak ada yang berubah: kosong', () {
+      for (final j in Kontrak.daftarJenjang) {
+        expect(perubahanProfil(isi(j), isi(j)), isEmpty, reason: j);
+      }
+    });
+
+    test('kolom yang berdiri sendiri: hanya kolom itu', () {
+      expect(perubahanProfil(isi(Kontrak.jenjangSma, {'noHp': '081299990000'}), sma), {'noHp': '081299990000'});
+    });
+
+    test('kode pos: seluruh alamat ikut, tanpa nomor WhatsApp dan kolom lain', () {
+      expect(perubahanProfil(isi(Kontrak.jenjangSma, {'kodePos': '61156'}), sma), {
+        'negara': null,
+        'kotaLuar': null,
+        'provinsi': 'Jawa Timur',
+        'kota': 'Kota Contoh',
+        'alamat': 'Jalan Contoh Nomor 1',
+        'kodePos': '61156',
+      });
+    });
+
+    test('kembali tinggal di Indonesia: negara dan kota luar negeri dihapus', () {
+      final luar = isi(Kontrak.jenjangSma, {'negara': 'Jepang', 'kotaLuar': 'Osaka'});
+      final ubah = perubahanProfil(sma, luar);
+      expect(ubah, containsPair('negara', null));
+      expect(ubah, containsPair('kotaLuar', null));
+    });
+
+    test('pindah dari SMA ke S1: data sekolah dan minat dihapus', () {
+      final s1 = isi(Kontrak.jenjangS1);
+      expect(perubahanProfil(s1, sma), {
+        'jenjang': Kontrak.jenjangS1,
+        'sekolah': null,
+        'kelas': null,
+        'tahunLulus': null,
+        'minat': null,
+        's1': s1['s1'],
+        's2': null,
+      });
+    });
+
+    test('tanggal lahir atau versi kebijakan: persetujuannya ikut', () {
+      for (final ganti in [
+        {'tanggalLahir': '2006-02-03'},
+        {'versiPersetujuan': '2025-01-01'},
+      ]) {
+        final ubah = perubahanProfil(isi(Kontrak.jenjangSma, ganti), sma);
+        expect(ubah.keys, unorderedEquals(['tanggalLahir', 'setujuData', 'setujuWali', 'versiPersetujuan']), reason: '$ganti');
+        expect(ubah, containsPair(ganti.keys.single, ganti.values.single));
+      }
+    });
+
+    test('tanpa pembanding: semua kolom ditulis dan yang tidak berlaku dihapus', () {
+      expect(perubahanProfil(sma, const {}), {...sma, 'negara': null, 'kotaLuar': null, 'tahunLulus': null, 's1': null, 's2': null});
     });
   });
 

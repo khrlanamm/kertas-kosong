@@ -159,8 +159,9 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   bool _setuju = false;
   late bool _izinWali = _awal?.setujuWali ?? false;
 
-  /// Dokumen profil sudah ada, jadi penyimpanan berikutnya memakai pembaruan.
-  late bool _sudahAda = widget.awal != null;
+  /// Profil yang terakhir pasti tersimpan menurut formulir ini. Hanya bedanya yang ditulis, jadi yang sementara itu diganti di
+  /// perangkat lain tidak ikut tertimpa (A-196).
+  Pengguna? _tersimpan;
 
   FotoSiap? _fotoBaru;
   bool _fotoTerunggah = false;
@@ -197,6 +198,7 @@ class _FormProfilState extends ConsumerState<FormProfil> {
   @override
   void initState() {
     super.initState();
+    _tersimpan = _awal;
     _tandaTersimpan = _tanda();
   }
 
@@ -218,12 +220,6 @@ class _FormProfilState extends ConsumerState<FormProfil> {
 
   /// Persetujuan diminta bila belum pernah diberikan atau kebijakannya sudah berganti versi.
   bool get _perluSetuju => !(_awal?.setujuData ?? false) || _awal!.versiPersetujuan != Kontrak.versiKebijakan;
-
-  @override
-  void didUpdateWidget(FormProfil lama) {
-    super.didUpdateWidget(lama);
-    if (widget.awal != null) _sudahAda = true;
-  }
 
   @override
   void dispose() {
@@ -314,8 +310,9 @@ class _FormProfilState extends ConsumerState<FormProfil> {
       _kirimFoto = null;
     });
     try {
-      await repo.simpanProfil(profil, baru: !_sudahAda);
-      _sudahAda = true;
+      // Profil di [widget] ikut dilihat: dokumennya bisa baru dibuat di perangkat lain.
+      await repo.simpanProfil(profil, baru: _tersimpan == null && widget.awal == null, sebelum: _tersimpan);
+      _tersimpan = profil;
       _tandaTersimpan = tanda;
     } catch (e) {
       tampilkanPesanDi(pesan, 'Profil belum tersimpan. ${GalatBimbel.dari(e).pesan}', galat: true);

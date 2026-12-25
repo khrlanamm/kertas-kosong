@@ -90,7 +90,7 @@ class _RepoPalsu implements Repo {
   final List<Pengguna> disimpan = [];
 
   @override
-  Future<void> simpanProfil(Pengguna p, {required bool baru}) async {
+  Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum}) async {
     disimpan.add(p);
     void cuplikan() => _dunia.ubahProfil(Pengguna.dariMap(p.uid, {...p.keSimpan(), 'email': p.email, 'adaFoto': true}));
     cuplikan();

@@ -58,14 +58,14 @@ class _RepoProfil implements Repo {
 
   /// Catatan bersama urutan penyimpanan (dokumen dulu, baru foto).
   final List<String> urutan;
-  final List<({Pengguna profil, bool baru})> disimpan = [];
+  final List<({Pengguna profil, bool baru, Pengguna? sebelum})> disimpan = [];
   Object? galat;
 
   @override
-  Future<void> simpanProfil(Pengguna p, {required bool baru}) async {
+  Future<void> simpanProfil(Pengguna p, {required bool baru, Pengguna? sebelum}) async {
     if (galat != null) throw galat!;
     urutan.add('dokumen');
-    disimpan.add((profil: p, baru: baru));
+    disimpan.add((profil: p, baru: baru, sebelum: sebelum));
   }
 
   @override
@@ -89,6 +89,7 @@ Future<_Pasangan> _pasang(
   WidgetTester tester, {
   bool admin = false,
   Pengguna? pengguna,
+  Stream<Pengguna?>? aliranPengguna,
   String lokasi = '/profil',
   Map<String, Object?>? fotoAkun,
   double lebar = 390,
@@ -111,7 +112,7 @@ Future<_Pasangan> _pasang(
     tester,
     router,
     [
-      penggunaPalsu(pengguna ?? penggunaContoh(admin: admin)),
+      if (aliranPengguna != null) penggunaProvider.overrideWith((ref) => aliranPengguna) else penggunaPalsu(pengguna ?? penggunaContoh(admin: admin)),
       authPalsu(uidSaya),
       fungsiProvider.overrideWithValue(lama),
       layananAuthProvider.overrideWithValue(auth),
@@ -635,6 +636,36 @@ void main() {
       await _ketuk(tester, _kunci('profil-setuju-data'));
       await _simpan(tester);
       expect(h.repo.disimpan.single.profil.versiPersetujuan, Kontrak.versiKebijakan);
+    });
+  });
+
+  group('hanya perubahan di formulir ini yang ditulis', () {
+    testWidgets('nomor WhatsApp diganti di perangkat lain selagi formulir terbuka: mengubah kode pos tidak mengembalikannya', (tester) async {
+      final awal = penggunaLengkap();
+      final aliran = StreamController<Pengguna?>()..add(awal);
+      addTearDown(aliran.close);
+      final h = await _pasang(tester, aliranPengguna: aliran.stream);
+      aliran.add(penggunaLengkap(noHp: '081299990000'));
+      await tester.pumpAndSettle();
+      await _isi(tester, 'profil-kodepos', '61156');
+      await _simpan(tester);
+      final pertama = h.repo.disimpan.single;
+      expect(pertama.sebelum?.keSimpan(), awal.keSimpan(), reason: 'dibandingkan dengan isi saat formulir dibuka');
+
+      await _isi(tester, 'profil-instagram', 'akun.baru');
+      await _simpan(tester);
+      expect(h.repo.disimpan.last.sebelum?.keSimpan(), pertama.profil.keSimpan(), reason: 'dibandingkan dengan simpanan sebelumnya');
+    });
+
+    testWidgets('simpanan yang ditolak bukan pembanding: simpan lagi menulis perubahan yang sama', (tester) async {
+      final awal = penggunaLengkap();
+      final h = await _pasang(tester, pengguna: awal);
+      await _isi(tester, 'profil-kodepos', '61156');
+      h.repo.galat = _putus;
+      await _simpan(tester);
+      h.repo.galat = null;
+      await _simpan(tester);
+      expect(h.repo.disimpan.single.sebelum?.keSimpan(), awal.keSimpan());
     });
   });
 
