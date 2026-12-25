@@ -658,5 +658,53 @@
     "jenis": "rekaman",
     "valid": false,
     "catatan": "kredensial menyamar zoom.us/rec"
+  },
+  {
+    "url": "https://meet.google.com/abc-defg-hij",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "tautan rapat Meet bukan materi"
+  },
+  {
+    "url": "https://us05web.zoom.us/j/123456789?pwd=abc",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "tautan rapat Zoom bukan materi"
+  },
+  {
+    "url": "https://zoom.us/my/nama",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "ruang rapat pribadi Zoom bukan materi"
+  },
+  {
+    "url": "https://zoom.us/wc/123456789/join",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "rapat Zoom lewat browser bukan materi"
+  },
+  {
+    "url": "https://contoh.id/masuk?ke=https://meet.google.com/abc",
+    "jenis": "materi",
+    "valid": false,
+    "catatan": "tautan rapat di dalam query"
+  },
+  {
+    "url": "https://us02web.zoom.us/rec/share/abc",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "rekaman Zoom boleh jadi materi"
+  },
+  {
+    "url": "https://drive.google.com/file/d/1abc/view",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "Google Drive"
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=abc123",
+    "jenis": "materi",
+    "valid": true,
+    "catatan": "YouTube"
   }
 ]

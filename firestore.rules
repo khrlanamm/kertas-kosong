@@ -241,7 +241,8 @@ service cloud.firestore {
         && d.diperbaruiOleh == request.auth.uid;
     }
 
-    // Isi materi (dipakai saat buat dan ubah). Id materi {pertemuanId}_{n}, n 1..20.
+    // Isi materi (dipakai saat buat dan ubah). Id materi {pertemuanId}_{n}, n 1..20. Materi terbaca semua akun sah, jadi
+    // judul, tautan, dan catatannya tidak boleh memuat tautan rapat (A-14, A-222).
     function materiValid(d, pid, materiId) {
       return d.keys().hasOnly(['pertemuanId', 'jenis', 'judul', 'url', 'path', 'nama', 'tipe', 'ukuran', 'teks',
           'penulisUid', 'dibuat', 'diperbarui'])
@@ -249,13 +250,13 @@ service cloud.firestore {
         && idPertemuanValid(d.pertemuanId)
         && materiId.matches(d.pertemuanId + '_([1-9]|1[0-9]|20)')
         && d.jenis in ['tautan', 'berkas', 'catatan']
-        && teks(d.judul, 120) && d.judul.size() >= 1
+        && teks(d.judul, 120) && d.judul.size() >= 1 && bukanTautanRapat(d.judul)
         && (d.penulisUid is string || d.penulisUid == null)
         && opsional(d, 'nama', 200)
         && opsional(d, 'tipe', 100)
         && opsional(d, 'teks', 5000)
         && (!('teks' in d) || bukanTautanRapat(d.teks))
-        && (!('url' in d) || d.url == '' || tautanHttps(d.url, 500))
+        && (!('url' in d) || d.url == '' || (tautanHttps(d.url, 500) && bukanTautanRapat(d.url)))
         && (!('ukuran' in d) || (d.ukuran is int && d.ukuran >= 0 && d.ukuran <= 20 * 1024 * 1024))
         && (!('path' in d) || d.path == ''
           || d.path.matches('materi/' + pid + '/' + d.pertemuanId + '/' + materiId + '\\.[a-z0-9]{1,8}'))

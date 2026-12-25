@@ -91,12 +91,12 @@ void main() {
     });
 
     test('panjang tepat 500 sah, 501 tidak (materi, abstrak, Meet)', () {
-      const dasar = 'https://meet.google.com/';
-      final sah = dasar + 'a' * (500 - dasar.length);
-      final lewat = '${sah}a';
-      for (final f in [tautanMeetValid, tautanMateriValid, tautanAbstrakValid, tautanHttps]) {
+      const meet = 'https://meet.google.com/';
+      const situs = 'https://contoh.id/';
+      for (final (f, dasar) in [(tautanMeetValid, meet), (tautanMateriValid, situs), (tautanAbstrakValid, meet), (tautanHttps, meet)]) {
+        final sah = dasar + 'a' * (500 - dasar.length);
         expect(f(sah), isTrue);
-        expect(f(lewat), isFalse);
+        expect(f('${sah}a'), isFalse);
       }
     });
 

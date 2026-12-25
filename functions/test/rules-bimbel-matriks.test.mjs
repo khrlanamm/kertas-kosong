@@ -752,6 +752,27 @@ for (const a of SEMUA) {
   serangan("materi: ukuran teks ditolak", T, false, tentorBuat("A_pu_1_3", { ...materiBerkas({ pertemuanId: "A_pu_1", uid: "tentorApu", n: 3 }), ukuran: "1024" }));
   serangan("materi: catatan memuat tautan Meet ditolak", T, false, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "Gabung https://meet.google.com/abc-defg-hij" })));
   serangan("materi: catatan memuat tautan Zoom rapat ditolak", T, false, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "Gabung https://zoom.us/j/123456789" })));
+  // Materi terbaca semua akun yang sudah masuk, jadi tautan rapat ditolak di semua kolomnya (A-14, A-222). Tautan yang sah dan
+  // yang ditolak ada di vektor tautan di akhir berkas ini.
+  const rapat = { Meet: "https://meet.google.com/abc-defg-hij", "Zoom rapat": "https://us05web.zoom.us/j/123456789" };
+  for (const [nama, tautan] of Object.entries(rapat)) {
+    serangan(`materi: judul memuat tautan ${nama} ditolak`, T, false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", judul: `Kelas ${tautan}` })));
+    serangan(`materi: tautan materi diubah ke ${nama} ditolak`, T, false, ubah(m("A_pu_1_1"), { url: tautan, diperbarui: stempel() }));
+    serangan(`materi: judul diubah menjadi tautan ${nama} ditolak`, T, false, ubah(m("A_pu_1_1"), { judul: `Kelas ${tautan}`, diperbarui: stempel() }));
+    serangan(`materi: admin juga tidak menyimpan tautan ${nama}`, "admin", false, tentorBuat("A_pu_1_3", materiTautan({ pertemuanId: "A_pu_1", uid: "admin1", url: tautan })));
+  }
+  serangan("materi: judul materi biasa tetap bisa diubah", T, true, ubah(m("A_pu_1_1"), { judul: "Ringkasan Zoom pekan ini", diperbarui: stempel() }));
+  // Materi lama yang terlanjur berisi tautan rapat: boleh dihapus atau diganti tautannya, tidak boleh disimpan dengan isi lama.
+  const materiLama = (jalankan) => async (db) => {
+    await env.withSecurityRulesDisabled((k) =>
+      setDoc(doc(k.firestore(), m("A_pu_1_5")), { ...materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu", url: rapat.Meet }), dibuat: Timestamp.now(), diperbarui: Timestamp.now() }),
+    );
+    kotor = true;
+    return jalankan(db);
+  };
+  serangan("materi: materi lama bertautan rapat tidak bisa disimpan ulang", T, false, materiLama(ubah(m("A_pu_1_5"), { judul: "Judul baru", diperbarui: stempel() })));
+  serangan("materi: materi lama bertautan rapat bisa diganti tautannya", T, true, materiLama(ubah(m("A_pu_1_5"), { url: "https://contoh.id/materi", diperbarui: stempel() })));
+  serangan("materi: materi lama bertautan rapat bisa dihapus", T, true, materiLama(hapus(m("A_pu_1_5"))));
   serangan("materi: catatan biasa diterima", T, true, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
   serangan("materi: catatan 5000 karakter diterima", T, true, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "a".repeat(5000) })));
   serangan("materi: catatan 5001 karakter ditolak", T, false, tentorBuat("A_pu_1_3", materiCatatan({ pertemuanId: "A_pu_1", uid: "tentorApu", teks: "a".repeat(5001) })));

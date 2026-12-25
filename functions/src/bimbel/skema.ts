@@ -2281,9 +2281,9 @@ export function tautanHttps(v: unknown, maks: number = BATAS.tautanMaks): boolea
   return uraiTautanHttps(v, maks) !== null;
 }
 
-/** Tautan materi dan abstrak: `tautanHttps` biasa. Tidak boleh kosong. */
+/** Tautan materi: `tautanHttps` yang bukan tautan rapat, sebab materi tetap terbuka sesudah kelas selesai. Tidak boleh kosong. */
 export function tautanMateriValid(v: unknown): boolean {
-  return tautanHttps(v, BATAS.materiUrlMaks);
+  return tautanHttps(v, BATAS.materiUrlMaks) && bukanTautanRapat(v);
 }
 
 /** Tautan Meet: `meet.google.com`, `zoom.us`, atau `*.zoom.us`. Tidak boleh kosong. */
@@ -2311,7 +2311,7 @@ export function tautanAbstrakValid(v: unknown): boolean {
   return v === "" || tautanHttps(v, BATAS.tautanMaks);
 }
 
-/** Catatan pertemuan dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan). */
+/** Catatan pertemuan serta judul, tautan, dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan). */
 export function bukanTautanRapat(v: unknown): boolean {
   return typeof v === "string" && !RE_RAPAT.test(v);
 }
@@ -3363,6 +3363,7 @@ function silang(nama: NamaDokumen, d: Record<string, unknown>, id: string | unde
     }
     case "materi": {
       const j = d.jenis;
+      cek(typeof d.judul !== "string" || bukanTautanRapat(d.judul), "judul: memuat tautan rapat");
       if (j === "tautan") cek(tautanMateriValid(d.url), "url: tautan materi tidak sah");
       if (j === "catatan") {
         cek(typeof d.teks === "string" && d.teks.length > 0, "teks: wajib untuk catatan");

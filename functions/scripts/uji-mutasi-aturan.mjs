@@ -860,6 +860,20 @@ const MUTAN = [
     ganti: "resource == null",
   },
   {
+    id: "F107-materi-tautan-rapat",
+    target: "firestore",
+    deskripsi: "materi: tautan Meet atau Zoom rapat diterima di url",
+    cari: "(tautanHttps(d.url, 500) && bukanTautanRapat(d.url))",
+    ganti: "tautanHttps(d.url, 500)",
+  },
+  {
+    id: "F108-materi-judul-rapat",
+    target: "firestore",
+    deskripsi: "materi: tautan Meet atau Zoom rapat diterima di judul",
+    cari: " && bukanTautanRapat(d.judul)",
+    ganti: "",
+  },
+  {
     id: "F109-profil-minat-bebas",
     target: "firestore",
     deskripsi: "profil: isi butir minat tidak diperiksa",
