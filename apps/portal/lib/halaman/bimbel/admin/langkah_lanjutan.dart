@@ -152,13 +152,6 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
   // ---------------------------------------------------------------------------------------------
   // Aksi lain
 
-  Future<void> _salin() async {
-    final id = await dialogSalinProgram(context, _p);
-    if (id == null || id.isEmpty || !mounted) return;
-    tampilkanPesan(context, 'Program disalin sebagai draf.');
-    context.go('/admin/program/$id');
-  }
-
   Future<void> _isiDataUji() async {
     final jumlah = await showDialog<int>(context: context, builder: (_) => const _DialogJumlahUji());
     if (jumlah == null || !mounted) return;
@@ -315,7 +308,11 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
           keterangan: p.bimbel
               ? 'Membuat draf angkatan baru dengan struktur, pengaturan, dan tanggal yang digeser. $teksTidakIkutDisalin'
               : 'Membuat draf acara baru dengan pengaturan yang sama dan tanggal yang digeser. Pendaftar dan absen tidak ikut disalin.',
-          tombol: OutlinedButton.icon(onPressed: _sibuk ? null : _salin, icon: const Icon(Icons.copy_all), label: const Text('Salin program')),
+          tombol: OutlinedButton.icon(
+            onPressed: _sibuk ? null : () => salinProgram(context, _p),
+            icon: const Icon(Icons.copy_all),
+            label: const Text('Salin program'),
+          ),
         ),
       // Server hanya mengisi data contoh untuk bimbel.
       if (p.uji && p.bimbel && !bacaSaja)

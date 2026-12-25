@@ -7,6 +7,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../rute/bantu_rute.dart' show RiwayatPeramban;
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
 
@@ -239,6 +240,110 @@ void main() {
     tahan.complete({'programId': 'prog-baru-1'});
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/admin/program/prog-baru-1');
+  });
+
+  // Kembali di browser atau ponsel mengganti halaman dan menutup dialognya, padahal server tetap membuat programnya.
+  group('Kembali di browser selagi mengirim: hasilnya tetap dikabarkan, supaya programnya tidak dibuat dua kali (A-210)', () {
+    const judul = 'Bimbel Ayo Kuliah 2028';
+    const sudahDibuat = 'Program "$judul" sudah dibuat sebagai draf. Buka dari daftar program.';
+    final galat = [
+      (const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'), 'Program "$judul" gagal dibuat. Kamu tidak punya izin untuk melakukan ini.'),
+      (
+        const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau),
+        'Server tidak menjawab. Program "$judul" mungkin sudah dibuat. Periksa daftar program sebelum membuatnya lagi.',
+      ),
+    ];
+
+    for (final salin in [false, true]) {
+      final nama = salin ? 'Salin program' : 'Program baru';
+      final aksi = salin ? Kontrak.aksiKelolaProgramSalin : Kontrak.aksiKelolaProgramSimpan;
+
+      /// Kirim dialognya dari daftar program, lalu Kembali ke halaman sebelumnya. [selesaikanAnimasi] false: dialognya
+      /// masih menutup saat fungsi ini selesai.
+      Future<void> kirimLaluKembali(WidgetTester tester, FakeFungsiBimbel fungsi, {bool selesaikanAnimasi = true}) async {
+        final riwayat = RiwayatPeramban(tester);
+        final router = await pasangAdmin(tester, repo: FakeRepoBimbel()..isiProgramAdmin([programContoh()]), fungsi: fungsi, lokasi: '/program/lain');
+        router.go('/admin/program');
+        await tester.pumpAndSettle();
+        if (salin) {
+          await ketuk(tester, find.byTooltip('Menu program Bimbel UTBK Angkatan Contoh'));
+          await ketuk(tester, find.text('Salin'));
+        } else {
+          await ketuk(tester, find.widgetWithText(FloatingActionButton, 'Program baru'));
+        }
+        await isi(tester, find.widgetWithText(TextField, salin ? 'Judul program baru' : 'Judul'), judul);
+        await tester.tap(find.widgetWithText(FilledButton, salin ? 'Salin' : 'Buat'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(FilledButton, salin ? 'Menyalin' : 'Membuat'), findsOneWidget);
+        await riwayat.kembali(router);
+        if (selesaikanAnimasi) {
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+        } else {
+          await tester.pump();
+          expect(find.byType(AlertDialog), findsOneWidget);
+        }
+      }
+
+      testWidgets('$nama: programnya jadi', (tester) async {
+        final fungsi = FakeFungsiBimbel();
+        final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: aksi);
+        await kirimLaluKembali(tester, fungsi);
+        expect(find.byType(SnackBar), findsNothing);
+        tahan.complete({'programId': 'prog-baru-1'});
+        await tester.pumpAndSettle();
+        expect(find.text(sudahDibuat), findsOneWidget);
+        expect(find.text('Halaman siswa'), findsOneWidget, reason: 'admin sudah pergi: halamannya tidak dipindah');
+      });
+
+      testWidgets('$nama: jawabannya datang selagi dialognya masih menutup', (tester) async {
+        final fungsi = FakeFungsiBimbel();
+        final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: aksi);
+        await kirimLaluKembali(tester, fungsi, selesaikanAnimasi: false);
+        tahan.complete({'programId': 'prog-baru-1'});
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text(sudahDibuat), findsOneWidget);
+        expect(find.text('Halaman siswa'), findsOneWidget);
+      });
+
+      for (final (g, pesan) in galat) {
+        testWidgets('$nama: ${g.kode}', (tester) async {
+          final fungsi = FakeFungsiBimbel();
+          final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: aksi);
+          await kirimLaluKembali(tester, fungsi);
+          tahan.completeError(g);
+          await tester.pumpAndSettle();
+          expect(find.text(pesan), findsOneWidget);
+          expect(find.text('Halaman siswa'), findsOneWidget);
+        });
+      }
+    }
+
+    // Kembali yang hanya mengganti langkah (?tab=) bukan pindah halaman: dialognya tetap terbuka, tetapi langkah Lanjutan sudah dilepas.
+    testWidgets('Salin program dari langkah Lanjutan, lalu Kembali ke langkah sebelumnya: salinannya tetap dibuka', (tester) async {
+      final riwayat = RiwayatPeramban(tester);
+      final fungsi = fungsiEditor();
+      final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSalin);
+      final repo = FakeRepoBimbel()
+        ..isiProgram(idProgramContoh, programContoh())
+        ..isiProgram('salinan-1', programDraf());
+      const alamat = '/admin/program/$idProgramContoh';
+      final router = await pasangAdmin(tester, repo: repo, fungsi: fungsi, lokasi: '$alamat?tab=info');
+      router.go('$alamat?tab=lanjutan');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.widgetWithText(OutlinedButton, 'Salin program'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Salin'));
+      await tester.pumpAndSettle();
+      await riwayat.kembali(router);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.queryParameters['tab'], 'info');
+      expect(find.widgetWithText(FilledButton, 'Menyalin'), findsOneWidget);
+      tahan.complete({'programId': 'salinan-1'});
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/admin/program/salinan-1');
+      expect(find.text('Program disalin sebagai draf.'), findsOneWidget);
+    });
   });
 
   testWidgets('menu Salin: dialog menawarkan tanggal bergeser dan memanggil salin', (tester) async {

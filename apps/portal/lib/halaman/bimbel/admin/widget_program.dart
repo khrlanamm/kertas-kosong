@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
@@ -140,13 +141,53 @@ Future<T?> cobaAksi<T>(BuildContext context, Future<T> Function() aksi) async {
   }
 }
 
-/// Pesan [galat] dari membuat atau menyalin program. Id programnya dibuat server pada setiap panggilan, jadi mengulang sesudah
-/// jawabannya hilang bisa membuat program kedua yang sama: admin diminta memeriksa daftar program dulu.
-String pesanGagalMembuatProgram(Object galat) {
-  final g = GalatBimbel.dari(galat);
-  return g.jawabanHilang
-      ? 'Server tidak menjawab. Programnya mungkin sudah dibuat. Tekan Batal, lalu periksa daftar program sebelum membuatnya lagi.'
-      : g.pesan;
+/// Pengiriman dialog yang membuat program ([_DialogSalinProgramState] dan dialog Program baru): [sibuk] selagi menunggu server, lalu
+/// dialognya ditutup dengan id program barunya, atau [galat] terisi dan dialognya tetap terbuka.
+///
+/// Id program dibuat server pada setiap panggilan, jadi mengirim ulang bisa membuat program kedua yang sama. Karena itu jawaban yang
+/// hilang meminta admin memeriksa daftar program dulu, dan hasilnya tetap dikabarkan bila dialognya sudah ditutup Kembali di
+/// browser, yang tidak lewat PopScope (lihat `tutupPopupSaatPindah`).
+mixin KirimProgramBaru<T extends StatefulWidget> on State<T> {
+  bool sibuk = false;
+  String? galat;
+
+  Future<void> kirimProgramBaru(String judul, Future<String> Function() kirim) async {
+    final penyampai = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final rute = ModalRoute.of(context);
+    // Selama animasi tutupnya, dialog masih `mounted` padahal halamannya sudah berganti: pop saat itu menutup halaman di belakangnya.
+    bool terbuka() => mounted && (rute?.isActive ?? false);
+    setState(() {
+      sibuk = true;
+      galat = null;
+    });
+    try {
+      final id = await kirim();
+      if (terbuka()) {
+        navigator.pop(id);
+      } else {
+        tampilkanPesanDi(penyampai, 'Program "$judul" sudah dibuat sebagai draf. Buka dari daftar program.', lama: const Duration(seconds: 8));
+      }
+    } catch (e) {
+      final g = GalatBimbel.dari(e);
+      if (terbuka()) {
+        setState(() {
+          sibuk = false;
+          galat = g.jawabanHilang
+              ? 'Server tidak menjawab. Programnya mungkin sudah dibuat. Tekan Batal, lalu periksa daftar program sebelum membuatnya lagi.'
+              : g.pesan;
+        });
+      } else {
+        tampilkanPesanDi(
+          penyampai,
+          g.jawabanHilang
+              ? 'Server tidak menjawab. Program "$judul" mungkin sudah dibuat. Periksa daftar program sebelum membuatnya lagi.'
+              : 'Program "$judul" gagal dibuat. ${g.pesan}',
+          galat: true,
+        );
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -721,9 +762,16 @@ const String teksTidakIkutDisalin =
     'Orang, materi, tautan, dan absen tidak ikut disalin. Pesan penerimaan, kabar, dan templat nomor sertifikat juga tidak ikut disalin; isi lagi di '
     'langkah Pendaftaran, Kabar, dan Sertifikat.';
 
-/// Dialog salin program ke angkatan baru. Mengembalikan id program baru, atau null bila dibatalkan.
-Future<String?> dialogSalinProgram(BuildContext context, ProgramBimbel sumber) =>
-    showDialog<String>(context: context, builder: (_) => DialogSalinProgram(sumber: sumber));
+/// Salin [sumber] ke angkatan baru lewat dialog, lalu buka salinannya di editor. Kartu atau langkah yang memanggilnya bisa sudah
+/// dilepas saat salinannya jadi, mis. sesudah Kembali di browser yang hanya mengganti `?tab=`.
+Future<void> salinProgram(BuildContext context, ProgramBimbel sumber) async {
+  final router = GoRouter.of(context);
+  final penyampai = ScaffoldMessenger.of(context);
+  final id = await showDialog<String>(context: context, builder: (_) => DialogSalinProgram(sumber: sumber));
+  if (id == null || id.isEmpty) return;
+  tampilkanPesanDi(penyampai, 'Program disalin sebagai draf.');
+  router.go('/admin/program/$id');
+}
 
 class DialogSalinProgram extends ConsumerStatefulWidget {
   const DialogSalinProgram({super.key, required this.sumber});
@@ -734,12 +782,10 @@ class DialogSalinProgram extends ConsumerStatefulWidget {
   ConsumerState<DialogSalinProgram> createState() => _DialogSalinProgramState();
 }
 
-class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
+class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> with KirimProgramBaru {
   late final TextEditingController _judul;
   late bool _uji = widget.sumber.uji;
   String? _mulai;
-  String? _galat;
-  bool _sibuk = false;
 
   /// Tanggal mulai yang dipilih sebelum hari ini (WIB). Hanya diperingatkan: server menerimanya.
   bool get _mulaiLewat {
@@ -765,35 +811,22 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
   Future<void> _salin() async {
     final judul = _judul.text.trim();
     if (judul.isEmpty || judul.length > Kontrak.batasJudulProgramMaks) {
-      setState(() => _galat = 'Judul harus 1 sampai ${Kontrak.batasJudulProgramMaks} karakter.');
+      setState(() => galat = 'Judul harus 1 sampai ${Kontrak.batasJudulProgramMaks} karakter.');
       return;
     }
     final mulai = _mulai;
     if (mulai == null || Fase.tanggal(mulai) == null) {
-      setState(() => _galat = 'Pilih tanggal mulai fase 1 yang baru.');
+      setState(() => galat = 'Pilih tanggal mulai fase 1 yang baru.');
       return;
     }
-    setState(() {
-      _sibuk = true;
-      _galat = null;
-    });
-    try {
-      final id = await ref.read(fungsiBimbelProvider).salinProgram(sumberId: widget.sumber.id, judul: judul, mulaiFase1Baru: mulai, uji: _uji);
-      if (mounted) Navigator.pop(context, id);
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _sibuk = false;
-          _galat = pesanGagalMembuatProgram(e);
-        });
-      }
-    }
+    final fungsi = ref.read(fungsiBimbelProvider);
+    await kirimProgramBaru(judul, () => fungsi.salinProgram(sumberId: widget.sumber.id, judul: judul, mulaiFase1Baru: mulai, uji: _uji));
   }
 
   @override
   Widget build(BuildContext context) => PopScope(
     // Menutupnya selagi menyalin akan menghilangkan id salinannya, padahal programnya tetap dibuat.
-    canPop: !_sibuk,
+    canPop: !sibuk,
     child: AlertDialog(
       scrollable: true,
       title: const Text('Salin program'),
@@ -809,7 +842,7 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
             const SizedBox(height: Jarak.s4),
             TextField(
               controller: _judul,
-              enabled: !_sibuk,
+              enabled: !sibuk,
               maxLength: Kontrak.batasJudulProgramMaks,
               decoration: const InputDecoration(labelText: 'Judul program baru'),
             ),
@@ -817,7 +850,7 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
             TombolTanggal(
               label: 'Mulai fase 1 baru',
               nilai: _mulai,
-              aktif: !_sibuk,
+              aktif: !sibuk,
               padaPilih: () async {
                 final t = await pilihTanggalWib(context, awal: _mulai, bantuan: 'Mulai fase 1');
                 if (t != null && mounted) setState(() => _mulai = t);
@@ -828,19 +861,19 @@ class _DialogSalinProgramState extends ConsumerState<DialogSalinProgram> {
               const Spanduk(nada: Nada.peringatan, pesan: 'Tanggal mulai fase 1 ini sudah lewat. Periksa tahunnya.', umumkan: true),
             ],
             const SizedBox(height: Jarak.s2),
-            CentangProgramUji(nilai: _uji, padaUbah: _sibuk ? null : (v) => setState(() => _uji = v)),
+            CentangProgramUji(nilai: _uji, padaUbah: sibuk ? null : (v) => setState(() => _uji = v)),
             if (widget.sumber.uji && !_uji)
               const Spanduk(nada: Nada.peringatan, pesan: 'Salinan ini menjadi program sungguhan dan tampil ke semua akun setelah diterbitkan.', umumkan: true),
-            if (_galat != null) ...[
+            if (galat != null) ...[
               const SizedBox(height: Jarak.s3),
-              Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true),
+              Spanduk(nada: Nada.bahaya, pesan: galat!, umumkan: true),
             ],
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
-        FilledButton(onPressed: _sibuk ? null : _salin, child: Text(_sibuk ? 'Menyalin' : 'Salin')),
+        TextButton(onPressed: sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(onPressed: sibuk ? null : _salin, child: Text(sibuk ? 'Menyalin' : 'Salin')),
       ],
     ),
   );
