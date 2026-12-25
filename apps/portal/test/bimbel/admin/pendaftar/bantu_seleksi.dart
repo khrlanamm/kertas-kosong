@@ -37,11 +37,12 @@ PendaftarProgram buatPeserta(
   String kota = 'Kota Contoh',
   String programId = pid,
   String jenis = 'bimbel',
+  String? email,
 }) => PendaftarProgram.dariMap(
   uid,
   {
     'uid': uid,
-    'email': '$uid@contoh.id',
+    'email': email ?? '$uid@contoh.id',
     'programId': programId,
     'jenis': jenis,
     'peran': 'peserta',

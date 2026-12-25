@@ -53,7 +53,6 @@ List<BarisPengguna> gabungPengguna(List<Pengguna> pengguna, List<PendaftarProgra
 }
 
 final RegExp _angkaNomor = RegExp(r'^\+?\d{6,}$');
-final RegExp _diDepanKata = RegExp(r'(^|\s)@+');
 
 /// Nomor telepon di [kueri] dalam bentuk yang tersimpan di profil: "+62 812-3456-7890" menjadi "081234567890", nomor negara
 /// lain tetap diawali "+". Null bila kuerinya bukan nomor atau kurang dari enam angka ("62", "2027").
@@ -65,22 +64,19 @@ String? nomorDariKueri(String kueri) {
   return n;
 }
 
-/// [kueri] tanpa "@" di depan kata: kartunya menulis "@siti.aminah", sedangkan username disimpan tanpa "@".
-String kataCariAkun(String kueri) => kueri.replaceAllMapped(_diDepanKata, (m) => m[1]!);
-
-/// Akun [p] cocok dengan kata cari: nama, email, nomor WhatsApp dalam bentuk apa pun, Instagram, status pendidikan, sekolah,
-/// kampus dan prodi (S1 dan S2), kota (juga kota di luar negeri), dan negara.
+/// Akun [p] cocok dengan kata cari: nama, status pendidikan, sekolah, kampus dan prodi (S1 dan S2), kota (juga kota di luar
+/// negeri), dan negara; serta kontaknya, yaitu email, nomor WhatsApp dalam bentuk apa pun, dan Instagram dengan atau tanpa "@".
 bool cocokCariAkun(Pengguna p, String cari) {
-  if (cari.trim().isEmpty) return true;
-  final kolom = [
-    p.nama, p.email, p.noHp, p.instagram, labelJenjang[p.jenjang], p.sekolah,
-    p.s1?.kampus, p.s1?.prodi, p.s2?.kampus, p.s2?.prodi, p.kota, p.kotaLuar, p.negara,
-  ];
+  bool cocok(String kueri) => cocokCari(
+    [p.nama, labelJenjang[p.jenjang], p.sekolah, p.s1?.kampus, p.s1?.prodi, p.s2?.kampus, p.s2?.prodi, p.kota, p.kotaLuar, p.negara],
+    kueri,
+    kontak: [p.email, p.noHp, p.instagram],
+  );
   final nomor = nomorDariKueri(cari);
-  if (nomor == null) return cocokCari(kolom, kataCariAkun(cari));
+  if (nomor == null) return cocok(cari);
   // Dicari utuh, bukan per kata: potongan "0812 0000 0001" juga ada di nomor orang lain. Angka seperti yang diketik ikut dicari,
   // karena email kampus sering berisi nomor induk yang berawalan 62.
-  return cocokCari(kolom, nomor) || cocokCari(kolom, buangPemisahNoHp(cari));
+  return cocok(nomor) || cocok(buangPemisahNoHp(cari));
 }
 
 /// Isi profil [isi] cocok dengan [pilihan] filter: null berarti semua, kosong berarti belum diisi. Nilai lama yang tidak ada di

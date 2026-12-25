@@ -50,10 +50,26 @@ int bandingNama(String a, String b) {
   return c != 0 ? c : a.compareTo(b);
 }
 
+final RegExp _angkaPendek = RegExp(r'^\d{1,3}$');
+
+/// Kata yang jelas kontak: berisi "@", titik, garis bawah, atau empat angka berurutan.
+final RegExp _kataKontak = RegExp(r'[@._]|\d{4}');
+
 /// Cocok bila setiap kata di [kueri] muncul di salah satu [kolom]. Kueri kosong selalu cocok; kolom null dilewati.
-bool cocokCari(Iterable<String?> kolom, String kueri) {
+///
+/// Angka satu sampai tiga digit harus berdiri sendiri: "SMA 2" tidak cocok dengan "SMA 12" atau "2027". Nol di depan diabaikan.
+///
+/// [kontak] (email, nomor, Instagram) hanya dicocokkan bila kuerinya satu kata, atau untuk kata yang jelas kontak, dengan atau
+/// tanpa "@" di depannya. Potongan kontak kebetulan memuat kata dari nama sekolah ("ma" di "gmail", "2" di hampir semua nomor),
+/// jadi "SMA Negeri 2" tidak boleh menemukan orang dari sekolah lain lewat emailnya.
+bool cocokCari(Iterable<String?> kolom, String kueri, {Iterable<String?> kontak = const []}) {
   final kata = normalCari(kueri).split(' ').where((k) => k.isNotEmpty).toList();
   if (kata.isEmpty) return true;
-  final teks = normalCari([for (final k in kolom) ?k].join(' '));
-  return kata.every(teks.contains);
+  String gabung(Iterable<String?> isi) => normalCari([for (final k in isi) ?k].join(' '));
+  final teks = gabung(kolom);
+  final teksKontak = gabung(kontak);
+  return kata.every((k) {
+    if (_angkaPendek.hasMatch(k) ? RegExp('(^|\\D)0*$k(\\D|\$)').hasMatch(teks) : teks.contains(k)) return true;
+    return (kata.length == 1 || _kataKontak.hasMatch(k)) && teksKontak.contains(k.startsWith('@') ? k.substring(1) : k);
+  });
 }

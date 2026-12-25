@@ -188,6 +188,16 @@ void main() {
       expect(temukan(akun, 'budi 0812'), ['b']);
     });
 
+    test('sekolah bernomor: orang dari sekolah lain tidak ikut karena angka di email atau nomornya', () {
+      final akun = [
+        nomor('a', '081234567890', nama: 'Budi', email: 'budi2009@gmail.com', sekolah: 'SMA Negeri 1 Gresik'),
+        nomor('b', '081355555555', nama: 'Siti', email: 'siti@gmail.com', sekolah: 'SMA Negeri 2 Gresik'),
+      ];
+      expect(temukan(akun, 'SMA Negeri 2 Gresik'), ['b']);
+      expect(temukan(akun, 'SMA Negeri 1 Gresik'), ['a']);
+      expect(temukan(akun, 'budi2009'), ['a']);
+    });
+
     test('Instagram dengan atau tanpa @; @ di tengah email tidak berubah', () {
       const akun = [
         Pengguna(uid: 'a', nama: 'Siti Aminah', email: 'siti@uji.test', peran: Peran.siswa, instagram: 'siti.aminah'),

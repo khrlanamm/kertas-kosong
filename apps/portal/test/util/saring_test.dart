@@ -21,6 +21,32 @@ void main() {
     expect(cocokCari([null], 'x'), isFalse);
   });
 
+  test('angka pendek harus berdiri sendiri: "SMA 2" bukan "SMA 12"; angka panjang boleh sebagian', () {
+    expect(cocokCari(['SMA Negeri 2 Gresik'], 'sma 2'), isTrue);
+    expect(cocokCari(['SMAN2 Gresik'], 'gresik 2'), isTrue, reason: 'menempel pada huruf tetap utuh');
+    expect(cocokCari(['SMA Negeri 12 Gresik'], 'sma 2'), isFalse);
+    expect(cocokCari(['Angkatan 2027'], '2'), isFalse);
+    expect(cocokCari(['Angkatan 2027'], '2027'), isTrue);
+    expect(cocokCari(['P012'], '12'), isTrue, reason: 'nol di depan tidak dihitung');
+    expect(cocokCari(['P0123456'], '1234'), isTrue);
+  });
+
+  test('kontak hanya dicari dengan satu kata atau kata yang jelas kontak', () {
+    bool cocok(String kueri) => cocokCari(['Budi Santoso', 'SMA Negeri 1 Gresik'], kueri, kontak: ['budi2009@gmail.com', '081234567822', 'budi_s']);
+    expect(cocok('sma negeri 2 gresik'), isFalse, reason: 'angka 2 hanya ada di email dan nomornya');
+    expect(cocok('ma 2'), isFalse);
+    expect(cocok('budi gmail'), isFalse);
+    expect(cocok('sma negeri 1 gresik'), isTrue);
+    expect(cocok('gmail'), isTrue);
+    expect(cocok('822'), isTrue);
+    for (final kontak in ['budi2009', '@gmail.com', 'budi_s', '@budi_s', '0812']) {
+      expect(cocok(kontak), isTrue, reason: kontak);
+      expect(cocok('santoso $kontak'), isTrue, reason: 'bersama nama: $kontak');
+      expect(cocok('siti $kontak'), isFalse, reason: 'semua kata harus cocok: $kontak');
+    }
+    expect(cocokCari(['Siti'], '@siti'), isFalse, reason: 'tanda @ hanya untuk kontak');
+  });
+
   test('tanda kutip diabaikan: papan ketik iPhone mengirim kutip melengkung', () {
     expect(cocokCari(["Nur'aini Jum'at"], 'nur’aini'), isTrue);
     expect(cocokCari(['Nur’aini'], "nur'aini"), isTrue);

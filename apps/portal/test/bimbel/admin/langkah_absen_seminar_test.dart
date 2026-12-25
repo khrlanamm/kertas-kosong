@@ -189,10 +189,12 @@ void main() {
 
     testWidgets('pencarian nama dan sekolah', (tester) async {
       await _pasang(tester, repo: _repo(), lebar: 1280, tinggi: 800);
-      // Tiap kata harus muncul di nama, email, atau sekolah (A-212), jadi nama dan sekolah boleh digabung.
-      await isi(tester, find.byKey(const ValueKey('cari-hadir')), 'dodi ma contoh');
-      expect(find.text('Dodi Pratama'), findsOneWidget);
-      expect(find.text('Citra Dewi'), findsNothing);
+      // "contoh" ada di email semua orang, tetapi email hanya dicari dengan satu kata. Nama dan sekolah boleh digabung (A-212).
+      for (final kata in ['ma contoh', 'dodi ma contoh']) {
+        await isi(tester, find.byKey(const ValueKey('cari-hadir')), kata);
+        expect(find.text('Dodi Pratama'), findsOneWidget, reason: kata);
+        expect(find.text('Citra Dewi'), findsNothing, reason: kata);
+      }
       await isi(tester, find.byKey(const ValueKey('cari-hadir')), 'tidak ada');
       expect(find.text('Tidak ada yang cocok'), findsOneWidget);
     });

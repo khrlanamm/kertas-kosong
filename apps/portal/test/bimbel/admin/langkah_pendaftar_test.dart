@@ -128,6 +128,19 @@ void main() {
       expect(cari('  '), ['b1', 'b2', 'b3']);
     });
 
+    // Barisnya tidak menampilkan email, dan "Pilih semua yang tampil" mengenai semua yang ada di daftar.
+    test('sekolah bernomor: email dan nomor sekolah lain tidak ikut cocok (A-213)', () {
+      final semua = [
+        buatPeserta('b1', nama: 'Budi Santoso', sekolah: 'SMA Negeri 1 Gresik', email: 'budi2009@gmail.com'),
+        buatPeserta('b2', nama: 'Siti Aminah', sekolah: 'SMA Negeri 2 Gresik'),
+        buatPeserta('b3', nama: 'Rudi Hartono', sekolah: 'SMA Negeri 12 Gresik'),
+      ];
+      List<String> cari(String kata) => [for (final d in saringPendaftar(semua, cari: kata)) d.uid];
+      expect(cari('SMA Negeri 2 Gresik'), ['b2']);
+      expect(cari('budi2009'), ['b1']);
+      expect(cari('budi budi2009@gmail.com'), ['b1']);
+    });
+
     test('hitungPendaftar dan menungguBerikutnya', () {
       final h = hitungPendaftar(dasar());
       expect((h.menunggu, h.diterima, h.ditolak, h.total, h.terpakai), (3, 2, 0, 5, 5));

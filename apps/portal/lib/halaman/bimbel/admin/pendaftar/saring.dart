@@ -50,8 +50,8 @@ String sekolahAtauKampus(PendaftarProgram d) => d.data.instansi;
 /// Kota pendaftar; kosong bila tidak ada.
 String kotaPendaftar(PendaftarProgram d) => d.data.kota;
 
-/// Cocok dengan kata kunci [cari] pada nama, email, atau sekolah/kampus: tiap kata harus muncul, seperti pencarian lain di portal.
-bool cocokCari(PendaftarProgram d, String cari) => umum.cocokCari([d.nama, d.email, sekolahAtauKampus(d)], cari);
+/// Cocok dengan kata kunci [cari] pada nama, sekolah/kampus, atau email: tiap kata harus muncul, seperti pencarian lain di portal.
+bool cocokCari(PendaftarProgram d, String cari) => umum.cocokCari([d.nama, sekolahAtauKampus(d)], cari, kontak: [d.email]);
 
 /// Pendaftar peran [peran] (null = semua peran), disaring status, kelas, dan kata kunci, lalu diurutkan. [kelasProgram] = kelas yang
 /// ada di program: dengan [kelasBelumDibagi], kelas di luar itu ikut dianggap belum dibagi ([belumBerkelas]).
