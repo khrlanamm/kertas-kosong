@@ -518,6 +518,12 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
           if (_p.bimbel) ...[
             const SizedBox(height: Jarak.s3),
             EditorMarkdown(controller: e.panduan, label: 'Panduan ${peran.label.toLowerCase()}', maks: Kontrak.batasPanduanMaks, aktif: _aktif, padaUbah: _tandai, minBaris: 3),
+            const SizedBox(height: Jarak.s1),
+            Text(switch (peran) {
+              PeranProgram.peserta => 'Tampil di halaman program dan di beranda peserta: di atas sampai pertemuan pertamanya selesai, sesudah itu di bawah.',
+              PeranProgram.tentor => 'Tampil di halaman program dan di bagian bawah beranda tentor.',
+              PeranProgram.fasilitator => 'Tampil di halaman program dan di bagian atas beranda fasilitator.',
+            }, style: Theme.of(context).textTheme.bodySmall),
           ],
           const SizedBox(height: Jarak.s4),
           // Kunci: peringatan status di atas bisa muncul atau hilang tanpa menutup kotak yang sedang dibuka.

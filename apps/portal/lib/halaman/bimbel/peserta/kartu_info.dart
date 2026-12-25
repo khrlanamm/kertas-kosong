@@ -152,12 +152,13 @@ class _BarisRekaman extends ConsumerWidget {
   }
 }
 
-/// Panel lipat dalam kartu, dengan ikon dan judul. Kepalanya sama dengan `KartuBagian` (ikon dalam ubin tinta muda).
+/// Panel lipat dalam kartu, dengan ikon, judul, dan keterangan opsional. Kepalanya sama dengan `KartuBagian` (ikon dalam ubin tinta muda).
 class _PanelLipat extends StatelessWidget {
-  const _PanelLipat({required this.judul, required this.ikon, required this.children});
+  const _PanelLipat({required this.judul, required this.ikon, this.keterangan, required this.children});
 
   final String judul;
   final IconData ikon;
+  final String? keterangan;
   final List<Widget> children;
 
   @override
@@ -170,6 +171,7 @@ class _PanelLipat extends StatelessWidget {
         child: ExpansionTile(
           leading: UbinIkon(ikon),
           title: Text(judul, style: Theme.of(context).textTheme.titleMedium),
+          subtitle: keterangan == null ? null : Text(keterangan!, style: Theme.of(context).textTheme.bodySmall),
           childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           expandedAlignment: Alignment.centerLeft,
@@ -216,11 +218,13 @@ class PanelCaraAbsen extends StatelessWidget {
   );
 }
 
-/// (h) Panduan program untuk peserta (Markdown yang ditulis admin).
+/// (h) Panduan program untuk peserta (Markdown yang ditulis admin). [diAtas]: ditaruh di bagian atas beranda sebelum kelas pertama, dengan
+/// ajakan membacanya. Tetap terlipat, karena panduan boleh panjang dan akan mendorong isi beranda beberapa layar ke bawah.
 class PanelPanduan extends StatelessWidget {
-  const PanelPanduan({super.key, required this.program});
+  const PanelPanduan({super.key, required this.program, this.diAtas = false});
 
   final ProgramBimbel program;
+  final bool diAtas;
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +232,7 @@ class PanelPanduan extends StatelessWidget {
     return _PanelLipat(
       judul: 'Panduan program',
       ikon: Icons.menu_book_outlined,
+      keterangan: diAtas ? 'Baca sebelum kelas pertamamu.' : null,
       children: [
         teks.isEmpty
             ? Text('Panitia belum menulis panduan untuk peserta.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))

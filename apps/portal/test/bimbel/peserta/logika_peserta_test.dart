@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/peserta/logika_peserta.dart';
 
 import '../bantu/fixture_bimbel.dart';
@@ -88,4 +89,97 @@ void main() {
     expect(lain(sudahAbsen: {'B_pu_1', 'B_ppu_1'}), ['B_ppu_1']);
   });
 
+  test('panduan di atas sampai kelas pertama sendiri selesai', () {
+    final mulai = DateTime.utc(2027, 3, 2, 2);
+    final selesai = DateTime.utc(2027, 3, 2, 3, 30);
+    final daftar = [_p('A', 'pu', mulai), _p('A', 'ppu', DateTime.utc(2027, 3, 3, 2)), pertemuanUji('A', 'pbm', 1)];
+    bool diAtas(List<Pertemuan>? semua, DateTime pada) => panduanDiAtas(semua, 'A', pada);
+    expect(diAtas(daftar, mulai.subtract(const Duration(days: 1))), isTrue, reason: 'akan datang');
+    expect(diAtas(daftar, mulai.add(const Duration(minutes: 5))), isTrue, reason: 'sedang berlangsung');
+    expect(diAtas(daftar, selesai.subtract(const Duration(seconds: 1))), isTrue);
+    expect(diAtas(daftar, selesai), isFalse, reason: 'baru selesai');
+    expect(diAtas(const [], selesai), isTrue, reason: 'belum ada pertemuan');
+    expect(diAtas([_p('B', 'pu', mulai)], selesai), isTrue, reason: 'kelas lain yang selesai');
+    // Selama memuat letaknya tidak ditebak, supaya kartunya tidak berpindah begitu jadwalnya datang.
+    expect(diAtas(null, mulai), isFalse, reason: 'memuat');
+  });
+
+  group('kelas yang bisa dikejar', () {
+    const rekaman = 'https://youtu.be/rek';
+    final senin = DateTime.utc(2027, 3, 1, 2);
+    final sekarang = DateTime.utc(2027, 3, 8, 5);
+    final batasSenin = DateTime.utc(2027, 3, 15, 3, 30);
+
+    List<KelasKejar> kejar(
+      List<Pertemuan> pertemuan, {
+      List<Absen> absen = const [],
+      List<Abstrak> abstrak = const [],
+      ProgramBimbel? program,
+      String? kelas = 'A',
+      DateTime? pada,
+    }) => kelasBisaDikejar(program: program ?? programContoh(), kelas: kelas, pertemuan: pertemuan, absen: absen, abstrak: abstrak, sekarang: pada ?? sekarang);
+
+    List<String> id(List<KelasKejar> daftar) => [for (final k in daftar) '${k.pertemuan.id} ${k.sebab.name}'];
+
+    test('terlewat: kelas sendiri yang selesai, ada rekamannya, belum diabsen, dan belum ada abstraknya', () {
+      final p = _p('A', 'pu', senin, rekaman: rekaman);
+      final k = kejar([p]).single;
+      expect((k.pertemuan.id, k.sebab, k.batas), ('A_pu_1', SebabKejar.terlewat, batasSenin));
+      expect(kejar([_p('A', 'pu', senin)]), isEmpty, reason: 'rekaman belum ada');
+      expect(kejar([_p('B', 'pu', senin, rekaman: rekaman)]), isEmpty, reason: 'kelas lain');
+      expect(kejar([p], kelas: null), isEmpty, reason: 'belum dibagi kelas');
+      expect(kejar([p], absen: [absenUji('pu', 1, 'A')]), isEmpty, reason: 'sudah absen');
+      for (final status in [StatusAbstrak.diajukan, StatusAbstrak.diterima]) {
+        expect(kejar([p], abstrak: [_abstrak('A_pu_1', status)]), isEmpty, reason: status.name);
+      }
+      expect(kejar([p], pada: DateTime.utc(2027, 3, 1, 3)), isEmpty, reason: 'belum selesai');
+      expect(id(kejar([p], pada: batasSenin)), ['A_pu_1 terlewat'], reason: 'tepat di batas');
+      expect(kejar([p], pada: batasSenin.add(const Duration(minutes: 1))), isEmpty, reason: 'lewat batas');
+    });
+
+    test('ditolak: hanya selama masih bisa dikirim ulang', () {
+      final p = _p('A', 'pu', senin, rekaman: rekaman);
+      final ditolak = [_abstrak('A_pu_1', StatusAbstrak.ditolak)];
+      expect(id(kejar([p], abstrak: ditolak)), ['A_pu_1 ditolak']);
+      expect(kejar([p], abstrak: ditolak, pada: batasSenin.add(const Duration(minutes: 1))), isEmpty);
+      expect(kejar([p], abstrak: ditolak, absen: [absenUji('pu', 1, 'A')]), isEmpty, reason: 'sesudah itu tercatat hadir');
+    });
+
+    test('sudah hadir di kelas lain untuk mapel dan fase yang sama: tidak ditagih', () {
+      final p = _p('A', 'pu', senin, rekaman: rekaman);
+      expect(kejar([p], absen: [absenUji('pu', 1, 'B', lintas: true)]), isEmpty);
+      expect(id(kejar([p], absen: [absenUji('pu', 2, 'B', lintas: true), absenUji('ppu', 1, 'B', lintas: true)])), ['A_pu_1 terlewat'], reason: 'fase atau mapel lain');
+      expect(id(kejar([p], absen: [absenUji('pu', 1, 'B', lintas: true)], abstrak: [_abstrak('A_pu_1', StatusAbstrak.ditolak)])), ['A_pu_1 ditolak'], reason: 'abstrak yang sudah dikirim tetap diingatkan');
+    });
+
+    test('poin abstrak 0: kelas terlewat tidak ditagih, abstrak yang ditolak tetap', () {
+      final kasus = Map<String, dynamic>.from(kasusSah('program').first.data);
+      final tanpaPoin = ProgramBimbel.dariMap(idProgramContoh, {...kasus, 'poin': {...(kasus['poin'] as Map), 'abstrak': 0}});
+      expect(tanpaPoin.poin.abstrak, 0);
+      final pu = _p('A', 'pu', senin, rekaman: rekaman);
+      final ppu = _p('A', 'ppu', senin, rekaman: rekaman);
+      expect(id(kejar([pu, ppu], program: tanpaPoin, abstrak: [_abstrak('A_ppu_1', StatusAbstrak.ditolak)])), ['A_ppu_1 ditolak']);
+    });
+
+    test('program yang sudah berakhir atau ditandai selesai tidak punya apa-apa untuk dikejar', () {
+      // Program contoh berakhir 26 April 2027; pertemuan 20 April masih dalam 14 hari.
+      final p = _p('A', 'pu', DateTime.utc(2027, 4, 20, 2), rekaman: rekaman);
+      expect(id(kejar([p], pada: DateTime.utc(2027, 4, 25, 2))), ['A_pu_1 terlewat']);
+      expect(kejar([p], pada: DateTime.utc(2027, 4, 27, 2)), isEmpty);
+      expect(kejar([p], program: programContoh(nama: 'tampilNama lengkap dan rekaman diturunkan'), pada: DateTime.utc(2027, 4, 25, 2)), isEmpty);
+    });
+
+    test('urutan: yang ditolak dulu, lalu batas terdekat', () {
+      final daftar = [
+        _p('A', 'pbm', DateTime.utc(2027, 3, 3, 2), rekaman: rekaman),
+        _p('A', 'pk', DateTime.utc(2027, 3, 5, 2), rekaman: rekaman),
+        _p('A', 'pu', senin, rekaman: rekaman),
+        _p('A', 'ppu', DateTime.utc(2027, 3, 4, 2), rekaman: rekaman),
+      ];
+      expect(
+        id(kejar(daftar, abstrak: [_abstrak('A_pk_1', StatusAbstrak.ditolak), _abstrak('A_ppu_1', StatusAbstrak.ditolak)])),
+        ['A_ppu_1 ditolak', 'A_pk_1 ditolak', 'A_pu_1 terlewat', 'A_pbm_1 terlewat'],
+      );
+    });
+  });
 }

@@ -8,6 +8,7 @@ import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/abstrak.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/bimbel/validasi.dart';
@@ -17,29 +18,15 @@ import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
 
-/// Peserta berhak mengirim abstrak untuk [pertemuan] (kontrak 8.7 `kirim`): peserta diterima dari kelas pertemuan itu,
-/// program masih aktif, pertemuan sudah selesai, `linkRekaman` terisi, belum ada absen untuk pertemuan itu, dan masih dalam
-/// `poin.abstrakHari` hari sejak `selesai` (menurut [sekarang], jam server). [pertemuanDihadiri] = id pertemuan yang sudah
-/// diabsen akun ini.
+/// Peserta berhak mengirim abstrak untuk [pertemuan]: peserta diterima, dan memenuhi syarat [bolehKirimAbstrak].
 bool berhakKirimAbstrak({
   required TampilProgram tampil,
   required Pertemuan pertemuan,
   required Iterable<String> pertemuanDihadiri,
   required DateTime sekarang,
-}) {
-  if (!tampil.peserta) return false;
-  if (tampil.kelas == null || tampil.kelas != pertemuan.kelas) return false;
-  if (!tampil.program.aktif(sekarang)) return false;
-  final selesai = pertemuan.selesai;
-  if (selesai == null || sekarang.isBefore(selesai)) return false;
-  if (pertemuan.linkRekaman.isEmpty) return false;
-  if (pertemuanDihadiri.contains(pertemuan.id)) return false;
-  return !sekarang.isAfter(batasKirimAbstrak(tampil, pertemuan)!);
-}
-
-/// Batas terakhir kirim abstrak: `selesai` + `poin.abstrakHari` hari; null bila pertemuan belum punya jam selesai.
-DateTime? batasKirimAbstrak(TampilProgram tampil, Pertemuan pertemuan) =>
-    pertemuan.selesai?.add(Duration(days: tampil.program.poin.abstrakHari));
+}) =>
+    tampil.peserta &&
+    bolehKirimAbstrak(program: tampil.program, kelas: tampil.kelas, pertemuan: pertemuan, pertemuanDihadiri: pertemuanDihadiri, sekarang: sekarang);
 
 /// Kartu abstrak di layar pertemuan, hanya untuk peserta kelas pertemuan itu. Menampilkan salah satu dari: formulir
 /// "Tidak sempat hadir? Kirim abstrak" (bila berhak dan belum mengirim), abstrak sendiri dengan statusnya (diajukan,
@@ -144,7 +131,7 @@ class _IsiKartuState extends State<_IsiKartu> {
   @override
   Widget build(BuildContext context) {
     final a = widget.abstrak;
-    final batas = batasKirimAbstrak(widget.tampil, widget.pertemuan);
+    final batas = batasKirimAbstrak(widget.tampil.program, widget.pertemuan);
     final poin = widget.tampil.program.poin;
     if (a == null) {
       return Column(

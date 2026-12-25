@@ -1,10 +1,12 @@
 import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_presensi.dart';
+import '../../../data/bimbel/model_program.dart';
+import '../../../util/bimbel/abstrak.dart';
 import '../../../util/bimbel/jendela_meet.dart' show meetAktif;
 
-// Aturan murni untuk beranda peserta: memilih pertemuan, kelas lain, dan rekaman. Semua waktu berasal dari jam server yang
-// dioper pemanggil; tidak ada akses jam perangkat di sini. Jendela Meet ada di util/bimbel/jendela_meet.dart (satu aturan
-// untuk beranda, jadwal, dan halaman pertemuan).
+// Aturan murni untuk beranda peserta: memilih pertemuan, kelas lain, kelas yang bisa dikejar, dan rekaman. Semua waktu berasal dari
+// jam server yang dioper pemanggil; tidak ada akses jam perangkat di sini. Jendela Meet ada di util/bimbel/jendela_meet.dart (satu
+// aturan untuk beranda, jadwal, dan halaman pertemuan), syarat kirim abstrak di util/bimbel/abstrak.dart.
 
 /// Jumlah rekaman yang ditampilkan di beranda.
 const int jumlahRekamanBeranda = 5;
@@ -91,6 +93,49 @@ List<Pertemuan> kelasLainBerlangsung(List<Pertemuan> semua, String kelasSaya, Da
           !_tuntas(p, sekarang, sudahAbsen))
         p,
   ]..sort(_urutMulai);
+}
+
+/// Panduan program ditaruh di bagian atas beranda sampai pertemuan pertama kelas sendiri selesai, supaya terbaca sebelum kelas dimulai.
+/// [semua] null selama jadwalnya dimuat.
+bool panduanDiAtas(List<Pertemuan>? semua, String? kelas, DateTime sekarang) =>
+    semua != null && !semua.any((p) => p.kelas == kelas && p.selesai != null && !sekarang.isBefore(p.selesai!));
+
+/// Kenapa sebuah kelas bisa dikejar lewat abstrak: abstraknya ditolak dan masih bisa dikirim ulang, atau kelasnya terlewat dan
+/// abstraknya belum dikirim. Urutannya juga urutan tampilnya.
+enum SebabKejar { ditolak, terlewat }
+
+/// Satu kelas yang poinnya masih bisa dikejar sampai [batas].
+typedef KelasKejar = ({Pertemuan pertemuan, SebabKejar sebab, DateTime batas});
+
+/// Kelas [kelas] yang poinnya masih bisa dikejar dengan abstrak (syarat kirim: [bolehKirimAbstrak]), yang ditolak dulu, lalu yang
+/// batasnya paling dekat. Kelas terlewat hanya diingatkan bila abstraknya bernilai dan pesertanya belum hadir di kelas lain untuk
+/// mapel dan fase yang sama.
+List<KelasKejar> kelasBisaDikejar({
+  required ProgramBimbel program,
+  required String? kelas,
+  required List<Pertemuan> pertemuan,
+  required List<Absen> absen,
+  required List<Abstrak> abstrak,
+  required DateTime sekarang,
+}) {
+  final dihadiri = {for (final a in absen) a.pertemuanId};
+  final materiDihadiri = {for (final a in absen) (a.mapel, a.fase)};
+  final status = {for (final a in abstrak) a.pertemuanId: a.status};
+  SebabKejar? sebab(Pertemuan p) => switch (status[p.id]) {
+    StatusAbstrak.ditolak => SebabKejar.ditolak,
+    null when program.poin.abstrak > 0 && !materiDihadiri.contains((p.mapel, p.fase)) => SebabKejar.terlewat,
+    _ => null,
+  };
+  final daftar = <KelasKejar>[
+    for (final p in pertemuan)
+      if (bolehKirimAbstrak(program: program, kelas: kelas, pertemuan: p, pertemuanDihadiri: dihadiri, sekarang: sekarang))
+        if (sebab(p) case final s?) (pertemuan: p, sebab: s, batas: batasKirimAbstrak(program, p)!),
+  ];
+  return daftar..sort((a, b) {
+    if (a.sebab != b.sebab) return a.sebab.index.compareTo(b.sebab.index);
+    final c = a.batas.compareTo(b.batas);
+    return c != 0 ? c : a.pertemuan.id.compareTo(b.pertemuan.id);
+  });
 }
 
 /// Rekaman terbaru semua kelas: `linkRekaman` tidak kosong dan lolos [sah], terbaru dulu (menurut selesai, lalu mulai;
