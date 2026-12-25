@@ -30,6 +30,16 @@ describe("statusDaftar", () => {
     assert.equal(statusDaftar(peserta, pada("2027-01-31T23:59:59+07:00")), "dibuka");
     assert.equal(statusDaftar(peserta, pada("2027-02-01T00:00:00+07:00")), "ditutup");
   });
+
+  test("kuota penuh hanya menggantikan status dibuka", () => {
+    const penuh = { ...seminar, penuh: true };
+    assert.equal(statusDaftar(penuh, pada("2026-12-30T23:59:59+07:00")), "belum");
+    assert.equal(statusDaftar(penuh, pada("2026-12-31T00:00:00+07:00")), "penuh");
+    assert.equal(statusDaftar(penuh, pada("2027-01-15T23:59:59+07:00")), "penuh");
+    assert.equal(statusDaftar(penuh, pada("2027-01-16T00:00:00+07:00")), "lokasi");
+    assert.equal(statusDaftar(penuh, pada("2027-01-16T13:00:00+07:00")), "ditutup");
+    assert.equal(statusDaftar({ ...seminar, penuh: false }, pada("2026-12-31T00:00:00+07:00")), "dibuka");
+  });
 });
 
 describe("teks pendaftaran", () => {
@@ -48,6 +58,8 @@ describe("teks pendaftaran", () => {
     assert.doesNotMatch(t("lokasi").masa, /15 Jan/, "masa pendaftaran yang sudah lewat tidak tampil di sebelah tombol yang aktif");
     assert.equal(t("dibuka").masa, "31 Des 2026 - 15 Jan 2027");
     assert.deepEqual([t("ditutup").tombol, t("ditutup").utama, t("ditutup").tujuan], ["Cek status di portal", false, "portal"]);
+    assert.deepEqual([t("penuh").lencana, t("penuh").tombol, t("penuh").utama, t("penuh").tujuan], ["Kuota penuh", "Cek status di portal", false, "portal"]);
+    assert.doesNotMatch(t("penuh").masa + t("penuh").catatan, /2027/, "tanggal pendaftaran tidak tampil selama kuotanya penuh");
   });
 });
 
@@ -80,6 +92,13 @@ describe("blok dan kegiatan menurut tanggal", () => {
     assert.deepEqual(urut("2027-01-20T10:00:00+07:00"), ["b27", "s27", "b26", "s26"]);
     assert.deepEqual(urut("2027-05-01T10:00:00+07:00"), ["b27", "s27", "b26", "s26"]);
   });
+});
+
+test("skrip di browser membaca kuota penuh dari atribut yang ditulis saat build", () => {
+  const data = readFileSync(new URL("../../../apps/web/src/data/pendaftaran.ts", import.meta.url), "utf8");
+  const skrip = readFileSync(new URL("../../../apps/web/src/scripts/waktu.ts", import.meta.url), "utf8");
+  assert.match(data, /"data-penuh": "penuh" in p \? "" : undefined/);
+  assert.match(skrip, /penuh: "penuh" in el\.dataset/);
 });
 
 test("tanggal di data/pendaftaran.ts berzona WIB dan berurutan", () => {

@@ -1,7 +1,7 @@
 /**
  * Bagian halaman yang berubah menurut tanggal. Situs ini statis, jadi semuanya dihitung ulang di browser:
  * - [data-tampil-mulai] / [data-tampil-sampai]  blok yang hanya tampil pada rentang waktu tertentu
- * - [data-daftar]                               tombol dan kartu daftar: belum dibuka, dibuka, ditutup
+ * - [data-daftar]                               tombol dan kartu daftar: belum dibuka, dibuka, kuota penuh, ditutup
  * - [data-status-kegiatan]                      label "Akan datang", "Hari ini", "Berlangsung", "Selesai"
  * - [data-kegiatan]                             urutan kartu kegiatan, dan pembagian mendatang/berlalu di /kegiatan
  *
@@ -19,7 +19,7 @@ function perbaruiBlok(kini: number) {
 function perbaruiDaftar(kini: number) {
   document.querySelectorAll<HTMLElement>("[data-daftar]").forEach((el) => {
     const { buka = "", tutup = "", lokasiSampai, ajakan = "Daftar", formulir = "", portal = "" } = el.dataset;
-    const jadwal = { buka, tutup, lokasiSampai };
+    const jadwal = { buka, tutup, lokasiSampai, penuh: "penuh" in el.dataset };
     const status = statusDaftar(jadwal, kini);
     if (el.dataset.status === status) return;
     el.dataset.status = status;

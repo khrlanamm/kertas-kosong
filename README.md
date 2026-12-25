@@ -65,7 +65,7 @@ Setelah menambah atau mengganti foto, unggah dengan `npm run media:dorong` di `a
 | Yang diubah | Tempatnya |
 |---|---|
 | Nama, slogan, angkatan bimbel, tautan pendaftaran, tautan portal, media sosial, email, menu, dan footer | `apps/web/src/config/site.ts` |
-| Tanggal buka dan tutup pendaftaran tiap peran, isi kartu daftar | `apps/web/src/data/pendaftaran.ts` |
+| Tanggal buka dan tutup pendaftaran tiap peran, isi kartu daftar, tanda kuota penuh (`penuh: true`, situs ini tidak membaca kuota dari portal) | `apps/web/src/data/pendaftaran.ts` |
 | Tentang Kami: visi, misi, nilai, hambatan, sapaan | `apps/web/src/data/tentang.ts` |
 | Garis waktu Perjalanan | `apps/web/src/data/perjalanan.ts` |
 | Program #4AYO, Seminar Ayo Kuliah, Ayo Berbagi, grid 1000 baju, alur lima langkah | `apps/web/src/data/program.ts` |

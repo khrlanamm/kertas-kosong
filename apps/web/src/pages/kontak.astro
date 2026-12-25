@@ -52,6 +52,7 @@ const tautan = "font-semibold text-tinta-700 underline underline-offset-2";
                   href={href}
                   target={href.startsWith("http") ? "_blank" : undefined}
                   rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+                  aria-label={`${label}: ${isi}`}
                   class="mt-0.5 block break-words font-semibold text-tinta-950 hover:text-tinta-700"
                 >
                   {isi}
