@@ -14,6 +14,7 @@ import '../../util/template.dart';
 import '../../widget/bilah_nomor.dart';
 import '../../widget/editor_konten.dart';
 import '../../widget/jawaban.dart';
+import '../../widget/kartu_bacaan.dart';
 import '../../widget/konten.dart';
 import '../../widget/umum.dart';
 import 'dialog_stimulus.dart';
@@ -747,48 +748,54 @@ class FormulirSoal extends StatelessWidget {
 
 /// Pratinjau soal seperti dilihat peserta, lengkap dengan bacaan, kunci, dan pembahasan.
 class PratinjauSoal extends StatelessWidget {
-  const PratinjauSoal({super.key, required this.soal, required this.stimulus, this.judul = 'Pratinjau (seperti dilihat peserta, dengan kunci)'});
+  /// Di editor: selebar ponsel, supaya penulisnya melihat lipatan rumus dan tabel yang sama dengan peserta.
+  const PratinjauSoal({super.key, required this.soal, required this.stimulus}) : _judul = 'Pratinjau selebar ponsel (dengan kunci)', _lebar = 320;
+
+  /// Di halaman baca: selebar halamannya.
+  const PratinjauSoal.selebarHalaman({super.key, required this.soal, required this.stimulus})
+    : _judul = 'Tampilan peserta (dengan kunci dan pembahasan)',
+      _lebar = double.infinity;
 
   final Soal soal;
   final Stimulus? stimulus;
-  final String judul;
+  final String _judul;
+  final double _lebar;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final peserta = soalUntukPratinjau(soal);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(judul, style: tema.textTheme.titleSmall),
-        const SizedBox(height: 12),
-        if (stimulus != null)
-          Card(
-            child: ExpansionTile(
-              // Bacaan pendek rata kiri; bawaannya di tengah.
-              expandedAlignment: Alignment.centerLeft,
-              shape: const Border(),
-              title: Text(stimulus!.judul),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: [Konten(stimulus!.teks, soal: true)],
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: _lebar),
+        // Urutannya sama dengan layar pengerjaan di ponsel: petunjuk, bacaan, lalu pertanyaan.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(_judul, style: tema.textTheme.titleSmall),
+            const SizedBox(height: Jarak.s3),
+            Text(
+              soal.tipe.petunjuk,
+              style: tema.textTheme.bodySmall?.copyWith(color: Warna.tinta, fontWeight: FontWeight.w600),
             ),
-          ),
-        if (stimulus != null) const SizedBox(height: 12),
-        Text(
-          soal.tipe.petunjuk,
-          style: tema.textTheme.bodySmall?.copyWith(color: Warna.tinta, fontWeight: FontWeight.w600),
+            if (stimulus != null) ...[
+              const SizedBox(height: Jarak.s3),
+              KartuBacaan(judul: stimulus!.judul, teks: stimulus!.teks),
+            ],
+            const SizedBox(height: Jarak.s4),
+            soal.teks.isEmpty ? const Text('(pertanyaan masih kosong)') : Konten(soal.teks, soal: true),
+            const SizedBox(height: Jarak.s4),
+            InputJawaban(soal: peserta, jawaban: null, kunci: soal.kunci),
+            if (soal.pembahasan.isNotEmpty) ...[
+              const SizedBox(height: Jarak.s4),
+              Text('Pembahasan', style: tema.textTheme.titleSmall),
+              const SizedBox(height: Jarak.s2),
+              Konten(soal.pembahasan, soal: true),
+            ],
+          ],
         ),
-        const SizedBox(height: 8),
-        soal.teks.isEmpty ? const Text('(pertanyaan masih kosong)') : Konten(soal.teks, soal: true),
-        const SizedBox(height: 16),
-        InputJawaban(soal: peserta, jawaban: null, kunci: soal.kunci),
-        if (soal.pembahasan.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('Pembahasan', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          Konten(soal.pembahasan, soal: true),
-        ],
-      ],
+      ),
     );
   }
 }

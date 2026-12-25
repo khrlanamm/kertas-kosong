@@ -309,7 +309,7 @@ void main() {
         expect(tombolBank('Ajukan'), findsNothing);
         expect(find.byTooltip('Hapus soal'), findsNothing);
         expect(_kolomTeks, findsNothing, reason: 'tidak ada kolom isian');
-        expect(find.textContaining('Pratinjau'), findsOneWidget);
+        expect(find.text('Tampilan peserta (dengan kunci dan pembahasan)'), findsOneWidget);
       });
     }
 
@@ -557,7 +557,7 @@ void main() {
           expect(h.teks, containsAll([
             'Disetujui',
             'Soal ini sudah disetujui panitia dan tidak bisa diubah.',
-            'Pratinjau (seperti dilihat peserta, dengan kunci)',
+            'Tampilan peserta (dengan kunci dan pembahasan)',
             'Berapakah 2 + 2?',
             'Dua ditambah dua sama dengan empat.',
           ]));

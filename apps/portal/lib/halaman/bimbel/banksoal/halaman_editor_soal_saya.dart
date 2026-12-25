@@ -235,11 +235,10 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     final judul = lama == null ? 'Soal baru' : (bisaUbah ? 'Ubah soal' : 'Lihat soal');
 
     final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel ?? '');
-    final pratinjau = PratinjauSoal(
-      soal: butir.soal,
-      stimulus: butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks),
-      judul: 'Pratinjau (seperti dilihat peserta, dengan kunci)',
-    );
+    final stimulus = butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks);
+    final pratinjau = bisaUbah
+        ? PratinjauSoal(soal: butir.soal, stimulus: stimulus)
+        : PratinjauSoal.selebarHalaman(soal: butir.soal, stimulus: stimulus);
     final lebar = MediaQuery.sizeOf(context).width >= 1200;
 
     final kepala = <Widget>[

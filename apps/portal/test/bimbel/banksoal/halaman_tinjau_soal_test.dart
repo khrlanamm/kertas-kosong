@@ -128,6 +128,19 @@ void main() {
       expect(find.text('Tryout UTBK 1'), findsOneWidget);
     });
 
+    testWidgets('bacaan langsung terbuka, dengan urutan yang sama seperti di layar peserta (A-226)', (tester) async {
+      for (final (judul, tertulis) in [('Teks A', 'Teks A'), ('', 'Bacaan')]) {
+        final butir = butirLengkap('b1', StatusBank.diajukan, teks: 'Apa gagasan utamanya?', timpa: {
+          'stimulus': {'judul': judul, 'teks': 'Ruang terbuka hijau perlu ditambah.'},
+        });
+        await _pasang(tester, 'b1', soal: [butir]);
+        double atas(String teks) => tester.getTopLeft(find.text(teks)).dy;
+        expect(atas(TipeSoal.pg.petunjuk), lessThan(atas(tertulis)));
+        expect(atas(tertulis), lessThan(atas('Ruang terbuka hijau perlu ditambah.')));
+        expect(atas('Ruang terbuka hijau perlu ditambah.'), lessThan(atas('Apa gagasan utamanya?')));
+      }
+    });
+
     testWidgets('perlu revisi menampilkan catatan admin', (tester) async {
       await _pasang(tester, 'r1', soal: _semua);
       expect(find.text('Perlu revisi'), findsWidgets);
@@ -788,7 +801,7 @@ void main() {
       await tester.tap(tombolBank('Ubah isi'));
       await tester.pumpAndSettle();
       expect(find.byType(VerticalDivider), findsOneWidget);
-      final pratinjau = tester.getTopLeft(find.text('Pratinjau (seperti dilihat peserta, dengan kunci)'));
+      final pratinjau = tester.getTopLeft(find.text('Pratinjau selebar ponsel (dengan kunci)'));
       expect(pratinjau.dx, greaterThan(tester.getTopLeft(find.text('Tipe soal')).dx + 400));
       expect(pratinjau.dy, lessThan(200), reason: 'pratinjau di atas, sejajar formulir');
 
@@ -987,7 +1000,7 @@ void main() {
             'Pilihan E',
             'Pengelompokan',
             'Tingkat kesulitan (opsional)',
-            'Pratinjau (seperti dilihat peserta, dengan kunci)',
+            'Pratinjau selebar ponsel (dengan kunci)',
             'Dua ditambah dua sama dengan empat.',
             'Batal',
             'Simpan perubahan',

@@ -140,7 +140,7 @@ void main() {
       final repo = await _pasang(tester, 'baru', soal: [_soalPg()]);
       expect(find.text('Soal baru · PK'), findsOneWidget);
       expect(find.text('Bacaan / stimulus (opsional)'), findsOneWidget);
-      expect(find.text('Pratinjau (seperti dilihat peserta, dengan kunci)'), findsOneWidget);
+      expect(find.text('Pratinjau selebar ponsel (dengan kunci)'), findsOneWidget);
       await _isi(tester, 'Pertanyaan', 'Berapakah 5 + 5?');
       for (var i = 0; i < 5; i++) {
         await _isi(tester, 'Pilihan ${String.fromCharCode(65 + i)}', '${8 + i}');
@@ -180,6 +180,16 @@ void main() {
       expect(repo.disimpan.single.id, 's1');
       expect(repo.disimpan.single.urutan, 3);
       expect(repo.disimpan.single.kunciPg, 'b');
+    });
+
+    testWidgets('pratinjau selebar ponsel, walau layarnya lebar (A-226)', (tester) async {
+      await _pasang(tester, 's1', lebar: 1440);
+      final pratinjau = find.byType(PratinjauSoal);
+      expect(tester.getSize(pratinjau).width, greaterThan(400), reason: 'ruangnya sendiri lebih lebar');
+      for (final konten in find.descendant(of: pratinjau, matching: find.byType(Konten)).evaluate()) {
+        expect(konten.size!.width, lessThanOrEqualTo(320));
+      }
+      expect(tester.getTopLeft(find.descendant(of: pratinjau, matching: find.byType(Konten)).first).dx, tester.getTopLeft(pratinjau).dx, reason: 'rata kiri');
     });
 
     testWidgets('mengganti tipe, tabel benar/salah, dan isian membawa kuncinya', (tester) async {
@@ -559,7 +569,7 @@ void main() {
             await _pasang(tester, id, lebar: l, tinggi: t, skala: skala);
             // Telusuri editor dan pratinjaunya bertahap; isi khas tiap tipe soal harus tampil.
             final h = await telusuriSemua(tester);
-            expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (tampil setelah dirilis)', 'Simpan', 'Pratinjau (seperti dilihat peserta, dengan kunci)', ...isiTipe[id]!]), reason: id);
+            expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (tampil setelah dirilis)', 'Simpan', 'Pratinjau selebar ponsel (dengan kunci)', ...isiTipe[id]!]), reason: id);
           });
         }
       }

@@ -20,6 +20,7 @@ import '../../util/teks_soal.dart';
 import '../../util/waktu.dart';
 import '../../widget/gambar_jaringan.dart';
 import '../../widget/jawaban.dart';
+import '../../widget/kartu_bacaan.dart';
 import '../../widget/konten.dart';
 import '../../widget/spanduk.dart';
 import '../../widget/umum.dart';
@@ -930,17 +931,7 @@ class _TampilanSoal extends StatelessWidget {
         ),
         if (!lebar && stimulus != null) ...[
           const SizedBox(height: Jarak.s3),
-          Card(
-            child: ExpansionTile(
-              // Bacaan pendek rata kiri; bawaannya di tengah.
-              expandedAlignment: Alignment.centerLeft,
-              initiallyExpanded: true,
-              shape: const Border(),
-              title: Text(stimulus!.judul.isEmpty ? 'Bacaan' : stimulus!.judul),
-              childrenPadding: const EdgeInsets.fromLTRB(Jarak.s4, 0, Jarak.s4, Jarak.s4),
-              children: [Konten(stimulus!.teks, soal: true, tautanAktif: false)],
-            ),
-          ),
+          KartuBacaan(judul: stimulus!.judul, teks: stimulus!.teks, tautanAktif: false),
         ],
         const SizedBox(height: Jarak.s4),
         // Tautan mati selama mengerjakan: membukanya tercatat sebagai pelanggaran.

@@ -698,7 +698,7 @@ class _Isi extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ...kepala,
-                PratinjauSoal(soal: butir.soal, stimulus: stimulus, judul: 'Tampilan peserta (dengan kunci dan pembahasan)'),
+                PratinjauSoal.selebarHalaman(soal: butir.soal, stimulus: stimulus),
                 const SizedBox(height: Jarak.s6),
               ],
             ),
