@@ -523,6 +523,30 @@ void main() {
       formulirYangSama('/kabar');
     });
 
+    testWidgets('menu Akun di Data saya tidak menghilangkan tujuan pendaftaran yang dibawa formulir profil', (tester) async {
+      const daftar = '/program/$idProgramContoh/daftar/peserta';
+      final dunia = await _mulai(tester, tambahan: [pendaftaranKabarSayaProvider.overrideWith((ref) => Stream.value(const []))]);
+      dunia.siapkan(_peserta);
+      dunia.profil = penggunaContoh(lengkap: false);
+      dunia.repo.isiProgram(idProgramContoh, programContoh());
+      dunia.masuk(_peserta);
+      await _ke(tester, daftar);
+      final gerbang = '/lengkapi-profil?ke=${Uri.encodeComponent(daftar)}';
+      expect(_lokasi(tester), gerbang);
+      for (final butir in ['Profil', 'Sertifikat saya']) {
+        final tombol = find.byKey(const ValueKey('gerbang-data-saya'));
+        await tester.ensureVisible(tombol);
+        await tester.pumpAndSettle();
+        await tester.tap(tombol);
+        await tester.pumpAndSettle();
+        expect(_jalur(tester), '/data-saya');
+        await menuAkun(tester, butir);
+        expect(_lokasi(tester), gerbang, reason: butir);
+        expect(find.byType(HalamanLengkapiProfil, skipOffstage: false), findsOneWidget);
+        expect(find.byType(HalamanDataSaya), findsNothing);
+      }
+    });
+
     testWidgets('verifikasi email: ke terbawa dan dipakai setelah terverifikasi', (tester) async {
       final dunia = await _mulai(tester);
       dunia.repo.isiProgram(idProgramContoh, null);
