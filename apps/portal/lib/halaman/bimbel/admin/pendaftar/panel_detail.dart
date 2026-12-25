@@ -326,7 +326,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
 
     const judul = 'Detail pendaftar';
     Widget kerangka(Widget isi) => sempit
-        ? Dialog.fullscreen(child: NamaDialog(judul: judul, child: isi))
+        ? Dialog.fullscreen(child: NamaDialog(judul: judul, child: LapisanDialog(tutup: _tutup, child: isi)))
         : Dialog(
             child: NamaDialog(
               judul: judul,

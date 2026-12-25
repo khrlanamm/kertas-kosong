@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/model.dart';
 import '../../../tema.dart';
 import '../../../util/admin/data_pengguna.dart';
+import '../../../util/bimbel/suntingan_belum_disimpan.dart' show LapisanDialog;
 import '../../../util/waktu.dart' show formatTanggalSingkat;
 import '../../../widget/ringkasan_profil.dart' show barisProfil;
 import '../../../widget/umum.dart';
@@ -18,8 +19,13 @@ Future<void> tampilkanDetailPengguna(BuildContext context, BarisPengguna baris) 
   final judul = nama.isEmpty ? 'Detail pengguna' : nama;
   return showDialog<void>(
     context: context,
-    builder: (_) => sempit
-        ? Dialog.fullscreen(child: NamaDialog(judul: judul, child: DetailPengguna(baris: baris)))
+    builder: (context) => sempit
+        ? Dialog.fullscreen(
+            child: NamaDialog(
+              judul: judul,
+              child: LapisanDialog(tutup: () => Navigator.of(context).pop(), child: DetailPengguna(baris: baris)),
+            ),
+          )
         : Dialog(
             child: NamaDialog(
               judul: judul,

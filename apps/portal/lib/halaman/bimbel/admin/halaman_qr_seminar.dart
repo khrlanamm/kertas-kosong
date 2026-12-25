@@ -11,6 +11,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/layar_nyala.dart' show LayarNyala;
+import '../../../util/bimbel/suntingan_belum_disimpan.dart' show LapisanTerbuka, lapisanTerbukaProvider;
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/latar.dart';
@@ -39,6 +40,7 @@ class HalamanQrSeminar extends ConsumerStatefulWidget {
 
 class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with WidgetsBindingObserver, KendaliQrAbsen<HalamanQrSeminar> {
   late final LayarNyala _layar;
+  late final LapisanTerbuka _lapisan;
   late final SumberAbsenSeminar _sumber = SumberAbsenSeminar(widget.programId);
 
   bool _bersama = false;
@@ -64,12 +66,18 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _layar = ref.read(layarNyalaProvider);
+    _lapisan = ref.read(lapisanTerbukaProvider)
+      ..pasang(this, lingkup: Rute.adminProgramQr(widget.programId), terbuka: () => _bersama && _diizinkan, tutup: _tutupBersama);
   }
+
+  /// Keluar dari Mode layar bersama: tombol di pojoknya, atau Back peramban (Back berikutnya baru meninggalkan layar QR).
+  void _tutupBersama() => setState(() => _bersama = false);
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (_layarMenyala) unawaited(_layar.matikan());
+    _lapisan.lepas(this);
     super.dispose();
   }
 
@@ -181,7 +189,7 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
                 top: Jarak.s2,
                 end: Jarak.s2,
                 child: IconButton(
-                  onPressed: () => setState(() => _bersama = false),
+                  onPressed: _tutupBersama,
                   icon: const Icon(Icons.close_fullscreen),
                   tooltip: 'Keluar dari mode layar bersama',
                   style: IconButton.styleFrom(

@@ -11,7 +11,7 @@ import 'package:portal/halaman/admin/admin_shell.dart';
 import 'package:portal/halaman/bimbel/admin/daftar_program.dart';
 import 'package:portal/halaman/bimbel/admin/editor_program.dart';
 import 'package:portal/halaman/bimbel/admin/widget_program.dart';
-import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaBuangSuntingan;
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tutupLapisanAtauTanya;
 import 'package:portal/util/tutup_popup.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -72,7 +72,7 @@ GoRouter routerAdmin({String lokasi = '/admin/program', bool shell = false}) {
     routes: [
       GoRoute(
         path: ':id',
-        onExit: tanyaBuangSuntingan,
+        onExit: tutupLapisanAtauTanya,
         builder: (context, state) =>
             HalamanEditorProgram(programId: state.pathParameters['id']!, tab: state.uri.queryParameters['tab'], bagian: state.uri.queryParameters['bagian']),
       ),
