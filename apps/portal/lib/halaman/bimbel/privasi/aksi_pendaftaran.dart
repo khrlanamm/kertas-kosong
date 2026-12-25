@@ -10,7 +10,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../widget/umum.dart' show tampilkanPesanDi;
-import 'aksi_akun.dart' show akibatTulisan;
+import 'aksi_akun.dart' show akibatTulisan, pesanSisaData;
 import 'dialog_ketik.dart';
 
 /// Kata yang harus diketik untuk menghapus satu pendaftaran.
@@ -72,10 +72,7 @@ class _AksiHapusPendaftaranState extends ConsumerState<AksiHapusPendaftaran> {
       if (penyampai.mounted) tampilkanPesanDi(penyampai, 'Pendaftaranmu dan datanya di program ini sudah dihapus.');
       widget.padaSelesai?.call();
     } catch (e) {
-      final pesan = GalatBimbel.dari(e).pesan;
-      // Tanpa barisnya, tombol untuk mengulang juga tidak ada lagi.
-      final sisa = mounted ? '' : ' Bila pendaftarannya sudah tidak ada di Data saya, hubungi panitia supaya sisa datanya ikut dihapus.';
-      if (penyampai.mounted) tampilkanPesanDi(penyampai, '$pesan$sisa', galat: true);
+      if (penyampai.mounted) tampilkanPesanDi(penyampai, '${GalatBimbel.dari(e).pesan}${mounted ? '' : pesanSisaData}', galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }

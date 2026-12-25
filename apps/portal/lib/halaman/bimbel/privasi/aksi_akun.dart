@@ -13,7 +13,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
-import '../../../widget/umum.dart' show tampilkanPesan;
+import '../../../widget/umum.dart' show tampilkanPesan, tampilkanPesanDi;
 import 'dialog_ketik.dart';
 
 /// Kata yang harus diketik untuk menghapus akun.
@@ -27,6 +27,10 @@ const String kataKeluarProgram = 'KELUAR';
 const String pesanHapusDiproses = 'Penghapusan sedang diproses. Kamu dikeluarkan dari portal. Bila akunmu masih bisa dipakai masuk nanti, ulangi penghapusannya.';
 
 const String _soalTetap = 'Soal yang sudah diajukan atau disetujui tetap ada tanpa namamu.';
+
+/// Ditambahkan ke galat `keluarProgram` bila tombol untuk mengulangnya sudah tidak ada: server menghapus pendaftaran dan keanggotaannya
+/// lebih dulu, dan tidak mengulang sendiri.
+const String pesanSisaData = ' Bila pendaftarannya sudah tidak ada di Data saya, hubungi panitia supaya sisa datanya ikut dihapus.';
 
 /// Nasib soal bank yang ditulis pemilik akun saat pendaftaran atau akunnya dihapus (kontrak 8.10); kosong bila ia tidak punya soal.
 String akibatSoal(List<SoalBank> soal) {
@@ -97,6 +101,9 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       kata: kataKeluarProgram,
     );
     if (!ya || !mounted) return;
+    // Diambil sebelum menunggu: server menghapus keanggotaannya lebih dulu, dan gerbang menutup Data saya yang dibuka di atas Beranda
+    // sebelum ia menjawab. Pesannya tetap harus sampai.
+    final penyampai = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     final fungsi = ref.read(fungsiBimbelProvider);
     final draf = ref.read(penyimpanDrafProvider);
@@ -106,10 +113,11 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
       if (!berhasil) throw const GalatBimbel(kode: 'unknown', pesan: 'Belum berhasil keluar dari program. Coba lagi.');
       // Draf formulir program ini di browser (semua peran) ikut dihapus: isinya data pribadi yang baru dihapus dari server.
       hapusDrafFormProgram(draf, uid: k.uid, programId: k.programId);
-      if (mounted) tampilkanPesan(context, 'Kamu sudah keluar dari program.');
+      if (penyampai.mounted) tampilkanPesanDi(penyampai, 'Kamu sudah keluar dari program.');
       router.go(Rute.daftar);
     } catch (e) {
-      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      final sisa = mounted && widget.anggota != null ? '' : pesanSisaData;
+      if (penyampai.mounted) tampilkanPesanDi(penyampai, '${GalatBimbel.dari(e).pesan}$sisa', galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
