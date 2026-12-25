@@ -44,6 +44,7 @@ import 'package:portal/util/judul_tab.dart' show pasangJudulPeramban;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../privasi/bantu_privasi.dart' show FungsiLamaPalsu;
 import 'bantu_rute.dart';
 
 // Uji integrasi rute: GoRouter nyata (`ruteProvider`) dengan semua halaman nyata dan provider diganti palsu. Login digerakkan
@@ -97,6 +98,9 @@ class _LayananAuthPalsu implements LayananAuth {
 
   @override
   bool get daftarLagi => false;
+
+  @override
+  Future<void> keluar() async => _dunia.keluarLewatTombol();
 
   @override
   final ValueNotifier<KirimVerifikasi> kirimVerifikasiStatus = ValueNotifier(KirimVerifikasi.belumTahu);
@@ -462,6 +466,44 @@ void main() {
       await _ke(tester, '/profil');
       expect(_jalur(tester), '/lengkapi-profil');
     });
+
+    for (final putus in [false, true]) {
+      testWidgets('hapus akun lewat Profil: Data saya tetap terbuka sampai server menjawab, lalu ${putus ? 'pesannya tampil' : 'halaman masuk'}', (tester) async {
+        final lama = FungsiLamaPalsu()..tahan = Completer<void>();
+        if (putus) lama.galat = const GalatBimbel(kode: 'unavailable', pesan: 'Koneksi terputus.');
+        final dunia = await _mulai(tester, user: _peserta, tambahan: [fungsiProvider.overrideWithValue(lama)]);
+        await _ke(tester, '/profil');
+        final pintu = find.byKey(const ValueKey('profil-hapus-akun'));
+        await tester.ensureVisible(pintu);
+        await tester.tap(pintu);
+        await tester.pumpAndSettle();
+        final hapus = find.widgetWithText(FilledButton, 'Hapus akun saya');
+        await tester.ensureVisible(hapus);
+        await tester.tap(hapus);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'HAPUS');
+        await tester.pump();
+        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: hapus));
+        await tester.pumpAndSettle();
+        expect(lama.hapusDipanggil, 1);
+
+        // Server menghapus dokumen profil jauh sebelum menjawab.
+        dunia.profil = null;
+        _wadah(tester).invalidate(penggunaProvider);
+        await tester.pumpAndSettle();
+        expect(find.byType(HalamanLengkapiProfil), findsNothing, reason: 'akun yang sedang dihapus tidak disuruh mengisi profil lagi');
+        expect(find.byType(HalamanDataSaya), findsOneWidget);
+
+        lama.tahan!.complete();
+        await tester.pumpAndSettle();
+        if (putus) {
+          expect(find.text('Koneksi terputus. Penghapusan mungkin sudah diproses. Muat ulang halaman untuk memeriksa.'), findsOneWidget);
+          expect(_jalur(tester), '/lengkapi-profil', reason: 'gerbang berjalan lagi sesudah server menjawab');
+        } else {
+          expect(_jalur(tester), '/masuk');
+        }
+      });
+    }
 
     /// Pilih [butir] di menu Akun.
     Future<void> menuAkun(WidgetTester tester, String butir) async {

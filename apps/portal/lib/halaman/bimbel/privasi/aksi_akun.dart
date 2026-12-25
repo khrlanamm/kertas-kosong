@@ -131,7 +131,9 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
     final fungsi = ref.read(fungsiProvider);
     final auth = ref.read(layananAuthProvider);
     final draf = ref.read(penyimpanDrafProvider);
+    final penanda = ref.read(akunSedangDihapusProvider.notifier);
     setState(() => _sibuk = true);
+    penanda.atur(true);
     try {
       var mungkinTerhapus = false;
       try {
@@ -153,6 +155,8 @@ class _AksiAkunState extends ConsumerState<AksiAkun> {
         setState(() => _sibuk = false);
         tampilkanPesan(context, _pesanGagalHapus(e), galat: true);
       }
+    } finally {
+      penanda.atur(false);
     }
   }
 

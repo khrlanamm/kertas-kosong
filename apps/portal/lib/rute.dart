@@ -139,6 +139,8 @@ final ruteProvider = Provider<GoRouter>((ref) {
   // router disegarkan hanya bila gerbang menolak halaman dasarnya (sebelum halaman pertama ada, alamatnya kosong dan dibaca
   // sebagai `/`, yang selalu dialihkan).
   void periksaGerbang() {
+    // Data saya mengeluarkan akunnya sendiri begitu server selesai menghapusnya.
+    if (ref.read(akunSedangDihapusProvider) && ref.read(authProvider).value != null) return;
     if (putuskan(router.routerDelegate.currentConfiguration.uri) == null) return;
     // Tanpa ini /memuat dan /masuk tertinggal di riwayat browser, dan tombol Kembali dari halaman tujuan mendarat di gerbang yang
     // langsung melempar ke halaman yang sama lagi.
@@ -150,7 +152,8 @@ final ruteProvider = Provider<GoRouter>((ref) {
     ..listen(authProvider, (_, _) => periksaGerbang())
     ..listen(penggunaProvider, (_, _) => periksaGerbang())
     ..listen(verifikasiEmailProvider, (_, _) => periksaGerbang())
-    ..listen(konteksSayaProvider, (_, _) => periksaGerbang());
+    ..listen(konteksSayaProvider, (_, _) => periksaGerbang())
+    ..listen(akunSedangDihapusProvider, (_, _) => periksaGerbang());
   ref.onDispose(tutupPopupSaatPindah(router));
   ref.onDispose(ikutiJudulTab(router));
   ref.onDispose(jagaRiwayat(router));
