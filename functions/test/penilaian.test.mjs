@@ -93,6 +93,28 @@ test("pengerjaan tanpa aturan isian tetap dinilai dengan cara lama", () => {
   assert.equal(jawabanBenar(isian(false, "surabaya"), "surabaya."), false);
 });
 
+test("pengerjaan tanpa aturan isian: kunci yang hanya dikenal aturan 2 tetap bisa dijawab benar", () => {
+  // Kunci diperbaiki admin sesudah tryoutnya dikerjakan. Editor menerimanya karena terbaca dengan aturan 2.
+  for (const [kunci, benar, salah] of [
+    ["\u22123", ["-3", "-3,0"], ["3", "\u22123"]],
+    ["1.250.000", ["1250000", "1.250.000,0"], ["1250", "1.250.000"]],
+    ["1/\u22124", ["-0,25", "1/-4"], ["0,25"]],
+  ]) {
+    for (const j of benar) assert.equal(jawabanBenar(isian(true, kunci), j), true, `kunci ${kunci}, jawaban ${j}`);
+    for (const j of salah) assert.equal(jawabanBenar(isian(true, kunci), j), false, `kunci ${kunci}, jawaban ${j}`);
+  }
+  // Kunci yang dikenal aturan 1 tetap dibaca dengan aturan 1, supaya skor lama tidak berubah.
+  assert.equal(jawabanBenar(isian(true, "3 1/2"), "3 1/2"), true);
+  assert.equal(jawabanBenar(isian(true, "3 1/2"), "3,5"), false);
+  assert.equal(jawabanBenar(isian(true, "1.250"), "1250"), false);
+});
+
+test("aturan isian 2: desimal yang ditulis dengan titik-titik dinilai seperti sebelumnya", () => {
+  const sepertiga = { tipe: "isian", kunci: { jawaban: ["1/3"], numerik: true, toleransi: 0.01 } };
+  for (const j of ["0,333...", "0,33..", "0,333\u2026"]) assert.equal(jawabanBenar(sepertiga, j, 2), true, j);
+  assert.equal(jawabanBenar(sepertiga, "0,333..."), true, "aturan 1 juga membacanya");
+});
+
 test("nilai subtes memakai aturan isian pengerjaannya", () => {
   const soal = [{ id: "s1", ...isian(true, "1250") }, { id: "s2", tipe: "pg", kunci: "a" }];
   const jawaban = { s1: "1.250", s2: "a" };

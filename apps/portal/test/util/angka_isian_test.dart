@@ -37,6 +37,8 @@ void main() {
       ('1/700', 'Terbaca sebagai sekitar 0,001429.'),
       ('100000/7', 'Terbaca sebagai sekitar 14285,7143.'),
       ('1.250/3', 'Terbaca sebagai sekitar 416,6667 atau 0,4167. Keduanya diperiksa saat dinilai.'),
+      ('1.100/2.500', 'Terbaca sebagai 0,44.'),
+      ('0,333...', 'Terbaca sebagai 0,333.'),
     ]) {
       expect(keteranganAngka(teks), keterangan, reason: '"$teks"');
     }
@@ -63,7 +65,7 @@ void main() {
     });
 
     test('kunci dengan tepat satu arti diterima', () {
-      expect(_isian(['0.125', '1.250,5', '1.250.000', '3/4', '3 1/2', '\u22123', '']).periksa(), isNull);
+      expect(_isian(['0.125', '1.250,5', '1.250.000', '3/4', '3 1/2', '1.100/2.500', '0,333...', '\u22123', '']).periksa(), isNull);
       expect(_isian(['12', '12']).periksa(), isNull, reason: 'baris kunci yang sama tidak merugikan siapa pun');
     });
   });
