@@ -4,6 +4,7 @@ import '../../../../data/bimbel/model_presensi.dart' show Hadiah;
 import '../../../../data/model.dart' show Sesi, StatusPendaftar;
 import '../../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../../layanan/bimbel/fungsi_bimbel.dart' show ItemHadiah;
+import '../../../../util/peringkat_tryout.dart';
 
 // Susunan editor kampanye poin: penerima, validasi, selisih yang dikirim ke `hadiahAtur`, dan bantuan isi dari peringkat
 // tryout. Semua fungsi murni.
@@ -67,26 +68,22 @@ List<ItemHadiah> perubahanHadiah(Iterable<Hadiah> tersimpan, Iterable<BarisPener
   return hasil;
 }
 
-/// Satu baris pilihan pada bantuan tryout: [peringkat] posisi dalam urutan hasil tryout (1 = tertinggi), [peserta] false
+/// Satu baris pilihan pada bantuan tryout: [peringkat] dari hasil tryout (1 = tertinggi, seri berbagi nomor), [peserta] false
 /// bila akun itu bukan peserta diterima program (tidak bisa dipilih).
 typedef CalonTryout = ({int peringkat, Sesi sesi, bool peserta, String? kelas});
 
-/// Calon penerima dari hasil tryout yang sudah [terurut] (lihat `urutkanSesiTryout`): hanya sesi berskor dan bukan sesi
-/// uji. Peringkat dihitung di antara sesi berskor itu.
-List<CalonTryout> calonDariTryout(List<Sesi> terurut, Iterable<PendaftarProgram> peserta) {
+/// Calon penerima dari hasil tryout [sesi]: hanya sesi berskor dan bukan sesi uji, urut peringkat di antara sesi berskor itu.
+List<CalonTryout> calonDariTryout(Iterable<Sesi> sesi, Iterable<PendaftarProgram> peserta) {
   final peta = {for (final p in peserta) p.uid: p};
-  final berskor = [
-    for (final s in terurut)
-      if (s.skorRata != null && !s.uji) s,
-  ];
   return [
-    for (var i = 0; i < berskor.length; i++) (peringkat: i + 1, sesi: berskor[i], peserta: peta.containsKey(berskor[i].uid), kelas: peta[berskor[i].uid]?.kelas),
+    for (final (:peringkat, sesi: s) in peringkatSesiTryout(sesi.where((s) => s.skorRata != null && !s.uji)))
+      (peringkat: peringkat, sesi: s, peserta: peta.containsKey(s.uid), kelas: peta[s.uid]?.kelas),
   ];
 }
 
-/// Uid [jumlah] calon peserta teratas (bukan peserta dilewati).
+/// Uid [jumlah] calon peserta teratas (bukan peserta dilewati), beserta peserta lain yang seri dengan orang terakhirnya.
 Set<String> teratas(List<CalonTryout> calon, int jumlah) => {
-  for (final c in calon.where((c) => c.peserta).take(jumlah)) c.sesi.uid,
+  for (final c in teratasDenganSeri(calon.where((c) => c.peserta).toList(), jumlah, (c) => c.peringkat)) c.sesi.uid,
 };
 
 /// Catatan otomatis untuk penerima dari tryout, dipotong ke batas catatan.

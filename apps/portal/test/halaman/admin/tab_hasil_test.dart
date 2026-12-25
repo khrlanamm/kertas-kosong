@@ -134,6 +134,27 @@ void main() {
     expect((tabel.columns[tabel.sortColumnIndex!].label as Text).data, 'Skor');
   });
 
+  testWidgets('skor dan jumlah benar yang sama berbagi nomor peringkat; peserta tanpa hasil tidak bernomor (A-225)', (tester) async {
+    await _pasang(
+      tester,
+      sumber: [
+        sesiUjianProvider.overrideWith(
+          (ref, id) => Stream.value([
+            _sesi('s-dimas', 'Dimas', 'SMA Dua', selesai: true, skor: 650, benar: 18),
+            _sesi('s-ani', 'Ani', 'SMA Satu', selesai: true, skor: 700, benar: 20),
+            _sesi('s-citra', 'Citra', 'SMA Satu', selesai: true, skor: 600, benar: 15),
+            _sesi('s-budi', 'Budi', 'SMA Dua', selesai: true, skor: 650, benar: 18),
+            const Sesi(id: 's-eka', uid: 'uid-eka', ujianId: 'u1', nama: 'Eka', subtesAktif: 'pk'),
+          ]),
+        ),
+      ],
+    );
+    expect(_baris(tester), [('Ani', '1'), ('Budi', '2'), ('Dimas', '2'), ('Citra', '4'), ('Eka', '-')]);
+    await _ketuk(tester, find.text('Skor'));
+    await _ketuk(tester, find.text('Skor'));
+    expect(_baris(tester), [('Ani', '1'), ('Dimas', '2'), ('Budi', '2'), ('Citra', '4'), ('Eka', '-')], reason: 'menurun: yang seri terbalik');
+  });
+
   group('tryout tujuh subtes: yang paling sering dicari tampil tanpa menggeser tabel (A-224)', () {
     const singkatan = ['PU', 'PPU', 'PBM', 'PK', 'LIP', 'LBE', 'PM'];
     final ujian = Ujian(

@@ -535,6 +535,19 @@ void main() {
       expect(peringkatTryoutMarkdown('Tryout Akbar 1', sesi, 10).split('\n'), hasLength(7));
     });
 
+    test('peringkat tryout: skor dan jumlah benar yang sama berbagi peringkat, dan yang seri di batasnya ikut (A-225)', () {
+      final sesi = [
+        const Sesi(id: 's1', uid: 'u1', ujianId: 't', nama: 'Ani', skorRata: 700, totalBenar: 50),
+        const Sesi(id: 's2', uid: 'u2', ujianId: 't', nama: 'Dimas', skorRata: 650, totalBenar: 40),
+        const Sesi(id: 's3', uid: 'u3', ujianId: 't', nama: 'Bagas', skorRata: 650, totalBenar: 40),
+        const Sesi(id: 's4', uid: 'u4', ujianId: 't', nama: 'Citra', skorRata: 600, totalBenar: 40),
+      ];
+      List<String> baris(int jumlah) => peringkatTryoutMarkdown('Tryout', sesi, jumlah).split('\n').skip(4).toList();
+      expect(baris(2), ['| 1 | Ani | 700,00 |', '| 2 | Bagas | 650,00 |', '| 2 | Dimas | 650,00 |']);
+      expect(baris(4).last, '| 4 | Citra | 600,00 |');
+      expect(baris(1), hasLength(1));
+    });
+
     test('sisipkan blok di posisi kursor dengan baris kosong di sekitarnya', () {
       expect(sisipkanBlok('', -1, 'T'), (teks: 'T', kursor: 1));
       expect(sisipkanBlok('Awal', 4, 'T'), (teks: 'Awal\n\nT', kursor: 7));

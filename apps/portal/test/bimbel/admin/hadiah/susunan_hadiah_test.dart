@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/model.dart' show Sesi;
 import 'package:portal/halaman/bimbel/admin/hadiah/susunan_hadiah.dart';
@@ -60,6 +61,25 @@ void main() {
     expect([for (final c in calon) '${c.peringkat}:${c.sesi.uid}:${c.peserta}'], ['1:luar:false', '2:${p.uid}:true']);
     expect(teratas(calon, 1), {p.uid});
     expect(teratas(calon, 0), isEmpty);
+  });
+
+  test('calonDariTryout: skor dan jumlah benar yang sama berbagi peringkat; teratas ikut mengambil yang seri di batasnya (A-225)', () {
+    final uid = ['a', 'b', 'c', 'd'];
+    final peserta = [for (final u in uid) PendaftarProgram.dariMap(u, {...kasusSah('pendaftar').first.data, 'uid': u}, programIdInduk: idProgramContoh)];
+    final sesi = urutkanSesiTryout(const [
+      Sesi(id: '4', uid: 'd', ujianId: 'u', nama: 'Dimas', skorRata: 600, totalBenar: 30),
+      Sesi(id: '3', uid: 'c', ujianId: 'u', nama: 'Citra', skorRata: 650, totalBenar: 40),
+      Sesi(id: '2', uid: 'b', ujianId: 'u', nama: 'Bagas', skorRata: 650, totalBenar: 40),
+      Sesi(id: '1', uid: 'a', ujianId: 'u', nama: 'Alya', skorRata: 700, totalBenar: 45),
+    ]);
+    final calon = calonDariTryout(sesi, peserta);
+    expect([for (final c in calon) '${c.peringkat}:${c.sesi.nama}'], ['1:Alya', '2:Bagas', '2:Citra', '4:Dimas']);
+    expect(teratas(calon, 1), {'a'});
+    expect(teratas(calon, 2), {'a', 'b', 'c'});
+    expect(teratas(calon, 3), {'a', 'b', 'c'});
+    expect(teratas(calon, 9), {'a', 'b', 'c', 'd'});
+    // Seri dihitung di antara peserta program: Bagas bukan peserta, jadi yang teratas sesudah Alya hanya Citra.
+    expect(teratas(calonDariTryout(sesi, [for (final p in peserta) if (p.uid != 'b') p]), 2), {'a', 'c'});
   });
 
   test('catatanTryout dipotong ke batas catatan; gabungBaris mengganti yang ada dan menambah yang baru', () {

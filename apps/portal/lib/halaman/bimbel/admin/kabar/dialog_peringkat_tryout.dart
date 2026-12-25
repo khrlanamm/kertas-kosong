@@ -87,12 +87,17 @@ class _DialogPeringkatTryoutState extends ConsumerState<_DialogPeringkatTryout> 
             PesanGalat(GalatBimbel.dari(sesi.error!).pesan)
           else if (daftar != null && !adaSkor)
             Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: pesanBelumAdaSkor(terpilih!))
-          else if (tabel != null)
+          else if (tabel != null) ...[
+            if (peringkatTeratasTryout(daftar!, _n).length > _n) ...[
+              Text('Termasuk peserta lain yang skornya sama.', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: Jarak.s2),
+            ],
             Container(
               padding: const EdgeInsets.all(Jarak.s3),
               decoration: BoxDecoration(borderRadius: Sudut.rSedang, border: Border.all(color: Warna.garis)),
               child: Konten(tabel),
             ),
+          ],
         ],
       );
     }

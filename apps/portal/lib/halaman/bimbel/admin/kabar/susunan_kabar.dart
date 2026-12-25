@@ -208,15 +208,18 @@ String namaCsvHasilKabar(String judul) {
   return 'hasil-${aman.isEmpty ? 'formulir' : aman}.csv';
 }
 
-/// Judul tryout [judul], lalu tabel Markdown [jumlah] peringkat teratasnya dari [sesi] (yang sudah berskor saja), dengan nama singkat.
+/// [jumlah] peringkat teratas dari [sesi] (yang sudah berskor saja), beserta peserta lain yang seri di batasnya.
+List<({int peringkat, Sesi sesi})> peringkatTeratasTryout(Iterable<Sesi> sesi, int jumlah) =>
+    teratasDenganSeri(peringkatSesiTryout(sesi.where((s) => s.skorRata != null)), jumlah < 1 ? 1 : jumlah, (p) => p.peringkat);
+
+/// Judul tryout [judul], lalu tabel Markdown [peringkatTeratasTryout], dengan nama singkat.
 String peringkatTryoutMarkdown(String judul, Iterable<Sesi> sesi, int jumlah) {
-  final berskor = urutkanSesiTryout(sesi.where((s) => s.skorRata != null)).take(jumlah < 1 ? 1 : jumlah).toList();
   final tabel = tabelPeringkatMarkdown([
-    for (var i = 0; i < berskor.length; i++)
+    for (final (:peringkat, sesi: s) in peringkatTeratasTryout(sesi, jumlah))
       (
-        peringkat: i + 1,
-        nama: namaTampil(berskor[i].nama, Kontrak.tampilNamaSingkat).isEmpty ? 'Tanpa nama' : namaTampil(berskor[i].nama, Kontrak.tampilNamaSingkat),
-        skor: formatSkor(berskor[i].skorRata!, desimal: 2),
+        peringkat: peringkat,
+        nama: namaTampil(s.nama, Kontrak.tampilNamaSingkat).isEmpty ? 'Tanpa nama' : namaTampil(s.nama, Kontrak.tampilNamaSingkat),
+        skor: formatSkor(s.skorRata!, desimal: 2),
       ),
   ]);
   return 'Peringkat $judul\n\n$tabel';

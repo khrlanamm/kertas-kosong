@@ -84,8 +84,17 @@ final List<Sesi> _sesi = [
   const Sesi(id: 's5', uid: 'u-admin', ujianId: 'ujian-akbar', nama: 'Uji Admin', skorRata: 999, uji: true),
 ];
 
-/// [lapor]: pasang di dalam [SaluranBerubah] seperti di editor program, dan catat laporannya.
-Future<void> _pasang(WidgetTester tester, {required FakeRepoBimbel repo, FakeFungsiBimbel? fungsi, double lebar = 390, double tinggi = 844, double skala = 1, List<bool>? lapor}) async {
+/// [lapor]: pasang di dalam [SaluranBerubah] seperti di editor program, dan catat laporannya. [sesi]: sumber hasil tryout.
+Future<void> _pasang(
+  WidgetTester tester, {
+  required FakeRepoBimbel repo,
+  FakeFungsiBimbel? fungsi,
+  double lebar = 390,
+  double tinggi = 844,
+  double skala = 1,
+  List<bool>? lapor,
+  Stream<List<Sesi>> Function()? sesi,
+}) async {
   aturLayar(tester, lebar, tinggi);
   addTearDown(repo.tutup);
   final router = GoRouter(
@@ -107,7 +116,7 @@ Future<void> _pasang(WidgetTester tester, {required FakeRepoBimbel repo, FakeFun
         ...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh),
         pembuatIdKampanyeProvider.overrideWithValue(() => _idBaru),
         semuaUjianProvider.overrideWith((ref) => Stream.value([_tryout, Ujian(id: 'lain', judul: 'Tryout lain', terbit: true, buka: DateTime.utc(2027), tutup: DateTime.utc(2027), programId: 'prog-lain')])),
-        sesiUjianProvider.overrideWith((ref, id) => Stream.value(id == _tryout.id ? _sesi : const <Sesi>[])),
+        sesiUjianProvider.overrideWith((ref, id) => sesi != null ? sesi() : Stream.value(id == _tryout.id ? _sesi : const <Sesi>[])),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -121,6 +130,12 @@ Future<void> _pasang(WidgetTester tester, {required FakeRepoBimbel repo, FakeFun
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder _kolomPenerima(String uid, String label) => find.descendant(of: find.byKey(ValueKey('penerima-$uid')), matching: _kolom(label));
+
+/// Pilih tryout contoh di dialog yang terbuka.
+Future<void> _pilihTryout(WidgetTester tester) async {
+  await ketuk(tester, find.byType(DropdownButtonFormField<String>));
+  await ketuk(tester, find.text('Tryout Akbar 1').last);
+}
 
 List<Map<String, Object?>> _daftarDikirim(FakeFungsiBimbel f, [int i = 0]) => [
   for (final h in f.panggilanUntuk(Kontrak.callableKelolaPresensi, aksi: Kontrak.aksiKelolaPresensiHadiahAtur)[i].data['daftar']! as List) Map<String, Object?>.from(h as Map),
@@ -363,6 +378,29 @@ void main() {
     expect(find.text('Buang perubahan?'), findsOneWidget);
     await ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
     expect(find.text('Belum ada kampanye'), findsOneWidget);
+  });
+
+  testWidgets('ambil dari tryout: peserta dengan skor yang sama persis ikut tercentang, berbagi peringkat, dan diberi tahu (A-225)', (tester) async {
+    final fungsi = _fungsiSimpan(hasilAtur: {'diperbarui': 2, 'dilewati': <Object?>[]});
+    const seri = [
+      Sesi(id: 's1', uid: 'u-ani', ujianId: 'ujian-akbar', nama: 'Ani Pratiwi', skorRata: 700, totalBenar: 30),
+      Sesi(id: 's2', uid: 'u-budi', ujianId: 'ujian-akbar', nama: 'Budi Santoso', skorRata: 700, totalBenar: 30),
+      Sesi(id: 's3', uid: 'u-citra', ujianId: 'ujian-akbar', nama: 'Citra Rahma', skorRata: 600, totalBenar: 20),
+    ];
+    await _pasang(tester, repo: _repo(), fungsi: fungsi, sesi: () => Stream.value(seri));
+    await ketuk(tester, _tombol('Buat kampanye'));
+    await ketuk(tester, _tombol('Ambil dari tryout'));
+    await _pilihTryout(tester);
+    expect(find.textContaining('Termasuk peserta lain yang skornya sama.'), findsNothing, reason: 'tiga teratas tepat tiga orang');
+    await isi(tester, _kolom('Jumlah teratas'), '1');
+    await ketuk(tester, _tombol('Centang teratas'));
+    expect(find.textContaining('2 dipilih.'), findsOneWidget);
+    expect(find.textContaining('Termasuk peserta lain yang skornya sama.'), findsOneWidget);
+    expect(find.text('1. Budi Santoso'), findsOneWidget);
+    expect(find.text('3. Citra Rahma'), findsOneWidget);
+    await ketuk(tester, _tombol('Pakai'));
+    await ketuk(tester, _tombol('Simpan kampanye'));
+    expect([for (final d in _daftarDikirim(fungsi)) d['catatan']], ['Peringkat 1 Tryout Akbar 1', 'Peringkat 1 Tryout Akbar 1']);
   });
 
   for (final (lebar, tinggi) in ukuranLayar) {

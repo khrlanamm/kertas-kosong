@@ -9,7 +9,6 @@ import '../../../../data/model.dart' show Ujian;
 import '../../../../data/providers.dart' show semuaUjianProvider, sesiUjianProvider;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../tema.dart';
-import '../../../../util/peringkat_tryout.dart';
 import '../../../../util/waktu.dart' show formatSkor;
 import '../../../../widget/umum.dart';
 import '../../../admin/status_tryout.dart' show pesanBelumAdaSkor;
@@ -42,6 +41,9 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
   String? _ujianId;
   Set<String> _dipilih = {};
 
+  /// Yang tercentang otomatis lebih banyak daripada yang diminta, karena ada yang skornya sama di batasnya.
+  bool _seri = false;
+
   /// Tryout yang pilihannya sudah diisi otomatis (N teratas), supaya tidak diisi ulang tiap kali dibangun.
   String? _terisiUntuk;
   bool _dicoba = false;
@@ -55,9 +57,14 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
 
   int? get _nilaiPoin => int.tryParse(_poin.text.trim());
 
+  void _centang(List<CalonTryout> calon, int jumlah) {
+    _dipilih = teratas(calon, jumlah);
+    _seri = _dipilih.length > jumlah;
+  }
+
   void _centangTeratas(List<CalonTryout> calon) {
     final n = int.tryParse(_jumlah.text.trim()) ?? 0;
-    setState(() => _dipilih = teratas(calon, n.clamp(0, _barisMaks)));
+    setState(() => _centang(calon, n.clamp(0, _barisMaks)));
   }
 
   void _pakai(Ujian ujian, List<CalonTryout> calon) {
@@ -100,13 +107,13 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
       loading: () => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat hasil tryout...')),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan),
       data: (daftar) {
-        final calon = calonDariTryout(urutkanSesiTryout(daftar), widget.peserta);
+        final calon = calonDariTryout(daftar, widget.peserta);
         if (calon.isEmpty) {
           return Kosong(ikon: Icons.calculate_outlined, judul: 'Belum ada skor', pesan: pesanBelumAdaSkor(ujian));
         }
         if (_terisiUntuk != ujian.id) {
           _terisiUntuk = ujian.id;
-          _dipilih = teratas(calon, int.tryParse(_jumlah.text.trim()) ?? 3);
+          _centang(calon, int.tryParse(_jumlah.text.trim()) ?? 3);
         }
         final tampil = calon.take(_barisMaks).toList();
         final tema = Theme.of(context).textTheme;
@@ -131,7 +138,11 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
               ],
             ),
             const SizedBox(height: Jarak.s2),
-            Text('${_dipilih.length} dipilih. Peringkat menurut skor tryout; akun yang bukan peserta program tidak bisa dipilih.', style: tema.bodySmall),
+            Text(
+              '${_dipilih.length} dipilih. ${_seri ? 'Termasuk peserta lain yang skornya sama. ' : ''}Peringkat menurut skor tryout; akun yang '
+              'bukan peserta program tidak bisa dipilih.',
+              style: tema.bodySmall,
+            ),
             const SizedBox(height: Jarak.s2),
             for (final c in tampil)
               CheckboxListTile(
@@ -141,6 +152,7 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
                 value: _dipilih.contains(c.sesi.uid),
                 onChanged: c.peserta
                     ? (v) => setState(() {
+                        _seri = false;
                         _dipilih = {..._dipilih};
                         if (v ?? false) {
                           _dipilih.add(c.sesi.uid);
@@ -213,7 +225,7 @@ class _DialogTryoutState extends ConsumerState<_DialogTryout> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
         FilledButton(
-          onPressed: terpilih == null ? null : () => _pakai(terpilih, calonDariTryout(urutkanSesiTryout(ref.read(sesiUjianProvider(terpilih.id)).value ?? const []), widget.peserta)),
+          onPressed: terpilih == null ? null : () => _pakai(terpilih, calonDariTryout(ref.read(sesiUjianProvider(terpilih.id)).value ?? const [], widget.peserta)),
           child: const Text('Pakai'),
         ),
       ],

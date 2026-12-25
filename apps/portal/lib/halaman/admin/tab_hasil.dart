@@ -42,7 +42,7 @@ enum _SaringHasil {
 enum _Urut { peringkat, nama, skor, benar, pelanggaran }
 
 /// Hasil peserta satu tryout: hitung skor, unduh CSV, dan tabel peserta yang bisa dicari, disaring, dan diurutkan. Kolom "#"
-/// selalu peringkat (urutan `urutkanSesiTryout`), apa pun urutan tabel. Kolom yang paling sering dicari di depan dan nilai per subtes
+/// selalu peringkat (`peringkatSesiTryout`), apa pun urutan tabel. Kolom yang paling sering dicari di depan dan nilai per subtes
 /// paling belakang: tryout tujuh subtes lebih lebar daripada layar laptop.
 class TabHasil extends ConsumerStatefulWidget {
   const TabHasil({super.key, required this.ujian});
@@ -72,8 +72,8 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     _saring = _SaringHasil.semua;
   });
 
-  /// Urutkan [sesi] menurut kolom terpilih; seri diurutkan menurut peringkat.
-  List<Sesi> _urutkan(List<Sesi> sesi, Map<String, int> peringkat) {
+  /// Urutkan [sesi] menurut kolom terpilih; seri diurutkan menurut [urutan] peringkatnya.
+  List<Sesi> _urutkan(List<Sesi> sesi, Map<String, int> urutan) {
     int nilai(Sesi a, Sesi b) => switch (_urut) {
       _Urut.peringkat => 0,
       _Urut.nama => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()),
@@ -83,7 +83,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     };
     return [...sesi]..sort((a, b) {
       final n = nilai(a, b);
-      final banding = n != 0 ? n : peringkat[a.id]!.compareTo(peringkat[b.id]!);
+      final banding = n != 0 ? n : urutan[a.id]!.compareTo(urutan[b.id]!);
       return _naik ? banding : -banding;
     });
   }
@@ -171,7 +171,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
     }
   }
 
-  String _csv(List<Sesi> sesi) {
+  String _csv(List<Sesi> sesi, Map<String, int> peringkat) {
     final u = widget.ujian;
     final kepala = [
       'Peringkat',
@@ -187,10 +187,9 @@ class _TabHasilState extends ConsumerState<TabHasil> {
       'Pelanggaran',
     ];
     final baris = <List<Object?>>[];
-    for (var i = 0; i < sesi.length; i++) {
-      final x = sesi[i];
+    for (final x in sesi) {
       baris.add([
-        i + 1,
+        peringkat[x.id],
         x.nama,
         x.sekolah,
         u.selesaiOleh(x) ? 'Selesai' : 'Belum selesai',
@@ -218,15 +217,21 @@ class _TabHasilState extends ConsumerState<TabHasil> {
       loading: () => const Memuat(pesan: 'Memuat hasil'),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(sesiUjianProvider(u.id))),
       data: (daftar) {
-        final terurut = urutkanSesiTryout(daftar);
-        final peringkat = {for (final (i, s) in terurut.indexed) s.id: i + 1};
+        final berperingkat = peringkatSesiTryout(daftar);
+        final terurut = [for (final p in berperingkat) p.sesi];
+        final urutan = {for (final (i, s) in terurut.indexed) s.id: i};
+        // Yang belum punya hasil apa pun belum punya peringkat: sebelum skor terbit semuanya akan bernomor 1.
+        final peringkat = {
+          for (final p in berperingkat)
+            if (p.sesi.skorRata != null || p.sesi.hasil.isNotEmpty) p.sesi.id: p.peringkat,
+        };
         final selesai = daftar.where(u.selesaiOleh).length;
         final mengerjakan = daftar.where((s) => s.subtesAktif != null).length;
         final cocok = [
           for (final s in terurut)
             if (cocokCari([s.nama, s.sekolah], _cari.text)) s,
         ];
-        final tampil = _urutkan(cocok.where((s) => _saring.cocok(u, s)).toList(), peringkat);
+        final tampil = _urutkan(cocok.where((s) => _saring.cocok(u, s)).toList(), urutan);
         void urutkan(_Urut urut, bool naik) => setState(() {
           _urut = urut;
           _naik = naik;
@@ -274,7 +279,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                 OutlinedButton.icon(
                   onPressed: daftar.isEmpty
                       ? null
-                      : () => unduhTeks('hasil-${u.judul.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-')}.csv', _csv(terurut), mime: 'text/csv'),
+                      : () => unduhTeks('hasil-${u.judul.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-')}.csv', _csv(terurut, peringkat), mime: 'text/csv'),
                   icon: const Icon(Icons.download),
                   label: const Text('Unduh CSV'),
                 ),
@@ -352,7 +357,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                       for (final x in tampil)
                         DataRow(
                           cells: [
-                            DataCell(Text('${peringkat[x.id]}')),
+                            DataCell(Text('${peringkat[x.id] ?? '-'}')),
                             DataCell(
                               Row(
                                 children: [
