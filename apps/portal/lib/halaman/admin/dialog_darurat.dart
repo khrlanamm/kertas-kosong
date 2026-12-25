@@ -63,12 +63,18 @@ class _DialogDaruratState extends ConsumerState<_DialogDarurat> {
       _sibuk = true;
       _galat = null;
     });
+    // Pilihannya masih bisa diganti selagi menunggu; pesannya harus menyebut yang dikirim.
+    final (aksi, menit) = (_aksi, _menit);
     try {
       final hasil = await ref
           .read(fungsiProvider)
-          .aturPengerjaan(ujianId: widget.ujian.id, uid: _sesi.uid, subtesId: subtesId, aksi: _aksi, menit: _menit);
+          .aturPengerjaan(ujianId: widget.ujian.id, uid: _sesi.uid, subtesId: subtesId, aksi: aksi, menit: menit);
       if (!mounted) return;
-      tampilkanPesan(context, _pesanBerhasil(hasil, tutup, sekarang), lama: hasil.menit < _menit ? const Duration(seconds: 10) : null);
+      tampilkanPesan(
+        context,
+        _pesanBerhasil(aksi, menit, hasil, tutup, sekarang),
+        lama: hasil.menit < menit ? const Duration(seconds: 10) : null,
+      );
       Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -81,10 +87,10 @@ class _DialogDaruratState extends ConsumerState<_DialogDarurat> {
   }
 
   /// Menyebut waktu yang benar-benar didapat peserta, bukan yang diminta: batasnya tidak pernah melewati waktu tutup.
-  String _pesanBerhasil(({DateTime? batas, int menit}) hasil, DateTime tutup, DateTime sekarang) {
-    if (_aksi == AksiPengerjaan.ulangAwal) return '${_aksi.label} berhasil untuk ${_sesi.nama}.';
-    final tambah = _aksi == AksiPengerjaan.tambahWaktu;
-    if (hasil.menit < _menit) {
+  String _pesanBerhasil(AksiPengerjaan aksi, int menit, ({DateTime? batas, int menit}) hasil, DateTime tutup, DateTime sekarang) {
+    if (aksi == AksiPengerjaan.ulangAwal) return '${aksi.label} berhasil untuk ${_sesi.nama}.';
+    final tambah = aksi == AksiPengerjaan.tambahWaktu;
+    if (hasil.menit < menit) {
       return '${tambah ? 'Waktu ${_sesi.nama} hanya bertambah' : 'Subtes ${_sesi.nama} hanya dibuka'} ${hasil.menit} menit karena '
           'tryout ditutup ${_kapan(tutup, sekarang)}. Perpanjang waktu tutup di tab Pengaturan bila perlu lebih.';
     }
