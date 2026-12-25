@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -631,7 +631,12 @@ String? teksKelebihan(String teks, int maks) {
   return lebih > 0 ? 'Kelebihan $lebih karakter. Paling banyak $maks.' : null;
 }
 
-/// Kolom angka bulat (digit saja) dengan label dan keterangan galat.
+/// Isian kolom angka: koma, titik, dan minus dibiarkan terketik lalu ditolak dengan pesan. Membuangnya diam-diam mengubah "2,5"
+/// menjadi 25 dan "-3" menjadi 3 (A-216).
+final List<TextInputFormatter> formatterAngka = [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.\-]'))];
+
+/// Kolom bilangan bulat tanpa minus, dengan label dan keterangan galat. Yang bukan bilangan bulat ditandai di sini, mendahului
+/// [galat] dari pemanggil; pemanggil tetap wajib menolaknya saat menyimpan.
 class KolomAngka extends StatelessWidget {
   const KolomAngka({super.key, required this.controller, required this.label, this.galat, this.aktif = true, this.padaUbah, this.bantuan});
 
@@ -643,13 +648,26 @@ class KolomAngka extends StatelessWidget {
   final String? bantuan;
 
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    enabled: aktif,
-    keyboardType: TextInputType.number,
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    decoration: InputDecoration(label: LabelKolom(label), errorText: galat, helperText: bantuan, helperMaxLines: 3, errorMaxLines: 3),
-    onChanged: (_) => padaUbah?.call(),
+  Widget build(BuildContext context) => ValueListenableBuilder<TextEditingValue>(
+    valueListenable: controller,
+    builder: (context, nilai, _) {
+      final teks = nilai.text.trim();
+      final bulat = teks.isEmpty || RegExp(r'^\d+$').hasMatch(teks);
+      return TextField(
+        controller: controller,
+        enabled: aktif,
+        keyboardType: TextInputType.number,
+        inputFormatters: formatterAngka,
+        decoration: InputDecoration(
+          label: LabelKolom(label),
+          errorText: bulat ? galat : 'Isi bilangan bulat, tanpa koma, titik, atau minus.',
+          helperText: bantuan,
+          helperMaxLines: 3,
+          errorMaxLines: 3,
+        ),
+        onChanged: (_) => padaUbah?.call(),
+      );
+    },
   );
 }
 

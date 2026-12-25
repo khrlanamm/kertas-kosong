@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +12,7 @@ import '../../../../widget/bilah_aksi.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
 import '../pemantauan/penyedia.dart' show namaBerkasAman, unduhCsv;
-import '../widget_program.dart' show LaporBerubah;
+import '../widget_program.dart' show LaporBerubah, formatterAngka;
 import 'dialog_tryout.dart';
 import 'susunan_hadiah.dart';
 
@@ -102,8 +101,8 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     _baris = baris;
     for (final b in baris) {
       final poin = _poin.putIfAbsent(b.uid, TextEditingController.new);
-      final teksPoin = b.poin?.toString() ?? '';
-      if (poin.text != teksPoin) poin.text = teksPoin;
+      // Isian yang bukan bilangan bulat ("2,5") terbaca sebagai null: biarkan seperti yang diketik.
+      if (int.tryParse(poin.text.trim()) != b.poin) poin.text = b.poin?.toString() ?? '';
       final catatan = _catatan.putIfAbsent(b.uid, TextEditingController.new);
       if (catatan.text != b.catatan) catatan.text = b.catatan;
     }
@@ -444,8 +443,8 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
                     controller: _poin[b.uid],
                     enabled: aktif,
                     keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(labelText: 'Poin', errorText: _dicoba ? galatPoin(b.poin) : null),
+                    inputFormatters: formatterAngka,
+                    decoration: InputDecoration(labelText: 'Poin', errorText: _dicoba ? galatTeksPoin(_poin[b.uid]?.text ?? '') : null),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
@@ -685,8 +684,7 @@ class _DialogPoinSamaState extends State<_DialogPoinSama> {
 
   void _pakai() {
     setState(() => _dicoba = true);
-    final n = int.tryParse(_poin.text.trim());
-    if (galatPoin(n) == null) Navigator.pop(context, n);
+    if (galatTeksPoin(_poin.text) == null) Navigator.pop(context, int.parse(_poin.text.trim()));
   }
 
   @override
@@ -698,11 +696,11 @@ class _DialogPoinSamaState extends State<_DialogPoinSama> {
       controller: _poin,
       autofocus: true,
       keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      inputFormatters: formatterAngka,
       decoration: InputDecoration(
         labelText: 'Poin untuk semua penerima',
         helperText: '1 sampai ${Kontrak.batasHadiahPoinMaks}.',
-        errorText: _dicoba ? galatPoin(int.tryParse(_poin.text.trim())) : null,
+        errorText: _dicoba ? galatTeksPoin(_poin.text) : null,
       ),
       onSubmitted: (_) => _pakai(),
     ),

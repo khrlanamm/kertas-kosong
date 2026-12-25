@@ -165,6 +165,9 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
       if (k == null || k < Kontrak.batasKuotaMin || k > Kontrak.batasKuotaMaks) {
         g.add((kunci: 'kuota', pesan: 'Kuota harus ${Kontrak.batasKuotaMin} sampai ${Kontrak.batasKuotaMaks}.'));
       }
+    } else if (!RegExp(r'^\d+$').hasMatch(teksKuota)) {
+      // Tanpa ini "2,5" tersimpan sebagai 0, yaitu tanpa batas.
+      g.add((kunci: 'kuota', pesan: 'Kuota harus bilangan bulat 0 atau lebih.'));
     }
     if (_p.status == StatusProgram.terbit && e.jenjang.isEmpty && _wajibLengkap(e)) g.add((kunci: 'jenjang', pesan: pesanJenjangKosong(e.peran.nilai)));
     g.addAll([for (final pesan in galatDaftarTanya(e.tanya)) (kunci: 'tanya', pesan: pesan)]);

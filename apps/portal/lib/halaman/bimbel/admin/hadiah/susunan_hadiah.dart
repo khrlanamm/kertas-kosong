@@ -63,6 +63,13 @@ String? galatPoin(int? poin) {
   return null;
 }
 
+/// Pesan galat isian poin [teks] seperti yang diketik, atau null bila sah.
+String? galatTeksPoin(String teks) {
+  final t = teks.trim();
+  final poin = int.tryParse(t);
+  return poin == null && t.isNotEmpty ? 'Isi bilangan bulat.' : galatPoin(poin);
+}
+
 /// Pesan galat catatan satu baris, atau null bila sah.
 String? galatCatatan(String catatan) =>
     catatan.trim().length > Kontrak.batasHadiahCatatanMaks ? 'Maksimal ${Kontrak.batasHadiahCatatanMaks} karakter.' : null;

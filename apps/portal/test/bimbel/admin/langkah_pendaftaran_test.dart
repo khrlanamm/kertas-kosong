@@ -138,6 +138,31 @@ void main() {
     expect(pendaftaran['tentor'], programSeminar().aturan(PeranProgram.tentor).keMapStaf());
   });
 
+  testWidgets('kuota seminar dengan koma atau minus ditolak, karena yang tersimpan sebagai 0 berarti tanpa batas; kosong dan 0 tetap boleh (A-216)', (tester) async {
+    Future<PerekamSimpan> buka() async {
+      final r = await _pasang(tester, programSeminar());
+      await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-sma')));
+      return r;
+    }
+
+    final r = await buka();
+    for (final teks in ['2,5', '-5']) {
+      await isi(tester, _kolom('Kuota peserta'), teks);
+      expect(tester.widget<TextField>(_kolom('Kuota peserta')).controller!.text, teks);
+      expect(find.text('Isi bilangan bulat, tanpa koma, titik, atau minus.'), findsOneWidget, reason: teks);
+      expect(find.text('• Kuota harus bilangan bulat 0 atau lebih.'), findsOneWidget, reason: teks);
+      await ketuk(tester, _simpan);
+      expect(r.panggilan, isEmpty, reason: teks);
+      await tutupPesan(tester);
+    }
+    for (final teks in ['', '0']) {
+      final r = await buka();
+      await isi(tester, _kolom('Kuota peserta'), teks);
+      await ketuk(tester, _simpan);
+      expect(r.panggilan.single.perubahan['kuota'], 0, reason: 'kuota "$teks"');
+    }
+  });
+
   testWidgets('tautan pendaftaran per peran tampil lengkap dan bisa disalin', (tester) async {
     final disalin = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {

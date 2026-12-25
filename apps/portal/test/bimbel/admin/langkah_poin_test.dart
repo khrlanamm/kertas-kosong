@@ -51,6 +51,23 @@ void main() {
     expect(find.text('Isi angka antara 0 dan 100.'), findsOneWidget);
   });
 
+  testWidgets('koma, titik, dan minus tampil seperti yang diketik lalu ditolak, tidak dibuang diam-diam (A-216)', (tester) async {
+    const galat = 'Isi bilangan bulat, tanpa koma, titik, atau minus.';
+    final r = await pasangLangkah(tester, (r) => LangkahPoin(konteks: r.konteks(programDraf())));
+    for (final teks in ['2,5', '2.5', '-3']) {
+      await isi(tester, _kolom('Poin hadir'), teks);
+      expect(tester.widget<TextField>(_kolom('Poin hadir')).controller!.text, teks);
+      expect(find.text(galat), findsOneWidget, reason: teks);
+      await ketuk(tester, _simpan);
+      expect(r.panggilan, isEmpty, reason: teks);
+      await tutupPesan(tester);
+    }
+    await isi(tester, _kolom('Poin hadir'), '25');
+    expect(find.text(galat), findsNothing);
+    await ketuk(tester, _simpan);
+    expect((r.panggilan.single.perubahan['poin'] as Map)['hadir'], 25);
+  });
+
   testWidgets('Kembalikan bawaan memulihkan semua nilai dan menandai perubahan', (tester) async {
     final program = programDraf(timpa: {'poin': {'hadir': 40, 'lintasKelas': 7, 'bonusMaks': 9, 'kodeDetik': 100, 'absenMenit': 200, 'abstrak': 30, 'abstrakHari': 30}});
     final r = await pasangLangkah(tester, (r) => LangkahPoin(konteks: r.konteks(program)));
