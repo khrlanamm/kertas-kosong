@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/tema.dart';
@@ -167,6 +169,33 @@ void main() {
         expect(fokus, biasa);
       });
     }
+
+    testWidgets('butir menu: fokusnya mengikuti tetikus, jadi tanpa garis tebal', (tester) async {
+      FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buatTema(),
+          home: Scaffold(
+            body: MenuAnchor(
+              menuChildren: [
+                for (final t in ['Semua', 'Bimbel']) MenuItemButton(onPressed: () {}, child: Text(t)),
+              ],
+              builder: (context, menu, _) => TextButton(onPressed: menu.open, child: const Text('Program')),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Program'));
+      await tester.pumpAndSettle();
+      final tetikus = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(tetikus.removePointer);
+      await tetikus.addPointer(location: Offset.zero);
+      await tetikus.moveTo(tester.getCenter(find.text('Bimbel')));
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(find.text('Bimbel'))).hasPrimaryFocus, isTrue, reason: 'menu memberi fokus ke butir yang dilewati');
+      final bahan = tester.widget<Material>(find.ancestor(of: find.text('Bimbel'), matching: find.byType(Material)).first);
+      expect((bahan.shape! as OutlinedBorder).side, BorderSide.none);
+    });
   });
 
   test('teks tiap nada berkontras minimal 4,5:1 di atas latarnya', () {

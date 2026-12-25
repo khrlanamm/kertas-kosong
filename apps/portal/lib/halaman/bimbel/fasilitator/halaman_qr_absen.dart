@@ -268,7 +268,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
                     minimumSize: const Size(48, 48),
                     foregroundColor: Colors.white,
                     backgroundColor: Colors.white.withValues(alpha: 0.1),
-                  ),
+                  ).copyWith(side: sisiFokus(Colors.white)),
                 ),
               ),
             ],

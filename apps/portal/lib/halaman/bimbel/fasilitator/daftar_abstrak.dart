@@ -279,13 +279,17 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
             ],
             if (!widget.bacaSaja) ...[
               const SizedBox(height: Jarak.s3),
-              TextField(
-                controller: _catatan,
-                enabled: !sibuk,
-                minLines: 1,
-                maxLines: 4,
-                maxLength: Kontrak.batasCatatanAbstrakMaks,
-                decoration: InputDecoration(label: LabelKolom('Catatan untuk ${widget.nama} (boleh kosong)')),
+              // Simpul sendiri, supaya pembaca layar tidak membacakan seluruh abstrak sebagai nama kolomnya.
+              Semantics(
+                container: true,
+                child: TextField(
+                  controller: _catatan,
+                  enabled: !sibuk,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: Kontrak.batasCatatanAbstrakMaks,
+                  decoration: InputDecoration(label: LabelKolom('Catatan untuk ${widget.nama} (boleh kosong)')),
+                ),
               ),
               const SizedBox(height: Jarak.s1),
               if (_sudahDitinjau)

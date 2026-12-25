@@ -287,7 +287,13 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             contentPadding: EdgeInsets.zero,
             title: Text(isian[i].nama),
             subtitle: Text([isian[i].nomor, isian[i].peranLabel, if (isian[i].keterangan.isNotEmpty) isian[i].keterangan].join(' · ')),
-            trailing: IconButton(tooltip: 'Ubah baris', onPressed: aktif ? () => _ubahBaris(i) : null, icon: const Icon(Icons.edit_outlined)),
+            trailing: IconButton(
+              tooltip: 'Ubah baris',
+              onPressed: aktif ? () => _ubahBaris(i) : null,
+              icon: const Icon(Icons.edit_outlined),
+              // ListTile memberi tombol ikonnya satu warna untuk semua keadaan, jadi warna pudarnya disebut di sini.
+              style: IconButton.styleFrom(disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),
+            ),
           ),
         if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s3), DaftarGalat(galat)],
         if (isian.length > Kontrak.batasSertifikatSiapkanMaks) ...[

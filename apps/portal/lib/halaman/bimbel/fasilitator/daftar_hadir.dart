@@ -447,25 +447,29 @@ class _BarisHadirState extends State<_BarisHadir> {
       children: [
         SizedBox(
           width: 120,
-          child: TextField(
-            controller: _pengendali,
-            focusNode: _fokus,
-            enabled: !widget.sibuk,
-            keyboardType: TextInputType.number,
-            // Koma dan minus dibiarkan terketik lalu ditolak: membuangnya diam-diam mengubah "2,5" menjadi 25.
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.\-]'))],
-            maxLength: 3,
-            decoration: InputDecoration(
-              labelText: 'Bonus',
-              counterText: '',
-              isDense: false,
-              enabledBorder: salah ? const OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: Warna.salah, width: 2)) : null,
-              suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
+          // Simpul sendiri supaya nama kolomnya tidak menyatu dengan teks kartu, jadi nama pesertanya ikut disebut.
+          child: Semantics(
+            container: true,
+            child: TextField(
+              controller: _pengendali,
+              focusNode: _fokus,
+              enabled: !widget.sibuk,
+              keyboardType: TextInputType.number,
+              // Koma dan minus dibiarkan terketik lalu ditolak: membuangnya diam-diam mengubah "2,5" menjadi 25.
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9,.\-]'))],
+              maxLength: 3,
+              decoration: InputDecoration(
+                label: Text('Bonus', semanticsLabel: 'Bonus ${widget.nama}'),
+                counterText: '',
+                isDense: false,
+                enabledBorder: salah ? const OutlineInputBorder(borderRadius: Sudut.rSedang, borderSide: BorderSide(color: Warna.salah, width: 2)) : null,
+                suffixIcon: salah ? const Icon(Icons.error_outline, color: Warna.salah, semanticLabel: 'Bonus tidak valid') : null,
+              ),
+              onChanged: (v) {
+                setState(() {});
+                widget.padaUbah(v);
+              },
             ),
-            onChanged: (v) {
-              setState(() {});
-              widget.padaUbah(v);
-            },
           ),
         ),
         if (widget.menghapus)

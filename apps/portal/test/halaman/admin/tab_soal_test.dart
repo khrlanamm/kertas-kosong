@@ -5,8 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/tab_soal.dart';
+import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/widget/kotak_nomor.dart';
 
+import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
+import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
 
@@ -52,7 +55,7 @@ class _RepoGagal extends RepoTryoutPalsu {
 /// Router terakhir yang dipasang [_pasang].
 late GoRouter _router;
 
-Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, double lebar = 390, double tinggi = 844, double skala = 1.0}) async {
+Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, double lebar = 390, double tinggi = 844, double skala = 1.0, ThemeData? tema}) async {
   aturLayar(tester, lebar, tinggi);
   final r = repo ?? RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal penalaran umum'), _soal('s-pk', 'pk', 'Soal kuantitatif')], ujian: _ujian);
   addTearDown(r.tutup);
@@ -68,7 +71,7 @@ Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, 
       key: UniqueKey(),
       retry: (_, _) => null,
       overrides: [repoProvider.overrideWithValue(r)],
-      child: MaterialApp.router(builder: skalaBuilder(skala), routerConfig: _router),
+      child: MaterialApp.router(theme: tema, builder: skalaBuilder(skala), routerConfig: _router),
     ),
   );
   await tester.pumpAndSettle();
@@ -88,6 +91,8 @@ Future<void> _bukaTambahSubtes(WidgetTester tester) async {
 Finder _kolom(String label) => find.widgetWithText(TextFormField, label);
 
 void main() {
+  setUpAll(muatFontPortal);
+
   testWidgets('ponsel: strip chip subtes, soal subtes pertama langsung terlihat', (tester) async {
     await _pasang(tester);
     expect(find.text('PU 1/1'), findsOneWidget);
@@ -256,6 +261,8 @@ void main() {
         expect(tester.takeException(), isNull);
 
         await tester.enterText(_kolom('Nama subtes'), 'Literasi');
+        // Selesaikan dulu gulir otomatis ke kursor; sesudah itu baru penggulirannya milik orang yang mengisi.
+        await tester.pumpAndSettle();
         await tester.ensureVisible(_kolom('Target jumlah soal'));
         await tester.pumpAndSettle();
         expect(_kolom('Target jumlah soal').hitTestable(), findsOneWidget);
@@ -280,6 +287,16 @@ void main() {
           expect(target.top, durasi.top);
         }
         expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final lebar in [320.0, 360.0, 379.0, 380.0, 390.0]) {
+      testWidgets('lebar $lebar dengan font portal: nama kolom Durasi dan Target utuh', (tester) async {
+        await _pasang(tester, lebar: lebar, tema: buatTema());
+        await _bukaTambahSubtes(tester);
+        for (final nama in ['Durasi (menit)', 'Target jumlah soal']) {
+          expect(paragraf(tester, find.text(nama)).didExceedMaxLines, isFalse, reason: '"$nama" terpotong');
+        }
       });
     }
   });

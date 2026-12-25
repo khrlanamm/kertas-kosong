@@ -13,7 +13,7 @@ import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
 
 import '../bantu/bantu_seminar.dart';
-import '../bantu/bantu_telusur.dart' show paragraf;
+import '../bantu/bantu_telusur.dart' show garisFokusTombol, paragraf;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -190,6 +190,15 @@ void main() {
       expect(find.text('3 dari 4 hadir'), findsOneWidget);
       await ketuk(tester, find.byTooltip('Keluar dari mode layar bersama'));
       expect(find.text('Citra Dewi'), findsOneWidget);
+    });
+
+    testWidgets('mode layar bersama: garis fokus papan ketik tombol keluarnya putih di latar gelap', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final env = _Env();
+      await env.pasang(tester);
+      await ketuk(tester, _tombol('Mode layar bersama'));
+      expect(await garisFokusTombol(tester, 'Keluar dari mode layar bersama'), (Colors.white, 3.0));
     });
 
     testWidgets('statistik dan daftar mengikuti aliran pendaftar', (tester) async {

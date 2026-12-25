@@ -61,10 +61,10 @@ final programTerbitBimbelProvider = StreamProvider<List<ProgramBimbel>>(
   retry: _tanpaUlang,
 );
 
-/// Semua program termasuk draf; hanya untuk admin. Dilepas saat layar admin ditutup supaya daftar draf tidak tersisa untuk
-/// akun berikutnya di tab yang sama.
+/// Semua program termasuk draf, terbaru dulu ([urutProgram]); hanya untuk admin. Dilepas saat layar admin ditutup supaya daftar
+/// draf tidak tersisa untuk akun berikutnya di tab yang sama.
 final programAdminProvider = StreamProvider.autoDispose<List<ProgramBimbel>>(
-  (ref) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauProgramAdmin()),
+  (ref) => alirAkun(ref, () => ref.watch(repoBimbelProvider).pantauProgramAdmin().map(urutProgram)),
   retry: _tanpaUlang,
 );
 

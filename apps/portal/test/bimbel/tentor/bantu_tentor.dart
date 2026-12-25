@@ -11,10 +11,13 @@ import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
-import 'package:portal/data/model.dart' show Json;
+import 'package:portal/data/model.dart' show Json, Pengguna, Peran;
+import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/tentor/beranda_tentor.dart';
+import 'package:portal/halaman/bimbel/tentor/halaman_kelola_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/providers_tentor.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -278,17 +281,30 @@ class PembukaPalsu {
   }
 }
 
-/// Aplikasi kecil dengan router: `/beranda` (BerandaTentor), `/soal-saya` dan `/konsultasi` palsu.
+/// Aplikasi kecil dengan router: `/beranda` (BerandaTentor), Kelola materi di alamat aslinya, serta halaman pertemuan,
+/// `/soal-saya`, dan `/konsultasi` palsu.
 GoRouter routerTentor({required KonteksSaya konteks}) => GoRouter(
   initialLocation: '/beranda',
   routes: [
     GoRoute(path: '/beranda', builder: (context, state) => Scaffold(body: BerandaTentor(konteks: konteks))),
     GoRoute(path: '/soal-saya', builder: (context, state) => const Scaffold(body: Text('Halaman soal saya'))),
     GoRoute(path: '/konsultasi', builder: (context, state) => const Scaffold(body: Text('Halaman konsultasi'))),
+    GoRoute(
+      path: '/pertemuan/:programId/:id',
+      builder: (context, state) => const Scaffold(body: Text('Halaman pertemuan')),
+      routes: [
+        GoRoute(
+          path: 'materi',
+          onExit: tanyaBuangSuntingan,
+          builder: (context, state) => HalamanMateriPertemuan(programId: state.pathParameters['programId']!, pertemuanId: state.pathParameters['id']!),
+        ),
+      ],
+    ),
   ],
 );
 
 /// Pasang beranda tentor. Mengembalikan router. [tulis] bawaan: [TulisMateriNyata] di atas [penyimpan] (atau penyimpan baru).
+/// [uid] dan [admin] = akun yang masuk.
 Future<GoRouter> pasangBeranda(
   WidgetTester tester, {
   required FakeRepoBimbel repo,
@@ -301,6 +317,8 @@ Future<GoRouter> pasangBeranda(
   double tinggi = 844,
   double skala = 1.0,
   bool tunggu = true,
+  String uid = uidTentorContoh,
+  bool admin = false,
 }) async {
   aturLayar(tester, lebar, tinggi);
   final router = routerTentor(konteks: konteks ?? konteksUji());
@@ -311,7 +329,10 @@ Future<GoRouter> pasangBeranda(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uidTentorContoh, sekarang: sekarangUji),
+        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uid, sekarang: sekarangUji),
+        penggunaProvider.overrideWith(
+          (ref) => Stream.value(Pengguna(uid: uid, nama: 'Budi Contoh', email: 'budi@contoh.id', peran: admin ? Peran.admin : Peran.siswa)),
+        ),
         tulisMateriProvider.overrideWithValue(tulis ?? TulisMateriNyata(sim)),
         if (pembuka != null) pembukaTautanProvider.overrideWithValue(pembuka.panggil),
         if (pemilih != null) pemilihBerkasProvider.overrideWithValue(pemilih),
