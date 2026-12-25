@@ -256,6 +256,21 @@ void main() {
       expect(_tombol('Absen'), findsNothing);
     });
 
+    testWidgets('sudah terdaftar, sudah hadir, atau ditolak: tidak diajak daftar di tempat', (tester) async {
+      final hadir = (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr);
+      for (final (saya, status) in [
+        (_saya(), 'Kamu sudah terdaftar. Sampai jumpa di acara!'),
+        (_saya(hadir: hadir), 'Kamu sudah hadir. Terima kasih sudah datang.'),
+        (_saya(status: StatusPendaftar.menunggu), 'Pendaftaranmu sudah masuk dan sedang diverifikasi panitia.'),
+        (_saya(status: StatusPendaftar.ditolak), 'Kamu tidak bisa mendaftar lagi di program ini.'),
+      ]) {
+        await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh(), saya: saya), sekarang: sekarangSeminar);
+        expect(find.textContaining(status), findsOneWidget);
+        expect(find.textContaining('daftar di tempat'), findsNothing, reason: status);
+        expect(find.text('Pendaftaran sudah ditutup.'), findsOneWidget, reason: status);
+      }
+    });
+
     testWidgets('belum terdaftar, periode lewat, absen dibuka: Daftar di tempat membuka formulir dengan ke', (tester) async {
       final p = await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh()), sekarang: sekarangSeminar);
       expect(find.byKey(const ValueKey('kartu-absen-seminar')), findsNothing);

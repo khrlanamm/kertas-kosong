@@ -276,7 +276,12 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     // langsung kembali ke halaman absen.
     final absenDibuka = aktif && p.absenSeminarTerbukaPada(sekarang);
     // Peran tanpa jenjang yang diterima tertutup, juga untuk daftar di tempat.
-    final diTempat = absenDibuka && keadaan != KeadaanPeran.dibuka && aturan.jenjang.isNotEmpty && !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
+    final diTempat =
+        saya == null &&
+        absenDibuka &&
+        keadaan != KeadaanPeran.dibuka &&
+        aturan.jenjang.isNotEmpty &&
+        !aturan.penuh(p.penghitung.untuk(PeranProgram.peserta));
     final bisaDaftar = saya == null && aktif && (keadaan == KeadaanPeran.dibuka || diTempat);
     final keAbsen = absenDibuka ? Rute.absen(programId: p.id) : null;
     return [
