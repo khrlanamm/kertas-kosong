@@ -33,7 +33,7 @@ const kartu = pendaftaran
   <button type="button" class="tombol-kedua mt-3" data-salin-alamat={new URL("/daftar", Astro.site).href}>
     <Icon name="Copy" class="size-4" /> Salin tautan
   </button>
-  <p class="mt-2 text-sm font-semibold empty:hidden" role="status" data-salin-teks></p>
+  <p class="text-sm font-semibold [&:not(:empty)]:mt-2" role="status" data-salin-teks></p>
 </div>
 
 <!-- Di halaman /daftar (latar terang) kartu adalah isi utama, jadi tampil langsung tanpa animasi masuk. -->
