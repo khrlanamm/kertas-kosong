@@ -16,4 +16,11 @@ void main() {
   test('perintah LaTeX lain tidak tertinggal sebagai kata', () {
     expect(polosSoal(r'$\left( a_1 \right)$'), '( a1 )');
   });
+
+  test('alamat gambar: menurut urutannya, tanpa pengulangan, dan tanpa yang bukan dari tempat sendiri', () {
+    const situs = 'https://kertaskosong.id/gambar';
+    expect(alamatGambar('![grafik]($situs/a.png) lalu ![120x80]( $situs/b.png ) dan ![]($situs/a.png)'), ['$situs/a.png', '$situs/b.png']);
+    expect(alamatGambar('![](https://contoh.com/pelacak.gif) ![](http://kertaskosong.id/c.png) [tautan]($situs/d.png)'), isEmpty);
+    expect(alamatGambar('Soal tanpa gambar'), isEmpty);
+  });
 }

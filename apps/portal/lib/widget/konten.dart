@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../konfigurasi.dart';
 import '../tema.dart';
 import '../util/bimbel/tautan.dart' show hostBerbentukAngka;
+import 'gambar_jaringan.dart';
 
 /// Aturan keamanan Markdown di [Konten]; satu aturan untuk semua pemakai (soal, pembahasan, deskripsi, materi, panduan).
 ///
@@ -139,15 +140,7 @@ class Konten extends StatelessWidget {
         errorBuilder: (context, error, stack) => const Text('[Gambar tidak dapat dimuat]'),
       );
     } else if (KebijakanKonten.gambarTepercaya(url, bucket: bucket)) {
-      isi = Image.network(
-        url,
-        width: lebar,
-        height: tinggi,
-        fit: BoxFit.contain,
-        // Gambar dari Firebase Storage dimuat lewat elemen <img> jika CORS belum diatur.
-        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-        errorBuilder: (context, error, stack) => const Text('[Gambar tidak dapat dimuat]'),
-      );
+      isi = GambarJaringan(url, lebar: lebar, tinggi: tinggi);
     } else {
       return _GambarLuar(url: url);
     }
