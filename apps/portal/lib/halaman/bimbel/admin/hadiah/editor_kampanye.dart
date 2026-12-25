@@ -288,7 +288,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
 
   Future<void> _kembali() async {
     if (_sibuk) return;
-    if (!_dibatalkan && _berubah()) {
+    if (_perluDisimpan()) {
       final ya = await konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan kampanye ini belum disimpan.', ya: 'Buang', bahaya: true);
       if (!ya || !mounted) return;
     }

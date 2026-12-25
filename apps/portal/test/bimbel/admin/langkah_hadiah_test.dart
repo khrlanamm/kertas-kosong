@@ -478,6 +478,14 @@ void main() {
     expect(find.text('Belum ada kampanye'), findsOneWidget);
   });
 
+  testWidgets('kampanye baru yang belum diisi ditutup tanpa bertanya (A-216)', (tester) async {
+    await _pasang(tester, repo: _repo());
+    await ketuk(tester, _tombol('Buat kampanye'));
+    await ketuk(tester, _tombol('Semua kampanye'));
+    expect(find.text('Buang perubahan?'), findsNothing);
+    expect(find.text('Belum ada kampanye'), findsOneWidget);
+  });
+
   group('kampanye yang sama terbuka di dua perangkat (A-225)', () {
     testWidgets('baris mengikuti server tanpa tanda belum disimpan, dan Simpan hanya mengirim yang diubah di layar ini', (tester) async {
       final fungsi = _fungsiSimpan(hasilAtur: {'diperbarui': 1, 'dilewati': <Object?>[]});
