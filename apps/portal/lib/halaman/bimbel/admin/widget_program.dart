@@ -748,7 +748,7 @@ const String teksTidakIkutDisalin =
     'langkah Pendaftaran, Kabar, dan Sertifikat.';
 
 /// Salin [sumber] ke angkatan baru lewat dialog, lalu buka salinannya di editor. Kartu atau langkah yang memanggilnya bisa sudah
-/// dilepas saat salinannya jadi, mis. sesudah Kembali di browser yang hanya mengganti `?tab=`.
+/// dilepas saat salinannya jadi, mis. karena programnya hilang dari daftar.
 Future<void> salinProgram(BuildContext context, ProgramBimbel sumber) async {
   final router = GoRouter.of(context);
   final penyampai = ScaffoldMessenger.of(context);

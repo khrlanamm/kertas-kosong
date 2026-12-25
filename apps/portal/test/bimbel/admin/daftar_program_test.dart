@@ -344,6 +344,26 @@ void main() {
     });
   });
 
+  testWidgets('Salin program: kartunya hilang dari daftar selagi menyalin, salinannya tetap dibuka (A-210)', (tester) async {
+    final fungsi = fungsiEditor();
+    final tahan = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSalin);
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([programContoh()])
+      ..isiProgram('salinan-1', programDraf());
+    final router = await pasangAdmin(tester, repo: repo, fungsi: fungsi);
+    await ketuk(tester, find.byTooltip('Menu program Bimbel UTBK Angkatan Contoh'));
+    await ketuk(tester, find.text('Salin'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Salin'));
+    await tester.pumpAndSettle();
+    repo.isiProgramAdmin([]);
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada program'), findsOneWidget);
+    tahan.complete({'programId': 'salinan-1'});
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/admin/program/salinan-1');
+    expect(find.text('Program disalin sebagai draf.'), findsOneWidget);
+  });
+
   testWidgets('menu Salin: dialog menawarkan tanggal bergeser dan memanggil salin', (tester) async {
     final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaProgram, {'programId': 'salinan-1'}, aksi: Kontrak.aksiKelolaProgramSalin);
     final repo = FakeRepoBimbel()
