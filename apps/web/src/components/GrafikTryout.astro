@@ -85,12 +85,15 @@ const y2 = yDari(akhir.skor);
     fill: var(--color-slate-600);
     font-size: 14px;
   }
-  :global(html.js) .grafik:not(.terlihat) .grafik-garis {
-    stroke-dashoffset: 1;
-  }
-  :global(html.js) .grafik:not(.terlihat) .grafik-luas,
-  :global(html.js) .grafik:not(.terlihat) .grafik-titik-akhir,
-  :global(html.js) .grafik:not(.terlihat) text.grafik-nilai:last-of-type {
-    opacity: 0;
+  /* Keadaan awal sebelum digambar. Hanya di layar, supaya grafik tetap utuh saat dicetak sebelum terlihat. */
+  @media screen {
+    :global(html.js) .grafik:not(.terlihat) .grafik-garis {
+      stroke-dashoffset: 1;
+    }
+    :global(html.js) .grafik:not(.terlihat) .grafik-luas,
+    :global(html.js) .grafik:not(.terlihat) .grafik-titik-akhir,
+    :global(html.js) .grafik:not(.terlihat) text.grafik-nilai:last-of-type {
+      opacity: 0;
+    }
   }
 </style>

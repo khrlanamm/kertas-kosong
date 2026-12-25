@@ -249,7 +249,7 @@ export const faqSatuPeran = {
 /** Hapus kalimat rekaman angkatan 2026 saat rekamannya diturunkan, paling lambat 12 April 2027 (daftar tempatnya di data/dampak.ts). */
 export const faqRekaman = {
   q: "Siapa yang bisa melihat rekaman kelas?",
-  a: "Semua akun yang sudah masuk ke portal dengan email terverifikasi, termasuk yang bukan peserta program. Dengan begitu peserta bisa belajar dari kelas lain. Sebagian rekaman angkatan 2026 terbuka di YouTube dan bisa ditonton siapa saja. Rekaman angkatan 2027 hanya dibagikan lewat portal. Rekaman memuat wajah dan suara pengajar dan peserta, jadi kami meminta persetujuan saat pendaftaran, dan persetujuan orang tua atau wali untuk peserta di bawah 18 tahun. Rekaman diturunkan paling lambat 12 bulan setelah program berakhir. Ingin rekaman diturunkan lebih awal? Hubungi panitia lewat email.",
+  a: "Semua akun yang sudah masuk ke portal dengan email terverifikasi, termasuk yang bukan peserta program. Dengan begitu peserta bisa belajar dari kelas lain. Sebagian rekaman angkatan 2026 terbuka di YouTube untuk siapa saja, paling lambat sampai 12 April 2027. Rekaman angkatan 2027 hanya dibagikan lewat portal. Rekaman memuat wajah dan suara pengajar dan peserta, jadi kami meminta persetujuan saat pendaftaran, dan persetujuan orang tua atau wali untuk peserta di bawah 18 tahun. Rekaman diturunkan paling lambat 12 bulan setelah program berakhir. Ingin rekaman diturunkan lebih awal? Hubungi panitia lewat email.",
   tautan: [tautanEmail, { href: "/privasi#hak-kamu", label: "Cara meminta rekaman diturunkan" }],
 };
 

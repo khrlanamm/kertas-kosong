@@ -103,3 +103,7 @@ export const pengumumanBimbel = "1 Februari 2027";
  */
 export const pendaftaranSelesai = "2027-02-01T00:00:00+07:00";
 export const programSelesai = "2027-04-18T00:00:00+07:00";
+
+const seminar = daftarPeran("seminar");
+/** Acara seminar selesai. Pendaftaran di lokasi berakhir pada waktu yang sama. */
+export const seminarSelesai = "lokasiSampai" in seminar ? seminar.lokasiSampai : seminar.tutup;

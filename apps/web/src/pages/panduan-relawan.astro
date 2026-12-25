@@ -186,13 +186,19 @@ const alat = "flex min-h-11 whitespace-nowrap items-center gap-1.5 rounded-lg px
   html:not(.js) .perlu-js {
     display: none;
   }
-  /* Mode perbesar: halaman dua kali lebih lebar, digeser ke samping di dalam wadahnya sendiri. Batas 106rem = dua kali lebar baca di laptop. */
+  /* Mode perbesar di HP dan tablet: halaman dua kali lebih lebar, digeser ke samping di dalam wadahnya sendiri. */
   [data-wadah].besar {
     max-width: none;
     overflow-x: auto;
   }
   .besar [data-penampil] {
-    width: min(200%, 106rem);
+    width: 200%;
     margin-inline: auto;
+  }
+  /* Di laptop selebar jendela saja, karena mouse biasa sulit menggeser ke samping. Batas 106rem = dua kali lebar baca. */
+  @media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+    .besar [data-penampil] {
+      width: min(100%, 106rem);
+    }
   }
 </style>

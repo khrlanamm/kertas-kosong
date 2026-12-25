@@ -22,13 +22,13 @@ const daftarTahun = [...new Set(semuaFoto.flatMap((f) => (f.tahun ? [f.tahun] : 
 
   <div class="sticky top-16 z-30 border-b border-tinta-100 bg-kertas/90 backdrop-blur" data-filter-galeri>
     <div class="mx-auto max-w-6xl space-y-2 px-4 py-3 sm:px-6">
-      <div class="-mr-4 flex gap-2 overflow-x-auto pr-4 sm:mr-0 sm:pr-0" role="group" aria-label="Filter kegiatan">
+      <div class="-mr-4 -mt-1 mb-1 flex gap-2 overflow-x-auto py-1 pr-4 sm:mr-0 sm:pr-0" role="group" aria-label="Filter kegiatan">
         <button type="button" class="chip" data-album-pilih="" aria-pressed="true">Semua</button>
         {album.map(({ id, judul }) => <button type="button" class="chip" data-album-pilih={id} aria-pressed="false">{judul}</button>)}
       </div>
       <div class="flex items-center gap-3">
         <!-- Tepi kanan memudar sebagai tanda masih ada tahun lain. -->
-        <div class="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]" role="group" aria-label="Filter tahun">
+        <div class="-my-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]" role="group" aria-label="Filter tahun">
           <Icon name="CalendarDays" class="size-4 shrink-0 text-tinta-500" />
           <button type="button" class="chip chip-kecil" data-tahun-pilih="" aria-pressed="true">Semua tahun</button>
           {daftarTahun.map((t) => <button type="button" class="chip chip-kecil" data-tahun-pilih={t} aria-pressed="false">{t}</button>)}
@@ -102,6 +102,11 @@ const daftarTahun = [...new Set(semuaFoto.flatMap((f) => (f.tahun ? [f.tahun] : 
     if (kosong) kosong.hidden = tampil > 0;
   }
 
+  function tengahkan(b: HTMLElement) {
+    const baris = b.parentElement;
+    if (baris) baris.scrollLeft = b.offsetLeft - baris.offsetLeft - (baris.clientWidth - b.offsetWidth) / 2;
+  }
+
   function ganti() {
     const lembut = !matchMedia("(prefers-reduced-motion: reduce)").matches && "startViewTransition" in document;
     // Filter yang diganti cepat membatalkan peralihan sebelumnya. Itu wajar, jadi galatnya diabaikan.
@@ -119,9 +124,13 @@ const daftarTahun = [...new Set(semuaFoto.flatMap((f) => (f.tahun ? [f.tahun] : 
       history.replaceState(history.state, "", album ? `#${album}` : location.pathname + location.search);
     } else tahun = b.dataset.tahunPilih ?? "";
     b.parentElement?.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    const baris = b.parentElement;
-    if (baris) baris.scrollLeft = b.offsetLeft - baris.offsetLeft - (baris.clientWidth - b.offsetWidth) / 2;
+    tengahkan(b);
     ganti();
+  });
+  // Dengan keyboard, filter yang difokus digeser ke tengah supaya tidak tertutup tepi yang memudar.
+  kotak?.addEventListener("focusin", (e) => {
+    const b = e.target as HTMLElement;
+    if (b.matches("button:focus-visible")) tengahkan(b);
   });
 
   // Tautan seperti /galeri#seminar langsung memfilter album itu.

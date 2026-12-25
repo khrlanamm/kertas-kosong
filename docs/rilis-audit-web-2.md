@@ -15,7 +15,14 @@ Tahap kedua dari audit website, lanjutan dari [tahap 1](rilis-audit-web-1.md). S
 5. **Privasi.** Ringkasan, daftar isi, dan bagian untuk orang tua ada di atas. Tanggal "Terakhir diperbarui" sekarang dipisah dari versi persetujuan. Versi persetujuan tetap `2026-12-08`, jadi tidak ada yang perlu menyetujui ulang.
 6. **Galeri dan foto.** Foto dibuka dengan tombol sebelumnya dan berikutnya, Kembali menutup foto dan bukan meninggalkan galeri, dan berkas fotonya lebih kecil.
 7. **Twibbon** tidak bisa lagi terunduh tanpa bingkai, dan caption mengarah ke halaman daftar.
-8. **Akses dan kecepatan.** Fokus papan ketik terlihat di semua latar, pita berjalan bisa dijeda, halaman tetap terbaca dengan teks 200%, menu dan pesan tetap berguna tanpa JavaScript, dan cetakan memuat semua tab dan jawaban.
+8. **Akses dan kecepatan.** Fokus papan ketik terlihat di semua latar, pita berjalan bisa dijeda, halaman tetap terbaca dengan teks 200%, menu dan pesan tetap berguna tanpa JavaScript, dan cetakan memuat semua tab, jawaban, grafik, dan peta.
+
+## Tinjauan sebelum tayang
+
+Tujuh peninjau memeriksa seluruh perubahan rilis ini: kode, kecocokan fakta, akses, bahasa, tampilan HP, tampilan laptop, dan kebutuhan pengunjung. Pemeriksa lain mencoba membantah setiap temuan. Dari 39 temuan, 34 terbukti dan tidak ada yang berat.
+
+- 32 temuan yang terbukti dibetulkan. Contohnya: tombol Perbesar di buku panduan melempar pembaca ke halaman lain bila HP memakai pengaturan "kurangi gerak", grafik tryout dan peta kosong saat dicetak, garis fokus kuning di kartu putih, dan ajakan mendaftar di caption twibbon yang tetap muncul setelah pendaftaran ditutup.
+- 2 temuan tentang hal yang sama sengaja tidak diubah: ringkasan privasi menjanjikan data pendaftar dihapus 2 tahun setelah program berakhir, padahal server baru melakukannya untuk bimbel, belum untuk seminar. Jatuh tempo pertamanya 2029. Pilihannya ada di pemilik ([audit-e2e-2026-12.md](audit-e2e-2026-12.md), "Perlu keputusan pemilik").
 
 ## Tes
 

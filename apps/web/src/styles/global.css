@@ -49,11 +49,25 @@
   h4 {
     @apply text-tinta-950 text-balance;
   }
+  /* `main` memotong isi yang keluar layar, jadi kata yang tidak muat harus dipecah. */
+  main {
+    overflow-wrap: break-word;
+  }
+  /* Tulisan browser dibesarkan di HP: lebar layar kurang dari 20 kali ukuran huruf. Isi flex dan grid juga ikut menyempit. */
+  @media (width < 20rem) {
+    main {
+      overflow-wrap: anywhere;
+    }
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-tinta-600;
   }
   .latar-gelap :focus-visible {
     outline-color: var(--color-stabilo);
+  }
+  /* Kartu putih atau kuning di dalam blok gelap: garis fokus kuning tidak terlihat di sana. */
+  .latar-gelap .latar-terang :focus-visible {
+    outline-color: var(--color-tinta-600);
   }
   #lightbox :focus-visible {
     outline: 3px solid white;
@@ -293,8 +307,8 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
+    /* `none`, bukan durasi sangat pendek: `transition-property` bawaannya `all`, sehingga skrip yang mengukur elemen tepat setelah class berganti masih membaca ukuran lama. */
+    transition: none !important;
   }
   html.js [data-muncul] {
     opacity: 1;
@@ -395,11 +409,17 @@ html:not(.js) [data-judul]::before {
 
 /* Cetak: semua isi ikut tercetak, termasuk panel tab lain dan jawaban yang sedang tertutup. */
 @media print {
+  /* Hasil cetak diambil seketika, jadi tidak ada gerak yang sempat selesai atau yang bergantung pada posisi gulir. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
   html.js [data-muncul] {
     opacity: 1 !important;
     translate: none !important;
     scale: 1 !important;
-    transition: none !important;
   }
   html.js .stabilo {
     background-size: 100% 42% !important;
@@ -407,7 +427,6 @@ html:not(.js) [data-judul]::before {
   /* `:is(.aktif, *)` menyamakan kekhususan dengan aturan `:not(.aktif)` di atas, supaya semua panel tercetak. */
   html.js [role="tabpanel"]:is(.aktif, *) {
     display: block;
-    animation: none !important;
   }
   /* Judul panel, karena tab yang menyebut namanya tidak tercetak. */
   [data-judul]::before {
@@ -420,14 +439,21 @@ html:not(.js) [data-judul]::before {
   .garis-buku > div {
     display: block;
   }
+  /* Tanpa grid, jarak antara teks hero dan fotonya ikut hilang. */
+  .geser-lembut {
+    margin-top: 2.5rem;
+  }
   main,
   section {
     overflow: visible !important;
   }
+  /* Gambar tidak bisa dipotong antarhalaman. Tanpa aturan ini gambar pindah ke halaman berikutnya, lalu sisanya terpotong bingkai kartunya. */
+  main :is(figure, article, li, .kartu-angkat, .hp-layar) {
+    break-inside: avoid;
+  }
   .faq::details-content {
     block-size: auto;
     content-visibility: visible;
-    transition: none;
   }
   header.sticky {
     position: static;

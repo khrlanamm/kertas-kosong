@@ -4,10 +4,10 @@ import Foto from "../components/Foto.astro";
 import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import SectionHeading from "../components/SectionHeading.astro";
+import { seminarSelesai } from "../data/pendaftaran";
 import { hambatan, identitas, misi, nilai, penggerak, sapaan, visi } from "../data/tentang";
 import BaseLayout from "../layouts/BaseLayout.astro";
-
-const barisIdentitas = [...identitas, { hal: "Sekolah tuan rumah seminar", isi: "SMAN 1 Sukodadi (2024, 2025), SMAN 1 Dukun (2026)" }];
+import { saat } from "../lib/waktu";
 
 /** Cuplikan yang sama dengan album Liputan Media di Galeri. */
 const liputan = [
@@ -16,14 +16,14 @@ const liputan = [
     alt: "Halaman koran Radar Lamongan dengan foto bersama anggota K3",
     judul: "Dana Patungan, Wujudkan Mimpi Anak Sekolah",
     sumber: "Radar Lamongan (Jawa Pos), 1 Maret 2018, halaman 23",
-    href: "/perjalanan#tahun-2018",
+    href: "/perjalanan#liputan-radar-lamongan",
   },
   {
     foto: "liputan/bbs-tv-cakrawala-judul.jpg",
     alt: "Cuplikan talkshow Cakrawala di studio BBS TV",
     judul: "Mengenal Komunitas Kertas Kosong",
     sumber: "Talkshow Cakrawala, BBS TV Surabaya",
-    href: "/perjalanan#tahun-2017-2019",
+    href: "/perjalanan#liputan-bbs-tv",
   },
 ];
 ---
@@ -176,13 +176,19 @@ const liputan = [
       </div>
       <dl class="divide-y divide-tinta-100">
         {
-          barisIdentitas.map(({ hal, isi }) => (
+          identitas.map(({ hal, isi }) => (
             <div class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[9rem_1fr]">
               <dt class="text-sm font-semibold text-tinta-700">{hal}</dt>
               <dd class="text-slate-700">{isi}</dd>
             </div>
           ))
         }
+        <div class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[9rem_1fr]">
+          <dt class="text-sm font-semibold text-tinta-700">Sekolah tuan rumah seminar</dt>
+          <dd class="text-slate-700">
+            SMAN 1 Sukodadi (2024, 2025), SMAN 1 Dukun (2026)<span {...saat({ mulai: seminarSelesai })}>, SMAN 1 Kembangbahu (2027)</span>
+          </dd>
+        </div>
       </dl>
     </div>
   </section>

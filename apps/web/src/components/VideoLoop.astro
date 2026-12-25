@@ -41,6 +41,11 @@ if (!url) throw new Error(`Video tidak ditemukan di src/assets/video: ${src}`);
   :global(html:not(.js)) [data-video-tombol] {
     display: none;
   }
+  /* Tanpa JavaScript, kontrol bawaan browser tampil di bawah, jadi keterangannya pindah ke atas. */
+  :global(html:not(.js)) figcaption {
+    top: 0.75rem;
+    bottom: auto;
+  }
 </style>
 
 <script>

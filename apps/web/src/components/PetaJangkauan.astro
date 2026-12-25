@@ -237,14 +237,17 @@ const sebaranTeks = sebaran2026.map(({ nama, persen }) => `${nama} ${fmt.format(
     transition: width 1.2s var(--ease-kertas) 0.3s;
   }
 
-  :global(html.js) .peta:not(.terlihat) .peta-kurva {
-    stroke-dashoffset: 1;
-  }
-  :global(html.js) .peta:not(.terlihat) .peta-titik:not(.peta-akar) {
-    opacity: 0;
-  }
-  :global(html.js) .peta:not(.terlihat) .peta-batang {
-    width: 0;
+  /* Keadaan awal sebelum digambar. Hanya di layar, supaya peta tetap utuh saat dicetak sebelum terlihat. */
+  @media screen {
+    :global(html.js) .peta:not(.terlihat) .peta-kurva {
+      stroke-dashoffset: 1;
+    }
+    :global(html.js) .peta:not(.terlihat) .peta-titik:not(.peta-akar) {
+      opacity: 0;
+    }
+    :global(html.js) .peta:not(.terlihat) .peta-batang {
+      width: 0;
+    }
   }
 </style>
 

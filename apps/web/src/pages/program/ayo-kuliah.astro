@@ -6,7 +6,7 @@ import Icon from "../../components/Icon.astro";
 import PageHero from "../../components/PageHero.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
 import { site, waDengan } from "../../config/site";
-import { daftarPeran, pendaftaranSelesai } from "../../data/pendaftaran";
+import { daftarPeran, pendaftaranSelesai, seminarSelesai } from "../../data/pendaftaran";
 import { kegiatanAyoKuliah, seminar } from "../../data/program";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { rentangPanjang } from "../../lib/daftar";
@@ -22,7 +22,6 @@ const sumberResmi = [
   { href: "https://kip-kuliah.kemdiktisaintek.go.id", nama: "KIP Kuliah", isi: "Informasi resmi bantuan biaya kuliah dari pemerintah." },
 ];
 const berikutnya = daftarPeran("seminar");
-const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikutnya.tutup;
 ---
 
 <BaseLayout
@@ -80,7 +79,7 @@ const selesai = "lokasiSampai" in berikutnya ? berikutnya.lokasiSampai : berikut
         Peserta mendapat sertifikat dan materi. Pematerinya alumni dan mahasiswa.
       </SectionHeading>
 
-      <div {...saat({ sampai: selesai })} class="mt-8 flex flex-col gap-4 rounded-2xl bg-tinta-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div {...saat({ sampai: seminarSelesai })} class="mt-8 flex flex-col gap-4 rounded-2xl bg-tinta-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div class="max-w-2xl">
           <p class="text-sm font-bold uppercase tracking-wider text-tinta-700">Berikutnya</p>
           <p class="mt-1 text-lg font-bold text-tinta-950">{berikutnya.peran} 2027</p>

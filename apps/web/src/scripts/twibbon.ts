@@ -33,7 +33,13 @@ function jalankan(akar: HTMLElement) {
   const tombolUnduh = ambil<HTMLButtonElement>("unduh");
   const tombolBagikan = ambil<HTMLButtonElement>("bagikan");
   const pesan = ambil<HTMLElement>("pesan");
-  const caption = ambil<HTMLElement>("caption").textContent ?? "";
+  const paragrafCaption = [...ambil<HTMLElement>("caption").children] as HTMLElement[];
+  /** Caption yang sedang tampil. Dibaca setiap kali disalin, karena ajakannya berganti menurut tanggal (scripts/waktu.ts). */
+  const isiCaption = () =>
+    paragrafCaption
+      .filter((p) => !p.hidden)
+      .map((p) => p.textContent?.trim())
+      .join("\n\n");
   const tombolSalin = ambil<HTMLButtonElement>("salin");
   const labelSalin = ambil<HTMLElement>("salin-label");
 
@@ -69,6 +75,7 @@ function jalankan(akar: HTMLElement) {
       if (foto) aturUlang();
       else gambar();
       bingkaiStatis.hidden = true;
+      if (pesan.textContent === pesanBingkai) tampilkanPesan("Bingkai siap. Silakan coba lagi.");
     })
     .catch(() => {
       pesanBingkai = "Bingkai gagal dimuat. Muat ulang halaman.";
@@ -333,7 +340,7 @@ function jalankan(akar: HTMLElement) {
   tombolUnduh.addEventListener("click", async () => {
     if (!bingkai) return tampilkanPesan(pesanBingkai);
     // Dipanggil sebelum menunggu apa pun, karena browser hanya mengizinkan penyalinan tepat setelah ketukan.
-    const tersalin = salin(caption);
+    const tersalin = salin(isiCaption());
     const berkas = hasil ?? (await buatHasil());
     if (!berkas) return;
     const url = URL.createObjectURL(berkas);
@@ -358,7 +365,7 @@ function jalankan(akar: HTMLElement) {
   tombolBagikan.addEventListener("click", async () => {
     if (!bingkai) return tampilkanPesan(pesanBingkai);
     // Instagram mengabaikan teks dari menu bagikan, jadi caption disalin dulu untuk ditempel.
-    salin(caption).then((ok) => ok && tampilkanPesan("Caption tersalin. Tempel di Instagram setelah memilih foto."));
+    salin(isiCaption()).then((ok) => ok && tampilkanPesan("Caption tersalin. Tempel di Instagram setelah memilih foto."));
     const berkas = hasil ?? (await buatHasil());
     if (!berkas) return;
     try {
@@ -397,7 +404,7 @@ function jalankan(akar: HTMLElement) {
 
   let jadwalLabel = 0;
   tombolSalin.addEventListener("click", async () => {
-    const ok = await salin(caption);
+    const ok = await salin(isiCaption());
     labelSalin.textContent = ok ? "Tersalin" : "Gagal, salin manual";
     clearTimeout(jadwalLabel);
     jadwalLabel = window.setTimeout(() => (labelSalin.textContent = "Salin caption"), 2500);

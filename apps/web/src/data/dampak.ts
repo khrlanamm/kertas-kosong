@@ -23,7 +23,7 @@ export const dampakBimbel = {
     // kalimat rekaman 2026 di pages/dampak.astro (beserta tautannya), faqRekaman di data/bimbel.ts, dan butir Rekaman kelas di
     // pages/privasi.astro.
     { angka: "42", label: "rekaman kelas Bimbel 2026 di YouTube, sekitar 60 jam" },
-    { angka: "140", label: "siswa hadir di dua seminar terakhir" },
+    { angka: "140", label: "siswa hadir di Seminar Ayo Kuliah 2025-2026" },
   ],
   negara: [
     { negara: "Indonesia", isi: "Tentor dari 34 kampus di Sumatra, Jawa, Bali, Kalimantan, dan Sulawesi" },

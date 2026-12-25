@@ -8,6 +8,8 @@ export interface Peristiwa {
   alt?: string;
   /** Tujuan bila fotonya bisa dibuka, mis. foto yang sama di Galeri. */
   tautan?: string;
+  /** Jangkar untuk tautan langsung ke peristiwa ini (dipakai halaman Tentang). */
+  id?: string;
 }
 
 export const perjalanan: Peristiwa[] = [
@@ -35,6 +37,14 @@ export const perjalanan: Peristiwa[] = [
   },
   {
     tahun: "2018",
+    isi: "Radar Lamongan (Jawa Pos), 1 Maret 2018, halaman 23, menulis \"Dana Patungan, Wujudkan Mimpi Anak Sekolah\".",
+    foto: "liputan/radar-lamongan-dana-patungan.jpg",
+    alt: "Halaman koran Radar Lamongan dengan foto bersama anggota K3",
+    tautan: "/galeri#foto-radar-lamongan-dana-patungan",
+    id: "liputan-radar-lamongan",
+  },
+  {
+    tahun: "2018",
     isi: "Bimbingan belajar daring dan luring persiapan SBMPTN. Daring Senin sampai Sabtu, luring setiap Minggu.",
     foto: "bimbel/bimbel-2018-kelas-offline.jpg",
     alt: "Suasana kelas luring",
@@ -44,17 +54,11 @@ export const perjalanan: Peristiwa[] = [
     isi: "Gerakan 1000 Baju Lebaran menyalurkan baju untuk 70 anak yatim piatu di Lamongan.",
   },
   {
-    tahun: "2018",
-    isi: "Radar Lamongan (Jawa Pos), 1 Maret 2018, halaman 23, menulis \"Dana Patungan, Wujudkan Mimpi Anak Sekolah\".",
-    foto: "liputan/radar-lamongan-dana-patungan.jpg",
-    alt: "Halaman koran Radar Lamongan dengan foto bersama anggota K3",
-    tautan: "/galeri#foto-radar-lamongan-dana-patungan",
-  },
-  {
-    tahun: "2017-2019",
-    isi: "Lebih dari 50 siswa di Lamongan mendapat pendampingan intensif pada masa awal K3. K3 tampil di talkshow Cakrawala BBS TV Surabaya dan menerbitkan buku Para Perebut Mimpi.",
+    tahun: "Sampai 2019",
+    isi: "Lebih dari 50 siswa di Lamongan mendapat pendampingan intensif pada masa awal K3 (2017-2019). K3 tampil di talkshow Cakrawala BBS TV Surabaya dan menerbitkan buku Para Perebut Mimpi.",
     foto: "liputan/bbs-tv-cakrawala-judul.jpg",
     alt: "Cuplikan talkshow dengan judul Mengenal Komunitas Kertas Kosong",
+    id: "liputan-bbs-tv",
   },
   {
     tahun: "2020",

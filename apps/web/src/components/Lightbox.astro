@@ -19,6 +19,7 @@ import Icon from "./Icon.astro";
 
     <div class="relative flex min-h-[40dvh] flex-1 touch-pan-y items-center justify-center px-2 sm:px-16" data-lightbox-panggung>
       <img data-lightbox-img alt="" draggable="false" class="max-h-full max-w-full select-none rounded-md object-contain shadow-2xl transition-[translate,opacity] duration-200" />
+      <p data-lightbox-gagal hidden class="max-w-xs text-center text-white">Foto gagal dimuat. Periksa koneksi, lalu buka lagi.</p>
       <button type="button" data-lightbox-geser="-1" class="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-tinta-950/60 text-white hover:bg-tinta-950/80 sm:bg-white/15 sm:hover:bg-white/25" aria-label="Foto sebelumnya">
         <Icon name="ChevronLeft" class="size-6" />
       </button>
@@ -48,6 +49,7 @@ import Icon from "./Icon.astro";
   const salin = dialog?.querySelector<HTMLButtonElement>("[data-lightbox-salin]");
   const kabarSalin = dialog?.querySelector<HTMLElement>("[data-lightbox-kabar-salin]");
   const kabar = dialog?.querySelector<HTMLElement>("[data-lightbox-kabar]");
+  const pesanGagal = dialog?.querySelector<HTMLElement>("[data-lightbox-gagal]");
 
   let daftar: HTMLElement[] = [];
   let posisi = 0;
@@ -87,6 +89,8 @@ import Icon from "./Icon.astro";
     if (!gambar || !keterangan || daftar.length === 0) return;
     posisi = (i + daftar.length) % daftar.length;
     const el = daftar[posisi];
+    gambar.hidden = false;
+    if (pesanGagal) pesanGagal.hidden = true;
     gambar.src = el.dataset.src ?? "";
     // Browser masih menggambar foto lama sampai foto baru siap, jadi foto lama diredupkan supaya tidak dikira cocok dengan keterangannya.
     clearTimeout(redup);
@@ -119,6 +123,13 @@ import Icon from "./Icon.astro";
     pramuat(posisi + 1);
     pramuat(posisi - 1);
   }
+
+  gambar?.addEventListener("error", () => {
+    if (!pesanGagal) return;
+    gambar.hidden = true;
+    pesanGagal.hidden = false;
+    if (kabar) kabar.textContent = `Foto ${posisi + 1} dari ${daftar.length}: ${pesanGagal.textContent}`;
+  });
 
   function buka(el: HTMLElement) {
     daftar = terlihat();
@@ -278,6 +289,10 @@ import Icon from "./Icon.astro";
   .lightbox-thumb[aria-current] {
     outline: 2px solid var(--color-stabilo);
   }
+  .lightbox-thumb:focus-visible {
+    opacity: 1;
+    outline: 3px solid white;
+  }
 
   /* HP yang diputar mendatar: hampir seluruh tinggi layar untuk foto. */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -294,6 +309,16 @@ import Icon from "./Icon.astro";
     [data-lightbox-atas] > div {
       flex-direction: column;
       pointer-events: auto;
+    }
+    /* Baris atas menumpang di atas foto, jadi tombol dan tulisannya diberi latar gelap. */
+    [data-lightbox-atas] button,
+    [data-lightbox-atas] > span:not(:empty) {
+      background: rgb(19 38 47 / 0.7);
+      color: white;
+    }
+    [data-lightbox-atas] > span:not(:empty) {
+      border-radius: 9999px;
+      padding: 0.25rem 0.75rem;
     }
     [data-lightbox-bawah] {
       padding-block: 0.25rem;

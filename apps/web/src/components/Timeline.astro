@@ -41,8 +41,8 @@ const kelompok = [...new Set(items.map((p) => p.tahun))].map((tahun) => ({
             {tahun}
           </h2>
           <div class="mt-4 space-y-8">
-            {peristiwa.map(({ isi, foto, alt = "", tautan }, i) => (
-              <div class:list={["grid gap-5", foto && "md:grid-cols-[1.25fr_1fr] md:items-start"]}>
+            {peristiwa.map(({ isi, foto, alt = "", tautan, id }, i) => (
+              <div id={id} class:list={["grid scroll-mt-32 gap-5", foto && "md:grid-cols-[1.25fr_1fr] md:items-start"]}>
                 <p data-muncul class="text-lg leading-relaxed text-slate-700">
                   {isi}
                 </p>
@@ -190,6 +190,8 @@ const kelompok = [...new Set(items.map((p) => p.tahun))].map((tahun) => ({
 
     let aktif = "";
     let menunggu = false;
+    /** Tahun yang sedang dibaca: judulnya sudah sampai di tempat tautan tahun mendarat (`scroll-mt`), dengan kelonggaran 64 px. */
+    const batasBaca = butir.length ? parseFloat(getComputedStyle(butir[0]).scrollMarginTop) + 64 : 0;
     const perbarui = () => {
       menunggu = false;
       const kotak = garis.getBoundingClientRect();
@@ -199,9 +201,9 @@ const kelompok = [...new Set(items.map((p) => p.tahun))].map((tahun) => ({
 
       let sekarang = butir[0]?.id ?? "";
       for (const b of butir) {
-        const tercapai = b.getBoundingClientRect().top < titik;
-        b.classList.toggle("tercapai", tercapai);
-        if (tercapai) sekarang = b.id;
+        const { top } = b.getBoundingClientRect();
+        b.classList.toggle("tercapai", top < titik);
+        if (top < batasBaca) sekarang = b.id;
       }
       if (sekarang !== aktif) {
         aktif = sekarang;
