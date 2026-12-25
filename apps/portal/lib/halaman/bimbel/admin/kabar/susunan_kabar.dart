@@ -208,17 +208,18 @@ String namaCsvHasilKabar(String judul) {
   return 'hasil-${aman.isEmpty ? 'formulir' : aman}.csv';
 }
 
-/// Tabel Markdown [jumlah] peringkat teratas tryout dari [sesi] (yang sudah berskor saja), dengan nama singkat.
-String peringkatTryoutMarkdown(Iterable<Sesi> sesi, int jumlah) {
+/// Judul tryout [judul], lalu tabel Markdown [jumlah] peringkat teratasnya dari [sesi] (yang sudah berskor saja), dengan nama singkat.
+String peringkatTryoutMarkdown(String judul, Iterable<Sesi> sesi, int jumlah) {
   final berskor = urutkanSesiTryout(sesi.where((s) => s.skorRata != null)).take(jumlah < 1 ? 1 : jumlah).toList();
-  return tabelPeringkatMarkdown([
+  final tabel = tabelPeringkatMarkdown([
     for (var i = 0; i < berskor.length; i++)
       (
         peringkat: i + 1,
         nama: namaTampil(berskor[i].nama, Kontrak.tampilNamaSingkat).isEmpty ? 'Tanpa nama' : namaTampil(berskor[i].nama, Kontrak.tampilNamaSingkat),
-        skor: berskor[i].skorRata!.toStringAsFixed(2),
+        skor: formatSkor(berskor[i].skorRata!, desimal: 2),
       ),
   ]);
+  return 'Peringkat $judul\n\n$tabel';
 }
 
 /// Sisipkan [tambahan] ke [teks] pada posisi [kursor] (akhir teks bila di luar jangkauan), dipisah baris kosong.

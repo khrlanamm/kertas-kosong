@@ -9,6 +9,7 @@ import '../../data/providers.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
+import '../../util/bimbel/jam_server.dart';
 import '../../util/waktu.dart';
 import '../../widget/bilah_atas.dart';
 import '../../widget/kartu_bagian.dart';
@@ -30,12 +31,13 @@ class HalamanDetailUjian extends ConsumerWidget {
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();
     final konteks = ref.watch(konteksSayaProvider);
     // Selama konteks belum terbaca tidak ada yang dikunci: server tetap memeriksanya saat Mulai ditekan.
-    bool khususPeserta(Ujian u) {
+    String? bukanPeserta(Ujian u) {
       final k = konteks.value;
-      if (u.programId == null || !konteks.hasValue) return false;
-      return k == null || !k.diterima || k.peran != PeranProgram.peserta || k.programId != u.programId;
+      if (u.programId == null || !konteks.hasValue || (pengguna?.admin ?? false)) return null;
+      if (k == null || !k.diterima) return 'Tryout ini hanya bisa dikerjakan peserta bimbel yang sudah diterima.';
+      if (k.programId != u.programId) return 'Tryout ini khusus peserta program lain, jadi tidak bisa dikerjakan dengan akunmu.';
+      return k.peran == PeranProgram.peserta ? null : 'Tryout ini dikerjakan peserta. Di sini kamu hanya bisa melihat jadwal dan subtesnya.';
     }
-
 
     return Scaffold(
       appBar: AppBar(
@@ -56,32 +58,33 @@ class HalamanDetailUjian extends ConsumerWidget {
             ? sesi.hasError
                   ? PesanGalat(GalatBimbel.dari(sesi.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
                   : const Memuat(pesan: 'Memuat tryout')
-            : _Isi(ujian: u, sesi: sesi.value, sekarang: sekarang, admin: pengguna?.admin ?? false, khususPeserta: khususPeserta(u)),
+            : _Isi(ujian: u, sesi: sesi.value, sekarang: sekarang, admin: pengguna?.admin ?? false, bukanPeserta: bukanPeserta(u)),
       ),
     );
   }
 }
 
-enum _StatusSubtes { selesai, aktif, berikutnya, terkunci, tersedia }
+enum _StatusSubtes { selesai, aktif, berikutnya, terkunci, tersedia, tidakDikerjakan }
 
 class _Isi extends ConsumerWidget {
-  const _Isi({required this.ujian, required this.sesi, required this.sekarang, required this.admin, required this.khususPeserta});
+  const _Isi({required this.ujian, required this.sesi, required this.sekarang, required this.admin, required this.bukanPeserta});
 
   final Ujian ujian;
   final Sesi? sesi;
   final DateTime sekarang;
   final bool admin;
 
-  /// Tryout program yang akun ini tidak ikuti sebagai peserta (mis. tentor): server menolak Mulai.
-  final bool khususPeserta;
+  /// Sebab akun ini tidak bisa mengerjakan tryout program yang tidak ia ikuti sebagai peserta (mis. tentor): server menolak Mulai.
+  final String? bukanPeserta;
 
-  bool get _bisaMengerjakan => admin || (!khususPeserta && ujian.sedangBuka(sekarang));
+  bool get _bisaMulai => admin || (bukanPeserta == null && ujian.sedangBuka(sekarang));
 
   _StatusSubtes _status(int i) {
     final s = ujian.subtes[i];
     final selesai = sesi?.subtesSelesai ?? const [];
     if (selesai.contains(s.id)) return _StatusSubtes.selesai;
     if (sesi?.subtesAktif == s.id) return _StatusSubtes.aktif;
+    if (!admin && ujian.sudahTutup(sekarang)) return _StatusSubtes.tidakDikerjakan;
     if (ujian.pengaturan.urutanBebas) return _StatusSubtes.tersedia;
     final pertamaBelum = ujian.subtes.indexWhere((t) => !selesai.contains(t.id));
     return i == pertamaBelum ? _StatusSubtes.berikutnya : _StatusSubtes.terkunci;
@@ -103,7 +106,9 @@ class _Isi extends ConsumerWidget {
       );
     }
     if (ujian.pengaturan.metodeSkor == MetodeSkor.bobot) {
-      return tutup && !ujian.pengaturan.hasilSegera ? (ikon: Icons.hourglass_top, teks: 'Hasil tryout sedang diproses panitia.') : null;
+      if (ujian.pengaturan.hasilSegera) return null;
+      if (tutup) return (ikon: Icons.hourglass_top, teks: 'Hasil tryout sedang diproses panitia.');
+      return admin || s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Hasil tryout diproses setelah tryout ditutup.');
     }
     // Percobaan admin tidak pernah dinilai.
     if (admin) return null;
@@ -111,17 +116,55 @@ class _Isi extends ConsumerWidget {
     return s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Skor diproses setelah tryout ditutup.');
   }
 
+  /// Keterangan kecil di kartu subtes [s], atau null. [batas] waktu subtes yang sedang berjalan.
+  ({String teks, bool peringatan})? _catatan(Subtes s, _StatusSubtes status, DateTime? batas) {
+    switch (status) {
+      case _StatusSubtes.aktif when batas != null:
+        return _habis(batas)
+            ? (teks: 'Waktu habis. Tekan Kumpulkan untuk mengumpulkan jawaban yang tersimpan.', peringatan: true)
+            : (teks: 'Berakhir pukul ${formatJam(batas)}.', peringatan: false);
+      case _StatusSubtes.tidakDikerjakan when ujian.skorTampil(sekarang) && sesi?.skorRata != null:
+        return (teks: 'Dihitung 200 dalam skor rata-rata.', peringatan: false);
+      case _StatusSubtes.selesai:
+        final n = sesi!.pelanggaranSubtes[s.id] ?? 0;
+        final maks = ujian.pengaturan.batasPelanggaran;
+        if (n == 0) return null;
+        // Tidak menyebut "dikumpulkan otomatis": subtes yang dibuka ulang panitia juga bisa melewati batas lalu dikumpulkan sendiri.
+        return maks > 0 && n >= maks
+            ? (teks: '$n pelanggaran tercatat di subtes ini (batas $maks). Bila menurutmu ini keliru, hubungi panitia.', peringatan: true)
+            : (teks: '$n pelanggaran tercatat di subtes ini.', peringatan: false);
+      default:
+        return null;
+    }
+  }
+
+  bool _habis(DateTime? batas) => batas != null && !sekarang.isBefore(batas);
+
+  /// Isi dialog Mulai. Server memotong waktu peserta di waktu tutup tryout, [sisa] lagi; percobaan admin tidak dipotong.
+  String _isiMulai(Subtes s, Duration sisa) {
+    final durasi = formatDurasi(s.durasiDetik);
+    final p = ujian.pengaturan;
+    return [
+      if (admin || sisa.inSeconds >= s.durasiDetik)
+        'Waktu $durasi langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda. Pastikan koneksi internet stabil.'
+      else
+        'Tryout ditutup ${formatTanggalJam(ujian.tutup)}, jadi waktumu '
+            '${sisa.inMinutes < 1 ? 'kurang dari 1 menit' : 'hanya ${formatDurasi(sisa.inMinutes * 60)}'}, bukan $durasi. '
+            'Waktu langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda. '
+            'Bila kamu perlu waktu penuh, hubungi panitia sebelum mulai.',
+      if (p.pengawasan)
+        p.batasPelanggaran > 0
+            ? 'Jangan pindah aplikasi atau tab: setelah ${p.batasPelanggaran} kali tercatat, subtes dikumpulkan otomatis.'
+            : 'Jangan pindah aplikasi atau tab, karena akan dicatat.',
+    ].join(' ');
+  }
+
   Future<void> _mulai(BuildContext context, WidgetRef ref, Subtes s, {required bool lanjut}) async {
     final alamat = Rute.ujianKerjakan(ujian.id, s.id);
     if (!lanjut) {
-      final ya = await konfirmasi(
-        context,
-        judul: 'Mulai ${s.nama}?',
-        isi:
-            'Waktu ${formatDurasi(s.durasiDetik)} langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda. '
-            'Pastikan koneksi internet stabil.',
-        ya: 'Mulai',
-      );
+      // Bukan [sekarang], yang bisa tertinggal setengah menit.
+      final sisa = ujian.tutup.difference(ref.read(jamServerProvider).sekarang());
+      final ya = await konfirmasi(context, judul: 'Mulai ${s.nama}?', isi: _isiMulai(s, sisa), ya: 'Mulai');
       if (!ya || !context.mounted) return;
       ref.read(izinMulaiProvider).beri(alamat);
     }
@@ -136,9 +179,14 @@ class _Isi extends ConsumerWidget {
     final tema = Theme.of(context);
     final tutup = ujian.sudahTutup(sekarang);
     final tampilHasil = ujian.pengaturan.hasilSegera || tutup;
-    final selesaiSemua = sesi?.selesai ?? false;
+    final selesaiSemua = ujian.selesaiOleh(sesi);
     final tampilSkor = ujian.skorTampil(sekarang);
     final keteranganSkor = _keteranganSkor();
+    final status = [for (var i = 0; i < ujian.subtes.length; i++) _status(i)];
+    // Hanya subtes yang sedang berjalan dan bisa ia lanjutkan: satu dokumen, dan tidak ada yang dibaca di luar itu.
+    final batas = bukanPeserta == null && status.contains(_StatusSubtes.aktif)
+        ? ref.watch(keadaanPengerjaanProvider((ujianId: ujian.id, subtesId: sesi!.subtesAktif!))).value?.batas
+        : null;
 
     return ListView(
       children: [
@@ -167,7 +215,8 @@ class _Isi extends ConsumerWidget {
               ),
               if (ujian.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s4), Konten(ujian.deskripsi)],
               const SizedBox(height: Jarak.s4),
-              if (!admin && khususPeserta) const _Pemberitahuan(Icons.info_outline, 'Tryout ini hanya bisa dikerjakan peserta bimbel yang sudah diterima.'),
+              // Yang sudah selesai mengerjakannya, mis. di angkatan lalu, tidak perlu dilarang.
+              if (bukanPeserta != null && (sesi == null || (ujian.sedangBuka(sekarang) && !selesaiSemua))) _Pemberitahuan(Icons.info_outline, bukanPeserta!),
               if (!admin && ujian.belumDibuka(sekarang)) _Pemberitahuan(Icons.schedule, 'Tryout dibuka ${formatTanggalJam(ujian.buka)}.'),
               if (!admin && tutup) _Pemberitahuan(Icons.lock_clock, 'Tryout sudah ditutup.'),
               if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', nada: Nada.sukses),
@@ -187,11 +236,14 @@ class _Isi extends ConsumerWidget {
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.emoji_events_outlined, color: Warna.tinta700),
-                    title: Text('Skor rata-rata: ${formatAngka(sesi!.skorRata!, desimal: 2)}'),
+                    title: Text('Skor rata-rata: ${formatSkor(sesi!.skorRata!, desimal: 2)}'),
                     subtitle: Text(
-                      ujian.skorMetode == MetodeSkor.irt
-                          ? 'Estimasi skala UTBK, bukan skor resmi SNPMB.'
-                          : 'Skor berbobot tingkat kesulitan, skala 200-1000.',
+                      [
+                        ujian.skorMetode == MetodeSkor.irt
+                            ? 'Estimasi skala UTBK, bukan skor resmi SNPMB.'
+                            : 'Skor berbobot tingkat kesulitan, skala 200-1000.',
+                        if (status.contains(_StatusSubtes.tidakDikerjakan)) 'Subtes yang tidak dikerjakan dihitung 200.',
+                      ].join(' '),
                     ),
                   ),
                 ),
@@ -199,22 +251,26 @@ class _Isi extends ConsumerWidget {
               const SizedBox(height: Jarak.s4),
               Semantics(header: true, child: Text('Subtes', style: tema.textTheme.titleMedium)),
               const SizedBox(height: Jarak.s3),
-              for (var i = 0; i < ujian.subtes.length; i++)
+              for (final (i, s) in ujian.subtes.indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Jarak.s2),
                   child: _KartuSubtes(
                     nomor: i + 1,
-                    subtes: ujian.subtes[i],
-                    jumlahSoal: ujian.jumlahSoal[ujian.subtes[i].id] ?? 0,
-                    status: _status(i),
-                    hasil: tampilHasil ? sesi?.hasil[ujian.subtes[i].id] : null,
+                    subtes: s,
+                    jumlahSoal: ujian.jumlahSoal[s.id] ?? 0,
+                    status: status[i],
+                    hasil: tampilHasil ? sesi?.hasil[s.id] : null,
                     tampilSkor: tampilSkor,
-                    bisa: _bisaMengerjakan,
-                    onMulai: (lanjut) => _mulai(context, ref, ujian.subtes[i], lanjut: lanjut),
+                    catatan: _catatan(s, status[i], batas),
+                    habis: _habis(batas),
+                    hanyaMelihat: bukanPeserta != null,
+                    pernahIkut: sesi != null,
+                    bisaMulai: _bisaMulai,
+                    onMulai: (lanjut) => _mulai(context, ref, s, lanjut: lanjut),
                   ),
                 ),
               const SizedBox(height: Jarak.s4),
-              _Petunjuk(urutanBebas: ujian.pengaturan.urutanBebas),
+              _Petunjuk(pengaturan: ujian.pengaturan, tutup: ujian.tutup),
             ],
           ),
         ),
@@ -306,7 +362,11 @@ class _KartuSubtes extends StatelessWidget {
     required this.status,
     required this.hasil,
     required this.tampilSkor,
-    required this.bisa,
+    required this.catatan,
+    required this.habis,
+    required this.hanyaMelihat,
+    required this.pernahIkut,
+    required this.bisaMulai,
     required this.onMulai,
   });
 
@@ -318,29 +378,45 @@ class _KartuSubtes extends StatelessWidget {
 
   /// Skor subtes boleh ditampilkan; jumlah benar mengikuti [hasil].
   final bool tampilSkor;
-  final bool bisa;
+  final ({String teks, bool peringatan})? catatan;
+
+  /// Waktu subtes yang sedang berjalan sudah habis: membukanya lagi mengumpulkannya.
+  final bool habis;
+
+  /// Akun ini tidak bisa mengerjakan tryoutnya: hanya subtes yang pernah ia kerjakan yang diberi keterangan.
+  final bool hanyaMelihat;
+  final bool pernahIkut;
+
+  /// Subtes baru boleh dimulai. Yang sudah berjalan boleh dilanjutkan sampai batasnya sendiri, juga sesudah tryout ditutup.
+  final bool bisaMulai;
   final void Function(bool lanjut) onMulai;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final skor = tampilSkor ? hasil?.skor : null;
-    final Widget aksi = switch (status) {
+    final Widget? aksi = switch (status) {
       _StatusSubtes.selesai =>
         hasil == null
             ? const Label('Selesai', nada: Nada.sukses)
             : Label(
-                skor != null ? 'Skor ${formatAngka(skor, desimal: 0)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
+                skor != null ? 'Skor ${formatSkor(skor)}' : '${hasil!.benar}/${hasil!.jumlah} benar',
                 nada: Nada.info,
               ),
-      _StatusSubtes.aktif => FilledButton(onPressed: bisa ? () => onMulai(true) : null, child: const Text('Lanjutkan')),
+      _StatusSubtes.tidakDikerjakan => hanyaMelihat && !pernahIkut ? null : const Label('Tidak dikerjakan', warna: Warna.teksRedup),
+      _ when hanyaMelihat => null,
+      _StatusSubtes.aktif => FilledButton(onPressed: () => onMulai(true), child: Text(habis ? 'Kumpulkan' : 'Lanjutkan')),
       _StatusSubtes.berikutnya ||
-      _StatusSubtes.tersedia => FilledButton(onPressed: bisa && jumlahSoal > 0 ? () => onMulai(false) : null, child: const Text('Mulai')),
+      _StatusSubtes.tersedia => FilledButton(onPressed: bisaMulai && jumlahSoal > 0 ? () => onMulai(false) : null, child: const Text('Mulai')),
       _StatusSubtes.terkunci => const Tooltip(
         message: 'Selesaikan subtes sebelumnya dulu',
         child: Icon(Icons.lock_outline, color: Warna.teksRedup),
       ),
     };
+    // Di ponsel sempit atau dengan teks besar, label atau tombol di kanan menyisakan kolom nama yang lebih sempit daripada satu
+    // kata, jadi pindah ke bawahnya. Gembok kecil: baru pindah di ruang yang jauh lebih sempit.
+    final lebarPerlu = (status == _StatusSubtes.terkunci ? 170 : 330) * MediaQuery.textScalerOf(context).scale(1);
+    final diBawah = MediaQuery.sizeOf(context).width < lebarPerlu;
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s3),
@@ -366,11 +442,13 @@ class _KartuSubtes extends StatelessWidget {
                   // Tanpa rincian kosong dan tanpa skor, labelnya sudah memuat jumlah benar.
                   if (status == _StatusSubtes.selesai && hasil != null && (hasil!.kosong != null || skor != null))
                     Text(hasil!.rincian, style: tema.textTheme.bodySmall),
+                  if (catatan case (:final teks, :final peringatan))
+                    Text(teks, style: tema.textTheme.bodySmall?.copyWith(color: peringatan ? Warna.raguTeks : null)),
+                  if (aksi != null && diBawah) Padding(padding: const EdgeInsets.only(top: Jarak.s2), child: aksi),
                 ],
               ),
             ),
-            const SizedBox(width: Jarak.s3),
-            aksi,
+            if (aksi != null && !diBawah) ...[const SizedBox(width: Jarak.s3), aksi],
           ],
         ),
       ),
@@ -379,20 +457,27 @@ class _KartuSubtes extends StatelessWidget {
 }
 
 class _Petunjuk extends StatelessWidget {
-  const _Petunjuk({required this.urutanBebas});
+  const _Petunjuk({required this.pengaturan, required this.tutup});
 
-  final bool urutanBebas;
+  final PengaturanUjian pengaturan;
+  final DateTime tutup;
 
   @override
   Widget build(BuildContext context) {
+    final batas = pengaturan.batasPelanggaran;
     final butir = [
-      urutanBebas
+      pengaturan.urutanBebas
           ? 'Subtes boleh dikerjakan dalam urutan apa saja. Waktu tiap subtes mulai berjalan saat kamu menekan Mulai dan tidak bisa dijeda.'
           : 'Subtes dikerjakan berurutan seperti UTBK. Waktu tiap subtes mulai berjalan saat kamu menekan Mulai dan tidak bisa dijeda.',
+      if (pengaturan.pengawasan) ...[
+        'Tetap di halaman soal sampai subtes selesai. Pindah aplikasi, pindah tab, atau menyalin teks dicatat sebagai pelanggaran.'
+            '${batas > 0 ? ' Subtes dikumpulkan otomatis setelah $batas pelanggaran.' : ''}',
+        if (pengaturan.layarPenuh) 'Bila perangkatmu mendukung, soal dikerjakan dalam layar penuh. Keluar dari layar penuh juga dicatat.',
+      ],
       'Jawaban tersimpan otomatis setiap kali kamu memilih atau mengetik jawaban.',
       'Jika koneksi terputus, tetap di halaman soal sampai tersambung lagi supaya jawabanmu terkirim. '
           'Jika halaman telanjur tertutup, buka lagi halaman ini lalu tekan Lanjutkan. Waktu tetap berjalan.',
-      'Saat waktu habis, subtes dikumpulkan otomatis.',
+      'Saat waktu habis, subtes dikumpulkan otomatis. Semua subtes berakhir paling lambat saat tryout ditutup, ${formatTanggalJam(tutup)}.',
       'Tidak ada pengurangan nilai untuk jawaban salah, jadi usahakan semua soal terisi.',
     ];
     return KartuBagian(

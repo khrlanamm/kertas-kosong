@@ -57,17 +57,26 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     }
   }
 
+  /// Perubahan yang berakibat bagi peserta tryout yang sudah terbit ditanyakan dulu. True bila boleh disimpan.
+  Future<bool> _yakinUbahSubtes({bool tambah = false, bool pindah = false, bool durasi = false}) async {
+    final akibat = akibatUbahSubtes(_u, ref.read(detakProvider).value ?? DateTime.now(), tambah: tambah, pindah: pindah, durasi: durasi);
+    if (akibat == null) return true;
+    final ya = await konfirmasi(context, judul: 'Ubah subtes tryout yang sudah terbit?', isi: akibat, ya: 'Simpan');
+    return ya && mounted;
+  }
+
   Future<void> _editSubtes([Subtes? lama]) async {
     final hasil = await showDialog<Subtes>(
       context: context,
       builder: (_) => _DialogSubtes(subtes: lama),
     );
-    if (hasil == null) return;
+    if (hasil == null || !mounted) return;
+    if (!await _yakinUbahSubtes(tambah: lama == null, durasi: lama != null && lama.durasiDetik != hasil.durasiDetik)) return;
     final daftar = [..._u.subtes];
     final i = daftar.indexWhere((s) => s.id == hasil.id);
     i >= 0 ? daftar[i] = hasil : daftar.add(hasil);
     await _simpanSubtes(daftar);
-    setState(() => _subtes = hasil.id);
+    if (mounted) setState(() => _subtes = hasil.id);
   }
 
   Future<void> _hapusSubtes(Subtes s) async {
@@ -75,8 +84,27 @@ class _TabSoalState extends ConsumerState<TabSoal> {
       tampilkanPesan(context, 'Hapus dulu semua soal di ${s.nama}.', galat: true);
       return;
     }
-    final ya = await konfirmasi(context, judul: 'Hapus subtes?', isi: 'Subtes ${s.nama} akan dihapus.', ya: 'Hapus', bahaya: true);
-    if (ya) await _simpanSubtes(_u.subtes.where((t) => t.id != s.id).toList());
+    // Bacaan tanpa subtes tidak bisa dibuka lagi dari layar mana pun, jadi ikut dihapus dan disebut dulu.
+    final bacaan = ref.read(stimulusProvider(_u.id)).value?.where((b) => b.subtesId == s.id).map((b) => b.id).toList();
+    if (bacaan == null) {
+      tampilkanPesan(context, 'Daftar bacaan belum termuat. Coba lagi sebentar.', galat: true);
+      return;
+    }
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus subtes?',
+      isi: bacaan.isEmpty
+          ? 'Subtes ${s.nama} akan dihapus.'
+          : 'Subtes ${s.nama} dan ${bacaan.length} bacaan di dalamnya akan dihapus permanen.',
+      ya: 'Hapus',
+      bahaya: true,
+    );
+    if (!ya || !mounted) return;
+    try {
+      await ref.read(repoProvider).hapusSubtes(_u.id, _u.subtes.where((t) => t.id != s.id).toList(), bacaan);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, pesanGagal('Gagal menghapus subtes', e), galat: true);
+    }
   }
 
   Future<void> _pindahSubtes(int i, int arah) async {
@@ -86,7 +114,7 @@ class _TabSoalState extends ConsumerState<TabSoal> {
     final t = daftar[i];
     daftar[i] = daftar[j];
     daftar[j] = t;
-    await _simpanSubtes(daftar);
+    if (await _yakinUbahSubtes(pindah: true)) await _simpanSubtes(daftar);
   }
 
   /// Lembar bawah berisi daftar subtes lengkap (tambah, ubah, urutkan, hapus) untuk layar sempit. Tryout dipantau langsung
@@ -130,11 +158,14 @@ class _TabSoalState extends ConsumerState<TabSoal> {
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(soalProvider(_u.id))),
       data: (semua) {
         if (terpilih == null) {
-          return Kosong(
-            ikon: Icons.view_list,
-            judul: 'Belum ada subtes',
-            pesan: 'Soal dikelompokkan per subtes. Tambahkan subtes pertama dulu.',
-            aksi: FilledButton.icon(onPressed: () => _editSubtes(), icon: const Icon(Icons.add), label: const Text('Tambah subtes')),
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Kosong(
+              ikon: Icons.view_list,
+              judul: 'Belum ada subtes',
+              pesan: 'Soal dikelompokkan per subtes. Tambahkan subtes pertama dulu.',
+              aksi: FilledButton.icon(onPressed: () => _editSubtes(), icon: const Icon(Icons.add), label: const Text('Tambah subtes')),
+            ),
           );
         }
         final subtes = _u.subtes.firstWhere((s) => s.id == terpilih);

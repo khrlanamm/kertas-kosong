@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:material_ui/material_ui.dart';
@@ -436,6 +437,46 @@ class KolomKetikKonfirmasi extends StatelessWidget {
 /// mengikuti kalimat terpanjangnya, di layar besar sampai satu baris sepanjang 160 huruf. Tidak dipasang lewat tema, karena
 /// dialog yang sengaja lebih lebar ikut menyempit.
 const BoxConstraints batasDialog = BoxConstraints(minWidth: 280, maxWidth: 560);
+
+/// Isi yang lebih lebar daripada tempatnya, digeser mendatar (tabel). Batang gulirnya selalu tampil supaya kolom yang tersembunyi
+/// ketahuan ada, dan isinya bisa ditarik dengan mouse: tanpa itu di laptop hanya bisa digeser dengan Shift dan roda mouse.
+class GulirMendatar extends StatefulWidget {
+  const GulirMendatar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<GulirMendatar> createState() => _GulirMendatarState();
+}
+
+class _GulirMendatarState extends State<GulirMendatar> {
+  final _gulir = ScrollController();
+
+  @override
+  void dispose() {
+    _gulir.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final perilaku = ScrollConfiguration.of(context);
+    return ScrollConfiguration(
+      behavior: perilaku.copyWith(dragDevices: {...perilaku.dragDevices, PointerDeviceKind.mouse}),
+      child: Scrollbar(
+        controller: _gulir,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _gulir,
+          scrollDirection: Axis.horizontal,
+          // Tempat batang gulirnya, supaya baris terakhir tidak tertutup.
+          padding: const EdgeInsets.only(bottom: Jarak.s3),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
 
 /// `builder` setiap `showDatePicker`: angka tanggalnya terpotong bila teks diperbesar lebih dari kira-kira 1,35 kali, karena lebar
 /// selnya mengikuti layar.

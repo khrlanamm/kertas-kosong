@@ -61,6 +61,15 @@ void main() {
     expect(formatJendela(const Duration(minutes: 10)), '10 menit');
   });
 
+  test('skor tryout: koma desimal dan tanpa titik ribuan, supaya 1000 tidak terbaca "satu koma nol" (A-224)', () {
+    expect(formatSkor(650.5, desimal: 2), '650,50');
+    expect(formatSkor(689.794, desimal: 2), '689,79');
+    expect(formatSkor(1000, desimal: 2), '1000,00');
+    expect(formatSkor(1000), '1000');
+    expect(formatSkor(512.6), '513');
+    expect(formatSkor(200.0), '200');
+  });
+
   test('durasi subtes yang diketik: 1 sampai 240 menit, dengan koma atau titik; selain itu ditolak', () {
     for (final (teks, detik) in [('42,5', 2550), ('42.5', 2550), (' 30 ', 1800), ('240', 14400), ('1', 60)]) {
       expect(detikDariMenit(teks), detik, reason: teks);

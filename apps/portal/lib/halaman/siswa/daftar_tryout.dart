@@ -13,7 +13,7 @@ import '../../widget/kepala_halaman.dart';
 import '../../widget/umum.dart';
 
 /// Daftar tryout (`/ujian`), isi `AnggotaShell`. Tryout umum tampil untuk semua akun; tryout milik program hanya untuk anggota
-/// program itu yang sudah diterima. Pendaftaran dan jadwal program ada di halaman bimbel.
+/// program itu yang sudah diterima, dan untuk yang pernah mengerjakannya. Pendaftaran dan jadwal program ada di halaman bimbel.
 class HalamanDaftarTryout extends ConsumerWidget {
   const HalamanDaftarTryout({super.key});
 
@@ -51,7 +51,11 @@ class HalamanDaftarTryout extends ConsumerWidget {
                         ? PesanGalat(GalatBimbel.dari(sesiAsync.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
                         : const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat(pesan: 'Memuat tryout'));
                   }
-                  final daftar = semua.where((u) => u.programId == null || u.programId == programDiterima).toList();
+                  final pernahIkut = {for (final s in sesi) s.ujianId};
+                  final daftar = urutanTryoutSiswa([
+                    for (final u in semua)
+                      if (u.programId == null || u.programId == programDiterima || pernahIkut.contains(u.id)) u,
+                  ], sekarang);
                   return daftar.isEmpty
                       ? const Kosong(
                           ikon: Icons.event_note_outlined,
@@ -63,7 +67,12 @@ class HalamanDaftarTryout extends ConsumerWidget {
                             for (final u in daftar)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: Jarak.s3),
-                                child: _KartuUjian(ujian: u, sesi: sesi.where((s) => s.ujianId == u.id).firstOrNull, sekarang: sekarang),
+                                child: _KartuUjian(
+                                  ujian: u,
+                                  sesi: sesi.where((s) => s.ujianId == u.id).firstOrNull,
+                                  sekarang: sekarang,
+                                  hanyaMelihat: u.programId != null && (konteks?.stafDiterima ?? false),
+                                ),
                               ),
                           ],
                         );
@@ -78,15 +87,18 @@ class HalamanDaftarTryout extends ConsumerWidget {
 }
 
 class _KartuUjian extends StatelessWidget {
-  const _KartuUjian({required this.ujian, required this.sesi, required this.sekarang});
+  const _KartuUjian({required this.ujian, required this.sesi, required this.sekarang, required this.hanyaMelihat});
 
   final Ujian ujian;
   final Sesi? sesi;
   final DateTime sekarang;
 
+  /// Tentor atau fasilitator tidak bisa mengerjakan tryout program.
+  final bool hanyaMelihat;
+
   @override
   Widget build(BuildContext context) {
-    final (label, nada) = statusUjianSiswa(ujian, sesi, sekarang);
+    final (label, nada) = statusUjianSiswa(ujian, sesi, sekarang, hanyaMelihat: hanyaMelihat);
     final tema = Theme.of(context).textTheme;
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -129,11 +141,29 @@ class _KartuUjian extends StatelessWidget {
   }
 }
 
+/// [daftar] menurut yang paling dekat: yang sedang dibuka (paling cepat ditutup dulu), yang akan dibuka (paling cepat dibuka dulu),
+/// lalu yang sudah ditutup (terakhir ditutup dulu).
+List<Ujian> urutanTryoutSiswa(List<Ujian> daftar, DateTime sekarang) {
+  (int, int) kunci(Ujian u) => u.sudahTutup(sekarang)
+      ? (2, -u.tutup.millisecondsSinceEpoch)
+      : u.belumDibuka(sekarang)
+      ? (1, u.buka.millisecondsSinceEpoch)
+      : (0, u.tutup.millisecondsSinceEpoch);
+  return [...daftar]..sort((a, b) {
+    final (golonganA, waktuA) = kunci(a);
+    final (golonganB, waktuB) = kunci(b);
+    if (golonganA != golonganB) return golonganA.compareTo(golonganB);
+    return waktuA != waktuB ? waktuA.compareTo(waktuB) : a.judul.compareTo(b.judul);
+  });
+}
+
 /// Label status tryout dari sudut pandang peserta beserta nadanya; nada null = status netral (belum atau sudah lewat).
-(String, Nada?) statusUjianSiswa(Ujian u, Sesi? s, DateTime sekarang) {
-  if (s?.selesai ?? false) return ('Selesai dikerjakan', Nada.sukses);
+/// [hanyaMelihat]: pembacanya tidak bisa mengerjakannya.
+(String, Nada?) statusUjianSiswa(Ujian u, Sesi? s, DateTime sekarang, {bool hanyaMelihat = false}) {
+  if (u.selesaiOleh(s)) return ('Selesai dikerjakan', Nada.sukses);
   if (u.belumDibuka(sekarang)) return ('Dibuka ${formatTanggalSingkat(u.buka)}', Nada.info);
   if (u.sudahTutup(sekarang)) return (s == null ? 'Ditutup' : 'Ditutup, sebagian dikerjakan', null);
   if (s != null) return ('Sedang dikerjakan', Nada.peringatan);
+  if (hanyaMelihat) return ('Sedang berlangsung', Nada.sukses);
   return ('Bisa dikerjakan sekarang', Nada.sorot);
 }

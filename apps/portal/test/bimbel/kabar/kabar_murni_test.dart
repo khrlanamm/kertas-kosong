@@ -521,7 +521,7 @@ void main() {
       expect(teksIsianKabar(f.pertanyaan.first, isian['wa']), '081234567890');
     });
 
-    test('peringkat tryout: hanya yang berskor, nama singkat, skor dua desimal, paling banyak N', () {
+    test('peringkat tryout: judul tryoutnya, hanya yang berskor, nama singkat, skor dua desimal berkoma, paling banyak N (A-224)', () {
       final sesi = [
         const Sesi(id: 's1', uid: 'u1', ujianId: 't', nama: 'Siti Aminah', skorRata: 650.5),
         const Sesi(id: 's2', uid: 'u2', ujianId: 't', nama: 'Budi', skorRata: 700),
@@ -529,10 +529,10 @@ void main() {
         const Sesi(id: 's4', uid: 'u4', ujianId: 't', nama: 'Rina Kartika Sari', skorRata: 600),
       ];
       expect(
-        peringkatTryoutMarkdown(sesi, 2),
-        ['| Peringkat | Nama | Skor |', '| ---: | --- | ---: |', '| 1 | Budi | 700.00 |', '| 2 | Siti A. | 650.50 |'].join('\n'),
+        peringkatTryoutMarkdown('Tryout Akbar 1', sesi, 2),
+        ['Peringkat Tryout Akbar 1', '', '| Peringkat | Nama | Skor |', '| ---: | --- | ---: |', '| 1 | Budi | 700,00 |', '| 2 | Siti A. | 650,50 |'].join('\n'),
       );
-      expect(peringkatTryoutMarkdown(sesi, 10).split('\n'), hasLength(5));
+      expect(peringkatTryoutMarkdown('Tryout Akbar 1', sesi, 10).split('\n'), hasLength(7));
     });
 
     test('sisipkan blok di posisi kursor dengan baris kosong di sekitarnya', () {

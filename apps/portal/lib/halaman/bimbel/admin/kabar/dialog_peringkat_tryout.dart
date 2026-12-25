@@ -12,7 +12,7 @@ import '../../../admin/status_tryout.dart' show pesanBelumAdaSkor;
 import 'susunan_kabar.dart';
 
 /// Dialog **Sisipkan peringkat tryout**: pilih tryout milik program [programId] dan jumlah teratas (bawaan 10), lalu
-/// kembalikan tabel Markdown peringkat, nama singkat, dan skor. Null bila dibatalkan.
+/// kembalikan judulnya dan tabel Markdown peringkat, nama singkat, dan skor. Null bila dibatalkan.
 Future<String?> tampilkanDialogPeringkatTryout(BuildContext context, {required String programId}) =>
     showDialog<String>(context: context, builder: (_) => _DialogPeringkatTryout(programId: programId));
 
@@ -47,7 +47,7 @@ class _DialogPeringkatTryoutState extends ConsumerState<_DialogPeringkatTryout> 
     final terpilih = milik.where((u) => u.id == _ujianId).firstOrNull;
     final sesi = terpilih == null ? null : ref.watch(sesiUjianProvider(terpilih.id));
     final daftar = sesi?.value;
-    final tabel = daftar == null ? null : peringkatTryoutMarkdown(daftar, _n);
+    final tabel = daftar == null ? null : peringkatTryoutMarkdown(terpilih!.judul, daftar, _n);
     final adaSkor = daftar != null && daftar.any((s) => s.skorRata != null);
     final Widget isi;
     if (ujian.isLoading && !ujian.hasValue) {

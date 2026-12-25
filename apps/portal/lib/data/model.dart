@@ -421,6 +421,10 @@ class Ujian {
   /// Skor boleh ditampilkan ke peserta. Tryout yang dibuka lagi menyembunyikan skor lamanya: jawaban masih bisa berubah.
   bool skorTampil(DateTime sekarang) => sudahTutup(sekarang) && skorDihitung != null;
 
+  /// Semua subtes tryout ini sudah selesai di [s]. `Sesi.selesai` baru diperbarui saat sebuah subtes dikumpulkan, jadi masih benar
+  /// sesudah admin menambah subtes.
+  bool selesaiOleh(Sesi? s) => s != null && subtes.isNotEmpty && subtes.every((t) => s.subtesSelesai.contains(t.id));
+
   factory Ujian.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
     final jumlah = m['jumlahSoal'];
@@ -735,6 +739,7 @@ class Sesi {
     this.skorRata,
     this.uji = false,
     this.pelanggaran = 0,
+    this.pelanggaranSubtes = const {},
     this.riwayatAdmin = const [],
   });
 
@@ -755,6 +760,9 @@ class Sesi {
 
   /// Jumlah catatan pengawasan (keluar tab, salin, tangkap layar, ...) di semua subtes.
   final int pelanggaran;
+
+  /// [pelanggaran] per subtes yang sudah dikumpulkan.
+  final Map<String, int> pelanggaranSubtes;
   final List<RiwayatAdmin> riwayatAdmin;
 
   /// Subtes yang sudah selesai atau sedang dikerjakan.
@@ -763,6 +771,7 @@ class Sesi {
   factory Sesi.dariDok(DocumentSnapshot<Json> d) {
     final m = d.data() ?? const {};
     final hasil = m['hasil'];
+    final pelanggaranSubtes = m['pelanggaranSubtes'];
     return Sesi(
       id: d.id,
       uid: m['uid'] as String? ?? '',
@@ -777,6 +786,7 @@ class Sesi {
       skorRata: (m['skorRata'] as num?)?.toDouble(),
       uji: m['uji'] == true,
       pelanggaran: (m['pelanggaran'] as num?)?.round() ?? 0,
+      pelanggaranSubtes: pelanggaranSubtes is Map ? pelanggaranSubtes.map((k, v) => MapEntry('$k', (v as num?)?.round() ?? 0)) : const {},
       riwayatAdmin: _daftar(m['riwayatAdmin'], RiwayatAdmin.dariMap),
     );
   }
