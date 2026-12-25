@@ -213,7 +213,19 @@ void main() {
       final h = await _pasang(tester, 'd2', soal: _semua);
       await tester.tap(tombolBank('Setujui'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Soal belum lengkap, jadi belum bisa disetujui.'), findsOneWidget);
+      expect(find.textContaining('Soal ini belum bisa disetujui.'), findsOneWidget);
+      expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('soal dengan pilihan kembar tidak disetujui (A-221)', (tester) async {
+      final kembar = butirBank('pilihan ganda draf', id: 'k1', timpa: {
+        'status': 'diajukan',
+        'opsi': [for (final (id, teks) in [('A', '4'), ('B', '5'), ('C', ' 4 ')]) {'id': id, 'teks': teks}],
+      });
+      final h = await _pasang(tester, 'k1', soal: [kembar]);
+      await tester.tap(tombolBank('Setujui'));
+      await tester.pumpAndSettle();
+      expect(find.text('Soal ini belum bisa disetujui. Pilihan A dan C isinya sama. Ubah salah satunya.'), findsOneWidget);
       expect(h.tulis.tulisan, isEmpty);
     });
 

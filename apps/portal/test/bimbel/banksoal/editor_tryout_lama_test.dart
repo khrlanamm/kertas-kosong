@@ -161,7 +161,7 @@ void main() {
       expect(find.text('Teks soal masih kosong.'), findsOneWidget);
       await _isi(tester, 'Pertanyaan', 'Soal tanpa pilihan');
       await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
-      expect(find.text('Ada pilihan jawaban yang masih kosong.'), findsOneWidget);
+      expect(find.text('Pilihan A, B, C, D, dan E masih kosong. Isi, atau hapus pilihan itu.'), findsOneWidget);
       expect(repo.disimpan, isEmpty);
     });
 

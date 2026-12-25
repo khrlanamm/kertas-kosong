@@ -263,7 +263,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   Future<void> _setujui(SoalBank soal, {bool lanjut = false}) async {
     final masalah = soal.periksa();
     if (masalah != null) {
-      _pesan('Soal belum lengkap, jadi belum bisa disetujui. $masalah', galat: true);
+      _pesan('Soal ini belum bisa disetujui. $masalah', galat: true);
       return;
     }
     final susunan = ref.read(susunanBankProvider).value;

@@ -146,7 +146,7 @@ void main() {
 
       await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
       await ketuk(tester, tombolBank('Ajukan'));
-      expect(find.text('Ada pilihan jawaban yang masih kosong.'), findsOneWidget);
+      expect(find.text('Pilihan A, B, C, D, dan E masih kosong. Isi, atau hapus pilihan itu.'), findsOneWidget);
 
       await _isiPilihan(tester, ['5', '6', '7', '8', '9']);
       await ketuk(tester, tombolBank('Ajukan'));
