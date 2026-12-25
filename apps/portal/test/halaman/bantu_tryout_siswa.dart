@@ -134,8 +134,17 @@ class RepoTryoutPalsu implements Repo {
   /// Catatan pengawasan yang ditulis.
   final List<({String jenis, DateTime waktu, int tercatat})> catatan = [];
 
+  /// Keadaan pengerjaan begitu dipantau; null = server belum menjawab.
+  KeadaanPengerjaan? keadaanAwal;
+
+  /// Subtes yang pengerjaannya dipantau, menurut urutan.
+  final List<String> dipantau = [];
+
   @override
-  Stream<KeadaanPengerjaan?> pantauBatas(String ujianId, String uid, String subtesId) => keadaan.stream;
+  Stream<KeadaanPengerjaan?> pantauBatas(String ujianId, String uid, String subtesId) {
+    dipantau.add(subtesId);
+    return keadaanAwal == null ? keadaan.stream : Stream.value(keadaanAwal);
+  }
 
   @override
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) async {

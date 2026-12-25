@@ -77,7 +77,7 @@ class _Isi extends ConsumerWidget {
   /// Sebab akun ini tidak bisa mengerjakan tryout program yang tidak ia ikuti sebagai peserta (mis. tentor): server menolak Mulai.
   final String? bukanPeserta;
 
-  bool get _bisaMengerjakan => admin || (bukanPeserta == null && ujian.sedangBuka(sekarang));
+  bool get _bisaMulai => admin || (bukanPeserta == null && ujian.sedangBuka(sekarang));
 
   _StatusSubtes _status(int i) {
     final s = ujian.subtes[i];
@@ -113,16 +113,27 @@ class _Isi extends ConsumerWidget {
     return s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Skor diproses setelah tryout ditutup.');
   }
 
-  /// Pelanggaran yang tercatat di subtes [s] yang sudah selesai, atau null.
-  ({String teks, bool peringatan})? _catatan(Subtes s, _StatusSubtes status) {
-    final n = status == _StatusSubtes.selesai ? sesi!.pelanggaranSubtes[s.id] ?? 0 : 0;
-    final maks = ujian.pengaturan.batasPelanggaran;
-    if (n == 0) return null;
-    // Tidak menyebut "dikumpulkan otomatis": subtes yang dibuka ulang panitia juga bisa melewati batas lalu dikumpulkan sendiri.
-    return maks > 0 && n >= maks
-        ? (teks: '$n pelanggaran tercatat di subtes ini (batas $maks). Bila menurutmu ini keliru, hubungi panitia.', peringatan: true)
-        : (teks: '$n pelanggaran tercatat di subtes ini.', peringatan: false);
+  /// Keterangan kecil di kartu subtes [s], atau null. [batas] waktu subtes yang sedang berjalan.
+  ({String teks, bool peringatan})? _catatan(Subtes s, _StatusSubtes status, DateTime? batas) {
+    switch (status) {
+      case _StatusSubtes.aktif when batas != null:
+        return _habis(batas)
+            ? (teks: 'Waktu habis. Tekan Kumpulkan untuk mengumpulkan jawaban yang tersimpan.', peringatan: true)
+            : (teks: 'Berakhir pukul ${formatJam(batas)}.', peringatan: false);
+      case _StatusSubtes.selesai:
+        final n = sesi!.pelanggaranSubtes[s.id] ?? 0;
+        final maks = ujian.pengaturan.batasPelanggaran;
+        if (n == 0) return null;
+        // Tidak menyebut "dikumpulkan otomatis": subtes yang dibuka ulang panitia juga bisa melewati batas lalu dikumpulkan sendiri.
+        return maks > 0 && n >= maks
+            ? (teks: '$n pelanggaran tercatat di subtes ini (batas $maks). Bila menurutmu ini keliru, hubungi panitia.', peringatan: true)
+            : (teks: '$n pelanggaran tercatat di subtes ini.', peringatan: false);
+      default:
+        return null;
+    }
   }
+
+  bool _habis(DateTime? batas) => batas != null && !sekarang.isBefore(batas);
 
   /// Isi dialog Mulai. Server memotong waktu peserta di waktu tutup tryout, [sisa] lagi; percobaan admin tidak dipotong.
   String _isiMulai(Subtes s, Duration sisa) {
@@ -166,6 +177,11 @@ class _Isi extends ConsumerWidget {
     final selesaiSemua = ujian.selesaiOleh(sesi);
     final tampilSkor = ujian.skorTampil(sekarang);
     final keteranganSkor = _keteranganSkor();
+    final status = [for (var i = 0; i < ujian.subtes.length; i++) _status(i)];
+    // Hanya subtes yang sedang berjalan dan bisa ia lanjutkan: satu dokumen, dan tidak ada yang dibaca di luar itu.
+    final batas = bukanPeserta == null && status.contains(_StatusSubtes.aktif)
+        ? ref.watch(keadaanPengerjaanProvider((ujianId: ujian.id, subtesId: sesi!.subtesAktif!))).value?.batas
+        : null;
 
     return ListView(
       children: [
@@ -234,12 +250,13 @@ class _Isi extends ConsumerWidget {
                     nomor: i + 1,
                     subtes: s,
                     jumlahSoal: ujian.jumlahSoal[s.id] ?? 0,
-                    status: _status(i),
+                    status: status[i],
                     hasil: tampilHasil ? sesi?.hasil[s.id] : null,
                     tampilSkor: tampilSkor,
-                    catatan: _catatan(s, _status(i)),
+                    catatan: _catatan(s, status[i], batas),
+                    habis: _habis(batas),
                     hanyaMelihat: bukanPeserta != null,
-                    bisa: _bisaMengerjakan,
+                    bisaMulai: _bisaMulai,
                     onMulai: (lanjut) => _mulai(context, ref, s, lanjut: lanjut),
                   ),
                 ),
@@ -337,8 +354,9 @@ class _KartuSubtes extends StatelessWidget {
     required this.hasil,
     required this.tampilSkor,
     required this.catatan,
+    required this.habis,
     required this.hanyaMelihat,
-    required this.bisa,
+    required this.bisaMulai,
     required this.onMulai,
   });
 
@@ -352,9 +370,14 @@ class _KartuSubtes extends StatelessWidget {
   final bool tampilSkor;
   final ({String teks, bool peringatan})? catatan;
 
+  /// Waktu subtes yang sedang berjalan sudah habis: membukanya lagi mengumpulkannya.
+  final bool habis;
+
   /// Akun ini tidak bisa mengerjakan tryoutnya: tanpa tombol dan gembok.
   final bool hanyaMelihat;
-  final bool bisa;
+
+  /// Subtes baru boleh dimulai. Yang sudah berjalan boleh dilanjutkan sampai batasnya sendiri, juga sesudah tryout ditutup.
+  final bool bisaMulai;
   final void Function(bool lanjut) onMulai;
 
   @override
@@ -370,9 +393,9 @@ class _KartuSubtes extends StatelessWidget {
                 nada: Nada.info,
               ),
       _ when hanyaMelihat => null,
-      _StatusSubtes.aktif => FilledButton(onPressed: bisa ? () => onMulai(true) : null, child: const Text('Lanjutkan')),
+      _StatusSubtes.aktif => FilledButton(onPressed: () => onMulai(true), child: Text(habis ? 'Kumpulkan' : 'Lanjutkan')),
       _StatusSubtes.berikutnya ||
-      _StatusSubtes.tersedia => FilledButton(onPressed: bisa && jumlahSoal > 0 ? () => onMulai(false) : null, child: const Text('Mulai')),
+      _StatusSubtes.tersedia => FilledButton(onPressed: bisaMulai && jumlahSoal > 0 ? () => onMulai(false) : null, child: const Text('Mulai')),
       _StatusSubtes.terkunci => const Tooltip(
         message: 'Selesaikan subtes sebelumnya dulu',
         child: Icon(Icons.lock_outline, color: Warna.teksRedup),

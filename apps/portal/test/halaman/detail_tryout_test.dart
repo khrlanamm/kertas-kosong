@@ -10,8 +10,8 @@ import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import 'bantu_tryout_siswa.dart';
 
-// Halaman detail dan daftar tryout menurut keadaan peserta (A-224): waktu dan aturan yang sebenarnya sebelum Mulai, dan siapa yang
-// boleh mengerjakannya.
+// Halaman detail dan daftar tryout menurut keadaan peserta (A-224): waktu dan aturan yang sebenarnya sebelum Mulai, subtes yang sedang
+// berjalan, dan siapa yang boleh mengerjakannya.
 
 /// Jam server di halaman yang dipasang [pasangTryout].
 final _sekarang = JamUji().server;
@@ -40,12 +40,13 @@ Ujian _tryout({
   programId: programId,
 );
 
-Sesi _sesi({List<String> selesai = const [], Map<String, HasilSubtes> hasil = const {}, Map<String, int> pelanggaran = const {}}) => Sesi(
+Sesi _sesi({List<String> selesai = const [], String? aktif, Map<String, HasilSubtes> hasil = const {}, Map<String, int> pelanggaran = const {}}) => Sesi(
   id: 'u1_x',
   uid: 'x',
   ujianId: 'u1',
   selesai: selesai.length == 2,
   subtesSelesai: selesai,
+  subtesAktif: aktif,
   hasil: hasil,
   pelanggaranSubtes: pelanggaran,
 );
@@ -57,6 +58,7 @@ KonteksSaya _anggota(PeranProgram peran, {String programId = 'p1', StatusPendaft
 const _admin = Pengguna(uid: 'x', nama: 'Bu Sari', email: 'sari@contoh.id', peran: Peran.admin);
 
 final _tombolMulai = find.widgetWithText(FilledButton, 'Mulai');
+final _tombolLanjutkan = find.widgetWithText(FilledButton, 'Lanjutkan');
 
 void main() {
   setUpAll(() async {
@@ -204,6 +206,65 @@ void main() {
       expect(find.textContaining('tercatat di subtes ini'), teks == null ? findsNothing : findsOneWidget, reason: '$batas, $jumlah');
       if (teks != null) expect(find.text(teks), findsOneWidget);
     }
+  });
+
+  group('subtes yang sedang berjalan', () {
+    RepoTryoutPalsu berakhir(Duration lagi) => RepoTryoutPalsu()..keadaanAwal = (batas: _sekarang.add(lagi), selesai: false);
+
+    testWidgets('jam berakhirnya tampil selama waktunya masih ada', (tester) async {
+      final repo = await detail(tester, _tryout(), sesi: _sesi(aktif: 'pu'), repo: berakhir(const Duration(minutes: 20)));
+      expect(find.text('Berakhir pukul 07.20 WIB.'), findsOneWidget);
+      expect(menyala(tester, _tombolLanjutkan), isTrue);
+      expect(repo.dipantau, ['pu']);
+    });
+
+    testWidgets('waktunya sudah habis: Kumpulkan, bukan Lanjutkan', (tester) async {
+      final fungsi = FungsiTryoutPalsu(dataPengerjaan());
+      final router = await pasangTryout(
+        tester,
+        lokasi: alamatDetail,
+        uid: 'x',
+        ujian: Stream.value(_tryout()),
+        sesi: Stream.value([_sesi(aktif: 'pu')]),
+        repo: berakhir(const Duration(minutes: -1)),
+        fungsi: fungsi,
+      );
+      expect(find.textContaining('Waktu habis.'), findsOneWidget);
+      expect(_tombolLanjutkan, findsNothing);
+      await tekan(tester, find.widgetWithText(FilledButton, 'Kumpulkan'));
+      expect(router.state.uri.path, alamatKerjakan);
+      expect(fungsi.mulai.single.lanjutSaja, isTrue, reason: 'tidak bisa memulai ulang subtesnya');
+    });
+
+    testWidgets('batasnya belum termuat atau gagal dimuat: Lanjutkan tanpa jam', (tester) async {
+      final repo = await detail(tester, _tryout(), sesi: _sesi(aktif: 'pu'));
+      for (final gagal in [false, true]) {
+        if (gagal) repo.keadaan.addError(StateError('tidak terbaca'));
+        await tester.pumpAndSettle();
+        expect(menyala(tester, _tombolLanjutkan), isTrue, reason: 'gagal: $gagal');
+        expect(find.textContaining('Berakhir pukul'), findsNothing);
+        expect(find.textContaining('Waktu habis'), findsNothing);
+      }
+    });
+
+    testWidgets('tidak ada subtes yang berjalan: tidak ada pengerjaan yang dibaca', (tester) async {
+      expect((await detail(tester, _tryout())).dipantau, isEmpty);
+      expect((await detail(tester, _tryout(), sesi: _sesi(selesai: const ['pu']))).dipantau, isEmpty);
+      expect((await detail(tester, _tryout(), sesi: _sesi(aktif: 'sudah-dihapus'))).dipantau, isEmpty);
+    });
+
+    testWidgets('sudah bukan peserta programnya: tanpa jam dan tombol, karena server menolaknya', (tester) async {
+      final repo = await detail(tester, _tryout(programId: 'p-lama'), sesi: _sesi(aktif: 'pu'), repo: berakhir(const Duration(minutes: -1)));
+      expect(find.textContaining('Waktu habis'), findsNothing);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(repo.dipantau, isEmpty);
+    });
+
+    testWidgets('tryout ditutup lebih awal: yang sedang berjalan tetap bisa dilanjutkan, yang lain tidak bisa dimulai', (tester) async {
+      await detail(tester, _tryout(tutup: const Duration(minutes: -5)), sesi: _sesi(aktif: 'pu'), repo: berakhir(const Duration(minutes: 20)));
+      expect(menyala(tester, _tombolLanjutkan), isTrue);
+      expect(_tombolMulai, findsNothing);
+    });
   });
 
   group('urutan dan label di daftar', () {
