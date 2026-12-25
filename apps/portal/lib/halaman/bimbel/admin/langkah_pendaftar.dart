@@ -39,6 +39,9 @@ class LangkahPendaftar extends ConsumerStatefulWidget {
 }
 
 class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
+  /// Lebar daftar pendaftar dan bilah aksinya.
+  static const double _lebarIsi = 1000;
+
   final TextEditingController _cariCtl = TextEditingController();
   PeranProgram _peran = PeranProgram.peserta;
   StatusPendaftar? _status;
@@ -267,13 +270,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
   // ---------------------------------------------------------------------------------------------
   // Tampilan
 
-  Widget _kolom(Widget anak) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 1000),
-      child: Padding(padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)), child: anak),
-    ),
-  );
+  Widget _kolom(Widget anak) => Lebar(maks: _lebarIsi, padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)), child: anak);
 
   Widget _tab(ProgramBimbel p, List<PendaftarProgram> semua) {
     return Wrap(
@@ -441,6 +438,7 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
     final aktif = !_sibuk;
     return BilahAksi(
       key: const ValueKey('batang-massal'),
+      maks: _lebarIsi,
       sibuk: _sibuk,
       keterangan: Row(
         mainAxisSize: MainAxisSize.min,

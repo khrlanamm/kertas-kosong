@@ -7,8 +7,37 @@ import '../tema.dart';
 import 'latar.dart';
 import 'spanduk.dart';
 
-/// Lebar konten maksimum supaya nyaman dibaca di layar lebar. Tanpa [padding], jarak tepinya mengikuti layar: 16 di ponsel,
-/// 24 di layar lebar.
+/// Kolom selebar [lebar] yang dipusatkan di halaman. [Lebar] dan `BilahAksi` di dalamnya rata kiri terhadap kolom ini, jadi tepi
+/// kiri semua langkah editor program sama walau lebar isinya berbeda.
+class KolomHalaman extends InheritedWidget {
+  const KolomHalaman({super.key, required this.lebar, required super.child});
+
+  final double lebar;
+
+  /// [isi] selebar paling banyak [maks]: rata kiri di dalam kolom halaman, atau di tengah bila halamannya tidak punya kolom.
+  /// [setinggiIsi] untuk isi di tempat yang tingginya terbatas (bilah bawah), supaya tidak memenuhi tempat itu.
+  static Widget tata(BuildContext context, {required double maks, required Widget isi, bool setinggiIsi = false}) {
+    final kolom = context.dependOnInheritedWidgetOfExactType<KolomHalaman>()?.lebar ?? maks;
+    final tinggi = setinggiIsi ? 1.0 : null;
+    final Widget dibatasi = ConstrainedBox(constraints: BoxConstraints(maxWidth: maks), child: isi);
+    return Align(
+      alignment: Alignment.topCenter,
+      heightFactor: tinggi,
+      child: kolom <= maks
+          ? dibatasi
+          : ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: kolom),
+              child: Align(alignment: AlignmentDirectional.topStart, heightFactor: tinggi, child: dibatasi),
+            ),
+    );
+  }
+
+  @override
+  bool updateShouldNotify(KolomHalaman lama) => lebar != lama.lebar;
+}
+
+/// Lebar konten maksimum supaya nyaman dibaca di layar lebar, di tengah halaman atau rata kiri di dalam [KolomHalaman]. Tanpa
+/// [padding], jarak tepinya mengikuti layar: 16 di ponsel, 24 di layar lebar.
 class Lebar extends StatelessWidget {
   const Lebar({super.key, required this.child, this.maks = 960, this.padding});
 
@@ -17,13 +46,8 @@ class Lebar extends StatelessWidget {
   final EdgeInsets? padding;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maks),
-      child: Padding(padding: padding ?? EdgeInsets.all(Jarak.tepi(context)), child: child),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      KolomHalaman.tata(context, maks: maks, isi: Padding(padding: padding ?? EdgeInsets.all(Jarak.tepi(context)), child: child));
 }
 
 /// Keadaan memuat: satu lingkaran berputar, kalimat [pesan] tentang apa yang dimuat, dan sesudah sepuluh detik

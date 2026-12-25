@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
+import 'package:portal/halaman/bimbel/admin/halaman_kabar_admin.dart';
 import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart' show opsiSkala5, opsiYaMungkinTidak;
 import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pembuatIdKabarProvider;
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
+import 'package:portal/widget/kepala_halaman.dart';
 
 import '../admin/bantu_langkah.dart' show isi, ketuk, programUbah;
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -120,6 +122,28 @@ void main() {
     expect(p.data['sampaiMs'], isNull);
     expect(p.data['sasaran'], {'peran': <String>[], 'kelas': <String>[]});
     expect(p.data['formulir'], isNull);
+  });
+
+  testWidgets('/admin/kabar di layar 1920 px: daftar dan editornya di tengah, bilah editor selebar isiannya (A-211)', (tester) async {
+    aturLayar(tester, 1920, 1080);
+    final repo = FakeRepoBimbel()..isiKabarAdmin([]);
+    addTearDown(repo.tutup);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarangKabar),
+          pembuatIdKabarProvider.overrideWithValue(() => 'kab-uji'),
+        ],
+        child: const MaterialApp(home: HalamanKabarAdmin()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.byType(KepalaHalaman)).dx, 960);
+    await ketuk(tester, find.text('Buat kabar'));
+    final kolom = tester.getRect(find.widgetWithText(TextField, 'Judul'));
+    expect(kolom.center.dx, 960);
+    expect(tester.getTopLeft(find.widgetWithText(TextButton, 'Daftar kabar')).dx, kolom.left);
+    expect(tester.getTopRight(find.widgetWithText(OutlinedButton, 'Terbitkan')).dx, kolom.right);
   });
 
   testWidgets('daftar disaring menurut status dan jenis; tanpa hasil menampilkan Tampilkan semua', (tester) async {

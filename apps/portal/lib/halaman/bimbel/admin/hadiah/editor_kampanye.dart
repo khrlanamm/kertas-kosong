@@ -35,6 +35,9 @@ class EditorKampanye extends ConsumerStatefulWidget {
 }
 
 class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerubah<EditorKampanye> {
+  /// Lebar isian, dan isi bilah di atasnya.
+  static const double _lebarIsi = 900;
+
   late final TextEditingController _judul = TextEditingController(text: widget.kampanye?.judul ?? '');
   late final TextEditingController _keterangan = TextEditingController(text: widget.kampanye?.keterangan ?? '');
   late SumberKampanye? _sumber = widget.kampanye?.sumber;
@@ -384,6 +387,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
     final jumlah = tersimpan.length;
     return BilahAksi(
       atas: true,
+      maks: _lebarIsi,
       sibuk: _sibuk,
       keterangan: TextButton.icon(onPressed: _sibuk ? null : () => _kembali(tersimpan), icon: const Icon(Icons.arrow_back), label: const Text('Semua kampanye')),
       aksi: [
@@ -464,7 +468,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
               padding: const EdgeInsets.only(top: Jarak.s4, bottom: Jarak.s10),
               children: [
                 Lebar(
-                  maks: 900,
+                  maks: _lebarIsi,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

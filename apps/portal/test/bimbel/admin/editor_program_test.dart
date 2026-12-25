@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_kelas.dart' show Pertemuan;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_jadwal.dart';
@@ -13,15 +14,19 @@ import 'package:portal/halaman/bimbel/admin/langkah_hadiah.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_struktur.dart';
+import 'package:portal/halaman/bimbel/admin/pendaftar/baris_pendaftar.dart';
+import 'package:portal/halaman/bimbel/admin/widget_program.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/util/bimbel/jadwal_grid.dart' show idPertemuan;
 import 'package:portal/widget/bilah_aksi.dart';
+import 'package:portal/widget/tab_bagian.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 
 import 'bantu_langkah.dart';
+import 'pendaftar/bantu_penempatan.dart' show semuaSlot;
 import 'pendaftar/bantu_seleksi.dart' show buatPeserta;
 import '../bantu/bantu_telusur.dart';
 
@@ -221,6 +226,80 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$ukuran');
         expect(_langkah('lanjutan').hitTestable(), findsOneWidget, reason: '$ukuran');
       }
+    });
+  });
+
+  group('tepi kiri dan tombol semua langkah sejajar (A-211)', () {
+    final judul = find.byType(KepalaLangkah);
+    final simpan = find.byKey(const Key('simpan-langkah'));
+
+    double kiri(WidgetTester tester, Finder f) => tester.getTopLeft(f).dx;
+    double kanan(WidgetTester tester, Finder f) => tester.getTopRight(f).dx;
+
+    /// Pertemuan, slot, dan pendaftar secukupnya supaya Penempatan dan Jadwal menampilkan tabelnya.
+    FakeRepoBimbel penuh(ProgramBimbel p) => _repo(p)
+      ..isiSlot(p.id, semuaSlot())
+      ..isiPendaftarProgram(p.id, [buatPeserta('p1', programId: p.id, jenis: p.bimbel ? 'bimbel' : 'seminar')])
+      ..isiPertemuan(p.id, [
+        for (final k in p.kelas)
+          for (final m in p.mapel)
+            for (final f in p.fase) Pertemuan(id: idPertemuan(k, m.id, f.no), kelas: k, mapel: m.id, fase: f.no),
+      ]);
+
+    for (final (lebar, tinggi) in const [(1920.0, 1080.0), (1366.0, 768.0), (800.0, 1100.0), (390.0, 844.0)]) {
+      for (final bimbel in [true, false]) {
+        testWidgets('${bimbel ? 'bimbel' : 'seminar'}, $lebar x $tinggi', (tester) async {
+          final p = bimbel ? programUbah() : programSeminar();
+          await _buka(tester, p, repo: penuh(p), lebar: lebar, tinggi: tinggi);
+          for (final id in bimbel ? _bimbel : _seminar) {
+            await ketuk(tester, _langkah(id));
+            expect(kiri(tester, judul), kiri(tester, find.byType(LabelStatusProgram).first), reason: '$id: judul langkah');
+            if (bimbel) expect(kiri(tester, judul), kiri(tester, find.byKey(const Key('panel-kesiapan'))), reason: '$id: kartu Kesiapan program');
+            if (simpan.evaluate().isNotEmpty) expect(kanan(tester, simpan), kanan(tester, judul), reason: '$id: tombol Simpan di ujung kanan formulirnya');
+          }
+        });
+      }
+    }
+
+    testWidgets('ponsel: jarak tepinya tetap 16', (tester) async {
+      await _buka(tester, programUbah());
+      expect(kiri(tester, judul), 16);
+      expect(kanan(tester, simpan), 390 - 16);
+    });
+
+    testWidgets('bilah editor kabar, editor kampanye, dan pilihan pendaftar sejajar dengan isinya', (tester) async {
+      final p = programUbah();
+      final survei = Kabar(
+        id: 'survei',
+        programId: p.id,
+        judul: 'Survei kepuasan',
+        jenis: JenisKabar.formulir,
+        mulai: DateTime.utc(2027, 3, 25),
+        formulir: const FormulirKabar(pertanyaan: [PertanyaanKabar(id: 'saran', label: 'Saran', maks: 300)]),
+      );
+      await _buka(tester, p, repo: penuh(p)..isiKabarProgramAdmin(p.id, [survei]), tab: 'kabar', lebar: 1920, tinggi: 1080);
+      final awal = kiri(tester, judul);
+      await ketuk(tester, find.text('Buat kabar'));
+      expect(kiri(tester, _kolom('Judul')), awal);
+      expect(kiri(tester, find.widgetWithText(TextButton, 'Daftar kabar')), awal);
+      expect(kanan(tester, find.widgetWithText(OutlinedButton, 'Terbitkan')), kanan(tester, _kolom('Judul')));
+      await ketuk(tester, find.widgetWithText(TextButton, 'Daftar kabar'));
+      await ketuk(tester, find.text('Survei kepuasan'));
+      expect(kiri(tester, find.byType(TabBagian)), awal, reason: 'tab Isian dan Hasil');
+      await ketuk(tester, find.widgetWithText(TextButton, 'Daftar kabar'));
+
+      await ketuk(tester, _langkah('pendaftar'));
+      await ketuk(tester, find.descendant(of: find.byType(BarisPendaftar), matching: find.byType(Checkbox)));
+      expect(kiri(tester, find.byType(BarisPendaftar)), awal);
+      expect(kiri(tester, find.byIcon(Icons.checklist)), awal);
+      // Font tes yang lebar membuat tombolnya turun ke baris kedua, jadi yang diperiksa hanya batasnya.
+      expect(kanan(tester, find.widgetWithText(FilledButton, 'Terima')), lessThanOrEqualTo(kanan(tester, find.byType(BarisPendaftar))));
+
+      await ketuk(tester, _langkah('hadiah'));
+      await ketuk(tester, find.text('Buat kampanye'));
+      expect(kiri(tester, _kolom('Judul kampanye')), awal);
+      expect(kiri(tester, find.widgetWithText(TextButton, 'Semua kampanye')), awal);
+      expect(kanan(tester, find.widgetWithText(FilledButton, 'Simpan kampanye')), kanan(tester, _kolom('Judul kampanye')));
     });
   });
 

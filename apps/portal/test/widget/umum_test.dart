@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/layanan/batas_tulis.dart';
 import 'package:portal/tema.dart';
+import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/pertanyaan.dart';
 import 'package:portal/widget/spanduk.dart';
 import 'package:portal/widget/umum.dart';
@@ -64,6 +65,59 @@ class _FormulirBertanyaState extends State<_FormulirBertanya> {
 }
 
 void main() {
+  group('Lebar dan BilahAksi di dalam KolomHalaman (A-211)', () {
+    const isi = Key('isi');
+    const tombol = Key('tombol');
+    Widget halaman(double maks) => Column(
+      children: [
+        Expanded(
+          child: ListView(children: [Lebar(maks: maks, child: const SizedBox(key: isi, width: double.infinity, height: 40))]),
+        ),
+        BilahAksi(maks: maks, keterangan: const Text('Tersimpan'), aksi: [FilledButton(key: tombol, onPressed: () {}, child: const Text('Simpan'))]),
+      ],
+    );
+
+    testWidgets('tanpa KolomHalaman isinya di tengah layar', (tester) async {
+      for (final maks in [760.0, 1100.0]) {
+        await _pasang(tester, halaman(maks), lebar: 1920, tinggi: 1080);
+        final kotak = tester.getRect(find.byKey(isi));
+        expect(kotak.center.dx, 960, reason: '$maks');
+        expect(kotak.width, maks - 48, reason: '$maks');
+        expect(tester.getTopLeft(find.text('Tersimpan')).dx, kotak.left, reason: '$maks');
+        expect(tester.getTopRight(find.byKey(tombol)).dx, kotak.right, reason: '$maks');
+      }
+    });
+
+    testWidgets('di dalam KolomHalaman tepi kirinya sama, berapa pun lebar isinya', (tester) async {
+      for (final (layar, awal) in const [(1920.0, 434.0), (800.0, 24.0), (390.0, 16.0)]) {
+        for (final maks in [760.0, 900.0, 1100.0]) {
+          await _pasang(tester, KolomHalaman(lebar: 1100, child: halaman(maks)), lebar: layar, tinggi: 1080);
+          final kotak = tester.getRect(find.byKey(isi));
+          expect(kotak.left, awal, reason: 'layar $layar, isi $maks');
+          expect(tester.getTopLeft(find.text('Tersimpan')).dx, awal, reason: 'layar $layar, isi $maks');
+          expect(tester.getTopRight(find.byKey(tombol)).dx, kotak.right, reason: 'layar $layar, isi $maks');
+          expect(tester.getSize(find.byType(BilahAksi)).width, layar, reason: 'garis dan latarnya selebar halaman');
+        }
+      }
+    });
+
+    testWidgets('BilahAksi ber-maks setinggi yang tanpa maks, juga sebagai bilah bawah Scaffold', (tester) async {
+      _aturLayar(tester, lebar: 1920, tinggi: 1080);
+      final tinggi = <double>[];
+      for (final maks in [null, 760.0]) {
+        for (final kolom in [false, true]) {
+          final bilah = BilahAksi(maks: maks, aksi: [FilledButton(onPressed: () {}, child: const Text('Simpan'))]);
+          await tester.pumpWidget(
+            MaterialApp(theme: buatTema(), home: Scaffold(bottomNavigationBar: kolom ? KolomHalaman(lebar: 1100, child: bilah) : bilah)),
+          );
+          tinggi.add(tester.getSize(find.byType(BilahAksi)).height);
+        }
+      }
+      expect(tinggi.toSet(), hasLength(1), reason: '$tinggi');
+      expect(tinggi.first, lessThan(100));
+    });
+  });
+
   group('konfirmasi: fokus', () {
     late FocusNode kolom;
     late FocusNode tombol;

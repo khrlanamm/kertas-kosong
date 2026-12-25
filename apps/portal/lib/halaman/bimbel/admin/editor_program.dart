@@ -67,6 +67,10 @@ const _sertifikat = _DefLangkah(
 );
 const _lanjutan = _DefLangkah('lanjutan', 'Lanjutan', Icons.tune, 'Status program, salin ke angkatan baru, data contoh, rekaman, dan hapus program.');
 
+/// Lebar kolom halaman editor: header, isi semua langkah, dan tombol Simpan mulai di tepi kiri yang sama. Langkah yang lebih
+/// sempit rata kiri di dalamnya.
+const double _lebarKolom = 1100;
+
 /// Keterangan langkah untuk seminar, bila berbeda: tanpa papan peringkat, fase, peran selain peserta, salinan, dan rekaman.
 const Map<String, String> _keteranganSeminar = {
   'info': 'Judul, deskripsi, waktu, dan tempat acara.',
@@ -608,7 +612,6 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     required bool mengetik,
     required bool ringkas,
     required bool tanpaKesiapan,
-    required bool lebar,
     required double tinggiMaks,
   }) {
     final selesai = p.status == StatusProgram.selesai;
@@ -693,7 +696,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
         alignment: Alignment.topCenter,
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: lebar ? 1100 : 960),
+          constraints: const BoxConstraints(maxWidth: _lebarKolom),
           child: Padding(
             padding: ringkas || tanpaKesiapan ? EdgeInsets.fromLTRB(tepi, Jarak.s1, tepi, Jarak.s1) : EdgeInsets.fromLTRB(tepi, Jarak.s3, tepi, Jarak.s3),
             child: LayoutBuilder(
@@ -745,13 +748,19 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Bilah Simpan yang menempel di bawah isi langkah: penanda "Belum disimpan"/"Tersimpan" dan tombol Simpan langkah yang
   /// sedang dibuka. Hanya untuk langkah berisian yang bisa diubah (yang memasang [BarisSimpan]); tidak tampil saat ruangnya
   /// sempit ([ringkas]): tombolnya ada di baris status.
-  Widget _bilahBawah({required bool ringkas}) => ListenableBuilder(
+  Widget _bilahBawah({required String aktif, required bool ringkas}) => ListenableBuilder(
     listenable: _bilahSimpan,
     builder: (context, _) {
       if (!_bilahSimpan.aktif || ringkas) return const SizedBox.shrink();
       final (:berubah, :sibuk) = _bilahSimpan.keadaan;
       return BilahAksi(
         key: _kunciBilah,
+        // Selebar isian langkahnya, supaya tombolnya di ujung kanan formulir.
+        maks: switch (aktif) {
+          'info' || 'pendaftaran' || 'poin' => 760,
+          'struktur' || 'sertifikat' => 900,
+          _ => _lebarKolom,
+        },
         keterangan: PenandaSimpan(berubah: berubah),
         aksi: [
           FilledButton(
@@ -827,7 +836,6 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       mengetik: mengetik,
       ringkas: ringkas,
       tanpaKesiapan: tanpaKesiapan,
-      lebar: lebar,
       tinggiMaks: tinggiHeaderMaks,
     );
     // Langkah aktif digulir ke tengah daftarnya saat editor dibuka dan setiap kali langkah berganti. Pindah program dan ukuran layar
@@ -861,37 +869,40 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
                   const MenuAkun(),
                 ],
               ),
-        body: lebar
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _rail(p, aktif),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        atas,
-                        const Divider(height: 1),
-                        Expanded(child: isi),
-                        _bilahBawah(ringkas: ringkas),
-                      ],
+        body: KolomHalaman(
+          lebar: _lebarKolom,
+          child: lebar
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _rail(p, aktif),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          atas,
+                          const Divider(height: 1),
+                          Expanded(child: isi),
+                          _bilahBawah(aktif: aktif, ringkas: ringkas),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              )
-            : Column(
-                children: [
-                  atas,
-                  // Disembunyikan, bukan dibuang: posisi gulir deretannya bertahan.
-                  Offstage(
-                    offstage: hanyaIsian,
-                    child: ColoredBox(color: Colors.white, child: _deretChip(p, aktif)),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(child: isi),
-                  _bilahBawah(ringkas: ringkas),
-                ],
-              ),
+                  ],
+                )
+              : Column(
+                  children: [
+                    atas,
+                    // Disembunyikan, bukan dibuang: posisi gulir deretannya bertahan.
+                    Offstage(
+                      offstage: hanyaIsian,
+                      child: ColoredBox(color: Colors.white, child: _deretChip(p, aktif)),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(child: isi),
+                    _bilahBawah(aktif: aktif, ringkas: ringkas),
+                  ],
+                ),
+        ),
       ),
     );
   }

@@ -53,6 +53,9 @@ class EditorKabar extends ConsumerStatefulWidget {
 }
 
 class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<EditorKabar> {
+  /// Lebar isian, dan isi bilah serta tab di atasnya.
+  static const double _lebarIsi = 900;
+
   late final TextEditingController _judul = TextEditingController(text: widget.kabar?.judul ?? '');
   late final TextEditingController _isi = TextEditingController(text: widget.kabar?.isi ?? '');
   late JenisKabar _jenis = widget.programId == null ? JenisKabar.info : (widget.kabar?.jenis ?? JenisKabar.info);
@@ -409,6 +412,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     final adaHasil = !_umum && k != null && k.berformulir;
     final bilah = BilahAksi(
       atas: true,
+      maks: _lebarIsi,
       sibuk: _sibuk,
       keterangan: Wrap(
         spacing: Jarak.s2,
@@ -570,24 +574,28 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
       children: [
         bilah,
         if (adaHasil)
-          TabBagian(
-            awalanKunci: 'kabar',
-            terpilih: _tabHasil ? 1 : 0,
-            padaPilih: (i) => setState(() {
-              _tabHasil = i == 1;
-              if (_tabHasil) _hasilDimuat = true;
-            }),
-            tab: [
-              const ItemTabBagian(id: 'isian', label: 'Isian'),
-              ItemTabBagian(id: 'hasil', label: 'Hasil (${k.jumlahJawaban} jawaban)'),
-            ],
+          Lebar(
+            maks: _lebarIsi,
+            padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)),
+            child: TabBagian(
+              awalanKunci: 'kabar',
+              terpilih: _tabHasil ? 1 : 0,
+              padaPilih: (i) => setState(() {
+                _tabHasil = i == 1;
+                if (_tabHasil) _hasilDimuat = true;
+              }),
+              tab: [
+                const ItemTabBagian(id: 'isian', label: 'Isian'),
+                ItemTabBagian(id: 'hasil', label: 'Hasil (${k.jumlahJawaban} jawaban)'),
+              ],
+            ),
           ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.only(top: Jarak.s3, bottom: Jarak.s10),
             children: [
               Lebar(
-                maks: 900,
+                maks: _lebarIsi,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

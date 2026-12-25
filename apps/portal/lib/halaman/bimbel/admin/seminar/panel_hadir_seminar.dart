@@ -102,13 +102,7 @@ class _PanelHadirSeminarState extends ConsumerState<PanelHadirSeminar> {
   /// Satu potong isi selebar kolom, dengan jarak kiri dan kanan panel.
   Widget _kolom(BuildContext context, Widget anak) {
     final pad = _padding(context);
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: widget.maks),
-        child: Padding(padding: EdgeInsets.only(left: pad.left, right: pad.right), child: anak),
-      ),
-    );
+    return Lebar(maks: widget.maks, padding: EdgeInsets.only(left: pad.left, right: pad.right), child: anak);
   }
 
   @override
