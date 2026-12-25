@@ -14,6 +14,7 @@ import '../../../widget/bilah_aksi.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show BarisFilter;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'jadwal/kesiapan_provider.dart' show penyegarKesiapan;
 import 'pendaftar/baris_pendaftar.dart';
 import 'pendaftar/chip_status.dart';
 import 'pendaftar/panel_detail.dart';
@@ -122,9 +123,11 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       _hasil = null;
       _kabar = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, keputusan);
       final r = ringkasKeputusan(aksi, hasil, [for (final k in keputusan) k.uid], (u) => _nama(semua, u));
+      if (r.berhasil > 0) segarkanKesiapan();
       if (!mounted) return;
       setState(() {
         _hasil = r;
@@ -227,8 +230,10 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       _hasil = null;
       _kabar = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       final dibagi = await ref.read(fungsiBimbelProvider).bagiKelas(widget.programId);
+      segarkanKesiapan();
       if (!mounted) return;
       final pesan = dibagi == 0 ? 'Tidak ada peserta yang perlu dibagi.' : '$dibagi peserta dibagi ke kelas.';
       setState(() {

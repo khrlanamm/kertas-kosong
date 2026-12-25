@@ -742,6 +742,32 @@ void main() {
       expect(aktif(tester, 'Simpan penempatan'), isTrue);
     });
 
+    testWidgets('panel kesiapan diperiksa ulang sesudah simpan berhasil, juga bila langkahnya sudah ditutup; bukan sesudah gagal', (tester) async {
+      final fungsi = fungsiKesiapan();
+      final terbuka = ValueNotifier(true);
+      addTearDown(terbuka.dispose);
+      final langkah = ValueListenableBuilder(valueListenable: terbuka, builder: (context, buka, _) => buka ? _widget : const SizedBox());
+      await pasang(tester, denganPanelKesiapan(langkah), siapkan: isi(), tinggi: 3000, fungsi: fungsi);
+      expect(panggilanKesiapan(fungsi), 1);
+      await pilihOrang(tester, 'A_pk', 'dedi');
+      fungsi.aturGalat(Kontrak.callableKelolaPendaftar, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+      await ketukDi(tester, find.text('Simpan penempatan'));
+      expect(panggilanKesiapan(fungsi), 1);
+      fungsi.atur(Kontrak.callableKelolaPendaftar, {'diperbarui': 1, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+      await ketukDi(tester, find.text('Simpan penempatan'));
+      expect(panggilanKesiapan(fungsi), 2);
+
+      await pilihOrang(tester, 'A_pu', 'citra');
+      final tahan = fungsi.tahan(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+      await tester.tap(find.text('Simpan penempatan'));
+      await tester.pump();
+      terbuka.value = false;
+      await tester.pumpAndSettle();
+      tahan.complete({'diperbarui': 1, 'peringatan': <Object?>[]});
+      await tester.pumpAndSettle();
+      expect(panggilanKesiapan(fungsi), 3);
+    });
+
     testWidgets('tombol dinonaktifkan selama menyimpan', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
       final tahan = p.fungsi.tahan(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot);

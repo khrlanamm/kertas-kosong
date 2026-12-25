@@ -847,6 +847,101 @@ void main() {
     });
   });
 
+  group('panel kesiapan diperiksa ulang', () {
+    const galat = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+    final terimaMassal = find.descendant(of: find.byKey(const ValueKey('batang-massal')), matching: find.text('Terima'));
+
+    Future<FakeFungsiBimbel> buka(WidgetTester tester) async {
+      final fungsi = fungsiKesiapan();
+      final daftar = [...dasar(), buatPeserta('p4', nama: 'Tono Wijaya', status: 'diterima', menit: 6)];
+      await pasang(tester, denganPanelKesiapan(_widget), siapkan: isiDasar(daftar: daftar), tinggi: 1400, fungsi: fungsi);
+      expect(panggilanKesiapan(fungsi), 1);
+      return fungsi;
+    }
+
+    testWidgets('sesudah keputusan massal yang berhasil, juga sebagian; bukan bila semuanya gagal', (tester) async {
+      final fungsi = await buka(tester);
+      Future<void> terimaSemuaPilihan() async {
+        await ketukDi(tester, terimaMassal);
+        await tester.tap(dalamAlert(find.text('Terima')));
+        await tester.pumpAndSettle();
+      }
+
+      await ketukDi(tester, pilih('p1'));
+      await ketukDi(tester, pilih('p3'));
+      fungsi.aturGalat(Kontrak.callableKelolaPendaftar, galat, aksi: Kontrak.aksiKelolaPendaftarPutuskan);
+      await terimaSemuaPilihan();
+      expect(panggilanKesiapan(fungsi), 1, reason: 'panggilannya gagal');
+      programPutuskan(fungsi, gagal: {'p1': 'Kuota penuh.', 'p3': 'Kuota penuh.'});
+      await terimaSemuaPilihan();
+      expect(panggilanKesiapan(fungsi), 1, reason: 'tidak ada yang diproses');
+      programPutuskan(fungsi, gagal: {'p3': 'Kuota penuh.'});
+      await terimaSemuaPilihan();
+      expect(panggilanKesiapan(fungsi), 2);
+    });
+
+    testWidgets('sesudah Bagi kelas otomatis; bukan bila gagal', (tester) async {
+      final fungsi = await buka(tester);
+      Future<void> bagi() async {
+        await ketukDi(tester, find.text('Bagi kelas otomatis'));
+        await tester.tap(dalamAlert(find.text('Bagi kelas')));
+        await tester.pumpAndSettle();
+      }
+
+      fungsi.aturGalat(Kontrak.callableKelolaPendaftar, galat, aksi: Kontrak.aksiKelolaPendaftarBagiKelas);
+      await bagi();
+      expect(panggilanKesiapan(fungsi), 1);
+      fungsi.atur(Kontrak.callableKelolaPendaftar, {'dibagi': 1}, aksi: Kontrak.aksiKelolaPendaftarBagiKelas);
+      await bagi();
+      expect(panggilanKesiapan(fungsi), 2);
+    });
+
+    testWidgets('sesudah keputusan di panel detail, juga bila panelnya ditutup sebelum jawaban datang; bukan bila ditolak server', (tester) async {
+      final fungsi = await buka(tester);
+      programPutuskan(fungsi, gagal: {'p1': 'Kuota penuh.'});
+      await bukaDetail(tester, 'p1');
+      await ketukDi(tester, dalamDialog(find.text('Terima')));
+      expect(panggilanKesiapan(fungsi), 1);
+      programPutuskan(fungsi);
+      await ketukDi(tester, dalamDialog(find.text('Terima')));
+      expect(panggilanKesiapan(fungsi), 2);
+
+      final tahan = fungsi.tahan(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarPutuskan);
+      await tester.tap(dalamDialog(find.text('Terima')));
+      await tester.pump();
+      await tester.tap(dalamDialog(find.byTooltip('Tutup')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelDetailPendaftar), findsNothing);
+      tahan.complete({
+        'hasil': [
+          {'uid': 'p1', 'ok': true},
+        ],
+      });
+      await tester.pumpAndSettle();
+      expect(panggilanKesiapan(fungsi), 3);
+    });
+
+    testWidgets('sesudah pendaftar dihapus; bukan bila gagal', (tester) async {
+      final fungsi = await buka(tester);
+      Future<void> hapus() async {
+        await ketukDi(tester, find.text('Hapus pendaftar'));
+        await tester.enterText(dalamAlert(find.byType(TextField)), 'HAPUS');
+        await tester.pumpAndSettle();
+        await tester.tap(tombol('Hapus data'));
+        await tester.pumpAndSettle();
+      }
+
+      await bukaDetail(tester, 'p1');
+      fungsi.aturGalat(Kontrak.callableKelolaPendaftar, galat, aksi: Kontrak.aksiKelolaPendaftarHapus);
+      await hapus();
+      expect(panggilanKesiapan(fungsi), 1);
+      fungsi.atur(Kontrak.callableKelolaPendaftar, {'dihapus': true}, aksi: Kontrak.aksiKelolaPendaftarHapus);
+      await hapus();
+      expect(find.byType(PanelDetailPendaftar), findsNothing);
+      expect(panggilanKesiapan(fungsi), 2);
+    });
+  });
+
   group('CSV', () {
     testWidgets('mengunduh daftar yang tampil dengan data lengkap tanpa foto', (tester) async {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);

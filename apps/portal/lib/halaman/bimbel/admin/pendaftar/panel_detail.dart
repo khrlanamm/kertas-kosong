@@ -14,6 +14,7 @@ import '../../../../util/waktu.dart';
 import '../../../../widget/bimbel/berkas_pendaftaran.dart';
 import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
+import '../jadwal/kesiapan_provider.dart' show penyegarKesiapan;
 import '../widget_program.dart' show programBacaSaja;
 import 'bagian_detail.dart';
 import 'chip_status.dart';
@@ -108,8 +109,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
         return;
       }
       if (!mounted) return;
+      final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
       final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, [k]);
       final r = ringkasKeputusan(aksi, hasil, [d.uid], (_) => d.nama);
+      if (r.galat.isEmpty) segarkanKesiapan();
       if (!mounted) return;
       if (r.galat.isNotEmpty) {
         _kabar(pesanRamah(r.galat.first.pesan, p), galat: true);
@@ -186,8 +189,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> {
       _sibuk = true;
       _info = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       await ref.read(fungsiBimbelProvider).hapusPendaftar(widget.programId, d.uid);
+      segarkanKesiapan();
       if (!mounted) return;
       final pesan = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();

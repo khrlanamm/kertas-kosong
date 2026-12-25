@@ -127,7 +127,23 @@ void aturLayarPanel(WidgetTester tester, double lebar, double tinggi, double ska
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
-List<Override> overridePanel(Suasana s) => overrideBimbel(repo: s.repo, fungsi: s.fungsi, uid: uidAdminContoh);
+List<Override> overridePanel(Suasana s) => overrideBimbel(repo: s.repo, fungsi: s.fungsi, uid: uidAdminContoh, sekarang: DateTime.utc(2027));
+
+/// Menunggu jeda pemeriksaan ulang otomatis lewat.
+Future<void> lewatiJeda(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 800));
+  await tester.pumpAndSettle();
+}
+
+Pertemuan pertemuanPu(int fase, {int hari = 1, String judul = ''}) => Pertemuan(
+  id: 'A_pu_$fase',
+  kelas: 'A',
+  mapel: 'pu',
+  fase: fase,
+  mulai: DateTime.utc(2027, 3, hari, 1),
+  selesai: DateTime.utc(2027, 3, hari, 3),
+  judul: judul,
+);
 
 Future<void> tampil(
   WidgetTester tester,
@@ -455,17 +471,58 @@ void main() {
       await tampil(tester, s);
       await tester.pumpAndSettle();
       expect(s.jumlahPanggilan, 1);
-      s.repo.isiPertemuan(pid, [Pertemuan(id: 'A_pu_1', kelas: 'A', mapel: 'pu', fase: 1, mulai: DateTime.utc(2027, 3, 1, 1), selesai: DateTime.utc(2027, 3, 1, 3))]);
-      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [pertemuanPu(1)]);
+      await lewatiJeda(tester);
       expect(s.jumlahPanggilan, 2);
       // Snapshot yang sama (tidak ada perubahan jadwal) tidak memicu panggilan baru.
-      s.repo.isiPertemuan(pid, [Pertemuan(id: 'A_pu_1', kelas: 'A', mapel: 'pu', fase: 1, mulai: DateTime.utc(2027, 3, 1, 1), selesai: DateTime.utc(2027, 3, 1, 3), judul: 'Baru')]);
-      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [pertemuanPu(1, judul: 'Baru')]);
+      await lewatiJeda(tester);
       expect(s.jumlahPanggilan, 2);
       // Jadwal berubah lagi.
-      s.repo.isiPertemuan(pid, [Pertemuan(id: 'A_pu_1', kelas: 'A', mapel: 'pu', fase: 1, mulai: DateTime.utc(2027, 3, 2, 1), selesai: DateTime.utc(2027, 3, 2, 3))]);
-      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [pertemuanPu(1, hari: 2)]);
+      await lewatiJeda(tester);
       expect(s.jumlahPanggilan, 3);
+    });
+
+    testWidgets('perubahan yang datang bertahap hanya memeriksa ulang sekali, sesudah yang terakhir', (tester) async {
+      final s = siapkan(hasilBlokir());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      // Buat pertemuan menulis dokumennya satu per satu.
+      for (var jumlah = 1; jumlah <= 10; jumlah++) {
+        s.repo.isiPertemuan(pid, [for (var fase = 1; fase <= jumlah; fase++) pertemuanPu(fase)]);
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(s.jumlahPanggilan, 1, reason: 'perubahannya masih berdatangan');
+      await lewatiJeda(tester);
+      expect(s.jumlahPanggilan, 2);
+      await lewatiJeda(tester);
+      expect(s.jumlahPanggilan, 2);
+    });
+
+    testWidgets('Segarkan selama jeda langsung memanggil server, dan jedanya tidak memanggil lagi', (tester) async {
+      final s = siapkan(hasilBlokir());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [pertemuanPu(1)]);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(s.jumlahPanggilan, 1);
+      await tester.tap(find.byKey(const Key('segarkan-kesiapan')));
+      await tester.pump();
+      expect(s.jumlahPanggilan, 2);
+      await lewatiJeda(tester);
+      expect(s.jumlahPanggilan, 2);
+    });
+
+    testWidgets('panel ditutup selama jeda: server tidak dipanggil', (tester) async {
+      final s = siapkan(hasilBlokir());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [pertemuanPu(1)]);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(const SizedBox());
+      await lewatiJeda(tester);
+      expect(s.jumlahPanggilan, 1);
     });
 
     testWidgets('dimuat ulang otomatis saat program diperbarui', (tester) async {
@@ -477,12 +534,28 @@ void main() {
         pid,
         ProgramBimbel(id: pid, judul: 'Program Uji', pertemuanDibuat: true, diperbarui: DateTime.utc(2027, 1, 2)),
       );
-      await tester.pumpAndSettle();
+      await lewatiJeda(tester);
       expect(s.jumlahPanggilan, 2);
     });
   });
 
   group('lipat', () {
+    testWidgets('membuka panel yang terlipat memeriksa ulang sekali; melipatnya tidak', (tester) async {
+      final s = siapkan(hasilPeringatan());
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      expect(s.jumlahPanggilan, 1);
+      // Sudah dibereskan orang lain, mis. fasilitator memasang tautan Meet.
+      s.fungsi.atur(Kontrak.callableKelolaProgram, hasilSiap(), aksi: Kontrak.aksiKelolaProgramKesiapan);
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
+      expect(s.jumlahPanggilan, 2);
+      expect(find.text('Siap terbit'), findsOneWidget);
+      await tester.tap(lipat);
+      await tester.pumpAndSettle();
+      expect(s.jumlahPanggilan, 2);
+    });
+
     testWidgets('pilihan admin diingat saat panel dipasang ulang, dan terpisah per program', (tester) async {
       const pid2 = 'program-kedua';
       final s = siapkan(hasilBlokir());
@@ -529,8 +602,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Sebaiknya diperbaiki'), findsNothing);
       s.fungsi.atur(Kontrak.callableKelolaProgram, hasilBlokir(), aksi: Kontrak.aksiKelolaProgramKesiapan);
-      s.repo.isiPertemuan(pid, [Pertemuan(id: 'A_pu_1', kelas: 'A', mapel: 'pu', fase: 1, mulai: DateTime.utc(2027, 3, 1, 1), selesai: DateTime.utc(2027, 3, 1, 3))]);
-      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [pertemuanPu(1)]);
+      await lewatiJeda(tester);
       expect(find.textContaining('Harus diperbaiki: '), findsNWidgets(2));
     });
 
@@ -540,8 +613,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(lipat);
       await tester.pumpAndSettle();
-      s.repo.isiPertemuan(pid, [Pertemuan(id: 'A_pu_1', kelas: 'A', mapel: 'pu', fase: 1, mulai: DateTime.utc(2027, 3, 1, 1), selesai: DateTime.utc(2027, 3, 1, 3))]);
-      await tester.pumpAndSettle();
+      s.repo.isiPertemuan(pid, [pertemuanPu(1)]);
+      await lewatiJeda(tester);
       expect(s.jumlahPanggilan, 2);
       expect(find.textContaining('Harus diperbaiki: '), findsNothing);
     });

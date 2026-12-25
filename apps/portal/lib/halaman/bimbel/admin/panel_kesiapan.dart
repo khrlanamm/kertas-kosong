@@ -25,10 +25,10 @@ const double _tinggiIsiMaks = 320;
 /// penghalang; pilihan admin diingat per program selama sesi ([kesiapanTerbukaProvider]). Isi dikelompokkan per langkah,
 /// yang menghalangi lebih dulu.
 ///
-/// Memanggil `kelolaProgram.kesiapan`; dimuat ulang otomatis saat program atau jadwal pertemuan berubah, dan lewat
-/// tombol "Segarkan". Jenjang yang belum dipilih tidak ada di `kesiapan`, jadi portal menambahkannya sendiri. Program
-/// seminar tidak punya panel: hanya peringatan jenjang bila perlu. Galat memuat hanya pesan kecil: editor tetap bisa
-/// dipakai.
+/// Memanggil `kelolaProgram.kesiapan`; dimuat ulang otomatis saat program atau jadwal pertemuan berubah, sesudah aksi admin yang
+/// mengubah pendaftar atau penempatan, saat panel dibuka dari terlipat (tautan Meet dipasang orang lain), dan lewat tombol
+/// "Segarkan". Jenjang yang belum dipilih tidak ada di `kesiapan`, jadi portal menambahkannya sendiri. Program seminar tidak punya
+/// panel: hanya peringatan jenjang bila perlu. Galat memuat hanya pesan kecil: editor tetap bisa dipakai.
 class PanelKesiapan extends ConsumerStatefulWidget {
   const PanelKesiapan({super.key, required this.programId, required this.padaLangkah, this.langkahAktif});
 
@@ -117,7 +117,10 @@ class _PanelKesiapanState extends ConsumerState<PanelKesiapan> {
           program: program,
           terbuka: terbuka,
           memuatUlang: kesiapan.isLoading,
-          padaLipat: () => ref.read(kesiapanTerbukaProvider(id).notifier).atur(!terbuka),
+          padaLipat: () {
+            ref.read(kesiapanTerbukaProvider(id).notifier).atur(!terbuka);
+            if (!terbuka) segarkan();
+          },
           padaSegarkan: segarkan,
           padaLangkah: widget.padaLangkah,
           langkahAktif: widget.langkahAktif,

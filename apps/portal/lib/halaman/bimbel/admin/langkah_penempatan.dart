@@ -17,6 +17,7 @@ import '../../../util/bimbel/sebutan_id.dart';
 import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import 'jadwal/kesiapan_provider.dart' show penyegarKesiapan;
 import 'penempatan/panel_peringatan.dart';
 import 'penempatan/papan.dart';
 import 'penempatan/pemilih_orang.dart';
@@ -165,8 +166,10 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       _galat = null;
       _hasilSimpan = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       final hasil = await ref.read(fungsiBimbelProvider).aturSlot(widget.programId, item);
+      segarkanKesiapan();
       if (!mounted) return;
       setState(() {
         _papan.tersimpan(slotIds);
