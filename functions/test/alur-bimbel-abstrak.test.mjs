@@ -886,7 +886,7 @@ test("tinjau: skor yang tidak konsisten dengan sumbernya dipulihkan lewat pemban
   assert.deepEqual({ hadir: skor.hadir, abstrak: skor.abstrak, poin: skor.poin }, { hadir: 1, abstrak: 5, poin: 15 });
 });
 
-test("tinjau: target harus peserta diterima program ini; abstrak harus ada", async () => {
+test("tinjau: yang diterima harus milik peserta diterima program ini; abstrak harus ada", async () => {
   const P = "abs-target";
   const [p1, p2, p3, p4, p5] = peserta;
   await semai(P, {
@@ -908,12 +908,13 @@ test("tinjau: target harus peserta diterima program ini; abstrak harus ada", asy
   await harusGagal(tinjau(fasil, P, "A_pu_1", p1.uid, "diterima"), "not-found", "Abstrak tidak ditemukan.", "peserta diterima tanpa abstrak");
   await harusGagal(tinjau(fasil, P, "A_pu_1", p2.uid, "diterima"), "not-found", "Peserta tidak ditemukan.", "peserta masih menunggu");
   await harusGagal(tinjau(fasil, P, "A_pu_1", p3.uid, "diterima"), "not-found", "Peserta tidak ditemukan.", "peserta program lain");
-  await harusGagal(tinjau(fasil, P, "A_pu_1", p4.uid, "ditolak"), "not-found", "Peserta tidak ditemukan.", "peserta yang sudah ditolak atau keluar");
-  await harusGagal(tinjau(admin, P, "A_pu_1", p4.uid, "diterima"), "not-found", "Peserta tidak ditemukan.", "admin pun tidak bisa meninjau peserta yang sudah tiada");
-  await harusGagal(tinjau(fasil, P, "A_pu_1", p5.uid, "diterima"), "not-found", "Abstrak tidak ditemukan.", "uid tanpa abstrak dan tanpa keanggotaan");
+  await harusGagal(tinjau(admin, P, "A_pu_1", p4.uid, "diterima"), "not-found", "Peserta tidak ditemukan.", "admin pun tidak bisa menerima abstrak peserta yang sudah tiada");
+  for (const status of ["diterima", "ditolak"]) {
+    await harusGagal(tinjau(fasil, P, "A_pu_1", p5.uid, status), "not-found", "Abstrak tidak ditemukan.", `${status}: uid tanpa abstrak dan tanpa keanggotaan`);
+  }
   assert.deepEqual(await keadaan(P), awal, "tidak ada yang berubah (skor peserta yang sudah ditolak tidak dihidupkan lagi)");
 
-  // Peran bukan peserta: abstrak yatim milik staf tidak bisa ditinjau.
+  // Peran bukan peserta: abstrak yatim milik staf tidak bisa diterima.
   await tulis([[`program/${P}/abstrak/A_pu_1_${tentor.uid}`, dokAbstrak({ uid: tentor.uid, pertemuanId: "A_pu_1" })]]);
   await harusGagal(tinjau(fasil, P, "A_pu_1", tentor.uid, "diterima"), "not-found", "Peserta tidak ditemukan.", "target bukan peserta");
   assert.equal(await bacaSkor(P, tentor.uid), undefined);
@@ -951,6 +952,34 @@ test("balapan: beberapa tinjau 'diterima' serentak (admin dan fasilitator) membe
 
 test("balapan: tinjau diterima dan ditolak bergantian serentak berakhir konsisten (poin abstrak = poin skor)", async () => {
   const [p1] = peserta;
+test("tinjau: abstrak milik orang yang bukan peserta lagi bisa ditolak supaya antreannya bersih, tanpa menyentuh skor (A-215)", async () => {
+  const P = "abs-bukan-peserta-lagi";
+  const [, p2, p3, p4] = peserta;
+  await semai(P, {
+    peserta: [{ uid: p2.uid, status: "menunggu" }, { uid: p3.uid, programId: "program-lain" }, { uid: p4.uid, tanpaKeanggotaan: true }],
+    pertemuan: [["A_pu_1", {}]],
+    abstrak: [
+      { uid: p2.uid, pertemuanId: "A_pu_1" },
+      { uid: p3.uid, pertemuanId: "A_pu_1" },
+      { uid: p4.uid, pertemuanId: "A_pu_1", status: "diterima", poin: 5 },
+    ],
+    skor: [{ uid: p4.uid, hadir: 0, abstrak: 5, poin: 5 }],
+  });
+  const awal = await keadaan(P);
+  for (const [pelaku, p, catatan] of [[fasil, p2, "Pendaftarannya tidak diterima."], [fasil, p3], [admin, p4]]) {
+    const r = await tinjau(pelaku, P, "A_pu_1", p.uid, "ditolak", catatan);
+    assert.deepEqual(r, { poin: 0 });
+    keluaranSah("tinjau", r);
+    const [a] = await abstrakSah(P, p.uid);
+    assert.deepEqual(
+      { status: a.status, poin: a.poin, catatan: a.catatan, oleh: a.ditinjauOlehUid },
+      { status: "ditolak", poin: 0, catatan: catatan ?? "", oleh: pelaku.uid },
+    );
+  }
+  assert.deepEqual((await keadaan(P)).skor, awal.skor, "tidak ada skor yang dibuat, diubah, atau dihapus");
+  await harusGagal(tinjau(fasilLain, P, "A_pu_1", p2.uid, "ditolak"), "permission-denied", "Hanya fasilitator kelas ini yang bisa meninjau abstrak.", "fasilitator slot lain tetap tidak boleh");
+});
+
   for (let putaran = 0; putaran < 3; putaran++) {
     const P = `abs-balap-bolak-balik-${putaran}`;
     await semai(P, {
@@ -1141,3 +1170,4 @@ test("balapan: tinjau dan keluarProgram serentak tidak meninggalkan abstrak, sko
     assert.equal((await alur.bacaKoleksi(`program/${P}/abstrak`)).filter((d) => d.uid === p1.uid).length, 0, `putaran ${putaran}: abstrak terhapus`);
   }
 });
+    assert.deepEqual(await tinjau(fasil, P, "A_pu_1", p1.uid, "ditolak"), { poin: 0 }, "antreannya tetap bisa dibersihkan");

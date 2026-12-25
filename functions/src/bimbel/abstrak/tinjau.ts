@@ -48,7 +48,9 @@ export async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference
  *   `diterima` tidak menambah dua kali (poin tersimpan dipertahankan); `ditolak` mengembalikan poin (poin menjadi 0);
  * - skor yang belum ada, rusak, atau yang hitungan bertahapnya tidak konsisten (`RangeError`, A-61) dibangun ulang dari
  *   sumbernya, dengan abstrak ini sudah dalam keadaan barunya;
- * - target harus peserta diterima program ini (yang ditolak atau keluar: "Peserta tidak ditemukan.");
+ * - `diterima` hanya untuk peserta diterima program ini (yang ditolak atau keluar: "Peserta tidak ditemukan."); `ditolak` juga boleh
+ *   untuk orang yang bukan peserta lagi, supaya abstraknya tidak menetap di antrean. Untuknya hanya abstrak yang ditulis: `putuskan`
+ *   sudah menghapus skornya (A-215);
  * - hak pemanggil diperiksa sebelum keadaan program, abstrak, dan peserta, supaya orang luar tidak bisa menguji apa pun;
  * - fasilitator hanya selama program aktif; admin juga sesudah program selesai atau berakhir, seperti koreksi poin (A-80, A-210).
  * Keluaran `{poin}`: poin abstrak setelah tinjau.
@@ -95,13 +97,18 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
 
     if (!sAbstrak.exists) throw new HttpsError("not-found", PESAN.abstrakTidakAda);
     const target = pesertaDiterima(sAnggota.exists ? sAnggota.data() : null, programId);
-    if (target === null) throw new HttpsError("not-found", PESAN.pesertaTidakAda);
+    if (target === null && statusBaru === "diterima") throw new HttpsError("not-found", PESAN.pesertaTidakAda);
 
     const lama = sAbstrak.data() ?? {};
     // Peserta yang sudah hadir tidak boleh mendapat poin abstrak untuk pertemuan yang sama (kirim dan absen bisa bersilang; A-80).
     const terhalang = periksaBolehTerima({ statusBaru, statusLama: lama.status, sudahHadir: sAbsen.exists });
     if (terhalang !== null) throw new HttpsError(terhalang.kode, terhalang.pesan);
     const rencana = rencanaTinjau({ status: lama.status, poin: lama.poin }, statusBaru, poinAbstrakProgram(program));
+    const tulisan = ubahanTinjau({ rencana, catatan: masukan.catatan, peninjauUid: uid, ditinjauPada: FieldValue.serverTimestamp() });
+    if (target === null) {
+      tx.update(refAbstrak, tulisan);
+      return rencana.poin;
+    }
     const skorLama = sSkor.exists ? (sSkor.data() ?? {}) : null;
     const awal = skorDariDokumen(skorLama);
     const bertahap = skorBertahapSetelahTinjau(skorLama, rencana);
@@ -122,10 +129,7 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
         : null;
 
     // --- tulisan ---
-    tx.update(
-      refAbstrak,
-      ubahanTinjau({ rencana, catatan: masukan.catatan, peninjauUid: uid, ditinjauPada: FieldValue.serverTimestamp() }),
-    );
+    tx.update(refAbstrak, tulisan);
     if (hasilBangun !== null) {
       terapkanSkor(tx, {
         ref: refSkor,
