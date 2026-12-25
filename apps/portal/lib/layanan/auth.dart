@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../util/bimbel/draf_form.dart';
 
@@ -140,13 +141,25 @@ class LayananAuth {
 /// Akun email dan kata sandi harus memverifikasi emailnya. Akun Google sudah diverifikasi Google.
 bool perluVerifikasiEmail(User akun) => !akun.emailVerified && akun.providerData.any((p) => p.providerId == 'password');
 
-/// Pesan galat autentikasi dalam bahasa Indonesia.
-String pesanGalatAuth(Object e) {
-  if (e is! FirebaseAuthException) return 'Terjadi kesalahan. Coba lagi.';
-  return switch (e.code) {
+/// Yang sedang dikerjakan orang saat galat autentikasi datang: kode yang sama bisa berarti lain.
+enum AksiAuth { masuk, google, daftar, aturUlang, verifikasi }
+
+/// Pesan galat autentikasi [e] dalam bahasa Indonesia, menurut [aksi]. Kodenya hanya ditulis di konsol browser.
+String pesanGalatAuth(Object e, {required AksiAuth aksi}) {
+  if (e is! FirebaseAuthException) return pesanKodeAuth('', aksi);
+  debugPrint('Galat auth saat ${aksi.name}: ${e.code}');
+  return pesanKodeAuth(e.code, aksi);
+}
+
+/// Kalimat untuk satu kode galat Firebase Auth.
+String pesanKodeAuth(String kode, AksiAuth aksi) {
+  return switch (kode) {
     'invalid-email' => 'Format email tidak valid.',
     'user-disabled' => 'Akun ini dinonaktifkan.',
-    'user-not-found' || 'wrong-password' || 'invalid-credential' => 'Email atau kata sandi salah.',
+    'user-not-found' || 'wrong-password' || 'invalid-credential' when aksi == AksiAuth.masuk =>
+      'Email atau kata sandi salah. Kalau akunmu dibuat dengan Google, pakai tombol "Masuk dengan Google".',
+    'user-not-found' when aksi == AksiAuth.aturUlang => 'Belum ada akun dengan email ini. Periksa ejaannya, atau tekan Daftar.',
+    'user-token-expired' || 'requires-recent-login' => 'Sesi masukmu sudah berakhir. Masuk lagi.',
     'email-already-in-use' => 'Email ini sudah terdaftar. Silakan masuk.',
     'weak-password' => 'Kata sandi terlalu lemah. Gunakan minimal 8 karakter.',
     'too-many-requests' => 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
@@ -154,6 +167,6 @@ String pesanGalatAuth(Object e) {
     'popup-blocked' => 'Jendela masuk diblokir browser. Izinkan pop-up untuk situs ini.',
     'network-request-failed' => 'Koneksi bermasalah. Periksa internet kamu.',
     'account-exists-with-different-credential' => 'Email ini sudah terdaftar dengan cara masuk lain.',
-    _ => 'Gagal masuk (${e.code}).',
+    _ => 'Belum berhasil. Muat ulang halaman, lalu coba lagi.',
   };
 }

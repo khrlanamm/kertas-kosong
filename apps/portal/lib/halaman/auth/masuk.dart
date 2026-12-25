@@ -38,7 +38,13 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
   late bool _daftar = _tujuan != null;
   bool _sibuk = false;
   bool _sandiTerlihat = false;
+
+  /// Kiriman pertama di mode ini sudah ditolak: kolom diperiksa lagi setiap kali isinya berubah.
+  bool _pernahDitolak = false;
   String? _galat;
+
+  /// Kabar berhasil (tautan atur ulang kata sandi). Menetap di formulir: kalimatnya panjang dan baru berguna sesudah dibaca.
+  String? _kabar;
 
   @override
   void dispose() {
@@ -47,37 +53,63 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
     super.dispose();
   }
 
-  Future<void> _jalankan(Future<void> Function() aksi) async {
+  Future<void> _jalankan(AksiAuth jenis, Future<void> Function() aksi) async {
     // Enter di kolom tidak melewati tombol yang mati: dua kali Enter mengirim dua pendaftaran.
     if (_sibuk) return;
     setState(() {
       _sibuk = true;
-      _galat = null;
+      _galat = _kabar = null;
     });
     try {
       await aksi();
     } catch (e) {
-      if (mounted) setState(() => _galat = pesanGalatAuth(e));
+      if (mounted) setState(() => _galat = pesanGalatAuth(e, aksi: jenis));
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
   }
 
+  /// Berpindah mode mulai dari awal: galat dan kabar mode sebelumnya hilang (kolomnya berganti kunci), ketikannya tetap.
+  void _gantiMode() => setState(() {
+    _daftar = !_daftar;
+    _pernahDitolak = false;
+    _galat = _kabar = null;
+  });
+
   Future<void> _kirimEmail() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      _pernahDitolak = true;
+      return;
+    }
     final auth = ref.read(layananAuthProvider);
-    await _jalankan(() => _daftar ? auth.daftarEmail(_email.text, _sandi.text, lanjutUrl: urlLanjut(widget.ke, Uri.base)) : auth.masukEmail(_email.text, _sandi.text));
+    await _jalankan(
+      _daftar ? AksiAuth.daftar : AksiAuth.masuk,
+      () => _daftar ? auth.daftarEmail(_email.text, _sandi.text, lanjutUrl: urlLanjut(widget.ke, Uri.base)) : auth.masukEmail(_email.text, _sandi.text),
+    );
   }
 
   Future<void> _lupaSandi() async {
-    if (_email.text.trim().isEmpty || !_email.text.contains('@')) {
-      setState(() => _galat = 'Isi email kamu dulu, lalu tekan "Lupa kata sandi" lagi.');
+    final email = _email.text.trim();
+    if (!email.contains('@')) {
+      setState(() {
+        _galat = 'Isi email kamu dulu, lalu tekan "Lupa kata sandi" lagi.';
+        _kabar = null;
+      });
       return;
     }
-    await _jalankan(() async {
-      await ref.read(layananAuthProvider).aturUlangSandi(_email.text);
-      if (mounted) tampilkanPesan(context, 'Tautan untuk mengatur ulang kata sandi sudah dikirim ke ${_email.text.trim()}.');
+    await _jalankan(AksiAuth.aturUlang, () async {
+      await ref.read(layananAuthProvider).aturUlangSandi(email);
+      // Firebase bisa menjawab berhasil juga untuk email yang belum punya akun, jadi kalimatnya bersyarat.
+      if (mounted) {
+        setState(
+          () => _kabar = 'Kalau email ini terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim ke $email. Periksa juga folder Spam.',
+        );
+      }
     });
+  }
+
+  void _isianBerubah(String _) {
+    if (_pernahDitolak) periksaUlangIsian(_form);
   }
 
   Future<void> _salinTautan() async {
@@ -156,7 +188,7 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           OutlinedButton.icon(
-            onPressed: _sibuk ? null : () => _jalankan(ref.read(layananAuthProvider).masukGoogle),
+            onPressed: _sibuk ? null : () => _jalankan(AksiAuth.google, ref.read(layananAuthProvider).masukGoogle),
             icon: const IkonGoogle(),
             label: Text(_daftar ? 'Daftar dengan Google' : 'Masuk dengan Google'),
           ),
@@ -177,14 +209,17 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
           ),
           const SizedBox(height: Jarak.s5),
           TextFormField(
+            key: ValueKey('email-$_daftar'),
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             decoration: const InputDecoration(labelText: 'Email'),
+            onChanged: _isianBerubah,
             validator: (v) => (v == null || !v.contains('@')) ? 'Masukkan email yang valid.' : null,
           ),
           const SizedBox(height: Jarak.s3),
           TextFormField(
+            key: ValueKey('sandi-$_daftar'),
             controller: _sandi,
             obscureText: !_sandiTerlihat,
             autofillHints: [_daftar ? AutofillHints.newPassword : AutofillHints.password],
@@ -198,9 +233,11 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
             ),
             validator: (v) =>
                 (v == null || v.length < (_daftar ? 8 : 1)) ? (_daftar ? 'Kata sandi minimal 8 karakter.' : 'Masukkan kata sandi.') : null,
+            onChanged: _isianBerubah,
             onFieldSubmitted: (_) => _kirimEmail(),
           ),
           if (_galat != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, umumkan: true, pesan: _galat)],
+          if (_kabar != null) ...[const SizedBox(height: Jarak.s3), Spanduk(umumkan: true, pesan: _kabar)],
           const SizedBox(height: Jarak.s4),
           FilledButton(
             onPressed: _sibuk ? null : _kirimEmail,
@@ -215,7 +252,7 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
             overflowAlignment: OverflowBarAlignment.center,
             children: [
               TextButton(
-                onPressed: _sibuk ? null : () => setState(() => _daftar = !_daftar),
+                onPressed: _sibuk ? null : _gantiMode,
                 child: Text(_daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar', textAlign: TextAlign.center),
               ),
               if (!_daftar)

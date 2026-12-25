@@ -1,4 +1,5 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,10 +47,8 @@ class _HalamanVerifikasiEmailState extends ConsumerState<HalamanVerifikasiEmail>
     setState(() => _sibuk = true);
     try {
       await aksi();
-    } on FirebaseAuthException catch (e) {
-      if (mounted) tampilkanPesan(context, pesanGalatAuth(e), galat: true);
-    } catch (_) {
-      if (mounted) tampilkanPesan(context, 'Terjadi kesalahan. Coba lagi.', galat: true);
+    } catch (e) {
+      if (mounted) tampilkanPesan(context, pesanGalatAuth(e, aksi: AksiAuth.verifikasi), galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
