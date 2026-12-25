@@ -121,6 +121,12 @@ const kelompok = [...new Set(items.map((p) => p.tahun))].map((tahun) => ({
       translate: 0.4rem 0;
     }
   }
+  /* Layar sangat pendek (HP mendatar, atau zoom 400%): rel tahun ikut bergulir. */
+  @media (max-height: 30rem) {
+    .rel-tahun {
+      position: static;
+    }
+  }
   .garis-dasar,
   .garis-tinta {
     position: absolute;

@@ -106,8 +106,8 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
           }
         </div>
         {
-          alurFase.map(({ isi }, i) => (
-            <div role="tabpanel" id={`panel-fase-${i}`} aria-labelledby={`tab-fase-${i}`} class:list={["mt-3 rounded-xl bg-kertas p-4 text-slate-700", i === 0 && "aktif"]}>
+          alurFase.map(({ judul, isi }, i) => (
+            <div role="tabpanel" data-judul={judul} id={`panel-fase-${i}`} aria-labelledby={`tab-fase-${i}`} class:list={["mt-3 rounded-xl bg-kertas p-4 text-slate-700", i === 0 && "aktif"]}>
               {isi}
             </div>
           ))
@@ -140,7 +140,7 @@ const kampus = kampusLolos.map(({ kampus, jumlah, tahun }) => `${kampus} ${jumla
     </div>
     {
       angkatan.map((a, i) => (
-        <div role="tabpanel" id={`panel-angkatan-${a.tahun}`} aria-labelledby={`tab-angkatan-${a.tahun}`} class:list={["mt-4", i === 0 && "aktif"]}>
+        <div role="tabpanel" data-judul={`Angkatan ${a.tahun}`} id={`panel-angkatan-${a.tahun}`} aria-labelledby={`tab-angkatan-${a.tahun}`} class:list={["mt-4", i === 0 && "aktif"]}>
           <h3 class="sr-only">Angkatan {a.tahun}</h3>
           <dl class="grid gap-px overflow-hidden rounded-2xl border border-tinta-100 bg-tinta-100 sm:grid-cols-2 lg:grid-cols-3">
             {baris.map(([label, kunci]) => (

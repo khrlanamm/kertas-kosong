@@ -15,8 +15,8 @@ const { id, layar, class: className } = Astro.props;
 <div data-muncul="skala" class:list={["flex flex-col items-center gap-4", className]}>
   <div class="hp">
     {
-      layar.map(({ foto: src, alt }, i) => (
-        <div role="tabpanel" id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`} class:list={["hp-layar", i === 0 && "aktif"]}>
+      layar.map(({ foto: src, label, alt }, i) => (
+        <div role="tabpanel" data-judul={label} id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`} class:list={["hp-layar", i === 0 && "aktif"]}>
           <Image src={foto(src)} alt={alt} widths={[240, 480]} sizes="16rem" class="block h-auto w-full" />
         </div>
       ))

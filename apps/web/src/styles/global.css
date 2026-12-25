@@ -342,9 +342,14 @@ html.js [role="tabpanel"].aktif {
   }
 }
 
-/* Tanpa JavaScript, tombol yang tidak bisa bekerja disembunyikan. Isinya sudah tampil semua. */
+/* Tanpa JavaScript, tombol yang tidak bisa bekerja disembunyikan. Isinya sudah tampil semua, jadi panel tab memakai judulnya sendiri. */
 html:not(.js) :is([role="tablist"], [data-filter-galeri], .peta-pilih, [data-pita-tombol]) {
   display: none;
+}
+html:not(.js) [data-judul]::before {
+  display: block;
+  content: attr(data-judul);
+  font-weight: 700;
 }
 
 /* Layar sangat pendek (HP mendatar, atau zoom 400%): bilah lengket ikut bergulir supaya isi tetap terbaca. */
@@ -387,13 +392,24 @@ html:not(.js) :is([role="tablist"], [data-filter-galeri], .peta-pilih, [data-pit
   html.js .stabilo {
     background-size: 100% 42% !important;
   }
-  html.js [role="tabpanel"]:not(.aktif) {
+  html.js [role="tabpanel"] {
     display: block;
+    animation: none !important;
   }
   /* Judul panel, karena tab yang menyebut namanya tidak tercetak. */
   [data-judul]::before {
+    display: block;
     content: attr(data-judul);
     font-weight: 700;
+  }
+  /* Susunan flex, grid hero, dan overflow tersembunyi tidak bisa dipotong antarhalaman, sehingga meninggalkan halaman kosong. */
+  body,
+  .garis-buku > div {
+    display: block;
+  }
+  main,
+  section {
+    overflow: visible !important;
   }
   .faq::details-content {
     block-size: auto;
