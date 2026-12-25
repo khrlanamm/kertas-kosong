@@ -70,8 +70,8 @@ class KeadaanSel {
   final bool waktuBentrok;
   final bool judulBentrok;
 
-  /// Kalimat untuk [waktuBentrok] dan [judulBentrok], mis. "Diubah orang lain menjadi Kam 7 Jan 19.00-21.00". Kosong bila
-  /// tidak ada. Selama berisi, Simpan ditahan sampai admin memilih isinya.
+  /// Kalimat untuk [waktuBentrok] dan [judulBentrok], mis. "Diubah orang lain menjadi Kam 7 Jan 19.00 sampai 21.00 WIB". Kosong
+  /// bila tidak ada. Selama berisi, Simpan ditahan sampai admin memilih isinya.
   final List<String> bentrok;
 
   /// Geser dengan alasan yang menghasilkan jam sel ini. Null selama jamnya sedang diubah di layar.
@@ -112,7 +112,7 @@ String _teksWaktuOrangLain(Pertemuan server) {
   final mulai = server.mulai;
   final selesai = server.selesai;
   if (mulai == null || selesai == null) return 'Jadwalnya dikosongkan orang lain';
-  return 'Diubah orang lain menjadi ${DateFormat('EEE d MMM', 'id_ID').format(keWib(mulai))} ${teksJam(mulai)}-${teksJam(selesai)}';
+  return 'Diubah orang lain menjadi ${DateFormat('EEE d MMM', 'id_ID').format(keWib(mulai))} ${teksRentangJam(mulai, selesai)}';
 }
 
 /// Ubahan satu sel sesudah admin menerapkan isian baru (dialog sel atau isian cepat). [server] dan [lama] adalah data server
@@ -258,8 +258,8 @@ String teksJam(DateTime t) {
 /// "Sen, 1 Mar 2027" (WIB).
 String teksTanggalSel(DateTime t) => DateFormat('EEE, d MMM y', 'id_ID').format(keWib(t));
 
-/// "08.00-10.00 WIB".
-String teksRentangJam(DateTime mulai, DateTime selesai) => '${teksJam(mulai)}-${teksJam(selesai)} WIB';
+/// "08.00 sampai 10.00 WIB".
+String teksRentangJam(DateTime mulai, DateTime selesai) => '${teksJam(mulai)} sampai ${teksJam(selesai)}\u00a0WIB';
 
 /// Tanggal WIB `YYYY-MM-DD` sebagai `DateTime.utc` tanggal itu.
 DateTime tanggalDariTeks(String teks) {

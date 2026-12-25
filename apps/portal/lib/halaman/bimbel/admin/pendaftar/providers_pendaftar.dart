@@ -5,7 +5,7 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../data/model.dart' show Pengguna;
 import '../../../../layanan/bimbel/repo_bimbel.dart' show CatatanInternal;
 import '../../../../util/unduh.dart';
-import 'saring.dart' show sekolahAtauKampus;
+import 'saring.dart' show IdentitasPeserta, identitasPeserta, sekolahAtauKampus;
 
 // Provider milik langkah Pendaftar. Dapat di-override di tes.
 
@@ -39,6 +39,12 @@ final sekolahPendaftarProvider = Provider.autoDispose.family<Map<String, String>
     for (final d in ref.watch(pendaftarProgramProvider(programId)).value ?? const <PendaftarProgram>[])
       if (sekolahAtauKampus(d) case final s when s.isNotEmpty) d.uid: s,
   },
+);
+
+/// Pengenal peserta diterima menurut uid untuk langkah Peringkat ([identitasPeserta]). Kosong selama daftarnya belum termuat atau
+/// gagal dimuat, dan yang tampil nama di papannya saja.
+final identitasPesertaProvider = Provider.autoDispose.family<Map<String, IdentitasPeserta>, String>(
+  (ref, programId) => identitasPeserta(ref.watch(pendaftarProgramProvider(programId)).value ?? const <PendaftarProgram>[]),
 );
 
 /// Fungsi unduh berkas teks. Di tes diganti supaya isi unduhan bisa diperiksa tanpa peramban.

@@ -9,6 +9,7 @@ const S = await import("../../lib/bimbel/skema.js");
 const P = await import("../../lib/bimbel/poin.js");
 const K = await import("../../lib/bimbel/skor.js");
 const U = await import("../../lib/bimbel/pendaftar/umum.js");
+const I = await import("../../lib/bimbel/program/isiDataUji.js");
 
 // lib/ berformat CommonJS: pakai HttpsError dari require supaya instanceof cocok dengan kelas milik lib.
 const { HttpsError } = createRequire(import.meta.url)("firebase-functions/v2/https");
@@ -193,6 +194,36 @@ describe("susunDokumenSkor", () => {
     assert.equal(h.dokumen.poin, 10);
     assert.equal(h.dokumen.hadir, 1);
     assert.ok(!("uji" in h.dokumen));
+  });
+
+  test("peserta data contoh: poin contohnya bertahan walau sudah punya sumber; akun sungguhan tetap dibangun ulang (A-216)", () => {
+    const uid = I.uidUji("p1", 1);
+    const contoh = { ...skorUji, uid, poin: 210 };
+    const ragam = {
+      koreksi: { koreksi: [{ delta: 5 }] },
+      "hadir manual": { absen: [absen(10)] },
+      abstrak: { abstrak: [{ status: "diterima", poin: 5 }] },
+      hadiah: { hadiah: [{ poin: 50 }] },
+    };
+    for (const [nama, isi] of Object.entries(ragam)) {
+      const sumber = K.sumberDariDokumen({ absen: [], koreksi: [], abstrak: [], ...isi });
+      for (const buatBilaKosong of [undefined, true]) {
+        assert.deepEqual(K.susunDokumenSkor({ ...dasar, uid, sumber, skorLama: contoh, buatBilaKosong }), { aksi: "lewati", alasan: "skorUji" }, nama);
+      }
+      // Admin yang mencoba sendiri di program uji: skornya bertanda uji, tetapi uid-nya akun sungguhan.
+      const admin = K.susunDokumenSkor({ ...dasar, sumber, skorLama: skorUji });
+      assert.equal(admin.aksi, "tulis", nama);
+      assert.notEqual(admin.dokumen.poin, skorUji.poin, nama);
+      // Tanpa tanda uji, skor uid contoh pun mengikuti sumbernya.
+      const { uji: _uji, ...tanpaTanda } = contoh;
+      assert.equal(K.susunDokumenSkor({ ...dasar, uid, sumber, skorLama: tanpaTanda }).aksi, "tulis", nama);
+      assert.equal(K.susunDokumenSkor({ ...dasar, uid, sumber, skorLama: null }).aksi, "tulis", nama);
+    }
+  });
+
+  test("adalahUidUji: hanya uid data contoh; uid akun tidak memuat tanda hubung", () => {
+    for (const uid of [I.uidUji("p1", 1), I.uidUji("AbC123", 300)]) assert.equal(K.adalahUidUji(uid), true, uid);
+    for (const uid of ["u1", "uji", "ujian-1", "ujiKx3PqLmN8vRtYwZaBcDeFgHiJ", "Uji-p1-1", ""]) assert.equal(K.adalahUidUji(uid), false, uid);
   });
 
   test("sama dengan bangunSkor dari poin.ts", () => {

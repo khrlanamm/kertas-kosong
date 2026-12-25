@@ -15,6 +15,7 @@ import {
   type Peran,
   type TampilNama,
 } from "../skema.js";
+import { AWALAN_UID_UJI } from "../skor.js";
 import { muatProgram, wajibBimbel, wajibBisaDiubah } from "./umum.js";
 
 // ---------------------------------------------------------------------------------------------
@@ -26,7 +27,8 @@ import { muatProgram, wajibBimbel, wajibBisaDiubah } from "./umum.js";
 //
 // CATATAN skor uji: skor palsu ditulis LANGSUNG dengan `uji: true` dan TIDAK punya dokumen `absen` pendukung (`hadir`,
 // `lintas`, `bonus`, `abstrak` hanyalah angka yang konsisten dengan rumus `poin`). `hitungUlangSkor` membangun skor dari `absen`,
-// jadi ia harus MELEWATI (tidak membangun ulang dan tidak menghapus) skor ber-`uji: true`.
+// jadi ia MELEWATI skor ber-`uji: true` milik uid di sini, juga sesudah admin mencoba koreksi, hadir manual, abstrak, atau hadiah
+// pada peserta contoh (`susunDokumenSkor`, A-216).
 // ---------------------------------------------------------------------------------------------
 
 /** Jumlah bawaan bila `jumlah` tidak dikirim. */
@@ -68,7 +70,7 @@ export interface ItemUji {
 
 /** Uid data contoh. Akun Auth dengan uid ini tidak ada. */
 export function uidUji(programId: string, n: number): string {
-  return `uji-${programId}-${n}`;
+  return `${AWALAN_UID_UJI}${programId}-${n}`;
 }
 
 function bilanganPositif(v: unknown): number {

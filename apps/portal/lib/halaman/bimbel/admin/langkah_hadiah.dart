@@ -5,7 +5,7 @@ import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
-import '../../../util/waktu.dart' show formatTanggalSingkat;
+import '../../../util/waktu.dart' show formatAngka, formatTanggalSingkat;
 import '../../../widget/umum.dart';
 import 'hadiah/editor_kampanye.dart';
 import 'pemantauan/penyedia.dart' show pembuatIdKampanyeProvider;
@@ -34,7 +34,7 @@ class _LangkahHadiahState extends ConsumerState<LangkahHadiah> {
     final tema = Theme.of(context).textTheme;
     final rincian = [
       '${k.jumlahPenerima} penerima',
-      '${k.totalPoin} poin',
+      '${formatAngka(k.totalPoin)} poin',
       if (k.sumber != null) 'Dari ${k.sumber!.judulUjian}',
       if (k.dibuat != null) 'Dibuat ${formatTanggalSingkat(k.dibuat!)}',
     ].join(' · ');

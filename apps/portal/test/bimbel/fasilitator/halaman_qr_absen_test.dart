@@ -771,6 +771,26 @@ void main() {
       expect(env.presensi(Kontrak.aksiKelolaPresensiBonus), isEmpty);
     });
 
+    testWidgets('batas bonus diturunkan: bonus lama di atas batas baru bertanda salah setelah diubah (A-216)', (tester) async {
+      final env = dua();
+      final data = kasusSah('program').first.data;
+      env.repo
+        ..isiProgram(idProgramContoh, ProgramBimbel.dariMap(idProgramContoh, {...data, 'poin': {...data['poin'] as Map, 'bonusMaks': 3}}))
+        ..isiAbsenPertemuan(idProgramContoh, 'A_pu_1', [buatAbsen('uid-peserta-2', bonus: 5)]);
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      final kolom = find.widgetWithText(TextField, 'Bonus');
+      final salah = find.bySemanticsLabel('Bonus tidak valid');
+      final semantik = tester.ensureSemantics();
+      expect(tester.widget<TextField>(kolom).controller!.text, '5');
+      expect(salah, findsNothing);
+      await isiTeks(tester, kolom, '4');
+      expect(salah, findsOneWidget);
+      await isiTeks(tester, kolom, '5');
+      expect(salah, findsNothing);
+      expect(find.textContaining('Simpan bonus'), findsNothing, reason: 'tidak ada yang berubah');
+      semantik.dispose();
+    });
+
     testWidgets('bonus kosong dianggap salah', (tester) async {
       final env = dua();
       await env.pasang(tester, lebar: 1280, tinggi: 800);

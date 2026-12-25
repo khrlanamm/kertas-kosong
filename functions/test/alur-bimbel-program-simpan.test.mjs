@@ -26,6 +26,8 @@ const SEMINAR_LAMA = "seminar lama dengan kuota besar";
 const MAPEL = ["pu", "ppu", "pbm", "pk", "lbi", "lbe", "pm"];
 const PESAN_KUOTA = "Kuota peserta harus bilangan bulat 1 sampai 300.";
 const pesanJenjang = (peran) => `Centang status yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
+/** Isian yang kurang ada di langkah lain, bukan di simpanan ini (A-216). */
+const diLangkahPendaftaran = (pesan) => `${pesan} Isi dulu di langkah Pendaftaran.`;
 const SURAT_MOTIVASI = {
   id: "motivasi",
   label: "Surat motivasi",
@@ -733,7 +735,7 @@ describe("simpan: kuota, tutup, dan berakhir tidak sah ditolak dengan pesan kont
     for (const kuota of [null, 0, 301]) {
       await harapkan(simpan(admin, { programId: draf, perubahan: { status: "terbit", kuota } }), "invalid-argument", PESAN_KUOTA, String(kuota));
     }
-    await harapkan(simpan(admin, { programId: draf, perubahan: { status: "terbit" } }), "invalid-argument", PESAN_KUOTA, "tanpa kuota");
+    await harapkan(simpan(admin, { programId: draf, perubahan: { status: "terbit" } }), "invalid-argument", diLangkahPendaftaran(PESAN_KUOTA), "tanpa kuota");
     assert.equal((await bacaProgram(draf)).status, "draf");
 
     const seminar = await semaiProgram(idBaru("kuota-seminar"), { status: "draf", kuota: 0 }, SEMINAR_LAMA);
@@ -757,7 +759,7 @@ describe("simpan: kuota, tutup, dan berakhir tidak sah ditolak dengan pesan kont
     const pesan = "Kuota tentor harus bilangan bulat 1 sampai 300.";
     const blokir = (await aksi(admin, "kesiapan", { programId: siap })).blokir;
     assert.deepEqual(blokir, [{ kode: "kuotaTentor", pesan, langkah: "pendaftaran" }]);
-    await harapkan(simpan(admin, { programId: siap, perubahan: { status: "terbit" } }), "invalid-argument", pesan);
+    await harapkan(simpan(admin, { programId: siap, perubahan: { status: "terbit" } }), "invalid-argument", diLangkahPendaftaran(pesan));
     assert.equal((await bacaProgram(siap)).status, "draf");
 
     sah("simpan", await simpan(admin, { programId: siap, perubahan: { status: "terbit", ...tentor({ kuota: null, buka: null, tutup: null }) } }));
@@ -1245,7 +1247,7 @@ describe("simpan: transisi status", () => {
     test("ditolak bila kesiapan memblokir: butir pertama yang dilaporkan (program baru tanpa fase)", async () => {
       const { programId } = await simpan(admin, { jenis: "bimbel", perubahan: { judul: "Baru Kosong", kuota: 100 } });
       // Jenjang diperiksa lebih dulu daripada daftar kesiapan (A-164).
-      await harapkan(simpan(admin, { programId, perubahan: { status: "terbit" } }), "invalid-argument", pesanJenjang("peserta"));
+      await harapkan(simpan(admin, { programId, perubahan: { status: "terbit" } }), "invalid-argument", diLangkahPendaftaran(pesanJenjang("peserta")));
       const { pendaftaran } = await bacaProgram(programId);
       pendaftaran.peserta.jenjang = ["sma"];
       await harapkan(
@@ -1315,7 +1317,7 @@ describe("simpan: transisi status", () => {
         await harapkan(simpan(admin, { programId: id, perubahan: { status: "terbit", pendaftaran } }), "invalid-argument", pesanJenjang(peran));
       }
       const seminar = await semaiProgram(idBaru("terbit-jenjang-seminar"), { status: "draf", pendaftaran: pendaftaranTerbuka({ peserta: { info: "", pertanyaan: [], jenjang: [] } }) }, SEMINAR_LAMA);
-      await harapkan(simpan(admin, { programId: seminar, perubahan: { status: "terbit" } }), "invalid-argument", pesanJenjang("peserta"));
+      await harapkan(simpan(admin, { programId: seminar, perubahan: { status: "terbit" } }), "invalid-argument", diLangkahPendaftaran(pesanJenjang("peserta")));
       assert.equal((await bacaProgram(seminar)).status, "draf");
     });
 

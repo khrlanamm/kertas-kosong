@@ -92,7 +92,7 @@ const Verifikasi _verifikasiSah = Verifikasi(
   nama: 'Siti Aminah',
   peranLabel: 'Peserta',
   judulProgram: 'Bimbel Ayo Kuliah 2027',
-  periode: '1 Februari 2027 – 30 April 2027',
+  periode: '1 Februari 2027 sampai 30 April 2027',
   keterangan: 'Kehadiran 12 pertemuan',
   terbit: '2027-05-03',
 );
@@ -424,7 +424,7 @@ void main() {
     testWidgets('sah, tanpa akun: semua data publik tampil, tanpa menu akun; kode berstrip huruf kecil dinormalkan', (tester) async {
       final h = await _pasang(tester, awal: '/v/7k3m-9qx2-hc5v', masuk: false, verifikasi: {_kode: _verifikasiSah});
       expect(find.text('Sertifikat sah'), findsOneWidget);
-      for (final t in ['001/KK/2027', 'Siti Aminah', 'Peserta', 'Bimbel Ayo Kuliah 2027', '1 Februari 2027 – 30 April 2027', 'Kehadiran 12 pertemuan', '3 Mei 2027', '7K3M-9QX2-HC5V']) {
+      for (final t in ['001/KK/2027', 'Siti Aminah', 'Peserta', 'Bimbel Ayo Kuliah 2027', '1 Februari 2027 sampai 30 April 2027', 'Kehadiran 12 pertemuan', '3 Mei 2027', '7K3M-9QX2-HC5V']) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
       expect(find.byType(MenuAkun), findsNothing);
@@ -444,7 +444,7 @@ void main() {
           'Nama\nSiti Aminah',
           'Peran\nPeserta',
           'Program\nBimbel Ayo Kuliah 2027',
-          'Periode\n1 Februari 2027 – 30 April 2027',
+          'Periode\n1 Februari 2027 sampai 30 April 2027',
           'Keterangan\nKehadiran 12 pertemuan',
           'Tanggal terbit\n3 Mei 2027',
           'Kode\n7K3M-9QX2-HC5V',

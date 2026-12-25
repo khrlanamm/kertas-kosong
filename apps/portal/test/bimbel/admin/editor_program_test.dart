@@ -1185,7 +1185,7 @@ void main() {
     'jadwal': ['Belum ada pertemuan.', 'Isian cepat', 'Fase 1 (0/0)'],
     'poin': ['Poin dan absen', 'Poin hadir', 'Masa abstrak (hari)', 'Kembalikan bawaan'],
     'pemantauan': ['Belum ada pertemuan'],
-    'peringkat': ['Peringkat peserta', 'Hitung ulang peringkat', 'Belum ada skor'],
+    'peringkat': ['Peringkat peserta', 'Hitung ulang peringkat', 'Belum ada peserta yang punya poin'],
     'hadiah': ['Kampanye poin', 'Buat kampanye', 'Belum ada kampanye'],
     'kabar': ['Kabar dan formulir', 'Buat kabar', 'Belum ada kabar'],
     'sertifikat': ['Pengaturan', 'Siapkan', 'Tambahan', 'Daftar (0)', 'Pengaturan sertifikat', 'Templat nomor', 'Sertifikat bisa dibuka'],

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/halaman/bimbel/bersama/halaman_riwayat_poin.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
@@ -74,6 +75,36 @@ void main() {
     expect(find.descendant(of: catatan.first, matching: find.text('Fase 1 · Kelas B')), findsOneWidget);
     expect(find.descendant(of: catatan.first, matching: find.text('10 dasar + 2 bonus')), findsOneWidget);
     expect(find.descendant(of: catatan.first, matching: find.text('Salah catat')), findsOneWidget);
+  });
+
+  testWidgets('jumlah catatan di bawah nol tampil 0 seperti di beranda, dengan keterangannya; 0 dan 10 tanpa keterangan (A-216)', (tester) async {
+    Future<void> koreksi(int delta) => _pasang(
+      tester,
+      absen: [absenUji('A_pu_1', _uid)],
+      hadiah: const [],
+      koreksi: [Koreksi(id: 'k1', uid: _uid, delta: delta, alasan: 'Salah catat', waktu: DateTime.utc(2027, 3, 4))],
+    );
+    Finder total(String angka) => find.descendant(of: find.ancestor(of: find.text('Total'), matching: find.byType(Row)).first, matching: find.text(angka));
+    await koreksi(-25);
+    expect(total('0'), findsOneWidget);
+    expect(_di('Ringkasan', find.text('Jumlah catatan -15. Poin tampil 0 sampai jumlahnya di atas 0.')), findsOneWidget);
+    for (final (delta, angka) in [(-10, '0'), (0, '10')]) {
+      await koreksi(delta);
+      expect(total(angka), findsOneWidget, reason: '$delta');
+      expect(find.textContaining('Jumlah catatan'), findsNothing, reason: '$delta');
+    }
+  });
+
+  testWidgets('peserta tidak melihat siapa panitia yang memberi hadiah atau koreksi (A-216)', (tester) async {
+    await _pasang(
+      tester,
+      hadiah: [Hadiah(id: 'kam-1_$_uid', uid: _uid, kampanyeId: 'kam-1', judul: 'Juara', poin: 5, olehUid: 'u-rina', waktu: DateTime.utc(2027, 3, 5))],
+      koreksi: [Koreksi(id: 'k1', uid: _uid, delta: -3, alasan: 'Salah catat', olehUid: 'u-rina', waktu: DateTime.utc(2027, 3, 4))],
+      tambahan: (r) => r.isiProfilTerbaru('u-rina', Pengguna.dariMap('u-rina', const {'nama': 'Rina Panitia'})),
+    );
+    expect(find.text('Salah catat'), findsOneWidget);
+    expect(find.textContaining('Oleh'), findsNothing);
+    expect(find.textContaining('Rina'), findsNothing);
   });
 
   testWidgets('saringan jenis dan Tampilkan lebih banyak', (tester) async {

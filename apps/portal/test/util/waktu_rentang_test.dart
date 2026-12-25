@@ -20,6 +20,13 @@ void main() {
     expect(formatRentangSingkat(mulai, DateTime.utc(2027, 3, 14, 16, 59)), '1 Mar 2027, 08.00 sampai 14 Mar 2027, 23.59\u00a0WIB');
   });
 
+  test('waktuCsv: tanggal dan jam WIB yang dibaca Excel sebagai tanggal, dan urut abjadnya sama dengan urut waktu', () {
+    expect(waktuCsv(DateTime.utc(2026, 12, 31, 23, 30)), '2027-01-01 06:30');
+    expect(waktuCsv(mulai), '2027-03-01 08:00');
+    final urut = [mulai, DateTime.utc(2026, 12, 31, 23, 30), selesai, DateTime.utc(2027, 10, 2, 5)]..sort();
+    expect([for (final w in urut) waktuCsv(w)], [for (final w in urut) waktuCsv(w)]..sort());
+  });
+
   test('batas hari mengikuti WIB, bukan UTC', () {
     // 23.00 WIB 31 Desember sampai 01.00\u00a0WIB 1 Januari: di UTC masih hari yang sama.
     expect(

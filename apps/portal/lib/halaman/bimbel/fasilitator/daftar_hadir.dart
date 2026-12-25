@@ -461,7 +461,9 @@ class _BarisHadirState extends State<_BarisHadir> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final a = widget.absen;
-    final salah = uraiBonus(_pengendali.text, widget.bonusMaks) == null;
+    // Bonus tersimpan yang melebihi batas (batasnya diturunkan sesudah bonus diberi) bukan kesalahan yang perlu dibetulkan: baris yang
+    // tidak diubah tidak ikut dikirim.
+    final salah = _pengendali.text.trim() != '${a.poinBonus}' && uraiBonus(_pengendali.text, widget.bonusMaks) == null;
     // Keterangan sekunder dalam satu baris redup; hanya penanda khusus (lintas kelas, manual) yang berupa label.
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

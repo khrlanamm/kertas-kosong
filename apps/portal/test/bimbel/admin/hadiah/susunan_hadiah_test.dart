@@ -86,6 +86,23 @@ void main() {
     expect(galatKepala(judul: 'Juara', keterangan: ''), isEmpty);
   });
 
+  test('galatTeksPoin membaca isian seperti yang diketik (A-216)', () {
+    final hasil = {for (final teks in ['', ' ', '2,5', '2.5', '-', '-3', '0', '1', ' 7 ', '1000', '1001']) teks: galatTeksPoin(teks)};
+    expect(hasil, {
+      '': 'Isi poin.',
+      ' ': 'Isi poin.',
+      '2,5': 'Isi bilangan bulat.',
+      '2.5': 'Isi bilangan bulat.',
+      '-': 'Isi bilangan bulat.',
+      '-3': 'Minimal 1.',
+      '0': 'Minimal 1.',
+      '1': null,
+      ' 7 ': null,
+      '1000': null,
+      '1001': 'Maksimal 1000.',
+    });
+  });
+
   test('barisDariHadiah memberi nama dari pendaftar; yang bukan peserta lagi ditandai', () {
     final p = pendaftarContoh(nama: 'peserta dewasa gap year, diterima berkelas');
     final baris = barisDariHadiah([_h(p.uid, 10), _h('hilang', 5)], [p]);

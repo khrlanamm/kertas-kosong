@@ -8,10 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart' show BerkasJawaban, IsianKabar;
-import 'package:portal/data/bimbel/model_presensi.dart' show Skor;
+import 'package:portal/data/bimbel/model_presensi.dart' show Hadiah, Koreksi, Skor;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show JenisProgram, Pengguna, StatusPendaftar;
-import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show IsiProfil, MemuatBagian;
+import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show IsiHadiah, IsiKoreksi, IsiPoin, IsiProfil, MemuatBagian;
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/kartu_bagian.dart';
@@ -89,6 +89,26 @@ void main() {
     await pasangDataSaya(tester, isi: isiKosong, admin: true);
     expect(jenis('Admin'), findsOneWidget);
     expect(jenis('Anggota'), findsNothing);
+  });
+
+  testWidgets('poin ribuan ditulis dengan titik di semua bagian poin (A-216)', (tester) async {
+    const uid = uidPesertaContoh;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [
+              const IsiPoin(skor: Skor(uid: uid, nama: 'Rani P.', poin: 2030, hadir: 3, hadiah: 3000, koreksi: -1000), posisi: null, peringkatGagal: false),
+              const IsiKoreksi(daftar: [Koreksi(id: 'k1', uid: uid, delta: -1000, alasan: 'Salah catat'), Koreksi(id: 'k2', uid: uid, delta: 1000, alasan: 'Membantu panitia')]),
+              const IsiHadiah(daftar: [Hadiah(id: 'h1', uid: uid, kampanyeId: 'kam-1', judul: 'Juara Tryout', poin: 1000)]),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final teks in ['2.030', '3.000', '-1.000', 'Kurang 1.000 poin', 'Tambah 1.000 poin', 'Juara Tryout: 1.000 poin']) {
+      expect(find.text(teks), findsOneWidget, reason: teks);
+    }
   });
 
   group('semua bagian', () {
