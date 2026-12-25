@@ -2467,7 +2467,8 @@ const apa: Pemeriksa = () => undefined;
 function larik(item: Pemeriksa, min: number, maks: number, kunciUnik?: string | true): Pemeriksa {
   return (v, j, g) => {
     if (!Array.isArray(v)) return void g.push(`${j}: harus larik`);
-    if (v.length < min || v.length > maks) g.push(`${j}: jumlah harus ${min}..${maks}`);
+    // Jumlah yang salah langsung ditolak: isi larik yang terlalu panjang tidak diperiksa butir demi butir.
+    if (v.length < min || v.length > maks) return void g.push(`${j}: jumlah harus ${min}..${maks}`);
     v.forEach((x, i) => item(x, `${j}[${i}]`, g));
     if (kunciUnik !== undefined) {
       const kunci = v.map((x) => (kunciUnik === true ? x : adalahObjek(x) ? x[kunciUnik] : undefined));
@@ -2485,7 +2486,9 @@ function objek(kolom: Record<string, Pemeriksa>): Pemeriksa {
       } else p(v[k], `${j}.${k}`, g);
     }
     // Object.hasOwn, bukan `in`: kunci seperti constructor, toString, dan __proto__ tidak boleh lolos sebagai kunci dikenal.
-    for (const k of Object.keys(v)) if (!Object.hasOwn(kolom, k)) g.push(`${j}.${k}: kunci tidak dikenal`);
+    // Cukup kunci asing pertama yang disebut, supaya jumlah galat tidak mengikuti ukuran masukan.
+    const asing = Object.keys(v).find((k) => !Object.hasOwn(kolom, k));
+    if (asing !== undefined) g.push(`${j}.${asing}: kunci tidak dikenal`);
   };
 }
 const tId = teks(1, BATAS.idDokumenMaks, RE_ID_AMAN);
@@ -2660,7 +2663,7 @@ function peta(kunci: RegExp, nilai: Pemeriksa, maks: number): Pemeriksa {
   return (v, j, g) => {
     if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
     const isi = Object.entries(v);
-    if (isi.length > maks) g.push(`${j}: paling banyak ${maks} butir`);
+    if (isi.length > maks) return void g.push(`${j}: paling banyak ${maks} butir`);
     for (const [k, x] of isi) {
       if (!kunci.test(k)) g.push(`${j}.${k}: kunci tidak sah`);
       else nilai(x, `${j}.${k}`, g);
@@ -3619,13 +3622,9 @@ const KUNCI_KHAS_ABSEN_BIMBEL = ["poin", "lintas", "totalPoin", "peringkat"];
 
 function perubahanProgram(v: unknown, j: string, g: string[]) {
   if (!adalahObjek(v)) return void g.push(`${j}: harus objek`);
-  for (const [k, x] of Object.entries(v)) {
-    if (!(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k)) {
-      g.push(`${j}.${k}: kunci tidak dikenal`);
-      continue;
-    }
-    KOLOM_PROGRAM[k](x, `${j}.${k}`, g);
-  }
+  const asing = Object.keys(v).find((k) => !(KUNCI_PERUBAHAN_PROGRAM as readonly string[]).includes(k));
+  if (asing !== undefined) return void g.push(`${j}.${asing}: kunci tidak dikenal`);
+  for (const [k, x] of Object.entries(v)) KOLOM_PROGRAM[k](x, `${j}.${k}`, g);
 }
 
 /** Foto profil dari klien: isi diperiksa server (`dekodeFotoBase64`, tanda tangan berkas). */
