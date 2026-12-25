@@ -11,11 +11,13 @@ import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 
+import '../bantu/bantu_csv.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
+import 'pendaftar/bantu_seleksi.dart' show buatPeserta;
 
 // Tes langkah Pemantauan: hitungan kesiapan, tabel kehadiran (memuat malas, saring, CSV), reset kunci percobaan, keadaan
 // memuat dan galat, dan tampilan pada empat ukuran layar dan dua skala teks.
@@ -471,8 +473,8 @@ void main() {
       expect(unduh.berkas.single.mime, 'text/csv');
       final baris = unduh.baris(0);
       expect(baris, hasLength(7));
-      expect(baris.first, 'Kelas;Mapel;Fase;Judul;Mulai;Selesai;Status;Absen pernah dibuka;Hadir;Lintas kelas;Manual');
-      expect(baris[1], startsWith('A;Penalaran Umum;1;;'));
+      expect(baris.first, 'Kelas;Mapel;Fase;Judul;Mulai (WIB);Selesai (WIB);Status;Absen pernah dibuka;Hadir;Lintas kelas;Manual');
+      expect(baris[1], startsWith('A;Penalaran Umum;1;;2027-03-01 11:00;2027-03-01 13:00;'), reason: 'tanggal yang bisa diurutkan di Excel');
       expect(baris[1], endsWith(';Ya;3;1;1'));
       expect(baris[2], contains(';Absen terbuka;Ya;1;0;0'));
       expect(baris[3], endsWith(';Ya;0;0;0'));
@@ -502,22 +504,56 @@ void main() {
       expect(unduh.baris(0).skip(1).every((b) => b.contains(';2;')), isTrue);
     });
 
-    testWidgets('Unduh CSV kehadiran: per peserta per pertemuan dengan nama tampil dan sel berbahaya diberi tanda petik', (tester) async {
+    testWidgets('Unduh CSV kehadiran: per peserta per pertemuan dengan identitas, waktu yang bisa diurutkan, dan sel berbahaya diberi tanda petik', (tester) async {
       final unduh = _Unduhan();
       final repo = _repo()
-        ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30), _skor('u2', '=HYPERLINK("x")', 20)]);
+        ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30), _skor('u2', '=HYPERLINK("x")', 20), _skor('u3', 'Siti A.', 10)])
+        ..isiPendaftarProgram(_pid, [
+          buatPeserta('u1', nama: 'Siti Aminah', status: 'diterima', kelas: 'A', sekolah: 'SMAN 1 Contoh'),
+          buatPeserta('u2', nama: '=HYPERLINK("x")', status: 'diterima', kelas: 'B'),
+          buatPeserta('u3', nama: 'Siti Anjani', status: 'menunggu'),
+        ]);
       await _pasang(tester, repo: repo, unduhan: unduh);
       await ketuk(tester, _tombol('Unduh CSV kehadiran'));
       expect(unduh.berkas.single.nama, 'kehadiran-Bimbel-UTBK-Angkatan-Contoh.csv');
       final baris = unduh.baris(0);
-      expect(baris.first, 'Kelas pertemuan;Mapel;Fase;Nama;Kelas peserta;Lintas kelas;Cara hadir;Waktu hadir;Poin dasar;Bonus');
+      expect(
+        baris.first,
+        'Kelas pertemuan;Mapel;Fase;Nama lengkap;Email;Sekolah atau kampus;Nama di papan;Kelas peserta;Lintas kelas;Cara hadir;Waktu hadir (WIB);Poin dasar;Poin bonus',
+      );
       // 3 absen A_pu_1 + 1 absen A_ppu_1.
       expect(baris, hasLength(5));
-      expect(baris[1], startsWith('A;Penalaran Umum;1;Siti A.;A;Tidak;Kode;'));
-      expect(baris[2], contains(';"\'=HYPERLINK(""x"")";B;Ya;Kode;'));
-      expect(baris[3], contains(';(tanpa nama);A;Tidak;Dicatat panitia;'));
-      expect(baris[4], contains('Pengetahuan dan Pemahaman Umum;1;Siti A.;'));
+      expect(baris[1], 'A;Penalaran Umum;1;Siti Aminah;u1@contoh.id;SMAN 1 Contoh;Siti A.;A;Tidak;Kode;2027-03-01 12:01;10;0');
+      expect(baris[2], contains(';"\'=HYPERLINK(""x"")";u2@contoh.id;SMA Contoh 1;"\'=HYPERLINK(""x"")";B;Ya;Kode;'));
+      expect(baris[3], 'A;Penalaran Umum;1;;;;Siti A.;A;Tidak;Dicatat panitia;2027-03-01 12:03;10;0', reason: 'bukan peserta diterima lagi: nama papannya saja');
+      expect(baris[4], contains('Pengetahuan dan Pemahaman Umum;1;Siti Aminah;'));
       expect(baris.join('\n'), isNot(contains('uid')), reason: 'uid tidak ikut diekspor');
+    });
+
+    testWidgets('nama lengkap yang gagal dimuat: kehadiran tetap diunduh dengan nama papan, dan admin diberi tahu', (tester) async {
+      final unduh = _Unduhan();
+      final repo = _repo()
+        ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30)])
+        ..gagal(KunciRepo.pendaftarProgram(_pid), GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await _pasang(tester, repo: repo, unduhan: unduh);
+      await ketuk(tester, _tombol('Unduh CSV kehadiran'));
+      final pertama = petaCsv(unduh.berkas.single.isi).first;
+      expect([pertama['Nama lengkap'], pertama['Email'], pertama['Sekolah atau kampus'], pertama['Nama di papan']], ['', '', '', 'Siti A.']);
+      expect(find.text('Berkas diunduh, tetapi nama peserta belum bisa dimuat.'), findsOneWidget);
+    });
+
+    testWidgets('hadir pada menit yang sama diurut menurut nama lengkap', (tester) async {
+      final unduh = _Unduhan();
+      final repo = _repo(pertemuan: [_pt('A', 'pu', 1)], isiAbsen: false)
+        ..isiAbsenPertemuan(_pid, 'A_pu_1', [_absen('A_pu_1', 'u1'), _absen('A_pu_1', 'u2')])
+        ..isiPeringkat(_pid, [_skor('u1', 'Muhammad R.', 30), _skor('u2', 'Muhammad R.', 20)])
+        ..isiPendaftarProgram(_pid, [
+          buatPeserta('u1', nama: 'Muhammad Rizky', status: 'diterima', kelas: 'A'),
+          buatPeserta('u2', nama: 'Muhammad Rafi', status: 'diterima', kelas: 'A'),
+        ]);
+      await _pasang(tester, repo: repo, unduhan: unduh);
+      await ketuk(tester, _tombol('Unduh CSV kehadiran'));
+      expect([for (final b in petaCsv(unduh.berkas.single.isi)) b['Email']], ['u2@contoh.id', 'u1@contoh.id']);
     });
 
     testWidgets('Unduh CSV kehadiran tanpa satu pun absen tidak mengunduh', (tester) async {

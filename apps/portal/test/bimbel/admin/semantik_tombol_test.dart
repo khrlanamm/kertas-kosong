@@ -197,7 +197,7 @@ void main() {
         SelJadwal(keadaan: const KeadaanSel(id: 'A_pu_1', ada: true), nama: 'Kelas A, Mapel PU, Fase 1', padaTekan: kosong),
         'Kelas A, Mapel PU, Fase 1. belum dijadwalkan',
       ),
-      ('BarisPeringkat', BarisPeringkat(baris: susunPapan([const Skor(uid: 'u1', nama: 'Budi')]).single, padaKoreksi: kosong), 'Koreksi poin Budi'),
+      ('BarisPeringkat', BarisPeringkat(baris: susunPapan([const Skor(uid: 'u1', nama: 'Budi')]).single, identitas: null, padaKoreksi: kosong), 'Koreksi poin Budi'),
       ('PilihanPertemuan', PilihanPertemuan(judul: 'Penalaran Umum', keterangan: 'Kelas A', terpilih: false, onPilih: kosong), 'Penalaran Umum. Kelas A'),
       ('KotakNomor', KotakNomor(nomor: 3, keterangan: 'Draf', onTap: kosong), 'Soal 3, Draf'),
       ('MerekTautan', MerekTautan(padaKetuk: kosong), 'Komunitas Kertas Kosong, ke beranda'),

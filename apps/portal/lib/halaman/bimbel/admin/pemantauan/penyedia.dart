@@ -46,6 +46,9 @@ String namaBerkasAman(String judul) {
   return aman.isEmpty ? 'program' : aman;
 }
 
+/// Berkasnya terunduh, tetapi kolom nama lengkap, email, atau nama di papannya kosong karena bacaannya gagal.
+const String pesanNamaBelumDimuat = 'Berkas diunduh, tetapi nama peserta belum bisa dimuat.';
+
 /// Unduh CSV lewat [pengunduhProvider]. Mengembalikan true bila berhasil; bila gagal (mis. bukan web) menampilkan pesan.
 Future<bool> unduhCsv(BuildContext context, WidgetRef ref, String namaBerkas, String isi) async {
   try {

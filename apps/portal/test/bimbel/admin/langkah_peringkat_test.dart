@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/halaman/bimbel/admin/langkah_peringkat.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
@@ -11,14 +12,17 @@ import 'package:portal/halaman/bimbel/admin/peringkat/susunan_peringkat.dart';
 import 'package:portal/data/bimbel/model_program.dart' show TampilNama;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
+import '../bantu/bantu_csv.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
+import 'pendaftar/bantu_seleksi.dart' show buatPeserta;
 
-// Tes langkah Peringkat: papan (urut, seri, pencarian, kelas), koreksi poin (payload, id idempoten, galat), hitung ulang
-// berhalaman, catatan nama tampil, CSV, keadaan memuat dan galat, dan tampilan pada empat ukuran dan dua skala teks.
+// Tes langkah Peringkat: papan (urut, seri, pencarian, kelas), identitas peserta, koreksi poin (payload, id idempoten, galat),
+// hitung ulang berhalaman, catatan nama tampil, CSV, keadaan memuat dan galat, dan tampilan pada empat ukuran dan dua skala teks.
+// Tes yang tidak mengisi pendaftar memeriksa papan selama daftar pendaftarnya belum termuat.
 
 const String _pid = idProgramContoh;
 final DateTime _sekarang = DateTime.utc(2027, 3, 1, 5);
@@ -34,16 +38,45 @@ List<Skor> _papan() => [
   _skor('u-citra', 'Citra R.', 40, hadir: 4, kelas: 'B'),
 ];
 
+/// Nama lengkap peserta di balik [_papan].
+List<PendaftarProgram> _pendaftar() => [
+  buatPeserta('u-dewi', nama: 'Dewi Kartika', status: 'diterima', kelas: 'B'),
+  buatPeserta('u-budi', nama: 'Budi Santoso', status: 'diterima', kelas: 'A'),
+  buatPeserta('u-ani', nama: 'Ani Pratiwi', status: 'diterima', kelas: 'A'),
+  buatPeserta('u-citra', nama: 'Citra Rahma', status: 'diterima', kelas: 'B'),
+];
+
 class _Unduhan {
   final List<({String nama, String isi, String mime})> berkas = [];
 
   Future<void> panggil(String nama, String isi, {String mime = 'text/plain'}) async => berkas.add((nama: nama, isi: isi, mime: mime));
 }
 
-FakeRepoBimbel _repo({List<Skor>? skor, Map<String, List<Skor>> perKelas = const {}, Map<String, Object?> programTimpa = const {}}) {
+/// Aliran pendaftar berhenti sesudah gagal, seperti Firestore: daftarnya baru datang bila alirannya dibuka lagi.
+class _RepoPendaftarGagalDulu extends FakeRepoBimbel {
+  _RepoPendaftarGagalDulu(this.pendaftar);
+
+  final List<PendaftarProgram> pendaftar;
+  bool _pernahDibuka = false;
+
+  @override
+  Stream<List<PendaftarProgram>> pantauPendaftarProgram(String pid) {
+    if (_pernahDibuka) return Stream.value(pendaftar);
+    _pernahDibuka = true;
+    return Stream.error(GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+  }
+}
+
+FakeRepoBimbel _repo({
+  List<Skor>? skor,
+  Map<String, List<Skor>> perKelas = const {},
+  Map<String, Object?> programTimpa = const {},
+  List<PendaftarProgram>? pendaftar,
+}) {
   final r = FakeRepoBimbel()
     ..isiProgram(_pid, programUbah(timpa: programTimpa))
     ..isiPeringkat(_pid, skor ?? _papan());
+  if (pendaftar != null) r.isiPendaftarProgram(_pid, pendaftar);
   for (final e in perKelas.entries) {
     r.isiPeringkat(_pid, e.value, kelas: e.key);
   }
@@ -95,6 +128,8 @@ Future<void> _pasang(
   }
 }
 
+const String _labelCari = 'Cari nama atau email peserta';
+
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
 Finder _kolom(String label) => find.widgetWithText(TextField, label);
 
@@ -106,6 +141,9 @@ List<String> _urutanNama(WidgetTester tester) {
   }
   return hasil;
 }
+
+Finder _diBaris(String uid, String teks) => find.descendant(of: find.byKey(ValueKey('peringkat-$uid')), matching: find.text(teks));
+Finder _diDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.text(teks));
 
 /// Tombol "Koreksi poin" milik baris [uid].
 Finder _koreksiUntuk(String uid) => find.descendant(of: find.byKey(ValueKey('peringkat-$uid')), matching: find.text('Koreksi poin'));
@@ -144,16 +182,16 @@ void main() {
     testWidgets('nama kosong tampil "(tanpa nama)" dan kelas kosong "Tanpa kelas"', (tester) async {
       await _pasang(tester, repo: _repo(skor: [Skor.dariMap('u1', {'nama': '  ', 'poin': 5})]));
       expect(find.text('(tanpa nama)'), findsOneWidget);
-      expect(find.text('Kelas Tanpa kelas'), findsOneWidget);
+      expect(find.text('Tanpa kelas'), findsOneWidget);
     });
 
     testWidgets('pencarian menyaring menurut nama tanpa mengubah nomor peringkat', (tester) async {
       await _pasang(tester, repo: _repo());
-      await isi(tester, _kolom('Cari nama peserta'), 'dEw');
+      await isi(tester, _kolom(_labelCari), 'dEw');
       expect(_urutanNama(tester), ['Dewi K.']);
       expect(tester.widget<BarisPeringkat>(find.byType(BarisPeringkat)).baris.peringkat, 4);
       expect(find.text('Menampilkan 1 dari 4 peserta.'), findsOneWidget);
-      await isi(tester, _kolom('Cari nama peserta'), 'zzz');
+      await isi(tester, _kolom(_labelCari), 'zzz');
       expect(find.text('Tidak ada nama yang cocok'), findsOneWidget);
       await ketuk(tester, find.byTooltip('Hapus pencarian'));
       expect(find.byType(BarisPeringkat), findsNWidgets(4));
@@ -162,7 +200,7 @@ void main() {
     testWidgets('kolom cari dibacakan dengan namanya saja', (tester) async {
       final semantik = tester.ensureSemantics();
       await _pasang(tester, repo: _repo());
-      expect(namaKolomTerbaca(tester, _kolom('Cari nama peserta')), 'Cari nama peserta');
+      expect(namaKolomTerbaca(tester, _kolom(_labelCari)), _labelCari);
       semantik.dispose();
     });
 
@@ -185,6 +223,71 @@ void main() {
       final banyak = [for (var i = 0; i < 300; i++) _skor('u$i', 'Peserta $i', 300 - i)];
       await _pasang(tester, repo: _repo(skor: banyak));
       expect(find.textContaining('Hanya 300 peringkat teratas'), findsOneWidget);
+    });
+  });
+
+  group('identitas peserta (A-216)', () {
+    // Dua "Muhammad R." di kelas yang sama, dan satu orang yang sudah bukan peserta lagi.
+    FakeRepoBimbel kembar() => _repo(
+      skor: [_skor('u-rizky', 'Muhammad R.', 40), _skor('u-rafi', 'Muhammad R.', 30), _skor('u-lama', 'Eko P.', 20)],
+      pendaftar: [
+        buatPeserta('u-rizky', nama: 'Muhammad Rizky', status: 'diterima', kelas: 'A', email: 'rizky@contoh.id'),
+        buatPeserta('u-rafi', nama: 'Muhammad Rafi', status: 'diterima', kelas: 'A', email: 'rafi@contoh.id'),
+      ],
+    );
+
+    testWidgets('dua nama papan yang sama terbaca berbeda di daftar, di dialog koreksi, dan di pesan sesudahnya', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaPresensi, {'poin': 35}, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+      await _pasang(tester, repo: kembar(), fungsi: fungsi);
+      expect(_diBaris('u-rizky', 'Muhammad Rizky'), findsOneWidget);
+      expect(_diBaris('u-rizky', 'Kelas A · di papan: Muhammad R. · rizky@contoh.id'), findsOneWidget);
+      expect(_diBaris('u-rafi', 'Muhammad Rafi'), findsOneWidget);
+      expect(_diBaris('u-rafi', 'Kelas A · di papan: Muhammad R. · rafi@contoh.id'), findsOneWidget);
+      expect(_diBaris('u-lama', 'Eko P.'), findsOneWidget, reason: 'bukan peserta lagi: nama papannya saja');
+      expect(_diBaris('u-lama', 'Kelas A'), findsOneWidget);
+
+      await ketuk(tester, _koreksiUntuk('u-rafi'));
+      expect(_diDialog('Muhammad Rafi'), findsOneWidget);
+      expect(_diDialog('Kelas A · di papan: Muhammad R. · rafi@contoh.id'), findsOneWidget);
+      expect(_diDialog('Poin sekarang: 30'), findsOneWidget);
+      await isi(tester, _kolom('Perubahan poin'), '5');
+      await isi(tester, _kolom('Alasan'), 'Bonus');
+      await ketuk(tester, find.text('Simpan koreksi'));
+      expect(_panggilanKoreksi(fungsi, 0).data['uid'], 'u-rafi');
+      expect(find.text('Koreksi disimpan. Poin Muhammad Rafi sekarang 35.'), findsOneWidget);
+    });
+
+    testWidgets('pencarian menemukan nama lengkap, email, dan nama papan', (tester) async {
+      await _pasang(tester, repo: kembar());
+      for (final (kueri, uid) in [('rizky', ['u-rizky']), ('muhammad rafi', ['u-rafi']), ('RAFI@contoh', ['u-rafi']), ('eko p.', ['u-lama']), ('muhammad', ['u-rizky', 'u-rafi'])]) {
+        await isi(tester, _kolom(_labelCari), kueri);
+        expect([for (final b in tester.widgetList<BarisPeringkat>(find.byType(BarisPeringkat))) b.baris.skor.uid], uid, reason: kueri);
+      }
+    });
+
+    testWidgets('program dengan nama lengkap di papan: nama papan tidak ditulis dua kali', (tester) async {
+      final repo = _repo(
+        programTimpa: {'tampilNama': 'lengkap'},
+        skor: [_skor('u1', 'Siti Aminah', 10)],
+        pendaftar: [buatPeserta('u1', nama: 'Siti Aminah', status: 'diterima', kelas: 'A')],
+      );
+      await _pasang(tester, repo: repo);
+      expect(_diBaris('u1', 'Kelas A · u1@contoh.id'), findsOneWidget);
+      expect(find.textContaining('di papan:'), findsNothing);
+    });
+
+    testWidgets('nama lengkap yang gagal dimuat tidak menahan papan, dan Segarkan memuatnya lagi', (tester) async {
+      final repo = _RepoPendaftarGagalDulu([buatPeserta('u-rizky', nama: 'Muhammad Rizky', status: 'diterima', kelas: 'A')])
+        ..isiProgram(_pid, programUbah())
+        ..isiPeringkat(_pid, [_skor('u-rizky', 'Muhammad R.', 40), _skor('u-rafi', 'Muhammad R.', 30), _skor('u-lama', 'Eko P.', 20)]);
+      await _pasang(tester, repo: repo);
+      expect(_urutanNama(tester), ['Muhammad R.', 'Muhammad R.', 'Eko P.']);
+      expect(_diBaris('u-rizky', 'Muhammad R.'), findsOneWidget);
+      const catatan = 'Nama lengkap dan email peserta belum bisa dimuat. Tekan "Segarkan" untuk mencoba lagi.';
+      expect(find.text(catatan), findsOneWidget);
+      await ketuk(tester, _tombol('Segarkan'));
+      expect(_diBaris('u-rizky', 'Muhammad Rizky'), findsOneWidget);
+      expect(find.text(catatan), findsNothing);
     });
   });
 
@@ -421,28 +524,82 @@ void main() {
   });
 
   group('ekspor CSV', () {
-    testWidgets('mengunduh semua baris berurutan dengan poin tampil', (tester) async {
+    const kepala =
+        'Peringkat;Nama lengkap;Email;Nama di papan;Kelas;Total poin;Jumlah hadir;Jumlah lintas kelas;'
+        'Poin kehadiran;Poin bonus;Poin abstrak;Poin hadiah;Poin koreksi';
+
+    testWidgets('mengunduh semua baris berurutan dengan identitas dan poin asli yang bisa dijumlahkan', (tester) async {
       final unduh = _Unduhan();
-      final repo = _repo(skor: [..._papan(), _skor('u-x', '=SUM(1)', -2, hadir: 0)]);
+      final repo = _repo(
+        skor: [..._papan(), _skor('u-x', '=SUM(1)', -15, hadir: 1, koreksi: -25)],
+        pendaftar: [..._pendaftar(), buatPeserta('u-x', nama: '=SUM(1)', status: 'diterima', kelas: 'A')],
+      );
       await _pasang(tester, repo: repo, unduhan: unduh);
       await ketuk(tester, _tombol('Unduh CSV'));
       expect(unduh.berkas.single.nama, 'peringkat-Bimbel-UTBK-Angkatan-Contoh.csv');
       expect(unduh.berkas.single.mime, 'text/csv');
-      final baris = unduh.berkas.single.isi.split('\n');
-      expect(baris, [
-        'Peringkat;Nama;Kelas;Poin;Hadir;Lintas kelas;Bonus;Abstrak;Hadiah;Koreksi',
-        '1;Ani P.;A;55;4;0;0;5;0;0',
-        '2;Citra R.;B;40;4;0;0;0;0;0',
-        '2;Budi S.;A;40;3;1;5;0;0;-5',
-        '4;Dewi K.;B;10;1;0;0;0;0;0',
-        "5;'=SUM(1);A;0;0;0;0;0;0;0",
+      expect(unduh.berkas.single.isi.split('\n'), [
+        kepala,
+        '1;Ani Pratiwi;u-ani@contoh.id;Ani P.;A;55;4;0;50;0;5;0;0',
+        '2;Citra Rahma;u-citra@contoh.id;Citra R.;B;40;4;0;40;0;0;0;0',
+        '2;Budi Santoso;u-budi@contoh.id;Budi S.;A;40;3;1;40;5;0;0;-5',
+        '4;Dewi Kartika;u-dewi@contoh.id;Dewi K.;B;10;1;0;10;0;0;0;0',
+        "5;'=SUM(1);u-x@contoh.id;'=SUM(1);A;-15;1;0;10;0;0;0;-25",
       ]);
+      for (final b in petaCsv(unduh.berkas.single.isi)) {
+        int angka(String kolom) => int.parse(b[kolom]!);
+        final jumlah = ['Poin kehadiran', 'Poin bonus', 'Poin abstrak', 'Poin hadiah', 'Poin koreksi'].map(angka).reduce((x, y) => x + y);
+        expect(angka('Total poin'), jumlah, reason: b['Nama lengkap']);
+      }
+      expect(find.textContaining('belum bisa dimuat'), findsNothing);
+    });
+
+    testWidgets('peserta yang belum pernah hadir ikut di bawah papan tanpa nomor peringkat, mengikuti filter kelas', (tester) async {
+      final unduh = _Unduhan();
+      final repo = _repo(
+        perKelas: {'B': [_skor('u-citra', 'Citra R.', 40, kelas: 'B'), _skor('u-dewi', 'Dewi K.', 10, kelas: 'B')]},
+        pendaftar: [
+          ..._pendaftar(),
+          buatPeserta('u-gita', nama: 'Gita Lestari', status: 'diterima', kelas: 'B'),
+          buatPeserta('u-fajar', nama: 'Fajar Hidayat', status: 'diterima', kelas: 'A'),
+          buatPeserta('u-tunggu', nama: 'Hana Menunggu'),
+        ],
+      );
+      await _pasang(tester, repo: repo, unduhan: unduh);
+      await ketuk(tester, _tombol('Unduh CSV'));
+      expect(unduh.berkas.single.isi.split('\n').skip(5), [
+        ';Fajar Hidayat;u-fajar@contoh.id;;A;0;0;0;0;0;0;0;0',
+        ';Gita Lestari;u-gita@contoh.id;;B;0;0;0;0;0;0;0;0',
+      ]);
+      await ketuk(tester, find.widgetWithText(ChoiceChip, 'Kelas B'));
+      await ketuk(tester, _tombol('Unduh CSV'));
+      expect([for (final b in petaCsv(unduh.berkas.last.isi)) b['Nama lengkap']], ['Citra Rahma', 'Dewi Kartika', 'Gita Lestari']);
+    });
+
+    testWidgets('300 skor terbaca: yang tidak ada di papan tidak disebut belum punya poin', (tester) async {
+      final unduh = _Unduhan();
+      final repo = _repo(
+        skor: [for (var i = 0; i < 300; i++) _skor('u$i', 'Peserta $i', 300 - i)],
+        pendaftar: [buatPeserta('u-301', nama: 'Peserta Terakhir', status: 'diterima', kelas: 'A')],
+      );
+      await _pasang(tester, repo: repo, unduhan: unduh);
+      await ketuk(tester, _tombol('Unduh CSV'));
+      expect(unduh.berkas.single.isi.split('\n'), hasLength(301));
+      expect(unduh.berkas.single.isi, isNot(contains('Peserta Terakhir')));
+    });
+
+    testWidgets('nama lengkap yang belum termuat: berkas tetap diunduh dengan nama papan, dan admin diberi tahu', (tester) async {
+      final unduh = _Unduhan();
+      await _pasang(tester, repo: _repo(), unduhan: unduh);
+      await ketuk(tester, _tombol('Unduh CSV'));
+      expect(unduh.berkas.single.isi.split('\n')[1], '1;;;Ani P.;A;55;4;0;50;0;5;0;0');
+      expect(find.text('Berkas diunduh, tetapi nama peserta belum bisa dimuat.'), findsOneWidget);
     });
 
     testWidgets('ekspor tidak terpengaruh pencarian', (tester) async {
       final unduh = _Unduhan();
       await _pasang(tester, repo: _repo(), unduhan: unduh);
-      await isi(tester, _kolom('Cari nama peserta'), 'Ani');
+      await isi(tester, _kolom(_labelCari), 'Ani');
       await ketuk(tester, _tombol('Unduh CSV'));
       expect(unduh.berkas.single.isi.split('\n'), hasLength(5));
     });

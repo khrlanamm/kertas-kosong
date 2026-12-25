@@ -1,7 +1,12 @@
+import '../../../../data/bimbel/kontrak.dart' show Kontrak;
+import '../../../../data/bimbel/model_anggota.dart' show PendaftarProgram;
 import '../../../../data/bimbel/model_presensi.dart';
 import '../../../../data/bimbel/model_program.dart' show TampilNama;
 import '../../../../util/bimbel/peringkat.dart';
+import '../../../../util/saring.dart' show cocokCari;
+import '../hadiah/susunan_hadiah.dart' show pesertaDiterima;
 import '../pemantauan/hitungan.dart' show barisCsvBerangka;
+import '../pendaftar/saring.dart' show IdentitasPeserta;
 
 // Susunan papan peringkat admin dan CSV-nya. Semua fungsi murni; urutan dan peringkat memakai util/bimbel/peringkat.dart.
 
@@ -16,35 +21,75 @@ List<BarisPapan> susunPapan(List<Skor> skor) {
   return [for (final b in urut) (peringkat: b.peringkat, skor: peta[b.uid]!)];
 }
 
-/// Saring papan menurut [kueri]: nama tampil mengandung kueri (tanpa beda huruf besar kecil). Kueri kosong = semua.
-/// Nomor peringkat tidak berubah karena penyaringan.
-List<BarisPapan> saringPapan(List<BarisPapan> papan, String kueri) {
-  final k = kueri.trim().toLowerCase();
-  if (k.isEmpty) return papan;
+/// Nama seorang peserta untuk admin: nama lengkapnya, atau nama di papan bila [id] null (daftar pendaftar belum termuat, atau orang
+/// itu bukan peserta lagi).
+String namaPeserta(Skor skor, IdentitasPeserta? id) => labelNama(id?.nama ?? skor.nama);
+
+/// Baris di bawah nama: kelas, nama di papan bila berbeda dari nama lengkapnya, dan email. "Kelas A · di papan: Budi S. · budi@...".
+String keteranganPeserta(Skor skor, IdentitasPeserta? id) {
+  final kelas = (skor.kelas ?? '').trim();
   return [
-    for (final b in papan)
-      if (labelNama(b.skor.nama).toLowerCase().contains(k)) b,
+    kelas.isEmpty ? labelKelas('') : 'Kelas $kelas',
+    if (id != null && namaPeserta(skor, id) != labelNama(skor.nama)) 'di papan: ${labelNama(skor.nama)}',
+    if (id != null && id.email.isNotEmpty) id.email,
+  ].join(' · ');
+}
+
+/// Saring papan menurut [kueri] pada nama di papan, nama lengkap, dan email. Kueri kosong = semua. Nomor peringkat tidak berubah
+/// karena penyaringan.
+List<BarisPapan> saringPapan(List<BarisPapan> papan, String kueri, Map<String, IdentitasPeserta> identitas) => [
+  for (final b in papan)
+    if (cocokCari([labelNama(b.skor.nama), identitas[b.skor.uid]?.nama], kueri, kontak: [identitas[b.skor.uid]?.email])) b,
+];
+
+/// Peserta diterima yang belum punya skor, urut nama: belum pernah absen dan belum mendapat poin apa pun. [kelas] null = semua kelas.
+/// Kosong bila [skor] sepanjang batas bacanya, karena yang tidak ada di sana belum tentu tanpa skor.
+List<PendaftarProgram> pesertaTanpaSkor(Iterable<PendaftarProgram> pendaftar, Iterable<Skor> skor, {String? kelas}) {
+  final ada = {for (final s in skor) s.uid};
+  if (ada.length >= Kontrak.batasLimitDaftar300) return const [];
+  return [
+    for (final p in pesertaDiterima(pendaftar))
+      if (!ada.contains(p.uid) && (kelas == null || p.kelas == kelas)) p,
   ];
 }
 
-/// CSV papan peringkat. Poin memakai nilai tampil (tidak negatif).
-String csvPeringkat(List<BarisPapan> papan) {
-  final kepala = ['Peringkat', 'Nama', 'Kelas', 'Poin', 'Hadir', 'Lintas kelas', 'Bonus', 'Abstrak', 'Hadiah', 'Koreksi'];
+/// CSV papan peringkat, lalu [tanpaSkor] tanpa nomor peringkat dan dengan semua angka 0. "Total poin" adalah poin asli (bisa
+/// negatif), jadi selalu sama dengan jumlah lima kolom poin sesudahnya. Peserta di luar [identitas] hanya punya nama di papan.
+String csvPeringkat(List<BarisPapan> papan, {required Map<String, IdentitasPeserta> identitas, List<PendaftarProgram> tanpaSkor = const []}) {
+  const kepala = [
+    'Peringkat',
+    'Nama lengkap',
+    'Email',
+    'Nama di papan',
+    'Kelas',
+    'Total poin',
+    'Jumlah hadir',
+    'Jumlah lintas kelas',
+    'Poin kehadiran',
+    'Poin bonus',
+    'Poin abstrak',
+    'Poin hadiah',
+    'Poin koreksi',
+  ];
   return barisCsvBerangka([
     kepala,
-    for (final b in papan)
+    for (final (:peringkat, :skor) in papan)
       [
-        b.peringkat,
-        labelNama(b.skor.nama),
-        labelKelas(b.skor.kelas ?? ''),
-        b.skor.poinTampil,
-        b.skor.hadir,
-        b.skor.lintas,
-        b.skor.bonus,
-        b.skor.abstrak,
-        b.skor.hadiah,
-        b.skor.koreksi,
+        peringkat,
+        identitas[skor.uid]?.nama,
+        identitas[skor.uid]?.email,
+        labelNama(skor.nama),
+        labelKelas(skor.kelas ?? ''),
+        skor.poin,
+        skor.hadir,
+        skor.lintas,
+        skor.poinDasarTotal,
+        skor.bonus,
+        skor.abstrak,
+        skor.hadiah,
+        skor.koreksi,
       ],
+    for (final p in tanpaSkor) [null, p.nama, p.email, null, labelKelas(p.kelas ?? ''), ...List.filled(8, 0)],
   ]);
 }
 

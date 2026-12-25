@@ -15,6 +15,10 @@ String formatTanggal(DateTime t) => DateFormat('d MMMM y', 'id_ID').format(keWib
 String formatTanggalSingkat(DateTime t) => '${DateFormat('d MMM y, HH.mm', 'id_ID').format(keWib(t))} WIB';
 String formatJam(DateTime t) => '${DateFormat('HH.mm', 'id_ID').format(keWib(t))} WIB';
 
+/// Waktu WIB untuk sel CSV: "2027-03-01 08:00". Excel dan Google Sheets membacanya sebagai tanggal, jadi kolomnya bisa diurutkan
+/// dan difilter. Judul kolomnya yang menyebut WIB.
+String waktuCsv(DateTime t) => DateFormat('yyyy-MM-dd HH:mm', 'en_US').format(keWib(t));
+
 /// Rentang waktu dengan satu "WIB" di akhir: "Senin, 1 Maret 2027, 08.00 sampai 10.00 WIB". Bila berakhir di hari lain (WIB),
 /// tanggal akhirnya ikut ditulis.
 String formatRentang(DateTime mulai, DateTime selesai) => _rentang('EEEE, d MMMM y', mulai, selesai);

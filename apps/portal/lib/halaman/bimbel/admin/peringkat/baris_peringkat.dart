@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../tema.dart';
-import '../../../../util/bimbel/peringkat.dart' show labelKelas, labelNama;
+import '../pendaftar/saring.dart' show IdentitasPeserta;
 import 'susunan_peringkat.dart';
 
-/// Satu peserta di papan peringkat admin: peringkat, nama tampil, kelas, poin, rincian, dan tombol koreksi.
+/// Satu peserta di papan peringkat admin: peringkat, nama lengkap, kelas, nama di papan, email, poin, rincian, dan tombol koreksi.
 class BarisPeringkat extends StatelessWidget {
-  const BarisPeringkat({super.key, required this.baris, required this.padaKoreksi});
+  const BarisPeringkat({super.key, required this.baris, required this.identitas, required this.padaKoreksi});
 
   final BarisPapan baris;
+
+  /// Null: yang tampil nama di papannya saja.
+  final IdentitasPeserta? identitas;
 
   /// Null menonaktifkan tombol (mis. perhitungan ulang sedang berjalan).
   final VoidCallback? padaKoreksi;
@@ -17,7 +20,7 @@ class BarisPeringkat extends StatelessWidget {
   Widget build(BuildContext context) {
     final skor = baris.skor;
     final tema = Theme.of(context).textTheme;
-    final nama = labelNama(skor.nama);
+    final nama = namaPeserta(skor, identitas);
     final koreksi = skor.koreksi > 0 ? '+${skor.koreksi}' : '${skor.koreksi}';
     return Card(
       margin: const EdgeInsets.only(bottom: Jarak.s2),
@@ -43,7 +46,7 @@ class BarisPeringkat extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(nama, style: tema.titleSmall),
-                      Text('Kelas ${labelKelas(skor.kelas ?? '')}', style: tema.bodySmall),
+                      Text(keteranganPeserta(skor, identitas), style: tema.bodySmall),
                     ],
                   ),
                 ),
