@@ -2,7 +2,7 @@
 
 Urutan deploy, pemeriksaan, dan pembatalan untuk fitur program bimbel multi-fase. Dokumen ini untuk PEMILIK project Firebase. Semua perintah di bawah dijalankan pemilik sendiri di terminalnya (di sesi Claude Code dengan awalan `!`). Agen tidak men-deploy dan tidak menjalankan skrip pemeriksaan produksi.
 
-Bagian 2 sampai 6 dipakai lagi untuk setiap deploy; catatan bertanggal 3 Desember 2026 adalah riwayat rilis pertama.
+Yang dipakai lagi untuk setiap deploy: bagian 2, 4, 5, dan cara mundur per bagian di bagian 6. Pemeriksaan produksi di bagian 3 hanya untuk rilis pertama. Catatan bertanggal 3 Desember 2026 adalah riwayat rilis pertama.
 
 Sumber kebenaran perilaku ada di [program-bimbel.md](program-bimbel.md). Arsitektur ada di [architecture.md](architecture.md), cara memakai fitur di [panduan-admin-bimbel.md](panduan-admin-bimbel.md), dan rencana uji sesudah rilis di [uji-coba-desember.md](uji-coba-desember.md).
 
@@ -48,10 +48,10 @@ npm --prefix functions run uji:mutasi
 
 `npm run uji:mutasi` memakan lebih dari satu jam (sekitar 80 menit untuk 120 mutan, dan jumlah mutannya terus bertambah) dan wajib hijau bila `firestore.rules` atau `storage.rules` berubah. Jangan memakai `npm --prefix apps/web run build` untuk pemeriksaan ini: skrip `prebuild`-nya menarik media dari Storage produksi (butuh `secrets/firebase-adminsdk.json`). Perintah `astro build` di atas memakai media lokal yang sudah ada.
 
-Beri tag rilis sebelum deploy supaya ada titik kembali (daftar tag yang ada ada di bagian 6):
+Beri tag rilis sebelum deploy supaya rilis berikutnya punya titik kembali (bagian 6):
 
 ```sh
-git tag rilis-bimbel-<tanggal>
+git tag rilis-<nama>-<tanggal>
 ```
 
 ### Lingkungan
@@ -74,6 +74,8 @@ git tag rilis-bimbel-<tanggal>
 
 ## 3. Pemeriksaan baca-saja produksi
 
+Pemeriksaan ini dibuat untuk rilis pertama, saat produksi masih kosong (selesai 3 Desember 2026). Sejak produksi berisi program, anggota, soal, dan kabar sungguhan, skripnya selalu keluar dengan kode 1 dan pesan "batalkan rilis". Itu wajar dan bukan lagi gerbang rilis; hitungannya hanya berguna sebagai gambaran isi produksi. Yang tetap dijalankan sebelum setiap deploy rules atau indeks adalah uji pembangunan aturan di akhir bagian ini.
+
 Skrip `functions/scripts/periksa-produksi.mjs` hanya membaca: ia menghitung dokumen dan tidak mencetak isi, uid, atau data pribadi. Tanpa `--proyek` ia menolak berjalan, dan ia juga menolak bila variabel emulator aktif.
 
 ```sh
@@ -91,7 +93,7 @@ Cara membaca hasilnya:
 - PERINGATAN tentang data program lama: sebelum rilis pertama produksi seharusnya tidak punya dokumen `program` atau pendaftar. Bila ada, putuskan dulu: bersihkan, migrasi manual, atau tunda. Rules baru memblokir tulis program dari klien, dan pendaftar lama tidak punya keanggotaan.
 - PERINGATAN tidak ada admin: jalankan `node functions/scripts/jadikan-admin.mjs <email>` setelah akun itu masuk, memverifikasi email, dan melengkapi profil.
 
-Skrip yang sama dijalankan lagi sesudah uji Desember dan pembersihannya: semua koleksi baru harus kembali 0. Kecuali `akunDihapus`: penanda akun yang baru dihapus baru hilang setelah `retensi` berjalan, paling lama 2 hari kemudian (A-219).
+Selama belum ada program asli, skrip yang sama dijalankan lagi sesudah uji Desember dan pembersihannya: semua koleksi baru harus kembali 0. Kecuali `akunDihapus`: penanda akun yang baru dihapus baru hilang setelah `retensi` berjalan, paling lama 2 hari kemudian (A-219).
 
 Lalu uji pembangunan aturan tanpa menerapkannya:
 
@@ -224,11 +226,13 @@ curl -s https://kertaskosong.id/privasi | grep -c -i rekaman
 - Buka portal di jendela penyamaran (incognito) dan muat ulang paksa dua kali. Masuk sebagai admin dan buka `/admin/program`.
 - Ponsel yang pernah membuka portal lama: buka portal, lalu periksa **Versi portal** di halaman Profil (`/profil`). Bila masih versi lama atau "dev", tutup semua tab portal lalu buka lagi, atau hapus data situs di pengaturan peramban. Tab yang masih terbuka sejak sebelum rilis menampilkan "Versi baru portal tersedia." begitu aktif lagi; kecuali pada rilis pertama yang memuat fitur itu (A-195), jadi minta relawan memuat ulang tab portalnya sekali.
 - Storage: di Firebase Console, buka Storage dan pastikan folder `foto/` tidak menyisakan berkas sesudah uji dan pembersihan (hanya berkas milik program asli yang boleh ada).
-- Jalankan lagi pemeriksaan di bagian 3 sesudah uji Desember dan pembersihannya.
+- Rilis pertama saja: jalankan lagi pemeriksaan di bagian 3 sesudah uji Desember dan pembersihannya.
 
 ## 6. Pembatalan (rollback)
 
-Tag git yang ada (`git tag -l`):
+Titik kembalinya adalah tag rilis yang sedang tayang sebelum deploy ini. Cari dengan `git tag -l 'rilis-*' --sort=-creatordate`, lalu baca bagian mundurnya di catatan rilis itu (`docs/rilis-*.md`).
+
+Tag dari masa sebelum rilis pertama, hanya sebagai riwayat:
 
 | Tag | Isi |
 |---|---|
@@ -237,7 +241,7 @@ Tag git yang ada (`git tag -l`):
 | `kontrak-v1` | kontrak data program bimbel dibekukan |
 | `m1-selesai` | fondasi (kontrak, rules, indeks, kerangka fungsi) |
 
-Tag `rilis-bimbel-<tanggal>` dari bagian 2 ditambahkan sebelum deploy. Cabang `main` adalah keadaan yang selama ini dideploy sebelum fitur ini; periksa dengan `firebase functions:list` dan riwayat rilis Hosting sebelum bergantung padanya. Menurut catatan terakhir, perbaikan pra-rilis belum pernah dideploy; bila benar, perubahannya ikut naik bersama fitur bimbel. Untuk titik kembali yang bersih, deploy dulu dari tag `pra-rilis-baseline`, uji, lalu deploy fitur bimbel.
+Jangan mundur ke tag di tabel ini. Portal dan rules-nya belum mengenal program bimbel, sedangkan data peserta sungguhan sudah ada di produksi.
 
 Cara mundur per bagian:
 
