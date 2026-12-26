@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/semantics.dart' show SemanticsBinding;
@@ -452,6 +452,19 @@ class KolomKetikKonfirmasi extends StatelessWidget {
       onChanged: padaUbah,
     );
   }
+}
+
+/// Gaya label [NavigationBar] yang tidak pernah lebih lebar dari menunya. [lebarLabel]: lebar label terpanjang pada ukuran huruf tema.
+/// Di menu ([lebarItem]) yang lebih sempit hurufnya mengecil, juga bila teks ponsel diperbesar (NavigationBar membatasinya 1,3), supaya
+/// katanya tidak patah dan ikonnya tetap sejajar.
+WidgetStateProperty<TextStyle?> gayaLabelBilah(BuildContext context, {required double lebarItem, required double lebarLabel}) {
+  final skala = min(MediaQuery.textScalerOf(context).scale(11.5) / 11.5, 1.3);
+  final pas = min(1.0, lebarItem / (lebarLabel * skala));
+  final tema = NavigationBarTheme.of(context).labelTextStyle;
+  return WidgetStateProperty.resolveWith((s) {
+    final gaya = tema?.resolve(s);
+    return gaya?.copyWith(fontSize: (gaya.fontSize ?? 11.5) * pas);
+  });
 }
 
 /// Batas lebar AlertDialog yang isinya teks atau kolom tanpa lebar sendiri: `constraints: batasDialog`. Tanpa ini dialog melebar

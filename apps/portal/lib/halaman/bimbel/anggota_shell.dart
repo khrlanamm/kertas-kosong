@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +11,7 @@ import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../widget/bilah_atas.dart';
 import '../../widget/merek.dart';
+import '../../widget/umum.dart' show gayaLabelBilah;
 
 class _ItemMenu {
   const _ItemMenu(this.ikon, this.label, this.rute);
@@ -104,10 +103,6 @@ class AnggotaShell extends ConsumerWidget {
     void pilih(int i) => context.go(menu[i].rute);
 
     if (!lebar) {
-      // Label terpanjang ("Perpustakaan") butuh 78 dp pada ukuran huruf tema. Di tujuan yang lebih sempit hurufnya mengecil, juga
-      // bila teks ponsel diperbesar (NavigationBar membatasinya 1,3), supaya katanya tidak patah dan ikonnya tetap sejajar.
-      final skala = math.min(MediaQuery.textScalerOf(context).scale(11.5) / 11.5, 1.3);
-      final pasLabel = math.min(1.0, lebarLayar / menu.length / (78 * skala));
       return Scaffold(
         appBar: bilahAtas,
         body: child,
@@ -115,10 +110,8 @@ class AnggotaShell extends ConsumerWidget {
           position: DecorationPosition.foreground,
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Warna.garis))),
           child: NavigationBar(
-            labelTextStyle: WidgetStateProperty.resolveWith((s) {
-              final gaya = Theme.of(context).navigationBarTheme.labelTextStyle?.resolve(s);
-              return gaya?.copyWith(fontSize: (gaya.fontSize ?? 11.5) * pasLabel);
-            }),
+            // Label terpanjang: "Perpustakaan".
+            labelTextStyle: gayaLabelBilah(context, lebarItem: lebarLayar / menu.length, lebarLabel: 78),
             selectedIndex: terpilih,
             onDestinationSelected: pilih,
             destinations: [

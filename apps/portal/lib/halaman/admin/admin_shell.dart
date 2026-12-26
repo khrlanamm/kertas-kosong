@@ -56,7 +56,10 @@ class AdminShell extends StatelessWidget {
       final lainnya = enam ? const <_Menu>[] : _menu.sublist(_menuPonsel);
       // Halaman menu di dalam Lainnya menyorot item Lainnya.
       final indeks = terpilih == null ? null : (terpilih < utama.length ? terpilih : utama.length);
+      // Label terpanjang: "Pengguna".
+      final gayaLabel = gayaLabelBilah(context, lebarItem: lebarLayar / (utama.length + (lainnya.isEmpty ? 0 : 1)), lebarLabel: 58);
       Widget bilah = NavigationBar(
+        labelTextStyle: indeks == null ? WidgetStatePropertyAll(gayaLabel.resolve(const {})) : gayaLabel,
         selectedIndex: indeks ?? 0,
         onDestinationSelected: (i) {
           if (i < utama.length) {
@@ -77,7 +80,6 @@ class AdminShell extends StatelessWidget {
         bilah = NavigationBarTheme(
           data: tema.copyWith(
             indicatorColor: Colors.transparent,
-            labelTextStyle: WidgetStatePropertyAll(tema.labelTextStyle?.resolve(const {})),
             iconTheme: WidgetStatePropertyAll(tema.iconTheme?.resolve(const {})),
           ),
           child: bilah,

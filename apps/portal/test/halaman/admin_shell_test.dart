@@ -232,6 +232,23 @@ void main() {
     });
   }
 
+  for (final skala in [1.0, 1.15, 1.3, 1.5, 2.0]) {
+    testWidgets('label bilah bawah satu baris dan ikonnya sejajar di ponsel sempit dan tablet, skala teks $skala (A-205)', (tester) async {
+      for (final lebar in [320.0, 360.0, 390.0, AdminShell.lebarEnamMenu, 600.0]) {
+        for (final lokasi in [Rute.adminProgram, Rute.adminPengguna]) {
+          await _pasang(tester, lokasi: lokasi, lebar: lebar, skala: skala);
+          final menu = lebar < AdminShell.lebarEnamMenu ? _menu : _menuPenuh;
+          for (final teks in menu) {
+            final baris = tester.renderObject<RenderParagraph>(_label(teks)).getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: teks.length));
+            expect(baris, hasLength(1), reason: '"$teks" di $lokasi, lebar $lebar');
+          }
+          final ikon = find.descendant(of: find.byType(NavigationBar), matching: find.byType(Icon));
+          expect({for (var i = 0; i < menu.length; i++) tester.getCenter(ikon.at(i)).dy}, hasLength(1), reason: '$lokasi, lebar $lebar');
+        }
+      }
+    });
+  }
+
   for (final (lebar, tinggi) in ukuranLayar) {
     for (final skala in skalaTeks) {
       testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala, termasuk lembar Lainnya', (tester) async {
