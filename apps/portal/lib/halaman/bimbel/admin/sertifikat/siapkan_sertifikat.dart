@@ -97,10 +97,19 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     setState(() => _isian = isianAwal(calon, terpilih, templat, {for (final s in ada) s.nomor}));
   }
 
-  Future<void> _ubahBaris(int i) async {
+  Future<void> _ubahBaris(int i, List<SertifikatAdmin> ada) async {
     final daftar = _isian;
     if (daftar == null) return;
-    final hasil = await bukaDialogIsiSertifikat(context, awal: daftar[i], judul: 'Ubah baris');
+    final hasil = await bukaDialogIsiSertifikat(
+      context,
+      awal: daftar[i],
+      judul: 'Ubah baris',
+      nomorDipakai: {
+        for (final s in ada) kunciNomorSertifikat(s.nomor),
+        for (final (j, x) in daftar.indexed)
+          if (j != i) kunciNomorSertifikat(x.nomor),
+      },
+    );
     if (hasil == null || !mounted) return;
     setState(() => _isian = [...daftar]..[i] = hasil.isi);
   }
@@ -150,7 +159,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
           },
         ),
         (AsyncValue(value: final c?), AsyncValue(value: final a?)) =>
-          _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!),
+          _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!, a.sertifikat),
         _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat calon penerima', lambat: false)),
       },
     );
@@ -271,7 +280,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     );
   }
 
-  Widget _pemeriksaan(List<IsiSertifikat> isian) {
+  Widget _pemeriksaan(List<IsiSertifikat> isian, List<SertifikatAdmin> ada) {
     final ganda = nomorGanda(isian);
     final galat = <String>[
       for (final i in isian)
@@ -296,7 +305,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             subtitle: Text([isian[i].nomor, isian[i].peranLabel, ?_sekolah[isian[i].uid], if (isian[i].keterangan.isNotEmpty) isian[i].keterangan].join(' · ')),
             trailing: IconButton(
               tooltip: 'Ubah baris',
-              onPressed: aktif ? () => _ubahBaris(i) : null,
+              onPressed: aktif ? () => _ubahBaris(i, ada) : null,
               icon: const Icon(Icons.edit_outlined),
               // ListTile memberi tombol ikonnya satu warna untuk semua keadaan, jadi warna pudarnya disebut di sini.
               style: IconButton.styleFrom(disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),

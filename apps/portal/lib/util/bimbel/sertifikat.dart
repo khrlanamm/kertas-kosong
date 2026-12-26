@@ -24,6 +24,7 @@ const String pesanTemplatNomor =
 const String pesanNomorSertifikat =
     'Nomor sertifikat 1 sampai ${Kontrak.batasSertifikatNomorMaks} karakter: huruf, angka, spasi, atau . / _ ( ) -, diawali huruf atau angka, '
     'dan tidak diakhiri / _ ( atau -.';
+const String pesanNomorDipakai = 'Nomor ini sudah dipakai sertifikat lain di program ini.';
 
 // ---------------------------------------------------------------------------------------------
 // Kode dan URL verifikasi
@@ -218,8 +219,9 @@ String _tanpaPetik(String v) {
 /// Urai tempelan admin: satu baris satu sertifikat, `nomor-atau-kode,url` (pemisah koma, titik koma, atau tab, jadi
 /// salinan dua kolom dari Google Sheets juga bisa). Kode boleh berstrip atau huruf kecil. Baris kosong dilewati, juga baris
 /// pertama tanpa `://` (judul kolom). Sertifikat dicari menurut kode lebih dulu, lalu nomor yang persis sama, lalu nomor yang
-/// hanya beda huruf besar kecil atau spasi bila pemiliknya cuma satu.
-HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar) {
+/// hanya beda huruf besar kecil atau spasi bila pemiliknya cuma satu. [barisJudul] false: baris pertamanya bukan judul kolom
+/// (sisa tempelan sebelumnya), jadi tidak pernah dilewati.
+HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar, {bool barisJudul = true}) {
   final perKode = {for (final s in daftar) s.kode: s};
   final perNomor = {for (final s in daftar) s.nomor: s};
   final perKunci = <String, List<SertifikatAdmin>>{};
@@ -236,7 +238,7 @@ HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar) {
   final tidak = <TautanTidakCocok>[];
   final dipakai = <String, int>{};
   final baris = teks.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
-  var pertama = true;
+  var pertama = barisJudul;
   for (var i = 0; i < baris.length; i++) {
     final isi = baris[i].trim();
     if (isi.isEmpty) continue;

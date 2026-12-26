@@ -210,6 +210,14 @@ void main() {
       expect(uraiTempelTautan('001/kk/2027,drive.google.com/a', daftar).tidakCocok.single.alasan, contains('https://'));
     });
 
+    test('sisa tempelan sebelumnya: baris pertamanya bukan judul kolom (A-203)', () {
+      const teks = '009/KK/2027,drive.google.com/a\n002/KK/2027,https://drive.google.com/b';
+      expect(uraiTempelTautan(teks, daftar).tidakCocok, isEmpty, reason: 'tempelan pertama: dikira judul kolom');
+      final h = uraiTempelTautan(teks, daftar, barisJudul: false);
+      expect([for (final t in h.tidakCocok) (t.baris, t.teks)], [(1, '009/KK/2027,drive.google.com/a')]);
+      expect([for (final c in h.cocok) c.baris], [2]);
+    });
+
     test('baris yang tidak bisa dipakai diberi alasan', () {
       final h = uraiTempelTautan(
         '001/KK/2027;https://drive.google.com/a\n'

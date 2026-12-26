@@ -74,17 +74,33 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     ref.invalidate(calonSertifikatProvider(_pid));
   }
 
-  Future<void> _jalankan(Future<String?> Function() aksi) async {
+  /// Jalankan [aksi] dengan penanda sibuk, lalu tampilkan pesan yang dikembalikannya. Galatnya dikembalikan (null = berhasil).
+  /// [dialog]: aksinya berasal dari dialog isian. Dialog itu dibuka lagi dengan galatnya di dalam, jadi galatnya tidak ditampilkan di
+  /// bawah layar (tertutup dialog), dan daftarnya selalu dimuat ulang: sebagian isiannya bisa sudah tersimpan.
+  Future<String?> _jalankan(Future<String?> Function() aksi, {bool dialog = false}) async {
     setState(() => _sibuk = true);
     try {
       final pesan = await aksi();
       if (pesan != null && mounted) tampilkanPesan(context, pesan);
-    } on UnsupportedError {
-      if (mounted) tampilkanPesan(context, 'Unduhan hanya tersedia di versi web.', galat: true);
+      return null;
     } catch (e) {
-      if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
+      final pesan = e is UnsupportedError ? 'Unduhan hanya tersedia di versi web.' : GalatBimbel.dari(e).pesan;
+      if (!dialog && mounted) tampilkanPesan(context, pesan, galat: true);
+      return pesan;
     } finally {
-      if (mounted) setState(() => _sibuk = false);
+      if (mounted) {
+        if (dialog) _muatUlang();
+        setState(() => _sibuk = false);
+      }
+    }
+  }
+
+  /// Isi daftar sesudah pemuatan yang sedang berjalan selesai; [lama] bila daftarnya gagal dimuat.
+  Future<List<SertifikatAdmin>> _daftarTerbaru(List<SertifikatAdmin> lama) async {
+    try {
+      return (await ref.read(daftarSertifikatProvider(_pid).future)).sertifikat;
+    } catch (_) {
+      return lama;
     }
   }
 
@@ -101,43 +117,113 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     return null;
   });
 
-  Future<void> _tempel(List<SertifikatAdmin> daftar) async {
-    final cocok = await bukaDialogTempelTautan(context, daftar);
-    if (cocok == null || cocok.isEmpty || !mounted) return;
-    await _jalankan(() async {
-      final h = await ref.read(fungsiBimbelProvider).sertifikatTautanSemua([for (final c in cocok) (kode: c.sertifikat.kode, url: c.url)]);
-      _muatUlang();
-      final lewat = {for (final d in h.dilewati) labelAlasanLewatSertifikat(d.alasan)};
-      return '${h.disimpan} tautan disimpan.${h.dilewati.isEmpty ? '' : ' ${h.dilewati.length} dilewati: ${lewat.join(', ')}.'}';
-    });
+  /// Simpan [cocok]. Mengembalikan catatan dan teks baris yang belum masuk untuk dialog lanjutan ([tidakCocok] dan yang dilewati
+  /// server); teksnya kosong bila semuanya masuk.
+  Future<({CatatanTempel catatan, String sisa})> _kirimTautan(List<TautanCocok> cocok, List<TautanTidakCocok> tidakCocok) async {
+    final h = await ref.read(fungsiBimbelProvider).sertifikatTautanSemua([for (final c in cocok) (kode: c.sertifikat.kode, url: c.url)]);
+    final lewat = {for (final d in h.dilewati) d.id};
+    final sisa = [
+      for (final t in tidakCocok) t.teks,
+      for (final c in cocok)
+        if (lewat.contains(c.sertifikat.kode)) '${c.sertifikat.nomor},${c.url}',
+    ];
+    return (
+      catatan: (
+        pesan: '${h.disimpan} tautan disimpan.${sisa.isEmpty ? '' : ' ${sisa.length} baris di bawah ini belum masuk.'}',
+        nada: h.disimpan == 0 ? Nada.peringatan : Nada.sukses,
+      ),
+      sisa: sisa.join('\n'),
+    );
   }
 
-  Future<void> _ubah(SertifikatAdmin s) async {
-    final awal = IsiSertifikat(uid: s.uid, nomor: s.nomor, nama: s.nama, peranLabel: s.peranLabel, keterangan: s.keterangan);
-    final h = await bukaDialogIsiSertifikat(context, awal: awal, judul: 'Ubah sertifikat ${s.nomor}', terbit: s.terbit, url: s.url, denganTautan: true);
-    if (h == null || !mounted) return;
-    await _jalankan(() async {
-      final fungsi = ref.read(fungsiBimbelProvider);
-      final isi = h.isi;
-      final terbit = h.terbit ?? s.terbit;
-      final isiBerubah =
-          isi.nomor != s.nomor || isi.nama != s.nama || isi.peranLabel != s.peranLabel || isi.keterangan != s.keterangan || terbit != s.terbit;
-      final urlBaru = (h.url ?? '').isEmpty ? null : h.url;
-      if (isiBerubah) await fungsi.sertifikatUbah(kode: s.kode, isi: isi, terbit: terbit);
-      if (urlBaru != s.url) await fungsi.sertifikatTautan([(kode: s.kode, url: urlBaru)]);
-      _muatUlang();
-      return isiBerubah || urlBaru != s.url ? 'Sertifikat ${isi.nomor} diperbarui.' : null;
-    });
+  /// Dialognya terbuka lagi selama ada yang belum tersimpan: seluruh tempelannya bila kirimannya gagal, atau baris yang belum masuk
+  /// bila sebagian sudah tersimpan.
+  Future<void> _tempel(List<SertifikatAdmin> awal) async {
+    var daftar = awal;
+    var teks = '';
+    CatatanTempel? catatan;
+    String? galat;
+    while (true) {
+      final h = await bukaDialogTempelTautan(context, daftar, awal: teks, catatan: catatan, galat: galat);
+      if (h == null || !mounted) return;
+      final hasil = <({CatatanTempel catatan, String sisa})>[];
+      galat = await _jalankan(() async {
+        hasil.add(await _kirimTautan(h.cocok, h.tidakCocok));
+        return hasil.single.sisa.isEmpty ? hasil.single.catatan.pesan : null;
+      }, dialog: true);
+      if (hasil.isEmpty) {
+        teks = h.teks;
+      } else {
+        if (hasil.single.sisa.isEmpty || !mounted) return;
+        catatan = hasil.single.catatan;
+        teks = hasil.single.sisa;
+      }
+      if (!mounted) return;
+      setState(() => _sibuk = true);
+      daftar = await _daftarTerbaru(daftar);
+      if (!mounted) return;
+      setState(() => _sibuk = false);
+    }
+  }
+
+  /// Dialognya terbuka lagi dengan isian terakhir bila ditolak. Isian dan tautan dikirim lewat dua panggilan, jadi percobaan
+  /// berikutnya dibandingkan dengan sertifikat terbaru: yang sudah tersimpan tidak dikirim lagi.
+  Future<void> _ubah(SertifikatAdmin awal) async {
+    var s = awal;
+    HasilIsiSertifikat? terakhir;
+    String? galat;
+    while (true) {
+      final daftar = ref.read(daftarSertifikatProvider(_pid)).value?.sertifikat ?? const [];
+      final h = await bukaDialogIsiSertifikat(
+        context,
+        awal: terakhir?.isi ?? IsiSertifikat(uid: s.uid, nomor: s.nomor, nama: s.nama, peranLabel: s.peranLabel, keterangan: s.keterangan),
+        judul: 'Ubah sertifikat ${s.nomor}',
+        terbit: terakhir?.terbit ?? s.terbit,
+        url: terakhir?.url ?? s.url,
+        denganTautan: true,
+        nomorDipakai: {for (final x in daftar) if (x.kode != s.kode) kunciNomorSertifikat(x.nomor)},
+        galat: galat,
+      );
+      if (h == null || !mounted) return;
+      if (terakhir != null) {
+        for (final x in await _daftarTerbaru(daftar)) {
+          if (x.kode == s.kode) s = x;
+        }
+        if (!mounted) return;
+      }
+      final lama = s;
+      final ulang = terakhir != null;
+      galat = await _jalankan(() => _simpanUbahan(lama, h, ulang: ulang), dialog: true);
+      if (galat == null || !mounted) return;
+      terakhir = h;
+    }
+  }
+
+  /// [ulang]: percobaan sebelumnya gagal. Semuanya bisa ternyata sudah tersimpan, dan itu tetap diberitahukan.
+  Future<String?> _simpanUbahan(SertifikatAdmin s, HasilIsiSertifikat h, {required bool ulang}) async {
+    final fungsi = ref.read(fungsiBimbelProvider);
+    final isi = h.isi;
+    final terbit = h.terbit ?? s.terbit;
+    final isiBerubah = isi.nomor != s.nomor || isi.nama != s.nama || isi.peranLabel != s.peranLabel || isi.keterangan != s.keterangan || terbit != s.terbit;
+    final urlBaru = (h.url ?? '').isEmpty ? null : h.url;
+    if (isiBerubah) await fungsi.sertifikatUbah(kode: s.kode, isi: isi, terbit: terbit);
+    if (urlBaru != s.url) await fungsi.sertifikatTautan([(kode: s.kode, url: urlBaru)]);
+    return ulang || isiBerubah || urlBaru != s.url ? 'Sertifikat ${isi.nomor} diperbarui.' : null;
   }
 
   Future<void> _cabut(SertifikatAdmin s) async {
-    final alasan = await bukaDialogCabutSertifikat(context, s, sekolah: ref.read(sekolahPendaftarProvider(_pid))[s.uid]);
-    if (alasan == null || !mounted) return;
-    await _jalankan(() async {
-      await ref.read(fungsiBimbelProvider).sertifikatCabut(s.kode, alasan);
-      _muatUlang();
-      return 'Sertifikat ${s.nomor} dicabut.';
-    });
+    var alasan = '';
+    String? galat;
+    while (true) {
+      final a = await bukaDialogCabutSertifikat(context, s, sekolah: ref.read(sekolahPendaftarProvider(_pid))[s.uid], awal: alasan, galat: galat);
+      if (a == null || !mounted) return;
+      galat = await _jalankan(() async {
+        await ref.read(fungsiBimbelProvider).sertifikatCabut(s.kode, a);
+        return 'Sertifikat ${s.nomor} dicabut.';
+      }, dialog: true);
+      if (galat == null || !mounted) return;
+      alasan = a;
+    }
   }
 
   Future<void> _sambung(SertifikatAdmin s) async {
