@@ -4659,11 +4659,11 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Nama tampil, kelas, poin (leaderboard)",
+    data: "Nama tampil, kelas, poin, dan rincian jumlahnya (hadir, bonus, abstrak, hadiah, koreksi) untuk papan peringkat",
     pemroses: "Firestore",
     siapaMelihat: "semua akun portal sah",
     kataKunci: ["skor", "nama tampil", "leaderboard", "peringkat"],
-    istilahTeks: ["nama tampil", "papan peringkat"],
+    istilahTeks: ["nama tampil", "papan peringkat", "Rincian jumlah poinmu"],
     retensi: "selama program; dihapus 2 tahun setelah berakhir",
     dihapusSaatAkunDihapus: "ya",
   },
@@ -4679,7 +4679,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   {
     data: "Koreksi poin (alasan)",
     pemroses: "Firestore",
-    siapaMelihat: "pemilik, admin",
+    siapaMelihat: "pemilik, admin; jumlahnya ikut di skor, jadi terbaca semua akun portal sah",
     kataKunci: ["koreksi", "koreksi.olehUid", "koreksi poin"],
     istilahTeks: ["koreksi poin"],
     retensi: DUA_TAHUN,
@@ -4688,7 +4688,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   {
     data: "Hadiah poin (judul kampanye, catatan, nilai)",
     pemroses: "Firestore",
-    siapaMelihat: "pemilik, admin",
+    siapaMelihat: "pemilik, admin; jumlahnya ikut di skor, jadi terbaca semua akun portal sah",
     kataKunci: ["hadiah", "hadiah.olehUid", "kampanye.dibuatOlehUid", "kampanye.diperbaruiOlehUid", "hadiah poin"],
     istilahTeks: ["hadiah poin"],
     retensi: DUA_TAHUN,
@@ -4740,7 +4740,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     dihapusSaatAkunDihapus: "ya",
   },
   {
-    data: "Soal bank",
+    data: "Soal bank (teks dan gambar)",
     pemroses: "Firestore, Storage",
     siapaMelihat: "penulis, admin",
     kataKunci: ["bank_soal", "soal bank", "bank"],
@@ -4798,7 +4798,7 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
   {
     data: "Direktori Konsultasi Jurusan: foto, nama, kampus, fakultas, jurusan, program studi, kontak opsional (nomor WhatsApp, email, username Instagram, username TikTok), dan label alumni atau konselor jurusan",
     pemroses: "Firestore (alumni) dan Firebase Storage (foto)",
-    siapaMelihat: "anggota diterima program bimbel yang membuka Konsultasi Jurusan, admin",
+    siapaMelihat: "anggota diterima program bimbel dan peserta diterima seminar yang membuka Konsultasi Jurusan (A-179), admin",
     kataKunci: ["alumni", "konselor jurusan"],
     istilahTeks: ["Konsultasi Jurusan", "konselor jurusan", "kontak alumni"],
     retensi: "sampai dihapus admin atau orang itu meminta datanya dihapus",
@@ -4860,6 +4860,36 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     istilahTeks: ["seminar yang membuka Konsultasi Jurusan", "catatan seminar Konsultasi Jurusan"],
     retensi: `sampai akun dihapus, batal atau keluar dari seminar itu, dihapus panitia dari seminar itu, atau ${DUA_TAHUN}`,
     dihapusSaatAkunDihapus: "ya",
+  },
+  // Data tryout: `sesi/{ujianId_uid}` dengan anaknya `pengerjaan` (jawaban, tanda ragu, pelanggaran) dan baris peserta di pratinjau
+  // skor `ujian/{id}/olahan/skor`. Bukan data per program, jadi `keluarProgram` dan retensi tidak menyentuhnya; hanya `hapusAkunSaya`.
+  {
+    data: "Hasil tryout, jawaban, skor, dan catatan pengawasan",
+    pemroses: "Firestore (sesi, pengerjaan, dan pratinjau skor)",
+    siapaMelihat: "pemilik, admin; pratinjau skor yang belum diterbitkan hanya admin",
+    kataKunci: ["sesi", "pengerjaan", "pratinjau skor", "hasil tryout"],
+    istilahTeks: ["catatan pengawasan tryout", "data tryout"],
+    retensi: "sampai akun dihapus",
+    dihapusSaatAkunDihapus: "ya",
+  },
+  // Kegagalan unggah Foto Profil di browser (`ambilFoto.laporGagal`, A-187): hanya catatan log server, tanpa isi foto.
+  {
+    data: "Catatan gagal unggah foto (kode akun, waktu, penyebab, ukuran)",
+    pemroses: "Cloud Logging",
+    siapaMelihat: "pengelola proyek Google Cloud",
+    kataKunci: ["laporGagal", "gagal unggah foto"],
+    istilahTeks: ["Isi foto tidak ikut dicatat", "sekitar 30 hari"],
+    retensi: "sekitar 30 hari, terhapus otomatis",
+    dihapusSaatAkunDihapus: "tidak",
+  },
+  {
+    data: "Penanda akun yang baru dihapus (kode akun dan waktu)",
+    pemroses: "Firestore (akunDihapus)",
+    siapaMelihat: "tidak ada (hanya server)",
+    kataKunci: ["akunDihapus"],
+    istilahTeks: ["kode akunmu dan waktu penghapusannya", "2 hari"],
+    retensi: "1 hari, lalu dihapus sapuan harian (paling lama 2 hari)",
+    dihapusSaatAkunDihapus: "tidakBerlaku",
   },
   // Bukan data di server: draf isian formulir pendaftaran di peramban perangkat (localStorage), dihapus oleh klien. Umur 7 hari =
   // `umurDrafMaks` di apps/portal/lib/util/bimbel/draf_form.dart (dijaga tes privasi-konsisten).

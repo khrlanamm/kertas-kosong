@@ -647,24 +647,24 @@ Pemegang:
 | Data | Pemroses | Siapa melihat | Retensi | Dihapus saat akun dihapus |
 |---|---|---|---|---|
 | Salinan foto profil di pendaftaran program | Firebase Storage (server) | pemilik, admin | 2 tahun setelah program berakhir | ya |
-| Foto profil (satu pas foto untuk semua pendaftaran; salinannya per pendaftaran ada di baris atas) | Firebase Storage (server) | pemilik | sampai akun dihapus | ya (A-144) |
+| Foto profil (satu pas foto untuk semua pendaftaran; salinannya per pendaftaran ada di baris atas) | Firebase Storage (server) | pemilik, admin (`ambilFoto.akunAdmin`, A-181) | sampai akun dihapus | ya (A-144) |
 | Jawaban pendaftaran (pertanyaan dari panitia, mis. surat motivasi) dan berkas atau gambar yang diunggah | Firestore (`pendaftar.data.isian`), Storage (`foto/{pid}/{uid}/`, hanya server) | pemilik, admin | 2 tahun setelah program berakhir | ya |
 | Salinan profil di pendaftaran (alamat, nomor HP, username Instagram, jenis kelamin, tanggal lahir, pendidikan), persetujuan, data staf | Firestore | pemilik, admin | 2 tahun setelah program berakhir | ya |
 | Catatan internal seleksi | Firestore | admin | 2 tahun setelah program berakhir | ya |
-| Nama tampil, kelas, poin (leaderboard) | Firestore | semua akun portal sah | selama program; dihapus 2 tahun setelah berakhir | ya |
+| Nama tampil, kelas, poin, dan rincian jumlahnya (hadir, bonus, abstrak, hadiah, koreksi) untuk papan peringkat | Firestore (`skor`) | semua akun portal sah | selama program; dihapus 2 tahun setelah berakhir | ya |
 | Waktu hadir, hadir manual, bonus | Firestore | semua akun portal sah (tanpa nama; nama dari skor) | selama program; dihapus 2 tahun setelah berakhir | ya |
-| Koreksi poin (alasan) | Firestore | pemilik, admin | 2 tahun setelah program berakhir | ya |
+| Koreksi poin (alasan) | Firestore | pemilik, admin; jumlahnya ikut di skor, jadi terbaca semua akun portal sah | 2 tahun setelah program berakhir | ya |
 | Kehadiran seminar (waktu hadir, cara hadir: QR, kode, atau dicatat admin; penghitung percobaan kode yang salah) | Firestore (`pendaftar.hadir`, `pendaftar.coba`; hanya server) | pemilik, admin | 2 tahun setelah program berakhir; ikut terhapus bersama pendaftaran | ya |
-| Hadiah poin (judul kampanye, catatan, nilai) | Firestore (`hadiah`; `kampanye` hanya memuat uid pengurus) | pemilik, admin | 2 tahun setelah program berakhir | ya |
+| Hadiah poin (judul kampanye, catatan, nilai) | Firestore (`hadiah`; `kampanye` hanya memuat uid pengurus) | pemilik, admin; jumlahnya ikut di skor, jadi terbaca semua akun portal sah | 2 tahun setelah program berakhir | ya |
 | Nama tim pengajar (tentor, fasilitator) | Firestore (`slot`) | semua akun portal sah | selama program dan di arsipnya; dihapus bersama data peserta, 2 tahun setelah program berakhir | ya |
 | Rekaman (tautan; berisi wajah dan suara) | Google Drive / YouTube | semua akun portal sah | diturunkan 12 bulan setelah program berakhir | tidak (berkas di sumber; admin menghapus di sana) |
 | Tautan Meet | Firestore | admin dan anggota program | selama program; dihapus otomatis setelah program berakhir | tidak berlaku |
 | Materi, catatan tentor | Firestore, Storage | semua akun portal sah | selama arsip program dibuka; bila akun penulisnya dihapus, isinya tetap tanpa nama penulis | `penulisUid` dikosongkan; isi tetap |
 | Abstrak | Firestore | pemilik, admin, staf slot | 2 tahun setelah program berakhir | ya |
-| Soal bank | Firestore | penulis, admin | sampai dihapus | draf dihapus; sisanya dianonimkan |
-| Kunci keanggotaan (program, peran, status, kelas, nama) | Firestore (`keanggotaan`) | pemilik, admin | 2 tahun setelah program berakhir | ya |
-| Penghitung percobaan kode (`coba`) | Firestore (hanya server) | tidak ada | 2 tahun setelah program berakhir | ya |
-| Jawaban formulir kabar (isian teks, pilihan, dan berkas unggahan PDF atau gambar) | Firestore (`jawaban`), Storage (`jawaban/{pid}/{uid}/`, hanya server) | pemilik, admin | 2 tahun setelah program berakhir; ikut terhapus saat keluar program atau data pendaftar dihapus | ya |
+| Soal bank (teks dan gambar) | Firestore (`bank_soal`), Storage (`bank/{uid}/`) | penulis, admin | sampai dihapus | draf dihapus; sisanya dianonimkan |
+| Keanggotaan program (nama lengkap, peran, status, kelas, mapel) | Firestore (`keanggotaan`) | pemilik, admin | 2 tahun setelah program berakhir | ya |
+| Penghitung percobaan kode absen | Firestore (`coba`; hanya server) | tidak ada | 2 tahun setelah program berakhir | ya |
+| Jawaban formulir kabar (isian teks, pilihan, dan berkas unggahan PDF atau gambar) | Firestore (`jawaban`), Storage (`jawaban/{pid}/{uid}/`, hanya server) | pemilik, admin | 2 tahun setelah program berakhir, bimbel maupun seminar; ikut terhapus saat keluar program, saat pendaftaran seminarnya dihapus, atau saat data pendaftar dihapus | ya |
 | Status baca kabar (kapan terakhir membuka kotak kabar, kabar yang sudah dikonfirmasi) | Firestore (`bacaanKabar`) | pemilik | sampai akun dihapus | ya |
 | Seminar yang membuka Konsultasi Jurusan bagi peserta seminar (id program saja) | Firestore (`konsultasiSeminar`) | pemilik | sampai akun dihapus, batal atau keluar dari seminar itu, dihapus panitia dari seminar itu, atau 2 tahun setelah program berakhir | ya (A-179) |
 | Sertifikat (nomor, nama, peran, keterangan, tanggal terbit, status, tautan berkas sertifikat, catatan survei terpenuhi) | Firestore (`sertifikat`, `berkasSertifikat`) | pemilik, admin; tautan berkas hanya lewat server untuk pemilik | sampai akun dihapus, keluar dari program, atau dihapus panitia dari program; tidak ikut retensi 2 tahun (A-155) | ya |
@@ -673,6 +673,11 @@ Pemegang:
 | Data pendaftaran di profil (`pengguna`: nomor HP, username Instagram, jenis kelamin, alamat, tanggal lahir, pendidikan, minat, persetujuan orang tua; diisi dan diubah di Profil) | Firestore | pemilik, admin | sampai akun dihapus (A-148) | ya |
 | Direktori Konsultasi Jurusan (`alumni`: foto, nama, kampus, fakultas, jurusan, prodi, kontak opsional (nomor WhatsApp, email, Instagram, TikTok; A-180), label, konselor; orangnya bukan pengguna portal) | Firestore, Storage | anggota diterima program bimbel dan pendaftar diterima seminar yang mencentang `konsultasi` (A-179), admin | sampai dihapus admin atau atas permintaan orangnya | tidak berlaku (A-120) |
 | Jejak pelaku tindakan (uid pengurus di `absen.bonusOlehUid`, `absen.manualOlehUid`, `pendaftar.hadir.olehUid` seminar, `sesi.riwayatAdmin.olehUid` tryout, `abstrak.ditinjauOlehUid`, `pendaftar.diputuskanOleh`, `program.dibuatOleh`, `program.diperbaruiOleh`, `alumni.setujuOleh`, `alumni.diperbaruiOleh`) | Firestore | sesuai dokumen induknya | selama dokumen induk ada | tidak dibersihkan satu per satu; uid yatim tidak bisa ditautkan ke orang setelah akun, profil, pendaftar, dan keanggotaan dihapus (dianggap anonim; A-56) |
+| Hasil tryout, jawaban, skor, dan catatan pengawasan | Firestore (`sesi` beserta `pengerjaan`, baris peserta di pratinjau skor `ujian/{id}/olahan/skor`) | pemilik, admin; pratinjau skor yang belum diterbitkan hanya admin | sampai akun dihapus; bukan data per program, jadi tidak ikut terhapus saat keluar program atau oleh `retensi` | ya |
+| Catatan gagal unggah foto (kode akun, waktu, penyebab, ukuran; tanpa isi foto) | Cloud Logging (`ambilFoto.laporGagal`, A-187) | pengelola proyek Google Cloud | sekitar 30 hari, terhapus otomatis | tidak |
+| Penanda akun yang baru dihapus (kode akun dan waktu) | Firestore (`akunDihapus`, 4.23a) | tidak ada (hanya server) | 1 hari, lalu dihapus sapuan harian `retensi` (paling lama 2 hari) | tidak berlaku |
+| Draf formulir pendaftaran yang belum dikirim (jawaban, pilihan mapel, pengalaman; di peramban perangkat) | Peramban perangkat (`localStorage`, kunci memuat uid) | siapa pun yang memakai peramban itu | sampai keluar akun, hapus akun, atau keluar program; paling lama 7 hari | ya |
+| Isian profil yang belum disimpan (tanpa foto dan persetujuan; di peramban perangkat) | Peramban perangkat (`sessionStorage`, kunci memuat uid; A-196) | siapa pun yang memakai tab itu | sampai profil tersimpan, perubahan dibuang, tab ditutup, atau keluar akun | ya |
 
 Konstanta retensi dan kata kunci inventaris ada di `skema.ts` (`INVENTARIS_DATA`, `RETENSI`). Tes `privasi-konsisten` memastikan setiap entri `KOLEKSI_DATA_PER_UID` dan setiap jalur Storage punya satu baris inventaris, dan setiap baris punya kalimat yang cocok di `privasi.astro` serta konstanta persetujuan di Dart. Tiap baris punya `kataKunci` (memetakan entri registri) dan `istilahTeks` (frasa yang wajib tampil di `privasi.astro`; semuanya diperiksa).
 

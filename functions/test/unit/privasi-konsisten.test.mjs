@@ -253,6 +253,73 @@ describe("privasi.astro: klaim yang wajib ada", () => {
     assert.ok(berdekatan("data pendaftaran di profil", "halaman Profil", 300), "halaman menyebut tempat mengubahnya");
   });
 
+  test("rincian poin yang terbaca akun lain disebut, dan alasannya tetap hanya untuk pemilik dan panitia (A-230)", () => {
+    // Rules membuka seluruh dokumen skor untuk semua akun portal sah, termasuk jumlah tiap sumber poin.
+    assert.equal(S.MATRIKS_AKSES["program/{pid}/skor/{uid}"].sahBukanAnggota.baca, "semua");
+    assert.equal(S.MATRIKS_AKSES["program/{pid}/koreksi/{id}"].tentor.baca, "sendiri");
+    const kalimat = teks.match(/Rincian jumlah poinmu \(([^)]*)\)[^.]*\./);
+    assert.ok(kalimat, 'halaman harus punya kalimat "Rincian jumlah poinmu (...)"');
+    for (const sumberPoin of ["hadir", "bonus", "abstrak", "hadiah", "koreksi"]) assert.ok(kalimat[1].includes(sumberPoin), sumberPoin);
+    assert.match(kalimat[0], /akun lain/);
+    assert.match(kalimat[0], /alasannya tidak/);
+    assert.ok(teks.indexOf(kalimat[0]) > teks.indexOf("Semua akun yang sudah masuk ke portal"), "kalimatnya di bawah judul semua akun");
+    assert.ok(adaKata("alasan setiap koreksi poin"));
+    assert.ok(adaKata("judul dan catatan hadiah poin"));
+    for (const kunci of ["koreksi", "hadiah"]) {
+      const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes(kunci));
+      assert.match(baris.siapaMelihat, /jumlahnya ikut di skor/, kunci);
+    }
+  });
+
+  test("data tryout tetap sampai akun dihapus dan tidak ikut terhapus saat keluar dari program (A-230)", () => {
+    const baris = S.INVENTARIS_DATA.find((b) => b.kataKunci.includes("sesi"));
+    assert.ok(baris, "inventaris tidak punya baris tryout");
+    assert.match(baris.retensi, /^sampai akun dihapus/);
+    assert.equal(baris.dihapusSaatAkunDihapus, "ya");
+    assert.ok(setelah("Jawaban, hasil, skor, dan catatan pengawasan tryout", "Sampai akun dihapus.", 80), "baris masa simpan tryout");
+    assert.ok(setelah("Keluar dari program kapan saja", "Data tryoutmu tetap tersimpan", 500), "keluar dari program tidak menghapus data tryout");
+    assert.ok(kalimatMemuat(kalimatHapus("(?<!tanpa )menghapus akun"), ["data tryout (jawaban, hasil, dan catatan pengawasan)"]));
+  });
+
+  test("lokasi data: Jakarta untuk data program, dan data masuk akun bisa diproses di luar Indonesia (A-230)", () => {
+    assert.ok(berdekatan("pusat data Jakarta", "di luar Indonesia", 250));
+    const kalimat = teks.match(/[^.]*di luar Indonesia[^.]*\./)?.[0] ?? "";
+    for (const frasa of ["nama", "email", "catatan teknis server"]) assert.ok(kalimat.includes(frasa), `${frasa}: ${kalimat}`);
+    assert.doesNotMatch(teks, /Data, berkas, dan fungsi server berada di pusat data Jakarta/, "kalimat lama memasukkan akun ke Jakarta");
+  });
+
+  test("tautan Google Meet, nama tim pengajar, dan materi punya masa simpannya sendiri (A-219, A-230)", () => {
+    assert.ok(setelah("Tautan Google Meet Selama program", "dihapus otomatis", 60));
+    assert.ok(setelah("Nama tim pengajar Selama program", "2 tahun setelah program berakhir", 200));
+    assert.ok(setelah("Materi dan catatan tentor Selama arsip program", "tanpa nama penulis", 160));
+    assert.ok(adaKata("saat pendaftaran atau absennya ditutup, mana yang lebih akhir"), "arti program berakhir untuk seminar");
+  });
+
+  test("staf yang tidak mengizinkan nama lengkap tetap tampil dengan nama depan dan inisial", () => {
+    const awal = teks.indexOf("Tim pengajar:");
+    assert.match(teks.slice(awal, awal + 250), /bila tidak, hanya nama depan dan inisial/);
+    assert.match(teksPersetujuan("stafTampilTim"), /hanya nama depan dan inisialmu/);
+  });
+
+  test("setiap baris inventaris ada di tabel bagian 12 kontrak dan sebaliknya, dengan pemirsa dan jenis retensi yang sama", () => {
+    const kontrak = readFileSync(join(akar, "docs/program-bimbel.md"), "utf8");
+    const isi = kontrak.slice(kontrak.indexOf("\n## 12. "), kontrak.indexOf("\n## 13. "));
+    const tabel = isi
+      .split("\n")
+      .filter((b) => b.startsWith("| ") && !b.startsWith("| Data |"))
+      .map((b) => b.split("|").slice(1, -1).map((s) => s.trim()));
+    // Kata pembuka baris: cukup untuk memetakan satu baris ke satu baris, tanpa memaksa keterangan kontrak yang lebih rinci.
+    const pembuka = (s) => s.replace(/`[^`]*`/g, "").split(/[(,:;]/)[0].trim().toLowerCase();
+    const diKode = S.INVENTARIS_DATA.map((b) => pembuka(b.data)).sort();
+    assert.deepEqual(tabel.map(([data]) => pembuka(data)).sort(), diKode);
+    for (const [data, , siapa, retensi] of tabel) {
+      const baris = S.INVENTARIS_DATA.find((b) => pembuka(b.data) === pembuka(data));
+      assert.equal(/\badmin\b/.test(siapa), /\badmin\b/.test(baris.siapaMelihat), `${data}: admin melihat`);
+      assert.equal(/\bpemilik\b/.test(siapa), /\bpemilik\b/.test(baris.siapaMelihat), `${data}: pemilik melihat`);
+      assert.equal(/2 tahun setelah/.test(retensi), /2 tahun setelah/.test(baris.retensi), `${data}: retensi 2 tahun`);
+    }
+  });
+
   test("cara meminta rekaman diturunkan lewat panitia", () => {
     assert.ok(berdekatan("rekaman", "diturunkan", 100), '"rekaman" harus berdekatan dengan "diturunkan"');
     assert.ok(adaKata("panitia"));

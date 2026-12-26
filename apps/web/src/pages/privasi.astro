@@ -277,7 +277,11 @@ const bagian = [
           Jawaban pendaftaran, termasuk surat motivasi, berkas, dan gambar yang kamu unggah. Berkas dan gambar itu tidak
           bisa dibuka langsung dari browser: hanya server yang membukanya, untuk pemiliknya atau admin.
         </li>
-        <li>Status pendaftaran, keanggotaan program, koreksi poin beserta alasannya, dan hadiah poin yang kamu terima.</li>
+        <li>
+          Status pendaftaran, keanggotaan program, alasan setiap koreksi poin, serta judul dan catatan hadiah poin yang kamu
+          terima.
+        </li>
+        <li>Jawaban, hasil, skor, dan catatan pengawasan tryoutmu.</li>
         <li>Jawaban formulir dan berkas yang kamu unggah lewat formulir kabar.</li>
         <li>
           Daftar sertifikatmu. Tautan berkas sertifikat tidak bisa dibaca langsung dari browser: server memberikannya hanya
@@ -315,10 +319,12 @@ const bagian = [
           <strong>Daftar hadir dan papan peringkat:</strong> nama tampil, kelas, poin, dan waktu hadir. Secara bawaan nama
           tampil adalah nama depan dan inisial nama berikutnya, misalnya "Siti A.". Panitia dapat memilih nama lengkap
           untuk satu program tertentu. Bila dua peserta sekelas bernama tampil sama, fasilitator dan panitia melihat beberapa
-          huruf tambahan dari nama berikutnya supaya absen dan poin tidak tertukar.
+          huruf tambahan dari nama berikutnya supaya absen dan poin tidak tertukar. Rincian jumlah poinmu (hadir, bonus,
+          abstrak, hadiah, dan koreksi) termasuk data yang bisa dibaca akun lain; alasannya tidak.
         </li>
         <li>
-          <strong>Tim pengajar:</strong> tentor dan fasilitator tampil dengan nama lengkap bila setuju tampil di tim.
+          <strong>Tim pengajar:</strong> tentor dan fasilitator tampil dengan nama lengkap bila setuju tampil di tim; bila
+          tidak, hanya nama depan dan inisial.
         </li>
         <li><strong>Materi dan catatan tentor</strong>, serta jadwal dan susunan kelas program.</li>
       </ul>
@@ -337,8 +343,10 @@ const bagian = [
       <ul>
         <li>
           <strong>Firebase milik Google:</strong> Firestore menyimpan data, Storage menyimpan berkas seperti foto profil,
-          berkas jawaban, dan materi, Authentication mengurus akun dan login, dan Cloud Functions menjalankan proses di server. Data, berkas,
-          dan fungsi server berada di pusat data Jakarta.
+          berkas jawaban, dan materi, Authentication mengurus akun dan login, Cloud Functions menjalankan proses di server, dan
+          Cloud Logging menyimpan catatan teknis server. Data program, berkas, dan fungsi server berada di pusat data Jakarta.
+          Data untuk masuk akun (nama, email, dan cara masuk) diurus Firebase Authentication milik Google dan bisa diproses di
+          luar Indonesia, begitu juga catatan teknis server.
         </li>
         <li><strong>Google Drive atau YouTube:</strong> tempat berkas rekaman kelas. Portal hanya menyimpan tautannya.</li>
         <li><strong>Google Meet:</strong> tempat kelas daring berlangsung. Portal menyimpan tautan kelasnya.</li>
@@ -346,6 +354,9 @@ const bagian = [
       <p>Setiap layanan itu memiliki kebijakan privasinya sendiri.</p>
 
       <h2 id="lama-simpan">Berapa lama data disimpan</h2>
+      <p>
+        Untuk seminar, program berakhir berarti saat pendaftaran atau absennya ditutup, mana yang lebih akhir.
+      </p>
       <div class="overflow-x-auto rounded-2xl border border-tinta-100">
         <table class="w-full table-fixed wrap-break-word text-left text-base sm:min-w-[34rem] sm:table-auto">
           <thead class="bg-tinta-50 text-tinta-900">
@@ -364,8 +375,8 @@ const bagian = [
             </tr>
             <tr class="align-top">
               <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
-                Catatan internal seleksi, abstrak, koreksi poin, hadiah poin, keanggotaan program, dan catatan percobaan kode
-                absen
+                Catatan internal seleksi, kehadiran seminar, abstrak, koreksi poin, hadiah poin, keanggotaan program, dan
+                catatan percobaan kode absen
               </th>
               <td class="px-3 py-3 text-slate-700 sm:px-4">2 tahun setelah program berakhir, lalu dihapus.</td>
             </tr>
@@ -381,8 +392,7 @@ const bagian = [
             <tr class="align-top">
               <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Jawaban formulir beserta berkas yang kamu unggah</th>
               <td class="px-3 py-3 text-slate-700 sm:px-4">
-                Bimbel: dihapus bersama data pendaftar, 2 tahun setelah program berakhir. Seminar: ikut terhapus bersama
-                pendaftaran seminar.
+                Dihapus bersama data pendaftar, 2 tahun setelah program berakhir, atau lebih awal bila pendaftarannya dihapus.
               </td>
             </tr>
             <tr class="align-top">
@@ -390,8 +400,7 @@ const bagian = [
                 Jawaban pendaftaran beserta berkas dan gambar yang kamu unggah saat mendaftar
               </th>
               <td class="px-3 py-3 text-slate-700 sm:px-4">
-                Bimbel: dihapus bersama data pendaftar, 2 tahun setelah program berakhir. Seminar: ikut terhapus bersama
-                pendaftaran seminar.
+                Dihapus bersama data pendaftar, 2 tahun setelah program berakhir, atau lebih awal bila pendaftarannya dihapus.
               </td>
             </tr>
             <tr class="align-top">
@@ -402,13 +411,21 @@ const bagian = [
               </td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Tautan Google Meet dan nama tim pengajar</th>
-              <td class="px-3 py-3 text-slate-700 sm:px-4">Selama program.</td>
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Tautan Google Meet</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">Selama program, lalu dihapus otomatis.</td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Nama tim pengajar</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">
+                Selama program, dan tetap tersimpan bersama arsip program sesudahnya. Lalu dihapus bersama data pendaftar, 2
+                tahun setelah program berakhir.
+              </td>
             </tr>
             <tr class="align-top">
               <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Materi dan catatan tentor</th>
               <td class="px-3 py-3 text-slate-700 sm:px-4">
-                Selama program. Bila akun penulisnya dihapus, materinya tetap ada tanpa nama penulis.
+                Selama arsip program dibuka di perpustakaan. Bila akun penulisnya dihapus, materinya tetap ada tanpa nama
+                penulis.
               </td>
             </tr>
             <tr class="align-top">
@@ -449,7 +466,13 @@ const bagian = [
               <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai dihapus panitia, atau sampai orang yang bersangkutan meminta datanya dihapus.</td>
             </tr>
             <tr class="align-top">
-              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Profil akun, foto profil, status baca kabar, dan hasil tryout</th>
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Profil akun, foto profil, dan status baca kabar</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai akun dihapus.</td>
+            </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">
+                Jawaban, hasil, skor, dan catatan pengawasan tryout
+              </th>
               <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai akun dihapus.</td>
             </tr>
           </tbody>
@@ -469,15 +492,16 @@ const bagian = [
           <strong>Keluar dari program</strong> kapan saja tanpa menghapus akun. Pendaftaran, keanggotaan, absen, poin,
           abstrak, koreksi poin, hadiah poin, jawaban formulir, sertifikat, salinan foto profil, dan jawaban pendaftaran
           beserta berkasnya di program itu ikut terhapus. Foto profil dan data pendaftaran di profil tetap tersimpan sampai akun dihapus.
+          Data tryoutmu tetap tersimpan.
           Pendaftaran seminar bisa kamu hapus sendiri di halaman Data saya portal, juga sesudah pendaftaran ditutup atau sesudah
           kamu tercatat hadir. Catatan hadir, jawaban, dan sertifikat seminar itu ikut terhapus. Bila absen seminar sedang dibuka,
           portal bisa memintamu menunggu sampai absennya ditutup.
         </li>
         <li>
-          <strong>Menghapus akun</strong> beserta seluruh datamu di halaman Profil portal. Pendaftaran, absen, poin,
-          abstrak, koreksi poin, hadiah poin, jawaban formulir, status baca kabar, catatan seminar Konsultasi Jurusan, sertifikat beserta halaman verifikasinya,
-          foto profil beserta salinannya, jawaban pendaftaran beserta berkasnya, profil (termasuk data pendaftaran di
-          profil), dan hasil tryout ikut terhapus.
+          <strong>Menghapus akun</strong> di halaman Profil portal. Pendaftaran, absen, poin, abstrak, koreksi
+          poin, hadiah poin, jawaban formulir, status baca kabar, catatan seminar Konsultasi Jurusan, sertifikat beserta
+          halaman verifikasinya, foto profil beserta salinannya, jawaban pendaftaran beserta berkasnya, profil (termasuk
+          data pendaftaran di profil), dan data tryout (jawaban, hasil, dan catatan pengawasan) ikut terhapus.
         </li>
         <li>
           <strong>Meminta rekaman diturunkan.</strong> Kirim email ke panitia dengan menyebutkan program dan pertemuan yang
@@ -502,6 +526,10 @@ const bagian = [
         </li>
         <li>Materi dan catatan yang kamu tulis sebagai tentor, tanpa namamu.</li>
         <li>Soal di bank soal yang sudah diajukan atau disetujui, tanpa namamu. Draf soal ikut terhapus.</li>
+        <li>
+          Kode akunmu dan waktu penghapusannya, paling lama 2 hari. Catatan ini mencegah profilmu tersimpan lagi dari
+          perangkat lain yang masih masuk ke akunmu.
+        </li>
         <li>Jejak tindakan pengurus, seperti dijelaskan di bawah.</li>
       </ul>
 
