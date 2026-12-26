@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart' show Orang;
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
+import 'package:portal/tema.dart' show Jarak, buatTema;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -162,6 +163,24 @@ void main() {
       await sentuh(tester, find.text('Panduan tentor'));
       expect(find.textContaining('Panduan tentor.', findRichText: true), findsOneWidget);
     });
+
+    for (final lebar in [390.0, 1366.0]) {
+      testWidgets('panduan satu kalimat pendek rata kiri di dalam kartunya, lebar $lebar (a2-53)', (tester) async {
+        temaUji = buatTema();
+        addTearDown(() => temaUji = null);
+        final repo = FakeRepoBimbel();
+        final program = programUji(timpa: {'panduan': <String, Object?>{'tentor': 'Unggah materi H-1.'}});
+        isiDasbor(repo, program: program);
+        isiMateriKosong(repo);
+        repo.isiBankSoalSaya(uidTentorContoh, const []);
+        await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: program), lebar: lebar);
+        await sentuh(tester, find.text('Panduan tentor'));
+        await tunggu(tester);
+        final teks = find.text('Unggah materi H-1.');
+        final kartu = find.ancestor(of: teks, matching: find.byType(Card)).first;
+        expect(tester.getTopLeft(teks).dx, tester.getTopLeft(kartu).dx + Jarak.s4);
+      });
+    }
 
     testWidgets('panduan kosong menampilkan keterangan', (tester) async {
       final repo = FakeRepoBimbel();

@@ -144,6 +144,21 @@ void main() {
       expect(find.textContaining('Panduan fasilitator.'), findsOneWidget);
     });
 
+    for (final lebar in [390.0, 1366.0]) {
+      testWidgets('panduan satu kalimat pendek rata kiri di dalam kartunya, lebar $lebar (a2-53)', (tester) async {
+        temaUji = buatTema();
+        addTearDown(() => temaUji = null);
+        final contoh = kasusSah('program').first;
+        final env = LingkunganUji();
+        env.isiDasar(program: ProgramBimbel.dariMap(contoh.id, {...contoh.data, 'panduan': {'fasilitator': 'Pasang Meet sebelum kelas.'}}));
+        await env.pasang(tester, lokasi: '/beranda', lebar: lebar);
+        await ketuk(tester, find.text('Panduan fasilitator'));
+        final teks = find.text('Pasang Meet sebelum kelas.');
+        final kartu = find.ancestor(of: teks, matching: find.byType(Card)).first;
+        expect(tester.getTopLeft(teks).dx, tester.getTopLeft(kartu).dx + Jarak.s4);
+      });
+    }
+
     testWidgets('Konsultasi Jurusan dibuka: kartu di akhir halaman', (tester) async {
       final env = LingkunganUji();
       final kasus = kasusSah('program').first;
