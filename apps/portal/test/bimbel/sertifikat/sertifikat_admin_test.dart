@@ -19,6 +19,7 @@ import 'package:portal/halaman/bimbel/admin/sertifikat/tambahan_sertifikat.dart'
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/sertifikat.dart';
+import 'package:portal/util/waktu.dart' show formatTanggal;
 import 'package:portal/widget/umum.dart' show LabelKolom;
 
 import '../admin/bantu_langkah.dart';
@@ -1159,6 +1160,58 @@ void main() {
       expect(find.textContaining('bukan pendaftar diterima'), findsNWidgets(5));
       await ketuk(tester, find.text('Lihat semua (7)'));
       expect(find.textContaining('bukan pendaftar diterima'), findsNWidgets(7));
+    });
+  });
+
+  group('calon yang sertifikatnya pernah dicabut (A-203)', () {
+    Map<String, Object?> dicabut(String uid, {String kode = 'Z9Y8X7W6V5T4', bool tambahan = false}) => {
+      ..._sert(kode, '003/KK/2027', 'Ani Lestari', dicabut: true),
+      'uid': uid,
+      if (tambahan) 'tambahan': true,
+    };
+    String keterangan() => 'pernah dicabut ${formatTanggal(DateTime.fromMillisecondsSinceEpoch(1809568800000))}: Nama tertulis salah.';
+
+    testWidgets('bimbel: ditandai, tidak ikut dicentang otomatis, tetapi bisa dicentang sendiri dan disiapkan', (tester) async {
+      await _pasang(
+        tester,
+        _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false}),
+        fungsi: _fungsi(daftar: {'terpotong': false, 'sertifikat': [dicabut('p1')]}),
+      );
+      await _bukaTab(tester, 'siapkan');
+      expect(find.text('Peserta, kelas A, hadir 12 kali, ${keterangan()}'), findsOneWidget);
+      expect(find.text('1 orang pernah dicabut sertifikatnya dan tidak ikut dicentang otomatis.'), findsOneWidget);
+      await isi(tester, _kolom('Minimal hadir'), '1');
+      expect([_dicentang(tester, 'p1'), _dicentang(tester, 'p2'), _dicentang(tester, 't1')], [false, true, true]);
+      await ketuk(tester, find.text('Kosongkan'));
+      await ketuk(tester, find.text('Pilih semua'));
+      expect([_dicentang(tester, 'p1'), _dicentang(tester, 'p2'), _dicentang(tester, 't1')], [false, true, true]);
+      await ketuk(tester, find.byKey(const ValueKey('calon-p1')));
+      await ketuk(tester, find.text('Pilih semua'));
+      expect(_dicentang(tester, 'p1'), isTrue, reason: 'centang yang dipasang sendiri tidak dilepas');
+      await ketuk(tester, _tombol('Periksa nomor'));
+      expect(find.byKey(const ValueKey('isian-p1')), findsOneWidget);
+    });
+
+    testWidgets('seminar: tidak ikut centang bawaan', (tester) async {
+      await _pasang(tester, _program(seminar: true), fungsi: _fungsi(calon: _calonSeminar, daftar: {'terpotong': false, 'sertifikat': [dicabut('s1')]}));
+      await _bukaTab(tester, 'siapkan');
+      expect(_dicentang(tester, 's1'), isFalse);
+      expect(_bisaDicentang(tester, 's1'), isTrue);
+    });
+
+    testWidgets('sertifikat tambahan yang dicabut, dan orang yang sudah punya sertifikat baru, tidak ditandai', (tester) async {
+      await _pasang(
+        tester,
+        _program(),
+        fungsi: _fungsi(daftar: {
+          'terpotong': false,
+          'sertifikat': [dicabut('p1', tambahan: true), dicabut('p3', kode: '7K3M9QX2HC5W')],
+        }),
+      );
+      await _bukaTab(tester, 'siapkan');
+      expect(find.textContaining('pernah dicabut'), findsNothing);
+      await isi(tester, _kolom('Minimal hadir'), '1');
+      expect(_dicentang(tester, 'p1'), isTrue);
     });
   });
 

@@ -124,6 +124,27 @@ void main() {
       expect(pilihMinimalHadir(calon, 10), {'p1', 't1', 'f1'});
       expect(pilihMinimalHadir(calon, 0), {'p1', 'p2', 't1', 'f1'});
       expect(pilihMinimalHadir(calon, 13), {'t1', 'f1'});
+      expect(pilihMinimalHadir(calon, 0, kecuali: {'p2', 'f1'}), {'p1', 't1'});
+    });
+
+    test('dicabutPerCalon: yang paling akhir dicabut, hanya untuk yang belum punya sertifikat lagi, tanpa sertifikat tambahan (A-203)', () {
+      SertifikatAdmin cabut(String kode, String uid, int? hari, {bool tambahan = false}) => SertifikatAdmin(
+        kode: kode,
+        uid: uid,
+        status: StatusSertifikat.dicabut,
+        dicabut: hari == null ? null : DateTime.utc(2027, 5, hari),
+        tambahan: tambahan,
+      );
+      final h = dicabutPerCalon(calon, [
+        cabut('A', 'p1', 3),
+        cabut('B', 'p1', 9),
+        cabut('C', 'p1', null),
+        cabut('D', 'p3', 4),
+        cabut('E', 't1', 4, tambahan: true),
+        const SertifikatAdmin(kode: 'F', uid: 'p2'),
+        cabut('G', 'bukan-calon', 4),
+      ]);
+      expect({for (final e in h.entries) e.key: e.value.kode}, {'p1': 'B'});
     });
 
     test('isianAwal mengikuti urutan calon, memberi nomor dari templat, dan label peran bawaan', () {

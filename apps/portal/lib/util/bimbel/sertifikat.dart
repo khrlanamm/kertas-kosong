@@ -94,11 +94,24 @@ String labelPeranSertifikat(String peran) => switch (peran) {
 bool calonBisaDipilih(CalonSertifikat c) => c.layak && !c.sudahPunya;
 
 /// Calon yang dicentang "Minimal hadir [minimal]": yang bisa dipilih dan hadir paling sedikit [minimal] kali. Calon tanpa
-/// hitungan hadir (tentor dan fasilitator bimbel) selalu ikut.
-Set<String> pilihMinimalHadir(List<CalonSertifikat> calon, int minimal) => {
+/// hitungan hadir (tentor dan fasilitator bimbel) selalu ikut. [kecuali]: uid yang hanya bisa dicentang sendiri.
+Set<String> pilihMinimalHadir(List<CalonSertifikat> calon, int minimal, {Set<String> kecuali = const {}}) => {
   for (final c in calon)
-    if (calonBisaDipilih(c) && (c.hadir == null || c.hadir! >= minimal)) c.uid,
+    if (calonBisaDipilih(c) && !kecuali.contains(c.uid) && (c.hadir == null || c.hadir! >= minimal)) c.uid,
 };
+
+/// Sertifikat yang paling akhir dicabut per uid, untuk [calon] yang sekarang belum punya sertifikat aktif. Sertifikat tambahan tidak
+/// dihitung: itu bukan sertifikat pendaftarannya.
+Map<String, SertifikatAdmin> dicabutPerCalon(List<CalonSertifikat> calon, List<SertifikatAdmin> ada) {
+  final belum = {for (final c in calon) if (!c.sudahPunya) c.uid};
+  final hasil = <String, SertifikatAdmin>{};
+  for (final s in ada) {
+    if (s.aktif || s.tambahan || !belum.contains(s.uid)) continue;
+    final lama = hasil[s.uid]?.dicabut;
+    if (lama == null || (s.dicabut?.isAfter(lama) ?? false)) hasil[s.uid] = s;
+  }
+  return hasil;
+}
 
 /// Isian awal untuk calon terpilih menurut urutan [calon]: nomor dari [templat] (melewati [nomorDipakai]), nama lengkap,
 /// label peran bawaan, dan keterangan kosong.

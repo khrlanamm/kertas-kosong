@@ -11,6 +11,7 @@ import '../../../../layanan/bimbel/hasil_fungsi.dart' show HasilCalonSertifikat;
 import '../../../../tema.dart';
 import '../../../../util/bimbel/sertifikat.dart';
 import '../../../../util/saring.dart';
+import '../../../../util/waktu.dart' show formatTanggal;
 import '../../../../widget/kartu_bagian.dart';
 import '../../../../widget/saringan.dart';
 import '../../../../widget/spanduk.dart';
@@ -84,12 +85,13 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     _aturSaring(peran: '');
   }
 
-  Set<String> _terpilih(List<CalonSertifikat> calon) =>
-      _pilih ?? (widget.program.bimbel ? <String>{} : {for (final c in calon) if (calonBisaDipilih(c)) c.uid});
+  /// [dicabut]: orang yang sertifikatnya pernah dicabut; hanya dicentang bila admin memilihnya sendiri.
+  Set<String> _terpilih(List<CalonSertifikat> calon, Map<String, SertifikatAdmin> dicabut) =>
+      _pilih ?? (widget.program.bimbel ? <String>{} : {for (final c in calon) if (calonBisaDipilih(c) && !dicabut.containsKey(c.uid)) c.uid});
 
-  void _terapkanMinimal(List<CalonSertifikat> calon) {
+  void _terapkanMinimal(List<CalonSertifikat> calon, Map<String, SertifikatAdmin> dicabut) {
     final n = int.tryParse(_minimal.text.trim());
-    setState(() => _pilih = n == null || n < 0 ? <String>{} : pilihMinimalHadir(calon, n));
+    setState(() => _pilih = n == null || n < 0 ? <String>{} : pilihMinimalHadir(calon, n, kecuali: dicabut.keys.toSet()));
   }
 
   void _periksa(List<CalonSertifikat> calon, Set<String> terpilih, List<SertifikatAdmin> ada) {
@@ -213,20 +215,28 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     ],
   ];
 
-  String _subjudul(CalonSertifikat c) {
+  /// "pernah dicabut 24 Desember 2026: Salah orang"
+  String _riwayatCabut(SertifikatAdmin s) {
+    final alasan = (s.alasanCabut ?? '').trim();
+    return 'pernah dicabut${s.dicabut == null ? '' : ' ${formatTanggal(s.dicabut!)}'}${alasan.isEmpty ? '' : ': $alasan'}';
+  }
+
+  String _subjudul(CalonSertifikat c, SertifikatAdmin? dicabut) {
     final bagian = <String>[
       ?_sekolah[c.uid],
       labelPeranSertifikat(c.peran),
       if (c.kelas != null) 'kelas ${c.kelas}',
       if (c.hadir != null) widget.program.bimbel ? 'hadir ${c.hadir} kali' : (c.layak ? 'hadir' : 'belum hadir'),
       if (c.sudahPunya) 'sudah punya sertifikat',
+      if (dicabut != null) _riwayatCabut(dicabut),
     ];
     return bagian.join(', ');
   }
 
   Widget _pilihan(HasilCalonSertifikat h, List<SertifikatAdmin> ada) {
     final calon = h.calon;
-    final terpilih = _terpilih(calon);
+    final dicabut = dicabutPerCalon(calon, ada);
+    final terpilih = _terpilih(calon, dicabut);
     final bisa = [for (final c in calon) if (calonBisaDipilih(c)) c];
     final aktif = widget.aktif && !_sibuk;
     if (calon.isEmpty) return const Text('Belum ada pendaftar diterima.', style: TextStyle(color: Warna.teksRedup));
@@ -238,7 +248,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     final tampil = [for (final c in calon) if ((peran.isEmpty || c.peran == peran) && cocokCari([c.nama, _sekolah[c.uid]], _cari.text)) c];
     final disaring = tampil.length != calon.length;
     // Pilih semua dan Kosongkan berlaku untuk calon yang sedang tampil; tanpa saringan berarti semua calon.
-    final bisaTampil = {for (final c in tampil) if (calonBisaDipilih(c)) c.uid};
+    final bisaTampil = {for (final c in tampil) if (calonBisaDipilih(c) && !dicabut.containsKey(c.uid)) c.uid};
     final tampilUid = {for (final c in tampil) c.uid};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +262,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             controller: _minimal,
             label: 'Minimal hadir',
             aktif: aktif,
-            padaUbah: () => _terapkanMinimal(calon),
+            padaUbah: () => _terapkanMinimal(calon, dicabut),
             bantuan: 'Peserta yang hadir paling sedikit sekian kali langsung dicentang. Tentor dan fasilitator ikut dicentang.',
           ),
           const SizedBox(height: Jarak.s3),
@@ -277,6 +287,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
         ),
         const SizedBox(height: Jarak.s2),
         Text('Dipilih ${terpilih.length} dari ${bisa.length} calon yang bisa dipilih.', style: Theme.of(context).textTheme.titleSmall),
+        if (dicabut.isNotEmpty) Text('${dicabut.length} orang pernah dicabut sertifikatnya dan tidak ikut dicentang otomatis.'),
         const SizedBox(height: Jarak.s3),
         KolomCari(controller: _cari, label: 'Cari nama atau sekolah', padaUbah: _aturSaring),
         if (peranAda.length > 1) ...[
@@ -307,7 +318,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             title: Text(c.nama.isEmpty ? '(tanpa nama)' : c.nama),
-            subtitle: Text(_subjudul(c)),
+            subtitle: Text(_subjudul(c, dicabut[c.uid])),
           ),
         if (tampil.length > _batas)
           TombolTampilkanLagi(
