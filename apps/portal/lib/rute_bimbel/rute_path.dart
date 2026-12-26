@@ -68,6 +68,9 @@ abstract final class Rute {
 
   static String soalSayaDetail(String soalId) => '$soalSaya/${_k(soalId)}';
 
+  /// Soal baru yang memakai lagi mapel, bacaan, dan kelompok soal [soalId].
+  static String soalSayaSebacaan(String soalId) => '$soalSaya/baru?dari=${Uri.encodeQueryComponent(soalId)}';
+
   static String pertemuan(String programId, String pertemuanId) => '/pertemuan/${_k(programId)}/${_k(pertemuanId)}';
 
   /// Layar QR fasilitator (dan admin).

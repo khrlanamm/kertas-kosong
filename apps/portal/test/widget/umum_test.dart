@@ -526,6 +526,25 @@ void main() {
       expect(tester.getRect(find.byType(Spanduk)), pesan, reason: 'tidak ikut tergulir');
     });
 
+    testWidgets('ponsel dengan papan ketik terbuka: pesan tiga baris terbaca utuh, dan isinya tetap punya tempat', (tester) async {
+      // Huruf tes selebar tingginya, jadi kalimat pendek ini sudah tiga baris.
+      await buka(tester, galat: 'Judul belum ditulis. Isi dulu kolomnya.', judul: 'Survei', lebar: 390, tinggi: 400);
+      final pesan = tester.getRect(find.byType(Spanduk));
+      final wadah = tester.getRect(find.ancestor(of: find.byType(Spanduk), matching: find.byType(SingleChildScrollView)).first);
+      expect(pesan.height, greaterThan(70));
+      expect(wadah.height, pesan.height, reason: 'tidak perlu digulir');
+      expect(tester.getSize(find.byType(SingleChildScrollView).first).height, greaterThan(48), reason: 'satu isian tetap terlihat');
+    });
+
+    testWidgets('pesan pendek tidak mengambil tempat isinya', (tester) async {
+      final semua = find.byType(IsiDialogBergulir);
+      await buka(tester);
+      final penuh = tester.getSize(semua).height;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await buka(tester, galat: 'Isian salah.');
+      expect(tester.getSize(semua).height, penuh, reason: 'tidak ada ruang yang terbuang');
+    });
+
     testWidgets('tanpa galat: hanya isinya, selebar yang diminta', (tester) async {
       await buka(tester, lebar: 1280, tinggi: 800, baris: 3);
       expect(find.byType(Spanduk), findsNothing);

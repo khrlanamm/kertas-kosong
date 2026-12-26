@@ -14,7 +14,7 @@ import '../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../util/saring.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
-import '../../../widget/bimbel/bersama/provider_bersama.dart' show NamaPeserta, pantauNama, skorSatuProvider, skorSemuaProvider;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show pantauNama, skorSemuaProvider;
 import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -209,10 +209,9 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       tampilkanPesan(context, 'Bonus disimpan untuk $tersimpan peserta.');
     } on GalatBimbel catch (e) {
       if (!mounted) return;
-      // Mungkin ada yang baru saja bukan peserta lagi: dengan skor yang terbaru barisnya bertanda dan tidak ikut dikirim lagi.
-      ref
-        ..invalidate(skorSemuaProvider(widget.program.id))
-        ..invalidate(skorSatuProvider);
+      // Mungkin ada yang baru saja bukan peserta lagi, atau kelasnya baru dikosongkan: dengan skor yang terbaru barisnya bertanda dan
+      // tidak ikut dikirim lagi.
+      ref.invalidate(skorSemuaProvider(widget.program.id));
       tampilkanPesan(context, tersimpan == 0 ? e.pesan : 'Bonus $tersimpan peserta tersimpan. Sisanya belum: ${e.pesan}', galat: true);
     } finally {
       if (mounted) setState(() => _menyimpan = false);
@@ -258,16 +257,24 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(absenPertemuanProvider(_kunci))),
       data: (daftar) {
         final peserta = pantauNama(ref, widget.program.id, skor, [for (final a in daftar) a.uid], bedakan: !widget.bacaSaja);
-        // Yang bukan peserta lagi tidak punya kolom Bonus: ketikan lamanya tidak ikut disimpan dan tidak menahan tombol Simpan bonus.
-        _teksBonus.removeWhere((uid, _) => peserta.tanpaSkor.contains(uid));
-        return _isi(context, _urutkan(daftar), peserta);
+        final tanpaBonus = {
+          for (final a in daftar)
+            if (a.uji)
+              a.uid: _TanpaBonus.percobaan
+            else if (peserta.tanpaSkor.contains(a.uid))
+              a.uid: _TanpaBonus.bukanPeserta
+            else if (peserta.tanpaKelas.contains(a.uid))
+              a.uid: _TanpaBonus.belumBerkelas,
+        };
+        // Tanpa kolom Bonus, ketikan lamanya tidak ikut disimpan dan tidak menahan tombol Simpan bonus.
+        _teksBonus.removeWhere((uid, _) => tanpaBonus.containsKey(uid));
+        return _isi(context, _urutkan(daftar), peserta.nama, tanpaBonus);
       },
     );
   }
 
-  Widget _isi(BuildContext context, List<Absen> daftar, NamaPeserta peserta) {
+  Widget _isi(BuildContext context, List<Absen> daftar, Map<String, String> nama, Map<String, _TanpaBonus> tanpaBonus) {
     final tema = Theme.of(context);
-    final nama = peserta.nama;
     final lintas = daftar.where((a) => a.lintasKelas).length;
     final berubah = _berubah(daftar);
     final sibuk = _menyimpan || _uidDihapus != null;
@@ -340,7 +347,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
                 key: _kunciBaris[a.uid] ??= GlobalKey(),
                 absen: a,
                 nama: labelNama(nama[a.uid] ?? ''),
-                bukanPeserta: peserta.tanpaSkor.contains(a.uid),
+                tanpaBonus: tanpaBonus[a.uid],
                 bonusMaks: _bonusMaks,
                 teksAwal: _teksBonus[a.uid],
                 bacaSaja: widget.bacaSaja,
@@ -379,12 +386,29 @@ class TombolSimpanBonus extends StatelessWidget {
   );
 }
 
+/// Mengapa satu baris tidak punya kolom Bonus: server menolak bonusnya, dan satu yang ditolak menggagalkan semua yang dikirim bersamanya.
+enum _TanpaBonus {
+  /// Admin yang mencoba absen di program uji.
+  percobaan('Absen percobaan', 'Absen percobaan admin tidak bisa diberi bonus.'),
+
+  /// Pendaftarannya tidak lagi diterima.
+  bukanPeserta('Bukan peserta lagi', 'Pendaftarannya tidak lagi diterima, jadi bonusnya tidak bisa diubah.'),
+
+  /// Kelasnya dikosongkan sesudah ia hadir; kolomnya kembali begitu ia dibagi ke kelas lagi.
+  belumBerkelas(null, 'Belum dibagi ke kelas, jadi bonusnya belum bisa diubah.');
+
+  const _TanpaBonus(this.label, this.keterangan);
+
+  final String? label;
+  final String keterangan;
+}
+
 class _BarisHadir extends StatefulWidget {
   const _BarisHadir({
     super.key,
     required this.absen,
     required this.nama,
-    required this.bukanPeserta,
+    required this.tanpaBonus,
     required this.bonusMaks,
     required this.teksAwal,
     required this.bacaSaja,
@@ -399,8 +423,8 @@ class _BarisHadir extends StatefulWidget {
   final Absen absen;
   final String nama;
 
-  /// Pendaftarannya tidak lagi diterima: server menolak bonusnya, jadi kolomnya tidak ada. Catatan hadirnya masih bisa dihapus.
-  final bool bukanPeserta;
+  /// Mengapa baris ini tidak punya kolom Bonus; null bila punya.
+  final _TanpaBonus? tanpaBonus;
   final int bonusMaks;
   final String? teksAwal;
   final bool bacaSaja;
@@ -439,8 +463,8 @@ class _BarisHadirState extends State<_BarisHadir> {
   void didUpdateWidget(_BarisHadir lama) {
     super.didUpdateWidget(lama);
     // Bonus tersimpan berubah dari server (mis. setelah disimpan) dan pengguna tidak sedang mengubahnya, atau ketikannya dibuang
-    // karena orangnya bukan peserta lagi: ikuti server.
-    if (widget.bukanPeserta || (lama.absen.poinBonus != widget.absen.poinBonus && _pengendali.text.trim() == '${lama.absen.poinBonus}')) {
+    // karena orangnya tidak bisa diberi bonus lagi: ikuti server.
+    if (widget.tanpaBonus != null || (lama.absen.poinBonus != widget.absen.poinBonus && _pengendali.text.trim() == '${lama.absen.poinBonus}')) {
       _pengendali.text = '${widget.absen.poinBonus}';
     }
   }
@@ -461,6 +485,7 @@ class _BarisHadirState extends State<_BarisHadir> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final a = widget.absen;
+    final tanpaBonus = widget.tanpaBonus;
     // Bonus tersimpan yang melebihi batas (batasnya diturunkan sesudah bonus diberi) bukan kesalahan yang perlu dibetulkan: baris yang
     // tidak diubah tidak ikut dikirim.
     final salah = _pengendali.text.trim() != '${a.poinBonus}' && uraiBonus(_pengendali.text, widget.bonusMaks) == null;
@@ -481,12 +506,12 @@ class _BarisHadirState extends State<_BarisHadir> {
             if (widget.bacaSaja) _Keterangan(ikon: Icons.add_circle_outline, teks: 'Bonus ${a.poinBonus}'),
             if (a.lintasKelas) const Label('Lintas kelas', nada: Nada.peringatan),
             if (a.manual) const Label('Dicatat manual', nada: Nada.info),
-            if (widget.bukanPeserta) const Label('Bukan peserta lagi', nada: Nada.peringatan),
+            if (tanpaBonus?.label case final label?) Label(label, nada: Nada.peringatan),
           ],
         ),
-        if (widget.bukanPeserta && !widget.bacaSaja) ...[
+        if (tanpaBonus != null && !widget.bacaSaja) ...[
           const SizedBox(height: Jarak.s1),
-          Text('Pendaftarannya tidak lagi diterima, jadi bonusnya tidak bisa diubah.', style: tema.textTheme.bodySmall),
+          Text(tanpaBonus.keterangan, style: tema.textTheme.bodySmall),
         ],
       ],
     );
@@ -498,7 +523,7 @@ class _BarisHadirState extends State<_BarisHadir> {
       runSpacing: Jarak.s2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (!widget.bukanPeserta)
+        if (tanpaBonus == null)
           SizedBox(
             width: 120,
             // Simpul sendiri supaya nama kolomnya tidak menyatu dengan teks kartu, jadi nama pesertanya ikut disebut.

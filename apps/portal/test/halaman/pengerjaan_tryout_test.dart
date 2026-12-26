@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/halaman/siswa/pengerjaan.dart' show nomorLanjut;
+import 'package:portal/layanan/batas_tulis.dart' show lupakanTertunda, tulisanTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart' show KeadaanPengerjaan, maksJejak;
 import 'package:portal/util/pengawas.dart' show Pengawas;
@@ -18,6 +19,7 @@ import 'package:portal/widget/konten.dart';
 import '../bimbel/bantu/bantu_telusur.dart' show teksDibangun;
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
+import '../bimbel/fasilitator/bantu_fasilitator.dart' show LayarNyalaPalsu;
 import '../bimbel/rute/bantu_rute.dart' show RiwayatPeramban;
 import '../widget/gambar_palsu.dart';
 import 'bantu_tryout_siswa.dart';
@@ -402,6 +404,128 @@ void main() {
     });
   });
 
+  group('kiriman yang masih di jalan saat subtesnya dikumpulkan otomatis (A-227)', () {
+    late JamUji jam;
+    late RepoTryoutPalsu repo;
+
+    setUp(() {
+      jam = JamUji();
+      repo = RepoTryoutPalsu();
+    });
+
+    /// Tunggu detik demi detik sampai subtesnya dikumpulkan, supaya pesannya masih tampil.
+    Future<void> sampaiDikumpulkan(WidgetTester tester, FungsiTryoutPalsu fungsi) async {
+      for (var i = 0; i < 30 && fungsi.dikumpulkan.isEmpty; i++) {
+        await jam.lewati(tester, const Duration(seconds: 1));
+      }
+      await _beberapaBingkai(tester);
+    }
+
+    testWidgets('waktu habis selama luring: tiap jawaban dikirim sekali, walau pengumpulannya dicoba berkali-kali', (tester) async {
+      repo.tahan = Completer<void>();
+      final fungsi = FungsiTryoutPalsu(dataPengerjaan(sekarang: jam.server, sisa: const Duration(seconds: 3)))..galatKumpul = galatJaringan;
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, repo: repo, jam: jam, lebar: 1280);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      await tester.tap(find.text('Berikutnya'));
+      await _beberapaBingkai(tester);
+      await tester.tap(find.text('Pilihan B'));
+      await jam.lewati(tester, const Duration(seconds: 40));
+      expect(fungsi.mintaKumpul.length, greaterThan(2));
+      expect(repo.dikirim, ['s1', 's2'], reason: 'kiriman ulang selama luring hanya memanjangkan antrean');
+      repo.tahan!.complete();
+      fungsi.galatKumpul = null;
+      await sampaiDikumpulkan(tester, fungsi);
+      expect(repo.disimpan, ['s1', 's2']);
+      expect(find.text('$_waktuHabis$_hasilNanti'), findsOneWidget);
+    });
+
+    testWidgets('jawaban yang diganti selagi kiriman lamanya di jalan tetap dikirim', (tester) async {
+      repo.tahan = Completer<void>();
+      await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      await tester.tap(find.text('Pilihan B'));
+      await _beberapaBingkai(tester);
+      expect(repo.dikirim, ['s1', 's1']);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.nilai, ['A', 'B']);
+      expect(find.byKey(const ValueKey('gagal-simpan')), findsNothing);
+    });
+
+    testWidgets('batas pelanggaran selagi luring: ditunggu sampai jawaban dan catatannya sampai, baru dikumpulkan', (tester) async {
+      repo
+        ..tahan = Completer<void>()
+        ..tahanCatatan = Completer<void>();
+      final fungsi = FungsiTryoutPalsu(dataDiawasi(pelanggaran: 2, sekarang: jam.server));
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, repo: repo, jam: jam);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      Pengawas.terakhir!.onPelanggaran('keluarTab');
+      await jam.lewati(tester, const Duration(seconds: 30));
+      expect(fungsi.mintaKumpul, isEmpty);
+      expect(find.textContaining('Pengumpulan dicoba lagi otomatis.'), findsOneWidget);
+      expect(find.text('Soal nomor 1'), findsNothing);
+
+      repo.tahan!.complete();
+      await jam.lewati(tester, const Duration(seconds: 15));
+      expect(repo.disimpan, ['s1']);
+      expect(fungsi.mintaKumpul, isEmpty, reason: 'catatan pelanggarannya belum sampai');
+      repo.tahanCatatan!.complete();
+      await jam.lewati(tester, const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+      expect(fungsi.mintaKumpul, [false]);
+      expect(repo.dikirim, ['s1']);
+    });
+
+    testWidgets('batas pelanggaran selagi luring, lalu waktunya habis: dikumpulkan tanpa menunggu lagi', (tester) async {
+      repo.tahan = Completer<void>();
+      final fungsi = FungsiTryoutPalsu(
+        dataDiawasi(pelanggaran: 2, sekarang: jam.server, lain: {'batas': jam.server.add(const Duration(seconds: 25)).millisecondsSinceEpoch}),
+      );
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, repo: repo, jam: jam);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      Pengawas.terakhir!.onPelanggaran('keluarTab');
+      await jam.lewati(tester, const Duration(seconds: 20));
+      expect(fungsi.mintaKumpul, isEmpty);
+      await sampaiDikumpulkan(tester, fungsi);
+      expect(fungsi.mintaKumpul, [false]);
+      expect(find.textContaining('1 jawaban terakhir tidak sempat terkirim karena koneksi terputus.'), findsOneWidget);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('layar tidak mati sendiri selama subtes dikerjakan (A-227)', () {
+    testWidgets('diminta sejak halaman dibuka dan di setiap soal, lalu dilepas sesudah dikumpulkan', (tester) async {
+      final layar = LayarNyalaPalsu();
+      await pasangTryout(tester, lokasi: alamatKerjakan, layar: layar, lebar: 1280);
+      final awal = layar.dinyalakan;
+      expect(awal, greaterThan(0));
+      await tester.tap(find.text('Berikutnya'));
+      await tester.pumpAndSettle();
+      expect(layar.dinyalakan, awal + 1, reason: 'browser bisa menolak atau melepas permintaan sebelumnya');
+      expect(layar.dimatikan, 0);
+      await tekanKumpulkan(tester);
+      await tester.pumpAndSettle();
+      expect(layar.dimatikan, greaterThan(0));
+      expect(layar.dinyalakan, awal + 1);
+    });
+
+    testWidgets('dilepas saat halamannya ditinggalkan', (tester) async {
+      final layar = LayarNyalaPalsu();
+      final router = await pasangTryout(tester, lokasi: alamatKerjakan, layar: layar);
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      expect(layar.dimatikan, 0, reason: 'masih ditanya');
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      expect(layar.dimatikan, 1);
+    });
+  });
+
   group('subtes yang ditutup atau diulang di luar halaman ini', () {
     late RepoTryoutPalsu repo;
     late FungsiTryoutPalsu fungsi;
@@ -606,10 +730,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/ujian');
       expect(pertanyaan, [true]);
+      expect(tulisanTertunda.value, 1, reason: 'Keluar dan Muat ulang juga bertanya dulu');
       repo.tahan!.complete();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(repo.disimpan, ['s1']);
+      expect(tulisanTertunda.value, 0);
       expect(pertanyaan, [true, false]);
+      expect(find.byType(SnackBar), findsNothing, reason: 'jawaban yang sampai tidak perlu dikabarkan');
+    });
+
+    testWidgets('jawaban yang ditolak sesudah halamannya ditinggalkan dikabarkan', (tester) async {
+      repo.tahan = Completer<void>();
+      final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      repo.tahan!.completeError(galatJaringan);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ditolak server'), findsOneWidget);
+      expect(pertanyaan, [true, false]);
+    });
+
+    testWidgets('akunnya keluar selagi jawaban di jalan: akun berikutnya tidak ditanya soal jawaban itu', (tester) async {
+      repo.tahan = Completer<void>();
+      final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      lupakanTertunda();
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      expect(tulisanTertunda.value, 0);
+      expect(pertanyaan, [true, false]);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(tulisanTertunda.value, 0);
     });
 
     testWidgets('jawaban ditolak lalu halamannya ditinggalkan, atau subtesnya sudah berakhir: tidak ditanyakan lagi', (tester) async {

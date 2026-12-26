@@ -208,6 +208,19 @@ void main() {
       expect(temukan(akun, 'budi2009'), ['a']);
     });
 
+    test('nama sekolah lengkap tidak menemukan siswa sekolah lain lewat status pendidikannya (B7-u01)', () {
+      const akun = [
+        Pengguna(uid: 'a', nama: 'Ani', email: 'a@contoh.id', peran: Peran.siswa, jenjang: 'sma', sekolah: 'SMA Negeri 1 Gresik', kota: 'Kabupaten Gresik'),
+        Pengguna(uid: 'b', nama: 'Budi', email: 'b@contoh.id', peran: Peran.siswa, jenjang: 'sma', sekolah: 'SMK Negeri 1 Cerme', kota: 'Kabupaten Gresik'),
+      ];
+      expect(temukan(akun, 'sma negeri 1 gresik'), ['a']);
+      expect(temukan(akun, 'budi sma'), isEmpty, reason: 'sekolahnya SMK');
+      expect(temukan(akun, 'budi gresik'), ['b'], reason: 'nama dan kota tetap boleh digabung');
+      // Status pendidikan yang ditulis sendiri tetap menemukan semuanya.
+      expect(temukan(akun, 'siswa sma'), ['a', 'b']);
+      expect(temukan(akun, 'SMA'), ['a', 'b']);
+    });
+
     test('Instagram dengan atau tanpa @; @ di tengah email tidak berubah', () {
       const akun = [
         Pengguna(uid: 'a', nama: 'Siti Aminah', email: 'siti@uji.test', peran: Peran.siswa, instagram: 'siti.aminah'),

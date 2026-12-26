@@ -70,16 +70,17 @@ final abstrakSayaProvider = StreamProvider.autoDispose.family<List<Abstrak>, Kun
 Duration? _ulangNama(int percobaan, Object galat) => percobaan < 5 ? Duration(seconds: 2 << percobaan) : null;
 
 /// Semua skor program, diambil sekali: sumber nama tampil, karena `absen` dan `abstrak` tidak menyimpan nama. Yang tidak ada di sini
-/// dibaca satu per satu lewat [skorSatuProvider].
+/// dipantau satu per satu lewat [skorSatuProvider].
 final skorSemuaProvider = FutureProvider.autoDispose.family<List<Skor>, String>(
   (ref, pid) => ref.watch(repoBimbelProvider).ambilPeringkat(pid),
   retry: _ulangNama,
 );
 
-/// Skor satu orang, diambil sekali; null bila tidak ada. Orang di daftar hadir yang tidak punya skor bukan peserta lagi: absen selalu
-/// ditulis bersama skornya, dan skornya dihapus begitu pendaftarannya tidak diterima.
-final skorSatuProvider = FutureProvider.autoDispose.family<Skor?, KunciSaya>(
-  (ref, k) => ref.watch(repoBimbelProvider).ambilSkorSaya(k.pid, k.uid),
+/// Skor satu orang; null bila tidak ada. Orang di daftar hadir yang tidak punya skor bukan peserta lagi: absen selalu ditulis bersama
+/// skornya, dan skornya dihapus begitu pendaftarannya tidak diterima. Dipantau, bukan diambil sekali, supaya orang yang diterima lagi
+/// atau baru dibagi ke kelas selagi layarnya terbuka langsung bisa diberi bonus (A-217).
+final skorSatuProvider = StreamProvider.autoDispose.family<Skor?, KunciSaya>(
+  (ref, k) => ref.watch(repoBimbelProvider).pantauSkorSaya(k.pid, k.uid),
   retry: _ulangNama,
 );
 
@@ -90,11 +91,13 @@ final namaPembedaProvider = FutureProvider.autoDispose.family<Map<String, String
   retry: _ulangNama,
 );
 
-/// Nama tampil per uid, dan uid yang sudah pasti tidak punya skor. Yang masih dimuat atau gagal dibaca tidak ada di keduanya.
-typedef NamaPeserta = ({Map<String, String> nama, Set<String> tanpaSkor});
+/// Nama tampil per uid, uid yang sudah pasti tidak punya skor, dan uid yang punya skor tetapi belum dibagi ke kelas. Yang masih dimuat
+/// atau gagal dibaca tidak ada di ketiganya.
+typedef NamaPeserta = ({Map<String, String> nama, Set<String> tanpaSkor, Set<String> tanpaKelas});
 
 /// Nama tampil orang-orang di [uid] menurut [semua] (isi [skorSemuaProvider]). Yang belum ada di sana, misalnya karena baru pertama
-/// kali hadir, dibaca skornya sendiri, jadi satu pendatang tidak membaca ulang seluruh daftar. Hanya dipanggil di dalam `build`.
+/// kali hadir, dan yang di sana belum punya kelas dipantau skornya sendiri, jadi satu pendatang tidak membaca ulang seluruh daftar.
+/// Hanya dipanggil di dalam `build`.
 ///
 /// Dengan [bedakan], orang di [uid] yang nama tampil dan kelasnya sama dengan peserta lain (juga yang tidak ada di [uid]) memakai nama
 /// dari [namaPembedaProvider], supaya hadir, bonus, dan abstraknya tidak tertukar (A-215). Selama belum terbaca, nama tampil biasa.
@@ -103,7 +106,7 @@ NamaPeserta pantauNama(WidgetRef ref, String pid, AsyncValue<List<Skor>> semua, 
   final tanpaSkor = <String>{};
   if (semua.hasValue) {
     for (final u in uid) {
-      if (skor.containsKey(u)) continue;
+      if (skor[u]?.kelas != null) continue;
       final satu = ref.watch(skorSatuProvider((pid: pid, uid: u)));
       if (!satu.hasValue) continue;
       if (satu.value case final s?) {
@@ -128,7 +131,11 @@ NamaPeserta pantauNama(WidgetRef ref, String pid, AsyncValue<List<Skor>> semua, 
       nama.addAll(ref.watch(namaPembedaProvider((pid: pid, nama: n))).value ?? const {});
     }
   }
-  return (nama: nama, tanpaSkor: tanpaSkor);
+  return (
+    nama: nama,
+    tanpaSkor: tanpaSkor,
+    tanpaKelas: {for (final u in uid) if (!tanpaSkor.contains(u) && skor.containsKey(u) && skor[u]!.kelas == null) u},
+  );
 }
 
 DateTime _bulatkanMenit(DateTime t) => DateTime.fromMillisecondsSinceEpoch(t.millisecondsSinceEpoch ~/ 60000 * 60000);

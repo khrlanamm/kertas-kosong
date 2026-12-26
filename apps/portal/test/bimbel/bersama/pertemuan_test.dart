@@ -321,7 +321,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Budi S.'), findsOneWidget);
       expect(l.repo.peringkatDibaca, hasLength(1));
-      expect(l.repo.diambil.where((k) => k.startsWith('skorSaya:')), [KunciRepo.skorSaya(idProgramContoh, 'u3')]);
+      expect(l.repo.skorDipantau, ['u3']);
     });
 
     testWidgets('nama diambil dari skor, bukan dari nama lengkap keanggotaan', (tester) async {
@@ -451,6 +451,16 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Absen'), findsNothing);
       await _pasang(tester, pertemuanId: 'B_pk_2', anggota: anggotaUji(PeranProgram.peserta, diterima: false), sekarang: sekarang);
       expect(find.widgetWithText(FilledButton, 'Absen'), findsNothing);
+    });
+
+    testWidgets('program sudah berakhir selagi absennya terbuka: tanpa tombol Absen dan label Absen terbuka (A-217)', (tester) async {
+      for (final program in [programUji(), programUji(status: StatusProgram.selesai), programUji(berakhir: sekarang)]) {
+        final aktif = program.aktif(sekarang);
+        await _pasang(tester, pertemuanId: 'B_pk_2', program: program, sekarang: sekarang);
+        expect(find.widgetWithText(FilledButton, 'Absen'), aktif ? findsOneWidget : findsNothing);
+        expect(find.text('Absen terbuka'), aktif ? findsOneWidget : findsNothing);
+        expect(find.text('Selesai'), aktif ? findsNothing : findsOneWidget, reason: 'kelasnya sudah selesai, absennya saja yang masih terbuka');
+      }
     });
 
     testWidgets('sudah absen: keterangan berjam menggantikan tombol Absen (A-199)', (tester) async {

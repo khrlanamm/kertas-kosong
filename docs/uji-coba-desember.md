@@ -460,6 +460,7 @@ Langkah:
 7. Admin membuka kabar "Pendataan SNBP": mencoba menghapus pertanyaan lama, menambah pertanyaan teks baru, lalu tab **Hasil**, **Lihat berkas**, dan **Unduh CSV**.
 8. Peserta kelas A membuka `/kabar` dan menekan **Ubah jawaban**, mengganti kampus tanpa mengganti berkas, lalu mengirim.
 9. Admin menekan **Tarik** pada formulir, lalu membuat kabar umum di menu **Kabar** dan menerbitkannya.
+10. Admin membuka "Libur akhir pekan", menekan **Tarik**, mengubah satu kalimat di isinya, lalu menekan **Terbitkan**. Peserta kelas A membuka portal lagi.
 
 Hasil yang diharapkan:
 
@@ -470,6 +471,7 @@ Hasil yang diharapkan:
 - Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban, dan daftar **Belum mengisi** memuat peserta kelas A lain.
 - Langkah 8: jawaban lama terisi, berkas lama tetap tersimpan, dan hasil admin menampilkan kampus baru.
 - Langkah 9: formulir hilang dari `/kabar` anggota tetapi jawaban tetap ada di hasil admin. Kabar umum tampil untuk semua akun berprofil, termasuk yang bukan anggota program.
+- Langkah 10: popup "Libur akhir pekan" muncul sekali lagi dengan isi yang baru, walau peserta itu sudah pernah menekan **Mengerti**, dan lonceng menghitungnya lagi.
 
 Centang:
 
@@ -481,6 +483,7 @@ Centang:
 - [ ] Hasil, berkas, dan CSV benar
 - [ ] Ubah jawaban mempertahankan berkas lama
 - [ ] Tarik dan kabar umum
+- [ ] Kabar yang diterbitkan lagi sampai ke yang sudah membacanya
 
 ### S15. Sertifikat dan verifikasi QR tanpa login
 
@@ -557,6 +560,9 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
 - [ ] Ponsel, tryout uji: buat soal dengan pecahan yang panjang, tabel berisi kalimat, dan pilihan `- 5`, `> 5`, serta `$\frac{1}{4}$`. Rumusnya terlipat atau mengecil di dalam layar, semua kolom tabel terlihat, tanda pada pilihan tampil apa adanya, dan pembaca layar membaca pecahannya "1 per 4"
 - [ ] Laptop, tryout uji sedang dikerjakan: matikan jaringan, pilih satu jawaban, lalu muat ulang tabnya: browser bertanya dulu. Sesudah tersambung lagi dan jawabannya tersimpan, muat ulang tidak bertanya
+- [ ] Ponsel, tryout uji dengan pengawasan: buka satu soal dan biarkan 2 menit tanpa menyentuh layar. Layarnya tetap menyala, dan tidak ada catatan baru di tab Hasil. Ulangi dengan mode hemat baterai, lalu catat bila layarnya mati
+- [ ] Laptop, akun admin: di editor soal tryout matikan jaringan, tekan **Simpan**, dan tunggu sampai formulirnya terkunci dengan tulisan "Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi." Sesudah tersambung, soalnya tersimpan satu kali dan jumlah soal subtesnya benar
+- [ ] TalkBack atau VoiceOver menyala, di **Soal baru**: isi pilihan A, gulir sampai pratinjau, lalu kembali. Isinya masih ada
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 

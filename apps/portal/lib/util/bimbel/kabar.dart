@@ -1,5 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show setEquals;
+
+import '../../data/bimbel/dasar.dart' show keMs;
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_kabar.dart';
 import '../../data/model.dart' show Pendaftar, StatusPendaftar;
@@ -9,6 +13,9 @@ import 'validasi.dart' show normalTeksPanjang;
 // Keputusan murni kabar di portal (kontrak bagian 4.17 sampai 4.19 dan 8.13): siapa yang melihat kabar, kabar mana yang
 // baru, antrean popup, pertanyaan bersyarat, dan pemeriksaan isian. Aturan sasaran dan isian sama dengan
 // `functions/src/bimbel/kabar/murni.ts`; server tetap memutuskan ulang semuanya.
+
+/// Sisi terpanjang gambar jawaban dan foto di soal setelah diperkecil (piksel): cukup untuk membaca tangkapan layar atau dokumen.
+const int sisiMaksGambarJawaban = 1600;
 
 /// Pesan server untuk berkas jawaban yang ditolak (kontrak 8.13).
 const String pesanGalatBerkasKabar = 'Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
@@ -31,8 +38,9 @@ const String pesanSatuPilihanKabar = 'Pertanyaan ini hanya boleh dijawab satu pi
 // ---------------------------------------------------------------------------------------------
 // Anggota dan sasaran
 
-/// Keanggotaan diterima akun ini di satu program: peran efektif dan kelas (kelas hanya untuk peserta).
-typedef AnggotaKabar = ({String programId, String peran, String? kelas});
+/// Keanggotaan diterima akun ini di satu program: peran efektif dan kelas (kelas hanya untuk peserta). `sejak` = waktu diterima
+/// (waktu daftar bila tidak tercatat). `hadirSeminar` = kehadirannya di seminar sudah tercatat; null di program bimbel.
+typedef AnggotaKabar = ({String programId, String peran, String? kelas, DateTime? sejak, bool? hadirSeminar});
 
 /// Peran efektif dari teks peran pendaftar: kosong dibaca peserta, nilai tak dikenal null (sama dengan `peranPendaftar`).
 String? peranEfektif(String peran) {
@@ -61,7 +69,13 @@ List<AnggotaKabar> anggotaKabarDari(List<Pendaftar> daftar, {int maks = 10}) {
     if (hasil.length >= maks) break;
     if (!terlihat.add(p.programId)) continue;
     final peran = peranEfektif(p.peran)!;
-    hasil.add((programId: p.programId, peran: peran, kelas: peran == Kontrak.peranPeserta ? p.kelas : null));
+    hasil.add((
+      programId: p.programId,
+      peran: peran,
+      kelas: peran == Kontrak.peranPeserta ? p.kelas : null,
+      sejak: p.diputuskanPada ?? p.dibuat,
+      hadirSeminar: p.seminar ? p.sudahHadir : null,
+    ));
   }
   return hasil;
 }
@@ -85,11 +99,13 @@ bool sasaranMeluas(SasaranKabar lama, SasaranKabar baru) {
 // Tampil, terbuka, dan baru
 
 /// Kabar tampil untuk [anggota] (null untuk kabar umum): terbit, waktu mulai sudah tiba, dan (kabar program) sasarannya cocok.
+/// Survei sertifikat seminar hanya tampil untuk peserta yang sudah tercatat hadir (A-217, sama dengan `syaratBerlaku` server).
 bool kabarTampil(Kabar k, AnggotaKabar? anggota, DateTime sekarang) {
   final mulai = k.mulai;
   if (k.status != StatusKabar.terbit || mulai == null || mulai.isAfter(sekarang)) return false;
   if (k.umum) return true;
-  return anggota != null && anggota.programId == k.programId && sasaranCocok(k.sasaran, anggota);
+  if (anggota == null || anggota.programId != k.programId || !sasaranCocok(k.sasaran, anggota)) return false;
+  return k.formulir?.syaratSertifikat != true || anggota.hadirSeminar != false;
 }
 
 /// `mulai <= sekarang < sampai` (sampai kosong = tanpa batas).
@@ -131,21 +147,22 @@ class ButirKabar {
 }
 
 /// Kabar baru (dihitung lonceng): masih dalam jendela waktunya, formulir belum diisi, popup info belum dikonfirmasi, dan
-/// terbit atau mulai setelah `terakhirDilihat`. Tanpa dokumen bacaan semua kabar dihitung; selama `terakhirDilihat` masih
-/// menunggu waktu server (baru saja ditandai) tidak ada yang dihitung. Pesan penerimaan (A-183) terus dihitung selama belum
-/// dijawab dan programnya belum selesai, walau halaman Kabar sudah dibuka; [penerimaanTetap] false mengabaikan aturan itu (dipakai untuk memutuskan
-/// perlu-tidaknya menulis `terakhirDilihat`, supaya pesan yang belum dijawab tidak memicu tulisan berulang).
+/// terbit, mulai, atau (kabar program) orangnya baru diterima setelah `terakhirDilihat`. Tanpa dokumen bacaan semua kabar
+/// dihitung; selama `terakhirDilihat` masih menunggu waktu server (baru saja ditandai) tidak ada yang dihitung. Pesan
+/// penerimaan (A-183) terus dihitung selama belum dijawab dan programnya belum selesai, walau halaman Kabar sudah dibuka; [penerimaanTetap] false
+/// mengabaikan aturan itu (dipakai untuk memutuskan perlu-tidaknya menulis `terakhirDilihat`, supaya pesan yang belum dijawab
+/// tidak memicu tulisan berulang).
 bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang, {bool penerimaanTetap = true}) {
   final k = b.kabar;
   if (!dalamJendelaKabar(k, sekarang) || b.penerimaanLewat) return false;
   if (k.jenis == JenisKabar.formulir && b.sudahDiisi) return false;
   if (penerimaanTetap && k.penerimaan && k.berformulir) return true;
   if (bacaan == null) return true;
-  if (bacaan.sudahDikonfirmasi(k.kunciBacaan)) return false;
+  if (bacaan.sudahDikonfirmasi(k)) return false;
   final dilihat = bacaan.terakhirDilihat;
   if (dilihat == null) return false;
-  final w = waktuBaruKabar(k);
-  return w != null && w.isAfter(dilihat);
+  bool sesudahDilihat(DateTime? w) => w != null && w.isAfter(dilihat);
+  return sesudahDilihat(waktuBaruKabar(k)) || sesudahDilihat(b.anggota?.sejak);
 }
 
 /// Popup yang masih perlu tampil, menurut waktu mulai (paling awal dulu): popup dalam jendela waktunya yang tidak ditunda
@@ -155,9 +172,9 @@ bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang, {bool pener
 List<ButirKabar> antreanPopupKabar(List<ButirKabar> butir, BacaanKabar? bacaan, DateTime sekarang, {Set<String> ditunda = const {}}) {
   bool perlu(ButirKabar b) {
     final k = b.kabar;
-    if (!k.popup || b.penerimaanLewat || !dalamJendelaKabar(k, sekarang) || ditunda.contains(k.kunciBacaan)) return false;
+    if (!k.popup || b.penerimaanLewat || !dalamJendelaKabar(k, sekarang) || ditunda.contains(k.kunciTerbit)) return false;
     if (k.jenis == JenisKabar.formulir) return formulirTerbuka(k, sekarang) && !b.sudahDiisi;
-    return !(bacaan?.sudahDikonfirmasi(k.kunciBacaan) ?? false);
+    return !(bacaan?.sudahDikonfirmasi(k) ?? false);
   }
 
   final hasil = [for (final b in butir) if (perlu(b)) b];
@@ -183,11 +200,11 @@ class KeadaanKabar {
 
   int get belumDibaca => butir.where(baru).length;
 
-  /// Membuka halaman Kabar perlu menulis `terakhirDilihat`: dokumen belum ada, atau ada kabar baru dan tanda sebelumnya
-  /// sudah tersimpan.
+  /// Membuka halaman Kabar perlu menulis `terakhirDilihat`: dokumen belum ada dan ada kabar yang terlihat, atau ada kabar baru
+  /// dan tanda sebelumnya sudah tersimpan.
   bool get perluDitandai {
     final b = bacaan;
-    if (b == null) return true;
+    if (b == null) return butir.isNotEmpty;
     return !b.tertunda && butir.any((x) => kabarBaru(x, bacaan, sekarang, penerimaanTetap: false));
   }
 
@@ -358,52 +375,70 @@ String ukuranBerkasTeks(int byte) {
 // ---------------------------------------------------------------------------------------------
 // Editor admin
 
-/// Galat formulir sebelum disimpan (sama dengan `galatFormulirKabar` server ditambah batas jumlah pertanyaan dan panjang
-/// label), dalam kalimat untuk admin. Kosong = sah.
-List<String> galatFormulirEditor(FormulirKabar f) {
-  final g = <String>[];
-  if (f.pertanyaan.isEmpty) g.add('Kabar formulir butuh minimal satu pertanyaan.');
-  if (f.pertanyaan.length > Kontrak.batasKabarPertanyaanMaks) g.add('Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan per formulir.');
-  final sebelumnya = <String, PertanyaanKabar>{};
+/// Satu hal yang salah di formulir: `id` pertanyaannya, `bagian` kartunya (`label`, `keterangan`, `opsi`, `teks` untuk batas
+/// karakter, atau `syarat`), dan kalimat lengkapnya. Yang menyangkut seluruh formulir ber-id null dengan bagian kosong.
+typedef GalatFormulir = ({String? id, String bagian, String pesan});
+
+/// Yang salah di formulir sebelum disimpan (sama dengan `galatFormulirKabar` server ditambah batas jumlah pertanyaan dan
+/// panjang label), dalam kalimat untuk admin. Kosong = sah.
+List<GalatFormulir> periksaFormulirEditor(FormulirKabar f) {
+  final g = <GalatFormulir>[];
+  void tambah(String? id, String bagian, String pesan) => g.add((id: id, bagian: bagian, pesan: pesan));
+  if (f.pertanyaan.isEmpty) tambah(null, '', 'Kabar formulir butuh minimal satu pertanyaan.');
+  if (f.pertanyaan.length > Kontrak.batasKabarPertanyaanMaks) {
+    tambah(null, '', 'Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan per formulir.');
+  }
   var berkas = 0;
   for (var i = 0; i < f.pertanyaan.length; i++) {
     final p = f.pertanyaan[i];
     final nama = 'Pertanyaan ${i + 1}';
-    if (p.label.trim().isEmpty) g.add('$nama: tulis pertanyaannya.');
-    if (p.label.trim().length > Kontrak.batasKabarLabelMaks) g.add('$nama: paling banyak ${Kontrak.batasKabarLabelMaks} karakter.');
-    if (p.keterangan.trim().length > Kontrak.batasKabarKeteranganMaks) g.add('$nama: keterangan paling banyak ${Kontrak.batasKabarKeteranganMaks} karakter.');
+    if (p.label.trim().isEmpty) tambah(p.id, 'label', '$nama: tulis pertanyaannya.');
+    if (p.label.trim().length > Kontrak.batasKabarLabelMaks) {
+      tambah(p.id, 'label', '$nama: paling banyak ${Kontrak.batasKabarLabelMaks} karakter.');
+    }
+    if (p.keterangan.trim().length > Kontrak.batasKabarKeteranganMaks) {
+      tambah(p.id, 'keterangan', '$nama: keterangan paling banyak ${Kontrak.batasKabarKeteranganMaks} karakter.');
+    }
     if (p.jenis == JenisPertanyaan.pilihan) {
       if (p.opsi.length < Kontrak.batasKabarOpsiMin || p.opsi.length > Kontrak.batasKabarOpsiMaks) {
-        g.add('$nama: pilihan butuh ${Kontrak.batasKabarOpsiMin} sampai ${Kontrak.batasKabarOpsiMaks} opsi.');
+        tambah(p.id, 'opsi', '$nama: pilihan butuh ${Kontrak.batasKabarOpsiMin} sampai ${Kontrak.batasKabarOpsiMaks} opsi.');
       }
       for (final o in p.opsi) {
         if (o.label.trim().isEmpty) {
-          g.add('$nama: setiap opsi butuh label.');
+          tambah(p.id, 'opsi', '$nama: setiap opsi butuh label.');
           break;
         }
         if (o.label.trim().length > Kontrak.batasKabarOpsiLabelMaks) {
-          g.add('$nama: label opsi paling banyak ${Kontrak.batasKabarOpsiLabelMaks} karakter.');
+          tambah(p.id, 'opsi', '$nama: label opsi paling banyak ${Kontrak.batasKabarOpsiLabelMaks} karakter.');
           break;
         }
       }
     }
     if (p.jenis == JenisPertanyaan.teks && (p.maksTeks < 1 || p.maksTeks > Kontrak.batasKabarTeksMaks)) {
-      g.add('$nama: batas karakter 1 sampai ${Kontrak.batasKabarTeksMaks}.');
+      tambah(p.id, 'teks', '$nama: batas karakter 1 sampai ${Kontrak.batasKabarTeksMaks}.');
     }
     if (p.jenis == JenisPertanyaan.berkas) berkas++;
-    final t = p.tampilJika;
-    if (t != null) {
-      final rujukan = sebelumnya[t.id];
-      if (rujukan == null || rujukan.jenis != JenisPertanyaan.pilihan || rujukan.bersyarat) {
-        g.add('$nama: syarat tampil hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.');
-      } else if (!rujukan.opsi.any((o) => o.id == t.nilai)) {
-        g.add('$nama: pilih jawaban yang membuat pertanyaan ini tampil.');
-      }
-    }
-    sebelumnya[p.id] = p;
+    if (galatSyaratTampil(f.pertanyaan, i) case final s?) tambah(p.id, 'syarat', '$nama: $s');
   }
-  if (berkas > Kontrak.batasKabarBerkasMaks) g.add('Paling banyak ${Kontrak.batasKabarBerkasMaks} pertanyaan unggah berkas per formulir.');
+  if (berkas > Kontrak.batasKabarBerkasMaks) {
+    tambah(null, '', 'Paling banyak ${Kontrak.batasKabarBerkasMaks} pertanyaan unggah berkas per formulir.');
+  }
   return g;
+}
+
+/// Kalimat-kalimat [periksaFormulirEditor]. Kosong = sah.
+List<String> galatFormulirEditor(FormulirKabar f) => [for (final g in periksaFormulirEditor(f)) g.pesan];
+
+/// Sebab syarat tampil pertanyaan ke-[indeks] tidak berlaku, sebagai lanjutan "Pertanyaan 2: "; null bila tanpa syarat atau
+/// syaratnya berlaku. Rujukannya harus pertanyaan pilihan SEBELUMNYA yang tidak bersyarat, dan opsinya masih ada.
+String? galatSyaratTampil(List<PertanyaanKabar> pertanyaan, int indeks) {
+  final t = pertanyaan[indeks].tampilJika;
+  if (t == null) return null;
+  for (final r in rujukanSyaratTampil(pertanyaan, indeks)) {
+    if (r.id != t.id) continue;
+    return r.opsi.any((o) => o.id == t.nilai) ? null : 'pilih jawaban yang membuat pertanyaan ini tampil.';
+  }
+  return 'syarat tampil hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.';
 }
 
 /// Pertanyaan yang boleh dirujuk syarat tampil pertanyaan ke-[indeks]: pertanyaan pilihan SEBELUMNYA yang tidak bersyarat.
@@ -437,13 +472,30 @@ List<String> galatPerubahanTerkunci(
     for (var i = 0; !rusak && i < pLama.length; i++) {
       if (pLama[i].intiTerkunci != pBaru[i].intiTerkunci) rusak = true;
     }
-    for (var i = pLama.length; !rusak && i < pBaru.length; i++) {
-      if (pBaru[i].wajib) rusak = true;
+    if (rusak) {
+      g.add('Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.');
+    } else if (pBaru.skip(pLama.length).any((p) => p.wajib)) {
+      g.add('Formulir sudah dijawab; pertanyaan baru tidak boleh wajib.');
     }
-    if (rusak) g.add('Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.');
   }
   if (!sasaranMeluas(lama.sasaran, sasaran)) g.add('Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.');
   return g;
+}
+
+/// Isi [a] dan [b] sama menurut yang disimpan server: judul, isi, jenis, popup, waktu, sasaran, dan formulirnya. Status, jumlah
+/// jawaban, dan stempel waktu tidak dibandingkan, jadi Terbitkan, Tarik, dan jawaban baru bukan perubahan isi.
+bool isiKabarSama(Kabar? a, Kabar? b) {
+  if (a == null || b == null) return a == null && b == null;
+  String? formulir(FormulirKabar? f) => f == null ? null : jsonEncode({...f.keMapSimpan(), 'labelKonfirmasi': f.labelKonfirmasi.trim()});
+  return a.judul.trim() == b.judul.trim() &&
+      normalTeksPanjang(a.isi) == normalTeksPanjang(b.isi) &&
+      a.jenis == b.jenis &&
+      a.popup == b.popup &&
+      keMs(a.mulai) == keMs(b.mulai) &&
+      keMs(a.sampai) == keMs(b.sampai) &&
+      setEquals(a.sasaran.peran.toSet(), b.sasaran.peran.toSet()) &&
+      setEquals(a.sasaran.kelas.toSet(), b.sasaran.kelas.toSet()) &&
+      formulir(a.formulir) == formulir(b.formulir);
 }
 
 /// Teks dari orang lain sebagai isi Markdown: tampil persis seperti diketik. Kurung biasa dan `[` TIDAK diberi garis miring

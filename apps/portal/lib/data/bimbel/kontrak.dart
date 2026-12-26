@@ -477,7 +477,7 @@ abstract final class Kontrak {
   static const String polaIdPertemuan = r'^([A-Za-z0-9]{1,10})_([a-z0-9]{1,12})_([0-9]{1,2})$';
   static const String polaIdKampanye = r'^[A-Za-z0-9][A-Za-z0-9-]{0,59}$';
   static const String polaIdKabar = r'^[A-Za-z0-9][A-Za-z0-9-]{0,59}$';
-  static const String polaKunciBacaanKabar = r'^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}$';
+  static const String polaKunciBacaanKabar = r'^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}(@[0-9]{1,12})?$';
   static const String polaTanggalWib = r'^\d{4}-\d{2}-\d{2}$';
   static const String polaNoHp = r'^08\d{7,12}$';
   static const String polaNoHpProfil = r'^(08\d{7,12}|\+[1-9]\d{7,14})$';

@@ -35,10 +35,10 @@ StatusTryout statusTryout(Ujian u, DateTime sekarang) => !u.terbit
 /// Judul peringatan untuk tryout yang sudah terbit.
 String judulSudahTerbit(Ujian u, DateTime sekarang) => u.sudahTutup(sekarang) ? 'Tryout ini sudah ditutup' : 'Tryout ini sudah terbit';
 
-/// Akibat menambah atau menghapus soal di tryout yang sudah terbit. Aturannya ada di `functions/src`: `mulaiSubtes` (ujian.ts)
+/// Akibat menambah, mengubah, atau menghapus soal di tryout yang sudah terbit. Aturannya ada di `functions/src`: `mulaiSubtes` (ujian.ts)
 /// menetapkan daftar soal peserta, dan nilai yang tersimpan baru berubah saat `hitungSkor` (skorTryout.ts) dijalankan lagi.
 /// Metode bobot menilai atas semua soal subtes; metode IRT hanya atas soal yang disajikan ke peserta itu.
-String akibatUbahSoal(Ujian u, DateTime sekarang, {bool tambah = false, bool hapus = false}) {
+String akibatUbahSoal(Ujian u, DateTime sekarang, {bool tambah = false, bool ubah = false, bool hapus = false}) {
   final tutup = u.sudahTutup(sekarang);
   final irt = u.pengaturan.metodeSkor == MetodeSkor.irt;
   return [
@@ -49,6 +49,8 @@ String akibatUbahSoal(Ujian u, DateTime sekarang, {bool tambah = false, bool hap
         (true, true) => 'Soal tambahan tidak memengaruhi skor, karena tidak pernah tampil ke peserta.',
         (true, false) => 'Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya, dan tidak dihitung di skor mereka.',
       },
+    if (ubah && !tutup) 'Peserta yang sedang mengerjakan melihat versi lama sampai halamannya dimuat ulang.',
+    if (ubah) 'Kunci baru dipakai untuk semua jawaban, termasuk yang sudah dikumpulkan, saat skor dihitung.',
     if (hapus) 'Soal yang dihapus tidak ikut dinilai saat skor dihitung.',
     if (hapus && !tutup) 'Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.',
     if (u.skorDihitung != null)

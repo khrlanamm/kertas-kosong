@@ -264,7 +264,12 @@ List<RouteBase> tabelRute() => [
     path: '${Rute.soalSaya}/:soalId',
     // Back peramban dan go() tidak lewat PopScope; hanya onExit yang bisa menahan saat ada perubahan belum disimpan.
     onExit: tanyaBuangSuntingan,
-    builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!),
+    // Kunci per alamat: dari satu soal ke soal baru dengan bacaan yang sama, formulirnya diisi dari awal.
+    builder: (context, state) => HalamanEditorSoalSaya(
+      key: ValueKey(state.uri.toString()),
+      soalId: state.pathParameters['soalId']!,
+      dari: state.uri.queryParameters['dari'],
+    ),
   ),
   ShellRoute(
     builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
@@ -328,6 +333,8 @@ List<RouteBase> tabelRute() => [
                   ujianId: state.pathParameters['id']!,
                   soalId: state.pathParameters['soal']!,
                   subtesId: state.uri.queryParameters['subtes'],
+                  bacaanId: state.uri.queryParameters['bacaan'],
+                  tipe: state.uri.queryParameters['tipe'],
                 ),
               ),
             ],

@@ -7,7 +7,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 void main() {
   /// Hasil yang dikirim selama satu tes.
-  late List<bool> hasil;
+  late List<HasilTertunda> hasil;
   setUp(() {
     hasil = [];
     expect(tulisanTertunda.value, 0, reason: 'sisa tes sebelumnya');
@@ -46,7 +46,7 @@ void main() {
     expect(hasil, isEmpty);
     server.completeError(StateError('ditolak'));
     await tester.pump();
-    expect(hasil, [false]);
+    expect(hasil, [HasilTertunda.ditolak]);
     expect(tulisanTertunda.value, 0);
     expect(tester.takeException(), isNull);
   });
@@ -56,7 +56,7 @@ void main() {
     await sampaiTertunda(tester, server);
     server.complete();
     await tester.pump();
-    expect(hasil, [true]);
+    expect(hasil, [HasilTertunda.tersimpan]);
     expect(tulisanTertunda.value, 0);
   });
 
@@ -72,7 +72,7 @@ void main() {
     satu.completeError(StateError('ditolak'));
     dua.complete();
     await tester.pump();
-    expect(hasil, [false, true]);
+    expect(hasil, [HasilTertunda.ditolak, HasilTertunda.tersimpan]);
     expect(sisa, [1, 0]);
   });
 
@@ -154,6 +154,28 @@ void main() {
       server.completeError(const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
       await tester.pump();
       expect(h.jawaban, ['Kamu tidak punya izin untuk melakukan ini.']);
+    });
+
+    testWidgets('layarnya mengabarkan sendiri selama masih tampil saat server menjawab (A-227)', (tester) async {
+      for (final (tampil, ditolak, harapan) in [
+        (true, false, HasilTertunda.disampaikan),
+        (true, true, HasilTertunda.disampaikan),
+        (false, false, HasilTertunda.tersimpan),
+        (false, true, HasilTertunda.ditolak),
+      ]) {
+        hasil.clear();
+        var masihTampil = true;
+        final server = Completer<String>();
+        unawaited(
+          tungguTulis(() => batasiTulis(server.future), tertunda: () {}, disampaikan: () => masihTampil).then<void>((_) {}, onError: (Object _) {}),
+        );
+        await tester.pump(batasTulis);
+        masihTampil = tampil;
+        ditolak ? server.completeError(StateError('ditolak')) : server.complete('soal-1');
+        await tester.pump();
+        expect(hasil, [harapan], reason: 'tampil $tampil, ditolak $ditolak');
+        expect(tulisanTertunda.value, 0);
+      }
     });
 
     testWidgets('galat lain diteruskan apa adanya, tertunda tidak dipanggil', (tester) async {

@@ -43,8 +43,9 @@ final RegExp _tabel = RegExp(r'^[^\n]*\|[^\n]*\n(?=[^\n]*\|)[ \t:|]*-[ \t:|-]*$(
 /// Butir daftar yang tersisa sesudah [amankanMarkdown]; tanda hubung lain di awal baris sudah diberi garis miring terbalik.
 final RegExp _awalButir = RegExp(r'^[ \t]*[-*][ \t]+', multiLine: true);
 
-/// Rumus, atau tanda yang diberi garis miring terbalik supaya tampil apa adanya.
-final RegExp _rumusAtauTanda = RegExp(r'\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\[^\n]');
+/// Rumus, atau tanda yang diberi garis miring terbalik supaya tampil apa adanya. Grup 1 atau 2 isi rumus yang ditulis dengan
+/// `\( ... \)` atau `\[ ... \]`.
+final RegExp _rumusAtauTanda = RegExp(r'\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\\[^\n]');
 
 final RegExp _pecahan = RegExp(r'\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}');
 
@@ -67,7 +68,11 @@ String polosSoal(String teks) => amankanMarkdown(teks.replaceAll(_gambar, '[gamb
     .replaceAll(_awalButir, '')
     .splitMapJoin(
       _rumusAtauTanda,
-      onMatch: (m) => m[0]!.startsWith(r'\') ? m[0]!.substring(1) : _polosRumus(m[0]!),
+      onMatch: (m) => switch (m[1] ?? m[2]) {
+        final isi? => _polosRumus(isi),
+        _ when m[0]!.startsWith(r'\') => m[0]!.substring(1),
+        _ => _polosRumus(m[0]!),
+      },
       onNonMatch: (t) => t.replaceAll('*', ''),
     )
     .replaceAll(RegExp(r'\s+'), ' ')

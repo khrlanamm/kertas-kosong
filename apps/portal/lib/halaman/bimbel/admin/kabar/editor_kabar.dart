@@ -30,6 +30,9 @@ import 'templat_survei.dart';
 ///
 /// Kembali ke daftar, Simpan, dan Terbitkan atau Tarik ada di bilah atas yang tetap terlihat saat isian digulir. Kabar
 /// berformulir punya tab Isian dan Hasil (n jawaban). Butuh tinggi terbatas (isi bergulir sendiri).
+///
+/// [kabar] terus diperbarui selagi editor terbuka. Isi yang diubah admin lain dimuat ke isian bila admin ini belum mengubah
+/// apa pun; bila sudah, isiannya dibiarkan, diberi tahu, dan ditanyakan sebelum menimpa (A-217).
 class EditorKabar extends ConsumerStatefulWidget {
   const EditorKabar({
     super.key,
@@ -56,20 +59,34 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   /// Lebar isian, dan isi bilah serta tab di atasnya.
   static const double _lebarIsi = 900;
 
-  late final TextEditingController _judul = TextEditingController(text: widget.kabar?.judul ?? '');
-  late final TextEditingController _isi = TextEditingController(text: widget.kabar?.isi ?? '');
-  late JenisKabar _jenis = widget.programId == null ? JenisKabar.info : (widget.kabar?.jenis ?? JenisKabar.info);
-  late bool _popup = widget.kabar?.popup ?? false;
-  /// Kabar baru dimulai sekarang (jam server, dibulatkan ke menit).
-  late DateTime? _mulai = widget.kabar == null ? _menit(ref.read(jamServerProvider).sekarang()) : widget.kabar!.mulai;
-  late DateTime? _sampai = widget.kabar?.sampai;
-  late final Set<String> _peran = {...?widget.kabar?.sasaran.peran};
-  late final Set<String> _kelas = {...?widget.kabar?.sasaran.kelas};
-  late List<PertanyaanKabar> _pertanyaan = [...?widget.kabar?.formulir?.pertanyaan];
-  late bool _syaratSertifikat = widget.kabar?.formulir?.syaratSertifikat ?? false;
+  final TextEditingController _judul = TextEditingController();
+  final TextEditingController _isi = TextEditingController();
+  JenisKabar _jenis = JenisKabar.info;
+  bool _popup = false;
+  DateTime? _mulai;
+  DateTime? _sampai;
+  final Set<String> _peran = {};
+  final Set<String> _kelas = {};
+  List<PertanyaanKabar> _pertanyaan = const [];
+  bool _syaratSertifikat = false;
 
-  /// Naik setiap templat dipakai: pembangun formulir dipasang ulang dengan pertanyaan templat.
-  int _putaranTemplat = 0;
+  /// Diganti setiap [_pertanyaan] diisi dari luar pembangunnya (templat, versi terbaru): pembangun dipasang ulang dengannya.
+  GlobalKey<PembangunFormulirState> _pembangun = GlobalKey();
+
+  /// Isi kabar yang menjadi dasar isian di layar: versi yang dimuat, atau yang terakhir disimpan dari sini.
+  Kabar? _dasar;
+
+  /// Kabarnya diubah admin lain sesudah [_dasar], sedangkan isian di layar belum memuat perubahannya.
+  bool _bentrok = false;
+
+  /// Isian baru saja diganti versi terbaru dari admin lain, dan belum disentuh lagi.
+  bool _baruDimuat = false;
+
+  /// Kabarnya dihapus selagi editornya terbuka.
+  bool _hilang = false;
+
+  /// Tempat bergulir ke bagian isian yang salah, berkunci seperti di [_galat].
+  final Map<String, GlobalKey> _jangkar = {};
 
   /// Kabar sudah ada di server (tersimpan minimal sekali).
   late bool _tersimpan = widget.kabar != null;
@@ -88,6 +105,21 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   StatusKabar get _status => widget.kabar?.status ?? StatusKabar.draf;
   bool get _aktif => !widget.bacaSaja && !_sibuk;
 
+  /// Kabar program seminar: anggotanya hanya peserta, jadi tidak ada sasaran yang dipilih.
+  bool get _seminar => !_umum && widget.program != null && !widget.program!.bimbel;
+
+  /// Survei sertifikat. Di seminar hanya untuk peserta yang tercatat hadir.
+  bool get _survei => _jenis == JenisKabar.formulir && _syaratSertifikat;
+
+  /// Kabar seminar yang tersimpan untuk peran yang tidak ada di seminar (sebelum A-217): belum sampai ke siapa pun.
+  bool get _sasaranTakSampai {
+    final peran = widget.kabar?.sasaran.peran ?? const <String>[];
+    return _seminar && peran.isNotEmpty && !peran.contains(Kontrak.peranPeserta);
+  }
+
+  /// Terbitkan perlu menyimpan isian di layar lebih dulu.
+  bool get _perluSimpan => _berubah || !_tersimpan || _bentrok || _sasaranTakSampai;
+
   /// Banyak pertanyaan yang terkunci karena formulir sudah dijawab.
   int get _terkunci => _dijawab ? (widget.kabar?.formulir?.pertanyaan.length ?? 0) : 0;
 
@@ -99,7 +131,73 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   void initState() {
     super.initState();
     _penanda = ref.read(suntinganBelumDisimpanProvider);
+    _muatDari(widget.kabar);
   }
+
+  /// Isi semua isian dari [k]; null = kabar baru, dimulai sekarang (jam server, dibulatkan ke menit).
+  void _muatDari(Kabar? k) {
+    _judul.text = k?.judul ?? '';
+    _isi.text = k?.isi ?? '';
+    _jenis = _umum ? JenisKabar.info : (k?.jenis ?? JenisKabar.info);
+    _popup = k?.popup ?? false;
+    _mulai = k == null ? _menit(ref.read(jamServerProvider).sekarang()) : k.mulai;
+    _sampai = k?.sampai;
+    _peran
+      ..clear()
+      ..addAll(k?.sasaran.peran ?? const []);
+    _kelas
+      ..clear()
+      ..addAll(k?.sasaran.kelas ?? const []);
+    _pertanyaan = [...?k?.formulir?.pertanyaan];
+    _syaratSertifikat = k?.formulir?.syaratSertifikat ?? false;
+    _pembangun = GlobalKey();
+    _dasar = k;
+    _bentrok = false;
+    _berubah = false;
+    _dicoba = false;
+  }
+
+  @override
+  void didUpdateWidget(EditorKabar lama) {
+    super.didUpdateWidget(lama);
+    final baru = widget.kabar;
+    if (baru == null) {
+      if (lama.kabar != null) {
+        _hilang = true;
+        _tersimpan = false;
+        _bentrok = false;
+        _baruDimuat = false;
+      }
+      return;
+    }
+    _hilang = false;
+    _tersimpan = true;
+    // Editor juga dibangun ulang tanpa kabarnya berubah, mis. sesudah disimpan tetapi sebelum dokumen barunya tiba.
+    if (isiKabarSama(lama.kabar, baru)) return;
+    if (isiKabarSama(_dasar, baru) || isiKabarSama(_isianKini, baru)) {
+      _dasar = baru;
+      _bentrok = false;
+    } else if (_berubah || _sibuk) {
+      _bentrok = true;
+    } else {
+      _muatDari(baru);
+      _baruDimuat = true;
+    }
+  }
+
+  /// Isian di layar sebagai kabar, untuk [isiKabarSama].
+  Kabar get _isianKini => Kabar(
+    id: widget.idKabar,
+    programId: widget.programId,
+    judul: _judul.text,
+    isi: _isi.text,
+    jenis: _jenis,
+    popup: _popup,
+    mulai: _mulai,
+    sampai: _sampai,
+    sasaran: _umum ? const SasaranKabar() : _sasaran,
+    formulir: _umum ? null : _formulir,
+  );
 
   void _lapor() {
     laporBerubah(_berubah);
@@ -120,18 +218,32 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   void _ubah(VoidCallback f) => setState(() {
     f();
     _berubah = true;
+    _baruDimuat = false;
   });
 
-  SasaranKabar get _sasaran => SasaranKabar(
-    peran: [
-      for (final p in Kontrak.daftarPeran)
-        if (_peran.contains(p)) p,
-    ],
-    kelas: [
-      for (final k in widget.program?.kelas ?? const <String>[])
-        if (_kelas.contains(k)) k,
-    ],
-  );
+  SasaranKabar get _sasaran => _seminar
+      ? const SasaranKabar()
+      : SasaranKabar(
+          peran: [
+            for (final p in Kontrak.daftarPeran)
+              if (_peran.contains(p)) p,
+          ],
+          kelas: [
+            for (final k in widget.program?.kelas ?? _kelas.toList())
+              if (_kelas.contains(k)) k,
+          ],
+        );
+
+  /// Kelas sasaran yang sudah dihapus dari program. Tanpa ditahan, sasarannya diam-diam menjadi semua kelas.
+  List<String> get _kelasHilang {
+    final program = widget.program;
+    return program == null || !program.bimbel
+        ? const []
+        : [
+            for (final k in _kelas)
+              if (!program.kelas.contains(k)) k,
+          ];
+  }
 
   FormulirKabar? get _formulir => _jenis == JenisKabar.formulir ? formulirKirim(_pertanyaan, syaratSertifikat: _syaratSertifikat) : null;
 
@@ -141,42 +253,93 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     return _umum || program == null ? const [] : templatSurveiUntuk(program.jenis);
   }
 
-  List<String> _galat() {
-    final g = <String>[];
+  /// Yang perlu diperbaiki, menurut urutannya di halaman. Kuncinya bagian isian tempat galat itu ([_jangkar]), atau
+  /// `pertanyaan/{id}` untuk satu pertanyaan.
+  List<({String kunci, String pesan})> _galat() {
+    final g = <({String kunci, String pesan})>[];
+    void tambah(String kunci, String pesan) => g.add((kunci: kunci, pesan: pesan));
     final judul = _judul.text.trim();
-    if (judul.length < Kontrak.batasKabarJudulMin) g.add('Judul kabar minimal ${Kontrak.batasKabarJudulMin} karakter.');
-    if (judul.length > Kontrak.batasKabarJudulMaks) g.add('Judul kabar paling banyak ${Kontrak.batasKabarJudulMaks} karakter.');
-    if (_isi.text.length > Kontrak.batasKabarIsiMaks) g.add('Isi kabar paling banyak ${Kontrak.batasKabarIsiMaks} karakter.');
+    if (judul.length < Kontrak.batasKabarJudulMin) tambah('judul', 'Judul kabar minimal ${Kontrak.batasKabarJudulMin} karakter.');
+    if (judul.length > Kontrak.batasKabarJudulMaks) tambah('judul', 'Judul kabar paling banyak ${Kontrak.batasKabarJudulMaks} karakter.');
+    if (_isi.text.length > Kontrak.batasKabarIsiMaks) tambah('isi', 'Isi kabar paling banyak ${Kontrak.batasKabarIsiMaks} karakter.');
     final mulai = _mulai;
     final sampai = _sampai;
-    if (mulai == null) g.add('Atur waktu mulai.');
-    if (mulai != null && sampai != null && !sampai.isAfter(mulai)) g.add('Waktu selesai harus setelah waktu mulai.');
+    if (mulai == null) tambah('waktu', 'Atur waktu mulai.');
+    if (mulai != null && sampai != null && !sampai.isAfter(mulai)) tambah('waktu', 'Waktu selesai harus setelah waktu mulai.');
+    if (galatSasaranKabar(_sasaran) case final s?) tambah('sasaran', s);
+    if (_kelasHilang case final hilang when hilang.isNotEmpty) {
+      tambah('sasaran', 'Kelas ${hilang.join(', ')} sudah tidak ada di program ini. Lepas centangnya, lalu pilih sasaran lagi.');
+    }
     final formulir = _formulir;
-    if (formulir != null) g.addAll(galatFormulirEditor(formulir));
-    final sasaran = galatSasaranKabar(_sasaran);
-    if (sasaran != null) g.add(sasaran);
+    if (formulir != null) {
+      for (final p in periksaFormulirEditor(formulir)) {
+        tambah(p.id == null ? 'formulir' : 'pertanyaan/${p.id}', p.pesan);
+      }
+    }
     final lama = widget.kabar;
-    if (lama != null && mulai != null) g.addAll(galatPerubahanTerkunci(lama, jenis: _jenis, mulai: mulai, formulir: formulir, sasaran: _sasaran));
+    if (lama != null && mulai != null) {
+      for (final pesan in galatPerubahanTerkunci(lama, jenis: _jenis, mulai: mulai, formulir: formulir, sasaran: _sasaran)) {
+        tambah('terkunci', pesan);
+      }
+    }
     return g;
   }
 
-  /// True bila isiannya sah. Bila tidak, galat pertama tampil sebagai pesan: daftar lengkapnya ada di dasar formulir, di luar
-  /// layar, sedangkan tombol Simpan dan Terbitkan ada di puncak.
+  GlobalKey _j(String kunci) => _jangkar.putIfAbsent(kunci, GlobalKey.new);
+
+  /// Buka tab Isian lalu gulir ke bagian [kunci].
+  void _tunjukkan(String kunci) {
+    setState(() => _tabHasil = false);
+    if (kunci.startsWith('pertanyaan/')) {
+      _pembangun.currentState?.tunjukkan(kunci.substring('pertanyaan/'.length));
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(tunjukkanDiLayar(_jangkar[kunci]?.currentContext)));
+    }
+  }
+
+  /// True bila isiannya sah. Bila tidak, galat pertama tampil sebagai pesan dan isiannya digulir ke layar: tombol Simpan dan
+  /// Terbitkan ada di puncak, sedangkan daftar lengkapnya ada di dasar formulir.
   bool _periksa() {
     final galat = _galat();
     if (galat.isEmpty) return true;
-    setState(() {
-      _dicoba = true;
-      _tabHasil = false;
-    });
-    tampilkanPesan(context, 'Kabar belum bisa disimpan. ${galat.first}', galat: true);
+    setState(() => _dicoba = true);
+    _tunjukkan(galat.first.kunci);
+    tampilkanPesan(context, 'Kabar belum bisa disimpan. ${galat.first.pesan}', galat: true);
     return false;
+  }
+
+  /// Kabarnya baru diubah admin lain: tanya sebelum isian di layar menggantikannya. True bila boleh dilanjutkan.
+  Future<bool> _bolehMenimpa() async {
+    if (!_bentrok) return true;
+    final ya = await konfirmasi(
+      context,
+      judul: 'Timpa perubahan admin lain?',
+      isi: 'Kabar ini baru diubah admin lain. Isianmu menggantikan seluruh isinya.',
+      ya: 'Timpa',
+      bahaya: true,
+    );
+    return ya && mounted;
+  }
+
+  Future<void> _muatTerbaru() async {
+    final ya = await _penanda.tanya(
+      () => konfirmasi(
+        context,
+        judul: 'Buang perubahan?',
+        isi: 'Isianmu diganti dengan versi terbaru kabar ini.',
+        ya: 'Buang',
+        bahaya: true,
+      ),
+    );
+    final terbaru = widget.kabar;
+    if (ya && mounted && terbaru != null) setState(() => _muatDari(terbaru));
   }
 
   /// Simpan ke server. True bila berhasil (atau tidak ada yang perlu disimpan).
   Future<bool> _simpan({bool tanpaPesan = false}) async {
-    setState(() => _dicoba = true);
     if (!_periksa()) return false;
+    final dikirim = _isianKini;
+    final sebelum = widget.kabar;
     setState(() => _sibuk = true);
     try {
       await ref.read(fungsiBimbelProvider).simpanKabar(
@@ -195,6 +358,11 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
       setState(() {
         _tersimpan = true;
         _berubah = false;
+        _dicoba = false;
+        _hilang = false;
+        _dasar = dikirim;
+        // Yang datang selagi menyimpan belum tentu tertimpa, jadi pemberitahuannya tetap sampai simpanan ini terlihat.
+        if (isiKabarSama(sebelum, widget.kabar)) _bentrok = false;
       });
       if (!tanpaPesan) tampilkanPesan(context, 'Kabar disimpan.');
       return true;
@@ -207,12 +375,15 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   }
 
   Future<void> _tekanSimpan() async {
-    if (!_periksa()) return;
+    if (!_periksa() || !await _bolehMenimpa()) return;
+    if (!mounted) return;
     if (_status == StatusKabar.terbit) {
       final ya = await konfirmasi(
         context,
         judul: 'Simpan perubahan?',
-        isi: 'Kabar ini sudah terbit. Perubahannya langsung terlihat oleh anggota.',
+        isi:
+            'Kabar ini sudah terbit. Perubahannya langsung terlihat oleh anggota, tetapi yang sudah membacanya tidak diberi tahu lagi. '
+            'Untuk koreksi penting: Tarik, ubah, lalu Terbitkan lagi.',
         ya: 'Simpan',
       );
       if (!ya || !mounted) return;
@@ -221,10 +392,20 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   }
 
   Future<void> _terbitkan() async {
-    if ((_berubah || !_tersimpan) && !_periksa()) return;
-    final siapa = _umum ? 'semua akun portal' : 'anggota sasaran';
+    if (_perluSimpan && !_periksa()) return;
+    if (_sampai case final sampai? when !sampai.isAfter(ref.read(jamServerProvider).sekarang())) {
+      _tunjukkan('waktu');
+      tampilkanPesan(context, 'Waktu selesai kabar ini sudah lewat. Ubah atau hapus waktu selesainya dulu.', galat: true);
+      return;
+    }
+    if (!await _bolehMenimpa() || !mounted) return;
+    final siapa = _umum
+        ? 'semua akun portal'
+        : _seminar
+        ? (_survei ? 'peserta yang sudah tercatat hadir' : 'semua peserta yang diterima')
+        : 'anggota sasaran';
     final popup = _popup ? ', dan muncul sebagai popup' : '';
-    final simpan = _berubah || !_tersimpan ? ' Perubahan yang belum disimpan ikut disimpan.' : '';
+    final simpan = _perluSimpan ? ' Perubahan yang belum disimpan ikut disimpan.' : '';
     final ya = await konfirmasi(
       context,
       judul: 'Terbitkan kabar?',
@@ -232,7 +413,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
       ya: 'Terbitkan',
     );
     if (!ya || !mounted) return;
-    if ((_berubah || !_tersimpan) && !await _simpan(tanpaPesan: true)) return;
+    if (_perluSimpan && !await _simpan(tanpaPesan: true)) return;
     if (!mounted) return;
     await _jalankan(() => ref.read(fungsiBimbelProvider).terbitkanKabar(widget.programId, widget.idKabar), 'Kabar diterbitkan.');
   }
@@ -316,7 +497,8 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
       _kelas.clear();
       _pertanyaan = [...t.pertanyaan];
       _syaratSertifikat = t.syaratSertifikat;
-      _putaranTemplat++;
+      _pembangun = GlobalKey();
+      _dicoba = false;
     });
     tampilkanPesan(context, 'Templat dipakai. Periksa isinya, lalu tekan Simpan.');
   }
@@ -332,9 +514,10 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     if (t != null && mounted) _ubah(() => _sampai = t);
   }
 
-  Widget _bagian(String judul, List<Widget> isi, {String? keterangan}) {
+  Widget _bagian(String judul, List<Widget> isi, {String? keterangan, String? kunci}) {
     final tema = Theme.of(context).textTheme;
     return Padding(
+      key: kunci == null ? null : _j(kunci),
       padding: const EdgeInsets.only(top: Jarak.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,9 +543,26 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   }
 
   Widget _sasaranBagian() {
+    if (_seminar) {
+      return _bagian(
+        'Sasaran',
+        keterangan: _survei ? 'Formulir ini untuk peserta yang sudah tercatat hadir.' : 'Kabar ini untuk semua peserta yang diterima.',
+        [
+          if (_sasaranTakSampai)
+            Spanduk(
+              nada: Nada.peringatan,
+              pesan:
+                  'Kabar ini tersimpan untuk ${ringkasSasaran(widget.kabar!.sasaran)}, yang tidak ada di seminar. Tekan Simpan supaya '
+                  'untuk semua peserta yang diterima.',
+            ),
+        ],
+      );
+    }
     final kelasProgram = widget.program?.bimbel ?? false ? widget.program!.kelas : const <String>[];
+    final kelasHilang = _kelasHilang;
     return _bagian(
       'Sasaran',
+      kunci: 'sasaran',
       keterangan: 'Kosongkan semua centang untuk semua anggota diterima. Filter kelas hanya berlaku untuk peserta.',
       [
         Wrap(
@@ -376,7 +576,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
               ),
           ],
         ),
-        if (kelasProgram.isNotEmpty) ...[
+        if (kelasProgram.isNotEmpty || kelasHilang.isNotEmpty) ...[
           const SizedBox(height: Jarak.s2),
           Wrap(
             spacing: Jarak.s2,
@@ -386,6 +586,12 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
                   label: Text('Kelas $k'),
                   selected: _kelas.contains(k),
                   onSelected: _aktif ? (v) => _ubah(() => _centang(_kelas, k, v)) : null,
+                ),
+              for (final k in kelasHilang)
+                FilterChip(
+                  label: Text('Kelas $k (sudah dihapus)'),
+                  selected: true,
+                  onSelected: _aktif ? (_) => _ubah(() => _kelas.remove(k)) : null,
                 ),
             ],
           ),
@@ -405,11 +611,15 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final k = widget.kabar;
-    final galat = _dicoba ? _galat() : const <String>[];
+    final galat = _dicoba ? _galat() : const <({String kunci, String pesan})>[];
+    String? galatDi(String kunci) => galat.where((g) => g.kunci == kunci).firstOrNull?.pesan;
+    final galatWaktu = galatDi('waktu');
     final aktif = _aktif;
-    final statusTampil = labelStatusKabar(_status, _mulai, ref.watch(sekarangMenitProvider));
+    final statusTampil = labelStatusKabar(_status, _mulai, ref.watch(sekarangMenitProvider), sampai: _sampai);
     _lapor();
     final adaHasil = !_umum && k != null && k.berformulir;
+    // Kabar yang dihapus atau diganti menjadi info selagi tab Hasil terbuka: tabnya hilang, jadi isiannya yang tampil.
+    final tabHasil = adaHasil && _tabHasil;
     final bilah = BilahAksi(
       atas: true,
       maks: _lebarIsi,
@@ -434,6 +644,29 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     final isian = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_hilang && !_sibuk) ...[
+          Spanduk(
+            nada: Nada.peringatan,
+            umumkan: true,
+            pesan: widget.bacaSaja
+                ? 'Kabar ini sudah dihapus admin lain.'
+                : 'Kabar ini sudah dihapus admin lain. Kalau kamu menekan Simpan, kabar ini dibuat lagi sebagai draf.',
+          ),
+          const SizedBox(height: Jarak.s3),
+        ],
+        if (_bentrok) ...[
+          Spanduk(
+            nada: Nada.peringatan,
+            umumkan: true,
+            pesan: 'Kabar ini baru diubah admin lain. Kalau kamu menyimpan, perubahannya tertimpa.',
+            aksi: OutlinedButton(onPressed: aktif ? () => unawaited(_muatTerbaru()) : null, child: const Text('Muat versi terbaru')),
+          ),
+          const SizedBox(height: Jarak.s3),
+        ],
+        if (_baruDimuat) ...[
+          const Spanduk(nada: Nada.info, umumkan: true, pesan: 'Kabar ini baru diperbarui admin lain. Isian di bawah sudah versi terbarunya.'),
+          const SizedBox(height: Jarak.s3),
+        ],
         if (k != null && k.penerimaan) ...[
           const Spanduk(
             nada: Nada.info,
@@ -465,7 +698,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
           ),
         ],
         if (_dijawab) ...[
-          const SizedBox(height: Jarak.s3),
+          SizedBox(key: _j('terkunci'), height: Jarak.s3),
           const Spanduk(
             nada: Nada.peringatan,
             pesan:
@@ -480,14 +713,15 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
         ],
         _bagian('Isi', [
           TextField(
+            key: _j('judul'),
             controller: _judul,
             enabled: aktif,
             maxLength: Kontrak.batasKabarJudulMaks,
-            decoration: const InputDecoration(labelText: 'Judul'),
+            decoration: InputDecoration(labelText: 'Judul', errorText: galatDi('judul'), errorMaxLines: 3),
             onChanged: (_) => _ubah(() {}),
           ),
           const SizedBox(height: Jarak.s2),
-          EditorMarkdown(controller: _isi, label: 'Isi kabar', maks: Kontrak.batasKabarIsiMaks, aktif: aktif, padaUbah: () => _ubah(() {})),
+          EditorMarkdown(key: _j('isi'), controller: _isi, label: 'Isi kabar', maks: Kontrak.batasKabarIsiMaks, aktif: aktif, padaUbah: () => _ubah(() {})),
           // Seminar tidak punya tryout.
           if (widget.program?.bimbel ?? false)
             Align(
@@ -518,6 +752,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
             onChanged: aktif ? (v) => _ubah(() => _popup = v) : null,
           ),
           Wrap(
+            key: _j('waktu'),
             spacing: Jarak.s3,
             runSpacing: Jarak.s2,
             children: [
@@ -532,31 +767,53 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
             ],
           ),
           const SizedBox(height: Jarak.s1),
+          if (galatWaktu != null) Text(galatWaktu, style: tema.bodySmall?.copyWith(color: Warna.salah)),
           Text('Waktu dalam WIB. Tanpa waktu selesai, kabar tampil terus dan formulir tetap dibuka.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+          if (!_umum && _survei && _sampai != null) ...[
+            const SizedBox(height: Jarak.s2),
+            const Spanduk(
+              nada: Nada.peringatan,
+              pesan:
+                  'Orang yang belum mengisi sampai waktu selesai tidak bisa membuka sertifikatnya sampai waktu ini diperpanjang. '
+                  'Sebaiknya kosongkan waktu selesai untuk survei sertifikat.',
+            ),
+          ],
         ]),
         if (!_umum) _sasaranBagian(),
         if (!_umum && _jenis == JenisKabar.formulir)
-          _bagian('Formulir', keterangan: 'Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan dan ${Kontrak.batasKabarBerkasMaks} unggah berkas.', [
+          _bagian('Formulir', kunci: 'formulir', keterangan: 'Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan dan ${Kontrak.batasKabarBerkasMaks} unggah berkas.', [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Wajib diisi sebelum sertifikat dibuka'),
               subtitle: Text(
-                'Selama kabar ini terbit, anggota sasaran baru bisa membuka sertifikat program setelah mengisi formulir ini. '
-                'Cocok untuk survei di akhir program.${_dijawab ? ' Terkunci karena formulir sudah dijawab.' : ''}',
+                (_seminar
+                        ? 'Hanya tampil untuk peserta yang sudah tercatat hadir, dan wajib diisi sebelum sertifikatnya dibuka.'
+                        : 'Selama kabar ini terbit, anggota sasaran baru bisa membuka sertifikat program setelah mengisi formulir ini. '
+                              'Cocok untuk survei di akhir program.') +
+                    (_dijawab ? ' Terkunci karena formulir sudah dijawab.' : ''),
               ),
               value: _syaratSertifikat,
               onChanged: aktif && !_dijawab ? (v) => _ubah(() => _syaratSertifikat = v) : null,
             ),
+            if (_syaratSertifikat && (widget.program?.sertifikat?.terbuka ?? false) && _status != StatusKabar.terbit) ...[
+              const SizedBox(height: Jarak.s1),
+              const Spanduk(
+                nada: Nada.info,
+                pesan: 'Sertifikat program ini sudah bisa dibuka. Orang yang sudah membukanya tidak akan diminta mengisi survei ini.',
+              ),
+            ],
             const SizedBox(height: Jarak.s2),
             PembangunFormulir(
-              key: ValueKey('pembangun-$_putaranTemplat'),
+              key: _pembangun,
               awal: _pertanyaan,
               terkunci: _terkunci,
+              sudahDijawab: _dijawab,
+              tampilkanGalat: _dicoba,
               aktif: aktif,
               padaUbah: (p) => _ubah(() => _pertanyaan = p),
             ),
           ]),
-        if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s4), DaftarGalat(galat)],
+        if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s4), DaftarGalat([for (final g in galat) g.pesan])],
         if (_tersimpan) ...[
           const SizedBox(height: Jarak.s5),
           Align(
@@ -581,7 +838,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
               padding: EdgeInsets.symmetric(horizontal: Jarak.tepi(context)),
               child: TabBagian(
                 awalanKunci: 'kabar',
-                terpilih: _tabHasil ? 1 : 0,
+                terpilih: tabHasil ? 1 : 0,
                 padaPilih: (i) => setState(() {
                   _tabHasil = i == 1;
                   if (_tabHasil) _hasilDimuat = true;
@@ -602,11 +859,11 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Isian tetap terpasang saat tab Hasil dibuka: kolom, pembangun formulir, dan perubahannya tidak hilang.
-              Offstage(offstage: _tabHasil, child: TickerMode(enabled: !_tabHasil, child: isian)),
+              Offstage(offstage: tabHasil, child: TickerMode(enabled: !tabHasil, child: isian)),
               if (adaHasil && _hasilDimuat)
                 Offstage(
-                  offstage: !_tabHasil,
-                  child: TickerMode(enabled: _tabHasil, child: HasilKabarAdmin(programId: widget.programId!, kabar: k)),
+                  offstage: !tabHasil,
+                  child: TickerMode(enabled: tabHasil, child: HasilKabarAdmin(programId: widget.programId!, kabar: k)),
                 ),
             ],
           ),

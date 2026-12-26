@@ -5,7 +5,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/admin/halaman_kabar_admin.dart';
-import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart' show opsiSkala5, opsiYaMungkinTidak;
+import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart' show opsiSkala5, opsiYaMungkinTidak, opsiYaTidak;
 import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pembuatIdKabarProvider;
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
@@ -13,6 +13,7 @@ import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/kepala_halaman.dart';
 
 import '../admin/bantu_langkah.dart' show isi, ketuk, programUbah;
+import '../bantu/bantu_telusur.dart' show tutupPesan;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -20,7 +21,8 @@ import '../bersama/bantu_bersama.dart' show aturLayar, siapkanLokal;
 import 'bantu_kabar.dart';
 
 // Langkah Kabar editor program: kabar baru tersimpan sebagai draf, Terbitkan menyimpan dulu, batas pembangun formulir, kunci
-// perubahan pada formulir yang sudah dijawab, templat survei, Skala 1-5, syarat sertifikat, dan ringkasan hasil.
+// perubahan pada formulir yang sudah dijawab, templat survei, Skala 1-5, syarat sertifikat, ringkasan hasil, tanda pada isian yang
+// salah, kabar yang diubah atau dihapus admin lain, dan sasaran kabar seminar.
 
 const _snbp = 'formulir SNBP terbit untuk peserta kelas A dan B, pertanyaan bersyarat dan berkas';
 
@@ -30,7 +32,22 @@ Kabar _kabarFixture(String nama) {
 }
 
 /// [lapor]: pasang di dalam [SaluranBerubah] seperti di editor program, dan catat laporannya.
-Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const [], FakeFungsiBimbel? fungsi, ProgramBimbel? program, List<bool>? lapor}) async {
+Future<FakeFungsiBimbel> _pasang(
+  WidgetTester tester, {
+  List<Kabar> kabar = const [],
+  FakeFungsiBimbel? fungsi,
+  ProgramBimbel? program,
+  List<bool>? lapor,
+}) async => (await _pasangRepo(tester, kabar: kabar, fungsi: fungsi, program: program, lapor: lapor)).fungsi;
+
+/// [_pasang] yang juga mengembalikan repo, untuk kabar yang berubah lewat alirannya selagi editornya terbuka.
+Future<({FakeFungsiBimbel fungsi, FakeRepoBimbel repo})> _pasangRepo(
+  WidgetTester tester, {
+  List<Kabar> kabar = const [],
+  FakeFungsiBimbel? fungsi,
+  ProgramBimbel? program,
+  List<bool>? lapor,
+}) async {
   aturLayar(tester, 1280, 1000);
   final p = program ?? programContoh();
   final repo = FakeRepoBimbel()
@@ -52,8 +69,49 @@ Future<FakeFungsiBimbel> _pasang(WidgetTester tester, {List<Kabar> kabar = const
     ),
   );
   await tester.pumpAndSettle();
-  return f;
+  return (fungsi: f, repo: repo);
 }
+
+/// Fungsi palsu yang menerima simpan, terbit, dan tarik.
+FakeFungsiBimbel _fungsiKabar() => FakeFungsiBimbel()
+  ..atur(Kontrak.callableKelolaKabar, {'dibuat': false}, aksi: Kontrak.aksiKelolaKabarSimpan)
+  ..atur(Kontrak.callableKelolaKabar, {'status': 'terbit'}, aksi: Kontrak.aksiKelolaKabarTerbit)
+  ..atur(Kontrak.callableKelolaKabar, {'status': 'ditarik'}, aksi: Kontrak.aksiKelolaKabarTarik);
+
+List<PanggilanFungsi> _simpanan(FakeFungsiBimbel f) => f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan);
+
+/// Pertanyaan formulir pada simpanan terakhir.
+List<Map<Object?, Object?>> _pertanyaanTerkirim(FakeFungsiBimbel f) =>
+    ((_simpanan(f).last.data['formulir'] as Map)['pertanyaan'] as List).cast<Map<Object?, Object?>>();
+
+/// Kabar formulir draf berisi [pertanyaan].
+Kabar _drafFormulir(List<PertanyaanKabar> pertanyaan) => Kabar(
+  id: 'draf-form',
+  programId: idProgramContoh,
+  judul: 'Formulir contoh',
+  jenis: JenisKabar.formulir,
+  mulai: DateTime.utc(2027, 3, 25),
+  formulir: FormulirKabar(pertanyaan: pertanyaan),
+);
+
+/// Buka editor kabar formulir draf berisi [pertanyaan].
+Future<FakeFungsiBimbel> _bukaFormulir(WidgetTester tester, List<PertanyaanKabar> pertanyaan) async {
+  final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), kabar: [_drafFormulir(pertanyaan)]);
+  await ketuk(tester, find.text('Formulir contoh'));
+  return fungsi;
+}
+
+/// Kartu pertanyaan berid [id] di pembangun formulir.
+Finder _kartu(String id) => find.byKey(ValueKey('pertanyaan-$id'));
+
+Finder _diKartu(String id, Finder apa) => find.descendant(of: _kartu(id), matching: apa);
+
+/// Pilihan jenis [label] di kartu pertanyaan [id].
+Finder _jenis(String id, String label) => _diKartu(id, find.descendant(of: find.byType(SegmentedButton<JenisPertanyaan>), matching: find.text(label)));
+
+String _isiKolom(WidgetTester tester, Finder kolom) => tester.widget<TextField>(kolom).controller!.text;
+
+Finder _tombolDialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.text(teks));
 
 /// Tombol (ButtonStyleButton apa pun, termasuk varian `.icon`) yang memuat teks [teks].
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first;
@@ -66,6 +124,12 @@ const _sertifikat = 'Wajib diisi sebelum sertifikat dibuka';
 Future<void> _tutupPesan(WidgetTester tester) async {
   expect(find.text('Templat dipakai. Periksa isinya, lalu tekan Simpan.'), findsOneWidget);
   ScaffoldMessenger.of(tester.element(find.byType(LangkahKabar))).removeCurrentSnackBar();
+  await tester.pumpAndSettle();
+}
+
+/// Gulir isian editor sampai dasarnya. Yang pertama menggulir di kabar berformulir adalah deretan tabnya, jadi dicari yang vertikal.
+Future<void> _keDasar(WidgetTester tester) async {
+  await tester.drag(find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first, const Offset(0, -9000));
   await tester.pumpAndSettle();
 }
 
@@ -237,8 +301,8 @@ void main() {
     await ketuk(tester, find.text('Buat kabar'));
     await isi(tester, find.widgetWithText(TextField, 'Judul'), 'ab');
     await ketuk(tester, find.text('Simpan'));
-    // Di daftar galat pada dasar formulir, dan sebagai pesan: tombol Simpan ada di puncak, jauh dari daftar itu.
-    expect(find.textContaining('Judul kabar minimal 3 karakter.'), findsNWidgets(2));
+    // Di bawah kolomnya, di daftar galat pada dasar formulir, dan sebagai pesan: tombol Simpan ada di puncak, jauh dari daftar itu.
+    expect(find.textContaining('Judul kabar minimal 3 karakter.'), findsNWidgets(3));
     expect(find.text('Kabar belum bisa disimpan. Judul kabar minimal 3 karakter.'), findsOneWidget);
     expect(fungsi.panggilan, isEmpty);
   });
@@ -407,7 +471,7 @@ void main() {
     }
   });
 
-  testWidgets('Pakai templat survei: seminar hanya menawarkan survei seminar untuk peserta', (tester) async {
+  testWidgets('Pakai templat survei: seminar hanya menawarkan survei seminar, untuk peserta yang tercatat hadir', (tester) async {
     final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
     await _pasang(tester, fungsi: fungsi, program: programContoh(nama: 'seminar lama dengan kuota besar', id: idProgramContoh));
     await ketuk(tester, find.text('Buat kabar'));
@@ -419,7 +483,9 @@ void main() {
     await _tutupPesan(tester);
     await ketuk(tester, find.text('Simpan'));
     final p = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan).single;
-    expect(p.data['sasaran'], {'peran': ['peserta'], 'kelas': <String>[]});
+    // Seminar hanya punya peserta, jadi sasarannya selalu semua yang diterima (A-217).
+    expect(p.data['sasaran'], {'peran': <String>[], 'kelas': <String>[]});
+    expect((p.data['formulir'] as Map)['syaratSertifikat'], isTrue);
     expect(((p.data['formulir'] as Map)['pertanyaan'] as List).map((q) => (q as Map)['id']), ['puas', 'materi', 'pembicara', 'waktu', 'teknis', 'rekomen', 'saran']);
   });
 
@@ -485,5 +551,542 @@ void main() {
     expect(find.widgetWithText(TextField, 'Judul'), findsOneWidget);
     await ketuk(tester, find.byKey(const ValueKey('tab-kabar-hasil')));
     expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarHasil), hasLength(1));
+  });
+
+  group('pembangun formulir: yang tampil sama dengan yang tersimpan (A-217)', () {
+    testWidgets('jenis diganti bolak-balik: opsi dan batas karakter lama tidak tertinggal di kolomnya', (tester) async {
+      final fungsi = await _bukaFormulir(tester, const [PertanyaanKabar(id: 'p1', label: 'Ikut?', jenis: JenisPertanyaan.pilihan, opsi: opsiYaTidak)]);
+      final opsi1 = find.widgetWithText(TextField, 'Opsi 1');
+      final batas = find.widgetWithText(TextField, 'Batas karakter jawaban');
+      await isi(tester, opsi1, 'Setuju');
+      await ketuk(tester, _jenis('p1', 'Teks'));
+      await isi(tester, batas, '100');
+      await ketuk(tester, _jenis('p1', 'Pilihan'));
+      expect(_isiKolom(tester, opsi1), 'Ya');
+      await ketuk(tester, find.text('Simpan'));
+      expect(_pertanyaanTerkirim(fungsi).single['opsi'], [for (final o in opsiYaTidak) o.keMap()]);
+      await ketuk(tester, _jenis('p1', 'Teks'));
+      expect(_isiKolom(tester, batas), '${Kontrak.batasKabarTeksBawaan}');
+      await ketuk(tester, find.text('Simpan'));
+      expect(_pertanyaanTerkirim(fungsi).single.containsKey('maks'), isFalse, reason: 'batas bawaan');
+    });
+
+    testWidgets('memilih jenis yang sama tidak mengubah isiannya', (tester) async {
+      await _bukaFormulir(tester, const [PertanyaanKabar(id: 'p1', label: 'Ikut?', jenis: JenisPertanyaan.pilihan, opsi: opsiYaTidak)]);
+      final opsi1 = find.widgetWithText(TextField, 'Opsi 1');
+      await isi(tester, opsi1, 'Setuju');
+      await ketuk(tester, _jenis('p1', 'Pilihan'));
+      expect(_isiKolom(tester, opsi1), 'Setuju');
+    });
+  });
+
+  group('pembangun formulir: syarat tampil yang tidak berlaku lagi (A-217)', () {
+    const tanya = PertanyaanKabar(id: 'p1', label: 'Lolos?', jenis: JenisPertanyaan.pilihan, opsi: opsiYaMungkinTidak);
+    const bersyarat = PertanyaanKabar(id: 'p2', label: 'Kampus', wajib: true, tampilJika: (id: 'p1', nilai: 'ya'));
+    const syaratLama = 'Syarat lama tidak berlaku lagi';
+    const salahRujukan = 'Syarat tampil hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.';
+    const salahOpsi = 'Pilih jawaban yang membuat pertanyaan ini tampil.';
+
+    testWidgets('dinaikkan: syaratnya ditandai dan Simpan ditahan; diturunkan lagi: syaratnya kembali seperti semula', (tester) async {
+      final fungsi = await _bukaFormulir(tester, const [tanya, bersyarat]);
+      expect(find.text(syaratLama), findsNothing);
+      await ketuk(tester, _diKartu('p2', find.byTooltip('Naikkan')));
+      expect(find.text(syaratLama), findsOneWidget);
+      expect(find.text(salahRujukan), findsOneWidget);
+      await ketuk(tester, find.text('Simpan'));
+      expect(_simpanan(fungsi), isEmpty);
+      await tutupPesan(tester);
+      await ketuk(tester, _diKartu('p2', find.byTooltip('Turunkan')));
+      expect(find.text(syaratLama), findsNothing);
+      expect(find.text(salahRujukan), findsNothing);
+      await ketuk(tester, find.text('Simpan'));
+      expect(_pertanyaanTerkirim(fungsi).last['tampilJika'], {'id': 'p1', 'nilai': 'ya'});
+    });
+
+    for (final (nama, rusak, pesan) in <(String, Future<void> Function(WidgetTester), String)>[
+      ('pertanyaan rujukannya menjadi teks', (t) => ketuk(t, _jenis('p1', 'Teks')), salahRujukan),
+      ('opsi rujukannya dihapus', (t) => ketuk(t, _diKartu('p1', find.byTooltip('Hapus opsi')).first), salahOpsi),
+      (
+        'pertanyaan rujukannya dihapus',
+        (t) async {
+          await ketuk(t, _diKartu('p1', find.byTooltip('Hapus pertanyaan')));
+          await ketuk(t, _tombolDialog('Hapus'));
+        },
+        salahRujukan,
+      ),
+    ]) {
+      testWidgets('$nama: syaratnya ditandai, dan memilih Selalu menghapusnya', (tester) async {
+        final fungsi = await _bukaFormulir(tester, const [tanya, bersyarat]);
+        await rusak(tester);
+        expect(find.text(syaratLama), findsOneWidget);
+        expect(find.text(pesan), findsOneWidget);
+        await ketuk(tester, find.text('Simpan'));
+        expect(_simpanan(fungsi), isEmpty);
+        await tutupPesan(tester);
+        await ketuk(tester, _diKartu('p2', find.byType(DropdownButtonFormField<String>)));
+        await tester.tap(find.text('Selalu').last);
+        await tester.pumpAndSettle();
+        expect(find.text(syaratLama), findsNothing);
+        expect(find.text(pesan), findsNothing);
+        await ketuk(tester, find.text('Simpan'));
+        expect(_pertanyaanTerkirim(fungsi).last.containsKey('tampilJika'), isFalse);
+      });
+    }
+
+    testWidgets('kartu yang diciutkan tetap menulis Wajib dan Bersyarat', (tester) async {
+      await _bukaFormulir(tester, const [tanya, bersyarat]);
+      await ketuk(tester, find.text('Ciutkan semua'));
+      expect(_diKartu('p2', find.text('Wajib')), findsOneWidget);
+      expect(_diKartu('p2', find.text('Bersyarat')), findsOneWidget);
+      expect(_diKartu('p1', find.text('Wajib')), findsNothing);
+      expect(_diKartu('p1', find.text('Bersyarat')), findsNothing);
+    });
+  });
+
+  group('pembangun formulir: ketikan tidak hilang tanpa bertanya (A-217)', () {
+    const hari = PertanyaanKabar(
+      id: 'p1',
+      label: 'Hari',
+      jenis: JenisPertanyaan.pilihan,
+      banyak: true,
+      opsi: [OpsiKabar(id: 'o1', label: 'Senin'), OpsiKabar(id: 'o2', label: 'Selasa'), OpsiKabar(id: 'o3', label: 'Rabu'), OpsiKabar(id: 'o4', label: 'Kamis')],
+    );
+
+    testWidgets('Hapus pertanyaan yang sudah berisi bertanya dulu; yang masih kosong langsung dihapus', (tester) async {
+      await _bukaFormulir(tester, const [hari, PertanyaanKabar(id: 'p2')]);
+      await ketuk(tester, _diKartu('p2', find.byTooltip('Hapus pertanyaan')));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(_kartu('p2'), findsNothing);
+      await ketuk(tester, _diKartu('p1', find.byTooltip('Hapus pertanyaan')));
+      expect(find.text('Hapus pertanyaan ini?'), findsOneWidget);
+      expect(find.text('Pertanyaan 1 dan semua isinya dihapus dari formulir.'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Batal'));
+      expect(_kartu('p1'), findsOneWidget);
+      await ketuk(tester, _diKartu('p1', find.byTooltip('Hapus pertanyaan')));
+      await ketuk(tester, _tombolDialog('Hapus'));
+      expect(_kartu('p1'), findsNothing);
+    });
+
+    testWidgets('opsi yang ditulis sendiri: Pakai skala 1-5 dan Pakai Ya/Tidak bertanya dulu; opsi siap pakai langsung diganti', (tester) async {
+      await _bukaFormulir(tester, const [hari]);
+      final opsi1 = find.widgetWithText(TextField, 'Opsi 1');
+      await ketuk(tester, find.text('Pakai skala 1-5'));
+      expect(find.text('Ganti semua opsi?'), findsOneWidget);
+      expect(find.text('4 opsi yang sudah kamu tulis diganti dengan skala 1 sampai 5.'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Batal'));
+      expect(_isiKolom(tester, opsi1), 'Senin');
+      expect(find.widgetWithText(TextField, 'Opsi 4'), findsOneWidget);
+      await ketuk(tester, find.text('Pakai Ya/Tidak'));
+      expect(find.text('4 opsi yang sudah kamu tulis diganti dengan Ya dan Tidak.'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Ganti'));
+      expect(_isiKolom(tester, opsi1), 'Ya');
+      expect(find.widgetWithText(TextField, 'Opsi 3'), findsNothing);
+      await ketuk(tester, find.text('Pakai skala 1-5'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('5 - Sangat baik'), findsOneWidget);
+    });
+  });
+
+  group('isian yang salah ditandai dan ditunjukkan (A-217)', () {
+    List<PertanyaanKabar> lima({Set<int> kosong = const {}}) => [
+      for (var i = 1; i <= 5; i++) PertanyaanKabar(id: 'p$i', label: kosong.contains(i) ? '' : 'Tanya $i'),
+    ];
+    const belumDitulis = 'Tulis pertanyaannya.';
+
+    testWidgets('pertanyaan yang salah dibuka, digulir ke layar, dan ditandai sampai dibetulkan', (tester) async {
+      final fungsi = await _bukaFormulir(tester, lima(kosong: {2, 4}));
+      expect(find.text(belumDitulis), findsNothing, reason: 'belum pernah ditekan Simpan');
+      await ketuk(tester, find.byKey(const ValueKey('lipat-pertanyaan-p2')));
+      await ketuk(tester, find.byKey(const ValueKey('lipat-pertanyaan-p4')));
+      expect(_diKartu('p4', find.text('Perlu diperbaiki')), findsNothing);
+      await _keDasar(tester);
+      await tester.tap(_tombol('Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kabar belum bisa disimpan. Pertanyaan 2: tulis pertanyaannya.'), findsOneWidget);
+      final kolom = _diKartu('p2', find.widgetWithText(TextField, 'Pertanyaan'));
+      expect(kolom, findsOneWidget, reason: 'kartunya dibuka');
+      expect(_diKartu('p2', find.text(belumDitulis)), findsOneWidget);
+      final kotak = tester.getRect(kolom);
+      expect(kotak.top, greaterThan(100));
+      expect(kotak.bottom, lessThan(1000));
+      expect(_diKartu('p4', find.text('Perlu diperbaiki')), findsOneWidget, reason: 'yang masih diciutkan diberi tanda');
+      await isi(tester, kolom, 'Tanya 2');
+      expect(_diKartu('p2', find.text(belumDitulis)), findsNothing);
+      expect(_simpanan(fungsi), isEmpty);
+    });
+
+    testWidgets('judul kosong: digulir ke Judul dan ditandai', (tester) async {
+      await _bukaFormulir(tester, lima());
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), '');
+      await _keDasar(tester);
+      final judul = find.widgetWithText(TextField, 'Judul');
+      expect(tester.getRect(judul).bottom, lessThan(0));
+      await tester.tap(_tombol('Simpan'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(judul).top, greaterThan(50));
+      expect(tester.widget<TextField>(judul).decoration!.errorText, 'Judul kabar minimal 3 karakter.');
+      await isi(tester, judul, 'Survei');
+      expect(tester.widget<TextField>(judul).decoration!.errorText, isNull);
+    });
+
+    testWidgets('waktu selesai sebelum mulai ditulis merah di bawah tombol waktunya', (tester) async {
+      final terbalik = Kabar(id: 'k1', programId: idProgramContoh, judul: 'Terbalik', mulai: DateTime.utc(2027, 3, 25), sampai: DateTime.utc(2027, 3, 24));
+      await _pasang(tester, fungsi: _fungsiKabar(), kabar: [terbalik]);
+      await ketuk(tester, find.text('Terbalik'));
+      const pesan = 'Waktu selesai harus setelah waktu mulai.';
+      expect(find.text(pesan), findsNothing);
+      await ketuk(tester, find.text('Simpan'));
+      expect(find.text(pesan), findsOneWidget);
+      expect(tester.getTopLeft(find.text(pesan)).dy, greaterThan(tester.getTopLeft(find.textContaining('Selesai: ')).dy));
+    });
+
+    testWidgets('templat dipakai sesudah Simpan ditolak: pertanyaannya terpasang tanpa tanda', (tester) async {
+      await _bukaFormulir(tester, lima(kosong: {1}));
+      await ketuk(tester, find.text('Simpan'));
+      expect(_diKartu('p1', find.text(belumDitulis)), findsOneWidget);
+      await tutupPesan(tester);
+      await ketuk(tester, find.text('Pakai templat survei'));
+      await ketuk(tester, find.text('Survei peserta bimbel'));
+      await _tutupPesan(tester);
+      expect(_kartu('puas'), findsOneWidget);
+      expect(find.text(belumDitulis), findsNothing);
+      expect(find.text('Perlu diperbaiki'), findsNothing);
+    });
+  });
+
+  group('waktu selesai (A-217)', () {
+    final kemarin = DateTime.utc(2027, 3, 25, 3);
+    Kabar lewat(StatusKabar status) => Kabar(
+      id: 'lewat',
+      programId: idProgramContoh,
+      judul: 'Tryout ditunda',
+      mulai: DateTime.utc(2027, 3, 20),
+      sampai: kemarin,
+      status: status,
+      terbitPada: status == StatusKabar.draf ? null : DateTime.utc(2027, 3, 20),
+    );
+
+    testWidgets('daftar menulis waktu selesai, dan Berakhir sesudah lewat', (tester) async {
+      await _pasang(tester, kabar: [lewat(StatusKabar.terbit)]);
+      expect(find.textContaining('Berakhir · Mulai'), findsOneWidget);
+      expect(find.textContaining('Selesai 25 Mar 2027'), findsOneWidget);
+      await ketuk(tester, find.text('Tryout ditunda'));
+      expect(find.text('Berakhir'), findsOneWidget);
+    });
+
+    testWidgets('Terbitkan ditolak selama waktu selesainya sudah lewat', (tester) async {
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), kabar: [lewat(StatusKabar.draf)]);
+      await ketuk(tester, find.text('Tryout ditunda'));
+      await ketuk(tester, find.text('Terbitkan'));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Waktu selesai kabar ini sudah lewat. Ubah atau hapus waktu selesainya dulu.'), findsOneWidget);
+      expect(fungsi.panggilan, isEmpty);
+      await tutupPesan(tester);
+      await ketuk(tester, find.byTooltip('Kosongkan Selesai'));
+      await ketuk(tester, find.text('Terbitkan'));
+      await ketuk(tester, _tombolDialog('Terbitkan'));
+      expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaKabar}.simpan', '${Kontrak.callableKelolaKabar}.terbit']);
+    });
+
+    testWidgets('kabar terbit tetap bisa disimpan dengan waktu selesai yang sudah lewat, dan dialognya menjelaskan cara mengirim koreksi', (tester) async {
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), kabar: [lewat(StatusKabar.terbit)]);
+      await ketuk(tester, find.text('Tryout ditunda'));
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Tryout ditunda sehari');
+      await ketuk(tester, find.text('Simpan'));
+      expect(
+        find.text(
+          'Kabar ini sudah terbit. Perubahannya langsung terlihat oleh anggota, tetapi yang sudah membacanya tidak diberi tahu lagi. '
+          'Untuk koreksi penting: Tarik, ubah, lalu Terbitkan lagi.',
+        ),
+        findsOneWidget,
+      );
+      await ketuk(tester, _tombolDialog('Simpan'));
+      expect(_simpanan(fungsi).single.data['sampaiMs'], kemarin.millisecondsSinceEpoch);
+    });
+  });
+
+  group('kelas sasaran yang sudah tidak ada di program (A-217)', () {
+    Kabar untukKelas(List<String> kelas) => Kabar(
+      id: 'kelas',
+      programId: idProgramContoh,
+      judul: 'Info kelas',
+      mulai: DateTime.utc(2027, 3, 25),
+      sasaran: SasaranKabar(peran: const ['peserta'], kelas: kelas),
+    );
+
+    testWidgets('Simpan ditahan sampai kelasnya dilepas; sasarannya tidak diam-diam menjadi semua kelas', (tester) async {
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), kabar: [untukKelas(['C'])]);
+      await ketuk(tester, find.text('Info kelas'));
+      final hilang = find.widgetWithText(FilterChip, 'Kelas C (sudah dihapus)');
+      expect(tester.widget<FilterChip>(hilang).selected, isTrue);
+      await ketuk(tester, find.text('Simpan'));
+      expect(find.text('Kabar belum bisa disimpan. Kelas C sudah tidak ada di program ini. Lepas centangnya, lalu pilih sasaran lagi.'), findsOneWidget);
+      expect(fungsi.panggilan, isEmpty);
+      await tutupPesan(tester);
+      await ketuk(tester, hilang);
+      expect(hilang, findsNothing);
+      await ketuk(tester, find.widgetWithText(FilterChip, 'Kelas A'));
+      await ketuk(tester, find.text('Simpan'));
+      expect(_simpanan(fungsi).single.data['sasaran'], {'peran': ['peserta'], 'kelas': ['A']});
+    });
+
+    testWidgets('beberapa kelas hilang, dan programnya sudah tidak punya kelas sama sekali: semuanya tetap tampil', (tester) async {
+      await _pasang(tester, fungsi: _fungsiKabar(), program: programUbah(id: idProgramContoh, timpa: {'kelas': <String>[]}), kabar: [untukKelas(['C', 'D'])]);
+      await ketuk(tester, find.text('Info kelas'));
+      expect(find.widgetWithText(FilterChip, 'Kelas C (sudah dihapus)'), findsOneWidget);
+      await ketuk(tester, find.text('Simpan'));
+      expect(find.textContaining('Kelas C, D sudah tidak ada di program ini.'), findsWidgets);
+    });
+  });
+
+  group('kabar yang sama diubah admin lain (A-217)', () {
+    Kabar libur({String judul = 'Jadwal libur', String isi = 'Libur 1 Januari.', StatusKabar status = StatusKabar.draf, DateTime? diperbarui}) => Kabar(
+      id: 'libur',
+      programId: idProgramContoh,
+      judul: judul,
+      isi: isi,
+      mulai: DateTime.utc(2027, 3, 25),
+      status: status,
+      terbitPada: status == StatusKabar.draf ? null : DateTime.utc(2027, 3, 26),
+      diperbarui: diperbarui ?? DateTime.utc(2027, 3, 25),
+    );
+    const isiLain = 'Libur 1 sampai 3 Januari.';
+    const bentrok = 'Kabar ini baru diubah admin lain. Kalau kamu menyimpan, perubahannya tertimpa.';
+    const diperbarui = 'Kabar ini baru diperbarui admin lain. Isian di bawah sudah versi terbarunya.';
+    const dihapus = 'Kabar ini sudah dihapus admin lain. Kalau kamu menekan Simpan, kabar ini dibuat lagi sebagai draf.';
+    final judul = find.widgetWithText(TextField, 'Judul');
+    final isiKabar = find.widgetWithText(TextField, 'Isi kabar');
+
+    Future<({FakeFungsiBimbel fungsi, FakeRepoBimbel repo})> buka(WidgetTester tester, {FakeFungsiBimbel? fungsi, StatusKabar status = StatusKabar.draf}) async {
+      final h = await _pasangRepo(tester, fungsi: fungsi ?? _fungsiKabar(), kabar: [libur(status: status)]);
+      await ketuk(tester, find.text('Jadwal libur'));
+      return h;
+    }
+
+    Future<void> datang(WidgetTester tester, FakeRepoBimbel repo, List<Kabar> kabar) async {
+      repo.isiKabarProgramAdmin(idProgramContoh, kabar);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('ada isian yang belum disimpan: diberi tahu, dan Simpan bertanya sebelum menimpa', (tester) async {
+      final h = await buka(tester);
+      await isi(tester, judul, 'Jadwal libur bersama');
+      await datang(tester, h.repo, [libur(isi: isiLain)]);
+      expect(find.text(bentrok), findsOneWidget);
+      expect(_isiKolom(tester, judul), 'Jadwal libur bersama');
+      expect(_isiKolom(tester, isiKabar), 'Libur 1 Januari.');
+      await ketuk(tester, find.text('Simpan'));
+      expect(find.text('Timpa perubahan admin lain?'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Batal'));
+      expect(h.fungsi.panggilan, isEmpty);
+      await ketuk(tester, find.text('Terbitkan'));
+      expect(find.text('Timpa perubahan admin lain?'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Batal'));
+      expect(h.fungsi.panggilan, isEmpty);
+      await ketuk(tester, find.text('Simpan'));
+      await ketuk(tester, _tombolDialog('Timpa'));
+      expect(_simpanan(h.fungsi).single.data['isi'], 'Libur 1 Januari.');
+      expect(find.text(bentrok), findsNothing);
+      await datang(tester, h.repo, [libur(judul: 'Jadwal libur bersama')]);
+      expect(find.text(bentrok), findsNothing, reason: 'simpanan sendiri yang kembali');
+      expect(find.text(diperbarui), findsNothing);
+    });
+
+    testWidgets('Muat versi terbaru membuang isian sendiri sesudah bertanya', (tester) async {
+      final h = await buka(tester);
+      await isi(tester, judul, 'Jadwal libur bersama');
+      await datang(tester, h.repo, [libur(isi: isiLain)]);
+      await ketuk(tester, find.text('Muat versi terbaru'));
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Batal'));
+      expect(_isiKolom(tester, judul), 'Jadwal libur bersama');
+      await ketuk(tester, find.text('Muat versi terbaru'));
+      await ketuk(tester, _tombolDialog('Buang'));
+      expect(find.text(bentrok), findsNothing);
+      expect(_isiKolom(tester, judul), 'Jadwal libur');
+      expect(_isiKolom(tester, isiKabar), isiLain);
+      await ketuk(tester, find.text('Daftar kabar'));
+      expect(find.byType(AlertDialog), findsNothing, reason: 'tidak ada perubahan yang tersisa');
+    });
+
+    testWidgets('tanpa isian yang belum disimpan: isiannya ikut versi terbaru dan diberi tahu, sampai admin mengubah sesuatu', (tester) async {
+      final h = await buka(tester);
+      await datang(tester, h.repo, [libur(isi: isiLain)]);
+      expect(find.text(diperbarui), findsOneWidget);
+      expect(find.text(bentrok), findsNothing);
+      expect(_isiKolom(tester, isiKabar), isiLain);
+      await isi(tester, judul, 'Jadwal libur bersama');
+      expect(find.text(diperbarui), findsNothing);
+      await ketuk(tester, find.text('Simpan'));
+      expect(_simpanan(h.fungsi).single.data['isi'], isiLain);
+    });
+
+    testWidgets('hanya status atau stempel yang berubah: tidak ada pemberitahuan', (tester) async {
+      final h = await buka(tester);
+      await isi(tester, judul, 'Jadwal libur bersama');
+      await datang(tester, h.repo, [libur(status: StatusKabar.terbit, diperbarui: DateTime.utc(2027, 3, 26))]);
+      expect(find.text('Terbit'), findsOneWidget);
+      expect(find.text(bentrok), findsNothing);
+      expect(find.text(diperbarui), findsNothing);
+    });
+
+    testWidgets('disimpan lalu dibangun ulang sebelum dokumen barunya tiba: isian yang baru disimpan tidak diganti teks lama', (tester) async {
+      final h = await buka(tester);
+      await isi(tester, isiKabar, 'Libur 2 Januari.\n');
+      await ketuk(tester, find.text('Simpan'));
+      await datang(tester, h.repo, [libur(diperbarui: DateTime.utc(2027, 3, 25, 1))]);
+      expect(_isiKolom(tester, isiKabar), 'Libur 2 Januari.\n');
+      expect(find.text(diperbarui), findsNothing);
+      await datang(tester, h.repo, [libur(isi: 'Libur 2 Januari.')]);
+      expect(find.text(bentrok), findsNothing);
+      expect(find.text(diperbarui), findsNothing);
+    });
+
+    testWidgets('berubah selagi menyimpan: diberi tahu, lalu hilang begitu simpanan sendiri yang tersimpan', (tester) async {
+      final fungsi = _fungsiKabar();
+      final h = await buka(tester, fungsi: fungsi);
+      await isi(tester, judul, 'Jadwal libur bersama');
+      final jawab = fungsi.tahan(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSimpan);
+      await tester.ensureVisible(_tombol('Simpan'));
+      await tester.tap(_tombol('Simpan'));
+      await tester.pump();
+      h.repo.isiKabarProgramAdmin(idProgramContoh, [libur(isi: isiLain)]);
+      await tester.pump();
+      await tester.pump();
+      expect(_isiKolom(tester, judul), 'Jadwal libur bersama', reason: 'isian tidak diganti selagi menyimpan');
+      jawab.complete({'dibuat': false});
+      await tester.pumpAndSettle();
+      expect(find.text(bentrok), findsOneWidget, reason: 'simpanan admin lain datang di tengah simpanan sendiri');
+      await datang(tester, h.repo, [libur(judul: 'Jadwal libur bersama')]);
+      expect(find.text(bentrok), findsNothing);
+    });
+
+    testWidgets('dihapus admin lain: isian tetap, dan diberi tahu bahwa Simpan membuatnya lagi', (tester) async {
+      final h = await buka(tester);
+      await datang(tester, h.repo, [libur(isi: isiLain)]);
+      await datang(tester, h.repo, const []);
+      expect(find.text(dihapus), findsOneWidget);
+      expect(_isiKolom(tester, isiKabar), isiLain, reason: 'bukan versi saat editornya dibuka');
+      await datang(tester, h.repo, [libur(isi: isiLain)]);
+      expect(find.text(dihapus), findsNothing);
+    });
+  });
+
+  group('kabar seminar (A-217)', () {
+    ProgramBimbel seminar() => programContoh(nama: 'seminar lama dengan kuota besar', id: idProgramContoh);
+    const semuaPeserta = 'Kabar ini untuk semua peserta yang diterima.';
+    const yangHadir = 'Formulir ini untuk peserta yang sudah tercatat hadir.';
+
+    testWidgets('tanpa pilihan peran dan kelas; terkirim untuk semua peserta yang diterima', (tester) async {
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), program: seminar());
+      await ketuk(tester, find.text('Buat kabar'));
+      expect(find.text(semuaPeserta), findsOneWidget);
+      expect(find.byType(FilterChip), findsNothing);
+      expect(find.textContaining('Filter kelas'), findsNothing);
+      await isi(tester, find.widgetWithText(TextField, 'Judul'), 'Parkir di lapangan');
+      await ketuk(tester, find.text('Terbitkan'));
+      expect(find.textContaining('Kabar ini tampil di lonceng semua peserta yang diterima mulai waktu mulainya.'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Terbitkan'));
+      expect(_simpanan(fungsi).single.data['sasaran'], {'peran': <String>[], 'kelas': <String>[]});
+    });
+
+    testWidgets('survei sertifikat: ditulis hanya untuk yang tercatat hadir', (tester) async {
+      await _pasang(tester, fungsi: _fungsiKabar(), program: seminar());
+      await ketuk(tester, find.text('Buat kabar'));
+      await ketuk(tester, find.text('Pakai templat survei'));
+      await ketuk(tester, find.text('Survei seminar'));
+      await _tutupPesan(tester);
+      expect(find.text(yangHadir), findsOneWidget);
+      expect(find.text(semuaPeserta), findsNothing);
+      expect(find.text('Hanya tampil untuk peserta yang sudah tercatat hadir, dan wajib diisi sebelum sertifikatnya dibuka.'), findsOneWidget);
+      await ketuk(tester, find.text('Terbitkan'));
+      expect(find.textContaining('Kabar ini tampil di lonceng peserta yang sudah tercatat hadir mulai waktu mulainya'), findsOneWidget);
+      await ketuk(tester, _tombolDialog('Batal'));
+      await ketuk(tester, find.text(_sertifikat));
+      expect(find.text(semuaPeserta), findsOneWidget);
+    });
+
+    testWidgets('kabar lama untuk tentor: Terbitkan langsung menulis sasaran yang benar', (tester) async {
+      final lama = Kabar(
+        id: 'lama',
+        programId: idProgramContoh,
+        judul: 'Info pembicara',
+        mulai: DateTime.utc(2027, 3, 25),
+        sasaran: const SasaranKabar(peran: ['tentor']),
+      );
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), program: seminar(), kabar: [lama]);
+      await ketuk(tester, find.text('Info pembicara'));
+      await ketuk(tester, find.text('Terbitkan'));
+      await ketuk(tester, _tombolDialog('Terbitkan'));
+      expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaKabar}.simpan', '${Kontrak.callableKelolaKabar}.terbit']);
+      expect(_simpanan(fungsi).single.data['sasaran'], {'peran': <String>[], 'kelas': <String>[]});
+    });
+
+    testWidgets('kabar lama untuk peserta tidak dianggap berubah; bimbel tetap punya pilihan peran', (tester) async {
+      Kabar untuk(List<String> peran) =>
+          Kabar(id: 'k', programId: idProgramContoh, judul: 'Info lama', mulai: DateTime.utc(2027, 3, 25), sasaran: SasaranKabar(peran: peran));
+      await _pasang(tester, fungsi: _fungsiKabar(), program: seminar(), kabar: [untuk(['peserta'])]);
+      await ketuk(tester, find.text('Info lama'));
+      await ketuk(tester, find.text('Daftar kabar'));
+      expect(find.text('Buang perubahan?'), findsNothing);
+      await _pasang(tester, fungsi: _fungsiKabar(), kabar: [untuk(['tentor'])]);
+      await ketuk(tester, find.text('Info lama'));
+      expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Tentor')).selected, isTrue);
+      await ketuk(tester, find.text('Daftar kabar'));
+      expect(find.text('Buang perubahan?'), findsNothing);
+    });
+  });
+
+  group('peringatan survei sertifikat (A-217)', () {
+    const berbatas =
+        'Orang yang belum mengisi sampai waktu selesai tidak bisa membuka sertifikatnya sampai waktu ini diperpanjang. '
+        'Sebaiknya kosongkan waktu selesai untuk survei sertifikat.';
+    const sudahTerbuka = 'Sertifikat program ini sudah bisa dibuka. Orang yang sudah membukanya tidak akan diminta mengisi survei ini.';
+    Kabar survei({DateTime? sampai, StatusKabar status = StatusKabar.draf}) => Kabar(
+      id: 'survei',
+      programId: idProgramContoh,
+      judul: 'Survei akhir',
+      jenis: JenisKabar.formulir,
+      mulai: DateTime.utc(2027, 3, 25),
+      sampai: sampai,
+      status: status,
+      formulir: const FormulirKabar(pertanyaan: [PertanyaanKabar(id: 'p1', label: 'Kesan')], syaratSertifikat: true),
+    );
+
+    testWidgets('waktu selesai: diperingatkan hanya bila menjadi syarat sertifikat, dan tidak menahan Simpan', (tester) async {
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), kabar: [survei(sampai: DateTime.utc(2027, 4, 30))]);
+      await ketuk(tester, find.text('Survei akhir'));
+      expect(find.text(berbatas), findsOneWidget);
+      await ketuk(tester, find.text('Simpan'));
+      expect(_simpanan(fungsi), hasLength(1));
+      await ketuk(tester, find.text(_sertifikat));
+      expect(find.text(berbatas), findsNothing);
+      await ketuk(tester, find.text(_sertifikat));
+      expect(find.text(berbatas), findsOneWidget);
+      await ketuk(tester, find.byTooltip('Kosongkan Selesai'));
+      expect(find.text(berbatas), findsNothing);
+    });
+
+    testWidgets('sertifikat sudah terbuka: diberi tahu selama surveinya belum terbit', (tester) async {
+      final terbuka = programUbah(id: idProgramContoh, timpa: {
+        'sertifikat': {'templatNomor': '{n}/KK/2027', 'terbuka': true},
+      });
+      final tertutup = programUbah(id: idProgramContoh, timpa: {
+        'sertifikat': {'templatNomor': '{n}/KK/2027', 'terbuka': false},
+      });
+      for (final (program, status, tampil) in [
+        (terbuka, StatusKabar.draf, true),
+        (terbuka, StatusKabar.terbit, false),
+        (tertutup, StatusKabar.draf, false),
+      ]) {
+        await _pasang(tester, fungsi: _fungsiKabar(), program: program, kabar: [survei(status: status)]);
+        await ketuk(tester, find.text('Survei akhir'));
+        expect(find.text(sudahTerbuka), tampil ? findsOneWidget : findsNothing, reason: '${status.label} $tampil');
+        if (tampil) {
+          await ketuk(tester, find.text(_sertifikat));
+          expect(find.text(sudahTerbuka), findsNothing);
+        }
+      }
+    });
   });
 }

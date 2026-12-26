@@ -35,9 +35,13 @@ enum StatusKabar {
   static StatusKabar dari(Object? v) => values.firstWhere((s) => s.nilai == v, orElse: () => draf);
 }
 
-/// Label [status] dengan memperhitungkan waktu [mulai]: "Terjadwal" selama belum tampil.
-String labelStatusKabar(StatusKabar status, DateTime? mulai, DateTime sekarang) =>
-    status == StatusKabar.terbit && mulai != null && mulai.isAfter(sekarang) ? 'Terjadwal' : status.label;
+/// Label [status] dengan memperhitungkan waktu [mulai] dan [sampai]: "Terjadwal" selama belum tampil, dan "Berakhir" sejak waktu
+/// selesainya tiba (popup, lonceng, dan formulirnya sudah tidak tampil).
+String labelStatusKabar(StatusKabar status, DateTime? mulai, DateTime sekarang, {DateTime? sampai}) {
+  if (status != StatusKabar.terbit) return status.label;
+  if (mulai != null && mulai.isAfter(sekarang)) return 'Terjadwal';
+  return sampai != null && !sampai.isAfter(sekarang) ? 'Berakhir' : status.label;
+}
 
 enum JenisPertanyaan {
   pilihan(Kontrak.jenisPertanyaanKabarPilihan, 'Pilihan'),
@@ -234,7 +238,8 @@ class SasaranKabar {
   Map<String, Object?> keMap() => {'peran': peran, 'kelas': kelas};
 }
 
-/// Kunci butir `bacaanKabar.dikonfirmasi`: `{pid}/{id}` untuk kabar program, `_/{id}` untuk kabar umum.
+/// Pangkal kunci butir `bacaanKabar.dikonfirmasi`: `{pid}/{id}` untuk kabar program, `_/{id}` untuk kabar umum. Butir baru
+/// diberi nomor terbitannya, lihat [Kabar.kunciTerbit].
 String kunciBacaanKabar(String? programId, String id) => '${programId ?? '_'}/$id';
 
 /// Satu kabar program ([programId] terisi) atau kabar umum ([programId] null).
@@ -291,8 +296,9 @@ class Kabar {
 
   bool get umum => programId == null;
 
-  /// Label status untuk admin: kabar terbit yang waktu mulainya belum tiba belum tampil ke siapa pun.
-  String labelStatus(DateTime sekarang) => labelStatusKabar(status, mulai, sekarang);
+  /// Label status untuk admin: kabar terbit yang waktu mulainya belum tiba belum tampil ke siapa pun, dan yang waktu selesainya
+  /// sudah tiba tidak tampil lagi.
+  String labelStatus(DateTime sekarang) => labelStatusKabar(status, mulai, sekarang, sampai: sampai);
   bool get berformulir => jenis == JenisKabar.formulir && formulir != null;
   bool get dijawab => jumlahJawaban > 0;
   bool get otomatis => sumber == Kontrak.sumberKabarJadwal;
@@ -303,8 +309,15 @@ class Kabar {
   /// Peran pesan penerimaan (dari sasarannya); null untuk kabar lain.
   String? get peranPenerimaan => penerimaan && sasaran.peran.length == 1 ? sasaran.peran.single : null;
 
-  /// Kunci kabar ini di `bacaanKabar.dikonfirmasi`.
+  /// Kunci tetap kabar ini, sama di semua terbitannya.
   String get kunciBacaan => kunciBacaanKabar(programId, id);
+
+  /// Kunci terbitan ini di `bacaanKabar.dikonfirmasi`: `{kunciBacaan}@{detik terbitPada}` (A-217). Kabar yang ditarik lalu
+  /// diterbitkan lagi mendapat kunci baru, jadi diberitahukan lagi ke yang sudah menutup terbitan sebelumnya.
+  String get kunciTerbit {
+    final t = terbitPada;
+    return t == null ? kunciBacaan : '$kunciBacaan@${t.millisecondsSinceEpoch ~/ 1000}';
+  }
 
   factory Kabar.dariDok(DocumentSnapshot<Json> d, {String? programId}) => Kabar.dariMap(d.id, d.data(), programId: programId);
 
@@ -412,12 +425,13 @@ class BacaanKabar {
   /// Null pada dokumen yang ada berarti tulisan lokal yang masih menunggu waktu server (baru saja ditandai dilihat).
   final DateTime? terakhirDilihat;
 
-  /// Kunci kabar popup info yang sudah ditekan **Mengerti** (lihat [kunciBacaanKabar]).
+  /// Kunci kabar popup info yang sudah ditekan **Mengerti** (lihat [Kabar.kunciTerbit]).
   final List<String> dikonfirmasi;
 
   bool get tertunda => terakhirDilihat == null;
 
-  bool sudahDikonfirmasi(String kunci) => dikonfirmasi.contains(kunci);
+  /// Terbitan [k] ini sudah dikonfirmasi. Butir lama tanpa nomor terbitan berlaku untuk semua terbitan kabarnya.
+  bool sudahDikonfirmasi(Kabar k) => dikonfirmasi.contains(k.kunciTerbit) || dikonfirmasi.contains(k.kunciBacaan);
 
   factory BacaanKabar.dariDok(DocumentSnapshot<Json> d) => BacaanKabar.dariMap(d.data());
 

@@ -262,7 +262,7 @@ describe("angka dan nama kontrak sama dengan docs/program-bimbel.md", () => {
     ]);
     assert.deepEqual([...S.AKSI.ambilFoto], ["akun", "akunSimpan", "jawaban", "akunAdmin", "laporGagal"]);
     assert.deepEqual([...S.AKSI_OPSIONAL], ["ambilFoto"], "hanya ambilFoto yang menerima panggilan tanpa aksi (A-141)");
-    assert.deepEqual({ ...S.KONFIGURASI_FUNGSI.kelolaKabar }, { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 });
+    assert.deepEqual({ ...S.KONFIGURASI_FUNGSI.kelolaKabar }, { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 10, minInstances: 0 });
     for (const n of Object.keys(S.AKSI)) assert.ok(S.CALLABLE[n], `aksi untuk callable tak dikenal: ${n}`);
     for (const n of Object.keys(S.KONFIGURASI_FUNGSI)) assert.ok(S.CALLABLE[n] || S.FUNGSI_TERJADWAL[n], `konfigurasi untuk fungsi tak dikenal: ${n}`);
   });

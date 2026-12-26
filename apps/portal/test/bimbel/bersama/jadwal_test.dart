@@ -99,6 +99,13 @@ void main() {
       expect(find.text('Jadwal belum ditentukan'), findsOneWidget);
     });
 
+    testWidgets('program sudah berakhir: absen yang masih terbuka tidak disebut terbuka (A-217)', (tester) async {
+      await _pasang(tester, program: programUji(status: StatusProgram.selesai));
+      await _lihatSemua(tester);
+      expect(find.text('Absen terbuka'), findsNothing);
+      expect(find.text('Sesi PK B fase 2'), findsOneWidget);
+    });
+
     testWidgets('tanda Jadwal digeser dengan jadwal semula dan alasan, hanya selama geser terakhir berlaku (A-122)', (tester) async {
       final daftar = pertemuanLengkap();
       Pertemuan digeser(Pertemuan p, {DateTime? mulaiBaru}) => Pertemuan(

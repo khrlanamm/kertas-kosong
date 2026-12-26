@@ -369,7 +369,7 @@ class _Pengaman {
 
       // Di antara dua nilai: tanda kali, kecuali jelas format di tengah kata ("**k**apital", "di**tulis**kan").
       final lanjut = deret.skip(k + 1).where((x) => x.$2 - x.$1 == lebar).firstOrNull;
-      final penutup = lanjut != null && !spasiKiri(lanjut) && !(kiri(lanjut) && kanan(lanjut));
+      final penutup = lanjut != null && kiri(lanjut) && !kanan(lanjut);
       final kataKiri = kata(r.$1 - 1, -1), kataKanan = kata(r.$2, 1);
       final hitungan = !kataKiri && !kataKanan;
       final buka = t ? tebal : miring;
@@ -383,7 +383,8 @@ class _Pengaman {
       } else {
         final rapat = !berspasi(r.$2, lanjut.$1);
         if (!t) {
-          format = penutup && rapat && kataKiri && kataKanan;
+          // Juga satu huruf variabel yang menempel pada angka atau kurung: 2*x* + 3*y*, *f*(*x*).
+          format = penutup && rapat;
         } else if (penutup) {
           format = !hitungan;
         } else {

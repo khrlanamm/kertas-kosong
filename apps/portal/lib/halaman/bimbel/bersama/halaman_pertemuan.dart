@@ -135,6 +135,7 @@ class _Isi extends ConsumerWidget {
     // Slot yang gagal dimuat menyembunyikan tombol QR tanpa kabar bila tidak diberi tahu.
     final slotGagal = !bolehQr && (slotAsync?.hasError ?? false);
 
+    final programAktif = program.aktif(sekarang);
     // Peserta yang membuka pertemuan saat absen terbuka langsung bisa absen dari sini, seperti di beranda.
     final kunciSaya = (pid: program.id, uid: tampil.uid);
     final absensi = !tampil.peserta
@@ -143,6 +144,7 @@ class _Isi extends ConsumerWidget {
             programId: program.id,
             pertemuan: p,
             sekarang: sekarang,
+            programAktif: programAktif,
             absen: ref.watch(absenSayaProvider(kunciSaya)).value?.where((a) => a.pertemuanId == p.id).firstOrNull,
             abstrakDiterima: ref.watch(abstrakSayaProvider(kunciSaya)).value?.any((a) => a.pertemuanId == p.id && a.status == StatusAbstrak.diterima) ?? false,
           );
@@ -162,7 +164,7 @@ class _Isi extends ConsumerWidget {
                   Label('Kelas ${p.kelas}', nada: Nada.info),
                   Label(namaFase, nada: Nada.info),
                   if (lintas) const Label(labelLintasKelas, nada: Nada.peringatan),
-                  LabelStatusPertemuan(statusTampil(p, sekarang)),
+                  LabelStatusPertemuan(statusTampil(p, sekarang, programAktif: programAktif)),
                 ],
                 jarakBawah: Jarak.s4,
               ),

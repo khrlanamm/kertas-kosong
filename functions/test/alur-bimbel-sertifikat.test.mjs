@@ -427,6 +427,30 @@ describe("sertifikat seminar: hanya yang hadir", () => {
     const s = await baca(`sertifikat/${kode}`);
     assert.deepEqual([s.peran, s.kelas, s.periode], ["peserta", null, M.periodeProgram(SEMINAR)]);
   });
+
+  test("survei wajib hanya menahan yang tercatat hadir: catatan hadirnya dihapus, sertifikatnya terbuka tanpa dicatat lolos survei (A-217)", async () => {
+    const pid = idBaru("srt-sem-survei");
+    await semaiSeminar(pid, { sertifikat: { templatNomor: "SEM-{n}", terbuka: true } });
+    const k = await alur.akun("srt-sem-survei-1");
+    await semaiPendaftar(pid, k.uid, { seminar: true, hadir: true });
+    const kode = kodeDari(await siapkan(pid, [butir(k.uid, 1, { nomor: "SEM-101" })]), k.uid);
+    await tautan([{ kode, url: URL_BERKAS }]);
+    await surveiTerbit(pid, "survei-seminar", { peran: [], kelas: [] });
+    const ditahan = { alasan: "survei", kabar: ["survei-seminar"] };
+    assert.deepEqual((await galat(buka(k, kode), "failed-precondition", M.GALAT_SURVEI)).details, ditahan);
+
+    // Tanpa catatan hadir surveinya tidak bisa diisi, jadi tidak boleh menahan sertifikat yang sudah disiapkan.
+    await gabung(`program/${pid}/pendaftar/${k.uid}`, { hadir: null });
+    assert.deepEqual(await buka(k, kode), { url: URL_BERKAS });
+    assert.equal((await baca(`sertifikat/${kode}`)).syaratTerpenuhi, null, "belum mengisi survei, jadi tidak dicatat lolos");
+
+    // Tercatat hadir lagi: surveinya diminta lagi.
+    await gabung(`program/${pid}/pendaftar/${k.uid}`, { hadir: { waktu: T(Date.now()), cara: "manual", olehUid: admin.uid } });
+    assert.deepEqual((await galat(buka(k, kode), "failed-precondition", M.GALAT_SURVEI)).details, ditahan);
+    await jawabSurvei(k, pid, "survei-seminar");
+    assert.deepEqual(await buka(k, kode), { url: URL_BERKAS });
+    assert.ok((await baca(`sertifikat/${kode}`)).syaratTerpenuhi);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------

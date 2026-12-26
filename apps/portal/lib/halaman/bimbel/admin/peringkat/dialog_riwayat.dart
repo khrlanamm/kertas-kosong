@@ -50,13 +50,19 @@ class _DialogRiwayatState extends ConsumerState<_DialogRiwayat> {
     if (riwayat.hasError) return PesanGalat(GalatBimbel.dari(riwayat.error!).pesan, ulangi: () => segarkanRiwayatPoin(ref, _kunci));
     final semua = riwayat.value;
     if (semua == null) return const Memuat(pesan: 'Memuat riwayat poin');
-    if (semua.isEmpty) return const Text('Belum ada poin yang tercatat.');
+    final ringkasan = ringkasSumber(semua);
+    // Skor peserta data contoh ditulis tanpa dokumen absen dan abstrak (kontrak 8.3), jadi jumlah catatannya bukan poin di papan.
+    final poinTanpaCatatan = widget.skor.uji && ringkasan.total != widget.skor.poin;
+    if (semua.isEmpty && !poinTanpaCatatan) return const Text('Belum ada poin yang tercatat.');
     final sisa = semua.length - _tampil;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        RingkasanSumberPoin(ringkasan: ringkasSumber(semua)),
-        const Divider(height: Jarak.s6),
+        if (poinTanpaCatatan)
+          const Text('Poin awal data contoh tidak punya catatan. Yang tampil di sini hanya yang ditambahkan sesudahnya.')
+        else
+          RingkasanSumberPoin(ringkasan: ringkasan),
+        if (semua.isNotEmpty) const Divider(height: Jarak.s6),
         for (final e in semua.take(_tampil)) BarisEntriPoin(entri: e, program: widget.program, oleh: _oleh(e)),
         if (sisa > 0)
           Align(

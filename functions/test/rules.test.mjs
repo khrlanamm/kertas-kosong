@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { collection, collectionGroup, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, Timestamp } from "firebase/firestore";
+import { collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, Timestamp } from "firebase/firestore";
 
 let env;
 
@@ -130,6 +130,17 @@ test("admin yang emailnya belum diverifikasi belum punya hak admin (A-222)", asy
 test("soal dan kunci hanya bisa dibaca admin", async () => {
   await assertFails(getDoc(doc(siswa(), "ujian/u1/soal/s1")));
   await assertSucceeds(getDoc(doc(admin(), "ujian/u1/soal/s1")));
+});
+
+test("soal tryout diperbarui admin tanpa urutan; yang sudah dihapus tidak hidup lagi (A-227)", async () => {
+  const ada = doc(admin(), "ujian/u1/soal/ubah-1");
+  await assertSucceeds(setDoc(ada, { teks: "?", kunci: { pg: "a" }, urutan: 3 }));
+  await assertSucceeds(updateDoc(ada, { teks: "baru", kunci: { pg: "b" } }));
+  assert.deepEqual((await getDoc(ada)).data(), { teks: "baru", kunci: { pg: "b" }, urutan: 3 });
+  await assertFails(updateDoc(doc(siswa(), "ujian/u1/soal/ubah-1"), { teks: "x" }));
+  await assertSucceeds(deleteDoc(ada));
+  await assert.rejects(updateDoc(ada, { teks: "hidup lagi" }), { code: "not-found" });
+  assert.equal((await getDoc(ada)).exists(), false);
 });
 
 test("siswa hanya melihat ujian yang sudah terbit dan tidak bisa mengubahnya", async () => {

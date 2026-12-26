@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_bank.dart';
 import '../../data/model.dart' show Json, TipeSoal;
+import '../../util/template.dart' show idAcak;
 import '../batas_tulis.dart';
 import 'galat_bimbel.dart';
 import 'pelaksana_kueri.dart';
@@ -79,10 +80,15 @@ String? periksaGambarBank(String nama, String? ekstensi, Uint8List data) {
   if (data.isEmpty) return 'Berkas gambar kosong.';
   final e = (ekstensi ?? nama.split('.').last).toLowerCase().replaceFirst('.', '');
   if (!const {'jpg', 'jpeg', 'png', 'webp'}.contains(e)) return 'Gambar harus berformat JPEG, PNG, atau WebP.';
-  if (data.length >= batasGambarBankByte) return 'Ukuran gambar harus kurang dari 2 MB.';
   if (jenisGambarBank(data) == null) return 'Isi berkas bukan gambar JPEG, PNG, atau WebP yang sah.';
+  if (data.length >= batasGambarBankByte) return 'Ukuran gambar harus kurang dari 2 MB.';
   return null;
 }
+
+/// Nama gambar soal di Storage: waktu, id acak, dan akhiran menurut [tipe] isinya ([jenisGambarBank]). Nama berkas penggunanya tidak
+/// dipakai: penyalin soal di server menolak nama yang sangat panjang atau memuat dua titik berurutan.
+String namaGambarSoal(String tipe) =>
+    '${DateTime.now().millisecondsSinceEpoch}-${idAcak()}.${tipe == 'image/jpeg' ? 'jpg' : tipe.split('/').last}';
 
 /// Pesan galat bila isi butir melebihi batas kontrak (bagian 7 butir 12 dan skema), atau null. Hanya batas panjang dan jumlah;
 /// kelengkapan soal diperiksa terpisah (`SoalBank.periksa`).
@@ -224,10 +230,10 @@ class TulisBank {
     required String mapel,
     required SoalBank isi,
     required StatusBank status,
-  }) => _bungkus(() async {
+  }) => _bungkus(() {
     final ref = _kueri.koleksi(Kontrak.koleksiBankSoal).doc();
-    await batasiTulis(ref.set(PayloadBank.buat(uid: uid, nama: nama, programId: programId, mapel: mapel, isi: isi, status: status)));
-    return ref.id;
+    final data = PayloadBank.buat(uid: uid, nama: nama, programId: programId, mapel: mapel, isi: isi, status: status);
+    return batasiTulis(ref.set(data).then((_) => ref.id));
   });
 
   /// Tentor menyimpan isi butir miliknya (draf atau perlu revisi) sebagai [status] `draf` atau `diajukan`.
@@ -237,20 +243,19 @@ class TulisBank {
   /// Tentor menghapus butir miliknya (draf atau perlu revisi); admin menghapus draf buatan admin.
   Future<void> hapus(String id) => _bungkus(() => batasiTulis(_dok(id).delete()));
 
-  /// Unggah gambar soal ke `bank/{uid}/{waktu}-{nama}` dan kembalikan URL unduhannya. Tipe konten diambil dari byte awal.
-  Future<String> unggahGambar(String uid, Uint8List data, String nama) => _bungkus(() async {
+  /// Unggah gambar soal ke `bank/{uid}/` ([namaGambarSoal]) dan kembalikan URL unduhannya. Tipe konten diambil dari byte awal.
+  Future<String> unggahGambar(String uid, Uint8List data) => _bungkus(() async {
     final jenis = jenisGambarBank(data);
     if (jenis == null || data.length >= batasGambarBankByte) {
       throw const GalatBimbel(kode: 'invalid-argument', pesan: 'Gambar harus JPEG, PNG, atau WebP dan kurang dari 2 MB.');
     }
-    final aman = nama.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final ref = _storage.ref('$awalanStorageBank/$uid/${DateTime.now().millisecondsSinceEpoch}-$aman');
+    final ref = _storage.ref('$awalanStorageBank/$uid/${namaGambarSoal(jenis)}');
     try {
       await ref.putData(data, SettableMetadata(contentType: jenis));
     } on FirebaseException catch (e, jejak) {
       if (e.code != 'unauthorized') rethrow;
       // Gambar yang sampai tetapi jawabannya hilang di jalan dikirim ulang oleh SDK, lalu ditolak karena namanya sudah terisi
-      // (rules, A-222). Folder ini milik pengunggah dan namanya memuat waktu, jadi berkas yang ada di sana pasti kiriman ini.
+      // (rules, A-222). Folder ini milik pengunggah dan namanya acak, jadi berkas yang ada di sana pasti kiriman ini.
       try {
         return await ref.getDownloadURL();
       } catch (_) {

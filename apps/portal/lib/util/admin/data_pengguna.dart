@@ -64,11 +64,14 @@ String? nomorDariKueri(String kueri) {
   return n;
 }
 
-/// Akun [p] cocok dengan kata cari: nama, status pendidikan, sekolah, kampus dan prodi (S1 dan S2), kota (juga kota di luar
-/// negeri), dan negara; serta kontaknya, yaitu email, nomor WhatsApp dalam bentuk apa pun, dan Instagram dengan atau tanpa "@".
+/// Akun [p] cocok dengan kata cari: nama, sekolah, kampus dan prodi (S1 dan S2), kota (juga kota di luar negeri), dan negara;
+/// serta kontaknya, yaitu email, nomor WhatsApp dalam bentuk apa pun, dan Instagram dengan atau tanpa "@". Status pendidikan
+/// ("Siswa SMA") hanya cocok bila seluruh kuerinya ada di situ: bila digabung dengan kolom lain, kata "SMA" di "SMA Negeri 1
+/// Gresik" cocok dengan siswa SMK juga.
 bool cocokCariAkun(Pengguna p, String cari) {
+  if (cocokCari([labelJenjang[p.jenjang]], cari)) return true;
   bool cocok(String kueri) => cocokCari(
-    [p.nama, labelJenjang[p.jenjang], p.sekolah, p.s1?.kampus, p.s1?.prodi, p.s2?.kampus, p.s2?.prodi, p.kota, p.kotaLuar, p.negara],
+    [p.nama, p.sekolah, p.s1?.kampus, p.s1?.prodi, p.s2?.kampus, p.s2?.prodi, p.kota, p.kotaLuar, p.negara],
     kueri,
     // Akun lama bisa menyimpan nomornya seperti yang diketik ("0812-3456-7890"), jadi bentuknya disamakan dulu.
     kontak: [p.email, nomorDariKueri(p.noHp) ?? p.noHp, p.instagram],

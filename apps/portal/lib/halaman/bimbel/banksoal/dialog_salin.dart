@@ -282,8 +282,8 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
               ],
               const SizedBox(height: Jarak.s4),
               Text(
-                'Gambar di soal disalin otomatis oleh server. Soal yang gambarnya gagal disalin dilewati, '
-                'dan gambarnya harus diunggah ulang di editor tryout.',
+                'Gambar di soal disalin otomatis oleh server. Soal yang gambarnya gagal disalin dilewati; '
+                'unggah ulang gambarnya di bank soal, lalu salin lagi.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               if (_galat != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true)],

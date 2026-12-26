@@ -74,7 +74,25 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
     if (tersimpan == true && mounted) tampilkanPesan(context, 'Pesan penerimaan disimpan.');
   }
 
-  Future<void> _aktifkan() => _jalankan(() => ref.read(fungsiBimbelProvider).terbitkanKabar(_pid, _id), 'Pesan penerimaan aktif.');
+  Future<void> _aktifkan(Kabar k) async {
+    if (_tanpaIsi(k)) {
+      tampilkanPesan(context, 'Isi pesannya masih kosong. Tekan Ubah, lalu tulis isinya dulu.', galat: true);
+      return;
+    }
+    final ya = await konfirmasi(
+      context,
+      judul: 'Aktifkan pesan penerimaan?',
+      isi:
+          'Pesan ini langsung tampil sebagai popup untuk semua $_nama yang sudah diterima, dan untuk yang diterima berikutnya, '
+          'sampai mereka menanggapinya.',
+      ya: 'Aktifkan',
+    );
+    if (!ya || !mounted) return;
+    await _jalankan(() => ref.read(fungsiBimbelProvider).terbitkanKabar(_pid, _id), 'Pesan penerimaan aktif.');
+  }
+
+  /// Pengumuman tanpa isi (disimpan sebelum A-217): popupnya hanya berisi judul dan tombol konfirmasi.
+  static bool _tanpaIsi(Kabar k) => (k.formulir?.konfirmasiSaja ?? true) && k.isi.trim().isEmpty;
 
   Future<void> _nonaktifkan() async {
     final ya = await konfirmasi(
@@ -148,8 +166,14 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
             ),
             const SizedBox(height: Jarak.s2),
             Text(k.judul, style: tema.titleSmall),
+            if (k.isi.trim().isNotEmpty) Text(k.isi.trim(), maxLines: 3, overflow: TextOverflow.ellipsis, style: tema.bodySmall),
             Text(mode, style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
-            if (k.status == StatusKabar.draf)
+            if (_tanpaIsi(k))
+              const Padding(
+                padding: EdgeInsets.only(top: Jarak.s2),
+                child: Spanduk(nada: Nada.peringatan, pesan: 'Isi pesannya masih kosong.'),
+              )
+            else if (k.status == StatusKabar.draf)
               const Padding(
                 padding: EdgeInsets.only(top: Jarak.s2),
                 child: Spanduk(nada: Nada.peringatan, pesan: 'Pesan belum tampil ke siapa pun. Tekan Aktifkan setelah isinya siap.'),
@@ -171,7 +195,7 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
                 else
                   FilledButton.icon(
                     key: ValueKey('aktifkan-penerimaan-${widget.peran.nilai}'),
-                    onPressed: aktif ? _aktifkan : null,
+                    onPressed: aktif ? () => _aktifkan(k) : null,
                     icon: const Icon(Icons.campaign_outlined),
                     label: const Text('Aktifkan'),
                   ),
@@ -194,8 +218,10 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
       key: ValueKey('kartu-penerimaan-${widget.peran.nilai}'),
       judul: 'Pesan penerimaan ${widget.peran.label.toLowerCase()}',
       ikon: Icons.mark_email_read_outlined,
-      keterangan:
-          'Muncul sebagai popup untuk $_nama yang diterima (langsung bila seleksi otomatis, atau setelah kamu menerimanya) dan terus muncul sampai ditanggapi. Contoh: tautan grup WhatsApp.',
+      keterangan: widget.program.aturan(widget.peran).seleksiManual
+          ? 'Muncul sebagai popup untuk $_nama setelah kamu menerimanya, dan terus muncul sampai ditanggapi. Contoh: tautan grup WhatsApp.'
+          : 'Muncul sebagai popup untuk $_nama yang diterima, langsung setelah mendaftar karena seleksinya otomatis, dan terus muncul '
+                'sampai ditanggapi. Contoh: tautan grup WhatsApp.',
       child: isi,
     );
   }
@@ -205,6 +231,9 @@ enum _Mode { pengumuman, formulir }
 
 /// Editor pesan penerimaan: judul, isi Markdown, lalu Pengumuman (label tombol konfirmasi) atau Formulir (pertanyaan).
 /// Setelah ada tanggapan, formulir tidak bisa kembali menjadi pengumuman dan pertanyaan lama terkunci (sama dengan kabar).
+///
+/// [lama] = pesan yang isiannya dimuat (null = pesan baru). Pesannya tetap dipantau selagi dialog terbuka: tanggapan pertama
+/// mengunci isiannya, dan perubahan admin lain diberitahukan sebelum tertimpa (A-217).
 class DialogPesanPenerimaan extends ConsumerStatefulWidget {
   const DialogPesanPenerimaan({super.key, required this.programId, required this.peran, this.lama});
 
@@ -231,13 +260,53 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
   /// Ada isian yang diubah sejak dialog dibuka.
   bool _kotor = false;
 
-  bool get _dijawab => widget.lama?.dijawab ?? false;
+  final GlobalKey<PembangunFormulirState> _pembangun = GlobalKey();
+
+  /// Tempat bergulir ke isian yang salah, berkunci seperti di [_galat].
+  final Map<String, GlobalKey> _jangkar = {for (final k in ['judul', 'isi', 'label', 'formulir']) k: GlobalKey()};
+
+  /// Isian yang terakhir dikirim: bisa saja tersimpan walau jawaban servernya tidak tiba.
+  Kabar? _dikirim;
+
+  /// Pesan yang tersimpan sekarang: [DialogPesanPenerimaan.lama] selama daftarnya belum termuat, null bila tidak ada.
+  Kabar? get _terkini {
+    final semua = ref.read(kabarProgramAdminProvider(widget.programId)).value;
+    return semua == null ? widget.lama : semua.where((k) => k.id == idKabarPenerimaan(widget.peran)).firstOrNull;
+  }
+
+  bool get _dijawab => _terkini?.dijawab ?? false;
 
   /// Banyak pertanyaan yang terkunci karena sudah ada tanggapan.
   int get _terkunci => _dijawab ? (widget.lama?.formulir?.pertanyaan.length ?? 0) : 0;
 
   /// Formulir yang sudah ditanggapi tidak bisa kembali menjadi pengumuman.
-  bool get _pengumumanTerkunci => _dijawab && (widget.lama?.formulir?.pertanyaan.isNotEmpty ?? false);
+  bool get _pengumumanTerkunci => _dijawab && (_terkini?.formulir?.pertanyaan.isNotEmpty ?? false);
+
+  /// Isian di layar sebagai kabar, untuk [isiKabarSama]. Yang tidak ada di dialog ini mengikuti pesan yang tersimpan.
+  Kabar get _isianKini {
+    final t = _terkini;
+    return Kabar(
+      id: idKabarPenerimaan(widget.peran),
+      programId: widget.programId,
+      judul: _judul.text,
+      isi: _isi.text,
+      jenis: JenisKabar.formulir,
+      popup: t?.popup ?? true,
+      mulai: t?.mulai,
+      sampai: t?.sampai,
+      sasaran: t?.sasaran ?? const SasaranKabar(),
+      formulir: _mode == _Mode.formulir ? formulirKirim(_pertanyaan) : FormulirKabar(labelKonfirmasi: _label.text),
+    );
+  }
+
+  /// Pesannya diubah atau dibuat admin lain sejak isian di layar dimuat.
+  bool get _bentrok {
+    final t = _terkini;
+    return t != null && !isiKabarSama(widget.lama, t) && !isiKabarSama(_isianKini, t) && !isiKabarSama(_dikirim, t);
+  }
+
+  /// Pesannya dihapus admin lain sejak dialog dibuka.
+  bool get _hilang => widget.lama != null && _terkini == null;
 
   /// Dipanggil setiap isian berubah; [ganti] untuk yang bukan kotak teks.
   void _ubah([VoidCallback? ganti]) {
@@ -262,20 +331,44 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
     super.dispose();
   }
 
-  List<String> _galat() {
-    final g = <String>[];
+  /// Yang perlu diperbaiki, menurut urutannya di dialog. Kuncinya isian tempat galat itu ([_jangkar]), atau `pertanyaan/{id}`
+  /// untuk satu pertanyaan.
+  List<({String kunci, String pesan})> _galat() {
+    final g = <({String kunci, String pesan})>[];
+    void tambah(String kunci, String pesan) => g.add((kunci: kunci, pesan: pesan));
     final judul = _judul.text.trim();
-    if (judul.length < Kontrak.batasKabarJudulMin) g.add('Judul minimal ${Kontrak.batasKabarJudulMin} karakter.');
-    if (judul.length > Kontrak.batasKabarJudulMaks) g.add('Judul paling banyak ${Kontrak.batasKabarJudulMaks} karakter.');
-    if (_isi.text.length > Kontrak.batasKabarIsiMaks) g.add('Isi paling banyak ${Kontrak.batasKabarIsiMaks} karakter.');
+    if (judul.length < Kontrak.batasKabarJudulMin) tambah('judul', 'Judul minimal ${Kontrak.batasKabarJudulMin} karakter.');
+    if (judul.length > Kontrak.batasKabarJudulMaks) tambah('judul', 'Judul paling banyak ${Kontrak.batasKabarJudulMaks} karakter.');
+    if (_isi.text.length > Kontrak.batasKabarIsiMaks) tambah('isi', 'Isi paling banyak ${Kontrak.batasKabarIsiMaks} karakter.');
+    final formulir = formulirKirim(_mode == _Mode.formulir ? _pertanyaan : const []);
     if (_mode == _Mode.pengumuman) {
+      if (_isi.text.trim().isEmpty) tambah('isi', 'Tulis isi pesannya, misalnya tautan grup WhatsApp.');
       final label = _label.text.trim();
-      if (label.isEmpty) g.add('Tulis label tombol konfirmasi.');
-      if (label.length > Kontrak.batasKabarLabelKonfirmasiMaks) g.add('Label tombol paling banyak ${Kontrak.batasKabarLabelKonfirmasiMaks} karakter.');
+      if (label.isEmpty) tambah('label', 'Tulis label tombol konfirmasi.');
+      if (label.length > Kontrak.batasKabarLabelKonfirmasiMaks) {
+        tambah('label', 'Label tombol paling banyak ${Kontrak.batasKabarLabelKonfirmasiMaks} karakter.');
+      }
     } else {
-      g.addAll(galatFormulirEditor(formulirKirim(_pertanyaan)));
+      for (final p in periksaFormulirEditor(formulir)) {
+        tambah(p.id == null ? 'formulir' : 'pertanyaan/${p.id}', p.pesan);
+      }
+    }
+    final lama = _terkini;
+    if (lama?.mulai case final mulai?) {
+      for (final pesan in galatPerubahanTerkunci(lama!, jenis: JenisKabar.formulir, mulai: mulai, formulir: formulir, sasaran: lama.sasaran)) {
+        tambah('formulir', pesan);
+      }
     }
     return g;
+  }
+
+  /// Gulir ke isian [kunci]; pertanyaan yang diciutkan dibuka dulu.
+  void _tunjukkan(String kunci) {
+    if (kunci.startsWith('pertanyaan/')) {
+      _pembangun.currentState?.tunjukkan(kunci.substring('pertanyaan/'.length));
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(tunjukkanDiLayar(_jangkar[kunci]?.currentContext)));
+    }
   }
 
   Future<void> _simpan() async {
@@ -283,8 +376,25 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
       _dicoba = true;
       _galatKirim = null;
     });
-    if (_galat().isNotEmpty) return;
-    setState(() => _sibuk = true);
+    final galat = _galat();
+    if (galat.isNotEmpty) {
+      _tunjukkan(galat.first.kunci);
+      return;
+    }
+    if (_bentrok) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Timpa perubahan admin lain?',
+        isi: 'Pesan ini baru diubah admin lain. Isianmu menggantikan seluruh isinya.',
+        ya: 'Timpa',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
+    }
+    setState(() {
+      _sibuk = true;
+      _dikirim = _isianKini;
+    });
     try {
       await ref.read(fungsiBimbelProvider).simpanPenerimaan(
         programId: widget.programId,
@@ -315,27 +425,41 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
   );
 
   Widget _dialog(BuildContext context) {
+    ref.watch(kabarProgramAdminProvider(widget.programId)); // dibaca _terkini
     final aktif = !_sibuk;
-    final galat = _dicoba ? _galat() : const <String>[];
+    final galat = _dicoba ? _galat() : const <({String kunci, String pesan})>[];
+    String? galatDi(String kunci) => galat.where((g) => g.kunci == kunci).firstOrNull?.pesan;
     final tema = Theme.of(context).textTheme;
     return AlertDialog(
       title: Text('Pesan penerimaan ${widget.peran.label.toLowerCase()}'),
-      scrollable: true,
-      content: SizedBox(
-        width: 640,
+      content: IsiDialogBergulir(
+        lebar: 640,
+        galat: _galatKirim ?? (galat.isEmpty ? null : 'Ada ${galat.length} hal yang perlu diperbaiki: ${galat.first.pesan}'),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!_sibuk && (_hilang || _bentrok)) ...[
+              Spanduk(
+                nada: Nada.peringatan,
+                umumkan: true,
+                pesan: _hilang
+                    ? 'Pesan ini sudah dihapus admin lain. Kalau kamu menekan Simpan, pesan ini dibuat lagi dan belum aktif.'
+                    : 'Pesan ini baru diubah admin lain. Kalau kamu menyimpan, tulisannya tertimpa. Untuk melihat versi terbarunya, tutup '
+                          'lalu buka lagi.',
+              ),
+              const SizedBox(height: Jarak.s3),
+            ],
+            SizedBox(key: _jangkar['judul']),
             TextField(
               key: const ValueKey('judul-penerimaan'),
               controller: _judul,
               enabled: aktif,
               maxLength: Kontrak.batasKabarJudulMaks,
-              decoration: const InputDecoration(labelText: 'Judul'),
+              decoration: InputDecoration(labelText: 'Judul', errorText: galatDi('judul'), errorMaxLines: 3),
               onChanged: (_) => _ubah(),
             ),
-            const SizedBox(height: Jarak.s2),
+            SizedBox(key: _jangkar['isi'], height: Jarak.s2),
             EditorMarkdown(
               key: const ValueKey('isi-penerimaan'),
               controller: _isi,
@@ -368,20 +492,32 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
             ),
             if (_pengumumanTerkunci)
               Text('Formulir ini sudah ditanggapi, jadi tidak bisa diubah menjadi pengumuman.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
-            const SizedBox(height: Jarak.s3),
+            SizedBox(key: _jangkar[_mode == _Mode.pengumuman ? 'label' : 'formulir'], height: Jarak.s3),
             if (_mode == _Mode.pengumuman)
               TextField(
                 key: const ValueKey('label-penerimaan'),
                 controller: _label,
                 enabled: aktif,
                 maxLength: Kontrak.batasKabarLabelKonfirmasiMaks,
-                decoration: const InputDecoration(labelText: 'Label tombol', helperText: 'Mis. "Sudah bergabung grup"'),
+                decoration: InputDecoration(
+                  labelText: 'Label tombol',
+                  helperText: 'Mis. "Sudah bergabung grup"',
+                  errorText: galatDi('label'),
+                  errorMaxLines: 3,
+                ),
                 onChanged: (_) => _ubah(),
               )
             else
-              PembangunFormulir(awal: _pertanyaan, terkunci: _terkunci, aktif: aktif, padaUbah: (v) => _ubah(() => _pertanyaan = v)),
-            if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s3), DaftarGalat(galat)],
-            if (_galatKirim != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: _galatKirim!, umumkan: true)],
+              PembangunFormulir(
+                key: _pembangun,
+                awal: _pertanyaan,
+                terkunci: _terkunci,
+                sudahDijawab: _dijawab,
+                tampilkanGalat: _dicoba,
+                aktif: aktif,
+                padaUbah: (v) => _ubah(() => _pertanyaan = v),
+              ),
+            if (galat.isNotEmpty) ...[const SizedBox(height: Jarak.s3), DaftarGalat([for (final g in galat) g.pesan])],
           ],
         ),
       ),

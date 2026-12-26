@@ -152,10 +152,12 @@ class _Isi extends ConsumerWidget {
             '${sisa.inMinutes < 1 ? 'kurang dari 1 menit' : 'hanya ${formatDurasi(sisa.inMinutes * 60)}'}, bukan $durasi. '
             'Waktu langsung berjalan setelah kamu menekan Mulai dan tidak bisa dijeda. '
             'Bila kamu perlu waktu penuh, hubungi panitia sebelum mulai.',
-      if (p.pengawasan)
+      if (p.pengawasan) ...[
         p.batasPelanggaran > 0
             ? 'Jangan pindah aplikasi atau tab: setelah ${p.batasPelanggaran} kali tercatat, subtes dikumpulkan otomatis.'
             : 'Jangan pindah aplikasi atau tab, karena akan dicatat.',
+        'Layar yang mati sendiri ikut tercatat.',
+      ],
     ].join(' ');
   }
 
@@ -480,6 +482,8 @@ class _Petunjuk extends StatelessWidget {
       if (pengaturan.pengawasan) ...[
         'Tetap di halaman soal sampai subtes selesai. Pindah aplikasi, pindah tab, atau menyalin teks dicatat sebagai pelanggaran.'
             '${batas > 0 ? ' Subtes dikumpulkan otomatis setelah $batas pelanggaran.' : ''}',
+        // Halaman pengerjaan menjaga layarnya tetap menyala, tetapi browser bisa menolaknya, misalnya saat baterai lemah.
+        'Atur ponselmu supaya layarnya tidak mati sendiri: layar yang mati ikut tercatat.',
         if (pengaturan.layarPenuh) 'Bila perangkatmu mendukung, soal dikerjakan dalam layar penuh. Keluar dari layar penuh juga dicatat.',
       ],
       'Jawaban tersimpan otomatis setiap kali kamu memilih atau mengetik jawaban.',

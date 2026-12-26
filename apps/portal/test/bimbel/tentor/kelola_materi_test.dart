@@ -9,6 +9,8 @@ import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/tentor/form_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/providers_tentor.dart' show PemilihBerkas;
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/tema.dart' show buatTema;
@@ -273,6 +275,106 @@ void main() {
       expect(tester.widget<FilledButton>(_simpan).onPressed, isNotNull);
       expect(u.penyimpan.percobaanBuat, hasLength(1));
     });
+
+    testWidgets('koneksi terputus: formulir terkunci sampai server menjawab, boleh ditutup, dan tidak tersimpan dua kali (A-227)', (tester) async {
+      const pesan = 'Koneksi terputus. Materi ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini.';
+      for (final akhir in ['tersimpan', 'ditolak', 'ditutup']) {
+        await tester.pumpWidget(const SizedBox());
+        final server = Completer<void>();
+        final u = await _buka(tester, atur: (p) => p.galatBuat = GalatTertunda(server.future));
+        await _bukaForm(tester, 'Tambah tautan');
+        await _isi(tester, 'Judul materi', 'Latihan');
+        await _isi(tester, 'Tautan (https://...)', 'https://contoh.id/x');
+        await sentuh(tester, _simpan);
+        await tester.pump(const Duration(seconds: 10));
+        expect(find.text(pesan).hitTestable(), findsOneWidget, reason: 'masih tampil');
+        expect(tester.widget<FilledButton>(_simpan).onPressed, isNull);
+        expect(tester.widget<TextField>(_kolom('Judul materi')).enabled, isFalse);
+        expect(find.bySemanticsLabel('Menyimpan'), findsNothing);
+        switch (akhir) {
+          case 'tersimpan':
+            server.complete();
+            await tunggu(tester);
+            expect(find.byType(FormMateri), findsNothing);
+            expect(find.text('Materi ditambahkan.'), findsOneWidget);
+          case 'ditolak':
+            server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+            await tunggu(tester);
+            expect(find.text(pesan), findsNothing);
+            expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+            expect(tester.widget<FilledButton>(_simpan).onPressed, isNotNull);
+            await _batalBuang(tester);
+          case 'ditutup':
+            await sentuh(tester, find.widgetWithText(TextButton, 'Tutup'));
+            await tunggu(tester);
+            expect(find.text('Buang perubahan?'), findsNothing);
+            expect(find.byType(FormMateri), findsNothing);
+            server.complete();
+            await tunggu(tester);
+            expect(tester.takeException(), isNull);
+        }
+        expect(u.penyimpan.percobaanBuat, hasLength(1));
+      }
+    });
+  });
+
+  group('Simpan ditolak: sebabnya terlihat dan terdengar (A-217)', () {
+    const periksa = 'Periksa lagi isian yang ditandai.';
+
+    /// Pesan [teks] tepat di atas tombol, di dalam layar, dan dibacakan pembaca layar.
+    void terlihat(WidgetTester tester, String teks) {
+      final pesan = find.text(teks).hitTestable();
+      expect(pesan, findsOneWidget, reason: teks);
+      expect(tester.getRect(pesan).bottom, lessThanOrEqualTo(tester.getRect(_simpan).top));
+      expect(
+        find.semantics.byPredicate((n) => n.label == teks && n.flagsCollection.isLiveRegion && !n.flagsCollection.isHidden),
+        findsOne,
+        reason: teks,
+      );
+    }
+
+    testWidgets('ponsel dengan papan ketik terbuka: isian yang salah dan jawaban server di atas tombol', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final semantik = tester.ensureSemantics();
+      final galat = FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+      final u = await _buka(tester, atur: (p) => p.galatBuat = galat);
+      await _bukaForm(tester, 'Tambah tautan');
+      tester.view.physicalSize = const Size(390, 330);
+      await tunggu(tester);
+      expect(find.text(periksa), findsNothing, reason: 'belum pernah ditekan Simpan');
+      await tester.tap(_simpan);
+      await tunggu(tester);
+      terlihat(tester, periksa);
+      expect(u.penyimpan.percobaanBuat, isEmpty);
+
+      await _isi(tester, 'Judul materi', 'Latihan');
+      await _isi(tester, 'Tautan (https://...)', 'https://contoh.id/x');
+      expect(find.text(periksa), findsNothing);
+      // Gagang kursor kolom yang berfokus digambar di atas dialog, tepat di tempat pesannya.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.tap(_simpan);
+      await tunggu(tester, 4);
+      terlihat(tester, GalatBimbel.dari(galat).pesan);
+      expect(tester.takeException(), isNull);
+      semantik.dispose();
+    });
+
+    testWidgets('360x640 dengan teks 200%: tanpa luapan', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      await _buka(tester, lebar: 360, tinggi: 640, skala: 2);
+      for (final jenis in ['Tambah tautan', 'Tambah catatan']) {
+        await _bukaForm(tester, jenis);
+        await tester.tap(_simpan);
+        await tunggu(tester);
+        expect(find.text(periksa), findsOneWidget, reason: jenis);
+        expect(tester.takeException(), isNull, reason: jenis);
+        await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+        await tunggu(tester);
+      }
+    });
   });
 
   group('tambah catatan', () {
@@ -390,6 +492,18 @@ void main() {
       await tunggu(tester, 5);
       expect(find.byType(FormMateri), findsNothing);
       expect(u.penyimpan.dokumen.keys.where((k) => k.contains('A_pk_1_')), hasLength(4));
+    });
+
+    testWidgets('berkas sudah terunggah, dokumennya tertunda: tanpa kemajuan dan tombol batal unggahan (A-227)', (tester) async {
+      final u = await _buka(tester, pemilih: _pemilih('modul.pdf'), atur: (p) => p.galatBuat = GalatTertunda(Completer<void>().future));
+      await _bukaForm(tester, 'Unggah berkas');
+      await sentuh(tester, find.text('Pilih berkas'));
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Unggah'));
+      await tunggu(tester);
+      expect(find.textContaining('Materi ini terkirim sendiri'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('Batalkan unggahan'), findsNothing);
+      expect(u.penyimpan.berkas, hasLength(greaterThan(0)), reason: 'berkasnya tidak dibuang');
     });
   });
 

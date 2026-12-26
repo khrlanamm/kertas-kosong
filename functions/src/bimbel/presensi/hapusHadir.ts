@@ -26,11 +26,14 @@ import {
  * bonusnya ke `skor`. Pemanggil dan jendela sama dengan `manual`.
  *
  * Idempoten: absen yang tidak ada memberi `{dihapus: false}` tanpa tulis (dan tanpa memeriksa keanggotaan, karena tidak ada
- * yang diubah). Bila absen ada, `keanggotaan/{uid}` sasaran dibaca di dalam transaksi. Orang yang bukan peserta lagi: hanya absennya
- * yang dihapus, karena `putuskan` sudah menghapus skornya dan membangunnya ulang dari sumber yang tersisa bila ia diterima lagi
- * (A-215). Peserta diterima harus sudah berkelas.
- * Hitungan skor yang tidak konsisten (`RangeError` dari `hapusAbsen`) dan skor yang hilang atau rusak DIPULIHKAN dengan
+ * yang diubah). Bila absen ada, `keanggotaan/{uid}` sasaran dibaca di dalam transaksi. Peserta diterima harus sudah berkelas;
+ * hitungan skornya yang tidak konsisten (`RangeError` dari `hapusAbsen`) dan skor yang hilang atau rusak DIPULIHKAN dengan
  * membangun ulang skor dari sisa absen, koreksi, dan abstrak diterima (bukan gagal).
+ *
+ * Orang yang bukan peserta diterima (sudah tidak diterima, pindah program, atau admin yang mencoba absen di program uji):
+ * absennya selalu bisa dihapus (A-215). Bila `skor`-nya masih ada, misalnya milik admin tadi, hitungannya ikut berkurang supaya
+ * absen berikutnya tidak dihitung dua kali (A-217). Skor yang tidak ada tidak dibuat dan tidak dibangun ulang: `putuskan`
+ * membangunnya dari sumber yang tersisa bila orang itu diterima lagi.
  */
 export async function hapusHadir(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);
@@ -50,11 +53,7 @@ export async function hapusHadir(req: CallableRequest): Promise<unknown> {
     if (!snapAbs.exists) return { dihapus: false };
 
     const dataAnggota = snapAng.exists ? snapAng.data() : undefined;
-    if (pesertaDiterima(dataAnggota, programId) === null) {
-      tx.delete(refAbs);
-      return { dihapus: true };
-    }
-    const anggota = wajibPesertaBerkelas(dataAnggota, programId);
+    const anggota = pesertaDiterima(dataAnggota, programId) === null ? null : wajibPesertaBerkelas(dataAnggota, programId);
     const absenPoin = absenPoinDari(snapAbs.data() ?? {}, program);
     const skorLama = snapSkor.exists ? (snapSkor.data() ?? {}) : null;
     let skorBaru: Skor | null = null;
@@ -67,7 +66,7 @@ export async function hapusHadir(req: CallableRequest): Promise<unknown> {
       }
     }
     let pulih: RencanaSkor | null = null;
-    if (skorBaru === null) {
+    if (skorBaru === null && anggota !== null) {
       const sumber = await bacaSumberMentah(tx, db, programId, sasaran);
       pulih = rencanaDariHasil(
         refSkorDok,

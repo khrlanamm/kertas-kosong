@@ -438,7 +438,7 @@ class _DaftarSoal extends ConsumerWidget {
       tampilkanPesan(context, 'Bacaan ini masih dipakai $dipakai soal.', galat: true);
       return;
     }
-    final ya = await konfirmasi(context, judul: 'Hapus bacaan?', isi: '"${st.judul}" akan dihapus.', ya: 'Hapus', bahaya: true);
+    final ya = await konfirmasi(context, judul: 'Hapus bacaan?', isi: '"${st.judulTampil}" akan dihapus.', ya: 'Hapus', bahaya: true);
     if (!ya || !context.mounted) return;
     await _coba(context, () => ref.read(repoProvider).hapusStimulus(ujianId, st.id), 'Bacaan belum terhapus.');
   }
@@ -451,7 +451,7 @@ class _DaftarSoal extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
-    final namaStimulus = {for (final s in stimulus) s.id: s.judul};
+    final namaStimulus = {for (final s in stimulus) s.id: s.judulTampil};
     final sekarang = ujian.terbit ? ref.watch(detakProvider).value ?? DateTime.now() : DateTime.now();
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -500,7 +500,7 @@ class _DaftarSoal extends ConsumerWidget {
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 leading: const Icon(Icons.article_outlined, color: Warna.tinta),
-                title: Text(st.judul),
+                title: Text(st.judulTampil),
                 subtitle: Text(
                   'Dipakai ${soal.where((s) => s.stimulusId == st.id).length} soal · ${_cuplikan(st.teks)}',
                   maxLines: 2,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'package:portal/data/model.dart' show Pengguna, Peran;
 import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/konsultasi/avatar_alumni.dart';
 import 'package:portal/halaman/bimbel/konsultasi/halaman_alumni_admin.dart';
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_alumni.dart';
@@ -331,6 +333,47 @@ void main() {
       expect(_diDialog(find.text('Kamu tidak punya izin untuk melakukan ini.')), findsOneWidget);
       expect(_simpan, findsOneWidget);
       expect(u.tulis.data.containsKey('alumniBaru1'), isFalse);
+    });
+
+    testWidgets('koneksi terputus: formulir terkunci sampai server menjawab, boleh ditutup, dan tidak tersimpan dua kali (A-227)', (tester) async {
+      const pesan = 'Koneksi terputus. Data ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini.';
+      FilledButton tombol() => tester.widget<FilledButton>(_diDialog(find.byType(FilledButton)));
+      for (final akhir in ['tersimpan', 'ditolak', 'ditutup']) {
+        final server = Completer<void>();
+        final u = await _pasang(tester);
+        u.tulis.galat['buat'] = GalatTertunda(server.future);
+        await _bukaTambah(tester);
+        await _isiWajib(tester);
+        await ketuk(tester, _centangSetuju);
+        await ketuk(tester, _simpan);
+        await tester.pump(const Duration(seconds: 10));
+        expect(_diDialog(find.text(pesan)).hitTestable(), findsOneWidget, reason: 'masih tampil');
+        expect(tombol().enabled, isFalse);
+        expect(tester.widget<TextField>(_kolom('Nama')).enabled, isFalse);
+        switch (akhir) {
+          case 'tersimpan':
+            server.complete();
+            await tester.pumpAndSettle();
+            expect(_dialog, findsNothing);
+            expect(find.text('Alumni ditambahkan.'), findsOneWidget);
+          case 'ditolak':
+            server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+            await tester.pumpAndSettle();
+            expect(_diDialog(find.text(pesan)), findsNothing);
+            expect(_diDialog(find.text('Kamu tidak punya izin untuk melakukan ini.')), findsOneWidget);
+            expect(tombol().enabled, isTrue);
+            await ketuk(tester, find.widgetWithText(TextButton, 'Batal'));
+            expect(find.text('Buang perubahan?'), findsOneWidget, reason: 'belum tersimpan lagi');
+          case 'ditutup':
+            await ketuk(tester, find.widgetWithText(TextButton, 'Tutup'));
+            expect(find.text('Buang perubahan?'), findsNothing);
+            expect(_dialog, findsNothing);
+            server.complete();
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+        }
+        expect(u.tulis.log.where((l) => l.startsWith('buat')), hasLength(1));
+      }
     });
 
     testWidgets('isian yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {

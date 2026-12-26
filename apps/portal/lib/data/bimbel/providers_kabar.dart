@@ -109,8 +109,8 @@ final keadaanKabarProvider = Provider.autoDispose<AsyncValue<KeadaanKabar>>((ref
   );
 });
 
-/// Popup yang ditunda dengan tombol **Nanti** atau **Lewati semua** selama sesi ini (kunci bacaan). Tidak autoDispose: bertahan selama
-/// tab terbuka, dan kosong lagi saat akun berganti.
+/// Popup yang sudah ditutup atau ditahan selama sesi ini, mis. dengan tombol **Nanti** atau **Lewati semua**
+/// ([Kabar.kunciTerbit]). Tidak autoDispose: bertahan selama tab terbuka, dan kosong lagi saat akun berganti.
 final kabarDitundaProvider = NotifierProvider<KabarDitunda, Set<String>>(KabarDitunda.new);
 
 class KabarDitunda extends Notifier<Set<String>> {
@@ -129,12 +129,16 @@ class KabarDitunda extends Notifier<Set<String>> {
 Future<void> tandaiKabarDilihat(RepoBimbel repo, String uid, BacaanKabar? bacaan) =>
     repo.tulisBacaanKabar(uid, dikonfirmasi: bacaan?.dikonfirmasi ?? const <String>[]);
 
-/// Simpan konfirmasi popup info ([kunci], lihat [kunciBacaanKabar]) tanpa mengubah `terakhirDilihat`. Tanpa dokumen bacaan,
-/// `terakhirDilihat` diisi awal epoch supaya kabar lain tetap terhitung baru.
-Future<void> konfirmasiKabar(RepoBimbel repo, String uid, BacaanKabar? bacaan, String kunci) => repo.tulisBacaanKabar(
+/// Simpan konfirmasi popup info [k] tanpa mengubah `terakhirDilihat`. Konfirmasi terbitan sebelumnya diganti, jadi satu kabar
+/// memakai satu butir. Tanpa dokumen bacaan, `terakhirDilihat` diisi awal epoch supaya kabar lain tetap terhitung baru.
+Future<void> konfirmasiKabar(RepoBimbel repo, String uid, BacaanKabar? bacaan, Kabar k) => repo.tulisBacaanKabar(
   uid,
   terakhirDilihat: bacaan == null ? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true) : bacaan.terakhirDilihat,
-  dikonfirmasi: [...?bacaan?.dikonfirmasi, kunci],
+  dikonfirmasi: [
+    for (final b in bacaan?.dikonfirmasi ?? const <String>[])
+      if (!b.startsWith('${k.kunciBacaan}@')) b,
+    k.kunciTerbit,
+  ],
 );
 
 // ---------------------------------------------------------------------------------------------

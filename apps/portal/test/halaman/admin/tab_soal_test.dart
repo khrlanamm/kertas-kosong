@@ -137,6 +137,23 @@ void main() {
     expect(find.textContaining('Soal kuantitatif'), findsOneWidget);
   });
 
+  testWidgets('bacaan lama tanpa judul tetap bernama di kartunya dan di soal pemakainya (A-227)', (tester) async {
+    final soal = Soal(
+      id: 's-pu',
+      subtesId: 'pu',
+      urutan: 1,
+      tipe: TipeSoal.pg,
+      stimulusId: 'b1',
+      teks: 'Soal penalaran umum',
+      opsi: const [Opsi('a', '3'), Opsi('b', '4')],
+      kunciPg: 'b',
+    );
+    final repo = RepoTryoutPalsu([soal], ujian: _ujian)..stimulus = const [Stimulus(id: 'b1', subtesId: 'pu', judul: ' ', teks: 'Isi bacaan.')];
+    await _pasang(tester, repo: repo);
+    expect(find.text('Bacaan tanpa judul'), findsOneWidget);
+    expect(find.text('Bacaan: Bacaan tanpa judul', skipOffstage: false), findsOneWidget);
+  });
+
   testWidgets('layar lebar: daftar subtes di samping, tanpa strip chip', (tester) async {
     await _pasang(tester, lebar: 1280, tinggi: 800);
     expect(_chip('pu'), findsNothing);

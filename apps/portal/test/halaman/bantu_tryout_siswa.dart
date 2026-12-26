@@ -18,7 +18,9 @@ import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/jam_server.dart';
+import 'package:portal/util/bimbel/layar_nyala.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaTinggalkanPengerjaan;
+import 'package:portal/widget/penjaga_tulis.dart';
 
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../bimbel/bantu/fixture_bimbel.dart' show authPalsu;
@@ -122,6 +124,9 @@ class RepoTryoutPalsu implements Repo {
   String? galatSimpan;
   final List<String> disimpan = [];
 
+  /// Soal setiap panggilan [simpanJawaban], juga yang belum dijawab atau ditolak.
+  final List<String> dikirim = [];
+
   /// Nilai yang sampai ke server, sesuai urutan.
   final List<Object?> nilai = [];
 
@@ -133,6 +138,9 @@ class RepoTryoutPalsu implements Repo {
 
   /// Catatan pengawasan yang ditulis.
   final List<({String jenis, DateTime waktu, int tercatat})> catatan = [];
+
+  /// Bila diisi, [catatPelanggaran] menunggu ini dulu.
+  Completer<void>? tahanCatatan;
 
   /// Keadaan pengerjaan begitu dipantau; null = server belum menjawab.
   KeadaanPengerjaan? keadaanAwal;
@@ -148,6 +156,7 @@ class RepoTryoutPalsu implements Repo {
 
   @override
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) async {
+    dikirim.add(soalId);
     if (galatSimpan case final kode?) throw FirebaseException(plugin: 'cloud_firestore', code: kode);
     await tahan?.future;
     disimpan.add(soalId);
@@ -165,7 +174,10 @@ class RepoTryoutPalsu implements Repo {
     String jenis, {
     required DateTime waktu,
     required int tercatat,
-  }) async => catatan.add((jenis: jenis, waktu: waktu, tercatat: tercatat));
+  }) async {
+    catatan.add((jenis: jenis, waktu: waktu, tercatat: tercatat));
+    await tahanCatatan?.future;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -288,6 +300,7 @@ Future<GoRouter> pasangTryout(
   double tinggi = 844,
   double skala = 1,
   bool tunggu = true,
+  LayarNyala? layar,
 }) async {
   tester.view.physicalSize = Size(lebar, tinggi);
   tester.view.devicePixelRatio = 1;
@@ -326,8 +339,13 @@ Future<GoRouter> pasangTryout(
         fungsiBimbelProvider.overrideWithValue(layanan),
         if (jam != null) jamPerangkatProvider.overrideWithValue(jam.perangkat),
         if (jam != null) jamMonotonProvider.overrideWithValue(jam.monoton),
+        if (layar != null) layarNyalaProvider.overrideWithValue(layar),
       ],
-      child: MaterialApp.router(theme: buatTema(), routerConfig: router, builder: skalaBuilder(skala)),
+      child: MaterialApp.router(
+        theme: buatTema(),
+        routerConfig: router,
+        builder: (context, child) => PenjagaTulis(child: skalaBuilder(skala)(context, child)),
+      ),
     ),
   );
   // Lingkaran memuat tidak pernah berhenti berputar.

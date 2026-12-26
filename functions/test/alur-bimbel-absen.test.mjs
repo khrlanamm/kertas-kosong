@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { after, before, test } from "node:test";
-import { deleteDoc, doc, getDoc, setDoc, Timestamp, writeBatch } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { buatKlien, tutupKlien } from "./bantu.mjs";
 import { PROYEK, fixtureSah, siapkanAlur } from "./bantu-alur-bimbel.mjs";
 
@@ -1140,6 +1140,36 @@ test("admin di program uji: berhasil, tetap mendapat poin dan skor, ditandai uji
   assert.equal(s.uji, true);
   assert.deepEqual(S.periksaBentukDokumen("skor", s, admin.uid), []);
   assert.equal((await absen(admin, P, { token: (await kode(0, { pertemuanId: "B_pu_1" })).token }, "B_pu_1")).status, "sudahAbsen");
+});
+
+test("admin di program uji: Hapus hadir mengembalikan hitungan hadir dan poinnya, dan absen berikutnya dihitung satu kali (A-217)", async () => {
+  const P = "ab-admin-uji-hapus";
+  await hapusAnggota(admin.uid);
+  await semai(P, { program: { uji: true }, pertemuan: { B_pu_1: terbuka() }, rahasia: { B_pu_1: {} } });
+  const hadirSekali = { hadir: 1, lintas: 0, bonus: 0, poin: 10 };
+  const hitungan = async () => {
+    const { hadir, lintas, bonus, poin, uji, nama } = await baca.skor(P, admin.uid);
+    assert.deepEqual([uji, nama], [true, "Adik P."], "tetap skor percobaan");
+    return { hadir, lintas, bonus, poin };
+  };
+  const pindai = async () => absen(admin, P, { token: (await kode(0, { pertemuanId: "B_pu_1" })).token }, "B_pu_1");
+  const hapus = () => admin.panggil("kelolaPresensi", { aksi: "hapusHadir", programId: P, pertemuanId: "B_pu_1", uid: admin.uid });
+
+  assert.equal((await pindai()).status, "berhasil");
+  assert.deepEqual(await hitungan(), hadirSekali);
+  assert.deepEqual(await hapus(), { dihapus: true });
+  assert.equal(await baca.absen(P, admin.uid, "B_pu_1"), undefined);
+  assert.deepEqual(await hitungan(), { hadir: 0, lintas: 0, bonus: 0, poin: 0 });
+  assert.deepEqual(await hapus(), { dihapus: false }, "idempoten");
+
+  const lagi = await pindai();
+  assert.deepEqual([lagi.status, lagi.totalPoin], ["berhasil", 10]);
+  assert.deepEqual(await hitungan(), hadirSekali);
+
+  // Hitungan yang sudah tidak cocok (hadir 0 walau absennya ada) tidak menggagalkan penghapusan dan dibiarkan.
+  await alur.seed((db) => updateDoc(doc(db, `program/${P}/skor/${admin.uid}`), { hadir: 0, poin: 0 }));
+  assert.deepEqual(await hapus(), { dihapus: true });
+  assert.deepEqual(await hitungan(), { hadir: 0, lintas: 0, bonus: 0, poin: 0 });
 });
 
 test("admin di program biasa (bukan uji) ditolak seperti orang luar; kode salah tidak dicatat", async () => {

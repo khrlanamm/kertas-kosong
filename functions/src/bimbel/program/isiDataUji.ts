@@ -27,8 +27,8 @@ import { muatProgram, wajibBimbel, wajibBisaDiubah } from "./umum.js";
 //
 // CATATAN skor uji: skor palsu ditulis LANGSUNG dengan `uji: true` dan TIDAK punya dokumen `absen` pendukung (`hadir`,
 // `lintas`, `bonus`, `abstrak` hanyalah angka yang konsisten dengan rumus `poin`). `hitungUlangSkor` membangun skor dari `absen`,
-// jadi ia MELEWATI skor ber-`uji: true` milik uid di sini, juga sesudah admin mencoba koreksi, hadir manual, abstrak, atau hadiah
-// pada peserta contoh (`susunDokumenSkor`, A-216).
+// jadi ia MELEWATI skor ber-`uji: true` milik uid di sini, juga sesudah admin mencoba koreksi, hadir manual, atau hadiah pada
+// peserta contoh (`susunDokumenSkor`, A-216).
 // ---------------------------------------------------------------------------------------------
 
 /** Jumlah bawaan bila `jumlah` tidak dikirim. */

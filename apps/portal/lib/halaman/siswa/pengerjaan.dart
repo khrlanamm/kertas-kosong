@@ -7,12 +7,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/batas_tulis.dart' show babakTulis, titipTulisan;
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/repo.dart' show KeadaanPengerjaan;
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/angka_isian.dart';
 import '../../util/bimbel/jam_server.dart';
+import '../../util/bimbel/layar_nyala.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/pengawas.dart';
 import '../../util/sebut.dart';
@@ -107,6 +109,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   /// Nomor suntingan per soal: penyimpanan lama yang baru selesai tidak boleh menghapus antrean suntingan yang lebih baru.
   final Map<String, int> _versi = {};
+
+  /// Kiriman jawaban yang belum dijawab server, per soal. Saat luring tulisan Firestore tidak gagal tetapi mengantre, jadi suntingan
+  /// yang sama tidak dikirim lagi selama kirimannya masih di jalan: semuanya baru dijawab satu per satu sesudah tersambung.
+  final Map<String, ({int? versi, int babak, Future<void> tulisan, Future<void> selesai})> _dikirim = {};
   final Set<Timer> _penjaga = {};
   bool _terputus = false;
   bool _mengumpulkan = false;
@@ -135,6 +141,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Disimpan sejak awal: `ref` tidak boleh dipakai lagi di [dispose].
   late final PenandaSuntingan _penandaPengerjaan;
 
+  /// Layar yang mati sendiri menyembunyikan halaman ini, dan pengawasan mencatatnya. Browser bisa menolak permintaannya, jadi diminta
+  /// lagi di setiap soal.
+  late final LayarNyala _layar;
+
   _StatusSimpan get _simpan {
     if (_antrean.isEmpty) return _StatusSimpan.tersimpan;
     if (_gagal.isNotEmpty) return _StatusSimpan.gagal;
@@ -150,6 +160,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   Pengawas? _pengawas;
   int _pelanggaran = 0;
 
+  /// Catatan pelanggaran yang belum dijawab server.
+  final Set<Future<void>> _catatanDikirim = {};
+
   /// Catatan yang dihitung menuju batas: tanpa yang terjadi sebelum panitia membuka ulang subtes ini. Tanpa batas, semuanya.
   int get _hitungan => (_data?.batasPelanggaran ?? 0) > 0 ? _pelanggaran - _data!.pelanggaranAwal : _pelanggaran;
 
@@ -163,10 +176,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   void initState() {
     super.initState();
     _penandaPengerjaan = ref.read(pengerjaanBerjalanProvider);
+    _layar = ref.read(layarNyalaProvider);
     _izin = ref.read(izinMulaiProvider).pakai(Rute.ujianKerjakan(widget.ujianId, widget.subtesId));
     _loncatan = PendeteksiLoncatan(ref.read(jamPerangkatProvider), ref.read(jamMonotonProvider));
     // Selama ponsel tidur atau tab tersembunyi, detaknya ditahan browser.
     _siklus = AppLifecycleListener(onResume: _perbaruiSisa);
+    unawaited(_layar.nyalakan());
     _muat();
   }
 
@@ -179,7 +194,15 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     for (final t in [..._tunda.values, ..._penjaga]) {
       t.cancel();
     }
-    _aturTahanTab(ditinggalkan: true);
+    // Yang masih di jalan dititipkan sebelum tabnya dilepas, supaya pertanyaan browser tidak sempat hilang. Sesudah subtesnya berakhir
+    // server menolaknya, jadi tidak ada lagi yang ditunggu.
+    if (!_pulang) {
+      for (final d in _dikirim.values) {
+        titipTulisan(d.tulisan, babak: d.babak);
+      }
+    }
+    tahanTutup(this, false);
+    unawaited(_layar.matikan());
     _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
     _fokusJudul.dispose();
@@ -211,10 +234,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     if (data == null || _mengumpulkan || !mounted) return;
     final tercatat = _pelanggaran;
     setState(() => _pelanggaran++);
-    ref
+    final catatan = ref
         .read(repoProvider)
         .catatPelanggaran(widget.ujianId, _uid, widget.subtesId, jenis, waktu: _sekarang, tercatat: tercatat)
         .catchError((_) {});
+    _catatanDikirim.add(catatan);
+    unawaited(catatan.whenComplete(() => _catatanDikirim.remove(catatan)));
     final batas = data.batasPelanggaran;
     final label = labelPelanggaran[jenis] ?? jenis;
     if (batas > 0 && _hitungan >= batas) {
@@ -232,7 +257,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   Future<void> _lanjutkan() async {
     if (_data?.layarPenuh ?? false) await _pengawas?.masukLayarPenuh();
-    if (mounted) setState(() => _tertutup = false);
+    if (!mounted) return;
+    unawaited(_layar.nyalakan());
+    setState(() => _tertutup = false);
   }
 
   Future<void> _masukLayarPenuh() async {
@@ -420,25 +447,35 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   }
 
   /// Jawaban yang belum tersimpan hilang bersama tabnya, jadi selama masih ada, browser bertanya sebelum tab ditutup atau dimuat ulang.
-  /// Sesudah halaman ini ditinggalkan, yang ditunggu tinggal kiriman yang masih di jalan (satu [_penjaga] per kiriman).
-  void _aturTahanTab({bool ditinggalkan = false}) =>
-      tahanTutup(this, !_pulang && (ditinggalkan || !mounted ? _penjaga : _antrean).isNotEmpty);
+  /// Sesudah halaman ini ditinggalkan, kiriman yang masih di jalan dijaga `PenjagaTulis` ([titipTulisan]).
+  void _aturTahanTab() => tahanTutup(this, mounted && !_pulang && _antrean.isNotEmpty);
 
-  Future<void> _simpanSatu(String soalId) async {
+  /// Kirim jawaban terbaru soal [soalId], atau tunggu kirimannya yang masih di jalan.
+  Future<void> _simpanSatu(String soalId) {
     _tunda.remove(soalId)?.cancel();
     final versi = _versi[soalId];
+    if (_dikirim[soalId] case final d? when d.versi == versi) return d.selesai;
+    final repo = ref.read(repoProvider);
+    final tulisan = Future.sync(() => repo.simpanJawaban(widget.ujianId, _uid, widget.subtesId, soalId, _jawaban[soalId]));
+    final selesai = _tungguJawaban(soalId, versi, tulisan);
+    _dikirim[soalId] = (versi: versi, babak: babakTulis, tulisan: tulisan, selesai: selesai);
+    return selesai;
+  }
+
+  Future<void> _tungguJawaban(String soalId, int? versi, Future<void> tulisan) async {
     final penjaga = Timer(_batasSimpan, () {
       if (mounted) setState(() => _terputus = true);
     });
     _penjaga.add(penjaga);
     GalatBimbel? ditolak;
     try {
-      await ref.read(repoProvider).simpanJawaban(widget.ujianId, _uid, widget.subtesId, soalId, _jawaban[soalId]);
+      await tulisan;
     } catch (e) {
       ditolak = GalatBimbel.dari(e);
     }
     penjaga.cancel();
     _penjaga.remove(penjaga);
+    if (_dikirim[soalId]?.versi == versi) _dikirim.remove(soalId);
     // Ada jawaban dari server, entah diterima atau ditolak: koneksinya hidup.
     _terputus = false;
     // Sudah disunting lagi selagi disimpan: suntingan baru itu punya penyimpanannya sendiri.
@@ -531,7 +568,11 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       _mengumpulkan = true;
       _pemicu = pemicu;
     });
+    final dicatat = pemicu == _Pemicu.pelanggaran
+        ? Future.wait(_catatanDikirim.toList()).timeout(_batasSimpan, onTimeout: () => const [])
+        : null;
     final lengkap = await _simpanSemua();
+    await dicatat;
     if (!mounted || giliran != _giliran) return;
     if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_batas == batasAwal ? _pesanMasihAda : _pesanDitambah);
     if (!lengkap && !otomatis) {
@@ -546,6 +587,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                   'lagi, atau muat ulang halaman ini.',
         galat: true,
       );
+      return;
+    }
+    // Batas pelanggaran tercapai selagi waktunya masih ada: server menolak jawaban dan catatan yang tiba sesudah subtesnya ditutup, jadi
+    // yang masih di jalan ditunggu dulu.
+    if (pemicu == _Pemicu.pelanggaran && _adaWaktu && (_dikirim.isNotEmpty || _catatanDikirim.isNotEmpty)) {
+      if (!_pulangBilaBerakhir()) _kumpulkanNanti(pemicu);
       return;
     }
     // Dibaca sebelum menunggu server: `ref` tidak boleh dipakai lagi bila halaman sudah dilepas.
@@ -586,15 +633,19 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       }
       // Mengulang penolakan ini tidak mengubah jawabannya. Kode lain, juga `unauthenticated`, bisa hanya karena jaringan buruk.
       if (GalatTryout.kodeDitolak.contains(galat.kode) || galat.kode == 'invalid-argument') return _selesai(pesan: galat.pesan);
-      // Terus coba kumpulkan sampai berhasil. Soal tetap tertutup selama menunggu.
-      setState(() => _kumpulTertunda = true);
-      _ulangKumpul = Timer(const Duration(seconds: 3), () {
-        if (!mounted) return;
-        if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_pesanMasihAda);
-        _mengumpulkan = false;
-        _kumpulkan(pemicu);
-      });
+      _kumpulkanNanti(pemicu);
     }
+  }
+
+  /// Coba kumpulkan lagi sebentar lagi, terus sampai berhasil. Soal tetap tertutup selama menunggu.
+  void _kumpulkanNanti(_Pemicu pemicu) {
+    setState(() => _kumpulTertunda = true);
+    _ulangKumpul = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_pesanMasihAda);
+      _mengumpulkan = false;
+      _kumpulkan(pemicu);
+    });
   }
 
   void _batalKumpulkan() => setState(() {
@@ -641,6 +692,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     _penandaPengerjaan.lepas(this);
     _aturTahanTab();
     _hentikanPengawasan();
+    unawaited(_layar.matikan());
     tampilkanPesan(context, pesan);
     _keHalamanTryout();
   }
@@ -655,6 +707,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Buka soal [indeks]. Fokus pindah ke judulnya: Tab berikutnya langsung sampai di jawaban soal itu, dan pembaca layar
   /// membacakan soal yang baru.
   void _bukaSoal(int indeks) {
+    unawaited(_layar.nyalakan());
     setState(() => _indeks = indeks);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _fokusJudul.requestFocus();

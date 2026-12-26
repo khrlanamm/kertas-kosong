@@ -3,7 +3,8 @@
  *
  * Urutan pemeriksaan `jawab`: masukan; program ada dan belum dihapus; (1) pemanggil pendaftar diterima program ini; (2) kabar
  * terbit, berjenis formulir, dan `mulai <= sekarang < sampai`; (3) pemanggil termasuk sasaran (peran dan kelas dari
- * pendaftaran); (4) isian sah terhadap pertanyaan yang tampil (`putuskanIsian`) dan berkas sah (`dekodeBerkasJawaban`).
+ * pendaftaran), dan untuk survei sertifikat seminar sudah tercatat hadir (`syaratBerlaku`, A-217); (4) isian sah terhadap
+ * pertanyaan yang tampil (`putuskanIsian`) dan berkas sah (`dekodeBerkasJawaban`).
  * Berkas baru ditulis ke Storage SEBELUM transaksi dengan nama unik `{kabarId}_{qid}_{acak}` (A-138), jadi tidak pernah
  * menimpa berkas yang masih dirujuk. Transaksi membaca ulang program, pendaftaran, kabar (ditolak "Formulir baru saja diubah"
  * bila status, `diperbarui`, atau formulirnya berubah sejak pembacaan awal; A-139), dan jawaban, lalu menulis jawaban (dan
@@ -29,6 +30,7 @@ import {
 import { muatProgramKabar, bacaBerkasIsian, refKabar } from "./admin.js";
 import { hapusBerkasJawabanTerbaik, simpanBerkasJawaban } from "./berkas.js";
 import {
+  GALAT_BELUM_HADIR,
   GALAT_BERKAS,
   GALAT_BUKAN_ANGGOTA,
   GALAT_KABAR_TIDAK_ADA,
@@ -47,6 +49,7 @@ import {
   putuskanIsian,
   sasaranCocok,
   sasaranDari,
+  syaratBerlaku,
   type BerkasSiap,
   type HasilIsian,
 } from "./murni.js";
@@ -98,13 +101,14 @@ export async function jawabSebagai(db: Firestore, uid: string, m: MasukanKabarJa
   const refJ = refProgram(db, m.programId).collection(KOLEKSI.jawaban).doc(idJawaban(m.id, idDokumen(uid, "uid")));
   const [daftar, kabarSnap, jawabanSnap] = await Promise.all([refDaftar.get(), refK.get(), refJ.get()]);
 
-  // (1) anggota, (2) kabar terbuka, (3) sasaran
+  // (1) anggota, (2) kabar terbuka, (3) sasaran, termasuk catatan hadir untuk survei sertifikat seminar
   const anggota = wajibAnggota(daftar.data());
   const kabar = kabarSnap.exists ? (kabarSnap.data() ?? {}) : null;
   const tutup = periksaTerbuka(kabar, Date.now());
   if (tutup !== null) throw new HttpsError(tutup.kode, tutup.pesan);
   if (!sasaranCocok(sasaranDari(kabar?.sasaran), anggota)) throw new HttpsError("permission-denied", GALAT_BUKAN_SASARAN);
   const kabarAwal = kabar as Record<string, unknown>;
+  if (!syaratBerlaku(kabarAwal, daftar.data())) throw new HttpsError("permission-denied", GALAT_BELUM_HADIR);
   const formulir = kabarAwal.formulir as FormulirKabar;
 
   // (4) berkas dan isian. Tiap berkas baru mendapat nama unik (A-138), jadi unggahan tidak pernah menimpa berkas yang masih

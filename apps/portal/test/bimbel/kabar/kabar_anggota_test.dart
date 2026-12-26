@@ -122,7 +122,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_dialog, findsNothing);
       final tulis = h.repo.bacaanDitulis.single;
-      expect(tulis.dikonfirmasi, ['_/i1']);
+      expect(tulis.dikonfirmasi, [infoKabar('i1').kunciTerbit]);
       // Tanpa dokumen bacaan, terakhirDilihat diisi awal epoch supaya kabar lain tetap terhitung baru.
       expect(tulis.terakhirDilihat, DateTime.fromMillisecondsSinceEpoch(0, isUtc: true));
       await _ke(tester, h.router, Rute.jadwal);
@@ -215,7 +215,38 @@ void main() {
       await tester.tap(find.text('Mengerti'));
       await tester.pumpAndSettle();
       expect(_dialog, findsNothing);
-      expect(h.repo.bacaanDitulis.last.dikonfirmasi, ['_/a', '_/b']);
+      expect(h.repo.bacaanDitulis.last.dikonfirmasi, [
+        infoKabar('a', mulai: DateTime.utc(2027, 3, 22)).kunciTerbit,
+        infoKabar('b', mulai: DateTime.utc(2027, 3, 24)).kunciTerbit,
+      ]);
+    });
+
+    testWidgets('koreksi: info yang ditarik lalu diterbitkan lagi tampil lagi ke yang sudah menekan Mengerti, dan dihitung lonceng (A-217)', (tester) async {
+      final h = await _pasang(tester, umum: [infoKabar('i1')]);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Kabar'), findsOneWidget);
+      h.repo.isiKabarUmum(const []);
+      await tester.pumpAndSettle();
+      final ulang = infoKabar('i1', terbitPada: DateTime.utc(2027, 3, 26, 2));
+      h.repo.isiKabarUmum([ulang]);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _dialog, matching: find.text('Info i1')), findsOneWidget);
+      expect(find.byTooltip('Kabar, 1 baru'), findsOneWidget);
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      expect(h.repo.bacaanDitulis.last.dikonfirmasi, [ulang.kunciTerbit], reason: 'satu butir per kabar');
+    });
+
+    testWidgets('formulir yang ditutup dengan Nanti lalu diterbitkan lagi tampil lagi dalam sesi yang sama (A-217)', (tester) async {
+      final h = await _pasang(tester, program: [formulirKabar('f1', terbitPada: DateTime.utc(2027, 3, 25))]);
+      await tester.tap(find.text('Nanti'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      h.repo.isiKabarProgram(idProgramContoh, [formulirKabar('f1', terbitPada: DateTime.utc(2027, 3, 26, 2))]);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _dialog, matching: find.text('Formulir f1')), findsOneWidget);
     });
   });
 
@@ -246,6 +277,19 @@ void main() {
       await tester.tap(find.text('Nanti'));
       await tester.pumpAndSettle();
       expect(_dialog, findsNothing);
+    });
+
+    testWidgets('yang ditahan Lewati semua lalu diterbitkan lagi muncul lagi dalam sesi yang sama (A-217)', (tester) async {
+      final a = infoKabar('a', mulai: DateTime.utc(2027, 3, 22));
+      final b = infoKabar('b', mulai: DateTime.utc(2027, 3, 24));
+      final h = await _pasang(tester, umum: [b, a]);
+      await tester.tap(find.text('Lewati semua'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      h.repo.isiKabarUmum([infoKabar('b', mulai: DateTime.utc(2027, 3, 24), terbitPada: DateTime.utc(2027, 3, 26, 2)), a]);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _dialog, matching: find.text('Info b')), findsOneWidget);
+      expect(find.text('Lewati semua'), findsNothing, reason: 'Info a tetap ditahan');
     });
 
     testWidgets('Lewati semua dari formulir juga menahan yang antre di belakangnya', (tester) async {
@@ -343,9 +387,10 @@ void main() {
       expect(find.text('Ubah jawaban'), findsOneWidget);
     });
 
-    testWidgets('halaman Kabar kosong', (tester) async {
-      await _pasang(tester, penjaga: false, awal: Rute.kabar);
+    testWidgets('halaman Kabar kosong: tidak menandai apa pun, jadi kabar yang terlihat sesudah diterima tetap terhitung baru (A-217)', (tester) async {
+      final h = await _pasang(tester, penjaga: false, awal: Rute.kabar);
       expect(find.text('Belum ada kabar'), findsOneWidget);
+      expect(h.repo.bacaanDitulis, isEmpty);
     });
   });
 

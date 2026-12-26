@@ -20,6 +20,9 @@ class KontrolBank extends ChangeNotifier {
   /// Ada perubahan sejak dimuat atau terakhir disimpan.
   bool get berubah => soal.berubah;
 
+  /// Lihat [KontrolSoal.mengunggah]; gambar di bacaan ikut dihitung.
+  bool get mengunggah => soal.mengunggah;
+
   /// Tandai berubah dan beri tahu pendengar.
   void tandai() => soal.tandai();
 
@@ -32,6 +35,13 @@ class KontrolBank extends ChangeNotifier {
     teksBacaan.text = b.stimulus?.teks ?? '';
     kelompok.text = b.kelompok;
     tingkat.text = b.tingkat;
+  }
+
+  /// Bacaan dan kelompok dari soal lain, untuk soal baru dengan bacaan yang sama. Tidak menandai perubahan.
+  void isiBacaanDari(SoalBank b) {
+    judulBacaan.text = b.stimulus?.judul ?? '';
+    teksBacaan.text = b.stimulus?.teks ?? '';
+    kelompok.text = b.kelompok;
   }
 
   /// Butir dari isi formulir. [mapel] ditentukan pemilik; bacaan kosong menjadi null.
@@ -93,6 +103,7 @@ class FormulirBank extends StatelessWidget {
           label: 'Isi bacaan',
           minBaris: 5,
           onChanged: kontrol.tandai,
+          onUnggah: kontrol.soal.catatUnggahan,
           unggah: unggah,
           periksa: periksaGambar,
           pemilih: pemilihGambar,

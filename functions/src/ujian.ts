@@ -120,11 +120,17 @@ export function bacaSoal(snap: FirebaseFirestore.QuerySnapshot): Soal[] {
   return urutkanSoal(snap.docs.map((d) => ({ ...(d.data() as Omit<Soal, "id">), id: d.id })));
 }
 
-/** Soal yang dikirim ke peserta: tanpa kunci dan pembahasan, opsi sesuai urutan acak peserta. */
+/**
+ * Soal yang dikirim ke peserta: tanpa kunci dan pembahasan, opsi sesuai urutan acak peserta. Opsi yang ditambah admin sesudah
+ * peserta mulai belum punya urutan, jadi ditaruh paling akhir (A-227).
+ */
 function soalUntukPeserta(soal: Soal, urutanOpsi?: string[]) {
   const opsi = soal.opsi ?? [];
   const opsiTerurut = urutanOpsi
-    ? urutanOpsi.map((id) => opsi.find((o) => o.id === id)).filter((o): o is NonNullable<typeof o> => !!o)
+    ? [
+        ...urutanOpsi.map((id) => opsi.find((o) => o.id === id)).filter((o): o is NonNullable<typeof o> => !!o),
+        ...opsi.filter((o) => !urutanOpsi.includes(o.id)),
+      ]
     : opsi;
   return {
     id: soal.id,
@@ -136,6 +142,13 @@ function soalUntukPeserta(soal: Soal, urutanOpsi?: string[]) {
     labelBs: soal.labelBs ?? ["Benar", "Salah"],
     isianAngka: soal.tipe === "isian" && (soal.kunci as { numerik?: boolean })?.numerik === true,
   };
+}
+
+/** Semua pilihan yang dijawab peserta masih ada di soalnya. Admin bisa menghapus pilihan selagi subtesnya dikerjakan (A-227). */
+function pilihanMasihAda(soal: Soal, jawaban: unknown): boolean {
+  if (soal.tipe !== "pg" && soal.tipe !== "pgk") return true;
+  const ada = new Set<unknown>((soal.opsi ?? []).map((o) => o.id));
+  return (Array.isArray(jawaban) ? jawaban : [jawaban]).every((id) => ada.has(id));
 }
 
 /** Field dokumen sesi yang diturunkan dari hasil dan pelanggaran per subtes. */
@@ -154,6 +167,8 @@ export function ringkasanSesi(hasil: Record<string, HasilSesi>, pelanggaranSubte
  * Peserta bisa membaca dokumen sesi dan pengerjaannya sendiri, jadi hasil yang belum boleh dilihat
  * tidak ditulis sama sekali. `hitungSkor` (skorTryout.ts) mengisinya setelah tryout ditutup. Rincian benar/salah per
  * soal tidak pernah ditulis, karena bisa dipakai menyusun kunci jawaban.
+ *
+ * `sesi` di keluarannya adalah sesi sesudah penutupan ini, untuk pemanggil yang masih mengubah dokumen sesi yang sama.
  */
 function tutupPengerjaan(
   tx: Transaction,
@@ -182,7 +197,13 @@ function tutupPengerjaan(
     status: semuaSelesai ? "selesai" : "berlangsung",
     ...(semuaSelesai ? { selesai: FieldValue.serverTimestamp() } : {}),
   });
-  return { benar: hasil.benar, jumlah: hasil.jumlah, kosong: hasil.kosong, semuaSelesai };
+  return {
+    benar: hasil.benar,
+    jumlah: hasil.jumlah,
+    kosong: hasil.kosong,
+    semuaSelesai,
+    sesi: { ...sesi, hasil: hasilSesi, pelanggaranSubtes, subtesSelesai },
+  };
 }
 
 /**
@@ -361,6 +382,14 @@ export const mulaiSubtes = onCall(async (req) => {
   ]);
   const kerja = snapKerja.data() as Pengerjaan;
   const peta = new Map(bacaSoal(snapSoal).map((s) => [s.id, s]));
+  // Jawaban yang memuat pilihan yang sudah dihapus tidak dikirim, jadi soalnya kembali "Belum dijawab" dan peserta tahu harus memilih
+  // lagi. Dokumennya tidak diubah: sampai peserta menjawab lagi, jawaban lamanya tetap yang dinilai (A-227).
+  const jawaban = Object.fromEntries(
+    Object.entries(kerja.jawaban ?? {}).filter(([id, j]) => {
+      const s = peta.get(id);
+      return s === undefined || pilihanMasihAda(s, j);
+    }),
+  );
   const soal = kerja.soalIds
     .map((id) => peta.get(id))
     .filter((s): s is Soal => !!s)
@@ -378,7 +407,7 @@ export const mulaiSubtes = onCall(async (req) => {
     subtes: { id: subtes.id, nama: subtes.nama, durasiDetik: subtes.durasiDetik },
     soal,
     stimulus,
-    jawaban: kerja.jawaban ?? {},
+    jawaban,
     ragu: kerja.ragu ?? {},
     pelanggaran: kerja.pelanggaran ?? 0,
     pelanggaranAwal: kerja.pelanggaranAwal ?? 0,
@@ -417,8 +446,8 @@ export const kumpulkanSubtes = onCall(async (req) => {
     const batas = kerja.batas.toMillis();
     if (otomatis && batas > Date.now() + TENGGANG_MS) return { batasNanti: batas, semuaSelesai: false };
     const soal = bacaSoal(await tx.get(soalSubtes(ujianId, subtesId)));
-    const { semuaSelesai, ...hasil } = tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
-    return { semuaSelesai, hasil };
+    const { semuaSelesai, benar, jumlah, kosong } = tutupPengerjaan(tx, refKerja, kerja, soal, refSesiUjian, sesi, ujian);
+    return { semuaSelesai, hasil: { benar, jumlah, kosong } };
   });
   if (batasNanti !== undefined) return { belumHabis: true, batas: batasNanti, sekarang: Date.now() };
 
@@ -550,7 +579,7 @@ export const aturPengerjaan = onCall({ timeoutSeconds: 300 }, async (req) => {
   return db().runTransaction(async (tx) => {
     const [snapSesi, snapKerja] = await Promise.all([tx.get(refSesiUjian), tx.get(refKerja)]);
     if (!snapSesi.exists || !snapKerja.exists) throw new HttpsError("not-found", "Peserta belum memulai subtes ini.");
-    const sesi = snapSesi.data() as Sesi;
+    let sesi = snapSesi.data() as Sesi;
     const kerja = snapKerja.data() as Pengerjaan;
     // Admin mencoba tryout kapan saja, jadi percobaannya juga bisa diulang sesudah tutup.
     if (sekarang >= tutup && !(aksi === "ulangAwal" && sesi.uji === true)) {
@@ -566,6 +595,21 @@ export const aturPengerjaan = onCall({ timeoutSeconds: 300 }, async (req) => {
       tx.update(refKerja, { batas: Timestamp.fromMillis(baru) });
       tx.update(refSesiUjian, { riwayatAdmin: riwayat(diberikan) });
       return { batas: baru, menit: diberikan };
+    }
+
+    if (aksi === "bukaUlang") {
+      if (masihBerjalan(kerja)) throw new HttpsError("failed-precondition", "Subtes ini masih berjalan. Pakai Tambah waktu.");
+      if (sesi.subtesAktif && sesi.subtesAktif !== subtesId) {
+        const refLain = refSesiUjian.collection("pengerjaan").doc(sesi.subtesAktif);
+        const kerjaLain = (await tx.get(refLain)).data() as Pengerjaan | undefined;
+        if (kerjaLain && masihBerjalan(kerjaLain)) throw new HttpsError("failed-precondition", "Peserta sedang mengerjakan subtes lain.");
+        // Waktunya habis tetapi belum dikumpulkan, misalnya karena ponselnya mati. Ditutup di sini seperti saat peserta memulai
+        // subtes lain; kalau tidak, subtes itu tidak lagi tercatat aktif maupun selesai (A-227).
+        if (kerjaLain && !kerjaLain.selesai) {
+          const soalLain = bacaSoal(await tx.get(soalSubtes(ujianId, sesi.subtesAktif)));
+          sesi = tutupPengerjaan(tx, refLain, kerjaLain, soalLain, refSesiUjian, sesi, ujian).sesi;
+        }
+      }
     }
 
     const { [subtesId]: _hasilLama, ...hasil } = sesi.hasil ?? {};
@@ -589,13 +633,6 @@ export const aturPengerjaan = onCall({ timeoutSeconds: 300 }, async (req) => {
       return { batas: null, menit: 0 };
     }
 
-    if (masihBerjalan(kerja)) throw new HttpsError("failed-precondition", "Subtes ini masih berjalan. Pakai Tambah waktu.");
-    if (sesi.subtesAktif && sesi.subtesAktif !== subtesId) {
-      const snapLain = await tx.get(refSesiUjian.collection("pengerjaan").doc(sesi.subtesAktif));
-      if (snapLain.exists && masihBerjalan(snapLain.data() as Pengerjaan)) {
-        throw new HttpsError("failed-precondition", "Peserta sedang mengerjakan subtes lain.");
-      }
-    }
     const baru = Math.min(sekarang + menit * 60_000, tutup);
     const diberikan = menitDiberikan(sekarang, baru);
     tx.update(refKerja, {
