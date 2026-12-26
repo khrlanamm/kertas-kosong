@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -14,8 +15,12 @@ import 'package:portal/halaman/kabar/formulir_kabar.dart';
 import 'package:portal/halaman/kabar/halaman_kabar.dart';
 import 'package:portal/halaman/kabar/penjaga_kabar.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/rute_bimbel/rute_path.dart';
+import 'package:portal/tema.dart' show Warna;
+import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
+import 'package:portal/util/bimbel/kabar.dart' show pesanBerkasTidakTerbaca, pesanJenisBerkasKabar, sisiMaksGambarJawaban;
 import 'package:portal/widget/bilah_atas.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
@@ -57,6 +62,7 @@ Future<_Pasangan> _pasang(
   bool profil = true,
   bool penjaga = true,
   PemilihBerkasJawaban? pemilih,
+  PemerkecilFotoBersisi? perkecil,
   FakeFungsiBimbel? fungsi,
   bool programGagal = false,
   ProgramBimbel? programnya,
@@ -96,6 +102,7 @@ Future<_Pasangan> _pasang(
         ...overrideBimbel(repo: repo, fungsi: f, uid: masuk ? uidPesertaContoh : null, sekarang: sekarangKabar, pendaftaranKabar: [pendaftarKabar()]),
         penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(profil ? penggunaKabar : null)),
         if (pemilih != null) pemilihBerkasJawabanProvider.overrideWithValue(pemilih),
+        if (perkecil != null) siapkanFotoBersisiProvider.overrideWithValue(perkecil),
       ],
       child: MaterialApp.router(routerConfig: router, builder: penjaga ? (context, child) => PenjagaKabar(router: router, child: child!) : null),
     ),
@@ -457,7 +464,7 @@ void main() {
       await tester.ensureVisible(find.text('Pilih berkas'));
       await tester.tap(find.text('Pilih berkas'));
       await tester.pumpAndSettle();
-      expect(find.text('Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.'), findsOneWidget);
+      expect(find.text(pesanJenisBerkasKabar), findsOneWidget);
     });
 
     testWidgets('ubah jawaban: isian lama terisi, berkas tersimpan dipertahankan tanpa dikirim ulang', (tester) async {
@@ -491,6 +498,184 @@ void main() {
         'saran': {'teks': ''},
       });
       expect(p.data.containsKey('berkas'), isFalse);
+    });
+  });
+
+  group('berkas jawaban (A-218)', () {
+    const mb = 1024 * 1024;
+    final wajibBukti = Kabar(
+      id: 'f1',
+      programId: idProgramContoh,
+      judul: 'Formulir f1',
+      jenis: JenisKabar.formulir,
+      mulai: DateTime.utc(2027, 3, 25),
+      status: StatusKabar.terbit,
+      formulir: const FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(id: 'bukti', label: 'Bukti', jenis: JenisPertanyaan.berkas, wajib: true),
+          PertanyaanKabar(id: 'saran', label: 'Saran', jenis: JenisPertanyaan.teks, maks: 300),
+        ],
+      ),
+    );
+    Uint8List isiBerkas(List<int> tanda, int ukuran) => Uint8List(ukuran)..setRange(0, tanda.length, tanda);
+    BerkasPilihan pdf(String nama, int ukuran) => BerkasPilihan(nama: nama, ukuran: ukuran, data: isiBerkas('%PDF-'.codeUnits, ukuran));
+    BerkasPilihan jpeg(String nama, int ukuran) => BerkasPilihan(nama: nama, ukuran: ukuran, data: isiBerkas([0xff, 0xd8, 0xff, 0xe0], ukuran));
+    final teks = BerkasPilihan(nama: 'catatan.txt', ukuran: 12, data: Uint8List.fromList('bukan berkas'.codeUnits));
+    final kirim = find.widgetWithText(FilledButton, 'Kirim jawaban');
+
+    /// Formulir berpertanyaan unggah wajib yang sudah terbuka. [pilihan]: jawaban pemilih berkas, satu per ketukan; galat dilempar.
+    Future<FakeFungsiBimbel> buka(
+      WidgetTester tester,
+      List<Object> pilihan, {
+      PemerkecilFotoBersisi? perkecil,
+      List<JawabanKabar> jawaban = const [],
+    }) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': true, 'diperbaruiMs': 1}, aksi: Kontrak.aksiKelolaKabarJawab);
+      final antrean = [...pilihan];
+      await _pasang(
+        tester,
+        penjaga: false,
+        awal: Rute.kabar,
+        program: [wajibBukti],
+        jawaban: jawaban,
+        fungsi: fungsi,
+        pemilih: () async {
+          final p = antrean.removeAt(0);
+          return p is BerkasPilihan ? p : throw p;
+        },
+        perkecil: perkecil,
+      );
+      await tester.tap(find.text(jawaban.isEmpty ? 'Isi formulir' : 'Ubah jawaban'));
+      await tester.pumpAndSettle();
+      return fungsi;
+    }
+
+    Future<void> pilih(WidgetTester tester, [String tombol = 'Pilih berkas']) async {
+      await tester.tap(find.text(tombol));
+      await tester.pumpAndSettle();
+    }
+
+    Map<Object?, Object?> terkirim(FakeFungsiBimbel f) =>
+        (f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarJawab).single.data['berkas'] as Map?) ?? const {};
+
+    testWidgets('foto ponsel 3 MB diperkecil dulu lalu dikirim; Kirim jawaban menunggu sampai selesai', (tester) async {
+      final selesai = Completer<FotoSiap>();
+      final sisi = <int>[];
+      final kecil = isiBerkas([0xff, 0xd8, 0xff], 400 * 1024);
+      final fungsi = await buka(
+        tester,
+        [jpeg('IMG_2033.png', 3 * mb)],
+        perkecil: (bytes, {required sisiMaks}) {
+          sisi.add(sisiMaks);
+          return selesai.future;
+        },
+      );
+      expect(find.text('PDF paling besar 2 MB, atau foto JPG, PNG, atau WebP. Foto diperkecil otomatis sebelum dikirim.'), findsOneWidget);
+      // Tanpa pumpAndSettle selama pemrosesan: penanda berputarnya tidak pernah diam.
+      await tester.tap(find.text('Pilih berkas'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(sisi, [sisiMaksGambarJawaban]);
+      expect(find.text('Memproses'), findsOneWidget);
+      expect(tester.widget<FilledButton>(kirim).onPressed, isNull);
+
+      selesai.complete((bytes: kecil, lebar: 1600, tinggi: 1200, tipe: 'image/jpeg'));
+      await tester.pumpAndSettle();
+      expect(find.text('Akan diunggah: IMG_2033.jpg (400 KB)'), findsOneWidget);
+      await tester.tap(kirim);
+      await tester.pumpAndSettle();
+      expect(terkirim(fungsi)['bukti'], {'tipe': 'image/jpeg', 'base64': base64Encode(kecil), 'nama': 'IMG_2033.jpg'});
+    });
+
+    testWidgets('foto yang tidak bisa diperkecil: sebabnya tampil dan jawaban lain tetap ada', (tester) async {
+      await buka(tester, [jpeg('a.jpg', 9000)], perkecil: (bytes, {required sisiMaks}) async => throw const FormatException('Gambar rusak.'));
+      await tester.enterText(find.descendant(of: _dialog, matching: find.byType(TextField)), 'Lanjutkan');
+      await pilih(tester);
+      expect(find.text('Gambar rusak.'), findsOneWidget);
+      expect(find.text('Lanjutkan'), findsOneWidget);
+      expect(find.text('Pilih berkas'), findsOneWidget, reason: 'bisa memilih lagi');
+    });
+
+    testWidgets('berkas yang gagal dibaca perangkat memberi tahu dan bisa dipilih ulang', (tester) async {
+      await buka(tester, [StateError('isi tidak terbaca'), pdf('bukti.pdf', 600)]);
+      await pilih(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text(pesanBerkasTidakTerbaca), findsOneWidget);
+      await pilih(tester);
+      expect(find.text(pesanBerkasTidakTerbaca), findsNothing);
+      expect(find.textContaining('Akan diunggah: bukti.pdf'), findsOneWidget);
+    });
+
+    test('berkas yang tidak dibaca karena terlalu besar: PDF dan foto punya batasnya sendiri', () async {
+      Future<String> sebab(String nama, int ukuran) => siapkanBerkasJawaban(
+        BerkasPilihan(nama: nama, ukuran: ukuran),
+        (bytes, {required sisiMaks}) async => fail('tidak boleh diperkecil'),
+      ).then((_) => 'diterima', onError: (Object e) => (e as FormatException).message);
+      expect(await sebab('Rapor.PDF', 3 * mb), contains('3,0 MB'));
+      expect(await sebab('IMG_1.jpg', 25 * mb), 'Berkas terlalu besar. Pilih foto yang ukurannya di bawah 20 MB.');
+    });
+
+    testWidgets('sesudah Kirim ditolak, berkas yang tidak bisa dipakai menulis sebabnya, bukan "Wajib diisi."', (tester) async {
+      final fungsi = await buka(tester, [pdf('besar.pdf', 3 * mb), teks, pdf('bukti.pdf', 600)]);
+      await tester.tap(kirim);
+      await tester.pumpAndSettle();
+      expect(find.text('Wajib diisi.'), findsOneWidget);
+      await pilih(tester);
+      expect(find.textContaining('Ukuran berkas ini 3,0 MB'), findsOneWidget);
+      expect(find.text('Wajib diisi.'), findsNothing);
+      await pilih(tester);
+      expect(find.text(pesanJenisBerkasKabar), findsOneWidget);
+      expect(find.text('Wajib diisi.'), findsNothing);
+      await tester.tap(kirim);
+      await tester.pumpAndSettle();
+      expect(fungsi.panggilan, isEmpty, reason: 'tanpa berkas sebelumnya, penolakan menahan kiriman');
+      await pilih(tester);
+      expect(find.text(pesanJenisBerkasKabar), findsNothing);
+      expect(find.text('Wajib diisi.'), findsNothing);
+      expect(find.text('Periksa lagi jawaban yang ditandai.'), findsNothing);
+    });
+
+    testWidgets('pengganti yang ditolak hanya menjadi catatan: berkas sebelumnya tetap terkirim', (tester) async {
+      final fungsi = await buka(tester, [pdf('benar.pdf', 600), pdf('besar.pdf', 3 * mb)]);
+      await pilih(tester);
+      await pilih(tester, 'Ganti berkas');
+      final catatan = find.textContaining('Berkas sebelumnya tetap dipakai.');
+      expect(catatan, findsOneWidget);
+      expect(tester.widget<Text>(catatan).data, startsWith('besar.pdf tidak dipakai. Ukuran berkas ini 3,0 MB'));
+      expect(tester.widget<Text>(catatan).style?.color, isNot(Warna.salah));
+      expect(find.textContaining('Akan diunggah: benar.pdf'), findsOneWidget);
+      await tester.tap(kirim);
+      await tester.pumpAndSettle();
+      expect((terkirim(fungsi)['bukti']! as Map)['nama'], 'benar.pdf');
+    });
+
+    testWidgets('Batal pilih menghapus catatannya dulu, baru berkasnya', (tester) async {
+      await buka(tester, [pdf('benar.pdf', 600), teks]);
+      await pilih(tester);
+      await pilih(tester, 'Ganti berkas');
+      await tester.tap(find.text('Batal pilih'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('tetap dipakai'), findsNothing);
+      expect(find.textContaining('Akan diunggah: benar.pdf'), findsOneWidget);
+      await tester.tap(find.text('Batal pilih'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Akan diunggah'), findsNothing);
+      expect(find.text('Batal pilih'), findsNothing);
+    });
+
+    testWidgets('berkas tersimpan dengan pengganti yang ditolak: Simpan perubahan tetap terkirim tanpa berkas baru', (tester) async {
+      final fungsi = await buka(
+        tester,
+        [StateError('isi tidak terbaca')],
+        jawaban: [
+          jawabanKabar('f1', isian: const {'bukti': IsianKabar.berkas(BerkasJawaban(nama: 'lama.pdf', tipe: 'application/pdf', ukuran: 2048))}),
+        ],
+      );
+      await pilih(tester, 'Ganti berkas');
+      expect(find.text('$pesanBerkasTidakTerbaca Berkas sebelumnya tetap dipakai.'), findsOneWidget);
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      expect(terkirim(fungsi), isEmpty);
+      expect(_dialog, findsNothing);
     });
   });
 }

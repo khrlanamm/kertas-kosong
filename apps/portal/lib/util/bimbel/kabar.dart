@@ -20,6 +20,24 @@ const int sisiMaksGambarJawaban = 1600;
 /// Pesan server untuk berkas jawaban yang ditolak (kontrak 8.13).
 const String pesanGalatBerkasKabar = 'Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
 
+/// Pemilih berkas gagal membaca isinya, mis. berkas di Google Drive atau iCloud saat jaringan putus.
+const String pesanBerkasTidakTerbaca = 'Berkas tidak bisa dibaca. Coba pilih ulang.';
+
+const String pesanBukanPdf = 'Berkas ini bukan PDF. Buka berkasnya, simpan sebagai PDF, lalu pilih lagi.';
+
+const String pesanJenisBerkasKabar = 'Berkas harus PDF atau foto JPG, PNG, atau WebP.';
+
+/// PDF yang ditolak karena ukurannya [byte]; hanya gambar yang bisa diperkecil portal sendiri.
+String pesanBerkasTerlaluBesar(int byte) {
+  final ukuran = ukuranBerkasTeks(byte);
+  final sebab = ukuran == '2,0 MB' ? 'sedikit di atas 2 MB' : '$ukuran, padahal paling besar 2 MB';
+  return 'Ukuran berkas ini $sebab. Perkecil dulu, misalnya dengan mengurangi halamannya.';
+}
+
+/// Pengganti yang ditolak karena [alasan] selagi berkas yang sah masih ada: hanya catatan, bukan galat yang menahan kiriman.
+String catatanBerkasDitolak(String alasan, {String? nama, String benda = 'Berkas'}) =>
+    '${nama == null ? '' : '$nama tidak dipakai. '}$alasan $benda sebelumnya tetap dipakai.';
+
 /// Pesan server saat formulir diubah admin di tengah pengiriman (`aborted`).
 const String pesanFormulirBerubah = 'Formulir baru saja diubah. Kirim ulang jawabanmu.';
 

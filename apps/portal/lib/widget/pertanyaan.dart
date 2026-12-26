@@ -199,6 +199,7 @@ class IsianUnggah extends StatelessWidget {
     required this.ada,
     this.aktif = true,
     this.memproses = false,
+    this.catatan,
     this.galat,
     required this.onPilih,
     this.labelPilih = 'Pilih berkas',
@@ -214,6 +215,9 @@ class IsianUnggah extends StatelessWidget {
   final bool ada;
   final bool aktif;
   final bool memproses;
+
+  /// Kabar tentang pilihan terakhir yang bukan galat, mis. pengganti yang ditolak selagi berkas sebelumnya tetap dipakai.
+  final String? catatan;
   final String? galat;
   final VoidCallback onPilih;
   final String labelPilih;
@@ -221,7 +225,7 @@ class IsianUnggah extends StatelessWidget {
   final IconData ikon;
   final Widget? pratinjau;
 
-  /// Batalkan berkas yang baru dipilih; null bila tidak ada yang bisa dibatalkan.
+  /// Batalkan berkas yang baru dipilih, atau hilangkan [catatan]; null bila tidak ada yang bisa dibatalkan.
   final VoidCallback? onBatal;
 
   @override
@@ -229,6 +233,11 @@ class IsianUnggah extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(keterangan, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup)),
+      if (catatan != null)
+        Padding(
+          padding: const EdgeInsets.only(top: Jarak.s1),
+          child: Semantics(liveRegion: true, child: Text(catatan!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teks))),
+        ),
       const SizedBox(height: Jarak.s2),
       if (pratinjau != null) ...[Align(alignment: Alignment.centerLeft, child: pratinjau), const SizedBox(height: Jarak.s2)],
       Wrap(

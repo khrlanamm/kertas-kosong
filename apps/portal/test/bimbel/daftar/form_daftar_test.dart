@@ -21,7 +21,7 @@ import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
-import 'package:portal/util/bimbel/kabar.dart' show ButirKabar, KeadaanKabar, namaGambarJawaban, sisiMaksGambarJawaban;
+import 'package:portal/util/bimbel/kabar.dart' show ButirKabar, KeadaanKabar, namaGambarJawaban, pesanBerkasTidakTerbaca, pesanBukanPdf, sisiMaksGambarJawaban;
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/pertanyaan.dart';
 import 'package:portal/widget/spanduk.dart';
@@ -783,16 +783,88 @@ void main() {
       });
     });
 
-    testWidgets('PDF di atas 2 MB atau bukan PDF ditolak saat dipilih', (tester) async {
-      for (final data in [_pdf(Kontrak.batasJawabanBerkasMaksByte + 1), pngKecil]) {
+    for (final (nama, data, sebab) in [
+      ('sedikit di atas 2 MB', _pdf(Kontrak.batasJawabanBerkasMaksByte + 1), 'sedikit di atas 2 MB'),
+      ('3 MB', _pdf(3 * 1024 * 1024), 'Ukuran berkas ini 3,0 MB'),
+      ('bukan PDF', pngKecil, 'Berkas ini bukan PDF.'),
+    ]) {
+      testWidgets('PDF yang ditolak saat dipilih menyebut sebabnya dan menahan pengiriman: $nama (A-218)', (tester) async {
         final p = await pasangForm(tester, program: tanyaPdf, tambahan: [_pdfPalsu(data)]);
         await ketuk(tester, find.text('Pilih berkas'));
-        expect(find.text(pesanGalatPdfDaftar), findsOneWidget);
+        expect(_diTanya('bukti', find.textContaining(sebab)), findsOneWidget);
         expect(find.textContaining('Akan diunggah'), findsNothing);
         await _lengkapiPeserta(tester);
         await kirim(tester);
         expect(_terkirim(p), isEmpty);
-      }
+      });
+    }
+
+    testWidgets('PDF yang gagal dibaca perangkat memberi tahu (A-218)', (tester) async {
+      await pasangForm(tester, program: tanyaPdf, tambahan: [pemilihPdfDaftarProvider.overrideWithValue(() async => throw StateError('isi tidak terbaca'))]);
+      await ketuk(tester, find.text('Pilih berkas'));
+      expect(tester.takeException(), isNull);
+      expect(_diTanya('bukti', find.text(pesanBerkasTidakTerbaca)), findsOneWidget);
+    });
+
+    testWidgets('pengganti PDF yang ditolak hanya menjadi catatan: berkas sebelumnya tetap terkirim (A-218)', (tester) async {
+      final benar = _pdf(80);
+      final antrean = [BerkasPilihan(nama: 'benar.pdf', ukuran: 80, data: benar), BerkasPilihan(nama: 'besar.pdf', ukuran: 3 * 1024 * 1024)];
+      final p = await pasangForm(tester, program: tanyaPdf, tambahan: [pemilihPdfDaftarProvider.overrideWithValue(() async => antrean.removeAt(0))]);
+      await ketuk(tester, find.text('Pilih berkas'));
+      await ketuk(tester, find.text('Ganti berkas'));
+      final catatan = find.textContaining('Berkas sebelumnya tetap dipakai.');
+      expect(tester.widget<Text>(catatan).data, startsWith('besar.pdf tidak dipakai. Ukuran berkas ini 3,0 MB'));
+      expect(tester.widget<BlokPertanyaan>(find.byType(BlokPertanyaan)).salah, isFalse);
+      await ketuk(tester, find.text('Batal pilih'));
+      expect(catatan, findsNothing);
+      expect(find.textContaining('Akan diunggah: benar.pdf'), findsOneWidget);
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect(((_payload(p)['berkas'] as Map)['bukti'] as Map)['nama'], 'benar.pdf');
+    });
+
+    testWidgets('berkas tersimpan: pengganti yang ditolak tidak menahan simpanan, kecuali berkasnya sudah ditandai hapus (A-218)', (tester) async {
+      final opsional = _programTanya([_q('bukti', 'berkas', label: 'Bukti')]);
+      var p = await pasangForm(tester, program: opsional, saya: _sayaBerberkas(), tambahan: [_pdfPalsu(pngKecil, nama: 'foto.png')]);
+      await ketuk(tester, find.text('Ganti berkas'));
+      expect(find.textContaining('foto.png tidak dipakai. Berkas ini bukan PDF.'), findsOneWidget);
+      // Menandai hapus membuat kalimat "tetap dipakai" tidak benar lagi.
+      await ketuk(tester, find.byKey(const ValueKey('hapus-berkas-bukti')));
+      expect(find.textContaining('tetap dipakai'), findsNothing);
+      await ketuk(tester, find.byKey(const ValueKey('batal-hapus-bukti')));
+      await ketuk(tester, find.text('Ganti berkas'));
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect(_payload(p).containsKey('berkas'), isFalse);
+      expect(_payload(p).containsKey('hapusBerkas'), isFalse);
+
+      p = await pasangForm(tester, program: opsional, saya: _sayaBerberkas(), tambahan: [_pdfPalsu(pngKecil, nama: 'foto.png')]);
+      await ketuk(tester, find.byKey(const ValueKey('hapus-berkas-bukti')));
+      await ketuk(tester, find.text('Pilih berkas'));
+      expect(find.textContaining('tetap dipakai'), findsNothing);
+      expect(_diTanya('bukti', find.textContaining('Berkas ini bukan PDF.')), findsOneWidget);
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect(_terkirim(p), isEmpty);
+    });
+
+    testWidgets('pengganti gambar yang ditolak hanya menjadi catatan (A-218)', (tester) async {
+      final besar = Uint8List(Kontrak.batasJawabanBerkasMaksByte + 1);
+      final hasil = [jpegKecil, besar];
+      final p = await pasangForm(
+        tester,
+        program: tanyaGambar,
+        tambahan: [
+          pilihFotoPalsu(pngKecil, nama: 'layar.png'),
+          siapkanFotoBersisiProvider.overrideWithValue((bytes, {required sisiMaks}) async => (bytes: hasil.removeAt(0), lebar: 720, tinggi: 960, tipe: 'image/jpeg')),
+        ],
+      );
+      await ketuk(tester, find.text('Pilih gambar'));
+      await ketuk(tester, find.text('Ganti gambar'));
+      expect(find.text('$pesanGalatGambarDaftar Gambar sebelumnya tetap dipakai.'), findsOneWidget);
+      await _lengkapiPeserta(tester);
+      await kirim(tester);
+      expect((_payload(p)['berkas'] as Map).keys, ['layar']);
     });
 
     testWidgets('total berkas di atas 8 MB ditahan', (tester) async {
@@ -967,7 +1039,7 @@ void main() {
     testWidgets('yang langsung bertanda hanya berkas yang ditolak dan pengalaman yang terlalu panjang', (tester) async {
       await pasangForm(tester, program: tigaJenis, tambahan: [_pdfPalsu(pngKecil)]);
       await ketuk(tester, find.text('Pilih berkas'));
-      expect(_diTanya('bukti', find.text(pesanGalatPdfDaftar)), findsOneWidget);
+      expect(_diTanya('bukti', find.text(pesanBukanPdf)), findsOneWidget);
       expect(wajibDiisi, findsNothing);
       expect(find.text(pesanSemuaPersetujuan), findsNothing);
 

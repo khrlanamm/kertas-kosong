@@ -594,6 +594,14 @@ void main() {
       expect(namaBerkasJawaban('\u0001'), 'berkas');
       expect(namaBerkasJawaban('a' * 250), hasLength(Kontrak.batasJawabanBerkasNamaMaks));
     });
+
+    test('sebab berkas ditolak: ukurannya disebut, dan pengganti yang ditolak tidak mengubah berkas sebelumnya (A-218)', () {
+      const mb = 1024 * 1024;
+      expect(pesanBerkasTerlaluBesar(3 * mb), 'Ukuran berkas ini 3,0 MB, padahal paling besar 2 MB. Perkecil dulu, misalnya dengan mengurangi halamannya.');
+      expect(pesanBerkasTerlaluBesar(2 * mb + 1), startsWith('Ukuran berkas ini sedikit di atas 2 MB. Perkecil dulu'));
+      expect(catatanBerkasDitolak('Sebabnya.', nama: 'a.pdf'), 'a.pdf tidak dipakai. Sebabnya. Berkas sebelumnya tetap dipakai.');
+      expect(catatanBerkasDitolak('Sebabnya.', benda: 'Gambar'), 'Sebabnya. Gambar sebelumnya tetap dipakai.');
+    });
   });
 
   group('editor admin', () {

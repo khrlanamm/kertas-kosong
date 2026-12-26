@@ -10,11 +10,14 @@ import '../../data/bimbel/providers_bimbel.dart';
 import '../../data/bimbel/providers_kabar.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/bimbel/hasil_fungsi.dart';
+import '../../layanan/bimbel/pilih_foto.dart';
 import '../../layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import '../../tema.dart';
+import '../../util/bimbel/gambar.dart' show masukanMaksByte;
 import '../../util/bimbel/kabar.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/waktu.dart';
+import '../../widget/bimbel/foto_akun.dart' show perkecilGambar, pesanFotoTerlaluBesar;
 import '../../widget/konten.dart';
 import '../../widget/pertanyaan.dart';
 import '../../widget/spanduk.dart';
@@ -26,19 +29,52 @@ import '../../widget/umum.dart';
 
 typedef PemilihBerkasJawaban = Future<BerkasPilihan?> Function();
 
-/// Pemilih berkas asli (file_picker). Ukuran diperiksa SEBELUM isinya dibaca, jadi berkas besar tidak memenuhi memori.
+bool _bernamaPdf(String nama) => nama.toLowerCase().endsWith('.pdf');
+
+/// Pemilih berkas asli (file_picker). Ukuran diperiksa SEBELUM isinya dibaca, jadi berkas besar tidak memenuhi memori: PDF
+/// dibatasi 2 MB, berkas lain [masukanMaksByte] karena gambar masih diperkecil.
 Future<BerkasPilihan?> pilihBerkasJawaban({List<String> ekstensi = ekstensiBerkasJawaban}) async {
   final hasil = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ekstensi);
   if (hasil.isEmpty) return null;
   final f = hasil.first;
   final ukuran = await f.length() ?? 0;
-  if (ukuran > Kontrak.batasJawabanBerkasMaksByte) return BerkasPilihan(nama: f.name, ukuran: ukuran);
+  if (ukuran > (_bernamaPdf(f.name) ? Kontrak.batasJawabanBerkasMaksByte : masukanMaksByte)) return BerkasPilihan(nama: f.name, ukuran: ukuran);
   final data = await f.readAsBytes();
   return BerkasPilihan(nama: f.name, ukuran: data.length, data: data);
 }
 
 /// Pemilih berkas jawaban; diganti di tes.
 final pemilihBerkasJawabanProvider = Provider<PemilihBerkasJawaban>((ref) => pilihBerkasJawaban);
+
+/// Berkas yang dipilih lewat [pilih], null bila batal. Isi yang tidak bisa dibaca melempar [FormatException] dengan pesan untuk
+/// pengguna.
+Future<BerkasPilihan?> bacaPilihanBerkas(PemilihBerkasJawaban pilih) async {
+  try {
+    return await pilih();
+  } catch (_) {
+    throw const FormatException(pesanBerkasTidakTerbaca);
+  }
+}
+
+/// Isi kiriman dari [berkas]: PDF apa adanya, gambar diperkecil dulu dengan [perkecil] seperti di formulir pendaftaran. Melempar
+/// [FormatException] berisi sebabnya bila tidak bisa dipakai.
+Future<BerkasKirimKabar> siapkanBerkasJawaban(BerkasPilihan berkas, PemerkecilFotoBersisi perkecil) async {
+  final data = berkas.data;
+  if (data == null) throw FormatException(_bernamaPdf(berkas.nama) ? pesanBerkasTerlaluBesar(berkas.ukuran) : pesanFotoTerlaluBesar);
+  final tipe = tipeBerkasJawaban(data);
+  if (tipe == null) throw const FormatException(pesanJenisBerkasKabar);
+  if (tipe == 'application/pdf') {
+    if (berkas.ukuran > Kontrak.batasJawabanBerkasMaksByte) throw FormatException(pesanBerkasTerlaluBesar(berkas.ukuran));
+    return BerkasKirimKabar(nama: namaBerkasJawaban(berkas.nama), tipe: tipe, bytes: data);
+  }
+  final foto = await perkecilGambar(
+    (bytes) => perkecil(bytes, sisiMaks: sisiMaksGambarJawaban),
+    data,
+    pesanBesar: pesanGalatBerkasKabar,
+    maksByte: Kontrak.batasJawabanBerkasMaksByte,
+  );
+  return BerkasKirimKabar(nama: namaGambarJawaban(berkas.nama, foto.tipe), tipe: foto.tipe, bytes: foto.bytes);
+}
 
 /// Cara popup formulir ditutup. [lewati]: tombol **Lewati semua**, jadi popup lain yang sedang antre juga ditahan.
 enum HasilFormulirKabar { terkirim, nanti, lewati }
@@ -87,7 +123,15 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   final Map<String, List<String>> _pilihan = {};
   final Map<String, BerkasKirimKabar> _berkasBaru = {};
   final Map<String, BerkasJawaban> _berkasTersimpan = {};
+
+  /// Pilihan berkas yang ditolak, per pertanyaan yang belum punya berkas; menahan kiriman.
   final Map<String, String> _galatBerkas = {};
+
+  /// Pengganti yang ditolak selagi berkas sebelumnya masih dipakai; tidak menahan kiriman.
+  final Map<String, String> _catatanBerkas = {};
+
+  /// Pertanyaan yang gambarnya masih diperkecil.
+  final Set<String> _diproses = {};
   Map<String, String> _galat = const {};
   bool _dicoba = false;
   bool _sibuk = false;
@@ -151,16 +195,50 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   }
 
   Future<void> _pilihBerkas(PertanyaanKabar p) async {
-    final berkas = await ref.read(pemilihBerkasJawabanProvider)();
-    if (berkas == null || !mounted) return;
-    final data = berkas.data;
-    final tipe = data == null || berkas.ukuran > Kontrak.batasJawabanBerkasMaksByte ? null : tipeBerkasJawaban(data);
-    if (data == null || tipe == null) {
-      setState(() => _galatBerkas[p.id] = pesanGalatBerkasKabar);
+    final perkecil = ref.read(siapkanFotoBersisiProvider);
+    try {
+      final berkas = await bacaPilihanBerkas(ref.read(pemilihBerkasJawabanProvider));
+      if (berkas != null && mounted) await _olahBerkas(p, berkas, perkecil);
+    } on FormatException catch (e) {
+      _tolakBerkas(p, e.message);
+    }
+  }
+
+  Future<void> _olahBerkas(PertanyaanKabar p, BerkasPilihan berkas, PemerkecilFotoBersisi perkecil) async {
+    setState(() => _diproses.add(p.id));
+    try {
+      final siap = await siapkanBerkasJawaban(berkas, perkecil);
+      if (!mounted) return;
+      _galatBerkas.remove(p.id);
+      _catatanBerkas.remove(p.id);
+      _berkasBaru[p.id] = siap;
+      _berubah();
+    } on FormatException catch (e) {
+      _tolakBerkas(p, e.message, nama: berkas.nama);
+    } finally {
+      if (mounted) setState(() => _diproses.remove(p.id));
+    }
+  }
+
+  void _tolakBerkas(PertanyaanKabar p, String alasan, {String? nama}) {
+    if (!mounted) return;
+    setState(() {
+      if (_berkasAda.contains(p.id)) {
+        _catatanBerkas[p.id] = catatanBerkasDitolak(alasan, nama: nama);
+      } else {
+        _galatBerkas[p.id] = alasan;
+      }
+    });
+  }
+
+  /// **Batal pilih**: catatan penolakan dulu, dan berkas yang baru dipilih bila tidak ada catatan.
+  void _batalBerkas(PertanyaanKabar p) {
+    if (_catatanBerkas.containsKey(p.id)) {
+      setState(() => _catatanBerkas.remove(p.id));
       return;
     }
     _galatBerkas.remove(p.id);
-    _berkasBaru[p.id] = BerkasKirimKabar(nama: namaBerkasJawaban(berkas.nama), tipe: tipe, bytes: data);
+    _berkasBaru.remove(p.id);
     _berubah();
   }
 
@@ -295,7 +373,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
           )
         else
           FilledButton(
-            onPressed: _sibuk || !terbuka ? null : _kirim,
+            onPressed: _sibuk || !terbuka || _diproses.isNotEmpty ? null : _kirim,
             child: Text(_sibuk ? 'Mengirim' : (widget.butir.sudahDiisi ? 'Simpan perubahan' : 'Kirim jawaban')),
           ),
       ],
@@ -312,7 +390,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
 
   Widget _pertanyaan(BuildContext context, PertanyaanKabar p, {required bool aktif}) {
     final tema = Theme.of(context).textTheme;
-    final galat = _galat[p.id] ?? _galatBerkas[p.id];
+    final galat = _galatBerkas[p.id] ?? _galat[p.id];
     final Widget isian = switch (p.jenis) {
       JenisPertanyaan.teks => IsianTeks(
         controller: _teks[p.id],
@@ -354,21 +432,17 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         ? 'Akan diunggah: ${baru.nama} (${ukuranBerkasTeks(baru.bytes.length)})'
         : tersimpan != null
         ? 'Berkas sudah diunggah: ${tersimpan.nama}. Pilih berkas lain untuk menggantinya.'
-        : 'PDF, JPG, PNG, atau WebP, paling besar 2 MB.';
+        : 'PDF paling besar 2 MB, atau foto JPG, PNG, atau WebP. Foto diperkecil otomatis sebelum dikirim.';
     return IsianUnggah(
       keterangan: keterangan,
       ada: baru != null || tersimpan != null,
       aktif: aktif,
+      memproses: _diproses.contains(p.id),
+      catatan: _catatanBerkas[p.id],
       galat: galat,
       onPilih: () => unawaited(_pilihBerkas(p)),
       // Tanpa ini berkas opsional yang ditolak menahan seluruh kiriman.
-      onBatal: baru == null && _galatBerkas[p.id] == null
-          ? null
-          : () {
-              _galatBerkas.remove(p.id);
-              _berkasBaru.remove(p.id);
-              _berubah();
-            },
+      onBatal: baru == null && _galatBerkas[p.id] == null && _catatanBerkas[p.id] == null ? null : () => _batalBerkas(p),
     );
   }
 }
