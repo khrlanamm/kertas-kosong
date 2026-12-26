@@ -728,6 +728,140 @@ void main() {
       expect(tokenTerkirim(fungsi), token(4));
     });
 
+    group('langkah yang jawabannya hilang dibuka lagi sebelum dokumennya datang (A-203)', () {
+      Future<void> pindah(WidgetTester tester, String id) async {
+        await ketuk(tester, _langkah(id));
+        if (find.text('Buang dan pindah').evaluate().isNotEmpty) await ketuk(tester, find.text('Buang dan pindah'));
+      }
+
+      String judul(WidgetTester tester) => tester.widget<TextField>(_kolom('Judul')).controller!.text;
+      final judulLama = programUbah().judul;
+
+      testWidgets('isiannya dari program lama: dimuat ulang begitu dokumennya datang, jadi simpan berikutnya tidak mengembalikannya', (tester) async {
+        final fungsi = FakeFungsiBimbel();
+        gagalkan(fungsi, terputus);
+        final h = await _buka(tester, versi(3), fungsi: fungsi);
+        await isi(tester, _kolom('Judul'), 'Judul baru');
+        await ketuk(tester, _simpan);
+        await pindah(tester, 'poin');
+        await pindah(tester, 'info');
+        await tutupPesan(tester);
+        expect(judul(tester), judulLama);
+
+        await _terbitkan(tester, h.repo, versi(4, timpa: {'judul': 'Judul baru'}));
+        await tester.pumpAndSettle();
+        expect(find.text('Perubahan di langkah Info ternyata sudah tersimpan.'), findsOneWidget);
+        expect(spanduk, findsNothing);
+        expect(judul(tester), 'Judul baru');
+        berhasilkan(fungsi);
+        await tutupPesan(tester);
+        await isi(tester, _kolom('Deskripsi dan syarat'), 'Deskripsi baru');
+        await ketuk(tester, _simpan);
+        expect(tokenTerkirim(fungsi), token(4));
+        final kiriman = fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan).last.data['perubahan']! as Map;
+        expect(kiriman['judul'] ?? 'Judul baru', 'Judul baru');
+      });
+
+      testWidgets('sudah ada tulisan baru di atasnya: tulisannya tidak hilang, dan Muat ulang tampil sebelum bisa disimpan', (tester) async {
+        final fungsi = FakeFungsiBimbel();
+        gagalkan(fungsi, terputus);
+        final h = await _buka(tester, versi(3), fungsi: fungsi);
+        await isi(tester, _kolom('Judul'), 'Judul baru');
+        await ketuk(tester, _simpan);
+        await pindah(tester, 'poin');
+        await pindah(tester, 'info');
+        await tutupPesan(tester);
+        await isi(tester, _kolom('Deskripsi dan syarat'), 'Deskripsi baru');
+
+        await _terbitkan(tester, h.repo, versi(4, timpa: {'judul': 'Judul baru'}));
+        await tester.pumpAndSettle();
+        expect(spanduk, findsOneWidget);
+        expect(find.textContaining('diubah orang lain'), findsNothing, reason: 'yang mengubahnya admin ini sendiri');
+        expect(find.textContaining('dibuka sebelum simpananmu masuk'), findsOneWidget);
+        expect(judul(tester), judulLama);
+        expect(tester.widget<TextField>(_kolom('Deskripsi dan syarat')).controller!.text, 'Deskripsi baru');
+        gagalkan(fungsi, konflik);
+        await tutupPesan(tester);
+        await ketuk(tester, _simpan);
+        expect(tokenTerkirim(fungsi), token(3), reason: 'server menolaknya, jadi judul barunya tidak dikembalikan');
+
+        await ketuk(tester, spanduk);
+        await ketuk(tester, find.text('Buang dan muat ulang'));
+        expect(judul(tester), 'Judul baru');
+        expect(spanduk, findsNothing);
+      });
+
+      testWidgets('tulisan barunya dibuang dengan pindah langkah: langkah yang dibuka sesudahnya sudah yang terbaru dan bisa disimpan', (tester) async {
+        final fungsi = FakeFungsiBimbel();
+        gagalkan(fungsi, terputus);
+        final h = await _buka(tester, versi(3), fungsi: fungsi);
+        await isi(tester, _kolom('Judul'), 'Judul baru');
+        await ketuk(tester, _simpan);
+        await pindah(tester, 'poin');
+        await pindah(tester, 'info');
+        await tutupPesan(tester);
+        await isi(tester, _kolom('Deskripsi dan syarat'), 'Deskripsi baru');
+        await _terbitkan(tester, h.repo, versi(4, timpa: {'judul': 'Judul baru'}));
+        await tester.pumpAndSettle();
+        expect(spanduk, findsOneWidget);
+        await tutupPesan(tester);
+
+        await pindah(tester, 'poin');
+        expect(spanduk, findsNothing);
+        await pindah(tester, 'info');
+        expect(judul(tester), 'Judul baru');
+        await isi(tester, _kolom('Judul'), 'Judul ketiga');
+        berhasilkan(fungsi);
+        await ketuk(tester, _simpan);
+        expect(tokenTerkirim(fungsi), token(4));
+      });
+
+      testWidgets('dibuka lagi selagi jawabannya masih ditunggu: sama saja', (tester) async {
+        final fungsi = FakeFungsiBimbel();
+        final jawaban = fungsi.tahan(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramSimpan);
+        final h = await _buka(tester, versi(3), fungsi: fungsi);
+        await isi(tester, _kolom('Judul'), 'Judul baru');
+        await tester.tap(_simpan);
+        await tester.pump();
+        // Selagi menyimpan ada lingkaran yang berputar, jadi tidak bisa menunggu sampai tenang.
+        Future<void> tekan(Finder f) async {
+          await tester.ensureVisible(f.first);
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.tap(f.first);
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        await tekan(_langkah('poin'));
+        await tekan(find.text('Buang dan pindah'));
+        await tekan(_langkah('info'));
+        expect(judul(tester), judulLama);
+        jawaban.completeError(terputus);
+        await tester.pumpAndSettle();
+        await tutupPesan(tester);
+        await _terbitkan(tester, h.repo, versi(4, timpa: {'judul': 'Judul baru'}));
+        await tester.pumpAndSettle();
+        expect(judul(tester), 'Judul baru');
+        expect(spanduk, findsNothing);
+      });
+
+      testWidgets('kembali sesudah dokumennya datang: isiannya sudah yang baru, dan tulisan di atasnya bisa disimpan', (tester) async {
+        final fungsi = FakeFungsiBimbel();
+        gagalkan(fungsi, terputus);
+        final h = await _buka(tester, versi(3), fungsi: fungsi);
+        await isi(tester, _kolom('Judul'), 'Judul baru');
+        await ketuk(tester, _simpan);
+        await pindah(tester, 'poin');
+        await _terbitkan(tester, h.repo, versi(4, timpa: {'judul': 'Judul baru'}));
+        await tester.pumpAndSettle();
+        await tutupPesan(tester);
+        await pindah(tester, 'info');
+        expect(judul(tester), 'Judul baru');
+        expect(spanduk, findsNothing);
+      });
+    });
+
     testWidgets('dua langkah yang jawabannya hilang: tidak bisa dipastikan yang mana, jadi keduanya disebut (A-211)', (tester) async {
       final fungsi = FakeFungsiBimbel();
       gagalkan(fungsi, terputus);
