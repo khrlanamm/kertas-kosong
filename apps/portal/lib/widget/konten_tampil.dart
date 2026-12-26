@@ -8,6 +8,7 @@ import '../util/teks_rumus.dart';
 import 'gambar_jaringan.dart';
 import 'konten.dart';
 import 'rumus_lebar.dart';
+import 'tabel_muat.dart';
 
 // Bagian `Konten` yang diunduh belakangan: semua yang memakai paket Markdown dan paket rumus.
 
@@ -112,15 +113,26 @@ class KontenTampil extends StatelessWidget {
     return parseLatex(aman, options: opsiUrai).hasErrors ? tex : aman;
   }
 
-  static const _gayaMarkdown = GptMarkdownStyleSheet(
+  static final _gayaMarkdown = _gaya(bantalanSel: 8);
+
+  /// Untuk tabel berkolom banyak: bantalan selnya memakan tempat angkanya di ponsel.
+  static final _gayaRapat = _gaya(bantalanSel: 4);
+
+  static GptMarkdownStyleSheet _gaya({required double bantalanSel}) => GptMarkdownStyleSheet(
     // Rumus yang lebar dilipat, dikecilkan, atau digeser oleh [rumusSebaris] dan [rumusBlok]. Penggulung bawaan paketnya memotong
     // goresan di tepi atas rumus.
-    latex: LatexStyle(scrollBlockHorizontally: false),
-    // Kalimat di dalam sel dilipat, jadi semua kolom selalu terlihat.
-    table: TableStyle(borderColor: Warna.garisTegas, headerBackground: Warna.tinta50, overflow: TableOverflow.wrap),
+    latex: const LatexStyle(scrollBlockHorizontally: false),
+    // Kalimat di dalam sel dilipat, jadi semua kolom selalu terlihat; lihat tabel_muat.dart.
+    table: TableStyle(
+      borderColor: Warna.garisTegas,
+      headerBackground: Warna.tinta50,
+      cellPadding: EdgeInsets.symmetric(horizontal: bantalanSel, vertical: 4),
+      columnWidth: const KolomTabel(),
+      overflow: TableOverflow.wrap,
+    ),
     // Kepala bawaannya berbahasa Inggris ("Code", "Copy code"). Font kode bawaan paketnya tidak diunduh (tool/ramping.mjs).
-    codeBlock: CodeBlockStyle(fontFamily: keluargaFont, showLanguageLabel: false, showCopyButton: false),
-    inlineCode: InlineCodeStyle(fontFamily: keluargaFont),
+    codeBlock: const CodeBlockStyle(fontFamily: keluargaFont, showLanguageLabel: false, showCopyButton: false),
+    inlineCode: const InlineCodeStyle(fontFamily: keluargaFont),
   );
 
   static (TextTheme, GptMarkdownThemeData)? _temaTerakhir;
@@ -150,29 +162,39 @@ class KontenTampil extends StatelessWidget {
     final gayaTema = Theme.of(context).textTheme;
     final gaya = style ?? gayaTema.bodyLarge?.copyWith(height: 1.6);
     final terpotong = teks.length > KebijakanKonten.batasPanjang;
-    final markdown = GptMarkdownTheme(
-      gptThemeData: _tema(gayaTema),
-      child: GptMarkdown(
-        amankanMarkdown(_potong(teks), soal: soal),
-        style: gaya,
-        useDollarSignsForLatex: true,
-        latexWorkaround: rumusSelaluTampil,
-        inlineLatexBuilder: rumusSebaris,
-        blockLatexBuilder: rumusBlok,
-        styleSheet: _gayaMarkdown,
-        // HTML mentah tidak ditafsirkan: tampil sebagai teks.
-        html: false,
-        autolink: tautanAktif,
-        onLinkTap: tautanAktif ? _bukaTautan : null,
-        inlineLinkBuilder: _tautan,
-        imageBuilder: _gambar,
-      ),
+    Widget markdown(BagianIsi b) => GptMarkdown(
+      b.teks,
+      style: gaya,
+      useDollarSignsForLatex: true,
+      latexWorkaround: rumusSelaluTampil,
+      inlineLatexBuilder: rumusSebaris,
+      blockLatexBuilder: rumusBlok,
+      styleSheet: (b.kolom ?? 0) > 3 ? _gayaRapat : _gayaMarkdown,
+      // HTML mentah tidak ditafsirkan: tampil sebagai teks.
+      html: false,
+      autolink: tautanAktif,
+      onLinkTap: tautanAktif ? _bukaTautan : null,
+      inlineLinkBuilder: _tautan,
+      imageBuilder: _gambar,
     );
-    if (!terpotong) return markdown;
+    final bagian = pisahkanTabel(amankanMarkdown(_potong(teks), soal: soal));
+    final isi = GptMarkdownTheme(
+      gptThemeData: _tema(gayaTema),
+      child: bagian.length == 1 && bagian.single.kolom == null
+          ? markdown(bagian.single)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              // Jarak yang sama dengan antarblok di dalam satu bagian.
+              spacing: blockGap(context, GptMarkdownConfig(style: gaya)),
+              children: [for (final b in bagian) b.kolom == null ? markdown(b) : MuatTabel(child: markdown(b))],
+            ),
+    );
+    if (!terpotong) return isi;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        markdown,
+        isi,
         const SizedBox(height: Jarak.s2),
         Text('Teks terlalu panjang, sebagian tidak ditampilkan.', style: gayaTema.bodySmall),
       ],

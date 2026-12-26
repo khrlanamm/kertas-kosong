@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'dart:ui' as ui show Image;
 
+import 'package:flutter/rendering.dart' show RenderObject, RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
-import 'package:portal/tema.dart' show keluargaFont;
+import 'package:portal/tema.dart' show buatTema, keluargaFont;
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show suntinganBelumDisimpanProvider;
 import 'package:portal/widget/konten.dart';
+import 'package:portal/widget/tabel_muat.dart' show MuatTabel;
 import 'package:val_latex_flutter/val_latex_flutter.dart' show Math;
 
 import '../bimbel/bantu/bantu_telusur.dart';
@@ -21,7 +23,8 @@ import 'gambar_palsu.dart';
 
 const String _bucket = 'proyek-uji.appspot.com';
 
-Widget _bungkus(Widget anak, {double skala = 1.0}) => MaterialApp(
+Widget _bungkus(Widget anak, {double skala = 1.0, ThemeData? tema}) => MaterialApp(
+  theme: tema,
   builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(skala)), child: child!),
   home: Scaffold(body: SingleChildScrollView(child: Padding(padding: const EdgeInsets.all(16), child: anak))),
 );
@@ -595,7 +598,8 @@ void main() {
       tester.view.physicalSize = Size(lebar, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(_bungkus(konten, skala: skala));
+      // Dengan font portal: lebar kata di font bawaan tes tidak seperti yang sebenarnya.
+      await tester.pumpWidget(_bungkus(konten, skala: skala, tema: buatTema()));
       await tester.pump();
     }
 
@@ -620,6 +624,111 @@ void main() {
         });
       }
     }
+
+    const lima = '| Usia | Setuju | Tidak | Ragu | Jumlah |\n|---|---|---|---|---|\n| 17-25 | 1.250 | 310 | 95 | 1.655 |\n| 26-40 | 2.480 | 505 | 120 | 3.105 |';
+    const enam =
+        '| Tahun | Padi | Jagung | Kedelai | Tebu | Jumlah |\n|---|---|---|---|---|---|\n'
+        '| 2023 | 45.900 | 12.300 | 8.750 | 30.120 | 97.070 |\n| 2024 | 47.100 | 13.200 | 8.900 | 31.050 | 100.250 |';
+
+    /// Isi sel yang satu katanya lebih lebar daripada tempatnya, jadi terbelah.
+    List<String> terbelah(WidgetTester tester) {
+      final hasil = <String>[];
+      void telusuri(RenderObject o) {
+        if (o is RenderParagraph && o.getMinIntrinsicWidth(double.infinity) > o.size.width + 0.5) hasil.add(o.text.toPlainText());
+        o.visitChildren(telusuri);
+      }
+
+      tester.renderObjectList(find.byType(Table)).forEach(telusuri);
+      return hasil;
+    }
+
+    /// Perbandingan ukuran tabel di layar dengan ukuran aslinya; tabelnya tidak melewati [Konten].
+    double skalaTabel(WidgetTester tester) {
+      final kotak = tester.getRect(find.byType(Table));
+      final konten = tester.getRect(find.byType(Konten));
+      expect(kotak.left, closeTo(konten.left, 0.5));
+      expect(kotak.right, lessThanOrEqualTo(konten.right + 0.5));
+      expect(konten.height, closeTo(kotak.height, 1), reason: 'tidak ada ruang kosong di bawah tabel yang mengecil');
+      return kotak.width / tester.renderObject<RenderBox>(find.byType(Table)).size.width;
+    }
+
+    // [paling] ukuran terkecil yang boleh, supaya tabel yang muat tidak ikut mengecil.
+    for (final (nama, tabel, lebar, skala, paling) in const [
+      ('lima kolom', lima, 390.0, 1.0, 1.0),
+      ('lima kolom', lima, 360.0, 1.0, 1.0),
+      ('lima kolom', lima, 320.0, 1.0, 1.0),
+      ('lima kolom', lima, 360.0, 1.3, 0.9),
+      ('lima kolom', lima, 390.0, 2.0, 0.65),
+      ('enam kolom', enam, 390.0, 1.0, 0.85),
+      ('enam kolom', enam, 360.0, 1.0, 0.8),
+      ('enam kolom', enam, 320.0, 1.0, 0.7),
+    ]) {
+      testWidgets('$nama berangka ribuan di layar ${lebar.toInt()}, skala $skala: tidak ada kata atau angka yang terbelah', (tester) async {
+        await pasang(tester, Konten(tabel, soal: true), lebar: lebar, skala: skala);
+        expect(tester.takeException(), isNull);
+        expect(terbelah(tester), isEmpty);
+        expect(skalaTabel(tester), inInclusiveRange(paling - 0.001, 1.001));
+      });
+    }
+
+    testWidgets('kolom yang katanya panjang memakai tempat yang tersisa di kolom lain', (tester) async {
+      await pasang(tester, const Konten('| Keterangannya | A | B | C |\n|---|---|---|---|\n| bertambah banyak | 1 | 2 | 3 |'), lebar: 320);
+      expect(terbelah(tester), isEmpty);
+      expect(skalaTabel(tester), closeTo(1, 0.001));
+    });
+
+    testWidgets('alamat web di dalam sel tidak membuat tabelnya terlalu kecil', (tester) async {
+      await pasang(
+        tester,
+        const Konten('| Sumber | Alamat |\n|---|---|\n| Data | https://contoh.id/laporanTahunanHasilPanenSeluruhProvinsiBesertaLampiranDanRingkasannyaTahun2027 |'),
+        lebar: 320,
+      );
+      expect(tester.takeException(), isNull);
+      expect(skalaTabel(tester), greaterThanOrEqualTo(MuatTabel.palingKecil - 0.001));
+      expect(terbelah(tester), hasLength(1));
+    });
+
+    testWidgets('tautan di tabel yang mengecil dibuka dari tempat yang terlihat', (tester) async {
+      final dibuka = <Uri>[];
+      final semula = Konten.pembuka;
+      addTearDown(() => Konten.pembuka = semula);
+      Konten.pembuka = (u) async {
+        dibuka.add(u);
+        return true;
+      };
+      await pasang(tester, const Konten('$enam\n| 2025 | 1 | 2 | 3 | 4 | [BPS](https://bps.go.id) |'), lebar: 320);
+      expect(skalaTabel(tester), lessThan(0.9));
+      final sel = tester.getRect(find.textContaining('BPS', findRichText: true).last);
+      await tester.tapAt(sel.topLeft + const Offset(8, 8));
+      await tester.pump(const Duration(seconds: 1));
+      expect(dibuka, [Uri.parse('https://bps.go.id')]);
+    });
+
+    testWidgets('jarak tabel ke kalimat di atas dan di bawahnya sama dengan antarparagraf', (tester) async {
+      Rect kotak(String teks) => tester.getRect(find.textContaining(teks, findRichText: true).first);
+      await pasang(tester, const Konten('Atas.\n\nTengah.\n\nBawah.'), lebar: 360);
+      final jarak = kotak('Tengah.').top - kotak('Atas.').bottom;
+      expect(jarak, greaterThan(5));
+      await pasang(tester, const Konten('Atas.\n\n$enam\nBawah.'), lebar: 360);
+      final tabel = tester.getRect(find.byType(Table));
+      expect(tabel.top - kotak('Atas.').bottom, closeTo(jarak, 2));
+      expect(kotak('Bawah.').top - tabel.bottom, closeTo(jarak, 2));
+      expect(terbelah(tester), isEmpty);
+    });
+
+    testWidgets('di dalam dialog, yang menanyakan lebar isinya lebih dulu', (tester) async {
+      await pasang(tester, const Konten(enam), lebar: 360);
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(Konten)),
+          builder: (_) => const AlertDialog(scrollable: true, content: IntrinsicHeight(child: Konten('Isi.\n\n$enam'))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Table), findsNWidgets(2));
+      expect(terbelah(tester), isEmpty);
+    });
 
     testWidgets('di layar lebar tabel pendek tetap selebar isinya', (tester) async {
       await pasang(tester, const Konten('| a | b |\n|---|---|\n| 1 | 2 |'), lebar: 1280);
