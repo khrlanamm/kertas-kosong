@@ -81,7 +81,9 @@ class _ItemMateriState extends ConsumerState<ItemMateri> {
     setState(() => _sibuk = true);
     try {
       final url = await ref.read(urlUnduhMateriProvider)(m.path);
-      await ref.read(pembukaTautanProvider)(url);
+      if (!mounted) return;
+      final buka = ref.read(pembukaTautanProvider);
+      bukaDenganCadangan(context, () => buka(url));
     } catch (e) {
       if (mounted) tampilkanPesan(context, 'Berkas tidak bisa dibuka. ${GalatBimbel.dari(e).pesan}', galat: true);
     } finally {

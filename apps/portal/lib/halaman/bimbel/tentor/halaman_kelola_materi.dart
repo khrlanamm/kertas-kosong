@@ -14,6 +14,7 @@ import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart' show formatTanggalSingkat;
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show bukaDenganCadangan;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
@@ -189,7 +190,9 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
       final url = await ref.read(tulisMateriProvider).urlUnduh(m.path);
       final uri = Uri.tryParse(url);
       if (uri == null || uri.scheme != 'https') throw const GalatBimbel(kode: 'unknown', pesan: 'Alamat unduhan tidak valid.');
-      await ref.read(pembukaTautanProvider)(uri);
+      if (!mounted) return;
+      final buka = ref.read(pembukaTautanProvider);
+      bukaDenganCadangan(context, () => buka(uri));
     } catch (e) {
       if (mounted) tampilkanPesan(context, 'Berkas belum bisa diunduh. ${GalatBimbel.dari(e).pesan}', galat: true);
     } finally {

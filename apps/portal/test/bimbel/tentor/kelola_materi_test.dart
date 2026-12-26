@@ -175,6 +175,14 @@ void main() {
       expect(u.penyimpan.log, contains('url:materi/$_pid/A_pk_1/A_pk_1_2.pdf'));
       expect(u.pembuka.dibuka.single.scheme, 'https');
       expect(u.pembuka.dibuka.single.host, 'firebasestorage.googleapis.com');
+      // Safari di iPhone menahan tab yang dibuka sesudah menunggu (r5-25).
+      expect(find.text('Berkas dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Buka lagi'));
+      await tester.pump();
+      expect(u.pembuka.dibuka, hasLength(2));
+      expect(u.pembuka.dibuka.toSet(), hasLength(1));
+      expect(u.penyimpan.log.where((l) => l.startsWith('url:')), hasLength(1));
     });
 
     testWidgets('berkas: galat unduh menampilkan pesan', (tester) async {

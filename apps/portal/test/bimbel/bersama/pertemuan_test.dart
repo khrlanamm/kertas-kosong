@@ -287,6 +287,20 @@ void main() {
       expect(l.dibuka.single, startsWith('https://berkas.contoh.id/unduh'));
     });
 
+    // Safari di iPhone menahan tab yang dibuka sesudah menunggu; `launchUrl` tetap melaporkan berhasil.
+    testWidgets('berkas: Buka lagi membuka tautan yang sama langsung dari ketukan (r5-25)', (tester) async {
+      final l = await _pasang(tester, materi: materi);
+      await _lihat(tester, find.text('Buka berkas'));
+      await tester.tap(find.text('Buka berkas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Berkas dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Buka lagi'));
+      await tester.pump();
+      expect(l.dibuka, hasLength(2));
+      expect(l.dibuka.last, l.dibuka.first);
+      expect(l.diminta, hasLength(1), reason: 'alamatnya tidak diminta lagi, jadi tidak ada yang ditunggu');
+    });
+
     testWidgets('berkas: tombol dinonaktifkan selama proses', (tester) async {
       final c = Completer<String>();
       final l = await _pasang(tester, materi: materi, urlUnduh: (_) => c.future);
@@ -307,6 +321,7 @@ void main() {
       await tester.tap(find.text('Buka berkas'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Berkas tidak bisa dibuka.'), findsOneWidget);
+      expect(find.text('Buka lagi'), findsNothing);
       expect(l.dibuka, isEmpty);
       expect(find.text('Buka berkas'), findsOneWidget);
     });

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -356,6 +358,24 @@ class TombolRekaman extends ConsumerWidget {
       label: Text('Tonton rekaman (${p.nama})'),
     );
   }
+}
+
+/// Jalankan [buka] (membuka tab baru) sesudah alamatnya diminta ke server. Browser bisa menahan tab yang dibuka sesudah menunggu,
+/// terutama Safari di iPhone, dan tidak memberi tahu; "Buka lagi" adalah ketukan baru yang selalu diizinkan. [benda] = yang dibuka.
+void bukaDenganCadangan(BuildContext context, Future<bool> Function() buka, {String benda = 'Berkas'}) {
+  void coba() => unawaited(buka().catchError((Object _) => false));
+  coba();
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('$benda dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi.'),
+        duration: const Duration(seconds: 10),
+        // SnackBar beraksi bawaannya menetap sampai ditutup, dan ikut ke semua halaman.
+        persist: false,
+        action: SnackBarAction(label: 'Buka lagi', onPressed: coba),
+      ),
+    );
 }
 
 /// Buka tautan luar (materi, abstrak) setelah memberi peringatan dengan nama host. Tautan yang tidak lolos pemeriksaan
