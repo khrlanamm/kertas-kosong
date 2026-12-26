@@ -80,6 +80,25 @@ void main() {
       expect(nomorBerurutan('{n}/KK', 0, const {}), isEmpty);
     });
 
+    test('nomor yang hanya beda huruf besar kecil atau spasi dianggap nomor yang sama (A-203)', () {
+      expect(kunciNomorSertifikat('001/kk/ AK/2027'), kunciNomorSertifikat('001/KK/AK/2027'));
+      expect(kunciNomorSertifikat(' sem\u00a0002 '), 'SEM002');
+      for (final lain in ['01/KK/AK/2027', '001-KK-AK-2027', '001/KK/AK/2028']) {
+        expect(kunciNomorSertifikat(lain), isNot(kunciNomorSertifikat('001/KK/AK/2027')), reason: lain);
+      }
+      expect(nomorBerurutan('{n}/KK', 2, {'002/kk', '003 /KK'}), ['001/KK', '004/KK']);
+      const a = IsiSertifikat(uid: 'a', nomor: '001/KK', nama: 'A', peranLabel: 'Peserta');
+      expect(nomorGanda([a, a.salin(nomor: '001 /kk'), a.salin(nomor: '002/KK')]), {'001 /kk'});
+    });
+
+    test('pesan templat dan nomor menyebut syarat huruf depan dan belakangnya (A-203)', () {
+      for (final salah in ['/{n}/KK/2027', 'KK/{n}/']) {
+        expect(templatNomorSah(salah), isFalse, reason: salah);
+      }
+      expect(pesanTemplatNomor, endsWith('Awali dengan huruf, angka, atau {n}, dan jangan akhiri dengan / _ ( atau -.'));
+      expect(pesanNomorSertifikat, endsWith('diawali huruf atau angka, dan tidak diakhiri / _ ( atau -.'));
+    });
+
     test('nomorGanda dan galatIsiSertifikat', () {
       const a = IsiSertifikat(uid: 'a', nomor: '001', nama: 'A', peranLabel: 'Peserta');
       expect(nomorGanda([a, a.salin(), a.salin(nomor: '002')]), {'001'});
@@ -105,6 +124,27 @@ void main() {
       expect(pilihMinimalHadir(calon, 10), {'p1', 't1', 'f1'});
       expect(pilihMinimalHadir(calon, 0), {'p1', 'p2', 't1', 'f1'});
       expect(pilihMinimalHadir(calon, 13), {'t1', 'f1'});
+      expect(pilihMinimalHadir(calon, 0, kecuali: {'p2', 'f1'}), {'p1', 't1'});
+    });
+
+    test('dicabutPerCalon: yang paling akhir dicabut, hanya untuk yang belum punya sertifikat lagi, tanpa sertifikat tambahan (A-203)', () {
+      SertifikatAdmin cabut(String kode, String uid, int? hari, {bool tambahan = false}) => SertifikatAdmin(
+        kode: kode,
+        uid: uid,
+        status: StatusSertifikat.dicabut,
+        dicabut: hari == null ? null : DateTime.utc(2027, 5, hari),
+        tambahan: tambahan,
+      );
+      final h = dicabutPerCalon(calon, [
+        cabut('A', 'p1', 3),
+        cabut('B', 'p1', 9),
+        cabut('C', 'p1', null),
+        cabut('D', 'p3', 4),
+        cabut('E', 't1', 4, tambahan: true),
+        const SertifikatAdmin(kode: 'F', uid: 'p2'),
+        cabut('G', 'bukan-calon', 4),
+      ]);
+      expect({for (final e in h.entries) e.key: e.value.kode}, {'p1': 'B'});
     });
 
     test('isianAwal mengikuti urutan calon, memberi nomor dari templat, dan label peran bawaan', () {
@@ -175,6 +215,28 @@ void main() {
       final h = uraiTempelTautan('009/KK/2027,https://drive.google.com/a\n', daftar);
       expect(h.cocok, isEmpty);
       expect(h.tidakCocok, hasLength(1));
+    });
+
+    test('nomor yang beda huruf besar kecil atau spasi tetap dikenali, kecuali dimiliki dua sertifikat lama (A-203)', () {
+      final kembar = [...daftar, _s('4P5Q6R7S8T9V', '010/KK'), _s('4P5Q6R7S8T9W', '010/kk')];
+      final h = uraiTempelTautan(
+        '001 /kk/2027,https://drive.google.com/a\n'
+        '010/kk,https://drive.google.com/b\n'
+        '010/Kk,https://drive.google.com/c',
+        kembar,
+      );
+      expect([for (final c in h.cocok) (c.baris, c.sertifikat.kode)], [(1, '7K3M9QX2HC5V'), (2, '4P5Q6R7S8T9W')]);
+      expect(h.tidakCocok.single.alasan, contains('tidak ditemukan'), reason: 'tidak jelas milik yang mana');
+      // Baris pertama tanpa https:// tetap dilaporkan, bukan dikira judul kolom.
+      expect(uraiTempelTautan('001/kk/2027,drive.google.com/a', daftar).tidakCocok.single.alasan, contains('https://'));
+    });
+
+    test('sisa tempelan sebelumnya: baris pertamanya bukan judul kolom (A-203)', () {
+      const teks = '009/KK/2027,drive.google.com/a\n002/KK/2027,https://drive.google.com/b';
+      expect(uraiTempelTautan(teks, daftar).tidakCocok, isEmpty, reason: 'tempelan pertama: dikira judul kolom');
+      final h = uraiTempelTautan(teks, daftar, barisJudul: false);
+      expect([for (final t in h.tidakCocok) (t.baris, t.teks)], [(1, '009/KK/2027,drive.google.com/a')]);
+      expect([for (final c in h.cocok) c.baris], [2]);
     });
 
     test('baris yang tidak bisa dipakai diberi alasan', () {

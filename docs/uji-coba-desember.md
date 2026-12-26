@@ -196,7 +196,7 @@ Centang:
 
 Langkah:
 
-1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan). Ulangi lewat **Ubah Meet** dengan menempel `meet.google.com/abc-defg-hij` tanpa `https://`, lalu seluruh teks undangan dari Google Kalender.
+1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan). Ulangi lewat **Ubah Meet** dengan menempel `meet.google.com/abc-defg-hij` tanpa `https://`, lalu seluruh teks undangan dari Google Kalender. Bila ada, tempel juga undangan rapat Zoom berulang, yang memuat tautan kalender (berakhir dengan "ics") sebelum tautan rapatnya.
 2. Peserta memeriksa tombol **Buka Google Meet** pada tiga keadaan: sebelum 15 menit sebelum mulai, selama jendela aktif, dan setelah pertemuan selesai.
 3. Fasilitator menekan **Pasang rekaman** dan menempel tautan Google Drive, YouTube, atau rekaman Zoom, serta catatan pertemuan.
 4. Akun yang terdaftar di program bimbel lain (boleh masih menunggu keputusan) membuka halaman pertemuan lewat alamatnya. Lalu akun yang belum mendaftar ke program apa pun membuka alamat yang sama.
@@ -208,12 +208,13 @@ Hasil yang diharapkan:
 
 - Tombol Meet aktif mulai 15 menit sebelum mulai sampai selesai, dengan keterangan "Tombol aktif 15 menit sebelum kelas dimulai." dan "Kelas ini sudah selesai." di luar jendela itu.
 - Rekaman terlihat oleh anggota program lain; tautan Meet tidak. Akun tanpa program dialihkan ke Daftar program.
-- Tempelan di langkah 1 tersimpan sebagai `https://meet.google.com/abc-defg-hij`.
+- Tempelan di langkah 1 tersimpan sebagai `https://meet.google.com/abc-defg-hij`. Dari undangan Zoom berulang yang tersimpan adalah tautan rapatnya, bukan tautan kalendernya.
 - Sesudah langkah 5, kartu fasilitator menulis "Belum dipasang" dan peserta membaca "Tautan belum dipasang fasilitator."
 - Sesudah langkah 6, tombol peserta bernama **Buka Zoom**, dan rekaman pertemuan yang catatannya diubah tetap ada.
 - Pada langkah 7 dialog menulis "Koneksi terputus. Perubahan ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini." dengan tombol **Tutup**; sesudah tersambung perubahannya tersimpan.
-- Negatif, tautan Meet yang ditolak: `https://meet.google.com` dan `https://zoom.us` tanpa ruang, `https://meet.google.com.evil.example/x`, `https://evilzoom.us/j/1`, dan `https://meet.google.com@evil.example`. Tautan yang berawalan `http://` tidak ditolak, tetapi disimpan sebagai `https://`.
+- Negatif, tautan Meet yang ditolak: `https://meet.google.com` dan `https://zoom.us` tanpa ruang, tautan kalender dari undangan Zoom, `https://meet.google.com.evil.example/x`, `https://evilzoom.us/j/1`, dan `https://meet.google.com@evil.example`. Tautan yang berawalan `http://` tidak ditolak, tetapi disimpan sebagai `https://`.
 - Negatif, tautan rekaman yang ditolak: tautan Meet atau Zoom rapat (bukan rekaman), host `docs.google.com`, dan halaman depan seperti `https://drive.google.com`. Yang diterima: `drive.google.com`, `youtube.com`, `youtu.be`, dan `us02web.zoom.us` dengan jalur rekaman.
+- Tempelan Zoom yang menyebut "Passcode" atau "Kode sandi" di luar tautannya ditolak dengan pesan yang menyebut kode sandi, di dialog Meet dan rekaman. Sesudah yang tersisa hanya tautannya, simpanannya diterima.
 - Catatan pertemuan yang memuat tautan Meet atau Zoom ditolak.
 
 Centang:
@@ -520,7 +521,7 @@ Langkah:
 5. Admin menyalakan **Sertifikat bisa dibuka** dan menekan **Simpan**. Peserta pertama menekan **Isi survei dulu**, mengirim survei, lalu menekan **Buka sertifikat**.
 6. Di ponsel yang belum login, pindai salah satu gambar QR dari berkas ZIP dengan kamera.
 7. Di ponsel itu, buka `/v`, ketik kode sertifikat dengan huruf kecil dan spasi, lalu tekan **Periksa**. Ulangi dengan kode yang diubah satu hurufnya.
-8. Admin menekan **Cabut** pada sertifikat peserta kedua dengan alasan, lalu memindai QR peserta kedua lagi.
+8. Admin mencari peserta kedua di tab **Daftar**, menekan **Cabut** pada sertifikatnya dengan alasan, lalu memindai QR peserta kedua lagi. Sesudah itu admin membuka tab **Siapkan**.
 9. Admin menekan **Tambah sertifikat tambahan**, mengisi nama pemateri contoh, memilih **Pemateri**, menekan **Simpan** tanpa mencentang persetujuan, lalu mencentang **Orang ini setuju namanya tampil di halaman verifikasi** dan menekan **Simpan dan tambah lagi**. Di dialog berikutnya, admin mengisi nama MC contoh, menekan **Sambungkan ke akun**, memilih akun uji yang tidak terdaftar di program, mencentang persetujuan, lalu menekan **Simpan**.
 10. Admin menempel tautan PDF contoh untuk nomor MC lewat **Tempel tautan**. Akun uji itu membuka **Sertifikat saya**, lalu menekan **Buka sertifikat**.
 11. Di ponsel yang belum login, buka `/v/<kode>` sertifikat pemateri. Admin lalu menekan **Hapus** pada sertifikat pemateri, dan halaman yang sama dimuat ulang.
@@ -530,10 +531,10 @@ Hasil yang diharapkan:
 - Langkah 2: nomor mulai 001/UJI/2026 dan tidak ada nomor ganda. Peserta yang hadir kurang dari satu kali tidak tercentang.
 - Langkah 3: CSV berpemisah koma dan terbuka rapi di Google Sheets. ZIP berisi satu PNG per sertifikat yang terbaca kamera ponsel. Pratinjau tempel menyebut satu baris cocok.
 - Langkah 4: kartu sertifikat tampil, tetapi menjelaskan bahwa sertifikat belum bisa dibuka.
-- Langkah 5: formulir survei terbuka dari tombol itu. Setelah terkirim, PDF terbuka di tab baru (atau lewat **Buka lagi** bila tab baru ditahan).
+- Langkah 5: formulir survei terbuka dari tombol itu. Setelah terkirim, PDF terbuka di tab baru (atau lewat **Buka lagi** bila tab baru ditahan). Di tab **Daftar**, sertifikatnya lalu berlabel **Sudah dibuka**.
 - Langkah 6: halaman verifikasi terbuka tanpa diminta login, menampilkan **Sertifikat sah** dengan nomor, nama, peran, program, dan tanggal terbit, tanpa menu akun dan tanpa popup kabar.
 - Langkah 7: kode yang benar membuka hasil yang sama. Kode yang diubah menampilkan **Dokumen tidak ditemukan**.
-- Langkah 8: halaman menampilkan **Sertifikat dicabut** dengan tanggal, tanpa alasan. Peserta kedua tidak bisa membuka berkasnya.
+- Langkah 8: halaman menampilkan **Sertifikat dicabut** dengan tanggal, tanpa alasan. Peserta kedua tidak bisa membuka berkasnya. Di tab **Siapkan** barisnya menulis bahwa sertifikatnya pernah dicabut, dan ia tidak tercentang sendiri.
 - Langkah 9: **Simpan** tanpa centang ditolak dengan pesan persetujuan. Nomor terisi otomatis melanjutkan nomor peserta. Kedua sertifikat tampil berlabel **Tambahan**; yang kedua menyebut akun tersambung.
 - Langkah 10: kartu sertifikat MC tampil di akun uji tanpa survei, dan PDF terbuka. Akun uji tidak muncul di daftar pendaftar program.
 - Langkah 11: sebelum dihapus, halaman menampilkan **Sertifikat sah** dengan peran **Pemateri**. Setelah dihapus, halaman menampilkan **Dokumen tidak ditemukan**.

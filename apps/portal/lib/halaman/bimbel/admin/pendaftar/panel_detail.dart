@@ -111,6 +111,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       _sibuk = true;
       _info = null;
     });
+    final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
     try {
       // Alasan yang sudah diketik ikut tersimpan lebih dulu: setelah ditolak, pendaftar pindah daftar dan kotaknya dibangun ulang.
       // Bentrok dengan catatan admin lain diperiksa lebih dulu, supaya tidak ada satu pun yang terkirim sebelum dipilih.
@@ -126,7 +127,6 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
         return;
       }
       if (!mounted) return;
-      final segarkanKesiapan = penyegarKesiapan(context, widget.programId);
       final hasil = await ref.read(fungsiBimbelProvider).putuskan(widget.programId, [k]);
       final r = ringkasKeputusan(aksi, hasil, [d.uid], (_) => d.nama);
       if (r.galat.isEmpty) segarkanKesiapan();
@@ -139,7 +139,9 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       _kabar('${berhasil ?? '$aksi: ${d.nama} berhasil.'}$catatan');
       if (lanjut) _lanjutKe(d.uid);
     } catch (e) {
-      _kabar(GalatBimbel.dari(e).pesan, galat: true);
+      final galat = GalatBimbel.dari(e);
+      if (galat.jawabanHilang) segarkanKesiapan();
+      _kabar(galat.pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -249,7 +251,9 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('Data ${d.nama} dihapus.'), behavior: SnackBarBehavior.floating));
     } catch (e) {
-      _kabar(GalatBimbel.dari(e).pesan, galat: true);
+      final galat = GalatBimbel.dari(e);
+      if (galat.jawabanHilang) segarkanKesiapan();
+      _kabar(galat.pesan, galat: true);
       if (mounted) setState(() => _sibuk = false);
     }
   }

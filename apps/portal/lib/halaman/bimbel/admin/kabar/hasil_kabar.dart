@@ -42,14 +42,25 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
   bool _memuat = false;
   bool _mengunduh = false;
 
-  /// `jumlahJawaban` kabarnya saat [_hasil] diminta. Bukan hitungan di [_hasil]: keduanya bisa berbeda terus, mis. karena jawaban
-  /// akun yang sudah dihapus.
+  /// `jumlahJawaban` kabarnya yang sudah termasuk di [_hasil]; berbeda dari itu berarti ada jawaban baru. Mulanya hitungan kabar saat
+  /// [_hasil] diminta, yang bisa salah (mis. masih menghitung jawaban akun yang sudah dihapus). Server membetulkannya sesudah
+  /// menjawab, dan hitungan yang sudah sama dengan [_hasil] dipakai sebagai gantinya ([_cocokkanHitungan]).
   int _jumlahSaatMuat = 0;
 
   @override
   void initState() {
     super.initState();
     unawaited(_muat());
+  }
+
+  @override
+  void didUpdateWidget(HasilKabarAdmin lama) {
+    super.didUpdateWidget(lama);
+    _cocokkanHitungan();
+  }
+
+  void _cocokkanHitungan() {
+    if (widget.kabar.jumlahJawaban == _hasil?.jumlahJawaban) _jumlahSaatMuat = widget.kabar.jumlahJawaban;
   }
 
   /// Muat hasil dari server; null bila gagal, dengan sebabnya di layar.
@@ -65,6 +76,7 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
         setState(() {
           _hasil = h;
           _jumlahSaatMuat = jumlah;
+          _cocokkanHitungan();
         });
       }
       return h;

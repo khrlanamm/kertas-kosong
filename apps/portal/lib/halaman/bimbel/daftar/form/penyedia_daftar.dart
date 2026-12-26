@@ -24,7 +24,7 @@ final pendaftarSayaProvider = StreamProvider.family<PendaftarProgram?, String>((
     yield null;
     return;
   }
-  yield* tandaiGalatPertama(ref.watch(repoBimbelProvider).pantauPendaftarSaya(pid, user.uid));
+  yield* tandaiGalatPertama(ref.watch(repoBimbelProvider).pantauPendaftarSaya(pid, user.uid), uid: user.uid);
 }, retry: _tanpaUlang);
 
 /// Galat yang berarti "program ini tidak ada untukmu": rules menolak membaca program draf atau yang sedang dihapus.

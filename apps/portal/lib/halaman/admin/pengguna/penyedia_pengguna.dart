@@ -9,6 +9,7 @@ import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider, r
 import '../../../layanan/bimbel/fungsi_bimbel.dart' show FungsiBimbel;
 import '../../../layanan/bimbel/hasil_fungsi.dart' show FotoAkunAdmin;
 import '../../../util/admin/data_pengguna.dart' show FilterPengguna;
+import '../../../util/bimbel/jam_server.dart' show jamPerangkatProvider;
 
 // Provider menu Pengguna (A-182). Semua bisa di-override di tes.
 
@@ -17,6 +18,13 @@ final semuaPendaftaranAdminProvider = FutureProvider.autoDispose<List<PendaftarP
   (ref) => ref.watch(repoBimbelProvider).ambilSemuaPendaftaran(),
   retry: (_, _) => null,
 );
+
+/// Jam perangkat ini saat [semuaPendaftaranAdminProvider] selesai dibaca; null selama dibaca dan bila gagal. Pendaftaran yang masuk
+/// sesudahnya tidak datang sendiri, jadi waktunya ditulis di layar.
+final waktuBacaPendaftaranProvider = Provider.autoDispose<DateTime?>((ref) {
+  final baca = ref.watch(semuaPendaftaranAdminProvider);
+  return baca.isLoading || baca.hasError ? null : ref.read(jamPerangkatProvider)();
+});
 
 /// Kata cari dan filter menu Pengguna. Diingat selama portal terbuka, supaya daftarnya masih sama sesudah admin membuka satu
 /// pendaftaran lalu kembali; kosong lagi sesudah keluar atau berganti akun. Sengaja tidak ditulis di alamat halaman: nama dan

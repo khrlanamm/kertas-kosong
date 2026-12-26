@@ -202,7 +202,9 @@ void main() {
   testWidgets('tanpa asal http(s) (mis. di tes) tautan berupa jalur saja; seminar memakai halaman program', (tester) async {
     await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programDraf())));
     expect(find.text('/program/prog-uji-2027/daftar/peserta'), findsOneWidget);
-    expect(find.text('Tautan baru bisa dipakai peserta setelah program diterbitkan.'), findsOneWidget);
+    expect(find.text('Tautan ini baru bisa dipakai setelah program diterbitkan.'), findsOneWidget);
+    await _bukaTab(tester, 'tentor');
+    expect(find.text('Tautan ini baru bisa dipakai setelah program diterbitkan.'), findsOneWidget);
     await pasangLangkah(tester, (r) => LangkahPendaftaran(konteks: r.konteks(programSeminar())));
     expect(find.text('/program/seminar-1'), findsOneWidget);
     expect(jalurTautanDaftar(programSeminar(), PeranProgram.peserta), '/program/seminar-1');

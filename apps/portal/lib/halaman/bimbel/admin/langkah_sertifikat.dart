@@ -145,7 +145,9 @@ class _LangkahSertifikatState extends ConsumerState<LangkahSertifikat> {
             nada: Nada.info,
             pesan:
                 'Ingin peserta mengisi survei dulu? Buat formulir di langkah Kabar dan nyalakan "Wajib diisi sebelum sertifikat dibuka". '
-                'Pemegang yang belum mengisinya diminta mengisi survei saat menekan Buka sertifikat.',
+                'Pemegang yang belum mengisinya diminta mengisi survei saat menekan Buka sertifikat. '
+                'Terbitkan surveinya sebelum menyalakan sakelar di atas: orang yang sudah pernah membuka sertifikatnya tidak diminta '
+                'mengisi survei yang terbit sesudahnya.',
           ),
         ],
       ),

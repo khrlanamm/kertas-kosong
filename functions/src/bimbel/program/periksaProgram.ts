@@ -75,7 +75,7 @@ export const PESAN_KUOTA = pesanKuota("peserta");
 export const pesanJenjangKosong = (peran: string): string =>
   `Centang status yang boleh mendaftar sebagai ${peran} sebelum program diterbitkan.`;
 export const PESAN_SERTIFIKAT_BENTUK = "Pengaturan sertifikat tidak sah.";
-export const PESAN_SERTIFIKAT_TEMPLAT = `Templat nomor sertifikat harus memuat tepat satu {n} (nomor urut), paling panjang ${BATAS.sertifikatTemplatMaks} karakter, dan hanya huruf, angka, spasi, atau . / _ ( ) -.`;
+export const PESAN_SERTIFIKAT_TEMPLAT = `Templat nomor sertifikat harus memuat tepat satu {n} (nomor urut), paling panjang ${BATAS.sertifikatTemplatMaks} karakter, dan hanya huruf, angka, spasi, atau . / _ ( ) -. Awali dengan huruf, angka, atau {n}, dan jangan akhiri dengan / _ ( atau -.`;
 
 const OFFSET_WIB_MS = 7 * 3_600_000;
 const ID_DITAMPILKAN = 5;

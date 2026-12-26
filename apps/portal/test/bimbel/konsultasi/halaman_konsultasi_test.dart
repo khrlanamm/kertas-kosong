@@ -443,6 +443,15 @@ void main() {
       expect(repo.alumniDibaca, 0);
     });
 
+    testWidgets('fitur ditutup sesudah programnya selesai: tidak disuruh mengecek lagi nanti (A-203)', (tester) async {
+      final repo = _Repo();
+      await _pasang(tester, repo: repo, program: programUji(status: StatusProgram.selesai));
+      expect(find.text('Konsultasi Jurusan sudah ditutup'), findsOneWidget);
+      expect(find.text('Program ini sudah selesai, dan halaman ini tidak dibuka lagi untuk anggotanya.'), findsOneWidget);
+      expect(find.textContaining('Cek lagi nanti'), findsNothing);
+      expect(repo.alumniDibaca, 0);
+    });
+
     testWidgets('seminar diterima tanpa keanggotaan: penunjuk ditulis dulu, lalu direktori dan pesan pembuka seminar', (tester) async {
       final repo = _Repo();
       final ling = await _pasang(tester, repo: repo, tanpaAnggota: true, programTerbit: [_seminar()], pendaftaranKabar: [_daftarSeminar()]);

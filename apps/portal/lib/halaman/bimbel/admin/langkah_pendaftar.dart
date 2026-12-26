@@ -193,12 +193,14 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       });
       _pesan(r.kalimat, galat: !r.semuaBerhasil);
     } catch (e) {
+      final galat = GalatBimbel.dari(e);
+      if (galat.jawabanHilang) segarkanKesiapan();
       if (!mounted) return;
       setState(() {
-        _kabar = GalatBimbel.dari(e).pesan;
+        _kabar = galat.pesan;
         _kabarGalat = true;
       });
-      _pesan(GalatBimbel.dari(e).pesan, galat: true);
+      _pesan(galat.pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
@@ -357,13 +359,14 @@ class _LangkahPendaftarState extends ConsumerState<LangkahPendaftar> {
       });
       _pesan(pesan);
     } catch (e) {
+      final galat = GalatBimbel.dari(e);
+      if (galat.jawabanHilang) segarkanKesiapan();
       if (!mounted) return;
-      final pesan = GalatBimbel.dari(e).pesan;
       setState(() {
-        _kabar = pesan;
+        _kabar = galat.pesan;
         _kabarGalat = true;
       });
-      _pesan(pesan, galat: true);
+      _pesan(galat.pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }

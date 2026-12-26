@@ -13,6 +13,7 @@ import 'package:portal/data/bimbel/providers_kabar.dart';
 import 'package:portal/data/bimbel/providers_konsultasi.dart' show seminarKonsultasiSayaProvider;
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
+import 'package:portal/halaman/bimbel/banksoal/penyedia_bank.dart' show bankSoalSayaProvider;
 import 'package:portal/halaman/bimbel/beranda/halaman_beranda.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_arsip.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_daftar.dart';
@@ -22,6 +23,7 @@ import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart' show dataSayaProvider;
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/layanan/repo.dart';
 
 import '../halaman/bantu_tryout_siswa.dart' show ujianContoh;
 import 'bantu/bantu_seminar.dart';
@@ -36,33 +38,53 @@ import 'daftar/bantu_daftar.dart' show aturLayar, penggunaLengkap, pendaftarStat
 
 const _a = 'uid-a';
 const _b = 'uid-b';
-const _galat = GalatBimbel(kode: 'unavailable', pesan: 'Bacaan untuk B gagal.');
+const _pesanGagal = 'Bacaan untuk B gagal.';
+
+/// Selalu objek baru, seperti galat Firestore: tandanya menempel di objek galatnya, jadi galat yang dipakai bersama menutupi provider
+/// yang tidak menandai galatnya sendiri.
+GalatBimbel _galat() => GalatBimbel(kode: 'unavailable', pesan: _pesanGagal);
 
 /// Pendaftaran A di seminar contoh: diterima dan sudah hadir atau belum.
 Pendaftar _ringkas(String programId, {StatusPendaftar status = StatusPendaftar.diterima, bool hadir = false}) =>
     Pendaftar(uid: _a, programId: programId, email: 'a@contoh.id', status: status, data: penggunaLengkap(), peran: 'peserta', sudahHadir: hadir);
 
-/// Dua akun yang bergantian. Data A terisi; pembacaan milik B ditahan sampai [jawabB] dipanggil.
-class _Dunia {
-  _Dunia({required this.repo, this.kabarA = const [], this.sesiA = const []});
+/// `Repo` palsu: hanya pendaftaran dan sesi tryout, supaya providernya yang asli ikut diuji (A10-t05).
+class _RepoAkun implements Repo {
+  _RepoAkun(this.kabarA, this.sesiA);
 
-  final FakeRepoBimbel repo;
   final List<Pendaftar> kabarA;
   final List<Sesi> sesiA;
+  final StreamController<List<Pendaftar>> kabarB = StreamController<List<Pendaftar>>.broadcast();
+  final StreamController<List<Sesi>> sesiB = StreamController<List<Sesi>>.broadcast();
+
+  @override
+  Stream<List<Pendaftar>> pantauPendaftaranSaya(String uid) => uid == _a ? Stream.value(kabarA) : kabarB.stream;
+
+  @override
+  Stream<List<Sesi>> pantauSesiSaya(String uid) => uid == _a ? Stream.value(sesiA) : sesiB.stream;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Dua akun yang bergantian. Data A terisi; pembacaan milik B ditahan sampai [jawabB] dipanggil.
+class _Dunia {
+  _Dunia({required this.repo, List<Pendaftar> kabarA = const [], List<Sesi> sesiA = const []}) : _repoAkun = _RepoAkun(kabarA, sesiA);
+
+  final FakeRepoBimbel repo;
+  final _RepoAkun _repoAkun;
   final StreamController<User?> _auth = StreamController<User?>.broadcast();
-  final StreamController<List<Pendaftar>> _kabarB = StreamController<List<Pendaftar>>.broadcast();
-  final StreamController<List<Sesi>> _sesiB = StreamController<List<Sesi>>.broadcast();
   User? _akun = UserPalsu(_a);
 
-  void jawabB(List<Pendaftar> daftar) => _kabarB.add(daftar);
+  void jawabB(List<Pendaftar> daftar) => _repoAkun.kabarB.add(daftar);
 
   /// Semua bacaan pertama milik B di program contoh gagal.
   void gagalB() {
     for (final pid in [idProgramContoh, idSeminar]) {
-      repo.gagal(KunciRepo.pendaftarSaya(pid, _b), _galat);
+      repo.gagal(KunciRepo.pendaftarSaya(pid, _b), _galat());
     }
-    _kabarB.addError(_galat);
-    _sesiB.addError(_galat);
+    _repoAkun.kabarB.addError(_galat());
+    _repoAkun.sesiB.addError(_galat());
   }
 
   void keluar() => _auth.add(_akun = null);
@@ -75,10 +97,7 @@ class _Dunia {
       yield* _auth.stream;
     }),
     penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(penggunaLengkap())),
-    pendaftaranKabarSayaProvider.overrideWith(
-      (ref) => alirAkun(ref, () => ref.watch(uidAktifProvider) == _a ? Stream.value(kabarA) : _kabarB.stream),
-    ),
-    sesiSayaProvider.overrideWith((ref) => alirAkun(ref, () => ref.watch(uidAktifProvider) == _a ? Stream.value(sesiA) : _sesiB.stream)),
+    repoProvider.overrideWithValue(_repoAkun),
     ujianTerbitProvider.overrideWith((ref) => Stream.value([ujianContoh])),
   ];
 }
@@ -100,7 +119,8 @@ Future<GoRouter> _pasang(WidgetTester tester, _Dunia dunia) async {
     ],
   );
   addTearDown(router.dispose);
-  await tester.pumpWidget(ProviderScope(overrides: dunia.overrides, child: MaterialApp.router(routerConfig: router)));
+  // Tanpa percobaan ulang otomatis, seperti di main.dart.
+  await tester.pumpWidget(ProviderScope(retry: (_, _) => null, overrides: dunia.overrides, child: MaterialApp.router(routerConfig: router)));
   await tester.pumpAndSettle();
   return router;
 }
@@ -172,24 +192,45 @@ void main() {
       repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja'), seminar: pendaftarSeminar(uid: _a, nama: 'Akun A')),
       kabarA: [_ringkas(idProgramContoh, status: StatusPendaftar.ditolak), _ringkas(idSeminar)],
     );
-    await _bergantian(tester, dunia, '/daftar', find.textContaining(RegExp('Catatan untuk A saja|Kamu sudah terdaftar|Terdaftar')), gagal: false);
+    await _bergantian(tester, dunia, '/daftar', find.textContaining(RegExp('Catatan untuk A saja|^Diterima\$')), gagal: false);
     dunia.jawabB([_ringkas(idSeminar)]);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('seminar-$idSeminar')), findsOneWidget, reason: 'sesudah dijawab, milik B sendiri tampil');
   });
 
-  testWidgets('beranda pendaftar: bacaan pertama untuk B gagal (A9-t01)', (tester) async {
-    final dunia = _Dunia(
-      repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja'), seminar: pendaftarSeminar(uid: _a, nama: 'Akun A')),
-      kabarA: [_ringkas(idProgramContoh, status: StatusPendaftar.ditolak), _ringkas(idSeminar)],
-    );
-    await _bergantian(tester, dunia, '/daftar', find.textContaining(RegExp('Catatan untuk A saja|Kamu sudah terdaftar|Terdaftar')));
+  // Satu per satu: kartu bimbel dan baris seminar dibaca dari provider yang berbeda.
+  for (final (bagian, milikA) in [('kartu bimbel', find.textContaining('Catatan untuk A saja')), ('baris seminar', find.text(StatusPendaftar.diterima.label))]) {
+    testWidgets('beranda pendaftar, $bagian: bacaan pertama untuk B gagal (A9-t01)', (tester) async {
+      final dunia = _Dunia(
+        repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja'), seminar: pendaftarSeminar(uid: _a, nama: 'Akun A')),
+        kabarA: [_ringkas(idProgramContoh, status: StatusPendaftar.ditolak), _ringkas(idSeminar)],
+      );
+      await _bergantian(tester, dunia, '/daftar', milikA);
+    });
+  }
+
+  testWidgets('akun yang sama: status pendaftaran tetap tampil bila pendengarnya putus dan Coba lagi gagal lagi (A10-t04)', (tester) async {
+    final dunia = _Dunia(repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja')));
+    final router = await _pasang(tester, dunia);
+    router.go('/daftar');
+    await tester.pumpAndSettle();
+    dunia.repo.gagal(KunciRepo.pendaftarSaya(idProgramContoh, _a), _galat());
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      expect(find.text('Status pendaftaranmu belum bisa dimuat.'), findsOneWidget);
+      expect(find.textContaining('Catatan untuk A saja'), findsOneWidget, reason: 'sesudah $i kali Coba lagi');
+      expect(find.text('Coba lagi'), findsOneWidget);
+      await tester.ensureVisible(find.text('Coba lagi'));
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('Catatan untuk A saja'), findsOneWidget);
   });
 
   testWidgets('formulir pendaftaran: hasil dan catatan untuk A tidak dipakai untuk B (A9-t01)', (tester) async {
     final dunia = _Dunia(repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja')));
     await _bergantian(tester, dunia, '/program/$idProgramContoh/daftar/peserta', find.textContaining('Catatan untuk A saja'));
-    expect(find.text(_galat.pesan), findsOneWidget);
+    expect(find.text(_pesanGagal), findsOneWidget);
   });
 
   testWidgets('absen seminar: kehadiran A tidak tampil sebagai kehadiran B', (tester) async {
@@ -265,7 +306,7 @@ void main() {
     expect(c.read(dataSayaProvider).soalBank.hasValue, isFalse);
     expect(c.read(dataSayaProvider).soalBank.isLoading, isTrue);
 
-    repo.gagal(KunciRepo.bankSoalSaya(_b), _galat);
+    repo.gagal(KunciRepo.bankSoalSaya(_b), _galat());
     await tunggu();
     expect(c.read(dataSayaProvider).soalBank.hasError, isTrue);
     expect(c.read(dataSayaProvider).soalBank.hasValue, isFalse);
@@ -279,8 +320,12 @@ void main() {
     addTearDown(c.dispose);
     c.listen(dataSayaProvider, (_, _) {});
     await pumpEventQueue();
-    // Galat baru, bukan `_galat`: penandanya menempel di objek galatnya.
-    repo.gagal(KunciRepo.bankSoalSaya(_a), Exception('putus'));
+    repo.gagal(KunciRepo.bankSoalSaya(_a), _galat());
+    await pumpEventQueue();
+    expect(c.read(dataSayaProvider).soalBank.hasError, isTrue);
+    expect(c.read(dataSayaProvider).soalBank.value, hasLength(1));
+    // Coba lagi yang gagal juga: isinya tetap milik akun yang sama (A10-t04).
+    c.invalidate(bankSoalSayaProvider);
     await pumpEventQueue();
     expect(c.read(dataSayaProvider).soalBank.hasError, isTrue);
     expect(c.read(dataSayaProvider).soalBank.value, hasLength(1));

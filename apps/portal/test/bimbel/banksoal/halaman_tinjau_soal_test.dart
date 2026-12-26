@@ -7,7 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/model.dart' show Soal, Subtes, TipeSoal, Ujian;
-import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda, galatTulisTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/bilah_nomor.dart';
 import 'package:portal/widget/editor_konten.dart';
@@ -845,6 +845,46 @@ void main() {
       expect(t.payload['catatanAdmin'], 'Pembahasan perlu diperjelas.');
       expect(t.payload['ditinjauOleh'], uidAdminContoh);
       expect(find.text('Permintaan revisi dikirim ke penulis.'), findsOneWidget);
+    });
+
+    testWidgets('ditolak server: dialognya terbuka lagi dengan catatan dan pesan galatnya, lalu bisa dikirim ulang (A-203)', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: _semua);
+      final dialog = find.byType(AlertDialog);
+      h.tulis.galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+      await tester.tap(tombolBank('Minta revisi'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Pembahasan perlu diperjelas.');
+      await tester.tap(tombolBank('Kirim revisi'));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: dialog, matching: find.textContaining('Kamu tidak punya izin untuk melakukan ini.')), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Pembahasan perlu diperjelas.');
+      expect(find.byType(SnackBar), findsNothing, reason: 'pesan bawah layar tertutup dialog');
+
+      // Catatan yang ditolak belum tersimpan di mana pun.
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.text('Batal').last);
+      await tester.pumpAndSettle();
+
+      h.tulis.galat = null;
+      await tester.tap(tombolBank('Kirim revisi'));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(h.tulis.tulisan.single.payload['catatanAdmin'], 'Pembahasan perlu diperjelas.');
+      expect(find.text('Permintaan revisi dikirim ke penulis.'), findsOneWidget);
+    });
+
+    testWidgets('tertunda karena koneksi: dialognya tidak dibuka lagi, karena catatannya terkirim sendiri (A-203)', (tester) async {
+      final h = await _pasang(tester, 'd1', soal: _semua);
+      h.tulis.galat = GalatTertunda(Completer<void>().future);
+      await tester.tap(tombolBank('Minta revisi'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Pembahasan perlu diperjelas.');
+      await tester.tap(tombolBank('Kirim revisi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.textContaining(galatTulisTertunda.pesan), findsOneWidget);
     });
 
     testWidgets('batal tidak menulis apa pun', (tester) async {

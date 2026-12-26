@@ -3,7 +3,7 @@
  * jam, tanpa keacakan sendiri: byte acak dan waktu disuntikkan pemanggil, supaya semuanya bisa diuji di
  * test/unit/sertifikat-murni.test.mjs.
  */
-import { anggotaDariPendaftar, msDari, peranPendaftar, sasaranCocok, sasaranDari, type Anggota } from "../kabar/murni.js";
+import { anggotaDariPendaftar, msDari, sasaranCocok, sasaranDari, type Anggota } from "../kabar/murni.js";
 import {
   ALFABET_KODE_SERTIFIKAT,
   BATAS,
@@ -187,6 +187,14 @@ export function daftarCalon(
   return hasil;
 }
 
+/**
+ * Pembanding nomor di satu program: huruf besar kecil dan spasi tidak membedakan nomor (A-203). Dipakai hanya untuk
+ * membandingkan; nomor yang disimpan tetap seperti yang diketik. Sama dengan `kunciNomorSertifikat` di portal.
+ */
+export function kunciNomor(nomor: string): string {
+  return nomor.toUpperCase().replace(/\s+/g, "");
+}
+
 export interface ButirSiapkan {
   uid: string;
   nomor: string;
@@ -204,7 +212,8 @@ export interface RencanaSiapkan {
 /**
  * Putuskan per butir: pendaftar harus diterima (`bukanAnggota`), seminar harus sudah hadir (`belumHadir`), belum punya
  * sertifikat aktif di program ini (`sudahAda`), dan nomornya belum dipakai sertifikat mana pun di program ini, termasuk yang
- * dicabut (`nomorDipakai`). Butir dinilai berurutan; nomor ganda di dalam satu daftar ditolak skema masukan.
+ * dicabut (`nomorDipakai`). Nomor dibandingkan lewat `kunciNomor`. Butir dinilai berurutan; nomor yang persis sama di dalam
+ * satu daftar ditolak skema masukan.
  */
 export function rencanaSiapkan(
   jenis: JenisProgram,
@@ -213,7 +222,7 @@ export function rencanaSiapkan(
   ada: readonly SertifikatAda[],
 ): RencanaSiapkan {
   const aktif = aktifPerUid(ada);
-  const nomorDipakai = new Set(ada.map((s) => s.nomor));
+  const nomorDipakai = new Set(ada.map((s) => kunciNomor(s.nomor)));
   const hasil: RencanaSiapkan = { buat: [], dilewati: [] };
   for (const b of daftar) {
     const data = pendaftar.get(b.uid);
@@ -222,12 +231,12 @@ export function rencanaSiapkan(
     if (anggota === null) alasan = "bukanAnggota";
     else if (jenis === "seminar" && !sudahHadirSeminar(data)) alasan = "belumHadir";
     else if (aktif.has(b.uid)) alasan = "sudahAda";
-    else if (nomorDipakai.has(b.nomor)) alasan = "nomorDipakai";
+    else if (nomorDipakai.has(kunciNomor(b.nomor))) alasan = "nomorDipakai";
     if (alasan !== null || anggota === null) {
       hasil.dilewati.push({ uid: b.uid, alasan: alasan ?? "bukanAnggota" });
       continue;
     }
-    nomorDipakai.add(b.nomor);
+    nomorDipakai.add(kunciNomor(b.nomor));
     hasil.buat.push({ ...b, peran: anggota.peran, kelas: anggota.kelas });
   }
   return hasil;
@@ -267,7 +276,8 @@ export function galatProgramSertifikat(program: Record<string, unknown>): string
  * sertifikat anggota). Null bila boleh dibuat.
  */
 export function galatNomorTambahan(nomor: string, ada: readonly SertifikatAda[]): string | null {
-  return ada.some((s) => s.nomor === nomor) ? GALAT_NOMOR_DIPAKAI : null;
+  const kunci = kunciNomor(nomor);
+  return ada.some((s) => kunciNomor(s.nomor) === kunci) ? GALAT_NOMOR_DIPAKAI : null;
 }
 
 /** Isi dokumen `sertifikat` tambahan (tanpa stempel waktu; pemanggil menambah `dibuat`, `diperbarui`, `persetujuanTampil`). */
@@ -340,14 +350,6 @@ export function surveiDilewati(sertifikat: Record<string, unknown>, program: Rec
   if (msDari(sertifikat.syaratTerpenuhi) !== null) return true;
   if (program === null || program.status === "dihapus") return true;
   return msDari(program.dataDihapus) !== null;
-}
-
-/** Anggota untuk sasaran survei: pendaftaran yang sekarang, atau peran dan kelas yang disalin ke sertifikat. */
-export function anggotaSertifikat(pendaftar: Record<string, unknown> | undefined, sertifikat: Record<string, unknown>): Anggota {
-  const sekarang = anggotaDariPendaftar(pendaftar);
-  if (sekarang !== null) return sekarang;
-  const peran = peranPendaftar(sertifikat.peran) ?? "peserta";
-  return { peran, kelas: peran === "peserta" && typeof sertifikat.kelas === "string" ? sertifikat.kelas : null };
 }
 
 /**

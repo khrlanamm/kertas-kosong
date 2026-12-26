@@ -282,8 +282,17 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   /// Jalankan satu tindakan tulis dengan penanganan sibuk dan galat. True bila berhasil dan soal yang sama masih terbuka: Back
   /// peramban bisa mengganti soal selagi menunggu, dan pemanggil tidak boleh menutup atau memindahkan soal yang lain. [pergi]:
   /// pemanggil menutup halaman ini setelahnya ([_tutupSelesai]), jadi tombolnya tetap mati. [tunggu]: tetap terkunci bila koneksinya
-  /// terputus ([_tertunda]), untuk tulisan yang membuat dokumen baru; tindakan lain aman diulang.
-  Future<bool> _jalankan(Future<void> Function() kerja, String sukses, String gagal, {bool pergi = false, bool tunggu = false}) async {
+  /// terputus ([_tertunda]), untuk tulisan yang membuat dokumen baru; tindakan lain aman diulang. [ditolak]: penerima pesan galatnya
+  /// bila tulisannya tidak jadi, untuk dialog yang dibuka lagi; tanpa itu, dan bila tulisannya masih tertunda, pesannya tampil di
+  /// bawah layar.
+  Future<bool> _jalankan(
+    Future<void> Function() kerja,
+    String sukses,
+    String gagal, {
+    bool pergi = false,
+    bool tunggu = false,
+    void Function(String pesan)? ditolak,
+  }) async {
     if (_sibuk) return false;
     final giliran = _giliran;
     setState(() => _sibuk = true);
@@ -317,6 +326,10 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
       if (giliran == _giliran) {
         _sibuk = _tertunda = false;
         _perbarui();
+        if (ditolak != null && e is! GalatTertunda) {
+          ditolak(pesanGagal(gagal, e));
+          return false;
+        }
       }
       // Sempat tertunda: jawabannya bisa datang saat halaman ini sedang tidak dilihat.
       _pesan(pesanGagal(gagal, e), galat: true, menetap: sempatTertunda);
@@ -362,16 +375,34 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     }
   }
 
+  /// Dialognya terbuka lagi dengan catatan yang baru diketik selama server menolaknya.
   Future<void> _mintaRevisi(SoalBank soal) async {
-    final catatan = await showDialog<String>(context: context, barrierDismissible: false, builder: (_) => _DialogRevisi(awal: soal.catatanAdmin));
-    if (catatan == null || !mounted) return;
-    final uid = await _uidAdmin();
-    if (!mounted) return;
-    if (uid == null) {
-      _pesan('Silakan masuk terlebih dahulu.', galat: true);
-      return;
+    final giliran = _giliran;
+    final ditolak = <String>[];
+    String? ketikan;
+    while (true) {
+      final catatan = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _DialogRevisi(tersimpan: soal.catatanAdmin, ketikan: ketikan, galat: ditolak.lastOrNull),
+      );
+      if (catatan == null || !mounted) return;
+      final uid = await _uidAdmin();
+      if (!mounted) return;
+      if (uid == null) {
+        _pesan('Silakan masuk terlebih dahulu.', galat: true);
+        return;
+      }
+      ditolak.clear();
+      await _jalankan(
+        () => ref.read(tulisBankProvider).mintaRevisi(soal.id, uid, catatan),
+        'Permintaan revisi dikirim ke penulis.',
+        'Gagal meminta revisi',
+        ditolak: ditolak.add,
+      );
+      if (ditolak.isEmpty || !mounted || giliran != _giliran) return;
+      ketikan = catatan;
     }
-    await _jalankan(() => ref.read(tulisBankProvider).mintaRevisi(soal.id, uid, catatan), 'Permintaan revisi dikirim ke penulis.', 'Gagal meminta revisi');
   }
 
   /// Banyaknya tryout yang masih memuat [soal]. Penyedianya dipantau [build], jadi isi tryoutnya sudah dimuat sebelum tombolnya ditekan.
@@ -914,24 +945,30 @@ class _Isi extends StatelessWidget {
 
 /// Dialog catatan revisi: catatan wajib diisi dan paling banyak `Kontrak.batasCatatanAdminMaks` karakter.
 class _DialogRevisi extends ConsumerStatefulWidget {
-  const _DialogRevisi({required this.awal});
+  const _DialogRevisi({required this.tersimpan, this.ketikan, this.galat});
 
-  final String awal;
+  /// Catatan yang sekarang tersimpan di soalnya.
+  final String tersimpan;
+
+  /// Catatan yang tadi ditolak server, dan pesannya.
+  final String? ketikan;
+  final String? galat;
 
   @override
   ConsumerState<_DialogRevisi> createState() => _DialogRevisiState();
 }
 
 class _DialogRevisiState extends ConsumerState<_DialogRevisi> with LaporIsianDialog {
-  late final TextEditingController _catatan = TextEditingController(text: widget.awal);
-  String? _galat;
+  late final TextEditingController _catatan = TextEditingController(text: widget.ketikan ?? widget.tersimpan);
+  late String? _galat = widget.galat;
 
-  bool get _berubah => _catatan.text.trim() != widget.awal.trim();
+  bool get _berubah => _catatan.text.trim() != widget.tersimpan.trim();
 
   @override
   void initState() {
     super.initState();
     _catatan.addListener(_lapor);
+    laporIsian(_berubah);
   }
 
   void _lapor() {
@@ -989,7 +1026,7 @@ class _DialogRevisiState extends ConsumerState<_DialogRevisi> with LaporIsianDia
               autofocus: true,
               minLines: 3,
               maxLines: 6,
-              decoration: InputDecoration(labelText: 'Catatan revisi', alignLabelWithHint: true, errorText: _galat),
+              decoration: InputDecoration(labelText: 'Catatan revisi', alignLabelWithHint: true, errorText: _galat, errorMaxLines: 5),
               onChanged: (_) {
                 if (_galat != null) setState(() => _galat = null);
               },

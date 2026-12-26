@@ -11,6 +11,7 @@ import '../../../../layanan/bimbel/hasil_fungsi.dart' show HasilCalonSertifikat;
 import '../../../../tema.dart';
 import '../../../../util/bimbel/sertifikat.dart';
 import '../../../../util/saring.dart';
+import '../../../../util/waktu.dart' show formatTanggal;
 import '../../../../widget/kartu_bagian.dart';
 import '../../../../widget/saringan.dart';
 import '../../../../widget/spanduk.dart';
@@ -49,6 +50,11 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
   List<IsiSertifikat>? _isian;
   bool _sibuk = false;
 
+  /// Orang yang dilewati kiriman terakhir selain karena nomornya, beserta alasannya. Yang nomornya sudah dipakai tetap di [_isian].
+  List<({String nama, String alasan})> _dilewati = const [];
+  bool _semuaDilewati = false;
+  static const int _dilewatiMaks = 5;
+
   /// Saringan peran ('' = semua) dan kata cari nama atau sekolah.
   String _peran = '';
   final TextEditingController _cari = TextEditingController();
@@ -79,12 +85,13 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     _aturSaring(peran: '');
   }
 
-  Set<String> _terpilih(List<CalonSertifikat> calon) =>
-      _pilih ?? (widget.program.bimbel ? <String>{} : {for (final c in calon) if (calonBisaDipilih(c)) c.uid});
+  /// [dicabut]: orang yang sertifikatnya pernah dicabut; hanya dicentang bila admin memilihnya sendiri.
+  Set<String> _terpilih(List<CalonSertifikat> calon, Map<String, SertifikatAdmin> dicabut) =>
+      _pilih ?? (widget.program.bimbel ? <String>{} : {for (final c in calon) if (calonBisaDipilih(c) && !dicabut.containsKey(c.uid)) c.uid});
 
-  void _terapkanMinimal(List<CalonSertifikat> calon) {
+  void _terapkanMinimal(List<CalonSertifikat> calon, Map<String, SertifikatAdmin> dicabut) {
     final n = int.tryParse(_minimal.text.trim());
-    setState(() => _pilih = n == null || n < 0 ? <String>{} : pilihMinimalHadir(calon, n));
+    setState(() => _pilih = n == null || n < 0 ? <String>{} : pilihMinimalHadir(calon, n, kecuali: dicabut.keys.toSet()));
   }
 
   void _periksa(List<CalonSertifikat> calon, Set<String> terpilih, List<SertifikatAdmin> ada) {
@@ -94,33 +101,56 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
       widget.padaPengaturan?.call();
       return;
     }
-    setState(() => _isian = isianAwal(calon, terpilih, templat, {for (final s in ada) s.nomor}));
+    setState(() {
+      _dilewati = const [];
+      _isian = isianAwal(calon, terpilih, templat, {for (final s in ada) s.nomor});
+    });
   }
 
-  Future<void> _ubahBaris(int i) async {
+  Future<void> _ubahBaris(int i, List<SertifikatAdmin> ada) async {
     final daftar = _isian;
     if (daftar == null) return;
-    final hasil = await bukaDialogIsiSertifikat(context, awal: daftar[i], judul: 'Ubah baris');
+    final hasil = await bukaDialogIsiSertifikat(
+      context,
+      awal: daftar[i],
+      judul: 'Ubah baris',
+      nomorDipakai: {
+        for (final s in ada) kunciNomorSertifikat(s.nomor),
+        for (final (j, x) in daftar.indexed)
+          if (j != i) kunciNomorSertifikat(x.nomor),
+      },
+    );
     if (hasil == null || !mounted) return;
     setState(() => _isian = [...daftar]..[i] = hasil.isi);
   }
 
   Future<void> _siapkan(List<IsiSertifikat> isian) async {
-    setState(() => _sibuk = true);
+    setState(() {
+      _sibuk = true;
+      _dilewati = const [];
+    });
     try {
       final h = await ref.read(fungsiBimbelProvider).sertifikatSiapkanSemua(programId: _pid, terbit: _terbit, daftar: isian);
       if (!mounted) return;
-      final lewat = {for (final d in h.dilewati) labelAlasanLewatSertifikat(d.alasan)};
-      tampilkanPesan(
-        context,
-        '${h.dibuat} sertifikat disiapkan.${h.dilewati.isEmpty ? '' : ' ${h.dilewati.length} dilewati: ${lewat.join(', ')}.'}',
-        galat: h.dibuat == 0 && h.dilewati.isNotEmpty,
-      );
+      final alasan = {for (final d in h.dilewati) d.id: d.alasan};
+      // Yang nomornya keburu dipakai tetap di pemeriksaan beserta isiannya: cukup nomornya yang diganti.
+      final sisa = [for (final i in isian) if (alasan[i.uid] == Kontrak.alasanLewatSertifikatNomorDipakai) i];
       setState(() {
-        _isian = null;
-        _pilih = null;
+        _dilewati = [
+          for (final i in isian)
+            if (alasan[i.uid] case final a? when a != Kontrak.alasanLewatSertifikatNomorDipakai) (nama: i.nama, alasan: labelAlasanLewatSertifikat(a)),
+        ];
+        _semuaDilewati = false;
+        _isian = sisa.isEmpty ? null : sisa;
+        _pilih = sisa.isEmpty ? null : {for (final i in sisa) i.uid};
         _minimal.clear();
       });
+      tampilkanPesan(
+        context,
+        '${h.dibuat} sertifikat disiapkan.'
+        '${h.dilewati.isEmpty ? '' : ' ${h.dilewati.length} orang dilewati, lihat keterangannya di kartu Siapkan sertifikat.'}',
+        galat: h.dibuat == 0 && h.dilewati.isNotEmpty,
+      );
     } catch (e) {
       if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
     } finally {
@@ -149,27 +179,64 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             ref.invalidate(daftarSertifikatProvider(_pid));
           },
         ),
-        (AsyncValue(value: final c?), AsyncValue(value: final a?)) =>
-          _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!),
+        (AsyncValue(value: final c?), AsyncValue(value: final a?)) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._orangDilewati(),
+            _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!, a.sertifikat),
+          ],
+        ),
         _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat calon penerima', lambat: false)),
       },
     );
   }
 
-  String _subjudul(CalonSertifikat c) {
+  List<Widget> _orangDilewati() => [
+    if (_dilewati.isNotEmpty) ...[
+      Spanduk(
+        key: const ValueKey('dilewati'),
+        nada: Nada.peringatan,
+        umumkan: true,
+        judul: '${_dilewati.length} orang dilewati',
+        isi: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final d in _semuaDilewati ? _dilewati : _dilewati.take(_dilewatiMaks)) Text('${d.nama}: ${d.alasan}'),
+            if (_dilewati.length > _dilewatiMaks)
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Jarak.s2)),
+                onPressed: () => setState(() => _semuaDilewati = !_semuaDilewati),
+                child: Text(_semuaDilewati ? 'Tampilkan lebih sedikit' : 'Lihat semua (${_dilewati.length})'),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: Jarak.s3),
+    ],
+  ];
+
+  /// "pernah dicabut 24 Desember 2026: Salah orang"
+  String _riwayatCabut(SertifikatAdmin s) {
+    final alasan = (s.alasanCabut ?? '').trim();
+    return 'pernah dicabut${s.dicabut == null ? '' : ' ${formatTanggal(s.dicabut!)}'}${alasan.isEmpty ? '' : ': $alasan'}';
+  }
+
+  String _subjudul(CalonSertifikat c, SertifikatAdmin? dicabut) {
     final bagian = <String>[
       ?_sekolah[c.uid],
       labelPeranSertifikat(c.peran),
       if (c.kelas != null) 'kelas ${c.kelas}',
       if (c.hadir != null) widget.program.bimbel ? 'hadir ${c.hadir} kali' : (c.layak ? 'hadir' : 'belum hadir'),
       if (c.sudahPunya) 'sudah punya sertifikat',
+      if (dicabut != null) _riwayatCabut(dicabut),
     ];
     return bagian.join(', ');
   }
 
   Widget _pilihan(HasilCalonSertifikat h, List<SertifikatAdmin> ada) {
     final calon = h.calon;
-    final terpilih = _terpilih(calon);
+    final dicabut = dicabutPerCalon(calon, ada);
+    final terpilih = _terpilih(calon, dicabut);
     final bisa = [for (final c in calon) if (calonBisaDipilih(c)) c];
     final aktif = widget.aktif && !_sibuk;
     if (calon.isEmpty) return const Text('Belum ada pendaftar diterima.', style: TextStyle(color: Warna.teksRedup));
@@ -181,7 +248,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     final tampil = [for (final c in calon) if ((peran.isEmpty || c.peran == peran) && cocokCari([c.nama, _sekolah[c.uid]], _cari.text)) c];
     final disaring = tampil.length != calon.length;
     // Pilih semua dan Kosongkan berlaku untuk calon yang sedang tampil; tanpa saringan berarti semua calon.
-    final bisaTampil = {for (final c in tampil) if (calonBisaDipilih(c)) c.uid};
+    final bisaTampil = {for (final c in tampil) if (calonBisaDipilih(c) && !dicabut.containsKey(c.uid)) c.uid};
     final tampilUid = {for (final c in tampil) c.uid};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,7 +262,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             controller: _minimal,
             label: 'Minimal hadir',
             aktif: aktif,
-            padaUbah: () => _terapkanMinimal(calon),
+            padaUbah: () => _terapkanMinimal(calon, dicabut),
             bantuan: 'Peserta yang hadir paling sedikit sekian kali langsung dicentang. Tentor dan fasilitator ikut dicentang.',
           ),
           const SizedBox(height: Jarak.s3),
@@ -220,6 +287,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
         ),
         const SizedBox(height: Jarak.s2),
         Text('Dipilih ${terpilih.length} dari ${bisa.length} calon yang bisa dipilih.', style: Theme.of(context).textTheme.titleSmall),
+        if (dicabut.isNotEmpty) Text('${dicabut.length} orang pernah dicabut sertifikatnya dan tidak ikut dicentang otomatis.'),
         const SizedBox(height: Jarak.s3),
         KolomCari(controller: _cari, label: 'Cari nama atau sekolah', padaUbah: _aturSaring),
         if (peranAda.length > 1) ...[
@@ -250,7 +318,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             title: Text(c.nama.isEmpty ? '(tanpa nama)' : c.nama),
-            subtitle: Text(_subjudul(c)),
+            subtitle: Text(_subjudul(c, dicabut[c.uid])),
           ),
         if (tampil.length > _batas)
           TombolTampilkanLagi(
@@ -271,12 +339,18 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
     );
   }
 
-  Widget _pemeriksaan(List<IsiSertifikat> isian) {
+  Widget _pemeriksaan(List<IsiSertifikat> isian, List<SertifikatAdmin> ada) {
     final ganda = nomorGanda(isian);
+    final pemegang = {for (final s in ada) kunciNomorSertifikat(s.nomor): s};
     final galat = <String>[
       for (final i in isian)
         if (galatIsiSertifikat(i) case final g?) '${i.nomor.isEmpty ? i.nama : i.nomor}: $g',
       for (final n in ganda) 'Nomor $n dipakai lebih dari sekali.',
+      // Bisa terjadi walau nomornya dari templat: admin lain menyiapkan sertifikat selagi daftar ini terbuka. Sertifikat aktif milik
+      // orang yang sama adalah sisa kiriman bertahap yang terputus, dan server melewatinya sendiri.
+      for (final i in isian)
+        if (pemegang[kunciNomorSertifikat(i.nomor)] case final s? when !s.aktif || s.uid != i.uid)
+          'Nomor ${i.nomor} sudah dipakai ${s.nama}${s.aktif ? '' : ' (dicabut)'}.',
     ];
     final aktif = widget.aktif && !_sibuk;
     final tema = Theme.of(context).textTheme;
@@ -296,7 +370,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             subtitle: Text([isian[i].nomor, isian[i].peranLabel, ?_sekolah[isian[i].uid], if (isian[i].keterangan.isNotEmpty) isian[i].keterangan].join(' · ')),
             trailing: IconButton(
               tooltip: 'Ubah baris',
-              onPressed: aktif ? () => _ubahBaris(i) : null,
+              onPressed: aktif ? () => _ubahBaris(i, ada) : null,
               icon: const Icon(Icons.edit_outlined),
               // ListTile memberi tombol ikonnya satu warna untuk semua keadaan, jadi warna pudarnya disebut di sini.
               style: IconButton.styleFrom(disabledForegroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)),

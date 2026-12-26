@@ -57,6 +57,7 @@ import {
   galatProgramSertifikat,
   isiSertifikatTambahan,
   judulUntukSertifikat,
+  kunciNomor,
   periodeProgram,
   rencanaSiapkan,
   type SertifikatAda,
@@ -225,8 +226,9 @@ export async function sertifikatUbah(req: CallableRequest): Promise<unknown> {
     const isi = { nomor: m.nomor, nama: m.nama, peranLabel: m.peranLabel, keterangan: m.keterangan, terbit: m.terbit };
     if (Object.entries(isi).every(([k, v]) => lama[k] === v)) return { diubah: false };
     if (m.nomor !== lama.nomor && typeof lama.programId === "string") {
+      const kunci = kunciNomor(m.nomor);
       const lain = await tx.get(kueriSertifikatProgram(db, lama.programId).select("nomor"));
-      if (lain.docs.some((d) => d.id !== m.kode && d.get("nomor") === m.nomor)) throw new HttpsError("already-exists", GALAT_NOMOR_DIPAKAI);
+      if (lain.docs.some((d) => d.id !== m.kode && kunciNomor(String(d.get("nomor") ?? "")) === kunci)) throw new HttpsError("already-exists", GALAT_NOMOR_DIPAKAI);
     }
     tx.update(ref, { ...isi, diperbarui: FieldValue.serverTimestamp() });
     tx.set(refVerifikasi(db, m.kode), dataVerifikasi({ ...lama, ...isi }));

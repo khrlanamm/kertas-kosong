@@ -180,7 +180,7 @@ void main() {
       expect(router.state.uri.path, '/beranda');
     });
 
-    for (final (lebar, tinggi) in ukuranLayar) {
+    for (final (lebar, tinggi) in [...ukuranLayar, ...ukuranMendatar]) {
       for (final skala in skalaTeks) {
         testWidgets('tanpa overflow dengan font asli pada $lebar x $tinggi, skala $skala', (tester) async {
           await _bukaBertema(tester, lebar: lebar, skala: skala);
@@ -582,7 +582,7 @@ void main() {
   });
 
   group('tanpa overflow', () {
-    for (final (lebar, tinggi) in ukuranLayar) {
+    for (final (lebar, tinggi) in [...ukuranLayar, ...ukuranMendatar]) {
       for (final skala in skalaTeks) {
         testWidgets('$lebar x $tinggi, skala teks $skala (semua peran)', (tester) async {
           for (final k in _kasus) {
