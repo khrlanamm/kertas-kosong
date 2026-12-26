@@ -679,6 +679,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 - "... paling banyak N karakter (satu emoji bisa dihitung dua atau lebih).": teksnya melewati batas server walau penghitung di bawah isiannya belum penuh. Persingkat teksnya atau kurangi emojinya.
 - "Data yang dikirim tidak dikenali server. Muat ulang halaman, lalu coba lagi.": tabnya masih memakai portal versi lama. Salin dulu isian yang panjang, lalu muat ulang.
 - "Versi baru portal tersedia. Simpan dulu isianmu, lalu muat ulang.": portal baru saja diperbarui selagi tabnya terbuka. Simpan yang sedang diisi, lalu tekan **Muat ulang**. **Nanti** menundanya 3 jam. Peserta tidak melihatnya selagi mengerjakan subtes atau absen.
+- "Bagian ini belum bisa dimuat. Periksa koneksi, lalu coba lagi. Kalau tetap gagal, muat ulang halaman ini.": pembaca teks berformat dan rumus belum terunduh. Isinya tidak hilang. Tekan **Coba lagi** sesudah tersambung, atau **Muat ulang** bila tabnya sudah terbuka sejak lama.
 - Nama di peringkat belum sesuai pengaturan: tekan **Hitung ulang peringkat**.
 - Akun yang dicari tidak ada di menu **Pengguna**: orangnya belum memverifikasi email atau belum melengkapi profil (bagian 22).
 

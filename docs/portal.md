@@ -523,11 +523,34 @@ Sebelum portal siap, `apps/portal/web/index.html` menampilkan empat tahap yang d
 
 Waktu saja tidak pernah berarti gagal: unduhan pertama di jaringan lambat bisa lebih dari satu menit.
 
+### Yang diunduh belakangan
+
+Pembaca Markdown dan rumus kira-kira separuh dari seluruh kode portal, padahal halaman masuk, pendaftaran akun, dan absen tidak memakainya. Karena itu `apps/portal/lib/widget/konten.dart` mengimpor `konten_tampil.dart` dengan `deferred as`, dan hasil kompilasinya menjadi dua berkas (A-229):
+
+| Berkas | Ukuran terkompresi (26 Desember 2026) | Diunduh |
+|---|---|---|
+| `main.dart.js` | 1,5 MB (sebelumnya 3,0 MB) | sebelum halaman pertama tampil |
+| `main.dart.js_1.<sidik>.part.js` | 1,6 MB | dua detik sesudah halaman pertama tampil, atau saat pertama kali ada isi yang memerlukannya |
+| Empat font Latin Modern untuk `\text{...}` di rumus | 0,2 MB | bersama bagian di atas |
+
+- `Konten.siapkan()` mengunduhnya satu kali untuk semua; yang gagal bisa diulang. Selama belum siap, `Konten` menampilkan garis abu-abu. Bila gagal, yang tampil kalimatnya dengan **Coba lagi** dan **Muat ulang**.
+- Halaman pertama `/absen` dan `/v` tidak memicu unduhan ini, karena sering dibuka banyak orang sekaligus di jaringan yang padat.
+- Halaman pengerjaan menunggu `Konten.siapkan()` sebelum memanggil `mulaiSubtes`, jadi waktu subtes tidak berjalan selagi soalnya belum bisa tampil.
+- Untuk pengembang: tampilkan Markdown dan rumus hanya lewat `Konten`. Satu impor biasa ke `konten_tampil.dart`, `package:gpt_markdown`, atau `package:val_latex_flutter` di tempat lain mengembalikan semuanya ke unduhan pertama; `functions/test/unit/ramping.test.mjs` menolaknya. Di `flutter test` bagian itu sudah tersedia sejak awal (`test/flutter_test_config.dart`); `Konten.aturPemuat` mengujinya selagi diunduh atau gagal.
+
+`apps/portal/tool/ramping.mjs`, yang dipanggil `build-produksi.sh`, mengerjakan sisanya di hasil build:
+
+1. Mengeluarkan font rumus dan font kode dari `assets/FontManifest.json`, karena Flutter mengunduh semua yang tercatat di sana sebelum halaman pertama. Kode di dalam Markdown memakai font portal.
+2. Menamai bagiannya menurut isinya. Nama bawaan dart2js selalu sama, jadi tab lama bisa menerima bagian dari rilis yang lain.
+3. Mengunduh bagian dari 9 rilis sebelumnya dari portal yang sedang tayang, menurut `bagian.json` di sana, dan membawanya ke build yang baru. Deploy mengganti semua berkas di hosting; tanpa langkah ini, tab yang dibuka sebelum rilis tidak bisa lagi menampilkan isi Markdown. Tab yang lebih tua dari itu menampilkan kalimat gagal dengan **Muat ulang**.
+
+Build gagal, dan deploy batal, bila font atau bagiannya tidak ditemukan, atau bila portal yang tayang tidak bisa dihubungi. Skripnya juga menghapus `build/web` yang belum selesai, jadi build setengah jadi tidak pernah bisa terunggah.
+
 ### Pemeriksaan hasil kompilasi
 
 `flutter test` berjalan di Dart VM, jadi tidak melihat cacat yang baru muncul saat Dart dikompilasi menjadi JavaScript. Satu cacat dart2js (Dart 3.13.3) pernah membuat pindai QR absen seminar selalu ditolak: variabel lokal yang dipakai closure, diisi di dalam `try`, `catch`, atau `finally`, lalu dibaca sesudahnya, bisa terbaca dengan isi yang salah. Dua pemeriksaan menjaganya:
 
-- `apps/portal/tool/build-produksi.sh` memindai `main.dart.js` dengan `apps/portal/tool/periksa-kompilasi.mjs`. Bila polanya ditemukan, atau bentuk keluaran dart2js tidak dikenali lagi, build gagal dan deploy batal. Pemindai memakai paket `typescript` milik `functions`, jadi dependensi `functions` harus terpasang, juga di worktree yang dipakai untuk deploy.
+- `apps/portal/tool/build-produksi.sh` memindai `main.dart.js` dan bagian yang diunduh belakangan dengan `apps/portal/tool/periksa-kompilasi.mjs`. Bila polanya ditemukan, atau bentuk keluaran dart2js tidak dikenali lagi, build gagal dan deploy batal. Pemindai memakai paket `typescript` milik `functions`, jadi dependensi `functions` harus terpasang, juga di worktree yang dipakai untuk deploy.
 - `npm test` di `functions` menolak pola itu di kode Dart portal (`functions/test/unit/periksa-kompilasi.test.mjs`).
 
 Untuk pengembang: kembalikan hasilnya dari fungsi pembantu, atau tangani galat di dalam `catch` lalu `return`. Temuan pemindai yang sudah dicoba di browser dan ternyata tidak salah didaftarkan di `PENGECUALIAN` di berkasnya, dengan alasannya.
@@ -623,6 +646,7 @@ Semua layar memakai pembantu yang sama, sebagian besar di `apps/portal/lib/widge
 | Jawaban tryout masih di jalan saat halaman pengerjaannya ditinggalkan | Tab, **Keluar**, dan **Muat ulang** bertanya dulu sampai server menjawab; hanya penolakannya yang dikabarkan, dengan kalimat sendiri karena jawaban tryout tidak bisa disimpan ulang | `titipTulisan` |
 | Isian panjang yang bisa digulir | Isian yang digulir keluar layar tetap ada, juga selama pembaca layar menyala; `ListView` membuangnya | `GulirIsian` |
 | Pindah ke soal, isian, atau bagian lain di halaman yang sama | Halaman menggulir ke sana; tanpa animasi bila gerak dikurangi atau pembaca layar menyala | `tunjukkanDiLayar` |
+| Pembaca Markdown dan rumus gagal diunduh | "Bagian ini belum bisa dimuat. Periksa koneksi, lalu coba lagi. Kalau tetap gagal, muat ulang halaman ini." dengan **Coba lagi** dan **Muat ulang**, di tempat isinya. Halaman lain tetap bisa dipakai (bagian 10) | `Konten` |
 | Versi portal yang lebih baru terpasang selagi tab terbuka | Spanduk di bawah bilah atas dengan **Nanti** dan **Muat ulang** (bagian 10) | `PenjagaVersi` |
 | Mencari di sebuah daftar | Tiap kata harus muncul di kolom yang dicari. Huruf besar, aksen, dan tanda petik diabaikan. Angka satu sampai tiga digit harus berdiri sendiri: "SMA 2" bukan "SMA 12" atau "2027". Email, nomor, dan Instagram hanya dicocokkan untuk kueri satu kata, atau untuk kata yang jelas kontak (berisi "@", titik, garis bawah, atau empat angka berurutan), karena potongannya kebetulan memuat kata dari nama sekolah. Direktori alumni, peringkat, dan pemilih orang di dialog masih punya pencarian sendiri | `cocokCari` dengan `kontak:`, `normalCari`, dan `bandingNama` untuk urutan nama (`apps/portal/lib/util/saring.dart`) |
 | Dialog | Lebar paling besar 560, bernama untuk pembaca layar, dan isinya bisa digulir di layar pendek. Dialog konfirmasi mulai di tombol **Batal** | `konfirmasi`, `NamaDialog`, `batasDialog`, `IsiDialogBergulir` |

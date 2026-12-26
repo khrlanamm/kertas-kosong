@@ -302,7 +302,7 @@ Yang sudah baik sejak awal: tidak ada error di konsol, tidak ada tautan rusak, t
 - [x] `siti-16` (sedang, portal: /program/bimbel-ayo-kuliah-2027/daftar/peserta) Layar daftar portal tidak punya tautan privasi, bantuan, atau jalan kembali ke website. Di bawah formulir ada tautan Kebijakan Privasi, Bantuan, dan kertaskosong.id.
 - [ ] `nisa-3` (sedang, /daftar/tentor) Portal pendaftaran kosong bagi pembaca layar sampai tombol berbahasa Inggris ditekan. _(sebagian)_ Tombolnya sekarang berbahasa Indonesia. Isi portal tetap baru terbaca sesudah tombol itu ditekan, bawaan Flutter.
 - [x] `seo-15` (kecil, https://portal.kertaskosong.id/sitemap.xml) Sitemap portal mendaftarkan URL yang kanoniknya menunjuk ke beranda portal.
-- [ ] `kritikus-cakupan-4` (kecil, portal: /v) Memeriksa surat lewat QR harus mengunduh portal 5,8 MB, dan layar muatnya bertuliskan "Bimbel Ayo Kuliah". _(sebagian)_ Layar muatnya sekarang menulis "Verifikasi dokumen". Ukuran unduhannya belum berubah.
+- [ ] `kritikus-cakupan-4` (kecil, portal: /v) Memeriksa surat lewat QR harus mengunduh portal 5,8 MB, dan layar muatnya bertuliskan "Bimbel Ayo Kuliah". _(sebagian)_ Layar muatnya sekarang menulis "Verifikasi dokumen". Unduhannya berkurang sekitar 2,2 MB (A-229).
 
 ## 17. Google di luar web
 
