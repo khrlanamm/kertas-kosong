@@ -791,6 +791,22 @@ void main() {
       expect(h.fungsi.panggilan, hasLength(3));
     });
 
+    testWidgets('server membetulkan hitungan kabarnya: bukan jawaban baru, dan jawaban sesudahnya tetap ditandai (A-203)', (tester) async {
+      final baru = find.text('Ada jawaban baru.');
+      final h = await pasang(tester, terbit(saran, jumlah: 3), () => {
+        'jawaban': [
+          jawaban('u1', {'saran': {'teks': 'Satu'}}),
+          jawaban('u2', {'saran': {'teks': 'Dua'}}),
+        ],
+      });
+      h.kabar.value = terbit(saran, jumlah: 2);
+      await tester.pumpAndSettle();
+      expect(baru, findsNothing);
+      h.kabar.value = terbit(saran, jumlah: 3);
+      await tester.pumpAndSettle();
+      expect(baru, findsOneWidget);
+    });
+
     testWidgets('Unduh CSV yang gagal memuat: tidak ada unduhan, sebabnya tampil, dan tabelnya tetap ada', (tester) async {
       var gagal = false;
       final h = await pasang(
