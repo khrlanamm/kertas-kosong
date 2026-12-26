@@ -10,6 +10,8 @@ import 'konfigurasi.dart';
 import 'layanan/bimbel/lapor_foto.dart';
 import 'rute.dart';
 import 'rute_bimbel/rute_path.dart';
+import 'rute_bimbel/tentukan_redirect.dart' show keDariAlamat;
+import 'rute_bimbel/tujuan_daftar.dart' show tujuanAbsen;
 import 'tema.dart';
 import 'util/bimbel/jam_server.dart' show jamServerProvider;
 import 'util/siap.dart';
@@ -34,8 +36,11 @@ class _PortalAppState extends ConsumerState<PortalApp> {
   bool _sudahSiap = false;
   Timer? _siapkanKonten;
 
-  /// Halaman absen dan verifikasi dokumen tidak memuat Markdown, dan sering dibuka banyak orang sekaligus di jaringan yang padat.
-  static final RegExp _tanpaKonten = RegExp(r'^/(absen|v(/[^/]*)?)/?$');
+  static final RegExp _alamatTanpaKonten = RegExp(r'^/(absen|v(/[^/]*)?)/?$');
+
+  /// Halaman absen dan verifikasi dokumen tidak memuat Markdown, dan sering dibuka banyak orang sekaligus di jaringan yang padat. Yang
+  /// memindai QR absen sebelum masuk membuka halaman gerbangnya dulu, dengan absen sebagai tujuannya.
+  static bool _tanpaKonten(Uri alamat) => _alamatTanpaKonten.hasMatch(alamat.path) || tujuanAbsen(keDariAlamat(alamat));
 
   /// Pasang pendengar ke router yang sedang dipakai; pendengar di router lama dilepas dulu.
   void _pantau(GoRouter router) {
@@ -70,7 +75,8 @@ class _PortalAppState extends ConsumerState<PortalApp> {
     await WidgetsBinding.instance.endOfFrame;
     beriTahuPortalSiap();
     // Diam-diam, sesudah halaman pertama selesai memuat isinya sendiri. Bila gagal, halaman yang memerlukannya mencoba lagi.
-    if (!mounted || _tanpaKonten.hasMatch(ref.read(ruteProvider).state.uri.path)) return;
+    // `GoRouter.state` melempar bila alamatnya tidak dikenal, jadi alamatnya dibaca dari konfigurasinya.
+    if (!mounted || _tanpaKonten(ref.read(ruteProvider).routerDelegate.currentConfiguration.uri)) return;
     _siapkanKonten = Timer(const Duration(seconds: 2), () => Konten.siapkan().ignore());
   }
 

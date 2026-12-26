@@ -6,9 +6,9 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/rute.dart';
 
 /// Pasang [PortalApp] yang sebenarnya, tanpa akun dan dengan [rute] pengganti, untuk menguji yang dipasang di atas semua halaman
-/// (`MaterialApp.router(builder:)`). Rute pertama yang dibuka.
-Future<GoRouter> pasangPortal(WidgetTester tester, List<GoRoute> rute) async {
-  final router = GoRouter(initialLocation: rute.first.path, routes: rute);
+/// (`MaterialApp.router(builder:)`). Yang dibuka [lokasi], atau rute pertama.
+Future<GoRouter> pasangPortal(WidgetTester tester, List<GoRoute> rute, {String? lokasi}) async {
+  final router = GoRouter(initialLocation: lokasi ?? rute.first.path, routes: rute);
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
