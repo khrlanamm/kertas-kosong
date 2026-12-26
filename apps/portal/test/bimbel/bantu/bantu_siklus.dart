@@ -7,8 +7,11 @@ import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
+import 'package:portal/data/model.dart' show Pengguna, Program, Sesi, Soal, Stimulus, Ujian;
+import 'package:portal/data/olahan_skor.dart' show OlahanSkor;
 import 'package:portal/data/providers.dart' show authProvider;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart' show PembacaPendaftarDitolak;
+import 'package:portal/layanan/repo.dart' show Repo;
 
 import 'fake_fungsi_bimbel.dart';
 import 'fake_repo_bimbel.dart';
@@ -21,7 +24,8 @@ import 'fixture_bimbel.dart' show UserPalsu;
 //   - pendengar yang sedang hidup berakhir dengan `permission-denied` saat akun keluar;
 //   - pendengar yang berakhir TIDAK pulih sendiri saat akun masuk lagi: hanya pendengar baru yang membaca data.
 
-FirebaseException izinDitolakRules() => FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied', message: 'Missing or insufficient permissions.');
+FirebaseException izinDitolakRules() =>
+    FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied', message: 'Missing or insufficient permissions.');
 
 /// Pencatat dan pemutus pendengar yang menirukan rules.
 class PenjagaPendengar {
@@ -109,11 +113,53 @@ class RepoPenjagaAkun extends FakeRepoBimbel {
   Stream<List<SoalBank>> pantauBankSoalSemua() => penjaga.jaga('bankSemua', super.pantauBankSoalSemua);
 
   @override
-  Stream<List<SoalBank>> pantauBankSoalStatus(StatusBank status) => penjaga.jaga('bankStatus:${status.nilai}', () => super.pantauBankSoalStatus(status));
+  Stream<List<SoalBank>> pantauBankSoalStatus(StatusBank status) =>
+      penjaga.jaga('bankStatus:${status.nilai}', () => super.pantauBankSoalStatus(status));
 
   @override
   Stream<List<SoalBank>> pantauBankSoalMapelStatus(String mapel, StatusBank status) =>
       penjaga.jaga('bankMapelStatus:$mapel:${status.nilai}', () => super.pantauBankSoalMapelStatus(mapel, status));
+}
+
+/// Repo portal CBT yang alirannya dijaga [penjaga]: hanya aliran yang dibuka dari layar admin dan siswa. Isinya kosong, karena yang
+/// diuji adalah pendengarnya.
+class RepoCbtDijaga implements Repo {
+  RepoCbtDijaga(this.penjaga);
+
+  final PenjagaPendengar penjaga;
+
+  /// Seperti pendengar Firestore: satu jawaban, lalu tetap terbuka.
+  Stream<T> _buka<T>(String nama, T isi) => penjaga.jaga(nama, () async* {
+    yield isi;
+    yield* StreamController<T>().stream;
+  });
+
+  @override
+  Stream<List<Ujian>> pantauSemuaUjian() => _buka('semuaUjian', const []);
+
+  @override
+  Stream<Ujian?> pantauUjian(String id) => _buka('ujian:$id', null);
+
+  @override
+  Stream<List<Soal>> pantauSoal(String ujianId) => _buka('soal:$ujianId', const []);
+
+  @override
+  Stream<List<Stimulus>> pantauStimulus(String ujianId) => _buka('stimulus:$ujianId', const []);
+
+  @override
+  Stream<List<Sesi>> pantauSesiUjian(String ujianId) => _buka('sesi:$ujianId', const []);
+
+  @override
+  Stream<OlahanSkor?> pantauOlahanSkor(String ujianId) => _buka('olahan:$ujianId', null);
+
+  @override
+  Stream<List<Program>> pantauSemuaProgram() => _buka('semuaProgram', const []);
+
+  @override
+  Stream<List<Pengguna>> pantauSemuaPengguna() => _buka('semuaPengguna', const []);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Pembaca pendaftar ditolak palsu yang dijaga [penjaga]. Datanya diisi lewat [isi].
@@ -146,13 +192,14 @@ class DuniaAkun {
   final PenjagaPendengar penjaga = PenjagaPendengar();
   late final RepoPenjagaAkun repo;
   late final PembacaDitolakPalsu ditolak;
+  final FakeFungsiBimbel fungsi = FakeFungsiBimbel();
   final StreamController<User?> _auth = StreamController<User?>.broadcast();
   User? _akun;
 
   List<Override> get overrides => [
     repoBimbelProvider.overrideWithValue(repo),
     pembacaPendaftarDitolakProvider.overrideWithValue(ditolak),
-    fungsiBimbelProvider.overrideWithValue(FakeFungsiBimbel()),
+    fungsiBimbelProvider.overrideWithValue(fungsi),
     authProvider.overrideWith((ref) async* {
       yield _akun;
       yield* _auth.stream;
