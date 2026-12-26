@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -265,6 +267,44 @@ void main() {
         expect(find.textContaining('Berakhir pukul'), findsNothing);
         expect(find.textContaining('Waktu habis'), findsNothing);
       }
+    });
+
+    testWidgets('urutan bebas: subtes lain baru bisa dimulai sesudah yang berjalan selesai atau habis waktunya', (tester) async {
+      const dulu = 'Selesaikan Penalaran Umum dulu.';
+      final nanti = _sekarang.add(const Duration(minutes: 20));
+      final bebas = _tryout(pengaturan: const PengaturanUjian(pengawasan: false, urutanBebas: true));
+      for (final (nama, ujian, sesi, repo, boleh) in [
+        ('masih berjalan', bebas, _sesi(aktif: 'pu'), berakhir(const Duration(minutes: 20)), false),
+        ('batasnya belum terbaca', bebas, _sesi(aktif: 'pu'), RepoTryoutPalsu(), false),
+        ('waktunya habis', bebas, _sesi(aktif: 'pu'), berakhir(const Duration(minutes: -1)), true),
+        ('sudah dikumpulkan, sesinya belum menyusul', bebas, _sesi(aktif: 'pu'), RepoTryoutPalsu()..keadaanAwal = (batas: nanti, selesai: true), true),
+        ('sudah selesai', bebas, _sesi(selesai: const ['pu']), RepoTryoutPalsu(), true),
+        // Subtes baru yang ditaruh admin di depan subtes yang sedang dikerjakan.
+        ('berurutan', _tryout(subtes: const [_pk, _pu]), _sesi(aktif: 'pu'), berakhir(const Duration(minutes: 20)), false),
+      ]) {
+        await detail(tester, ujian, sesi: sesi, repo: repo);
+        expect(menyala(tester, _tombolMulai), boleh, reason: nama);
+        expect(find.text(dulu), boleh ? findsNothing : findsOneWidget, reason: nama);
+      }
+      // Begitu dikumpulkan dari halaman pengerjaannya, sesinya yang berubah dan tombolnya hidup lagi.
+      final perubahan = StreamController<List<Sesi>>();
+      addTearDown(perubahan.close);
+      await tester.pumpWidget(const SizedBox());
+      await pasangTryout(
+        tester,
+        lokasi: alamatDetail,
+        uid: 'x',
+        ujian: Stream.value(bebas),
+        sesi: perubahan.stream,
+        repo: berakhir(const Duration(minutes: 20)),
+        tunggu: false,
+      );
+      perubahan.add([_sesi(aktif: 'pu')]);
+      await tester.pumpAndSettle();
+      expect(menyala(tester, _tombolMulai), isFalse);
+      perubahan.add([_sesi(selesai: const ['pu'])]);
+      await tester.pumpAndSettle();
+      expect(menyala(tester, _tombolMulai), isTrue);
     });
 
     testWidgets('tidak ada subtes yang berjalan: tidak ada pengerjaan yang dibaca', (tester) async {

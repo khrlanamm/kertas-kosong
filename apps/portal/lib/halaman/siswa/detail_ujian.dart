@@ -116,9 +116,12 @@ class _Isi extends ConsumerWidget {
     return s.subtesSelesai.isEmpty ? null : (ikon: Icons.hourglass_top, teks: 'Skor diproses setelah tryout ditutup.');
   }
 
-  /// Keterangan kecil di kartu subtes [s], atau null. [batas] waktu subtes yang sedang berjalan.
-  ({String teks, bool peringatan})? _catatan(Subtes s, _StatusSubtes status, DateTime? batas) {
+  /// Keterangan kecil di kartu subtes [s], atau null. [batas] waktu subtes yang sedang berjalan, [dulu] yang harus diselesaikan
+  /// sebelum subtes lain bisa dimulai.
+  ({String teks, bool peringatan})? _catatan(Subtes s, _StatusSubtes status, DateTime? batas, Subtes? dulu) {
     switch (status) {
+      case _StatusSubtes.berikutnya || _StatusSubtes.tersedia when dulu != null && _bisaMulai:
+        return (teks: 'Selesaikan ${dulu.nama} dulu.', peringatan: false);
       case _StatusSubtes.aktif when batas != null:
         return _habis(batas)
             ? (teks: 'Waktu habis. Tekan Kumpulkan untuk mengumpulkan jawaban yang tersimpan.', peringatan: true)
@@ -186,9 +189,13 @@ class _Isi extends ConsumerWidget {
     final keteranganSkor = _keteranganSkor();
     final status = [for (var i = 0; i < ujian.subtes.length; i++) _status(i)];
     // Hanya subtes yang sedang berjalan dan bisa ia lanjutkan: satu dokumen, dan tidak ada yang dibaca di luar itu.
-    final batas = bukanPeserta == null && status.contains(_StatusSubtes.aktif)
-        ? ref.watch(keadaanPengerjaanProvider((ujianId: ujian.id, subtesId: sesi!.subtesAktif!))).value?.batas
-        : null;
+    final aktif = status.indexOf(_StatusSubtes.aktif);
+    final kerja = bukanPeserta == null && aktif >= 0 ? ref.watch(keadaanPengerjaanProvider((ujianId: ujian.id, subtesId: sesi!.subtesAktif!))) : null;
+    final batas = kerja?.value?.batas;
+    // Server menolak subtes lain selama waktunya masih ada. Batas yang belum terbaca dianggap masih ada: Lanjutkan tetap bisa ditekan,
+    // dan membukanya mengumpulkan subtes yang ternyata sudah habis.
+    final usai = _habis(batas) || (kerja?.hasValue ?? false) && (kerja!.value?.selesai ?? true);
+    final dulu = kerja == null || usai ? null : ujian.subtes[aktif];
 
     return ListView(
       children: [
@@ -269,11 +276,11 @@ class _Isi extends ConsumerWidget {
                     status: status[i],
                     hasil: tampilHasil ? sesi?.hasil[s.id] : null,
                     tampilSkor: tampilSkor,
-                    catatan: _catatan(s, status[i], batas),
+                    catatan: _catatan(s, status[i], batas, dulu),
                     habis: _habis(batas),
                     hanyaMelihat: bukanPeserta != null,
                     pernahIkut: sesi != null,
-                    bisaMulai: _bisaMulai,
+                    bisaMulai: _bisaMulai && dulu == null,
                     onMulai: (lanjut) => _mulai(context, ref, s, lanjut: lanjut),
                   ),
                 ),
