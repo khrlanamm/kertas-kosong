@@ -233,3 +233,33 @@ test("subtes lama yang dibuka ulang dinilai dengan aturan isian terbaru (A-221)"
   await atur({ ...data, aksi: "bukaUlang", menit: 5 });
   assert.equal(await aturan(), 2);
 });
+
+test("buka ulang menutup subtes lain yang waktunya habis tetapi belum dikumpulkan (A-227)", async () => {
+  await semai("lain");
+  const baca = async (jalur) => (await getDoc(doc(siswa.db, `sesi/lain_${uidSiswa}${jalur}`))).data();
+  const panggil = (nama, subtesId) => siswa.panggil(nama, { ujianId: "lain", subtesId });
+  const bukaUlang = (subtesId) => atur({ ujianId: "lain", subtesId, aksi: "bukaUlang", menit: 10 });
+  const jawab = (subtesId, pelanggaran) =>
+    updateDoc(doc(siswa.db, `sesi/lain_${uidSiswa}/pengerjaan/${subtesId}`), { [`jawaban.${subtesId}1`]: "a", pelanggaran });
+  await panggil("mulaiSubtes", "pu");
+  await jawab("pu", 1);
+  await panggil("kumpulkanSubtes", "pu");
+  await panggil("mulaiSubtes", "pm");
+  await jawab("pm", 2);
+  await assert.rejects(bukaUlang("pu"), /sedang mengerjakan subtes lain/);
+  assert.equal((await baca("/pengerjaan/pm")).selesai, false);
+
+  await seed((db) => updateDoc(doc(db, `sesi/lain_${uidSiswa}/pengerjaan/pm`), { batas: Timestamp.fromMillis(Date.now() - menit) }));
+  await bukaUlang("pu");
+  assert.equal((await baca("/pengerjaan/pm")).selesai, true);
+  const s = await baca("");
+  assert.deepEqual([s.subtesAktif, s.subtesSelesai, s.status, "selesai" in s], ["pu", ["pm"], "berlangsung", false]);
+  assert.deepEqual(s.hasil, { pm: { benar: 1, jumlah: 1, kosong: 0, pelanggaran: 2 } });
+  assert.deepEqual([s.totalBenar, s.pelanggaranSubtes, s.pelanggaran], [1, { pu: 1, pm: 2 }, 3]);
+  assert.deepEqual(s.riwayatAdmin.map((r) => [r.aksi, r.subtesId]), [["bukaUlang", "pu"]]);
+
+  // Yang ditutup di sini tetap bisa dibuka ulang untuk pesertanya.
+  await panggil("kumpulkanSubtes", "pu");
+  assert.equal((await bukaUlang("pm")).menit, 10);
+  assert.equal((await baca("/pengerjaan/pm")).jawaban.pm1, "a");
+});
