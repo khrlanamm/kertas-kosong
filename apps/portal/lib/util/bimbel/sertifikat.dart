@@ -219,8 +219,11 @@ typedef TautanCocok = ({int baris, SertifikatAdmin sertifikat, String url});
 /// Satu baris tempelan yang tidak bisa dipakai, dengan alasannya.
 typedef TautanTidakCocok = ({int baris, String teks, String alasan});
 
-/// Hasil [uraiTempelTautan].
-typedef HasilTempelTautan = ({List<TautanCocok> cocok, List<TautanTidakCocok> tidakCocok});
+/// Sertifikat dan tautan yang disebut satu baris tempelan.
+typedef PasanganTautan = ({String kode, String url});
+
+/// Hasil [uraiTempelTautan]. `kembar`: isi baris di `tidakCocok` yang sertifikatnya sudah disebut baris di atasnya.
+typedef HasilTempelTautan = ({List<TautanCocok> cocok, List<TautanTidakCocok> tidakCocok, Set<PasanganTautan> kembar});
 
 final RegExp _pemisahTempel = RegExp('[\t,;]');
 
@@ -233,8 +236,9 @@ String _tanpaPetik(String v) {
 /// salinan dua kolom dari Google Sheets juga bisa). Kode boleh berstrip atau huruf kecil. Baris kosong dilewati, juga baris
 /// pertama tanpa `://` (judul kolom). Sertifikat dicari menurut kode lebih dulu, lalu nomor yang persis sama, lalu nomor yang
 /// hanya beda huruf besar kecil atau spasi bila pemiliknya cuma satu. [barisJudul] false: baris pertamanya bukan judul kolom
-/// (sisa tempelan sebelumnya), jadi tidak pernah dilewati.
-HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar, {bool barisJudul = true}) {
+/// (sisa tempelan sebelumnya), jadi tidak pernah dilewati. [tertahan]: baris kembar yang pasangannya sudah tersimpan dari tempelan
+/// sebelumnya. Baris itu tetap ditolak: tanpa pasangannya ia tampak benar, padahal nomornya mungkin salah.
+HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar, {bool barisJudul = true, Set<PasanganTautan> tertahan = const {}}) {
   final perKode = {for (final s in daftar) s.kode: s};
   final perNomor = {for (final s in daftar) s.nomor: s};
   final perKunci = <String, List<SertifikatAdmin>>{};
@@ -249,6 +253,7 @@ HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar, {b
 
   final cocok = <TautanCocok>[];
   final tidak = <TautanTidakCocok>[];
+  final kembar = <PasanganTautan>{};
   final dipakai = <String, int>{};
   final baris = teks.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
   var pertama = barisJudul;
@@ -278,14 +283,17 @@ HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar, {b
       tidak.add((baris: no, teks: isi, alasan: 'Tautan harus diawali https:// tanpa spasi, paling panjang ${Kontrak.batasTautanMaks} karakter.'));
     } else if (!s.aktif) {
       tidak.add((baris: no, teks: isi, alasan: pesanSertifikatDicabut));
+    } else if (tertahan.contains((kode: s.kode, url: url))) {
+      tidak.add((baris: no, teks: isi, alasan: 'Tautan sertifikat ini baru saja disimpan dari baris lain. Periksa nomornya.'));
     } else if (dipakai.containsKey(s.kode)) {
       tidak.add((baris: no, teks: isi, alasan: 'Sertifikat ini sudah ada di baris ${dipakai[s.kode]}.'));
+      kembar.add((kode: s.kode, url: url));
     } else {
       dipakai[s.kode] = no;
       cocok.add((baris: no, sertifikat: s, url: url));
     }
   }
-  return (cocok: cocok, tidakCocok: tidak);
+  return (cocok: cocok, tidakCocok: tidak, kembar: kembar);
 }
 
 // ---------------------------------------------------------------------------------------------

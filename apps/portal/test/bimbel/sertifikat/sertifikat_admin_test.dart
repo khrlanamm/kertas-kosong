@@ -155,6 +155,13 @@ bool _dicentang(WidgetTester tester, String uid) => tester.widget<CheckboxListTi
 bool _bisaDicentang(WidgetTester tester, String uid) => tester.widget<CheckboxListTile>(find.byKey(ValueKey('calon-$uid'))).onChanged != null;
 Finder _tab(String id) => find.byKey(ValueKey('tab-sertifikat-$id'));
 
+/// Lewati animasi tutup atau buka dialog. `pumpAndSettle` tidak pernah selesai selama penanda sibuk berputar.
+Future<void> jedaDialog(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 /// Buka tab langkah Sertifikat: pengaturan, siapkan, tambahan, atau daftar.
 Future<void> _bukaTab(WidgetTester tester, String id) async {
   final daftar = find.byType(Scrollable).first;
@@ -897,6 +904,29 @@ void main() {
       expect(find.text('Sertifikat 002/KK/2027 diperbarui.'), findsOneWidget);
     });
 
+    testWidgets('Ubah: selama daftar terbaru dimuat sebelum percobaan kedua, tombolnya mati dan penanda sibuk tampil', (tester) async {
+      final f = _fungsi();
+      gagalSekali(f, Kontrak.aksiKelolaKabarSertifikatUbah, putus, {'diubah': true});
+      await _pasang(tester, _program(), fungsi: f);
+      await _bukaTab(tester, 'daftar');
+      await ketuk(tester, find.byTooltip(RegExp('^Ubah sertifikat')).last);
+      await isi(tester, diDialog(_kolom('Nama di sertifikat')), 'Gita Sari Dewi');
+      final tahan = f.tahan(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatDaftar);
+      await tester.tap(diDialog(find.text('Simpan')));
+      await jedaDialog(tester);
+      expect(diDialog(find.text(GalatBimbel.pesanTakTerjangkau)), findsOneWidget);
+      await tester.tap(diDialog(find.text('Simpan')));
+      await jedaDialog(tester);
+      expect(dialog, findsNothing);
+      expect(panggilan(f, Kontrak.aksiKelolaKabarSertifikatUbah), hasLength(1), reason: 'masih menunggu daftar terbaru');
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(_aktif(tester, 'Tempel tautan'), isFalse);
+      tahan.complete(_daftar);
+      await tester.pumpAndSettle();
+      expect(panggilan(f, Kontrak.aksiKelolaKabarSertifikatUbah), hasLength(2));
+      expect(_aktif(tester, 'Tempel tautan'), isTrue);
+    });
+
     testWidgets('Ubah: nomor milik sertifikat lain ditandai di dialog tanpa memanggil server, juga yang dicabut dan yang beda huruf', (tester) async {
       final f = _fungsi()..atur(Kontrak.callableKelolaKabar, {'diubah': true}, aksi: Kontrak.aksiKelolaKabarSertifikatUbah);
       await _pasang(tester, _program(), fungsi: f);
@@ -995,6 +1025,43 @@ void main() {
       await ketuk(tester, diDialog(find.text('Tutup')));
       expect(dialog, findsNothing);
     });
+
+    testWidgets('baris kembar tetap ditolak sesudah pasangannya tersimpan, sampai barisnya dibetulkan', (tester) async {
+      final f = _fungsi()
+        ..aturDengan(
+          Kontrak.callableKelolaKabar,
+          (d) => {'disimpan': (d['daftar']! as List).length, 'dilewati': <Object?>[]},
+          aksi: Kontrak.aksiKelolaKabarSertifikatTautan,
+        );
+      List<Object?> terkirim() => [for (final p in f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatTautan)) p.data['daftar']];
+      await _pasang(tester, _program(), fungsi: f);
+      await _bukaTab(tester, 'daftar');
+      await ketuk(tester, _tombol('Tempel tautan'));
+      // Baris kedua dan ketiga salah nomor: seharusnya milik orang lain.
+      await isi(tester, kolom, '002/KK/2027,$url/B/view\n002/kk/2027,$url/C/view\n009/KK/2027,$url/D/view');
+      await ketuk(tester, find.text('Simpan 1 tautan'));
+      const alasan = 'Tautan sertifikat ini baru saja disimpan dari baris lain. Periksa nomornya.';
+      expect(teks(tester), '002/kk/2027,$url/C/view\n009/KK/2027,$url/D/view');
+      expect(diDialog(find.text('Cocok: 0. Tidak cocok: 2.')), findsOneWidget);
+      expect(diDialog(find.text('Baris 1: $alasan')), findsOneWidget);
+      expect(_aktif(tester, 'Simpan 0 tautan'), isFalse);
+
+      // Tetap ditolak sesudah baris lain dibetulkan dan disimpan.
+      await isi(tester, kolom, '002/kk/2027,$url/C/view\n001/KK/2027,$url/D/view');
+      await ketuk(tester, find.text('Simpan 1 tautan'));
+      expect(teks(tester), '002/kk/2027,$url/C/view');
+      expect(diDialog(find.text('Baris 1: $alasan')), findsOneWidget);
+      expect(terkirim(), [
+        [{'kode': '0A1B2C3D4E5F', 'url': '$url/B/view'}],
+        [{'kode': '7K3M9QX2HC5V', 'url': '$url/D/view'}],
+      ]);
+
+      // Tautan lain untuk sertifikat yang sama adalah pembetulan admin sendiri.
+      await isi(tester, kolom, '002/KK/2027,$url/B2/view');
+      await ketuk(tester, find.text('Simpan 1 tautan'));
+      expect(dialog, findsNothing);
+      expect(terkirim().last, [{'kode': '0A1B2C3D4E5F', 'url': '$url/B2/view'}]);
+    });
   });
 
   group('nomor sertifikat tambahan yang sudah dipakai (A-203)', () {
@@ -1069,6 +1136,40 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(teks(tester, 'nama'), isEmpty);
     });
+
+    for (final (kasus, tombol, jawab, pesan) in <(String, String, void Function(FakeFungsiBimbel), String)>[
+      (
+        'jawaban hilang',
+        'Simpan',
+        (f) => f.aturGalat(Kontrak.callableKelolaKabar, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaKabarSertifikatTambahan),
+        'Sertifikat ini mungkin sudah dibuat.',
+      ),
+      (
+        'Simpan dan tambah lagi',
+        'Simpan dan tambah lagi',
+        (f) => f.atur(Kontrak.callableKelolaKabar, {'kode': '4P5Q6R7S8T9V', 'nomor': '004/KK/2027'}, aksi: Kontrak.aksiKelolaKabarSertifikatTambahan),
+        'Sertifikat 004/KK/2027 untuk Nadia Putri dibuat.',
+      ),
+    ]) {
+      testWidgets('$kasus: selama daftarnya dimuat ulang, tombol Tambah mati dan penanda sibuk tampil', (tester) async {
+        final f = _fungsi();
+        jawab(f);
+        await buka(tester, f);
+        final tahan = f.tahan(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatDaftar);
+        await tester.tap(diDialog(find.text(tombol)));
+        await jedaDialog(tester);
+        expect(dialog, findsNothing);
+        expect(_aktif(tester, 'Tambah sertifikat tambahan'), isFalse);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        tahan.complete(_daftar);
+        await tester.pumpAndSettle();
+        expect(dialog, findsOneWidget);
+        expect(diDialog(find.textContaining(pesan)), findsOneWidget);
+        // Selama dialog terbuka tidak ada yang ditunggu.
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(_aktif(tester, 'Tambah sertifikat tambahan'), isTrue);
+      });
+    }
   });
 
   group('nomor yang sudah dipakai di Periksa nomor (A-203)', () {
