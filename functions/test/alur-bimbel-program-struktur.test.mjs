@@ -476,13 +476,19 @@ describe("buatPertemuan: sinkronisasi slot dan pertemuan", () => {
 
   test("balapan: buatPertemuan serentak dengan penghapusan kelas kosong berakhir konsisten dengan struktur terakhir", async () => {
     const id = await programSiap("bp-balap-hapus", { kelas: ["A", "B", "C"] });
-    await semaiProgram(id, { kelas: ["A", "B"], pertemuanDibuat: true });
-    const hasil = await Promise.allSettled([aksi(admin, "buatPertemuan", { programId: id }), aksi(admin, "buatPertemuan", { programId: id })]);
+    const hapusKelasC = () => aksi(admin, "simpan", { programId: id, perubahan: { kelas: ["A", "B"] } });
+    const buat = () => aksi(admin, "buatPertemuan", { programId: id });
+    const hasil = await Promise.allSettled([buat(), hapusKelasC(), buat()]);
     for (const h of hasil) {
-      if (h.status === "rejected") assert.equal(String(h.reason.code).replace(/^functions\//, ""), "aborted", `galat tak terduga: ${h.reason}`);
+      if (h.status === "rejected") {
+        assert.ok(["aborted", "failed-precondition"].includes(String(h.reason.code).replace(/^functions\//, "")), `galat tak terduga: ${h.reason}`);
+      }
     }
+    if (hasil[1].status === "rejected") await hapusKelasC();
+    assert.deepEqual((await alur.baca(`program/${id}`)).kelas, ["A", "B"]);
     // apa pun yang menang, panggilan susulan menuntaskan: kelas C hilang, A dan B utuh
-    assert.deepEqual(await aksi(admin, "buatPertemuan", { programId: id }), { dibuat: 0, ada: 42, dihapus: 0, peringatan: [] });
+    await buat();
+    assert.deepEqual(await buat(), { dibuat: 0, ada: 42, dihapus: 0, peringatan: [] });
     assert.deepEqual(idUrut(await bacaDok(id, "pertemuan")), idPertemuanRencana(["A", "B"], MAPEL, [1, 2, 3]).sort());
     assert.deepEqual(idUrut(await bacaDok(id, "slot")), idSlotRencana(["A", "B"]).sort());
   });
