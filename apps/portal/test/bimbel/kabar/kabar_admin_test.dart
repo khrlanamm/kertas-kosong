@@ -1316,6 +1316,16 @@ void main() {
       expect(find.text(semuaPeserta), findsOneWidget);
     });
 
+    testWidgets('daftar kabar: survei sertifikat ditulis untuk peserta yang hadir, kabar lain dan survei bimbel tetap', (tester) async {
+      final info = Kabar(id: 'info', programId: idProgramContoh, judul: 'Info parkir', mulai: DateTime.utc(2027, 3, 25));
+      await _pasang(tester, program: seminar(), kabar: [_survei(), info]);
+      Finder baris(String id, String teks) => find.descendant(of: find.byKey(ValueKey('kabar-admin-$id')), matching: find.textContaining(teks));
+      expect(baris('survei', 'Peserta yang hadir · 3 jawaban · Syarat sertifikat'), findsOneWidget);
+      expect(baris('info', 'Semua anggota'), findsOneWidget);
+      await _pasang(tester, kabar: [_survei()]);
+      expect(baris('survei', 'Semua anggota · 3 jawaban · Syarat sertifikat'), findsOneWidget);
+    });
+
     testWidgets('kabar lama untuk tentor: Terbitkan langsung menulis sasaran yang benar', (tester) async {
       final lama = Kabar(
         id: 'lama',

@@ -96,6 +96,10 @@ String ringkasSasaran(SasaranKabar s) {
   return s.kelas.isEmpty ? peran : '$peran · Kelas ${s.kelas.join(', ')}';
 }
 
+/// Penerima [k] untuk daftar kabar admin. Di seminar, survei sertifikat hanya sampai ke peserta yang sudah tercatat hadir (A-217).
+String ringkasPenerima(Kabar k, {required bool seminar}) =>
+    seminar && k.sasaran.semua && k.formulir?.syaratSertifikat == true ? 'Peserta yang hadir' : ringkasSasaran(k.sasaran);
+
 /// Isian sebagai teks untuk tabel hasil: teks apa adanya, pilihan menjadi label opsinya (dipisah titik koma, karena label boleh
 /// memuat koma), berkas menjadi nama dan ukurannya.
 String teksIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
