@@ -3,14 +3,15 @@ import '../profil.dart';
 // Tautan WhatsApp untuk tombol "Chat WhatsApp" di direktori Konsultasi Jurusan. Murni supaya bisa diuji unit.
 
 /// Gelar yang sering ditulis tanpa titik di depan nama.
-const Set<String> _gelar = {'dr', 'drs', 'dra', 'prof', 'ir', 'hj', 'kh', 'moh', 'muh'};
+const Set<String> _gelar = {'dr', 'drg', 'drh', 'drs', 'dra', 'prof', 'ir', 'hj', 'kh', 'moh', 'muh'};
 
-/// Nama sapaan dari [nama]: kata pertama yang bukan gelar atau singkatan, tanpa koma di belakangnya. "Dr. Maya Sari" menjadi
-/// "Maya", "M.Rizky" menjadi "Rizky". Bila semua katanya singkatan, [nama] utuh; kosong bila nama kosong.
+/// Nama sapaan dari [nama]: kata pertama yang bukan gelar atau singkatan, tanpa koma dan yang menempel di belakangnya. "Dr. Maya
+/// Sari" menjadi "Maya", "M.Rizky" menjadi "Rizky", "Budi,S.Pd" menjadi "Budi". Bila semua katanya singkatan, [nama] utuh; kosong
+/// bila nama kosong.
 String namaDepan(String nama) {
   final utuh = nama.trim();
   for (var kata in utuh.split(RegExp(r'\s+'))) {
-    kata = kata.replaceFirst(RegExp(r',+$'), '');
+    kata = kata.split(',').first;
     if (kata.endsWith('.')) continue;
     // "M.Rizky": yang di depan titik terakhir adalah singkatan.
     kata = kata.substring(kata.lastIndexOf('.') + 1);
