@@ -59,6 +59,7 @@ import {
   sasaranCocok,
   simpanDitolakPenerimaan,
   sasaranDari,
+  syaratBerlaku,
 } from "./murni.js";
 
 /** Admin dan masukan sah. */
@@ -250,8 +251,9 @@ const urutNama = (a: OrangHasilKabar, b: OrangHasilKabar) => a.nama.localeCompar
 /**
  * `hasil {programId, id}`: jawaban satu formulir (paling banyak `BATAS.limitJawabanKabar`, urut waktu kirim) dengan nama
  * lengkap, peran, dan kelas dari data pendaftaran, serta anggota diterima yang menjadi sasaran tetapi belum menjawab (urut
- * nama). `jumlahJawaban` = hitungan nyata; bila penghitung di dokumen kabar berbeda (jawaban yang terhapus oleh kaskade
- * tidak mengurangi penghitung), penghitung disamakan di dalam transaksi.
+ * nama; untuk survei sertifikat seminar hanya yang tercatat hadir, `syaratBerlaku`). `jumlahJawaban` = hitungan nyata; bila
+ * penghitung di dokumen kabar berbeda (jawaban yang terhapus oleh kaskade tidak mengurangi penghitung), penghitung disamakan
+ * di dalam transaksi.
  */
 export async function hasil(req: CallableRequest): Promise<unknown> {
   const { db, m } = await gerbangAdmin<MasukanKabarHasil>(req);
@@ -298,9 +300,10 @@ export async function hasil(req: CallableRequest): Promise<unknown> {
 
   const sasaran = sasaranDari(kabar.get("sasaran"));
   const belum: OrangHasilKabar[] = [];
+  const isiKabar = kabar.data() ?? {};
   for (const d of diterima.docs.slice(0, 3 * BATAS.kuotaMaks)) {
     const anggota = anggotaDariPendaftar(d.data());
-    if (anggota === null || sudah.has(d.id) || !sasaranCocok(sasaran, anggota)) continue;
+    if (anggota === null || sudah.has(d.id) || !sasaranCocok(sasaran, anggota) || !syaratBerlaku(isiKabar, d.data())) continue;
     belum.push(orang(d.id, d.data()));
   }
   belum.sort(urutNama);

@@ -299,6 +299,35 @@ void main() {
     });
   });
 
+  group('survei sertifikat seminar hanya untuk yang tercatat hadir (A-217)', () {
+    final survei = _form('survei', formulir: const FormulirKabar(pertanyaan: [PertanyaanKabar(id: 'p1', label: 'Kesan')], syaratSertifikat: true));
+    final biasa = _form('biasa', formulir: const FormulirKabar(pertanyaan: [PertanyaanKabar(id: 'p1', label: 'Kesan')]));
+
+    test('kabarTampil: belum hadir tidak melihat surveinya, tetapi tetap melihat formulir biasa', () {
+      expect(kabarTampil(survei, _anggota(kelas: null, hadirSeminar: false), _sekarang), isFalse);
+      expect(kabarTampil(survei, _anggota(kelas: null, hadirSeminar: true), _sekarang), isTrue);
+      expect(kabarTampil(survei, _anggota(), _sekarang), isTrue, reason: 'bimbel tidak punya catatan hadir seminar');
+      expect(kabarTampil(biasa, _anggota(kelas: null, hadirSeminar: false), _sekarang), isTrue);
+    });
+
+    test('popup dan lonceng ikut: muncul sendiri begitu hadirnya tercatat', () {
+      KeadaanKabar k(bool hadir) => susunKeadaanKabar(
+        anggota: [_anggota(kelas: null, hadirSeminar: hadir)],
+        kabarUmum: const [],
+        kabarProgram: {
+          idProgramContoh: [survei],
+        },
+        jawaban: const {},
+        bacaan: null,
+        sekarang: _sekarang,
+      );
+      expect(k(false).belumDibaca, 0);
+      expect(k(false).antreanPopup(), isEmpty);
+      expect(k(true).belumDibaca, 1);
+      expect(k(true).antreanPopup().map((b) => b.kabar.id), ['survei']);
+    });
+  });
+
   group('sasaran sama dengan server', () {
     const semua = SasaranKabar();
     final pA = _anggota();

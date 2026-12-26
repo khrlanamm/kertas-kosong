@@ -3,7 +3,7 @@
  * pengendali `kelolaKabar` dan diuji di `test/unit/kabar-murni.test.mjs`.
  *
  * - `rencanaSimpan`: bentuk tersimpan dari masukan `simpan`, termasuk kunci perubahan setelah formulir dijawab.
- * - `periksaTerbuka`, `anggotaDariPendaftar`, `sasaranCocok`: urutan pemeriksaan `jawab`.
+ * - `periksaTerbuka`, `anggotaDariPendaftar`, `sasaranCocok`, `syaratBerlaku`: urutan pemeriksaan `jawab`.
  * - `putuskanIsian`: isian akhir dari masukan `jawab` (pertanyaan bersyarat, wajib, opsi, panjang teks, berkas).
  * - `jalurBerkasJawaban`, `jalurBerkasSah`, `berkasLepas`: nama unik berkas jawaban dan jalur dari dokumen yang boleh dipakai (A-138).
  * - `kabarBerubah`: kabar berubah di antara pembacaan awal `jawab` dan transaksinya (A-139).
@@ -52,6 +52,7 @@ export const GALAT_DITARIK = "Kabar ini sudah ditarik.";
 export const GALAT_BELUM_DIBUKA = "Formulir ini belum dibuka.";
 export const GALAT_DITUTUP = "Formulir ini sudah ditutup.";
 export const GALAT_BUKAN_SASARAN = "Formulir ini bukan untuk kamu.";
+export const GALAT_BELUM_HADIR = "Survei ini hanya untuk peserta yang sudah tercatat hadir.";
 export const GALAT_PERTANYAAN_TIDAK_DIKENAL = "Jawaban memuat pertanyaan yang tidak ada di formulir ini.";
 export const GALAT_ISIAN_SALAH_JENIS = "Bentuk jawaban tidak sesuai jenis pertanyaannya.";
 export const GALAT_OPSI_TIDAK_DIKENAL = "Pilihan jawaban tidak dikenal.";
@@ -166,6 +167,16 @@ export function sasaranCocok(sasaran: SasaranKabar, anggota: Anggota): boolean {
   if (sasaran.peran.length > 0 && !sasaran.peran.includes(anggota.peran)) return false;
   if (sasaran.kelas.length === 0 || anggota.peran !== "peserta") return true;
   return anggota.kelas !== null && sasaran.kelas.includes(anggota.kelas);
+}
+
+/**
+ * Survei sertifikat (`formulir.syaratSertifikat`) di seminar hanya untuk peserta yang tercatat hadir (`pendaftar.hadir` berupa
+ * objek), karena hanya mereka yang bisa mendapat sertifikat (A-217). Dipakai `jawab`, `hasil` (Belum mengisi), dan gerbang
+ * survei `sertifikatBuka`. Kabar lain, bimbel, dan pendaftaran yang tidak ada selalu berlaku.
+ */
+export function syaratBerlaku(kabar: Record<string, unknown>, pendaftar: Record<string, unknown> | null | undefined): boolean {
+  if (!adalahObjek(kabar.formulir) || kabar.formulir.syaratSertifikat !== true) return true;
+  return pendaftar?.jenis !== "seminar" || adalahObjek(pendaftar.hadir);
 }
 
 /** `baru` tidak mengecualikan siapa pun yang termasuk `lama` (tiap saringan kosong, atau memuat saringan lama yang tidak kosong). */

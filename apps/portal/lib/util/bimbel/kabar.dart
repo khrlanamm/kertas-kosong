@@ -92,11 +92,13 @@ bool sasaranMeluas(SasaranKabar lama, SasaranKabar baru) {
 // Tampil, terbuka, dan baru
 
 /// Kabar tampil untuk [anggota] (null untuk kabar umum): terbit, waktu mulai sudah tiba, dan (kabar program) sasarannya cocok.
+/// Survei sertifikat seminar hanya tampil untuk peserta yang sudah tercatat hadir (A-217, sama dengan `syaratBerlaku` server).
 bool kabarTampil(Kabar k, AnggotaKabar? anggota, DateTime sekarang) {
   final mulai = k.mulai;
   if (k.status != StatusKabar.terbit || mulai == null || mulai.isAfter(sekarang)) return false;
   if (k.umum) return true;
-  return anggota != null && anggota.programId == k.programId && sasaranCocok(k.sasaran, anggota);
+  if (anggota == null || anggota.programId != k.programId || !sasaranCocok(k.sasaran, anggota)) return false;
+  return k.formulir?.syaratSertifikat != true || anggota.hadirSeminar != false;
 }
 
 /// `mulai <= sekarang < sampai` (sampai kosong = tanpa batas).

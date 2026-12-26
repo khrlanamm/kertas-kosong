@@ -672,7 +672,8 @@ describe("seminar dan kabar otomatis jadwal", () => {
     await semaiPendaftar(pid, s.uid, { seminar: true, status: "diterima" });
     await semaiPendaftar(pid, m.uid, { seminar: true, status: "menunggu" });
     await galat(admin.panggil("kelolaKabar", masukanSimpan(pid, "survei", { sasaran: { peran: [], kelas: ["A"] } })), "invalid-argument", M.GALAT_KELAS_SEMINAR);
-    await kabarTerbit(masukanSimpan(pid, "survei", { sasaran: { peran: ["peserta"], kelas: [] } }));
+    // Tanpa syarat sertifikat: survei sertifikat seminar hanya untuk yang tercatat hadir (A-217), diuji tersendiri di bawah.
+    await kabarTerbit(masukanSimpan(pid, "survei", { sasaran: { peran: ["peserta"], kelas: [] }, formulir: { ...FORMULIR(), syaratSertifikat: false } }));
     assert.deepEqual((await kueriKabar(s.db, `program/${pid}/kabar`)).docs.map((d) => d.id), ["survei"]);
     await assert.rejects(getDoc(doc(m.db, `program/${pid}/kabar/survei`)), "pendaftar menunggu tidak membaca kabar program");
     assert.equal((await s.panggil("kelolaKabar", jawabLengkap(pid, "survei"))).dikirim, true);
@@ -704,12 +705,12 @@ describe("seminar dan kabar otomatis jadwal", () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("kaskade jawaban, berkas, dan status baca kabar", () => {
-  /** Program baru dengan satu formulir terbuka untuk semua anggota. */
+  /** Program baru dengan satu formulir terbuka untuk semua anggota (seminar: tanpa syarat sertifikat, supaya yang belum hadir ikut; A-217). */
   async function programDenganFormulir(awalan, { seminar = false, ubah = {} } = {}) {
     const pid = idBaru(awalan);
     if (seminar) await semaiSeminar(pid, ubah);
     else await semaiProgram(pid, ubah);
-    await kabarTerbit(masukanSimpan(pid, "f", { sasaran: { peran: [], kelas: [] } }));
+    await kabarTerbit(masukanSimpan(pid, "f", { sasaran: { peran: [], kelas: [] }, formulir: { ...FORMULIR(), syaratSertifikat: !seminar } }));
     return pid;
   }
   /** Anggota diterima yang menjawab dengan berkas dan menulis status baca kabar sendiri lewat rules. */
@@ -810,6 +811,41 @@ describe("kaskade jawaban, berkas, dan status baca kabar", () => {
     assert.deepEqual(await koleksi(`program/${pid}/jawaban`), []);
     assert.deepEqual(await berkasDiAwalan(`jawaban/${pid}/`), []);
     await galat(k.panggil("kelolaKabar", jawabLengkap(pid, "f")), "not-found", "Program tidak ditemukan.");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Survei sertifikat seminar (A-217)
+// ---------------------------------------------------------------------------------------------
+
+describe("survei sertifikat seminar: hanya untuk peserta yang tercatat hadir (A-217)", () => {
+  const catatHadir = (pid, uid) =>
+    alur.seed((db) => setDoc(doc(db, `program/${pid}/pendaftar/${uid}`), { hadir: { waktu: T(Date.now() - HARI), cara: "qr", olehUid: null } }, { merge: true }));
+
+  test("sebelum tercatat hadir: jawaban ditolak dan orangnya tidak masuk daftar Belum mengisi; sesudahnya keduanya berlaku", async () => {
+    const pid = idBaru("kb-survei-sem");
+    await semaiSeminar(pid);
+    const datang = await alur.akun("kb-survei-datang");
+    const tidak = await alur.akun("kb-survei-tidak");
+    await semaiPendaftar(pid, datang.uid, { seminar: true, nama: "Dewi Datang" });
+    await semaiPendaftar(pid, tidak.uid, { seminar: true, nama: "Tono Tidak" });
+    await catatHadir(pid, datang.uid);
+    const sasaran = { peran: [], kelas: [] };
+    await kabarTerbit(masukanSimpan(pid, "survei", { sasaran }));
+    await kabarTerbit(masukanSimpan(pid, "biasa", { sasaran, formulir: { ...FORMULIR(), syaratSertifikat: false } }));
+    const jawab = (k, id) => k.panggil("kelolaKabar", { aksi: "jawab", programId: pid, id, isian: { status: { pilihan: ["tidak"] } } });
+    const belum = async (id) => (await admin.panggil("kelolaKabar", { aksi: "hasil", programId: pid, id })).belum.map((x) => x.nama);
+
+    assert.deepEqual(await belum("survei"), ["Dewi Datang"]);
+    assert.deepEqual(await belum("biasa"), ["Dewi Datang", "Tono Tidak"], "formulir tanpa syarat sertifikat tetap untuk semua yang diterima");
+    await galat(jawab(tidak, "survei"), "permission-denied", M.GALAT_BELUM_HADIR);
+    assert.equal(await baca(`program/${pid}/jawaban/survei_${tidak.uid}`), undefined);
+    assert.equal((await jawab(tidak, "biasa")).dikirim, true);
+    assert.equal((await jawab(datang, "survei")).dikirim, true);
+
+    await catatHadir(pid, tidak.uid);
+    assert.deepEqual(await belum("survei"), ["Tono Tidak"]);
+    assert.equal((await jawab(tidak, "survei")).dikirim, true);
   });
 });
 

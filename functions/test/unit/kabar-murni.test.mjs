@@ -216,6 +216,25 @@ describe("anggota dan sasaran", () => {
   });
 });
 
+describe("syaratBerlaku: survei sertifikat seminar hanya untuk yang tercatat hadir (A-217)", () => {
+  const survei = { formulir: { pertanyaan: [], syaratSertifikat: true } };
+  const hadir = { waktu: waktu(MULAI), cara: "qr", olehUid: null };
+
+  test("pendaftar seminar tanpa catatan hadir tidak terkena; yang hadir terkena", () => {
+    assert.equal(M.syaratBerlaku(survei, { jenis: "seminar", hadir }), true);
+    for (const h of [undefined, null, true, "ya", []]) assert.equal(M.syaratBerlaku(survei, { jenis: "seminar", hadir: h }), false, String(h));
+  });
+
+  test("bimbel, kabar tanpa syarat sertifikat, dan pendaftaran yang tidak ada tidak ikut disaring", () => {
+    assert.equal(M.syaratBerlaku(survei, { jenis: "bimbel" }), true);
+    assert.equal(M.syaratBerlaku(survei, undefined), true);
+    assert.equal(M.syaratBerlaku(survei, null), true);
+    for (const k of [{ formulir: { pertanyaan: [], syaratSertifikat: false } }, { formulir: null }, {}]) {
+      assert.equal(M.syaratBerlaku(k, { jenis: "seminar" }), true, JSON.stringify(k));
+    }
+  });
+});
+
 describe("skema masukan simpan (formulir ringkas, normalisasi, silang)", () => {
   test("contoh sah lolos; normalFormulirKabar mengisi bawaan", () => {
     assert.deepEqual(S.periksaMasukan("kelolaKabar", masukanSimpan()), []);
