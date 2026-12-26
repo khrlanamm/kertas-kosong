@@ -323,10 +323,13 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                 : null,
           ),
           const SizedBox(height: Jarak.s2),
-          if (d.status == StatusPendaftar.diterima && kelasNilai != d.kelas)
+          // Tombolnya selalu ada, mati sampai kelasnya diganti. Bila baru muncul saat itu, tombol di bawahnya bergeser tepat saat menu
+          // pilihannya menutup di atas dialog, dan Flutter membiarkan letak semantiknya yang lama: bagi pembaca layar, Kembalikan ke
+          // menunggu menutupi Simpan kelas.
+          if (d.status == StatusPendaftar.diterima)
             Align(
               alignment: Alignment.centerLeft,
-              child: FilledButton.icon(onPressed: aktif ? () => _terima(d, p) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan kelas')),
+              child: FilledButton.icon(onPressed: aktif && kelasNilai != d.kelas ? () => _terima(d, p) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan kelas')),
             ),
           const SizedBox(height: Jarak.s2),
         ],

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -1054,10 +1055,16 @@ void main() {
       final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
       programPutuskan(p.fungsi);
       await bukaDetail(tester, 'p2');
-      expect(find.text('Simpan kelas'), findsNothing);
+      ButtonStyleButton simpan() => tester.widget<ButtonStyleButton>(tombol('Simpan kelas'));
+      // Diukur dari pilihan kelasnya, karena isi dialog ikut tergulir saat diketuk.
+      double jarak() => tester.getTopLeft(tombol('Kembalikan ke menunggu')).dy - tester.getTopLeft(dalamDialog(find.byType(DropdownButtonFormField<String?>))).dy;
+      final semula = jarak();
+      expect(simpan().onPressed, isNull, reason: 'kelasnya belum diganti');
       await ketukDi(tester, dalamDialog(find.byType(DropdownButtonFormField<String?>)));
       await tester.tap(find.text('Kelas B').last);
       await tester.pumpAndSettle();
+      expect(simpan().onPressed, isNotNull);
+      expect(jarak(), semula, reason: 'tombol di bawahnya tidak bergeser');
       await ketukDi(tester, find.text('Simpan kelas'));
       expect(putusan(p.fungsi).data, payloadPutuskan([
         {'uid': 'p2', 'status': 'diterima', 'kelas': 'B', 'dasar': {'status': 'diterima'}},
@@ -1065,6 +1072,36 @@ void main() {
       // Penerimaannya sudah lama; yang baru saja terjadi hanya kelasnya yang berganti (A7-u03).
       expect(find.text('Kelas Rudi Hartono diubah ke B.'), findsOneWidget);
       expect(find.textContaining('Terima:'), findsNothing);
+    });
+
+    testWidgets('pembaca layar: letak tombol sama dengan gambarnya sesudah kelas dipilih dan sesudah disimpan (A8-u01)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), lebar: 1440, tinggi: 900);
+      programPutuskan(p.fungsi);
+      await bukaDetail(tester, 'p2');
+      void cocok(String saat) {
+        for (final teks in ['Simpan kelas', 'Kembalikan ke menunggu']) {
+          final simpul = tester.getSemantics(tombol(teks));
+          var letak = simpul.rect;
+          for (SemanticsNode? s = simpul; s != null; s = s.parent) {
+            if (s.transform case final t?) letak = MatrixUtils.transformRect(t, letak);
+          }
+          final rasio = tester.view.devicePixelRatio;
+          final gambar = tester.getRect(tombol(teks));
+          expect(letak.center.dx / rasio, moreOrLessEquals(gambar.center.dx, epsilon: 1), reason: '$teks, $saat');
+          expect(letak.center.dy / rasio, moreOrLessEquals(gambar.center.dy, epsilon: 1), reason: '$teks, $saat');
+        }
+      }
+
+      // Flutter membiarkan letak semantik yang lama bila tombol bergeser tepat saat menu pilihan sedang menutup.
+      await ketukDi(tester, dalamDialog(find.byType(DropdownButtonFormField<String?>)));
+      await tester.tap(find.text('Kelas B').last);
+      await tester.pumpAndSettle();
+      cocok('sesudah kelas dipilih');
+      await ketukDi(tester, find.text('Simpan kelas'));
+      expect(find.text('Kelas Rudi Hartono diubah ke B.'), findsOneWidget);
+      cocok('sesudah disimpan');
+      semantik.dispose();
     });
 
     testWidgets('kelas peserta yang sudah diterima dikosongkan (A7-u03)', (tester) async {
