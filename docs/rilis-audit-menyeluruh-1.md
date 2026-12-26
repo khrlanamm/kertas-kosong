@@ -1,8 +1,8 @@
 # Rilis: perbaikan audit menyeluruh portal, tahap 2 (26 Desember 2026)
 
 - Isi: amandemen A-190 sampai A-198, A-206 sampai A-215, dan A-219 sampai A-225 di [program-bimbel.md](program-bimbel.md). Tahap pertama audit ini adalah [perbaikan absen seminar lewat QR](rilis-absen-qr-seminar.md), yang tayang 25 Desember 2026.
-- Commit dan tag: diisi saat rilis.
-- Deploy: diisi saat rilis (urutan, waktu, dan `VERSI_PORTAL`).
+- Status: **tayang sejak 26 Desember 2026 pukul 18.20 WIB** dengan izin pemilik, dari commit `50bbbe2c`, tag `rilis-audit-menyeluruh-1-2026-12-26`.
+- Deploy: 23 fungsi satu per satu pukul 17.49 sampai 18.16 tanpa kuota yang tertolak, lalu rules Firestore, rules Storage, dan portal dalam satu perintah pukul 18.20 (`VERSI_PORTAL=2026-12-26-1819-50bbbe2c`), lalu website pukul 18.24.
 - Yang ikut naik: semua fungsi, `firestore.rules`, `storage.rules`, portal, dan beberapa kalimat di halaman `/privasi` website. Tidak ada fungsi baru, indeks baru, atau migrasi data.
 - Urutan yang harus dijaga: fungsi lebih dulu, satu per satu karena kuota CPU. Sesudah itu rules Firestore, rules Storage, dan portal dalam satu perintah. Website paling akhir. Perintahnya ada di [rilis-bimbel.md](rilis-bimbel.md) bagian 4. Kerjakan saat tidak ada tryout yang sedang berlangsung.
 - Tenggat: rilis dan pemeriksaannya selesai sebelum pendaftaran peserta dibuka, 31 Desember 2026 pukul 00.00 WIB.
@@ -118,18 +118,20 @@ Bagian ini hanya memuat perubahan yang paling terasa. Rincian dan alasannya ada 
 
 ## Pemeriksaan sesudah deploy
 
+Selain butir yang bertanda selesai, daftar program, langkah **Info** editor bimbel, daftar tryout, bank soal (331 soal), daftar pengguna, dan Profil dibuka dengan akun admin di Chrome tanpa menyimpan apa pun. Log produksi tidak memuat galat sampai pukul 22.41 WIB. Butir yang butuh akun uji atau perangkat sungguhan belum dikerjakan.
+
 Langsung sesudah deploy:
 
-- [ ] `node functions/scripts/periksa-fungsi-publik.mjs --proyek=kertas-kosong` menyatakan 22 callable publik.
-- [ ] `curl -s https://kertas-kosong-portal.web.app/versi.json` sama dengan baris "Portal produksi siap" di log deploy dan dengan versi portal di halaman Profil.
-- [ ] `main.dart.js` yang tayang diunduh dan lolos `node apps/portal/tool/periksa-kompilasi.mjs <berkas>`.
-- [ ] Halaman masuk terbuka tanpa galat di konsol browser.
+- [x] `node functions/scripts/periksa-fungsi-publik.mjs --proyek=kertas-kosong` menyatakan 22 callable publik.
+- [x] `curl -s https://kertas-kosong-portal.web.app/versi.json` sama dengan baris "Portal produksi siap" di log deploy dan dengan versi portal di halaman Profil.
+- [x] `main.dart.js` yang tayang diunduh dan lolos `node apps/portal/tool/periksa-kompilasi.mjs <berkas>`.
+- [x] Halaman masuk terbuka tanpa galat di konsol browser.
 - [ ] Akun uji baru bisa menyimpan profil dan foto. Data saya menampilkan **Disetujui pada**.
 - [ ] Setiap program yang terbit dibuka di editor, dan satu langkahnya bisa disimpan. Langkah **Hadiah** tidak memuat "Pembatalan belum selesai".
 - [ ] Di tryout uji, alamat pengerjaan subtes yang belum dimulai dibuka dengan akun uji. Yang tampil halaman tryoutnya, dan waktunya tidak berjalan.
 - [ ] Satu soal bank dari tiap tipe bisa disimpan. Soal bank yang rumusnya memuat tanda persen dibuka di pratinjau, dan rumus yang terpotong ditulis ulang dengan `\%`.
 - [ ] **Ekspor** di menu Pengguna dan CSV pendaftar terbuka utuh di Excel dan Google Sheets.
-- [ ] Halaman `/privasi` memuat kalimat baru tentang isian profil yang belum disimpan, pendaftaran seminar yang bisa dihapus sendiri, dan nama peserta sekelas yang tampil sama.
+- [x] Halaman `/privasi` memuat kalimat baru tentang isian profil yang belum disimpan, pendaftaran seminar yang bisa dihapus sendiri, dan nama peserta sekelas yang tampil sama.
 - [ ] Sesudah pukul 03.00 WIB, log `retensi` tanpa galat dan tidak ada data yang terhapus di luar jadwalnya.
 
 Dengan perangkat sungguhan:
