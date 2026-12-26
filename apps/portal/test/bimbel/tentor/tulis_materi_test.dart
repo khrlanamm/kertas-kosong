@@ -590,6 +590,26 @@ void main() {
         }
       });
 
+      testWidgets('penyimpanan tidak menjawab: berhenti sesudah 12 detik, juga bila yang menggantung pemeriksaannya (A10-u01)', (tester) async {
+        for (final hapusDijawab in [false, true]) {
+          final tahan = Completer<void>();
+          sim
+            ..tahanHapusBerkas = tahan
+            ..tahanPeriksa = Completer<void>();
+          GalatBimbel? galat;
+          unawaited(_galat(() => penulis.hapus(_pid, b)).then((g) => galat = g));
+          await tester.pump(const Duration(seconds: 10));
+          if (hapusDijawab) tahan.completeError(FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded'));
+          await tester.pump(const Duration(seconds: 1));
+          expect(galat, isNull);
+          await tester.pump(const Duration(seconds: 1));
+          expect(galat?.pesan, 'Penghapusan berkas belum selesai. Periksa koneksi, lalu tekan Hapus lagi.', reason: 'penghapusan dijawab: $hapusDijawab');
+          expect(sim.dokumen, hasLength(1));
+        }
+        // Batas waktu pemeriksaan yang ditinggalkan.
+        await tester.pump(const Duration(seconds: 15));
+      });
+
       // Storage menolak tentor menghapus berkas yang sudah tidak ada dengan `unauthorized`: pemiliknya tidak terbaca lagi.
       test('berkasnya sudah tidak ada: dokumennya tetap terhapus', () async {
         for (final kode in ['unauthorized', 'object-not-found']) {

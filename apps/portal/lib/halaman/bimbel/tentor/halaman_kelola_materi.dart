@@ -143,6 +143,9 @@ class HalamanKelolaMateri extends ConsumerStatefulWidget {
 class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
   final Set<String> _sibuk = {};
 
+  /// Yang sedang dihapus; ada juga di [_sibuk].
+  final Set<String> _menghapus = {};
+
   KunciPertemuan get _kunci => (programId: widget.programId, pertemuanId: widget.pertemuanId);
 
   Future<void> _tambah(ModeMateri mode) async {
@@ -173,14 +176,22 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
       bahaya: true,
     );
     if (!ya || !mounted) return;
-    setState(() => _sibuk.add(m.id));
+    setState(() {
+      _sibuk.add(m.id);
+      _menghapus.add(m.id);
+    });
     try {
       await ref.read(tulisMateriProvider).hapus(widget.programId, m);
       if (mounted) tampilkanPesan(context, 'Materi dihapus.');
     } catch (e) {
       if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
     } finally {
-      if (mounted) setState(() => _sibuk.remove(m.id));
+      if (mounted) {
+        setState(() {
+          _sibuk.remove(m.id);
+          _menghapus.remove(m.id);
+        });
+      }
     }
   }
 
@@ -229,6 +240,7 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
           admin: widget.admin,
           bacaSaja: widget.bacaSaja,
           sibuk: _sibuk,
+          menghapus: _menghapus,
           onTambah: _tambah,
           onUbah: _ubah,
           onHapus: _hapus,
@@ -249,6 +261,7 @@ class _Isi extends StatelessWidget {
     required this.admin,
     required this.bacaSaja,
     required this.sibuk,
+    required this.menghapus,
     required this.onTambah,
     required this.onUbah,
     required this.onHapus,
@@ -264,6 +277,7 @@ class _Isi extends StatelessWidget {
   final bool admin;
   final bool bacaSaja;
   final Set<String> sibuk;
+  final Set<String> menghapus;
   final void Function(ModeMateri) onTambah;
   final void Function(Materi) onUbah;
   final void Function(Materi) onHapus;
@@ -334,6 +348,7 @@ class _Isi extends StatelessWidget {
                           bolehUbah: (admin || m.penulisUid == uid) && !bacaSaja,
                           namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? 'tentor lain atau panitia'),
                           sibuk: sibuk.contains(m.id),
+                          menghapus: menghapus.contains(m.id),
                           onUbah: () => onUbah(m),
                           onHapus: () => onHapus(m),
                           onUnduh: () => onUnduh(m),
@@ -362,6 +377,7 @@ class _BarisMateri extends StatelessWidget {
     required this.bolehUbah,
     required this.namaPenulis,
     required this.sibuk,
+    required this.menghapus,
     required this.onUbah,
     required this.onHapus,
     required this.onUnduh,
@@ -373,6 +389,7 @@ class _BarisMateri extends StatelessWidget {
   final bool bolehUbah;
   final String namaPenulis;
   final bool sibuk;
+  final bool menghapus;
   final VoidCallback onUbah;
   final VoidCallback onHapus;
   final VoidCallback onUnduh;
@@ -452,7 +469,7 @@ class _BarisMateri extends StatelessWidget {
                       OutlinedButton.icon(
                         onPressed: sibuk ? null : onUnduh,
                         icon: const Icon(Icons.download_outlined),
-                        label: Text(sibuk ? 'Menyiapkan...' : 'Unduh'),
+                        label: Text(sibuk && !menghapus ? 'Menyiapkan...' : 'Unduh'),
                       ),
                     if (bolehUbah) ...[
                       TextButton.icon(
@@ -465,7 +482,7 @@ class _BarisMateri extends StatelessWidget {
                         onPressed: sibuk ? null : onHapus,
                         style: TextButton.styleFrom(foregroundColor: Warna.salah, padding: _bantalAksi),
                         icon: const Icon(Icons.delete_outline),
-                        label: const Text('Hapus'),
+                        label: Text(menghapus ? 'Menghapus...' : 'Hapus'),
                       ),
                     ],
                   ],
