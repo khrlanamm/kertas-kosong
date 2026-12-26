@@ -96,6 +96,16 @@ void main() {
       expect(ProgramBimbel.dariMap('s', {'jenis': 'seminar'}).konsultasiTerbuka, isFalse);
       expect(Kontrak.daftarKunciPerubahanProgram, contains('konsultasi'));
     });
+
+    test('keterangan Aktifkan Konsultasi Jurusan menyebut siapa yang melihat dan semua kontaknya (A-204)', () {
+      for (final (bimbel, siapa) in [(true, 'Anggota yang diterima'), (false, 'Peserta seminar yang diterima')]) {
+        final teks = teksKonsultasiProgram(bimbel: bimbel);
+        expect(teks, startsWith(siapa));
+        for (final kontak in ['WhatsApp', 'email', 'Instagram', 'TikTok']) {
+          expect(teks, contains(kontak), reason: siapa);
+        }
+      }
+    });
   });
 
   group('saringan alumni', () {

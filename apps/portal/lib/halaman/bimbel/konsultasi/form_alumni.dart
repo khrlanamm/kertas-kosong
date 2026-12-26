@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,8 +19,8 @@ import '../../../util/profil.dart' show normalInstagramProfil;
 import '../../../util/waktu.dart' show formatTanggal;
 import '../../../widget/bimbel/foto_akun.dart' show pilihFotoPersegi;
 import '../../../widget/bimbel/panduan_foto.dart';
-import '../../../widget/spanduk.dart';
 import '../../../widget/spanduk_tertunda.dart';
+import '../../../widget/umum.dart' show IsiDialogBergulir, tunjukkanDiLayar;
 import 'avatar_alumni.dart';
 
 /// Buka isian alumni sebagai dialog. [ubah] mengisi ulang data yang sudah ada; null berarti tambah orang baru. [semua] =
@@ -44,6 +45,8 @@ class FormAlumni extends ConsumerStatefulWidget {
   ConsumerState<FormAlumni> createState() => _FormAlumniState();
 }
 
+enum _Isian { nama, kampus, fakultas, jurusan, prodi, noWa, email, instagram, tiktok, label, setuju }
+
 class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
   late final TextEditingController _nama;
   late final TextEditingController _kampus;
@@ -59,6 +62,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
 
   /// Isi [_kolom] saat dialog dibuka, sesudah dipangkas: spasi di ujung tidak ikut tersimpan.
   late final List<String> _isiAwal;
+
+  /// Jarak di atas tiap isian, tempat dialog menggulir bila isian itu salah.
+  final _jangkar = {for (final i in _Isian.values) i: GlobalKey()};
 
   /// Autocomplete yang diberi pengendali sendiri juga harus diberi fokusnya sendiri.
   final _fokusKampus = FocusNode();
@@ -189,7 +195,22 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
   /// Persetujuan wajib saat menambah orang baru; data lama sudah membawa persetujuannya.
   String? get _salahSetuju => _mengubah || _setuju ? null : 'Centang persetujuan ini sebelum menyimpan.';
 
-  bool get _adaSalah => [_salahNama, _salahKampus, _salahFakultas, _salahJurusan, _salahProdi, _salahNoWa, _salahEmail, _salahInstagram, _salahTiktok, _salahLabel, _salahSetuju].any((s) => s != null);
+  /// Yang salah di tiap isian (null: benar), menurut urutannya di dialog.
+  Map<_Isian, String?> get _salah => {
+    _Isian.nama: _salahNama,
+    _Isian.kampus: _salahKampus,
+    _Isian.fakultas: _salahFakultas,
+    _Isian.jurusan: _salahJurusan,
+    _Isian.prodi: _salahProdi,
+    _Isian.noWa: _salahNoWa,
+    _Isian.email: _salahEmail,
+    _Isian.instagram: _salahInstagram,
+    _Isian.tiktok: _salahTiktok,
+    _Isian.label: _salahLabel,
+    _Isian.setuju: _salahSetuju,
+  };
+
+  _Isian? get _pertamaSalah => _salah.entries.where((e) => e.value != null).firstOrNull?.key;
 
   // -------------------------------------------------------------------------------------------------------------------------
   // Foto
@@ -236,7 +257,11 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
       _dicoba = true;
       _galat = null;
     });
-    if (_adaSalah) return;
+    if (_pertamaSalah case final i?) {
+      // Sesudah tanda salahnya tampil. Fokus tidak ikut pindah, supaya papan ketik ponsel tidak menutup separuh layar.
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(tunjukkanDiLayar(_jangkar[i]?.currentContext)));
+      return;
+    }
     setState(() => _sibuk = true);
     final uid = (await ref.read(authProvider.future))?.uid;
     if (!mounted) return;
@@ -322,7 +347,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
   }) => Autocomplete<String>(
     textEditingController: pengendali,
     focusNode: fokus,
-    optionsBuilder: (v) => _saran(pilihan, v),
+    // Tanpa saran selama pembaca layar menyala: di web, daftar saran yang terbuka melepas fokus kolomnya, jadi hanya huruf pertama
+    // yang masuk.
+    optionsBuilder: (v) => SemanticsBinding.instance.semanticsEnabled ? const [] : _saran(pilihan, v),
     onSelected: (_) => setState(() {}),
     fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) => TextField(
       controller: controller,
@@ -439,7 +466,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
       isError: salah != null,
-      title: const Text('Orang ini sudah setuju foto, data, dan kontaknya ditampilkan ke anggota program.'),
+      title: const Text('Orang ini sudah setuju foto, data, dan kontaknya ditampilkan ke anggota bimbel dan peserta seminar.'),
       subtitle: salah == null ? null : Text(salah, style: tema.bodySmall?.copyWith(color: Warna.salah)),
     );
   }
@@ -452,17 +479,17 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
         if (!didPop && !_sibuk) unawaited(_batal());
       },
       child: AlertDialog(
-        scrollable: true,
         insetPadding: const EdgeInsets.all(Jarak.s4),
         title: Text(_mengubah ? 'Ubah data alumni' : 'Tambah alumni'),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+        content: IsiDialogBergulir(
+          lebar: 520,
+          galat: _dicoba && _pertamaSalah != null ? 'Periksa lagi isian yang ditandai.' : _galat,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _bagianFoto(context),
-              const SizedBox(height: Jarak.s4),
+              SizedBox(key: _jangkar[_Isian.nama], height: Jarak.s4),
               TextField(
                 controller: _nama,
                 enabled: !_nonaktif,
@@ -472,7 +499,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 decoration: _hiasan('Nama', salah: _salahNama),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.kampus], height: Jarak.s2),
               _kolomSaran(
                 label: 'Kampus',
                 pengendali: _kampus,
@@ -480,8 +507,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 pilihan: _saranKampus,
                 maks: Kontrak.batasAlumniTeksMaks,
                 salah: _salahKampus,
+                bantuan: 'Tulis nama lengkapnya, misalnya Institut Teknologi Bandung.',
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.fakultas], height: Jarak.s2),
               _kolomSaran(
                 label: 'Fakultas (tidak wajib)',
                 pengendali: _fakultas,
@@ -490,7 +518,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 maks: Kontrak.batasAlumniTeksMaks,
                 salah: _salahFakultas,
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.jurusan], height: Jarak.s2),
               _kolomSaran(
                 label: 'Jurusan',
                 pengendali: _jurusan,
@@ -499,7 +527,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 maks: Kontrak.batasAlumniTeksMaks,
                 salah: _salahJurusan,
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.prodi], height: Jarak.s2),
               _kolomSaran(
                 label: 'Program studi (tidak wajib)',
                 pengendali: _prodi,
@@ -508,12 +536,11 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 maks: Kontrak.batasAlumniTeksMaks,
                 salah: _salahProdi,
               ),
-              const SizedBox(height: Jarak.s2),
-              const SizedBox(height: Jarak.s2),
+              const SizedBox(height: Jarak.s4),
               Text('Kontak (tidak wajib)', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 2),
               Text('Isi kontak yang bersedia dibagikan. Tiap kontak yang terisi menjadi tombol di kartu alumni.', style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.noWa], height: Jarak.s2),
               TextField(
                 key: const ValueKey('kolom-wa-alumni'),
                 controller: _noWa,
@@ -524,7 +551,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 decoration: _hiasan('Nomor WhatsApp', salah: _salahNoWa, bantuan: 'Contoh: 081234567890.'),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.email], height: Jarak.s2),
               TextField(
                 key: const ValueKey('kolom-email-alumni'),
                 controller: _email,
@@ -535,7 +562,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 decoration: _hiasan('Email', salah: _salahEmail),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.instagram], height: Jarak.s2),
               TextField(
                 key: const ValueKey('kolom-instagram-alumni'),
                 controller: _instagram,
@@ -545,7 +572,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 decoration: _hiasan('Username Instagram', salah: _salahInstagram, bantuan: 'Tanpa @, atau tempel tautan profilnya.'),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.tiktok], height: Jarak.s2),
               TextField(
                 key: const ValueKey('kolom-tiktok-alumni'),
                 controller: _tiktok,
@@ -555,7 +582,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 decoration: _hiasan('Username TikTok', salah: _salahTiktok, bantuan: 'Tanpa @, atau tempel tautan profilnya.'),
                 onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.label], height: Jarak.s2),
               _kolomSaran(
                 label: 'Label (tidak wajib)',
                 pengendali: _label,
@@ -574,17 +601,11 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
                 title: const Text('Konselor jurusan'),
                 subtitle: const Text('Tampil di bagian atas halaman Konsultasi Jurusan.'),
               ),
-              const SizedBox(height: Jarak.s2),
+              SizedBox(key: _jangkar[_Isian.setuju], height: Jarak.s2),
               _persetujuan(context),
-              if (_dicoba && _adaSalah) ...[
-                const SizedBox(height: Jarak.s3),
-                const Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: 'Periksa lagi isian yang ditandai.', umumkan: true),
-              ] else if (_tertunda) ...[
+              if (_tertunda) ...[
                 const SizedBox(height: Jarak.s3),
                 const SpandukTertunda('Data ini'),
-              ] else if (_galat != null) ...[
-                const SizedBox(height: Jarak.s3),
-                Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: _galat!, umumkan: true),
               ],
             ],
           ),
