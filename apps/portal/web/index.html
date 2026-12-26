@@ -50,7 +50,8 @@
   <link rel="manifest" href="manifest.json">
   <!-- CanvasKit diunduh dari www.gstatic.com; sambungannya dibuka sejak awal. -->
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="preload" as="image" href="kertas.png">
+  <!-- Berkas yang juga dipakai portal sesudah terbuka, jadi hanya diunduh sekali. -->
+  <link rel="preload" as="image" href="assets/assets/kertas.png">
   <style>
     :root { color-scheme: only light; }
     /* Saat tryout berlangsung: teks tidak bisa diblok dan halaman tidak bisa dicetak. */
@@ -118,7 +119,7 @@
 <body>
   <div id="layar-muat">
     <div class="muat-isi">
-      <img class="muat-tanda" src="kertas.png" alt="" width="120" height="60" fetchpriority="high">
+      <img class="muat-tanda" src="assets/assets/kertas.png" alt="" width="120" height="60" fetchpriority="high">
       <p class="muat-alis">Komunitas Kertas Kosong</p>
       <p class="muat-nama">Portal Ayo Kuliah</p>
       <div id="muat-kemajuan" class="muat-kemajuan">

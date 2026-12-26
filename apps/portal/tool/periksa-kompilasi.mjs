@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Memeriksa hasil kompilasi web (main.dart.js) dari satu cacat dart2js yang tidak terlihat di `flutter test`, karena tes
-// berjalan di Dart VM. Dipanggil tool/build-produksi.sh; build gagal bila polanya ditemukan.
+// Memeriksa hasil kompilasi web (main.dart.js dan bagian yang dimuat belakangan) dari satu cacat dart2js yang tidak terlihat di
+// `flutter test`, karena tes berjalan di Dart VM. Dipanggil tool/build-produksi.sh; build gagal bila polanya ditemukan.
 //
 // Cacatnya (Dart 3.13.3, juga pada -O4 yang dipakai build rilis): variabel lokal yang ditangkap closure disimpan di kotak
 // (`i.a`). Di ujung blok `try`, dart2js menyalin isinya ke sebuah register (`h`) supaya kotak itu tidak perlu dibaca lagi. Bila
@@ -18,7 +18,7 @@
 // pembantu, atau tangani galat di dalam catch lalu `return`. Polanya di kode Dart juga dijaga
 // functions/test/unit/periksa-kompilasi.test.mjs, karena bila semua jalan kehilangan isiannya, JavaScript-nya tampak wajar.
 //
-// Pakai: node tool/periksa-kompilasi.mjs [build/web/main.dart.js]
+// Pakai: node tool/periksa-kompilasi.mjs [build/web/main.dart.js] [bagian ...]
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { alirkan, buatGraf, hitungTangkap, konstanta, kumpulkanFungsi, namaRegister, nilaiAkhir, registerDisangkal, ts, uraikan } from "./alur-dart2js.mjs";
@@ -244,22 +244,28 @@ export function cariSalahKompilasi(js, pengecualian = PENGECUALIAN) {
 }
 
 function utama() {
-  const berkas = process.argv[2] ?? "build/web/main.dart.js";
+  const [berkasUtama = "build/web/main.dart.js", ...bagian] = process.argv.slice(2);
   const gagal = (pesan) => {
     console.error(pesan);
     process.exitCode = 1;
   };
   if (!ts) return gagal('Pengurai JavaScript (paket typescript) tidak ditemukan. Jalankan "npm install" di functions, lalu ulangi build.');
-  const { jumlahAsync, jumlahTangkap, jumlahTry, temuan, dikecualikan } = cariSalahKompilasi(fs.readFileSync(berkas, "utf8"));
-  const jumlah = `${jumlahAsync} fungsi async, ${jumlahTangkap} blok catch di dalamnya, dan ${jumlahTry} try lainnya`;
-  if (jumlahAsync === 0 || jumlahTangkap === 0) {
-    return gagal(`${berkas}: hanya mengenali ${jumlah}. Bentuk keluaran dart2js berubah; perbarui tool/alur-dart2js.mjs.`);
+  const hasil = [berkasUtama, ...bagian].map((berkas) => ({ berkas, ...cariSalahKompilasi(fs.readFileSync(berkas, "utf8")) }));
+  const jumlah = (daftar) => {
+    const total = (kolom) => daftar.reduce((n, h) => n + h[kolom], 0);
+    return `${total("jumlahAsync")} fungsi async, ${total("jumlahTangkap")} blok catch di dalamnya, dan ${total("jumlahTry")} try lainnya`;
+  };
+  // Bagian yang kecil bisa memang tidak punya fungsi async; main.dart.js selalu punya.
+  if (hasil[0].jumlahAsync === 0 || hasil[0].jumlahTangkap === 0) {
+    return gagal(`${berkasUtama}: hanya mengenali ${jumlah([hasil[0]])}. Bentuk keluaran dart2js berubah; perbarui tool/alur-dart2js.mjs.`);
   }
   const uraian = (t) => (t.kotak ? `${t.kotak} salah dibaca lewat ${t.register}` : `${t.register} dibaca padahal bisa jadi belum diisi`);
-  for (const t of dikecualikan) console.log(`${berkas}: dikecualikan, ${uraian(t)}. Alasan: ${t.alasan}`);
-  for (const t of temuan) gagal(`${berkas}: ${uraian(t)}: ${t.cuplikan}`);
-  if (temuan.length > 0) return gagal("Cacat dart2js: lihat penjelasan di tool/periksa-kompilasi.mjs, lalu ubah kode Dart-nya.");
-  console.log(`Pola cacat tidak ditemukan (${jumlah} diperiksa).`);
+  for (const { berkas, temuan, dikecualikan } of hasil) {
+    for (const t of dikecualikan) console.log(`${berkas}: dikecualikan, ${uraian(t)}. Alasan: ${t.alasan}`);
+    for (const t of temuan) gagal(`${berkas}: ${uraian(t)}: ${t.cuplikan}`);
+  }
+  if (hasil.some((h) => h.temuan.length > 0)) return gagal("Cacat dart2js: lihat penjelasan di tool/periksa-kompilasi.mjs, lalu ubah kode Dart-nya.");
+  console.log(`Pola cacat tidak ditemukan (${jumlah(hasil)} diperiksa).`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) utama();

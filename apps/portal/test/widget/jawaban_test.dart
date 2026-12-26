@@ -5,6 +5,7 @@ import 'package:portal/data/model.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/widget/jawaban.dart';
 import 'package:portal/widget/konten.dart';
+import 'package:portal/widget/konten_tampil.dart';
 
 import '../bimbel/bantu/bantu_telusur.dart' show paragraf, teksDibangun;
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
@@ -227,8 +228,8 @@ void main() {
   });
 
   test('rumus satu simbol selalu digambar dengan dua goresan', () {
-    expect(Konten.rumusSelaluTampil('x'), startsWith('x'));
-    expect(Konten.rumusSelaluTampil('x'), contains(r'\rule'));
-    expect(Konten.rumusSelaluTampil(' '), ' ');
+    expect(KontenTampil.rumusSelaluTampil('x'), startsWith('x'));
+    expect(KontenTampil.rumusSelaluTampil('x'), contains(r'\rule'));
+    expect(KontenTampil.rumusSelaluTampil(' '), ' ');
   });
 }

@@ -66,7 +66,7 @@ List<MathLayout>? _potong(ParseResult rumus, String tex) {
   if (potongan.length < 2 || potongan.fold(0.0, (jumlah, p) => jumlah + p.width) <= _lebarUtuh) return null;
   return [
     for (final p in potongan)
-      // Garis berukuran nol supaya potongan yang hanya satu goresan tetap tampil di browser; lihat Konten.rumusSelaluTampil.
+      // Garis berukuran nol supaya potongan yang hanya satu goresan tetap tampil di browser; lihat KontenTampil.rumusSelaluTampil.
       MathLayout(Box(p.width, p.height, p.depth, [...p.items, const RectItem(0, 0, 0, 0)])),
   ];
 }
