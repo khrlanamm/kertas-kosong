@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/model_sertifikat.dart';
+import 'package:portal/data/bimbel/providers_sertifikat.dart' show daftarSertifikatProvider;
 import 'package:portal/data/model.dart' show Pengguna, Peran;
 import 'package:portal/data/providers.dart' show semuaPenggunaProvider;
 import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhByteProvider;
@@ -1063,6 +1064,101 @@ void main() {
       expect(diDialog(find.text('Sertifikat 004/KK/2027 untuk Nadia Putri dibuat.')), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
       expect(teks(tester, 'nama'), isEmpty);
+    });
+  });
+
+  group('nomor yang sudah dipakai di Periksa nomor (A-203)', () {
+    final dialog = find.byType(AlertDialog);
+    Finder diDialog(Finder f) => find.descendant(of: dialog, matching: f);
+    final program = _program(sertifikat: {'templatNomor': '{n}/KK/2027', 'terbuka': false});
+
+    /// Daftar sertifikat yang isinya bisa berganti: admin lain menyiapkan sertifikat selagi pemeriksaan terbuka.
+    (FakeFungsiBimbel, void Function(List<Map<String, Object?>>)) berganti() {
+      final data = {..._daftar};
+      final f = _fungsi()..aturDengan(Kontrak.callableKelolaKabar, (_) => data, aksi: Kontrak.aksiKelolaKabarSertifikatDaftar);
+      return (f, (tambahan) => data['sertifikat'] = [..._daftar['sertifikat']! as List, ...tambahan]);
+    }
+
+    Future<void> periksa(WidgetTester tester, FakeFungsiBimbel f) async {
+      await _pasang(tester, program, fungsi: f);
+      await _bukaTab(tester, 'siapkan');
+      await isi(tester, _kolom('Minimal hadir'), '0');
+      await ketuk(tester, _tombol('Periksa nomor'));
+    }
+
+    void segarkan(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(LangkahSertifikat))).invalidate(daftarSertifikatProvider(idProgramContoh));
+
+    testWidgets('baris bernomor milik sertifikat lain menyebut pemegangnya dan mematikan Siapkan; milik orang yang sama tidak', (tester) async {
+      final (f, ganti) = berganti();
+      await periksa(tester, f);
+      // Ani 004, Budi 005, Dodi 006.
+      expect(_aktif(tester, 'Siapkan'), isTrue);
+      ganti([
+        {..._sert('1A1A1A1A1A1A', '004/KK/2027', 'Ani Lestari'), 'uid': 'p1'},
+        _sert('2B2B2B2B2B2B', '005/kk/2027', 'Kiki Amelia'),
+        _sert('3C3C3C3C3C3C', '006 /KK/2027', 'Lala Safira', dicabut: true),
+      ]);
+      segarkan(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Nomor 004/KK/2027'), findsNothing, reason: 'sisa kiriman bertahap: server melewatinya sendiri');
+      expect(find.text('• Nomor 005/KK/2027 sudah dipakai Kiki Amelia.'), findsOneWidget);
+      expect(find.text('• Nomor 006/KK/2027 sudah dipakai Lala Safira (dicabut).'), findsOneWidget);
+      expect(_aktif(tester, 'Siapkan'), isFalse);
+    });
+
+    testWidgets('yang dilewati karena nomornya tetap di layar beserta isiannya; yang lain disebut namanya', (tester) async {
+      final (f, ganti) = berganti();
+      f.aturDengan(Kontrak.callableKelolaKabar, (_) {
+        ganti([_sert('2B2B2B2B2B2B', '005/KK/2027', 'Kiki Amelia')]);
+        return {
+          'dibuat': 1,
+          'sertifikat': [
+            {'uid': 't1', 'kode': '1A1A1A1A1A1A', 'nomor': '006/KK/2027'},
+          ],
+          'dilewati': [
+            {'uid': 'p1', 'alasan': Kontrak.alasanLewatSertifikatSudahAda},
+            {'uid': 'p2', 'alasan': Kontrak.alasanLewatSertifikatNomorDipakai},
+          ],
+        };
+      }, aksi: Kontrak.aksiKelolaKabarSertifikatSiapkan);
+      await periksa(tester, f);
+      await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('isian-p2')), matching: find.byTooltip('Ubah baris')));
+      await isi(tester, diDialog(_kolom('Nama di sertifikat')), 'Budi Hartono, S.Pd.');
+      await ketuk(tester, diDialog(find.text('Simpan')));
+      await ketuk(tester, _tombol('Siapkan'));
+
+      expect(find.text('1 sertifikat disiapkan. 2 orang dilewati, lihat keterangannya di kartu Siapkan sertifikat.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('isian-p1')), findsNothing);
+      expect(find.byKey(const ValueKey('isian-t1')), findsNothing);
+      expect(find.descendant(of: find.byKey(const ValueKey('isian-p2')), matching: find.text('Budi Hartono, S.Pd.')), findsOneWidget);
+      expect(find.text('• Nomor 005/KK/2027 sudah dipakai Kiki Amelia.'), findsOneWidget);
+      final dilewati = find.byKey(const ValueKey('dilewati'));
+      expect(find.descendant(of: dilewati, matching: find.text('1 orang dilewati')), findsOneWidget);
+      expect(find.descendant(of: dilewati, matching: find.text('Ani Lestari: sudah punya sertifikat')), findsOneWidget);
+
+      // Kembali ke pilihan: hanya yang belum bersertifikat yang masih dicentang, dan keterangannya hilang saat memeriksa lagi.
+      await ketuk(tester, find.text('Kembali ke pilihan'));
+      expect([for (final u in ['p1', 'p2', 't1']) _dicentang(tester, u)], [false, true, false]);
+      expect(dilewati, findsOneWidget);
+      await ketuk(tester, _tombol('Periksa nomor'));
+      expect(dilewati, findsNothing);
+    });
+
+    testWidgets('tidak ada yang disiapkan: pesannya galat; lebih dari lima orang dilewati ditampilkan bertahap', (tester) async {
+      final f = _fungsi(calon: _calonBanyak(7))
+        ..atur(Kontrak.callableKelolaKabar, {
+          'dibuat': 0,
+          'sertifikat': <Object?>[],
+          'dilewati': [for (var i = 1; i <= 7; i++) {'uid': 'c$i', 'alasan': Kontrak.alasanLewatSertifikatBukanAnggota}],
+        }, aksi: Kontrak.aksiKelolaKabarSertifikatSiapkan);
+      await periksa(tester, f);
+      await ketuk(tester, _tombol('Siapkan'));
+      expect(find.text('0 sertifikat disiapkan. 7 orang dilewati, lihat keterangannya di kartu Siapkan sertifikat.'), findsOneWidget);
+      expect(find.text('Periksa nomor'), findsOneWidget, reason: 'tidak ada nomor yang perlu diganti');
+      expect(find.textContaining('bukan pendaftar diterima'), findsNWidgets(5));
+      await ketuk(tester, find.text('Lihat semua (7)'));
+      expect(find.textContaining('bukan pendaftar diterima'), findsNWidgets(7));
     });
   });
 

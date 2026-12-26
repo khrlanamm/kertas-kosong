@@ -15,6 +15,7 @@ import '../../../../tema.dart';
 import '../../../../util/bimbel/sertifikat.dart';
 import '../../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../../widget/kartu_bagian.dart';
+import '../../../../widget/spanduk.dart';
 import '../../../../widget/umum.dart';
 import '../widget_program.dart' show TombolTanggal, hariIniWib, pilihTanggalWib;
 
@@ -46,51 +47,67 @@ class _PanelSertifikatTambahanState extends ConsumerState<PanelSertifikatTambaha
 
   String get _pid => widget.program.id;
 
-  /// Nomor berikutnya dari templat yang belum dipakai sertifikat mana pun di program ini (kosong bila templat belum sah).
-  Future<String> _nomorBerikut() async {
-    final templat = widget.templat();
-    if (!templatNomorSah(templat)) return '';
-    final ada = await ref.read(daftarSertifikatProvider(_pid).future);
-    return nomorBerurutan(templat, 1, {for (final s in ada.sertifikat) s.nomor}).single;
+  /// Nomor semua sertifikat program ini, termasuk yang dicabut, sebagai [kunciNomorSertifikat]. Null bila daftarnya gagal dimuat:
+  /// server yang memutuskan.
+  Future<Set<String>?> _nomorDipakai() async {
+    try {
+      final ada = await ref.read(daftarSertifikatProvider(_pid).future);
+      return {for (final s in ada.sertifikat) kunciNomorSertifikat(s.nomor)};
+    } catch (_) {
+      return null;
+    }
   }
 
-  /// Buka dialog, simpan, dan ulangi selama admin menekan **Simpan dan tambah lagi**. Penanda sibuk hanya tampil selama
-  /// menunggu server, bukan selama dialog terbuka.
+  /// Buka dialog, simpan, dan ulangi selama admin menekan **Simpan dan tambah lagi** atau server menolak isiannya. Hasil kiriman
+  /// sebelumnya ditampilkan di dalam dialog yang terbuka lagi: pesan di bawah layar tertutup dialog itu. Penanda sibuk hanya tampil
+  /// selama menunggu server, bukan selama dialog terbuka.
   Future<void> _tambah() async {
-    var lagi = true;
-    // Isian yang ditolak server (mis. nomor sudah dipakai) dibuka lagi, bukan hilang.
     HasilSertifikatTambahan? gagal;
-    while (lagi && mounted) {
-      String nomor;
-      try {
-        nomor = await _nomorBerikut();
-      } catch (_) {
-        nomor = '';
-      }
+    ({String? galat, String? sukses}) hasil = (galat: null, sukses: null);
+    while (mounted) {
+      final dipakai = await _nomorDipakai();
       if (!mounted) return;
-      final h = await bukaDialogSertifikatTambahan(context, nomor: nomor, terbit: _terbit, awal: gagal);
+      final templat = widget.templat();
+      final h = await bukaDialogSertifikatTambahan(
+        context,
+        // Nomor berikutnya dari templat yang belum dipakai; kosong bila templatnya belum sah.
+        nomor: dipakai == null || !templatNomorSah(templat) ? '' : nomorBerurutan(templat, 1, dipakai).single,
+        nomorDipakai: dipakai ?? const {},
+        terbit: _terbit,
+        awal: gagal,
+        galat: hasil.galat,
+        sukses: hasil.sukses,
+      );
       if (h == null || !mounted) return;
-      setState(() {
-        _terbit = h.terbit;
-        _sibuk = true;
-      });
-      try {
-        final r = await ref
-            .read(fungsiBimbelProvider)
-            .sertifikatTambahan(programId: _pid, terbit: h.terbit, isi: h.isi, uid: h.akun?.uid, setujuTampil: h.setuju);
-        if (!mounted) return;
-        tampilkanPesan(context, 'Sertifikat ${r.nomor} untuk ${h.isi.nama} dibuat.');
-        lagi = h.lagi;
-        gagal = null;
-      } catch (e) {
-        if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
-        lagi = true;
-        gagal = h;
-      } finally {
-        if (mounted) {
-          ref.invalidate(daftarSertifikatProvider(_pid));
-          setState(() => _sibuk = false);
-        }
+      hasil = await _kirim(h);
+      if (!mounted) return;
+      if (hasil.sukses != null && !h.lagi) {
+        tampilkanPesan(context, hasil.sukses!);
+        return;
+      }
+      gagal = hasil.sukses == null ? h : null;
+    }
+  }
+
+  Future<({String? galat, String? sukses})> _kirim(HasilSertifikatTambahan h) async {
+    setState(() {
+      _terbit = h.terbit;
+      _sibuk = true;
+    });
+    try {
+      final r = await ref
+          .read(fungsiBimbelProvider)
+          .sertifikatTambahan(programId: _pid, terbit: h.terbit, isi: h.isi, uid: h.akun?.uid, setujuTampil: h.setuju);
+      return (galat: null, sukses: 'Sertifikat ${r.nomor} untuk ${h.isi.nama} dibuat.');
+    } catch (e) {
+      final galat = GalatBimbel.dari(e);
+      // Panggilan ini tidak mengenali kiriman ulang: mengulang dengan nomor lain membuat sertifikat kedua.
+      final mungkin = galat.jawabanHilang ? ' Sertifikat ini mungkin sudah dibuat. Periksa tab Daftar sebelum menyimpan lagi.' : '';
+      return (galat: '${galat.pesan}$mungkin', sukses: null);
+    } finally {
+      if (mounted) {
+        ref.invalidate(daftarSertifikatProvider(_pid));
+        setState(() => _sibuk = false);
       }
     }
   }
@@ -138,24 +155,38 @@ class _PanelSertifikatTambahanState extends ConsumerState<PanelSertifikatTambaha
 /// tampil (selalu true bila dialog tidak dibatalkan), dan [lagi] = admin menekan **Simpan dan tambah lagi**.
 typedef HasilSertifikatTambahan = ({IsiSertifikat isi, String terbit, Pengguna? akun, bool setuju, bool lagi});
 
-/// Dialog satu sertifikat tambahan. Null bila dibatalkan.
+/// Dialog satu sertifikat tambahan. Null bila dibatalkan. [nomor]: nomor berikutnya dari templat, boleh kosong; [nomorDipakai]:
+/// [kunciNomorSertifikat] semua nomor di program ini; [awal] dan [galat]: isian yang tadi ditolak server beserta pesannya;
+/// [sukses]: sertifikat yang baru dibuat lewat **Simpan dan tambah lagi**.
 Future<HasilSertifikatTambahan?> bukaDialogSertifikatTambahan(
   BuildContext context, {
   required String nomor,
   required String terbit,
+  Set<String> nomorDipakai = const {},
   HasilSertifikatTambahan? awal,
-}) =>
-    showDialog<HasilSertifikatTambahan>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => _DialogSertifikatTambahan(nomor: nomor, terbit: terbit, awal: awal),
-    );
+  String? galat,
+  String? sukses,
+}) => showDialog<HasilSertifikatTambahan>(
+  context: context,
+  barrierDismissible: false,
+  builder: (context) => _DialogSertifikatTambahan(nomor: nomor, terbit: terbit, nomorDipakai: nomorDipakai, awal: awal, galat: galat, sukses: sukses),
+);
 
 class _DialogSertifikatTambahan extends ConsumerStatefulWidget {
-  const _DialogSertifikatTambahan({required this.nomor, required this.terbit, this.awal});
+  const _DialogSertifikatTambahan({
+    required this.nomor,
+    required this.terbit,
+    required this.nomorDipakai,
+    required this.awal,
+    required this.galat,
+    required this.sukses,
+  });
 
   final String nomor;
   final String terbit;
+  final Set<String> nomorDipakai;
+  final String? galat;
+  final String? sukses;
 
   /// Isian sebelumnya yang belum tersimpan.
   final HasilSertifikatTambahan? awal;
@@ -172,6 +203,7 @@ class _DialogSertifikatTambahanState extends ConsumerState<_DialogSertifikatTamb
   late String _terbit = widget.terbit;
   late Pengguna? _akun = widget.awal?.akun;
   late bool _setuju = widget.awal?.setuju ?? false;
+  late String? _galat = widget.galat;
   bool _dicoba = false;
 
   /// Ada isian yang hilang bila dialog ditutup. Isian yang ditolak server ([_DialogSertifikatTambahan.awal]) belum tersimpan di
@@ -218,9 +250,20 @@ class _DialogSertifikatTambahanState extends ConsumerState<_DialogSertifikatTamb
   IsiSertifikat get _isi =>
       IsiSertifikat(nomor: _nomor.text.trim(), nama: _nama.text.trim(), peranLabel: _peran.text.trim(), keterangan: _keterangan.text.trim());
 
+  bool get _nomorDipakai => widget.nomorDipakai.contains(kunciNomorSertifikat(_nomor.text));
+
+  /// Penjelasan kolom Nomor selama tidak ada yang salah. Nomor yang diketik sendiri bukan lagi nomor dari templat.
+  String? get _bantuanNomor {
+    if (widget.nomor.isEmpty) return 'Isi templat nomor di Pengaturan sertifikat supaya nomor terisi sendiri.';
+    return _nomor.text.trim() == widget.nomor ? 'Nomor berikutnya dari templat.' : null;
+  }
+
   void _simpan({required bool lagi}) {
-    setState(() => _dicoba = true);
-    if (galatIsiSertifikat(_isi) != null || !_setuju) return;
+    setState(() {
+      _dicoba = true;
+      _galat = null;
+    });
+    if (galatIsiSertifikat(_isi) != null || _nomorDipakai || !_setuju) return;
     tutupIsian((isi: _isi, terbit: _terbit, akun: _akun, setuju: _setuju, lagi: lagi));
   }
 
@@ -244,14 +287,18 @@ class _DialogSertifikatTambahanState extends ConsumerState<_DialogSertifikatTamb
     String? galat(bool salah, String pesan) => _dicoba && salah ? pesan : null;
     final akun = _akun;
     return AlertDialog(
-      scrollable: true,
       title: const Text('Sertifikat tambahan'),
-      content: SizedBox(
-        width: 480,
+      content: IsiDialogBergulir(
+        lebar: 480,
+        galat: _galat,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.sukses case final s?) ...[
+              Spanduk(nada: Nada.sukses, ikon: Icons.check_circle_outline, pesan: s, umumkan: true),
+              const SizedBox(height: Jarak.s3),
+            ],
             TextField(
               key: const ValueKey('tambahan-nama'),
               controller: _nama,
@@ -301,11 +348,16 @@ class _DialogSertifikatTambahanState extends ConsumerState<_DialogSertifikatTamb
               maxLength: Kontrak.batasSertifikatNomorMaks,
               decoration: InputDecoration(
                 labelText: 'Nomor',
-                helperText: widget.nomor.isEmpty ? 'Isi templat nomor di Pengaturan sertifikat supaya nomor terisi sendiri.' : 'Nomor berikutnya dari templat.',
-                errorText: galat(!nomorSertifikatSah(isi.nomor), pesanNomorSertifikat),
+                helperText: _bantuanNomor,
+                errorText: _nomorDipakai ? pesanNomorDipakai : galat(!nomorSertifikatSah(isi.nomor), pesanNomorSertifikat),
                 errorMaxLines: 3,
               ),
             ),
+            if (_nomorDipakai && widget.nomor.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(onPressed: () => _nomor.text = widget.nomor, child: Text('Pakai ${widget.nomor}')),
+              ),
             const SizedBox(height: Jarak.s2),
             Align(
               alignment: Alignment.centerLeft,

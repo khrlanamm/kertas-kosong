@@ -49,6 +49,11 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
   List<IsiSertifikat>? _isian;
   bool _sibuk = false;
 
+  /// Orang yang dilewati kiriman terakhir selain karena nomornya, beserta alasannya. Yang nomornya sudah dipakai tetap di [_isian].
+  List<({String nama, String alasan})> _dilewati = const [];
+  bool _semuaDilewati = false;
+  static const int _dilewatiMaks = 5;
+
   /// Saringan peran ('' = semua) dan kata cari nama atau sekolah.
   String _peran = '';
   final TextEditingController _cari = TextEditingController();
@@ -94,7 +99,10 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
       widget.padaPengaturan?.call();
       return;
     }
-    setState(() => _isian = isianAwal(calon, terpilih, templat, {for (final s in ada) s.nomor}));
+    setState(() {
+      _dilewati = const [];
+      _isian = isianAwal(calon, terpilih, templat, {for (final s in ada) s.nomor});
+    });
   }
 
   Future<void> _ubahBaris(int i, List<SertifikatAdmin> ada) async {
@@ -115,21 +123,32 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
   }
 
   Future<void> _siapkan(List<IsiSertifikat> isian) async {
-    setState(() => _sibuk = true);
+    setState(() {
+      _sibuk = true;
+      _dilewati = const [];
+    });
     try {
       final h = await ref.read(fungsiBimbelProvider).sertifikatSiapkanSemua(programId: _pid, terbit: _terbit, daftar: isian);
       if (!mounted) return;
-      final lewat = {for (final d in h.dilewati) labelAlasanLewatSertifikat(d.alasan)};
-      tampilkanPesan(
-        context,
-        '${h.dibuat} sertifikat disiapkan.${h.dilewati.isEmpty ? '' : ' ${h.dilewati.length} dilewati: ${lewat.join(', ')}.'}',
-        galat: h.dibuat == 0 && h.dilewati.isNotEmpty,
-      );
+      final alasan = {for (final d in h.dilewati) d.id: d.alasan};
+      // Yang nomornya keburu dipakai tetap di pemeriksaan beserta isiannya: cukup nomornya yang diganti.
+      final sisa = [for (final i in isian) if (alasan[i.uid] == Kontrak.alasanLewatSertifikatNomorDipakai) i];
       setState(() {
-        _isian = null;
-        _pilih = null;
+        _dilewati = [
+          for (final i in isian)
+            if (alasan[i.uid] case final a? when a != Kontrak.alasanLewatSertifikatNomorDipakai) (nama: i.nama, alasan: labelAlasanLewatSertifikat(a)),
+        ];
+        _semuaDilewati = false;
+        _isian = sisa.isEmpty ? null : sisa;
+        _pilih = sisa.isEmpty ? null : {for (final i in sisa) i.uid};
         _minimal.clear();
       });
+      tampilkanPesan(
+        context,
+        '${h.dibuat} sertifikat disiapkan.'
+        '${h.dilewati.isEmpty ? '' : ' ${h.dilewati.length} orang dilewati, lihat keterangannya di kartu Siapkan sertifikat.'}',
+        galat: h.dibuat == 0 && h.dilewati.isNotEmpty,
+      );
     } catch (e) {
       if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
     } finally {
@@ -158,12 +177,41 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             ref.invalidate(daftarSertifikatProvider(_pid));
           },
         ),
-        (AsyncValue(value: final c?), AsyncValue(value: final a?)) =>
-          _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!, a.sertifikat),
+        (AsyncValue(value: final c?), AsyncValue(value: final a?)) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._orangDilewati(),
+            _isian == null ? _pilihan(c, a.sertifikat) : _pemeriksaan(_isian!, a.sertifikat),
+          ],
+        ),
         _ => const Padding(padding: EdgeInsets.all(Jarak.s4), child: Memuat(pesan: 'Memuat calon penerima', lambat: false)),
       },
     );
   }
+
+  List<Widget> _orangDilewati() => [
+    if (_dilewati.isNotEmpty) ...[
+      Spanduk(
+        key: const ValueKey('dilewati'),
+        nada: Nada.peringatan,
+        umumkan: true,
+        judul: '${_dilewati.length} orang dilewati',
+        isi: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final d in _semuaDilewati ? _dilewati : _dilewati.take(_dilewatiMaks)) Text('${d.nama}: ${d.alasan}'),
+            if (_dilewati.length > _dilewatiMaks)
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: Jarak.s2)),
+                onPressed: () => setState(() => _semuaDilewati = !_semuaDilewati),
+                child: Text(_semuaDilewati ? 'Tampilkan lebih sedikit' : 'Lihat semua (${_dilewati.length})'),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: Jarak.s3),
+    ],
+  ];
 
   String _subjudul(CalonSertifikat c) {
     final bagian = <String>[
@@ -282,10 +330,16 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
 
   Widget _pemeriksaan(List<IsiSertifikat> isian, List<SertifikatAdmin> ada) {
     final ganda = nomorGanda(isian);
+    final pemegang = {for (final s in ada) kunciNomorSertifikat(s.nomor): s};
     final galat = <String>[
       for (final i in isian)
         if (galatIsiSertifikat(i) case final g?) '${i.nomor.isEmpty ? i.nama : i.nomor}: $g',
       for (final n in ganda) 'Nomor $n dipakai lebih dari sekali.',
+      // Bisa terjadi walau nomornya dari templat: admin lain menyiapkan sertifikat selagi daftar ini terbuka. Sertifikat aktif milik
+      // orang yang sama adalah sisa kiriman bertahap yang terputus, dan server melewatinya sendiri.
+      for (final i in isian)
+        if (pemegang[kunciNomorSertifikat(i.nomor)] case final s? when !s.aktif || s.uid != i.uid)
+          'Nomor ${i.nomor} sudah dipakai ${s.nama}${s.aktif ? '' : ' (dicabut)'}.',
     ];
     final aktif = widget.aktif && !_sibuk;
     final tema = Theme.of(context).textTheme;
