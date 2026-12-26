@@ -46,6 +46,12 @@ void main() {
     expect(polosSoal(r'$x \neq 0$, $a \leq b$, $\frac{1}{2} \times \pi$'), 'x ≠ 0, a ≤ b, 1/2 × π');
   });
 
+  test('rumus dalam tanda kurung bergaris miring dirapikan seperti rumus bertanda dolar (A-227)', () {
+    expect(polosSoal(r'Jika \(x \neq 3\), maka nilai \(\frac{1}{2}x\) adalah'), 'Jika x ≠ 3, maka nilai 1/2x adalah');
+    expect(polosSoal(r'Hitung \[\lim_{x \to 0} \frac{\sin x}{x}\]'), 'Hitung lim x → 0 sin x/x');
+    expect(polosSoal('Hitung\n\\[\nx \\leq 2\n\\]\nlalu'), 'Hitung x ≤ 2 lalu');
+  });
+
   test('perintah LaTeX lain tidak tertinggal sebagai kata', () {
     expect(polosSoal(r'$\left( a_1 \right)$'), '( a1 )');
   });
