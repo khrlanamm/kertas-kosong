@@ -1,11 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException, Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_jadwal.dart';
-import 'package:portal/widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
+import 'package:portal/widget/bimbel/bersama/baris_jadwal.dart' show KartuMapelFase, labelLintasKelas;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -142,7 +142,131 @@ void main() {
     testWidgets('jam ditampilkan dalam WIB', (tester) async {
       await _pasang(tester);
       // A_pu_2 mulai 05.30 UTC = 12.30 sampai 14.00\u00a0WIB.
-      expect(find.textContaining('12.30 sampai 14.00\u00a0WIB'), findsOneWidget);
+      expect(find.text('Senin, 15 Maret 2027, 12.30 sampai 14.00\u00a0WIB'), findsOneWidget, reason: 'dengan nama hari (b1-22)');
+    });
+
+    group('kelompok mapel urut tanggal (b1-22)', () {
+      final program = programUji(
+        mapel: const [
+          Mapel(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU'),
+          Mapel(id: 'ppu', nama: 'Pengetahuan dan Pemahaman Umum', singkatan: 'PPU'),
+          Mapel(id: 'pbm', nama: 'Pemahaman Bacaan dan Menulis', singkatan: 'PBM'),
+          Mapel(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK'),
+        ],
+      );
+      Pertemuan p(String mapel, int? hari, {String kelas = 'A'}) => pertemuanUji(
+        kelas,
+        mapel,
+        2,
+        mulai: hari == null ? null : DateTime.utc(2027, 3, hari, 12),
+        selesai: hari == null ? null : DateTime.utc(2027, 3, hari, 14),
+      );
+      List<String> urutan(WidgetTester tester) => [for (final k in tester.widgetList<KartuMapelFase>(find.byType(KartuMapelFase))) k.judul];
+
+      testWidgets('menurut pertemuan paling awal; yang belum dijadwalkan di akhir', (tester) async {
+        await _pasang(tester, program: program, pertemuan: [p('pu', 26), p('ppu', null), p('pbm', 18), p('pk', 17)]);
+        expect(urutan(tester), ['Pengetahuan Kuantitatif', 'Pemahaman Bacaan dan Menulis', 'Penalaran Umum', 'Pengetahuan dan Pemahaman Umum']);
+      });
+
+      testWidgets('waktu yang sama: menurut urutan mapel di program', (tester) async {
+        await _pasang(tester, program: program, pertemuan: [p('pk', 18), p('pbm', 18), p('pu', 18)]);
+        expect(urutan(tester), ['Penalaran Umum', 'Pemahaman Bacaan dan Menulis', 'Pengetahuan Kuantitatif']);
+      });
+
+      testWidgets('hanya pertemuan yang lolos filter yang menentukan', (tester) async {
+        final daftar = [p('pu', 20), p('pu', 16, kelas: 'B'), p('pbm', 18), p('pbm', 25, kelas: 'B')];
+        await _pasang(tester, program: program, pertemuan: daftar);
+        expect(urutan(tester), ['Pemahaman Bacaan dan Menulis', 'Penalaran Umum'], reason: 'kelas A saja');
+        await _lihatSemua(tester);
+        expect(urutan(tester), ['Penalaran Umum', 'Pemahaman Bacaan dan Menulis'], reason: 'PU kelas B paling awal');
+      });
+    });
+
+    group('bentuk ringkas selama filter kelas aktif (b1-22)', () {
+      testWidgets('tanpa kelas yang berulang; panahnya tombol bernama dan mengetuk barisnya juga membuka pertemuan', (tester) async {
+        final semantik = tester.ensureSemantics();
+        final l = await _pasang(tester, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20));
+        expect(find.text('Kelasmu'), findsNothing);
+        expect(find.text('Lihat detail'), findsNothing);
+        expect(find.text('Kelas A'), findsOneWidget, reason: 'hanya nilai filternya');
+        expect(find.text('Buka Google Meet'), findsOneWidget);
+        expect(find.text('Terjadwal'), findsWidgets);
+
+        final panah = find.byTooltip('Lihat detail Sesi PU A fase 2');
+        expect(tester.getSemantics(panah), isSemantics(tooltip: 'Lihat detail Sesi PU A fase 2', isButton: true, hasTapAction: true));
+        expect(tester.getSize(panah).height, greaterThanOrEqualTo(48));
+        expect(tester.getSemantics(find.text('Sesi PU A fase 2')), isNot(isSemantics(isButton: true)), reason: 'barisnya memuat tombol Meet');
+        await tester.ensureVisible(panah);
+        await tester.pump();
+        await tester.tap(panah);
+        await tester.pumpAndSettle();
+        expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_2');
+
+        final l2 = await _pasang(tester);
+        await tester.ensureVisible(find.text('Sesi PK A fase 2'));
+        await tester.pump();
+        await tester.tap(find.text('Sesi PK A fase 2'));
+        await tester.pumpAndSettle();
+        expect(l2.lokasi, '/pertemuan/$idProgramContoh/A_pk_2');
+        semantik.dispose();
+      });
+
+      testWidgets('pertemuan tanpa judul: panahnya menyebut mapel dan kelas', (tester) async {
+        final tanpaJudul = pertemuanUji('A', 'pu', 2, mulai: DateTime.utc(2027, 3, 18, 3), selesai: DateTime.utc(2027, 3, 18, 5), judul: '');
+        await _pasang(tester, pertemuan: [tanpaJudul]);
+        expect(find.byTooltip('Lihat detail Penalaran Umum - Kelas A'), findsOneWidget);
+      });
+
+      testWidgets('staf: tanda kelas yang diampu tetap ada, karena menandai mapelnya', (tester) async {
+        await _pasang(tester, anggota: anggotaUji(PeranProgram.tentor), slot: [slotUji('A', 'pu', tentor: [uidPesertaContoh])]);
+        await tester.tap(find.widgetWithText(DropdownButtonFormField<String>, 'Semua kelas'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kelas A').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Kelas yang kamu ampu'), findsOneWidget);
+        expect(find.text('Lihat detail'), findsNothing);
+      });
+    });
+
+    group('keterangan di bawah judul (b1-41, c2-20)', () {
+      const peserta = 'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.';
+      const staf = 'Jadwal semua kelas per fase. Kelas yang kamu ampu diberi tanda.';
+      const menunggu = 'Jadwal semua kelas per fase. Kamu bisa ikut setelah pendaftaranmu diterima.';
+      const selesai = 'Program ini sudah selesai. Jadwal, materi, dan rekamannya masih bisa dibuka.';
+      final akun = <String, (Keanggotaan?, String)>{
+        'peserta': (anggotaUji(PeranProgram.peserta), peserta),
+        'tentor': (anggotaUji(PeranProgram.tentor), staf),
+        'fasilitator': (anggotaUji(PeranProgram.fasilitator), staf),
+        'calon peserta': (anggotaUji(PeranProgram.peserta, diterima: false), menunggu),
+        'calon tentor': (anggotaUji(PeranProgram.tentor, diterima: false), menunggu),
+        'admin': (null, 'Jadwal semua kelas per fase.'),
+      };
+      akun.forEach((nama, isi) {
+        testWidgets(nama, (tester) async {
+          final (anggota, kalimat) = isi;
+          await _pasang(tester, anggota: anggota, admin: anggota == null);
+          expect(find.text(kalimat), findsOneWidget);
+          for (final program in [programUji(status: StatusProgram.selesai), programUji(berakhir: DateTime.utc(2027, 3, 15))]) {
+            await _pasang(tester, anggota: anggota, admin: anggota == null, program: program);
+            expect(find.text(selesai), findsOneWidget);
+            expect(find.text(kalimat), findsNothing);
+          }
+        });
+      });
+
+      testWidgets('rekaman yang sudah diturunkan otomatis tidak dijanjikan', (tester) async {
+        final contoh = kasusSah('program').first;
+        final program = ProgramBimbel.dariMap(idProgramContoh, {...contoh.data, 'status': 'selesai', 'rekamanDiturunkan': Timestamp.fromDate(DateTime.utc(2027, 3, 1))});
+        await _pasang(tester, program: program);
+        expect(find.text('Program ini sudah selesai. Jadwal dan materinya masih bisa dibuka.'), findsOneWidget);
+      });
+    });
+
+    testWidgets('program sudah berakhir: tidak lagi mengajak ikut kelas lain (c2-20)', (tester) async {
+      await _pasang(tester, program: programUji(status: StatusProgram.selesai));
+      await _lihatSemua(tester);
+      expect(find.text('Sesi PU B fase 1'), findsOneWidget);
+      expect(find.text(labelLintasKelas), findsNothing);
     });
 
     testWidgets('kelas sendiri disorot dan kelas lain berlabel lintas kelas', (tester) async {
@@ -169,6 +293,7 @@ void main() {
 
     testWidgets('ketuk Lihat detail membuka halaman pertemuan', (tester) async {
       final l = await _pasang(tester);
+      await _lihatSemua(tester);
       await tester.ensureVisible(find.text('Lihat detail').first);
       await tester.pump();
       await tester.tap(find.text('Lihat detail').first);

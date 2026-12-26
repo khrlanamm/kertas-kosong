@@ -9,7 +9,7 @@ import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
 
-/// Label kelas lain untuk peserta: boleh ikut, poin tetap dihitung.
+/// Label kelas lain untuk peserta selama program berjalan: boleh ikut, poin tetap dihitung.
 const String labelLintasKelas = 'Lintas kelas, boleh ikut';
 
 /// Penanda kecil dengan ikon dan teks, berwarna menurut [nada].
@@ -63,7 +63,8 @@ class TandaJadwalDigeser extends StatelessWidget {
 }
 
 /// Satu pertemuan di layar jadwal: kelas, waktu, status, tombol Meet, dan tautan ke detail. Kelas sendiri disorot dengan
-/// bingkai tebal dan penanda "Kelasmu" (bukan warna saja); kelas lain bagi peserta berlabel [labelLintasKelas].
+/// bingkai tebal dan penanda "Kelasmu" (bukan warna saja); kelas lain bagi peserta berlabel [labelLintasKelas]. Mengetuk barisnya
+/// juga membuka detail, tetapi baris itu tidak berperan tombol karena memuat tombol Meet.
 class BarisJadwal extends StatelessWidget {
   const BarisJadwal({
     super.key,
@@ -74,6 +75,7 @@ class BarisJadwal extends StatelessWidget {
     required this.sekarang,
     required this.padaBuka,
     this.idSlotSaya = const {},
+    this.ringkas = false,
   });
 
   final ProgramBimbel program;
@@ -88,6 +90,10 @@ class BarisJadwal extends StatelessWidget {
   /// Id slot (`kelas_mapel`) yang diampu staf ini.
   final Set<String> idSlotSaya;
 
+  /// Semua baris di layar dari satu kelas: kelasnya tidak ditulis ulang, tanda "Kelasmu" tidak perlu, dan "Lihat detail" menjadi
+  /// panah di ujung baris. Tanda staf tetap ada karena membedakan mapel yang diampu.
+  final bool ringkas;
+
   /// Pertemuan ini milik kelas peserta atau slot staf.
   static bool milikSaya(TampilProgram tampil, Pertemuan p, Set<String> idSlotSaya) {
     if (tampil.peserta) return tampil.kelas != null && tampil.kelas == p.kelas;
@@ -97,69 +103,89 @@ class BarisJadwal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final programAktif = tampil.program.aktif(sekarang);
     final milik = milikSaya(tampil, pertemuan, idSlotSaya);
-    final lintas = tampil.peserta && tampil.kelas != null && !milik;
-    final status = statusTampil(pertemuan, sekarang, programAktif: tampil.program.aktif(sekarang));
+    final sorot = milik && !(ringkas && tampil.peserta);
+    final lintas = programAktif && tampil.peserta && tampil.kelas != null && !milik;
+    final status = statusTampil(pertemuan, sekarang, programAktif: programAktif);
     final judul = pertemuan.judul.trim();
     final tema = Theme.of(context).textTheme;
     // Tombol Meet berbingkai perlu jarak bawah penuh; "Lihat detail" saja sudah punya ruang di sasaran sentuhnya.
     final adaMeet = tampil.bolehMeetPada(sekarang) && !const {AksesMeet.tidakDijadwalkan, AksesMeet.selesai}.contains(aksesMeet(pertemuan, meet, sekarang));
+    final tombolMeet = TombolMeet(pertemuan: pertemuan, meet: meet, sekarang: sekarang);
+    final isi = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: Jarak.s2,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (!ringkas) Text('Kelas ${pertemuan.kelas}', style: tema.titleSmall),
+            if (sorot) _Penanda(ikon: Icons.star_outline, teks: tampil.peserta ? 'Kelasmu' : 'Kelas yang kamu ampu', nada: Nada.info),
+            if (lintas) const _Penanda(ikon: Icons.swap_horiz, teks: labelLintasKelas, nada: Nada.peringatan),
+            LabelStatusPertemuan(status),
+          ],
+        ),
+        const SizedBox(height: Jarak.s2),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ExcludeSemantics(child: Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.schedule, size: 18, color: Warna.tinta700))),
+            const SizedBox(width: Jarak.s2),
+            Expanded(child: Text(teksWaktuPertemuan(pertemuan))),
+          ],
+        ),
+        TandaJadwalDigeser(pertemuan: pertemuan, jarakAtas: Jarak.s2),
+        if (judul.isNotEmpty) ...[const SizedBox(height: 2), Text(judul, style: tema.bodySmall)],
+        if (ringkas) ...[
+          if (adaMeet) ...[const SizedBox(height: Jarak.s2), tombolMeet],
+        ] else ...[
+          const SizedBox(height: Jarak.s2),
+          Wrap(
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s1,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (adaMeet) tombolMeet,
+              TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
+                onPressed: padaBuka,
+                icon: const Icon(Icons.chevron_right),
+                label: const Text('Lihat detail'),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
     return Semantics(
       container: true,
       child: Material(
-        color: milik ? Warna.tinta50 : Colors.white,
+        color: sorot ? Warna.tinta50 : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: Sudut.rSedang,
-          side: BorderSide(color: milik ? Warna.tinta600 : Warna.tinta100, width: milik ? 2 : 1),
+          side: BorderSide(color: sorot ? Warna.tinta600 : Warna.tinta100, width: sorot ? 2 : 1),
         ),
         child: InkWell(
           borderRadius: Sudut.rSedang,
           onTap: padaBuka,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, adaMeet ? Jarak.s3 : Jarak.s1),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: Jarak.s2,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text('Kelas ${pertemuan.kelas}', style: tema.titleSmall),
-                    if (milik) _Penanda(ikon: Icons.star_outline, teks: tampil.peserta ? 'Kelasmu' : 'Kelas yang kamu ampu', nada: Nada.info),
-                    if (lintas) const _Penanda(ikon: Icons.swap_horiz, teks: labelLintasKelas, nada: Nada.peringatan),
-                    LabelStatusPertemuan(status),
-                  ],
-                ),
-                const SizedBox(height: Jarak.s2),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const ExcludeSemantics(child: Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.schedule, size: 18, color: Warna.tinta700))),
-                    const SizedBox(width: Jarak.s2),
-                    Expanded(child: Text(teksWaktuPertemuan(pertemuan))),
-                  ],
-                ),
-                TandaJadwalDigeser(pertemuan: pertemuan, jarakAtas: Jarak.s2),
-                if (judul.isNotEmpty) ...[const SizedBox(height: 2), Text(judul, style: tema.bodySmall)],
-                const SizedBox(height: Jarak.s2),
-                Wrap(
-                  spacing: Jarak.s2,
-                  runSpacing: Jarak.s1,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (adaMeet) TombolMeet(pertemuan: pertemuan, meet: meet, sekarang: sekarang),
-                    TextButton.icon(
-                      style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
-                      onPressed: padaBuka,
-                      icon: const Icon(Icons.chevron_right),
-                      label: const Text('Lihat detail'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          child: ringkas
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s1, Jarak.s3),
+                  child: Row(
+                    children: [
+                      Expanded(child: isi),
+                      IconButton(
+                        constraints: const BoxConstraints(minWidth: sasaranSentuh, minHeight: sasaranSentuh),
+                        onPressed: padaBuka,
+                        tooltip: 'Lihat detail ${judulPertemuan(program, pertemuan)}',
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                )
+              : Padding(padding: EdgeInsets.fromLTRB(Jarak.s3, Jarak.s3, Jarak.s3, adaMeet ? Jarak.s3 : Jarak.s1), child: isi),
         ),
       ),
     );
