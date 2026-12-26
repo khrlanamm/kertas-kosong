@@ -491,6 +491,18 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
             ),
             if (_pengumumanTerkunci)
               Text('Formulir ini sudah ditanggapi, jadi tidak bisa diubah menjadi pengumuman.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+            if (_mode == _Mode.formulir && _dijawab && _pertanyaan.length > _terkunci)
+              Padding(
+                padding: const EdgeInsets.only(top: Jarak.s3),
+                child: Spanduk(
+                  nada: Nada.peringatan,
+                  umumkan: true,
+                  pesan:
+                      '${_terkini?.jumlahJawaban ?? 0} orang sudah menanggapi pesan ini. Popup tidak muncul lagi untuk mereka, jadi pertanyaan '
+                      'baru hanya terlihat bila mereka membuka pesan ini sendiri. Bila semua orang harus menjawab, buat kabar formulir di '
+                      'langkah Kabar.',
+                ),
+              ),
             SizedBox(key: _jangkar[_mode == _Mode.pengumuman ? 'label' : 'formulir'], height: Jarak.s3),
             if (_mode == _Mode.pengumuman)
               TextField(

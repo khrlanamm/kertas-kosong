@@ -1004,4 +1004,70 @@ void main() {
       expect(kirim(tester).onPressed, isNotNull);
     });
   });
+
+  group('sudah menanggapi sebelum pertanyaannya ada (A-218)', () {
+    final jadiFormulir = Kabar(
+      id: 'penerimaan-peserta',
+      programId: idProgramContoh,
+      judul: 'Selamat, kamu diterima',
+      jenis: JenisKabar.formulir,
+      popup: true,
+      mulai: DateTime.utc(2027, 3, 1),
+      status: StatusKabar.terbit,
+      sasaran: const SasaranKabar(peran: ['peserta']),
+      formulir: const FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(id: 'ukuran', label: 'Ukuran kaos', jenis: JenisPertanyaan.teks, maks: 20),
+          PertanyaanKabar(id: 'alergi', label: 'Alergi makanan', jenis: JenisPertanyaan.teks, maks: 100),
+        ],
+      ),
+      sumber: Kontrak.sumberKabarPenerimaan,
+    );
+    const lama = 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.';
+    String belum(int n) => 'Kamu sudah menanggapi, tetapi $n pertanyaan belum kamu jawab. Kamu masih bisa mengisinya selama formulir dibuka.';
+
+    Future<_Pasangan> pasang(WidgetTester tester, Map<String, IsianKabar> isian) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': false, 'diperbaruiMs': 1}, aksi: Kontrak.aksiKelolaKabarJawab);
+      final h = await _pasang(
+        tester,
+        penjaga: false,
+        awal: Rute.kabar,
+        program: [jadiFormulir],
+        jawaban: [jawabanKabar(jadiFormulir.id, isian: isian)],
+        fungsi: fungsi,
+      );
+      return h;
+    }
+
+    testWidgets('jawaban kosong: halaman Kabar dan formulirnya tidak menulis sudah diisi', (tester) async {
+      await pasang(tester, const {});
+      expect(find.text('Sudah ditanggapi'), findsOneWidget);
+      expect(find.text('Sudah diisi'), findsNothing);
+      expect(find.text('Ubah jawaban'), findsNothing);
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      expect(find.text(belum(2)), findsOneWidget);
+      expect(find.text(lama), findsNothing);
+      await tester.enterText(find.descendant(of: _dialog, matching: find.byType(TextField)).first, 'L');
+      await tester.tap(find.text('Kirim jawaban'));
+      await tester.pumpAndSettle();
+      expect(find.text('Jawabanmu sudah terkirim.'), findsOneWidget);
+    });
+
+    testWidgets('baru sebagian terjawab: sisanya disebut, dan tombolnya tetap Simpan perubahan', (tester) async {
+      await pasang(tester, const {'ukuran': IsianKabar.teks('L')});
+      expect(find.text('Sudah diisi'), findsOneWidget);
+      await tester.tap(find.text('Ubah jawaban'));
+      await tester.pumpAndSettle();
+      expect(find.text(belum(1)), findsOneWidget);
+      expect(find.text('Simpan perubahan'), findsOneWidget);
+    });
+
+    testWidgets('semua terjawab: kalimat yang lama', (tester) async {
+      await pasang(tester, const {'ukuran': IsianKabar.teks('L'), 'alergi': IsianKabar.teks('Tidak ada')});
+      await tester.tap(find.text('Ubah jawaban'));
+      await tester.pumpAndSettle();
+      expect(find.text(lama), findsOneWidget);
+    });
+  });
 }

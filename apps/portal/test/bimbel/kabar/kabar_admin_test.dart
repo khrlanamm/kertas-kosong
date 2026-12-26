@@ -553,6 +553,41 @@ void main() {
     expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarHasil), hasLength(1));
   });
 
+  group('hasil formulir (A-218)', () {
+    /// Tab Hasil dari [kabar] dengan jawaban server [hasil].
+    Future<FakeFungsiBimbel> bukaHasil(WidgetTester tester, Kabar kabar, Map<String, Object?> hasil) async {
+      final fungsi = FakeFungsiBimbel()
+        ..atur(Kontrak.callableKelolaKabar, {'jumlahJawaban': (hasil['jawaban'] as List?)?.length ?? 0, 'terpotong': false, ...hasil}, aksi: Kontrak.aksiKelolaKabarHasil);
+      await _pasang(tester, fungsi: fungsi, kabar: [kabar]);
+      await ketuk(tester, find.text(kabar.judul));
+      await ketuk(tester, find.byKey(const ValueKey('tab-kabar-hasil')));
+      return fungsi;
+    }
+
+    testWidgets('yang menanggapi tanpa menjawab disebut terpisah', (tester) async {
+      await bukaHasil(tester, _survei(), {
+        'jawaban': [
+          _jawabanHasil('u1', 'skala5', 'ya'),
+          {..._jawabanHasil('u2', 'skala4', null), 'isian': <String, Object?>{}},
+        ],
+        'belum': [
+          {'uid': 'u3', 'nama': 'Anggota u3', 'peran': 'peserta', 'kelas': 'B'},
+        ],
+      });
+      expect(find.text('Sudah menanggapi, belum menjawab pertanyaan (1)'), findsOneWidget);
+      expect(find.text('Anggota u2 · Peserta · A'), findsOneWidget);
+      expect(find.text('Belum mengisi (1)'), findsOneWidget);
+    });
+
+    testWidgets('semua sudah menjawab: tanpa kelompok itu', (tester) async {
+      await bukaHasil(tester, _survei(), {
+        'jawaban': [_jawabanHasil('u1', 'skala5', 'ya')],
+        'belum': <Object?>[],
+      });
+      expect(find.textContaining('belum menjawab pertanyaan'), findsNothing);
+    });
+  });
+
   group('pembangun formulir: yang tampil sama dengan yang tersimpan (A-217)', () {
     testWidgets('jenis diganti bolak-balik: opsi dan batas karakter lama tidak tertinggal di kolomnya', (tester) async {
       final fungsi = await _bukaFormulir(tester, const [PertanyaanKabar(id: 'p1', label: 'Ikut?', jenis: JenisPertanyaan.pilihan, opsi: opsiYaTidak)]);

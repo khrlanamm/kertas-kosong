@@ -159,6 +159,9 @@ class ButirKabar {
 
   bool get sudahDiisi => jawaban != null;
 
+  /// Sudah menanggapi, tetapi belum satu pertanyaan pun terjawab, mis. pertanyaannya ditambahkan sesudah ia menekan tombol konfirmasi.
+  bool get tanpaJawaban => sudahDiisi && jawabanKosong(kabar.formulir ?? const FormulirKabar(), jawaban!.isian);
+
   /// Pesan penerimaan program yang sudah selesai (A-199): tidak muncul dan tidak dihitung lagi, tetapi tetap bisa dibaca di halaman
   /// Kabar.
   bool get penerimaanLewat => kabar.penerimaan && programSelesai;
@@ -293,6 +296,18 @@ Map<String, int>? nilaiSkala5(PertanyaanKabar p) {
     if (p.opsi[i].id != opsiSkala5[i].id) return null;
   }
   return {for (var i = 0; i < opsiSkala5.length; i++) opsiSkala5[i].id: i + 1};
+}
+
+bool _isianKosong(IsianKabar? i) => i == null || (i.teks ?? '').trim().isEmpty && (i.pilihan ?? const []).isEmpty && i.berkas == null;
+
+/// Formulir [f] berpertanyaan, dan tidak satu pun terjawab di [isian] yang tersimpan.
+bool jawabanKosong(FormulirKabar f, Map<String, IsianKabar> isian) => f.pertanyaan.isNotEmpty && isian.values.every(_isianKosong);
+
+/// Banyak pertanyaan [f] yang tampil menurut pilihan tersimpan [j] tetapi belum terjawab di sana.
+int belumDijawab(FormulirKabar f, JawabanKabar? j) {
+  final isian = j?.isian ?? const <String, IsianKabar>{};
+  final tampil = pertanyaanTampil(f, {for (final e in isian.entries) e.key: ?e.value.pilihan});
+  return tampil.where((id) => _isianKosong(isian[id])).length;
 }
 
 /// Id pertanyaan yang tampil untuk jawaban pilihan [pilihan] (sama dengan `pertanyaanTampil` server).

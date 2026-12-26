@@ -595,6 +595,25 @@ void main() {
       expect(namaBerkasJawaban('a' * 250), hasLength(Kontrak.batasJawabanBerkasNamaMaks));
     });
 
+    test('belumDijawab menghitung pertanyaan yang tampil dan belum terjawab di jawaban tersimpan (A-218)', () {
+      const f = FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(id: 'lolos', label: 'Lolos?', jenis: JenisPertanyaan.pilihan, opsi: [OpsiKabar(id: 'ya', label: 'Ya'), OpsiKabar(id: 'tidak', label: 'Tidak')]),
+          PertanyaanKabar(id: 'kampus', label: 'Kampus', tampilJika: (id: 'lolos', nilai: 'ya')),
+          PertanyaanKabar(id: 'saran', label: 'Saran'),
+        ],
+      );
+      JawabanKabar j(Map<String, IsianKabar> isian) => JawabanKabar(id: 'f_u', isian: isian);
+      expect(belumDijawab(f, null), 2, reason: 'kampus belum tampil');
+      expect(belumDijawab(f, j(const {})), 2);
+      expect(belumDijawab(f, j(const {'lolos': IsianKabar.pilihan(['ya']), 'saran': IsianKabar.teks(' ')})), 2);
+      expect(belumDijawab(f, j(const {'lolos': IsianKabar.pilihan(['tidak']), 'saran': IsianKabar.teks('Bagus')})), 0);
+      expect(belumDijawab(const FormulirKabar(labelKonfirmasi: 'Siap'), j(const {})), 0);
+      expect(jawabanKosong(f, const {'saran': IsianKabar.teks('')}), isTrue);
+      expect(jawabanKosong(f, const {'saran': IsianKabar.teks('Bagus')}), isFalse);
+      expect(jawabanKosong(const FormulirKabar(labelKonfirmasi: 'Siap'), const {}), isFalse);
+    });
+
     test('sebab berkas ditolak: ukurannya disebut, dan pengganti yang ditolak tidak mengubah berkas sebelumnya (A-218)', () {
       const mb = 1024 * 1024;
       expect(pesanBerkasTerlaluBesar(3 * mb), 'Ukuran berkas ini 3,0 MB, padahal paling besar 2 MB. Perkecil dulu, misalnya dengan mengurangi halamannya.');

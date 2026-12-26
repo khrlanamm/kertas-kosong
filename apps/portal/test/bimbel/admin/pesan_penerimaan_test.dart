@@ -343,6 +343,29 @@ void main() {
       expect(((_simpanan(fungsi).single.data['pertanyaan'] as List).single as Map)['wajib'], isFalse);
     });
 
+    testWidgets('pertanyaan baru: diberi tahu bahwa popup tidak muncul lagi untuk yang sudah menanggapi (A-218)', (tester) async {
+      final peringatan = find.textContaining('Popup tidak muncul lagi untuk mereka');
+      final (_, repo) = await _pasang(tester, [_penerimaan(status: StatusKabar.terbit)]);
+      await ketuk(tester, _ubah);
+      await ketuk(tester, find.text('Formulir'));
+      await ketuk(tester, find.text('Tambah teks'));
+      expect(peringatan, findsNothing, reason: 'belum ada yang menanggapi');
+      repo.isiKabarProgramAdmin(idProgramContoh, [_penerimaan(status: StatusKabar.terbit, jumlahJawaban: 2)]);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(peringatan).data, startsWith('2 orang sudah menanggapi pesan ini.'));
+      await ketuk(tester, find.byTooltip('Hapus pertanyaan'));
+      expect(peringatan, findsNothing, reason: 'tidak ada pertanyaan baru');
+    });
+
+    testWidgets('formulir yang sudah ditanggapi dan tidak ditambah: tanpa peringatan itu (A-218)', (tester) async {
+      const q = PertanyaanKabar(id: 'ukuran', label: 'Ukuran kaos', jenis: JenisPertanyaan.teks);
+      await _pasang(tester, [_penerimaan(status: StatusKabar.terbit, jumlahJawaban: 1, formulir: const FormulirKabar(pertanyaan: [q]))]);
+      await ketuk(tester, _ubah);
+      expect(find.textContaining('Popup tidak muncul lagi'), findsNothing);
+      await ketuk(tester, find.text('Tambah teks'));
+      expect(find.textContaining('Popup tidak muncul lagi'), findsOneWidget);
+    });
+
     testWidgets('tanggapan pertama masuk sesudah Wajib dinyalakan: Simpan menjelaskan sebabnya, dan Wajib bisa dimatikan', (tester) async {
       final (fungsi, repo) = await _pasang(tester, [_penerimaan(status: StatusKabar.terbit)]);
       _terimaSimpan(fungsi);

@@ -176,6 +176,9 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   Kabar get _kabar => _butir.kabar;
   FormulirKabar get _formulir => _kabar.formulir ?? const FormulirKabar();
 
+  /// Kirimannya mengubah jawaban yang sudah ada.
+  bool get _mengubah => _butir.sudahDiisi && !_butir.tanpaJawaban;
+
   @override
   void initState() {
     super.initState();
@@ -334,7 +337,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
       if (!mounted) return;
       tampilkanPesan(
         context,
-        _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (_butir.sudahDiisi ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
+        _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (_mengubah ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
       );
       tutupIsian(HasilFormulirKabar.terkirim);
     } catch (e) {
@@ -367,6 +370,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     final adaWajib = _formulir.pertanyaan.any((p) => p.wajib && tampil.contains(p.id));
     final tema = Theme.of(context).textTheme;
     final sampai = k.sampai;
+    final belum = belumDijawab(_formulir, _butir.jawaban);
     // Judulnya ikut bergulir di dalam isi: di ponsel judul yang panjang mengambil tempat pertanyaannya.
     final dialog = AlertDialog(
       semanticLabel: k.judul,
@@ -391,12 +395,17 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
             if (_butir.sudahDiisi)
               Padding(
                 padding: const EdgeInsets.only(bottom: Jarak.s3),
-                child: Spanduk(
-                  nada: Nada.sukses,
-                  pesan: _formulir.konfirmasiSaja
-                      ? 'Kamu sudah mengonfirmasi pesan ini.'
-                      : 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.',
-                ),
+                child: belum > 0
+                    ? Spanduk(
+                        nada: Nada.info,
+                        pesan: 'Kamu sudah menanggapi, tetapi $belum pertanyaan belum kamu jawab. Kamu masih bisa mengisinya selama formulir dibuka.',
+                      )
+                    : Spanduk(
+                        nada: Nada.sukses,
+                        pesan: _formulir.konfirmasiSaja
+                            ? 'Kamu sudah mengonfirmasi pesan ini.'
+                            : 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.',
+                      ),
               ),
             if (!terbuka)
               const Padding(
@@ -444,7 +453,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         else
           FilledButton(
             onPressed: _sibuk || !terbuka || _diproses.isNotEmpty ? null : _kirim,
-            child: Text(_sibuk ? 'Mengirim' : (_butir.sudahDiisi ? 'Simpan perubahan' : 'Kirim jawaban')),
+            child: Text(_sibuk ? 'Mengirim' : (_mengubah ? 'Simpan perubahan' : 'Kirim jawaban')),
           ),
       ],
     );

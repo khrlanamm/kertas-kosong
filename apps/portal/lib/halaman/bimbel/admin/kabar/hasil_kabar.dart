@@ -9,6 +9,7 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../tema.dart';
+import '../../../../util/bimbel/kabar.dart' show jawabanKosong;
 import '../../../../util/csv.dart';
 import '../../../../util/unduh.dart' as unduh;
 import '../../../../util/waktu.dart';
@@ -187,11 +188,28 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
     ),
   );
 
+  Widget _orang(Iterable<({String uid, String nama, String? peran, String? kelas})> semua) => Wrap(
+    spacing: Jarak.s2,
+    runSpacing: Jarak.s2,
+    children: [
+      for (final o in semua)
+        Label(
+          [o.nama.isEmpty ? '(tanpa nama)' : o.nama, labelPeranKabar(o.peran), ?o.kelas].where((s) => s.isNotEmpty).join(' · '),
+          key: ValueKey('belum-${o.uid}'),
+          nada: Nada.info,
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final h = _hasil;
     final galat = _galat;
+    final kosong = [
+      for (final j in h?.jawaban ?? const <JawabanHasilKabar>[])
+        if (jawabanKosong(_formulir, j.isian)) (uid: j.uid, nama: j.nama, peran: j.peran, kelas: j.kelas),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -225,24 +243,19 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
             if (ringkasanPilihanKabar(_formulir, h) case final r when r.isNotEmpty) _ringkasan(r),
             _tabel(h),
           ],
+          if (kosong.isNotEmpty) ...[
+            const SizedBox(height: Jarak.s4),
+            Text('Sudah menanggapi, belum menjawab pertanyaan (${kosong.length})', style: tema.titleSmall),
+            const SizedBox(height: Jarak.s2),
+            _orang(kosong),
+          ],
           const SizedBox(height: Jarak.s4),
           Text('Belum mengisi (${h.belum.length})', style: tema.titleSmall),
           const SizedBox(height: Jarak.s2),
           if (h.belum.isEmpty)
             Text('Semua anggota sasaran sudah mengisi.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup))
           else
-            Wrap(
-              spacing: Jarak.s2,
-              runSpacing: Jarak.s2,
-              children: [
-                for (final b in h.belum)
-                  Label(
-                    [b.nama.isEmpty ? '(tanpa nama)' : b.nama, labelPeranKabar(b.peran), ?b.kelas].where((s) => s.isNotEmpty).join(' · '),
-                    key: ValueKey('belum-${b.uid}'),
-                    nada: Nada.info,
-                  ),
-              ],
-            ),
+            _orang([for (final b in h.belum) (uid: b.uid, nama: b.nama, peran: b.peran, kelas: b.kelas)]),
         ],
       ],
     );

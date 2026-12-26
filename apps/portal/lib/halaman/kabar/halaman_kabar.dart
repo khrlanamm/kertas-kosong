@@ -160,7 +160,16 @@ class KartuKabar extends StatelessWidget {
                 runSpacing: Jarak.s2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (butir.sudahDiisi) Label(konfirmasi ? 'Sudah dikonfirmasi' : 'Sudah diisi', nada: Nada.sukses, ikon: Icons.check_circle_outline),
+                  if (butir.sudahDiisi)
+                    Label(
+                      konfirmasi
+                          ? 'Sudah dikonfirmasi'
+                          : butir.tanpaJawaban
+                          ? 'Sudah ditanggapi'
+                          : 'Sudah diisi',
+                      nada: Nada.sukses,
+                      ikon: Icons.check_circle_outline,
+                    ),
                   if (terbuka && konfirmasi && !butir.sudahDiisi)
                     FilledButton.icon(
                       onPressed: () => unawaited(bukaFormulirKabar(context, butir)),
@@ -169,7 +178,7 @@ class KartuKabar extends StatelessWidget {
                     )
                   else if (terbuka && konfirmasi)
                     const SizedBox.shrink()
-                  else if (terbuka && butir.sudahDiisi)
+                  else if (terbuka && butir.sudahDiisi && !butir.tanpaJawaban)
                     OutlinedButton.icon(
                       onPressed: () => unawaited(bukaFormulirKabar(context, butir)),
                       icon: const Icon(Icons.edit_outlined),
