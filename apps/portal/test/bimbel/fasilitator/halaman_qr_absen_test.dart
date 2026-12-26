@@ -15,6 +15,7 @@ import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
 
+import '../admin/pendaftar/bantu_seleksi.dart' show buatPeserta;
 import '../bantu/bantu_telusur.dart' show garisFokusTombol, namaKolomTerbaca, paragraf;
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
 import '../bantu/fixture_bimbel.dart';
@@ -648,6 +649,53 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Bukan peserta lagi'), findsNothing);
         expect(find.descendant(of: kartu('Tono W.'), matching: kolomBonus), findsOneWidget);
+      });
+
+      group('namanya dari pendaftarannya, hanya untuk admin', () {
+        /// Dua yang bukan peserta lagi, di samping satu peserta.
+        LingkunganUji dua() {
+          final env = _terbuka();
+          env.isiDasar(tanpaKeanggotaan: true, uid: uidAdminContoh, pertemuan: [buatPertemuan(absenDibuka: true, absenSampai: selesaiUji, bukaKe: 1)]);
+          env.isiPertemuanSaya(
+            'A_pu_1',
+            absen: [for (var i = 1; i <= 3; i++) buatAbsen('uid-peserta-$i', waktu: mulaiUji.add(Duration(minutes: 20 - i)))],
+            skor: [buatSkor('uid-peserta-1', 'Budi S.')],
+          );
+          for (final (uid, nama, status) in const [('uid-peserta-2', 'Siti Aminah', 'menunggu'), ('uid-peserta-3', 'Tono Wijaya', 'ditolak')]) {
+            env.repo
+              ..isiSkorSaya(idProgramContoh, uid, null)
+              ..isiPendaftarSaya(idProgramContoh, uid, buatPeserta(uid, nama: nama, status: status, programId: idProgramContoh));
+          }
+          return env;
+        }
+
+        testWidgets('admin melihat, mencari, dan menghapus menurut namanya', (tester) async {
+          final env = dua();
+          env.fungsi.atur(Kontrak.callableKelolaPresensi, {'dihapus': true}, aksi: Kontrak.aksiKelolaPresensiHapusHadir);
+          await env.pasang(tester, uid: uidAdminContoh, admin: true, lebar: 1280, tinggi: 800);
+          expect(find.text('(tanpa nama)'), findsNothing);
+          for (final nama in ['Siti Aminah', 'Tono Wijaya']) {
+            expect(find.descendant(of: kartu(nama), matching: find.text('Bukan peserta lagi')), findsOneWidget);
+          }
+          expect(env.repo.pendaftarDipantau, ['uid-peserta-2', 'uid-peserta-3'], reason: 'peserta yang punya skor tidak dibaca');
+          await isiTeks(tester, find.widgetWithText(TextField, 'Cari nama peserta'), 'tono');
+          expect(find.text('Siti Aminah'), findsNothing);
+          await ketuk(tester, find.text('Hapus hadir'));
+          expect(find.textContaining('Tono Wijaya akan dicatat tidak hadir'), findsOneWidget);
+          await ketuk(tester, find.widgetWithText(FilledButton, 'Hapus'));
+          expect(env.presensi(Kontrak.aksiKelolaPresensiHapusHadir).single.data['uid'], 'uid-peserta-3');
+          expect(find.text('Catatan hadir Tono Wijaya dihapus.'), findsOneWidget);
+        });
+
+        testWidgets('fasilitator tidak melihat namanya, dan pendaftarannya tidak dibaca', (tester) async {
+          final env = dua();
+          env.isiDasar(pertemuan: [buatPertemuan(absenDibuka: true, absenSampai: selesaiUji, bukaKe: 1)]);
+          await env.pasang(tester, lebar: 1280, tinggi: 800);
+          expect(find.text('(tanpa nama)'), findsNWidgets(2));
+          expect(find.textContaining('Siti'), findsNothing);
+          expect(find.textContaining('Tono'), findsNothing);
+          expect(env.repo.pendaftarDipantau, isEmpty);
+        });
       });
 
       testWidgets('kelasnya dikosongkan sesudah hadir: tanpa kolom Bonus sampai diberi kelas lagi, dan bonus yang lain tersimpan (A-217)', (tester) async {

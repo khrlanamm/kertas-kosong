@@ -18,6 +18,7 @@ import '../../../widget/bimbel/bersama/provider_bersama.dart' show pantauNama, s
 import '../../../widget/saringan.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
+import '../admin/pendaftar/providers_pendaftar.dart' show satuPendaftarProvider;
 import 'dialog_tambah_hadir.dart';
 import 'penyedia_fasilitator.dart';
 
@@ -74,10 +75,13 @@ class PengendaliBonus extends ChangeNotifier {
 /// per baris, pencarian nama, tambah hadir manual, dan hapus hadir. Hanya untuk fasilitator slot dan admin; jangan dibagikan
 /// lewat Meet. Dengan [pengendali], tombol Simpan bonus tidak tampil di sini tetapi di bilah bawah halaman induk.
 class DaftarHadir extends ConsumerStatefulWidget {
-  const DaftarHadir({super.key, required this.program, required this.pertemuan, this.bacaSaja = false, this.tertahan, this.pengendali});
+  const DaftarHadir({super.key, required this.program, required this.pertemuan, required this.admin, this.bacaSaja = false, this.tertahan, this.pengendali});
 
   final ProgramBimbel program;
   final Pertemuan pertemuan;
+
+  /// Yang membuka admin: orang yang bukan peserta lagi tampil dengan namanya, seperti di CSV kehadiran.
+  final bool admin;
 
   /// Program selesai: hanya tampil, tanpa aksi.
   final bool bacaSaja;
@@ -268,7 +272,15 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
         };
         // Tanpa kolom Bonus, ketikan lamanya tidak ikut disimpan dan tidak menahan tombol Simpan bonus.
         _teksBonus.removeWhere((uid, _) => tanpaBonus.containsKey(uid));
-        return _isi(context, _urutkan(daftar), peserta.nama, tanpaBonus);
+        // Skor orang yang bukan peserta lagi sudah dihapus, jadi namanya dari pendaftarannya. Hanya admin yang boleh membacanya.
+        final nama = {
+          ...peserta.nama,
+          if (widget.admin)
+            for (final MapEntry(key: uid, value: sebab) in tanpaBonus.entries)
+              if (sebab == _TanpaBonus.bukanPeserta)
+                uid: ?ref.watch(satuPendaftarProvider((programId: widget.program.id, uid: uid))).value?.nama,
+        };
+        return _isi(context, _urutkan(daftar), nama, tanpaBonus);
       },
     );
   }

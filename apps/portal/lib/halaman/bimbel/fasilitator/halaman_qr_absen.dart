@@ -343,7 +343,7 @@ class _HalamanQrAbsenState extends ConsumerState<HalamanQrAbsen> with WidgetsBin
         final kontrol = _kontrol(context, p, keadaan, batas, admin: admin);
         final daftar = p.terjadwal
             ? [
-                DaftarHadir(program: program, pertemuan: p, bacaSaja: berakhir, tertahan: batas.kehadiran, pengendali: _bonus),
+                DaftarHadir(program: program, pertemuan: p, admin: admin, bacaSaja: berakhir, tertahan: batas.kehadiran, pengendali: _bonus),
                 const SizedBox(height: Jarak.s8),
                 // Admin masih boleh meninjau abstrak sesudah program berakhir (A-210).
                 DaftarAbstrak(
