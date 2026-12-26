@@ -9,7 +9,8 @@ import 'package:portal/halaman/bimbel/fasilitator/beranda_fasilitator.dart' show
 import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart';
 import 'package:portal/halaman/bimbel/konsultasi/kartu_konsultasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
-import 'package:portal/tema.dart' show buatTema;
+import 'package:portal/tema.dart' show Jarak, buatTema;
+import 'package:portal/util/waktu.dart' show dariWib;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
@@ -549,5 +550,39 @@ void main() {
       p(5, null),
     ]..sort((a, b) => urutPertemuanBeranda(a, b, sekarang));
     expect([for (final x in daftar) x.id], ['A_pu_3', 'A_pu_4', 'A_pu_5', 'A_pu_2', 'A_pu_1']);
+  });
+
+  group('urutPertemuanBeranda: dua kelas pada malam yang sama (c4-13)', () {
+    DateTime wib(int hari, int jam, [int menit = 0]) => dariWib(DateTime.utc(2027, 3, hari), TimeOfDay(hour: jam, minute: menit));
+    Pertemuan p(String kelas, DateTime? mulai, DateTime? selesai, {DateTime? absenSampai}) =>
+        buatPertemuan(kelas: kelas, mulai: mulai, selesai: selesai, jadwal: mulai != null, absenDibuka: absenSampai != null, absenSampai: absenSampai);
+    List<String> urut(List<Pertemuan> semua, DateTime sekarang) => [
+      for (final x in [...semua]..sort((a, b) => urutPertemuanBeranda(a, b, sekarang))) x.kelas,
+    ];
+
+    test('kelas yang absennya terbuka di atas kelas yang sudah selesai malam itu, sebelum dan sesudah tengah malam', () {
+      final daftar = [p('B', wib(3, 19), wib(3, 21)), p('A', wib(3, 23, 31), wib(4, 1), absenSampai: wib(4, 1))];
+      expect(urut(daftar, wib(3, 23, 55)), ['A', 'B']);
+      expect(urut(daftar, wib(4, 0, 5)), ['A', 'B']);
+    });
+
+    test('yang berlangsung, yang nanti malam, yang selesai hari ini (terbaru dulu), besok, belum berjadwal, lalu kemarin', () {
+      final daftar = [
+        p('G', wib(2, 19), wib(2, 21)),
+        p('F', null, null),
+        p('E', wib(4, 8), wib(4, 10)),
+        p('D', wib(3, 8), wib(3, 10)),
+        p('C', wib(3, 13), wib(3, 15)),
+        p('B', wib(3, 20), wib(3, 22)),
+        p('A', wib(3, 16), wib(3, 18)),
+      ];
+      expect(urut(daftar, wib(3, 17)), ['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+    });
+
+    test('kelas selesai yang absennya dibuka lagi naik ke atas', () {
+      final daftar = [p('B', wib(3, 20), wib(3, 22)), p('A', wib(3, 8), wib(3, 10), absenSampai: wib(3, 18))];
+      expect(urut(daftar, wib(3, 17)), ['A', 'B']);
+      expect(urut(daftar, wib(3, 18)), ['B', 'A'], reason: 'sesudah absennya tertutup');
+    });
   });
 }
