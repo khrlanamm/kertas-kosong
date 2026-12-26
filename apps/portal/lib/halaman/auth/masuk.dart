@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,7 +68,15 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
     try {
       await aksi();
     } catch (e) {
-      if (mounted) setState(() => _galat = pesanGalatAuth(e, aksi: jenis));
+      if (mounted) {
+        setState(() {
+          _galat = pesanGalatAuth(e, aksi: jenis);
+          // Akunnya sudah ada, mis. karena tautan verifikasinya dibuka di browser lain: tinggal menekan Masuk dengan isian yang sama.
+          if (jenis == AksiAuth.daftar && e is FirebaseAuthException && e.code == 'email-already-in-use') {
+            _daftar = _pernahDitolak = false;
+          }
+        });
+      }
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }

@@ -108,6 +108,36 @@ void main() {
       expect(_isi(tester, _email), 'budi@contoh.id');
     });
 
+    testWidgets('mendaftar dengan email yang sudah punya akun: halaman berpindah ke mode Masuk, isian dan pesannya tetap (A-200)', (tester) async {
+      final auth = _AuthPalsu(galat: const _GalatAuth('email-already-in-use'));
+      await _pasang(tester, auth);
+      await _tekan(tester, _keDaftar);
+      await _tulis(tester, _email, 'budi@contoh.id');
+      await _tulis(tester, _sandi, 'delapan8');
+      await _tekan(tester, find.widgetWithText(FilledButton, 'Daftar'));
+      expect(auth.panggilan, ['daftar']);
+      expect(find.text('Email ini sudah terdaftar. Silakan masuk.'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
+      expect(find.text('Lupa kata sandi'), findsOneWidget);
+      expect(_isi(tester, _email), 'budi@contoh.id');
+      expect(_isi(tester, _sandi), 'delapan8');
+
+      auth.galat = null;
+      await _tekan(tester, find.widgetWithText(FilledButton, 'Masuk'));
+      expect(auth.panggilan, ['daftar', 'masuk']);
+      expect(find.byType(Spanduk), findsNothing);
+    });
+
+    testWidgets('pendaftaran akun yang gagal karena sebab lain tetap di mode Daftar', (tester) async {
+      await _pasang(tester, _AuthPalsu(galat: const _GalatAuth('weak-password')));
+      await _tekan(tester, _keDaftar);
+      await _tulis(tester, _email, 'budi@contoh.id');
+      await _tulis(tester, _sandi, 'delapan8');
+      await _tekan(tester, find.widgetWithText(FilledButton, 'Daftar'));
+      expect(find.byType(Spanduk), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Daftar'), findsOneWidget);
+    });
+
     testWidgets('galat kolom baru diperiksa ulang sesudah kiriman pertama ditolak, dan hilang begitu isiannya benar', (tester) async {
       await _pasang(tester, _AuthPalsu());
       await _tekan(tester, _keDaftar);
