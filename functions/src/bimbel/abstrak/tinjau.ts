@@ -1,6 +1,7 @@
 import { FieldValue, getFirestore, type DocumentData, type DocumentReference, type Transaction } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { idDokumen, wajibMasuk } from "../../akses.js";
+import { putuskanSkorUid } from "../hitungUlangSkor/murni.js";
 import { jalankanTransaksi } from "../kaskadeUid.js";
 import { programAktif, type ProgramPeran } from "../peran.js";
 import { adalahAdmin, fasilitatorDiSlot, idSlotDariPertemuan, uraiPertemuanAtauGalat } from "../peranSlot.js";
@@ -13,7 +14,6 @@ import {
   idAbsen,
   idAbstrak,
   periksaBolehTerima,
-  pesertaDiterima,
   poinAbstrakProgram,
   rencanaTinjau,
   skorBertahapSetelahTinjau,
@@ -43,14 +43,15 @@ export async function bacaSumberSkor(tx: Transaction, refProg: DocumentReference
  * kelolaAbstrak.tinjau `{programId, pertemuanId, uid, status, catatan?}` (fasilitator slot pertemuan itu atau admin;
  * kontrak bagian 8.7). `status` hanya `diterima` atau `ditolak`.
  *
- * Satu transaksi membaca abstrak, `keanggotaan` target, program, slot, dan skor, lalu menulis abstrak dan skor:
+ * Satu transaksi membaca abstrak, `keanggotaan` dan pendaftar target, program, slot, dan skor, lalu menulis abstrak dan skor:
  * - `diterima` memberi `poin.abstrak` (abstrak.poin dan skor.abstrak, lewat `ubahAbstrak`); dari `diterima` ke
  *   `diterima` tidak menambah dua kali (poin tersimpan dipertahankan); `ditolak` mengembalikan poin (poin menjadi 0);
  * - skor yang belum ada, rusak, atau yang hitungan bertahapnya tidak konsisten (`RangeError`, A-61) dibangun ulang dari
  *   sumbernya, dengan abstrak ini sudah dalam keadaan barunya;
- * - `diterima` hanya untuk peserta diterima program ini (yang ditolak atau keluar: "Peserta tidak ditemukan."); `ditolak` juga boleh
- *   untuk orang yang bukan peserta lagi, supaya abstraknya tidak menetap di antrean. Untuknya hanya abstrak yang ditulis: `putuskan`
- *   sudah menghapus skornya (A-215);
+ * - `diterima` hanya untuk peserta diterima program ini (yang ditolak atau keluar: "Peserta tidak ditemukan."), dengan patokan yang
+ *   sama dengan `hitungUlangSkor`: yang sudah mendaftar di program berikutnya tetap peserta program ini (A-201);
+ * - `ditolak` juga boleh untuk orang yang bukan peserta lagi, supaya abstraknya tidak menetap di antrean. Untuknya hanya abstrak
+ *   yang ditulis: `putuskan` sudah menghapus skornya (A-215);
  * - hak pemanggil diperiksa sebelum keadaan program, abstrak, dan peserta, supaya orang luar tidak bisa menguji apa pun;
  * - fasilitator hanya selama program aktif; admin juga sesudah program selesai atau berakhir, seperti koreksi poin (A-80, A-210).
  * Keluaran `{poin}`: poin abstrak setelah tinjau.
@@ -75,10 +76,11 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
     const refProg = refProgram(db, programId);
     const refAbstrak = refProg.collection(KOLEKSI.abstrak).doc(idAbstrak(pertemuanId, targetUid));
     const refSkor = refProg.collection(KOLEKSI.skor).doc(targetUid);
-    const [sProgram, sAbstrak, sAnggota, sSkor, sSlot, sAbsen] = await tx.getAll(
+    const [sProgram, sAbstrak, sAnggota, sPendaftar, sSkor, sSlot, sAbsen] = await tx.getAll(
       refProg,
       refAbstrak,
       db.collection(KOLEKSI.keanggotaan).doc(targetUid),
+      refProg.collection(KOLEKSI.pendaftar).doc(targetUid),
       refSkor,
       refProg.collection(KOLEKSI.slot).doc(idSlotIni),
       refProg.collection(KOLEKSI.absen).doc(idAbsen(pertemuanId, targetUid)),
@@ -96,8 +98,8 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
     if (!bolehTinjau) throw new HttpsError("failed-precondition", PESAN.programTidakAktif);
 
     if (!sAbstrak.exists) throw new HttpsError("not-found", PESAN.abstrakTidakAda);
-    const target = pesertaDiterima(sAnggota.exists ? sAnggota.data() : null, programId);
-    if (target === null && statusBaru === "diterima") throw new HttpsError("not-found", PESAN.pesertaTidakAda);
+    const target = putuskanSkorUid({ programId, anggota: sAnggota.data(), pendaftar: sPendaftar.data() });
+    if (target.aksi === "hapus" && statusBaru === "diterima") throw new HttpsError("not-found", PESAN.pesertaTidakAda);
 
     const lama = sAbstrak.data() ?? {};
     // Peserta yang sudah hadir tidak boleh mendapat poin abstrak untuk pertemuan yang sama (kirim dan absen bisa bersilang; A-80).
@@ -105,7 +107,7 @@ export async function tinjau(req: CallableRequest): Promise<unknown> {
     if (terhalang !== null) throw new HttpsError(terhalang.kode, terhalang.pesan);
     const rencana = rencanaTinjau({ status: lama.status, poin: lama.poin }, statusBaru, poinAbstrakProgram(program));
     const tulisan = ubahanTinjau({ rencana, catatan: masukan.catatan, peninjauUid: uid, ditinjauPada: FieldValue.serverTimestamp() });
-    if (target === null) {
+    if (target.aksi === "hapus") {
       tx.update(refAbstrak, tulisan);
       return rencana.poin;
     }
