@@ -50,8 +50,8 @@ Alumni _orang(
   return Alumni(
     id: id,
     isi: IsiAlumni(nama: nama, kampus: kampus, fakultas: fakultas, jurusan: jurusan, prodi: prodi, noWa: noWa, label: label, konselor: konselor),
-    fotoPath: foto ? 'alumni/$id/foto-1.jpg' : null,
-    fotoUrl: foto ? 'https://firebasestorage.googleapis.com/v0/b/uji/o/alumni%2F$id%2Ffoto-1.jpg?alt=media' : null,
+    fotoPath: foto ? 'alumni/$id/foto-lama.jpg' : null,
+    fotoUrl: foto ? 'https://firebasestorage.googleapis.com/v0/b/uji/o/alumni%2F$id%2Ffoto-lama.jpg?alt=media' : null,
     setuju: waktu,
     setujuOleh: uidAdminContoh,
     dibuat: waktu,
@@ -453,7 +453,7 @@ void main() {
       expect(a2.jurusan, 'Statistika');
       expect(a2.konselor, isTrue);
       expect(a2.setuju, _setujuCitra);
-      expect(a2.fotoPath, 'alumni/a2/foto-1.jpg');
+      expect(a2.fotoPath, 'alumni/a2/foto-lama.jpg');
       expect(find.text('Perubahan disimpan.'), findsOneWidget);
       expect(_diBaris('a2', 'Konselor jurusan'), findsOneWidget);
     });
@@ -466,7 +466,7 @@ void main() {
       expect(find.text('Foto akan dihapus saat disimpan.'), findsOneWidget);
       expect(find.text('Pilih foto'), findsOneWidget);
       await ketuk(tester, _diDialog(find.widgetWithText(FilledButton, 'Simpan perubahan')));
-      expect(u.tulis.log, ['ubah:a2', 'hapusFoto:alumni/a2/foto-1.jpg']);
+      expect(u.tulis.log, ['ubah:a2', 'hapusFoto:alumni/a2/foto-lama.jpg']);
       expect(u.tulis.data['a2']!.fotoPath, isNull);
       expect(find.text(pesanFotoLamaTertinggal), findsOneWidget);
     });
@@ -516,8 +516,8 @@ void main() {
       await _ketukDiBaris(tester, 'a2', 'Ubah');
       await ketuk(tester, _diDialog(find.text('Ganti foto')));
       await ketuk(tester, _diDialog(find.widgetWithText(FilledButton, 'Simpan perubahan')));
-      expect(u.tulis.log, ['unggahFoto:a2', 'ubah:a2', 'hapusFoto:alumni/a2/foto-1.jpg']);
-      expect(u.tulis.data['a2']!.fotoPath, 'alumni/a2/foto-1.jpg', reason: 'nama berkas palsu berurutan dari 1');
+      expect(u.tulis.log, ['unggahFoto:a2', 'ubah:a2', 'hapusFoto:alumni/a2/foto-lama.jpg']);
+      expect(u.tulis.data['a2']!.fotoPath, 'alumni/a2/foto-1.jpg', reason: 'berkas baru dari penyimpan palsu, bukan yang lama');
       expect(find.text('Perubahan disimpan.'), findsOneWidget);
     });
 
@@ -601,7 +601,7 @@ void main() {
       await _ketukDiBaris(tester, 'a2', 'Hapus');
       expect(find.textContaining('beserta fotonya'), findsOneWidget);
       await ketuk(tester, find.widgetWithText(FilledButton, 'Hapus'));
-      expect(u.tulis.log, ['hapusFoto:alumni/a2/foto-1.jpg']);
+      expect(u.tulis.log, ['hapusFoto:alumni/a2/foto-lama.jpg']);
       expect(find.text('Foto belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
       expect(find.text('Citra Lestari'), findsOneWidget);
       u.tulis.galat.clear();

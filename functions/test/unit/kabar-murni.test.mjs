@@ -265,6 +265,15 @@ describe("skema masukan simpan (formulir ringkas, normalisasi, silang)", () => {
     tolak((m) => (m.formulir.pertanyaan[0].tampilJika = { id: "minat", nilai: "to" }), "Pertanyaan bersyarat hanya boleh merujuk");
     tolak((m) => (m.formulir.pertanyaan[3].tampilJika = { id: "kampus", nilai: "ya" }), "Pertanyaan bersyarat hanya boleh merujuk");
     tolak((m) => (m.formulir.pertanyaan[3].tampilJika = { id: "saran", nilai: "ya" }), "Pertanyaan bersyarat hanya boleh merujuk");
+    // Rantai status, lanjut, saran: "lanjut" pertanyaan pilihan satu jawaban di atas "saran", jadi yang salah hanya tingkatnya.
+    const rantai = (m, syaratLanjut) => {
+      m.formulir.pertanyaan.splice(3, 0, pilihan("lanjut", "Daftar ulang", ["ya", "tidak"], syaratLanjut));
+      m.formulir.pertanyaan[4].tampilJika = { id: "lanjut", nilai: "ya" };
+    };
+    tolak((m) => rantai(m, { tampilJika: { id: "status", nilai: "ya" } }), "yang tidak bersyarat");
+    const datar = masukanSimpan();
+    rantai(datar, {});
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", datar), [], "tanpa syarat di tengahnya, rujukan yang sama diterima");
     tolak((m) => (m.formulir.pertanyaan[3].tampilJika = { id: "status", nilai: "zz" }), "bukan opsi pertanyaan yang dirujuk");
     tolak((m) => m.formulir.pertanyaan.push(berkas("b2", "B2"), berkas("b3", "B3")), "Paling banyak 2 pertanyaan unggah berkas per formulir.");
     tolak((m) => (m.formulir.pertanyaan[3].id = "status"), "Daftar memuat duplikat.");

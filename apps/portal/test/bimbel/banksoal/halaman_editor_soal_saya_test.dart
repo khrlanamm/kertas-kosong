@@ -745,11 +745,16 @@ void main() {
       expect(teks, contains('![gambar](https://kertaskosong.id/bank/gambar.png)'));
     });
 
-    testWidgets('jpeg dan webp valid juga diterima', (tester) async {
-      await pilihGambar(tester, (nama: 'foto.JPG', ekstensi: 'JPG', data: jpegKecil()));
-      await ketuk(tester, find.text('Gambar').at(1));
-      expect(_terakhir!.tulis.unggahan, hasLength(1));
-    });
+    for (final (jenis, berkas) in <(String, BerkasGambar)>[
+      ('jpeg', (nama: 'foto.JPG', ekstensi: 'JPG', data: jpegKecil())),
+      ('webp', (nama: 'foto.webp', ekstensi: 'webp', data: webpKecil())),
+    ]) {
+      testWidgets('$jenis valid juga diterima', (tester) async {
+        await pilihGambar(tester, berkas);
+        await ketuk(tester, find.text('Gambar').at(1));
+        expect(_terakhir!.tulis.unggahan, hasLength(1));
+      });
+    }
 
     for (final (nama, berkas, pesan) in <(String, BerkasGambar, String)>[
       ('gif', (nama: 'anim.gif', ekstensi: 'gif', data: Uint8List.fromList('GIF89a'.codeUnits)), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
