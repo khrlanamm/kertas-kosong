@@ -10,7 +10,6 @@ import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart' show programAdminProvider;
-import '../../../data/model.dart' show Stimulus;
 import '../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
@@ -660,7 +659,7 @@ class _Isi extends StatelessWidget {
     final milikAdmin = soal == null || soal.drafAdmin;
 
     final butir = mengubah ? k.bentuk(id: soal?.id ?? '', mapel: soal?.mapel ?? state._mapel ?? '', status: soal?.status ?? StatusBank.draf) : soal!;
-    final stimulus = butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks);
+    final stimulus = butir.stimulus?.keStimulus();
 
     final kepala = soal == null ? _kepalaBaru(context) : _kepalaSoal(context, soal);
 

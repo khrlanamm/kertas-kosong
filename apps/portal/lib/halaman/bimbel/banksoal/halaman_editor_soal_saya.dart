@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/providers_bimbel.dart' show keanggotaanSayaProvider;
-import '../../../data/model.dart' show Stimulus;
 import '../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
@@ -269,7 +268,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     final judul = lama == null ? 'Soal baru' : (bisaUbah ? 'Ubah soal' : 'Lihat soal');
 
     final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel ?? '');
-    final stimulus = butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks);
+    final stimulus = butir.stimulus?.keStimulus();
     final pratinjau = bisaUbah
         ? PratinjauSoal(soal: butir.soal, stimulus: stimulus)
         : PratinjauSoal.selebarHalaman(soal: butir.soal, stimulus: stimulus);

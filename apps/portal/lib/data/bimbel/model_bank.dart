@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../model.dart' show Json, KunciIsian, Opsi, Soal, TipeSoal;
+import '../model.dart' show Json, KunciIsian, Opsi, Soal, Stimulus, TipeSoal;
 import 'dasar.dart';
 import 'kontrak.dart';
 
@@ -38,6 +38,9 @@ class StimulusBank {
   }
 
   Json keMap() => {'judul': judul, 'teks': teks};
+
+  /// Untuk pratinjau soal; bacaan bank tidak punya dokumen sendiri.
+  Stimulus keStimulus() => Stimulus(id: '', subtesId: '', judul: judul, teks: teks);
 }
 
 /// Jejak pemakaian butir bank di tryout.
