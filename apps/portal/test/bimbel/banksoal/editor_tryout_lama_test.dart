@@ -350,6 +350,27 @@ void main() {
       }
     });
 
+    testWidgets('soal baru di ponsel: judulnya utuh, dan Simpan & tambah lagi ada di akhir formulir (A-227)', (tester) async {
+      await tester.runAsync(muatFontPortal);
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final repo = await _pasang(tester, 'baru', lebar: 360, tinggi: 740);
+      final judul = find.text('Soal baru · PK');
+      expect(tester.getSize(judul).width, greaterThan(paragraf(tester, judul).getMaxIntrinsicWidth(double.infinity) - 1));
+      final tombol = find.widgetWithText(OutlinedButton, 'Simpan & tambah lagi');
+      expect(find.widgetWithText(TextButton, 'Simpan & tambah lagi'), findsNothing);
+      await _isi(tester, 'Pertanyaan', 'Berapakah 5 + 5?');
+      for (var i = 0; i < 5; i++) {
+        await _isi(tester, 'Pilihan ${String.fromCharCode(65 + i)}', '${8 + i}');
+      }
+      await _ketuk(tester, find.byTooltip('Jadikan pilihan C kunci'));
+      await _ketuk(tester, tombol);
+      expect(repo.disimpan.single.teks, 'Berapakah 5 + 5?');
+      expect(_lokasi, startsWith('/admin/ujian/u1/soal/baru?subtes=pk'));
+      expect(find.text('Soal tersimpan.'), findsOneWidget);
+      expect(find.text('Berapakah 5 + 5?'), findsNothing, reason: 'formulirnya baru');
+    });
+
     testWidgets('pembaca layar: isian yang digulir keluar layar tetap ada, dan isinya tidak hilang (a1-33, A-227)', (tester) async {
       final semantik = tester.ensureSemantics();
       await _pasang(tester, 'baru', lebar: 390, tinggi: 844);
@@ -781,9 +802,6 @@ void main() {
     };
     for (final (l, t) in ukuranLayar) {
       for (final skala in skalaTeks) {
-        // AppBar editor tryout lama (tombol "Simpan & tambah lagi" dan "Simpan") sudah ada sebelumnya dan meluap pada skala 2.0
-        // di layar ponsel; perilaku itu sengaja tidak diubah di sini.
-        if (skala > 1 && l < 768) continue;
         for (final id in ['s1', 's2', 's3']) {
           testWidgets('$id ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow', (tester) async {
             await _pasang(tester, id, lebar: l, tinggi: t, skala: skala);
@@ -792,6 +810,11 @@ void main() {
             expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (tampil setelah dirilis)', 'Simpan', 'Pratinjau selebar ponsel (dengan kunci)', ...isiTipe[id]!]), reason: id);
           });
         }
+        testWidgets('soal baru ${l.toInt()}x${t.toInt()} skala $skala tanpa overflow (A-227)', (tester) async {
+          await _pasang(tester, 'baru', lebar: l, tinggi: t, skala: skala);
+          final h = await telusuriSemua(tester);
+          expect(h.teks, containsAll(['Tipe soal', 'Pilihan E', 'Simpan', 'Simpan & tambah lagi', 'Pratinjau selebar ponsel (dengan kunci)']));
+        });
       }
     }
   });

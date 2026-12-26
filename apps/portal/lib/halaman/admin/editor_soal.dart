@@ -394,7 +394,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
           '${_baru ? 'Soal baru' : 'Ubah soal'}${subtes == null ? '' : ' · ${subtes.singkatan.isEmpty ? subtes.nama : subtes.singkatan}'}',
         ),
         actions: [
-          if (_baru) TextButton(onPressed: mati ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi')),
+          if (_baru && !ponsel) TextButton(onPressed: mati ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi')),
           if (sesudah != null && !ponsel)
             TextButton(onPressed: mati ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya')),
           const SizedBox(width: 8),
@@ -418,7 +418,19 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
             child: HalamanTertunda(
               tertunda: _tertunda,
               isian: 'Soal ini',
-              child: _badan(form, pratinjau, lebar: lebar, sesudah: ponsel ? sesudah : null),
+              child: _badan(
+                form,
+                pratinjau,
+                lebar: lebar,
+                // Bilah atas ponsel hanya muat satu tombol, jadi tombol simpan yang lain ada di akhir halaman.
+                akhir: !ponsel
+                    ? null
+                    : _baru
+                    ? OutlinedButton(onPressed: mati ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi'))
+                    : sesudah != null
+                    ? OutlinedButton(onPressed: mati ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya'))
+                    : null,
+              ),
             ),
           ),
         ],
@@ -451,9 +463,9 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     ];
   }
 
-  /// Formulir dan pratinjau: berdampingan bila [lebar], selain itu bertumpuk. [sesudah] (ponsel) menambah tombol "Simpan &
-  /// berikutnya" di akhir, karena bilah atas hanya muat satu tombol. Yang memuat isian memakai [GulirIsian], bukan ListView.
-  Widget _badan(Widget form, Widget pratinjau, {required bool lebar, required String? sesudah}) => lebar
+  /// Formulir dan pratinjau: berdampingan bila [lebar], selain itu bertumpuk dengan [akhir] di bawahnya. Yang memuat isian memakai
+  /// [GulirIsian], bukan ListView.
+  Widget _badan(Widget form, Widget pratinjau, {required bool lebar, required Widget? akhir}) => lebar
       ? Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -473,13 +485,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
             form,
             const SizedBox(height: 24),
             RepaintBoundary(child: pratinjau),
-            if (sesudah != null) ...[
-              const SizedBox(height: 24),
-              OutlinedButton(
-                onPressed: _sibuk || _kontrol.mengunggah ? null : () => _simpan(keSoal: sesudah),
-                child: const Text('Simpan & berikutnya'),
-              ),
-            ],
+            if (akhir != null) ...[const SizedBox(height: 24), akhir],
             const SizedBox(height: 40),
           ],
         );
