@@ -216,6 +216,13 @@ describe("gambar ilustrasi (A-166)", () => {
     }
   });
 
+  test("alamatnya paling panjang 1000 karakter (kontrak bagian 3)", () => {
+    const alamat = url("proyek.appspot.com", "pertanyaan/p1/g.png").padEnd(1000, "t");
+    const periksa = (ilustrasi) => S.periksaPertanyaanPendaftaran([q("a", "teks", { ilustrasi })]);
+    assert.deepEqual(periksa(alamat), []);
+    assert.match(periksa(`${alamat}t`).join(), /ilustrasi/);
+  });
+
   test("emulator hanya diterima bila lingkungannya emulator", () => {
     const emu = G.buatKonteksGambar("proyek.appspot.com", { FIREBASE_STORAGE_EMULATOR_HOST: "127.0.0.1:9199" });
     const u = url("proyek.appspot.com", "pertanyaan/p1/g.png", "http://127.0.0.1:9199");

@@ -165,6 +165,12 @@ function opsPeserta(pid, uid, { denganSalinan = true, ...opsi } = {}) {
   ];
 }
 
+/** Tryout yang sudah dikerjakan: sesi dan satu pengerjaan. Bukan data per program, jadi hanya hapus akun yang menghapusnya. */
+const opsTryout = (uid, ujianId = "ret-ujian") => [
+  [`sesi/${ujianId}_${uid}`, { uid, ujianId, nama: "Adik Pejuang", status: "selesai", hasil: { twk: { benar: 1, skor: 5 } } }],
+  [`sesi/${ujianId}_${uid}/pengerjaan/twk`, { uid, jawaban: { s1: "A" }, ragu: {}, pelanggaran: [{ jenis: "pindahTab" }], selesai: true }],
+];
+
 /** Staf: pendaftar, keanggotaan, profil. */
 const opsStaf = (pid, uid, peran) => [
   [`program/${pid}/pendaftar/${uid}`, dokPendaftar(pid, uid, { peran })],
@@ -1179,13 +1185,13 @@ describe("halaman query program", () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("redteam: tidak ada jejak peserta setelah retensi", () => {
-  test("redteam: tidak ada jejak uid peserta sesudah retensi (kecuali jejak pelaku yang diizinkan dan profil milik pengguna)", async () => {
+  test("redteam: tidak ada jejak uid peserta sesudah retensi (kecuali jejak pelaku yang diizinkan, profil milik pengguna, dan data tryoutnya)", async () => {
     const pid = "ret-r-25";
     const peserta = ["uid-ret-r-p1", "uid-ret-r-p2", "uid-ret-r-p3"];
     const [tentor, fasil] = ["uid-ret-r-tentor", "uid-ret-r-fasil"];
     await tulisBanyak([
       ...opsProgram(pid, { jumlahPendaftar: 3, jumlahTentor: 1, jumlahFasilitator: 1 }),
-      ...peserta.flatMap((uid) => opsPeserta(pid, uid)),
+      ...peserta.flatMap((uid) => [...opsPeserta(pid, uid), ...opsTryout(uid)]),
       ...opsStaf(pid, tentor, "tentor"),
       ...opsStaf(pid, fasil, "fasilitator"),
       ...opsTimPengajar(pid, tentor, fasil),
@@ -1205,9 +1211,16 @@ describe("redteam: tidak ada jejak peserta setelah retensi", () => {
     assert.deepEqual(hasil, { diperiksa: 1, meetDihapus: [pid], rekamanDiturunkan: [pid], dataDihapus: [pid], galat: [] });
 
     const indeks = await indeksJejak();
-    // Peserta: hanya dokumen profil milik pengguna (akun tetap ada) dan kolom pelaku daftar putih yang boleh tersisa.
+    // Peserta: hanya profil dan data tryout milik pengguna (akun tetap ada; bagian 12) dan kolom pelaku daftar putih yang boleh tersisa.
     for (const uid of peserta) {
-      const tambahan = [{ pola: new RegExp(`^pengguna/${uid}$`), kolom: "(id)" }];
+      const tambahan = [
+        { pola: new RegExp(`^pengguna/${uid}$`), kolom: "(id)" },
+        { pola: new RegExp(`^sesi/ret-ujian_${uid}$`), kolom: "(id)" },
+        { pola: new RegExp(`^sesi/ret-ujian_${uid}$`), kolom: "uid" },
+        { pola: new RegExp(`^sesi/ret-ujian_${uid}/pengerjaan/twk$`), kolom: "(id)" },
+        { pola: new RegExp(`^sesi/ret-ujian_${uid}/pengerjaan/twk$`), kolom: "uid" },
+      ];
+      for (const [jalur] of opsTryout(uid)) assert.ok(await ada(jalur), `${jalur}: data tryout tetap sampai akun dihapus`);
       const liar = cariJejak(indeks, uid).filter((h) => !diizinkan(h, tambahan));
       assert.deepEqual(liar, [], `uid ${uid} masih tersisa: ${JSON.stringify(liar)}`);
       assert.ok(await salinanAda(uid), "A-148: data pendaftaran di profil tetap sampai akun dihapus");
