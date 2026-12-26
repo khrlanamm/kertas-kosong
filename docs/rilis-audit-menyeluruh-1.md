@@ -3,7 +3,7 @@
 - Isi: amandemen A-190 sampai A-198, A-206 sampai A-215, dan A-219 sampai A-225 di [program-bimbel.md](program-bimbel.md). Tahap pertama audit ini adalah [perbaikan absen seminar lewat QR](rilis-absen-qr-seminar.md), yang tayang 25 Desember 2026.
 - Commit dan tag: diisi saat rilis.
 - Deploy: diisi saat rilis (urutan, waktu, dan `VERSI_PORTAL`).
-- Yang ikut naik: semua fungsi, `firestore.rules`, `storage.rules`, portal, dan satu kalimat di halaman `/privasi` website. Tidak ada fungsi baru, indeks baru, atau migrasi data.
+- Yang ikut naik: semua fungsi, `firestore.rules`, `storage.rules`, portal, dan beberapa kalimat di halaman `/privasi` website. Tidak ada fungsi baru, indeks baru, atau migrasi data.
 - Urutan yang harus dijaga: fungsi lebih dulu, satu per satu karena kuota CPU. Sesudah itu rules Firestore, rules Storage, dan portal dalam satu perintah. Website paling akhir. Perintahnya ada di [rilis-bimbel.md](rilis-bimbel.md) bagian 4. Kerjakan saat tidak ada tryout yang sedang berlangsung.
 - Tenggat: rilis dan pemeriksaannya selesai sebelum pendaftaran peserta dibuka, 31 Desember 2026 pukul 00.00 WIB.
 - Hasil tes: diisi saat rilis.
@@ -44,7 +44,7 @@ Bagian ini hanya memuat perubahan yang paling terasa. Rincian dan alasannya ada 
 - **Buka absen**, **Tambah hadir manual**, dan **Hapus hadir** menyala dan mati sendiri mengikuti jam server. Layar menyebut mulai kapan atau sampai kapan tombolnya bisa dipakai (A-214).
 - Sambungan putus: layar QR menyebut sampai pukul berapa kodenya berlaku dan menampilkan **Coba lagi**. QR kembali sendiri sesudah tersambung (A-214).
 - **Mode layar bersama**: di laptop, QR-nya sekitar dua kali lebih besar dan kodenya ada di samping. Tombol Kembali hanya menutup mode ini, bukan layar QR (A-194, A-214).
-- **Tambah hadir manual** juga menerima nama lengkap. Peserta sekelas yang nama singkatnya sama bisa dibedakan (A-214, A-215).
+- **Tambah hadir manual** juga menerima nama lengkap. Peserta sekelas yang nama singkatnya sama tampil dengan beberapa huruf tambahan dari nama berikutnya, disetujui pemilik pada 26 Desember 2026 (A-214, A-215).
 - **Simpan bonus** menggulir ke angka yang salah dan menyebut nama pesertanya. Orang yang pendaftarannya tidak lagi diterima bertanda "Bukan peserta lagi" dan tidak menahan bonus orang lain (A-214, A-215).
 - **Geser jadwal** menyebut jadwal yang bertabrakan sebelum disimpan, dan tombolnya menjadi **Tetap geser**. Kabar otomatisnya menyebut fase dan waktu baru (A-207).
 
@@ -111,7 +111,6 @@ Bagian ini hanya memuat perubahan yang paling terasa. Rincian dan alasannya ada 
 - Bila jam laptop mundur selagi layar QR terbuka, misalnya karena disamakan otomatis, QR bisa berganti menjadi "Menyiapkan kode..." selama beberapa menit. Muat ulang halamannya.
 - Bila kelas seorang peserta dikosongkan sesudah ia hadir, **Simpan bonus** yang memuat bonusnya gagal dengan "Peserta ini belum dibagi ke kelas." tanpa menyebut namanya. Minta admin mengisi kelasnya lagi.
 - Kolom Cara hadir di CSV kehadiran kelas menulis "Kode" juga untuk yang memindai QR.
-- Halaman `/privasi` masih menulis bahwa pendaftaran seminar hanya bisa dibatalkan sendiri selama pendaftaran dibuka. Di portal, **Hapus pendaftaran ini** juga bisa dipakai sesudahnya.
 - Draf formulir pendaftaran terhapus saat **Keluar** ditekan, tanpa pertanyaan lebih dulu. Safari di iPhone tidak bertanya sebelum tab ditutup.
 - Belum dicoba di ponsel dan proyektor sungguhan (diperbarui saat rilis).
 
@@ -128,7 +127,7 @@ Langsung sesudah deploy:
 - [ ] Di tryout uji, alamat pengerjaan subtes yang belum dimulai dibuka dengan akun uji. Yang tampil halaman tryoutnya, dan waktunya tidak berjalan.
 - [ ] Satu soal bank dari tiap tipe bisa disimpan. Soal bank yang rumusnya memuat tanda persen dibuka di pratinjau, dan rumus yang terpotong ditulis ulang dengan `\%`.
 - [ ] **Ekspor** di menu Pengguna dan CSV pendaftar terbuka utuh di Excel dan Google Sheets.
-- [ ] Halaman `/privasi` memuat kalimat baru tentang isian profil yang belum disimpan.
+- [ ] Halaman `/privasi` memuat kalimat baru tentang isian profil yang belum disimpan, pendaftaran seminar yang bisa dihapus sendiri, dan nama peserta sekelas yang tampil sama.
 - [ ] Sesudah pukul 03.00 WIB, log `retensi` tanpa galat dan tidak ada data yang terhapus di luar jadwalnya.
 
 Dengan perangkat sungguhan:
