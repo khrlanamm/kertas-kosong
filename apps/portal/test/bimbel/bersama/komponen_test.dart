@@ -103,6 +103,15 @@ void main() {
       expect(platformRekaman('bukan tautan').nama, 'Tautan');
     });
 
+    test('nama rapat dari host; yang belum terbaca disebut Google Meet (b1-06)', () {
+      for (final u in ['https://zoom.us/j/1', 'https://us05web.zoom.us/j/1']) {
+        expect(namaRapat(u), 'Zoom');
+      }
+      for (final u in ['https://meet.google.com/abc-defg-hij', 'https://evilzoom.us/j/1', '', null]) {
+        expect(namaRapat(u), 'Google Meet');
+      }
+    });
+
     test('jalur materi sah hanya di folder pertemuan itu', () {
       expect(jalurMateriSah('materi/p1/A_pu_1/A_pu_1_2.pdf', 'p1', 'A_pu_1'), isTrue);
       expect(jalurMateriSah('materi/p1/A_pu_1/', 'p1', 'A_pu_1'), isFalse);
