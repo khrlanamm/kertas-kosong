@@ -540,6 +540,36 @@ void main() {
       });
     });
 
+    testWidgets('alamat berganti langsung ke pertemuan lain: tulisan pertemuan pertama tidak terbawa (A9-u02)', (tester) async {
+      final l = await _pasang(tester);
+      l.repo.isiPertemuan(idProgramContoh, [
+        _a1(),
+        pertemuanUji('A', 'pk', 1, mulai: DateTime.utc(2027, 3, 3, 3), selesai: DateTime.utc(2027, 3, 3, 4, 30), rekaman: rekamanYoutube),
+        pertemuanUji('A', 'pu', 2, mulai: DateTime.utc(2027, 3, 4, 3), selesai: DateTime.utc(2027, 3, 4, 4, 30)),
+      ]);
+      for (final id in ['A_pk_1', 'A_pu_2']) {
+        l.repo
+          ..isiMateri(idProgramContoh, id, const [])
+          ..isiAbsenPertemuan(idProgramContoh, id, const [])
+          ..isiMeetPertemuan(idProgramContoh, id, null);
+      }
+      await tester.pumpAndSettle();
+      await _isi(tester, _kolomTeks, _teks(120));
+      l.router.go('/pertemuan/$idProgramContoh/A_pk_1');
+      await tester.pumpAndSettle();
+      expect(find.text('Pengetahuan Kuantitatif'), findsWidgets);
+      expect(_kolomTeks, findsOneWidget);
+      expect(find.text(_teks(120)), findsNothing);
+      expect(find.text('0 dari 1500 karakter (minimal 100)'), findsOneWidget);
+
+      await _isi(tester, _kolomTeks, _teks(110));
+      l.router.go('/pertemuan/$idProgramContoh/A_pu_2');
+      await tester.pumpAndSettle();
+      expect(_kolomTeks, findsNothing, reason: 'rekamannya belum dipasang');
+      expect(find.textContaining('sudah tidak bisa dikirim'), findsNothing);
+      expect(find.textContaining('Rekaman kelas ini belum dipasang.'), findsOneWidget);
+    });
+
     testWidgets('tautan abstrak dibuka setelah peringatan', (tester) async {
       final l = await _pasang(tester, abstrak: [_abstrak(tautan: 'https://contoh.org/ringkasan')]);
       await _tekan(tester, 'Tautan: contoh.org');
