@@ -1,5 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show setEquals;
+
+import '../../data/bimbel/dasar.dart' show keMs;
 import '../../data/bimbel/kontrak.dart';
 import '../../data/bimbel/model_kabar.dart';
 import '../../data/model.dart' show Pendaftar, StatusPendaftar;
@@ -463,6 +467,22 @@ List<String> galatPerubahanTerkunci(
   }
   if (!sasaranMeluas(lama.sasaran, sasaran)) g.add('Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.');
   return g;
+}
+
+/// Isi [a] dan [b] sama menurut yang disimpan server: judul, isi, jenis, popup, waktu, sasaran, dan formulirnya. Status, jumlah
+/// jawaban, dan stempel waktu tidak dibandingkan, jadi Terbitkan, Tarik, dan jawaban baru bukan perubahan isi.
+bool isiKabarSama(Kabar? a, Kabar? b) {
+  if (a == null || b == null) return a == null && b == null;
+  String? formulir(FormulirKabar? f) => f == null ? null : jsonEncode({...f.keMapSimpan(), 'labelKonfirmasi': f.labelKonfirmasi.trim()});
+  return a.judul.trim() == b.judul.trim() &&
+      normalTeksPanjang(a.isi) == normalTeksPanjang(b.isi) &&
+      a.jenis == b.jenis &&
+      a.popup == b.popup &&
+      keMs(a.mulai) == keMs(b.mulai) &&
+      keMs(a.sampai) == keMs(b.sampai) &&
+      setEquals(a.sasaran.peran.toSet(), b.sasaran.peran.toSet()) &&
+      setEquals(a.sasaran.kelas.toSet(), b.sasaran.kelas.toSet()) &&
+      formulir(a.formulir) == formulir(b.formulir);
 }
 
 /// Teks dari orang lain sebagai isi Markdown: tampil persis seperti diketik. Kurung biasa dan `[` TIDAK diberi garis miring

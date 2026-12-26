@@ -35,9 +35,13 @@ enum StatusKabar {
   static StatusKabar dari(Object? v) => values.firstWhere((s) => s.nilai == v, orElse: () => draf);
 }
 
-/// Label [status] dengan memperhitungkan waktu [mulai]: "Terjadwal" selama belum tampil.
-String labelStatusKabar(StatusKabar status, DateTime? mulai, DateTime sekarang) =>
-    status == StatusKabar.terbit && mulai != null && mulai.isAfter(sekarang) ? 'Terjadwal' : status.label;
+/// Label [status] dengan memperhitungkan waktu [mulai] dan [sampai]: "Terjadwal" selama belum tampil, dan "Berakhir" sejak waktu
+/// selesainya tiba (popup, lonceng, dan formulirnya sudah tidak tampil).
+String labelStatusKabar(StatusKabar status, DateTime? mulai, DateTime sekarang, {DateTime? sampai}) {
+  if (status != StatusKabar.terbit) return status.label;
+  if (mulai != null && mulai.isAfter(sekarang)) return 'Terjadwal';
+  return sampai != null && !sampai.isAfter(sekarang) ? 'Berakhir' : status.label;
+}
 
 enum JenisPertanyaan {
   pilihan(Kontrak.jenisPertanyaanKabarPilihan, 'Pilihan'),
@@ -292,8 +296,9 @@ class Kabar {
 
   bool get umum => programId == null;
 
-  /// Label status untuk admin: kabar terbit yang waktu mulainya belum tiba belum tampil ke siapa pun.
-  String labelStatus(DateTime sekarang) => labelStatusKabar(status, mulai, sekarang);
+  /// Label status untuk admin: kabar terbit yang waktu mulainya belum tiba belum tampil ke siapa pun, dan yang waktu selesainya
+  /// sudah tiba tidak tampil lagi.
+  String labelStatus(DateTime sekarang) => labelStatusKabar(status, mulai, sekarang, sampai: sampai);
   bool get berformulir => jenis == JenisKabar.formulir && formulir != null;
   bool get dijawab => jumlahJawaban > 0;
   bool get otomatis => sumber == Kontrak.sumberKabarJadwal;

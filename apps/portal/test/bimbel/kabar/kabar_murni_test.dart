@@ -116,6 +116,19 @@ void main() {
     expect(labelStatusKabar(StatusKabar.draf, sekarang.add(const Duration(days: 1)), sekarang), 'Draf');
   });
 
+  test('labelStatusKabar: terbit yang waktu selesainya sudah tiba adalah Berakhir (A-217)', () {
+    final mulai = DateTime.utc(2026, 12, 20);
+    final sampai = DateTime.utc(2026, 12, 22, 8);
+    String label(DateTime sekarang, {StatusKabar status = StatusKabar.terbit}) => labelStatusKabar(status, mulai, sekarang, sampai: sampai);
+    expect(label(sampai.subtract(const Duration(seconds: 1))), 'Terbit');
+    expect(label(sampai), 'Berakhir', reason: 'tepat di waktu selesainya kabar sudah tidak tampil');
+    expect(label(sampai.add(const Duration(days: 1))), 'Berakhir');
+    expect(label(sampai.add(const Duration(days: 1)), status: StatusKabar.ditarik), 'Ditarik');
+    expect(label(sampai.add(const Duration(days: 1)), status: StatusKabar.draf), 'Draf');
+    expect(_info('x', mulai: mulai, sampai: sampai).labelStatus(sampai), 'Berakhir');
+    expect(_info('x', mulai: mulai).labelStatus(sampai), 'Terbit', reason: 'tanpa waktu selesai');
+  });
+
   group('model dari fixture bersama', () {
     test('kabar formulir SNBP: jenis, sasaran, pertanyaan bersyarat, dan kunci bacaan', () {
       final k = _fixtureKabar(_snbp);
@@ -680,6 +693,82 @@ void main() {
         ['Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.'],
       );
       expect(galatPerubahanTerkunci(_form('baru'), jenis: JenisKabar.info, mulai: mulai, formulir: null, sasaran: const SasaranKabar()), isEmpty);
+    });
+
+    test('isiKabarSama: membandingkan isi yang disimpan server, bukan status atau cara menulisnya (A-217)', () {
+      final a = Kabar(
+        id: 'k',
+        programId: idProgramContoh,
+        judul: 'Jadwal libur',
+        isi: 'Libur 1 Januari.',
+        jenis: JenisKabar.formulir,
+        popup: true,
+        mulai: DateTime.utc(2027, 3, 25, 1),
+        sampai: DateTime.utc(2027, 4, 1),
+        status: StatusKabar.draf,
+        sasaran: const SasaranKabar(peran: ['peserta', 'tentor'], kelas: ['A', 'B']),
+        formulir: _formulirSederhana,
+        diperbarui: DateTime.utc(2027, 3, 25),
+      );
+      Kabar ubah({
+        String? judul,
+        String? isi,
+        JenisKabar? jenis,
+        bool? popup,
+        DateTime? mulai,
+        DateTime? sampai,
+        bool tanpaSampai = false,
+        SasaranKabar? sasaran,
+        FormulirKabar? formulir,
+        bool tanpaFormulir = false,
+      }) => Kabar(
+        id: 'k',
+        programId: idProgramContoh,
+        judul: judul ?? a.judul,
+        isi: isi ?? a.isi,
+        jenis: jenis ?? a.jenis,
+        popup: popup ?? a.popup,
+        mulai: mulai ?? a.mulai,
+        sampai: tanpaSampai ? null : (sampai ?? a.sampai),
+        sasaran: sasaran ?? a.sasaran,
+        formulir: tanpaFormulir ? null : (formulir ?? a.formulir),
+        // Status, hitungan, dan stempel tidak ikut dibandingkan.
+        status: StatusKabar.terbit,
+        jumlahJawaban: 9,
+        terbitPada: DateTime.utc(2027, 3, 26),
+        diperbarui: DateTime.utc(2027, 3, 26),
+      );
+      final sama = <String, Kabar>{
+        'status, hitungan, dan stempel': ubah(),
+        'tepi judul': ubah(judul: ' Jadwal libur '),
+        'tepi dan akhir baris isi': ubah(isi: 'Libur 1 Januari.\r\n\n'),
+        'zona waktu': ubah(mulai: a.mulai!.toLocal(), sampai: a.sampai!.toLocal()),
+        'urutan sasaran': ubah(sasaran: const SasaranKabar(peran: ['tentor', 'peserta'], kelas: ['B', 'A'])),
+      };
+      for (final e in sama.entries) {
+        expect(isiKabarSama(a, e.value), isTrue, reason: e.key);
+      }
+      final beda = <String, Kabar>{
+        'judul': ubah(judul: 'Jadwal masuk'),
+        'isi': ubah(isi: 'Libur 1 sampai 3 Januari.'),
+        'jenis': ubah(jenis: JenisKabar.info),
+        'popup': ubah(popup: false),
+        'mulai': ubah(mulai: DateTime.utc(2027, 3, 25, 2)),
+        'sampai': ubah(sampai: DateTime.utc(2027, 4, 2)),
+        'tanpa sampai': ubah(tanpaSampai: true),
+        'peran': ubah(sasaran: const SasaranKabar(peran: ['peserta'], kelas: ['A', 'B'])),
+        'kelas': ubah(sasaran: const SasaranKabar(peran: ['peserta', 'tentor'])),
+        'pertanyaan': ubah(formulir: FormulirKabar(pertanyaan: _formulirSederhana.pertanyaan.take(1).toList())),
+        'syarat sertifikat': ubah(formulir: FormulirKabar(pertanyaan: _formulirSederhana.pertanyaan, syaratSertifikat: true)),
+        'label tombol': ubah(formulir: FormulirKabar(pertanyaan: _formulirSederhana.pertanyaan, labelKonfirmasi: 'Sudah')),
+        'tanpa formulir': ubah(tanpaFormulir: true),
+      };
+      for (final e in beda.entries) {
+        expect(isiKabarSama(a, e.value), isFalse, reason: e.key);
+      }
+      expect(isiKabarSama(null, null), isTrue);
+      expect(isiKabarSama(a, null), isFalse);
+      expect(isiKabarSama(null, a), isFalse);
     });
 
     test('formulir kirim memangkas label; sasaran kelas tanpa peserta ditolak', () {

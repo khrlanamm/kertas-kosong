@@ -62,6 +62,7 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
       k.jenis.label,
       k.labelStatus(ref.watch(sekarangMenitProvider)),
       if (mulai != null) 'Mulai ${formatTanggalSingkat(mulai)}',
+      if (k.sampai case final sampai?) 'Selesai ${formatTanggalSingkat(sampai)}',
       if (!k.umum) ringkasSasaran(k.sasaran),
       if (k.berformulir) '${k.jumlahJawaban} jawaban',
       if (k.berformulir && k.formulir!.syaratSertifikat) 'Syarat sertifikat',
@@ -158,7 +159,9 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
   Widget build(BuildContext context) {
     final buka = _buka;
     if (buka != null) {
-      final terbaru = widget.kabar.value?.where((k) => k.id == buka.id).firstOrNull ?? buka.kabar;
+      // Kabar yang tidak ada lagi di daftarnya sudah dihapus: editor diberi tahu, bukan diberi versi saat kabarnya dibuka.
+      final semua = widget.kabar.value;
+      final terbaru = semua == null ? buka.kabar : semua.where((k) => k.id == buka.id).firstOrNull;
       // Editor mengatur guliran sendiri: bilah aksinya menempel di atas.
       return EditorKabar(
         // Kunci hanya id: status dan jumlah jawaban yang berubah tidak boleh memasang ulang editor.
@@ -168,7 +171,7 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
         kabar: terbaru,
         program: widget.program,
         // Pesan penerimaan (A-183) diubah dari langkah Pendaftaran; di sini hanya dibaca (termasuk tab Hasil).
-        bacaSaja: widget.bacaSaja || (terbaru?.penerimaan ?? false),
+        bacaSaja: widget.bacaSaja || ((terbaru ?? buka.kabar)?.penerimaan ?? false),
         padaSelesai: () => setState(() => _buka = null),
       );
     }
