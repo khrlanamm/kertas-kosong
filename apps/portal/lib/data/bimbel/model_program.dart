@@ -659,9 +659,13 @@ List<ProgramBimbel> urutProgram(List<ProgramBimbel> daftar) {
   return hasil;
 }
 
-/// Judul program di pilihan admin, ditambah statusnya bila tidak terbit ("Bimbel 2027 (draf)"). Programnya bisa berjudul sama,
-/// mis. hasil Salin.
-String judulDenganStatus(ProgramBimbel p) => p.terbit ? p.judul : '${p.judul} (${p.status.label.toLowerCase()})';
+/// Judul program di pilihan admin (id-nya bila tanpa judul), ditambah statusnya bila tidak terbit dan tanda uji coba: "Bimbel 2027
+/// (draf, uji coba)". Programnya bisa berjudul sama, mis. hasil Salin.
+String judulDenganStatus(ProgramBimbel p) {
+  final judul = p.judul.trim();
+  final tanda = [if (!p.terbit) p.status.label.toLowerCase(), if (p.uji) 'uji coba'];
+  return '${judul.isEmpty ? p.id : judul}${tanda.isEmpty ? '' : ' (${tanda.join(', ')})'}';
+}
 
 /// Keterangan centang **Aktifkan Konsultasi Jurusan** di editor program, menurut jenisnya (A-179).
 String teksKonsultasiProgram({required bool bimbel}) => bimbel
