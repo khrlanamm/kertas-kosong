@@ -66,7 +66,7 @@ export function idStimulusKandidat(m: Pick<MasukanRencana, "subtesId" | "soalIds
   for (const bankId of m.soalIds) {
     const v = validasiButir(m.bank.get(bankId));
     if (!v.ok) continue;
-    const id = idStimulusTarget(m.subtesId, bankId, v.butir);
+    const id = idStimulusTarget(m.subtesId, v.butir);
     if (id !== null) hasil.add(id);
   }
   return [...hasil];
@@ -132,7 +132,7 @@ export function susunRencana(m: MasukanRencana): HasilRencana {
     }
 
     // Stimulus: dibuat oleh butir pertama kelompoknya bila belum ada; butir berikutnya hanya menunjuknya.
-    const stimulusId = idStimulusTarget(m.subtesId, bankId, v.butir);
+    const stimulusId = idStimulusTarget(m.subtesId, v.butir);
     let dokStimulus: DokStimulusTryout | null = null;
     if (stimulusId !== null && v.butir.bacaan !== null && !m.stimulusAda.has(stimulusId) && !stimulusDirencanakan.has(stimulusId)) {
       const judul = ubahTeks(v.butir.bacaan.judul);
