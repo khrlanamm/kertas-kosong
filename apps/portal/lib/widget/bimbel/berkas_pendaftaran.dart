@@ -60,13 +60,21 @@ class DialogBerkasPendaftaran extends ConsumerStatefulWidget {
 class _DialogBerkasPendaftaranState extends ConsumerState<DialogBerkasPendaftaran> {
   late final Future<BerkasKabar> _berkas = ref.read(fungsiBimbelProvider).ambilBerkasPendaftaran(widget.programId, widget.qid, uid: widget.uid);
 
+  /// Unduhan yang gagal. Tampil di dalam dialog, karena pesan bawah tertutup tirainya.
+  String? _galat;
+
+  void _gagal(String pesan) {
+    if (mounted) setState(() => _galat = pesan);
+  }
+
   Future<void> _unduh(BerkasKabar b, Uint8List data) async {
+    setState(() => _galat = null);
     try {
       await ref.read(pengunduhByteProvider)(namaBerkasJawaban(b.nama), data, mime: b.tipe);
     } on UnsupportedError {
-      if (mounted) tampilkanPesan(context, 'Unduh berkas hanya tersedia di versi web.', galat: true);
+      _gagal('Unduh berkas hanya tersedia di versi web.');
     } catch (_) {
-      if (mounted) tampilkanPesan(context, 'Berkas belum bisa diunduh. Coba lagi.', galat: true);
+      _gagal('Berkas belum bisa diunduh. Coba lagi.');
     }
   }
 
@@ -98,8 +106,7 @@ class _DialogBerkasPendaftaranState extends ConsumerState<DialogBerkasPendaftara
       }
       return AlertDialog(
         title: Text(widget.judul),
-        scrollable: true,
-        content: SizedBox(width: 560, child: isi),
+        content: IsiDialogBergulir(lebar: 560, galat: _galat, child: isi),
         actions: [
           if (b != null && data != null) OutlinedButton.icon(onPressed: () => unawaited(_unduh(b, data)), icon: const Icon(Icons.download), label: const Text('Unduh')),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup')),
