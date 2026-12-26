@@ -25,16 +25,14 @@ Pengalihan awal: `/` membuka `/admin/program` untuk admin, `/beranda` untuk angg
 |---|---|---|
 | `/masuk`, `/verifikasi-email`, `/lengkapi-profil`, `/memuat` | semua | gerbang login, verifikasi email, profil, dan layar muat |
 | `/profil`, `/data-saya` | akun masuk | profil dan data saya |
-| `/v`, `/v/<kode>` | semua, tanpa login | verifikasi sertifikat dari QR: **Sertifikat sah** (nomor, nama, peran, program, periode, keterangan, tanggal terbit), **Sertifikat dicabut**, atau **Sertifikat tidak ditemukan**; `/v` meminta kode. Tanpa menu akun dan tanpa popup kabar |
+| `/v`, `/v/<kode>` | semua, tanpa login | verifikasi sertifikat dari QR: **Sertifikat sah** (nomor, nama, peran, program, periode, keterangan, tanggal terbit), **Sertifikat dicabut**, atau **Dokumen tidak ditemukan**; `/v` meminta kode. Tanpa menu akun dan tanpa popup kabar |
 | `/sertifikat` | akun berprofil | sertifikat milik sendiri: **Buka sertifikat**, **Isi survei dulu**, salin tautan verifikasi; juga di menu akun (**Sertifikat saya**) |
 | `/kabar` | akun berprofil | kabar umum dan kabar program (sesuai sasaran), formulir: isi dan ubah jawaban; membuka halaman ini menandai semua kabar sudah dilihat, termasuk yang datang selagi halaman terbuka |
 | `/daftar` | akun masuk | beranda akun yang belum menjadi anggota: absen seminar yang sedang dibuka, program bimbel yang didaftar sendiri beserta hasilnya, seminar (yang didaftar, yang dibuka, dan yang sudah selesai bagi yang hadir), program bimbel lain yang pendaftarannya dibuka, dan **Program yang pernah kamu ikuti** |
-| `/daftar/<peran>` | akun masuk | tujuan tombol daftar di website: satu program terbuka langsung membuka formulirnya, beberapa program menampilkan pilihan; bila tidak ada, halamannya menyebut tanggal buka berikutnya atau bahwa pendaftarannya sudah ditutup |
+| `/daftar/<peran>` | akun masuk | tautan umum satu peran: satu program terbuka langsung membuka formulirnya, beberapa program menampilkan pilihan (tombol daftar di website memakai alamat tetap program, lihat di bawah tabel); bila tidak ada, halamannya menyebut tanggal buka berikutnya atau bahwa pendaftarannya sudah ditutup |
 | `/program/<id>` | akun masuk | halaman program: struktur, tiga kartu peran, panduan, daftar, ubah data, batalkan. Program draf hanya terbuka bagi admin, sebagai pratinjau dengan tombol daftar yang mati |
 | `/program/<id>/peringkat`, `/program/<id>/perpustakaan` | admin dan yang pendaftarannya di program itu diterima | peringkat akhir dan perpustakaan program lama, yang tetap bisa dibuka sesudah pemiliknya mendaftar di program lain (A-199) |
 | `/program/<id>/daftar/<peran>` | akun masuk | formulir pendaftaran satu peran; parameter `ke` (jalur dalam portal) adalah tujuan setelah terkirim |
-
-Di `/program/<id>`, `<id>` boleh berupa alamat tetap program (slug) dari `apps/portal/lib/rute_bimbel/alamat_program.dart`: `seminar-ayo-kuliah-2027` dan `bimbel-ayo-kuliah-2027`. Portal menukarnya ke id dokumen sebelum memuat data, dan tautan buatan portal (termasuk **Salin tautan** admin) memakai slug itu. Alamat dengan id dokumen tetap berlaku (A-184).
 | `/absen` | peserta | absen dengan parameter `p`, `s`, dan `k` dari kode QR; tanpa `k` meminta kode 6 digit; tanpa `s` untuk absen seminar |
 | `/beranda` | anggota | beranda sesuai peran |
 | `/jadwal`, `/perpustakaan`, `/peringkat` | anggota | jadwal semua kelas per fase (peserta mulai dari kelasnya sendiri), rekaman dan materi, peringkat dan klasemen |
@@ -53,6 +51,8 @@ Di `/program/<id>`, `<id>` boleh berupa alamat tetap program (slug) dari `apps/p
 | `/admin/pengguna` | admin | semua akun dengan Foto Profil terbaru dan pendaftaran di semua program; cari, filter, detail, ekspor ZIP (xlsx + folder foto, A-182), dan peran |
 | `/admin/alumni` | admin | direktori Konsultasi Jurusan: tambah, ubah, hapus alumni dan konselor jurusan |
 | `/admin/kabar` | admin | kabar umum untuk semua akun berprofil (info saja); kabar program ada di langkah **Kabar** editor program |
+
+Di `/program/<id>`, `<id>` boleh berupa alamat tetap program (slug) dari `apps/portal/lib/rute_bimbel/alamat_program.dart`: `seminar-ayo-kuliah-2027` dan `bimbel-ayo-kuliah-2027`. Portal menukarnya ke id dokumen sebelum memuat data, dan tautan buatan portal (termasuk **Salin tautan** admin) memakai slug itu. Alamat dengan id dokumen tetap berlaku (A-184). Tombol daftar di website memakai alamat ini: kertaskosong.id/daftar/<peran> dialihkan `firebase.json` langsung ke formulir bimbel 2027, dan kertaskosong.id/daftar/seminar ke halaman kegiatan seminar di website yang tombolnya menuju portal. Untuk angkatan berikutnya, alamat tetapnya, redirect itu, dan tautan di `apps/web/src/config/site.ts` harus diganti bersama, lalu website ditayangkan ulang.
 
 Anggota memakai kerangka navigasi bawah (layar sempit) atau samping (layar lebar) dengan menu menurut peran: **Beranda**, **Jadwal**, **Perpustakaan**, **Peringkat**, **Tryout**, dan **Soal saya** untuk tentor. `/ujian` ada di dalam kerangka ini, jadi menu tetap terlihat di daftar tryout; akun yang belum menjadi anggota melihat menu **Beranda** (ke `/daftar`) dan **Tryout** saja. Bilah atas kerangka anggota selebar layar seperti di website: di kiri merek Komunitas Kertas Kosong yang bisa diketuk (ke `/beranda`, atau ke `/daftar` bagi yang belum menjadi anggota), di sebelahnya judul program bila masih muat (di ponsel judul program disembunyikan bila tidak muat; namanya tetap ada di kepala beranda), di kanan lonceng dan menu akun. Pada teks besar atau layar sangat sempit merek tampil sebagai tanda kertas saja, dan di ponsel judul program boleh dua baris. Label menu bawah tidak pernah lebih lebar dari menunya, jadi pada teks besar hurufnya hanya membesar sejauh masih satu baris. Bilah atas admin di layar lebar memuat merek yang sama (ke `/admin/program`) dengan label **Admin**. Di halaman verifikasi sertifikat merek membuka website komunitas. Menu akun memuat **Beranda** dan **Tryout** sebelum **Profil**, supaya halaman di luar kerangka (profil, data saya, kabar, sertifikat) tetap punya jalan pulang; halaman tanpa riwayat seperti `/daftar` bagi anggota juga menampilkan ikon **Ke beranda**. Di layar lebar, anggota diterima program yang mencentang Konsultasi Jurusan, juga pendaftar diterima seminar yang mencentangnya, mendapat menu **Konsultasi**; di ponsel pintu masuknya kartu di beranda (peserta seminar: tombol **Konsultasi Jurusan** di kartu **Seminar**). Admin memakai menu **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**; di layar di bawah 480 dp navigasi bawah admin memuat empat menu pertama dan **Lainnya**, yang membuka lembar berisi **Alumni** dan **Kabar** (item **Lainnya** tersorot selama salah satu halaman itu terbuka). Semua akun berprofil melihat lonceng kabar di bilah atas (jumlah kabar baru sejak `/kabar` terakhir dibuka) dan popup kabar di halaman anggota (bagian 4, Kabar).
 
@@ -83,7 +83,7 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
 
 ### Tryout
 
-- Membuat tryout dari template UTBK-SNBT 2026 atau dari nol.
+- Membuat tryout dari templat UTBK-SNBT 2027 (tombol **Templat UTBK-SNBT**) atau dari nol.
 - Daftar tryout bisa dicari menurut judul dan difilter menurut status: **Draf**, **Belum dibuka**, **Berlangsung**, atau **Ditutup**, dengan jumlah di tiap pilihan.
 - Mengatur status draf atau terbit, jadwal buka dan tutup dalam WIB, dan aturan pengerjaan:
   - acak urutan soal;
@@ -101,7 +101,7 @@ Di atas editor ada panel **Kesiapan program** yang menunjukkan apa yang masih ku
 - Mengelola subtes: nama, durasi (1 sampai 240 menit, boleh desimal, misalnya 42,5 menit), target jumlah soal (0 sampai 200; 0 berarti tanpa target), dan urutan. Di ponsel, subtes tampil sebagai deretan chip di atas daftar soal (misalnya "PU 20/20", dengan ikon peringatan bila jumlah soal belum sesuai target); tombol **Kelola subtes** membuka daftar subtes lengkap untuk menambah, mengubah, mengurutkan, atau menghapus. Sesudah tryout yang terbit dibuka, menambah subtes meminta konfirmasi yang menyebut akibatnya bagi peserta; selama tryout berjalan, begitu juga memindah subtes dan mengubah durasinya. Menghapus subtes ikut menghapus bacaan di dalamnya, dan konfirmasinya menyebut jumlah bacaan itu.
 - Menyusun soal dalam empat tipe (lihat bagian 6) dan bacaan atau stimulus yang dipakai beberapa soal.
 - Tiap subtes menampilkan kotak nomor soalnya, dengan tanda untuk soal tanpa pembahasan dan soal dari bank soal. **Ambil dari bank soal** menyalin soal yang sudah disetujui langsung ke subtes yang sedang dibuka. Mapelnya terpilih sendiri hanya bila namanya sama dengan subtes itu.
-- Pada tryout yang sudah terbit, tab **Subtes & soal** memperingatkan akibatnya: soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya tetapi tetap dihitung di nilainya, soal yang dihapus tidak ikut dinilai, dan skor yang sudah dihitung harus dihitung ulang. Menghapus soal dari bank soal di sebuah tryout juga mencabut catatan pemakaiannya di bank soal.
+- Pada tryout yang sudah terbit, tab **Subtes & soal** memperingatkan akibatnya: soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya (pada metode bobot kesulitan soal itu tetap dihitung di nilainya, pada metode IRT tidak), soal yang dihapus tidak ikut dinilai, dan skor yang sudah dihitung harus dihitung ulang. Menghapus soal dari bank soal di sebuah tryout juga mencabut catatan pemakaiannya di bank soal.
 - Editor soal mendukung tebal, miring, daftar, tabel, rumus LaTeX, dan unggah gambar; tanda lain tampil apa adanya, misalnya `2*3*4` dan `- 5`. Pratinjaunya langsung, beserta kuncinya, dan selebar ponsel supaya lipatan rumus dan tabelnya sama dengan yang dilihat peserta. Gambar dari situs lain ditolak saat disimpan, karena tidak tampil bagi peserta. Gambar yang diunggah harus JPEG, PNG, atau WebP; foto yang besar diperkecil otomatis, dan soalnya baru bisa disimpan sesudah unggahannya selesai. Di atas formulirnya tertulis akibat menyunting tryout yang sudah terbit, dan bahwa soalnya salinan bila berasal dari bank soal. **Simpan & tambah lagi** membuka soal baru dengan bacaan dan tipe yang sama. Dua admin yang membuka soal yang sama tidak saling mengembalikan urutannya, dan soal yang sudah dihapus tidak hidup lagi karena disimpan. **Sebelumnya**, **Berikutnya**, daftar nomor, dan **Simpan & berikutnya** membuka soal lain di subtes yang sama tanpa kembali ke daftar.
 - Tab Hasil: jumlah benar per subtes, subtes yang sedang dikerjakan tiap peserta, **Hitung skor** atau **Hitung ulang skor** (setelah kunci diperbaiki), **Unduh CSV**, dan bantuan untuk peserta yang mengalami kendala (bagian 7). Tabel bisa dicari menurut nama atau sekolah, difilter dengan **Belum selesai** atau **Ada pelanggaran**, dan diurutkan dengan mengetuk judul kolom **#**, **Nama**, **Skor**, **Benar**, atau **Pelanggaran**. Kelima kolom itu ada di depan, jadi di laptop terlihat tanpa menggeser tabel; sesudahnya sekolah atau kampus dan tiap subtes. Tombol bantuan ada di awal sel nama. Kolom **#** selalu menunjukkan peringkat, apa pun urutan tabel: peserta yang skor dan jumlah benarnya sama berbagi nomor (1, 2, 2, 4), dan peserta tanpa hasil bertanda "-". Peserta dihitung selesai bila sudah mengerjakan semua subtes yang ada di tryout sekarang, jadi subtes yang ditambahkan belakangan membuatnya belum selesai lagi. Penjelasan cara skor dihitung ada di balik ikon info **Cara skor dihitung**.
 - **Coba sebagai peserta** kapan saja. Percobaan admin tidak ikut dinilai. Sesudah memperbaiki soal, **Ulangi percobaan** di halaman tryout menghapus jawaban percobaanmu supaya kamu bisa mencoba lagi dari awal, juga setelah tryout ditutup.
@@ -181,7 +181,7 @@ Lonceng di bilah atas menghitung kabar terbit yang masih tayang dan dimulai sesu
 
 Sertifikat dibuat panitia di luar portal (Canva) dari data yang disiapkan di langkah **Sertifikat** editor program ([panduan admin bagian 21](panduan-admin-bimbel.md#21-sertifikat)). Setiap sertifikat punya kode 12 karakter yang dicetak sebagai QR berisi `https://kertas-kosong-portal.web.app/v/XXXX-XXXX-XXXX`. Kode yang diketik boleh huruf kecil, berspasi, atau berstrip; huruf O dibaca angka 0, I dan L dibaca 1.
 
-- `/v/<kode>` membaca `verifikasi/{kode}` tanpa login dan menampilkan **Sertifikat sah**, **Sertifikat dicabut** (dengan tanggal dicabut, tanpa alasan), atau **Sertifikat tidak ditemukan**. `/v` meminta kode lalu **Periksa**.
+- `/v/<kode>` membaca `verifikasi/{kode}` tanpa login dan menampilkan **Sertifikat sah**, **Sertifikat dicabut** (dengan tanggal dicabut, tanpa alasan), atau **Dokumen tidak ditemukan**. `/v` meminta kode lalu **Periksa**.
 - `/sertifikat` (menu akun **Sertifikat saya**) memuat sertifikat milik sendiri, terbaru dulu (kueri `sertifikatSaya`). Kartu yang sama tampil di `/program/<id>` dan di kartu program selesai di `/beranda`; peserta seminar sampai ke sana lewat kartu **Seminar** di berandanya. **Buka sertifikat** meminta tautan berkas lewat `kelolaKabar.sertifikatBuka` lalu membukanya di tab baru; bila peramban menahan tab baru, **Buka lagi** di pesan bawah membukanya dengan ketukan baru.
 - Sertifikat terkunci bila dicabut, bila panitia belum menyalakan **Sertifikat bisa dibuka**, bila tautan berkas belum ditempel, atau bila formulir kabar program yang ditandai **Wajib diisi sebelum sertifikat dibuka** belum diisi. Untuk yang terakhir tombolnya menjadi **Isi survei dulu**, yang membuka formulir itu; setelah sekali lolos, sertifikat tidak menunggu survei lagi. Server memeriksa ulang semua syarat ini.
 - Tautan berkas tidak pernah dibaca langsung dari Firestore dan tidak ikut di **Data saya**. **Keluar dari program** dan **Hapus akun saya** ikut menghapus sertifikat orang itu, sehingga kodenya tampil tidak ditemukan.
@@ -441,7 +441,7 @@ Untuk mencoba sebagai admin:
 
 ### Satu emulator pada satu waktu
 
-Emulator memakai port tetap (Auth 9099, Firestore 8080, Functions 5001, Storage 9199, Hosting 5002, UI 4000), jadi hanya satu emulator boleh hidup pada satu waktu, termasuk saat `npm run test:emulator`, `npm run test:rules`, dan `npm run uji:mutasi`. Emulator Firestore dan Storage membutuhkan Java; di Mac dengan Homebrew, atur `JAVA_HOME` ke JDK 21 dan tambahkan `bin`-nya ke `PATH`, lalu kunci pemakaiannya dengan `lockf` (di Linux padanannya `flock`):
+Emulator memakai port tetap (Auth 9099, Firestore 8080, Functions 5001, Storage 9199, Hosting 5002 untuk website dan 5007 untuk portal, UI 4000), jadi hanya satu emulator boleh hidup pada satu waktu, termasuk saat `npm run test:emulator`, `npm run test:rules`, dan `npm run uji:mutasi`. Emulator Firestore dan Storage membutuhkan Java; di Mac dengan Homebrew, atur `JAVA_HOME` ke JDK 21 dan tambahkan `bin`-nya ke `PATH`, lalu kunci pemakaiannya dengan `lockf` (di Linux padanannya `flock`):
 
 ```sh
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
@@ -449,7 +449,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 cd functions
 mkdir -p "$HOME/.cache/kertas-kosong-alat/locks"
-lsof -nP -iTCP:8080 -iTCP:9099 -iTCP:5001 -iTCP:9199 -iTCP:4000 -iTCP:5002 -sTCP:LISTEN   # harus tidak mencetak apa pun
+lsof -nP -iTCP:8080 -iTCP:9099 -iTCP:5001 -iTCP:9199 -iTCP:4000 -iTCP:5002 -iTCP:5007 -sTCP:LISTEN   # harus tidak mencetak apa pun
 lockf -k -t 2400 "$HOME/.cache/kertas-kosong-alat/locks/emulator.lock" npm run test:emulator
 ```
 
@@ -457,7 +457,7 @@ lockf -k -t 2400 "$HOME/.cache/kertas-kosong-alat/locks/emulator.lock" npm run t
 
 ## 10. Menayangkan
 
-Portal tayang di [kertas-kosong-portal.web.app](https://kertas-kosong-portal.web.app). Konfigurasi Firebase yang sudah diterapkan:
+Portal tayang di [portal.kertaskosong.id](https://portal.kertaskosong.id). Alamat lama [kertas-kosong-portal.web.app](https://kertas-kosong-portal.web.app) tetap melayani isi yang sama. Konfigurasi Firebase yang sudah diterapkan:
 
 | Layanan | Pengaturan |
 |---|---|
@@ -557,7 +557,17 @@ Untuk pengembang: kembalikan hasilnya dari fungsi pembantu, atau tangani galat d
 
 ### Header hosting
 
-`firebase.json` memberi semua rute portal `Cache-Control: no-cache` dan header keamanan, termasuk `Permissions-Policy` yang menolak kamera, mikrofon, dan lokasi di dalam portal. CSP masih `Content-Security-Policy-Report-Only`, jadi pelanggaran hanya tercatat di konsol browser. Uji di emulator mencatat satu skrip inline yang belum dikenali sumbernya. Temukan sumbernya, izinkan lewat hash jika memang diperlukan, dan periksa alur masuk Google, tryout, unggah gambar, dan absen di produksi sebelum mengganti nama header menjadi `Content-Security-Policy`. Website menyajikan HTML dengan cache satu jam, jadi peramban yang baru berkunjung bisa menampilkan versi lama sampai dimuat ulang paksa.
+`firebase.json` memberi semua rute portal `Cache-Control: no-cache` dan header keamanan, termasuk `Permissions-Policy` yang menolak kamera, mikrofon, dan lokasi di dalam portal. CSP masih `Content-Security-Policy-Report-Only`, jadi pelanggaran hanya tercatat di konsol browser. Website juga memakai `no-cache` untuk halamannya; hanya berkas ber-hash yang disimpan setahun.
+
+Skrip inline yang tercatat sebagai pelanggaran berasal dari pustaka FlutterFire: `injectSrcScript` di firebase_core_web menambah satu `<script>` berisi `window.ff_trigger_*` untuk setiap layanan Firebase. JANGAN mengganti nama header menjadi `Content-Security-Policy` sebelum SDK Firebase dimuat dari berkas sendiri, karena semua skrip itu akan diblokir dan portal tidak bisa dibuka. Jangan mengizinkannya lewat hash: isinya berubah per layanan, per versi, dan per browser.
+
+Urutan menegakkannya, sesudah peluncuran Januari 2027:
+
+1. Buat berkas modul di `apps/portal/web` yang mengimpor SDK Firebase dengan versi yang sama persis dengan `supportedFirebaseJsSdkVersion` di pustaka, lalu mengisi `window.firebase_core`, `window.firebase_auth`, dan seterusnya. FlutterFire melewati injeksinya bila objek itu sudah ada.
+2. `flutter_bootstrap.js` menunggu berkas itu sebelum menjalankan aplikasi.
+3. `apps/portal/tool/build-produksi.sh` menolak build bila versinya berbeda dari versi pustaka.
+4. Uji masuk Google, tryout, unggah gambar, dan absen di emulator dengan header penegakan.
+5. Baru ganti nama headernya di `firebase.json`.
 
 ### Backup
 
@@ -589,11 +599,10 @@ Layar QR kelas dan seminar memakai kendali yang sama, `KendaliQrAbsen` (`apps/po
 
 ## 12. Rencana berikutnya
 
-1. Rilis program bimbel: keputusan pemilik, penyelesaian `retensi`, uji coba Desember, lalu deploy ([rilis-bimbel.md](rilis-bimbel.md)).
-2. Impor soal massal dari spreadsheet, supaya 160 soal tidak diketik satu per satu.
-3. Notifikasi email atau WhatsApp saat pendaftaran diterima.
-4. Versi Android, notifikasi FCM (pengingat tryout), dan `FLAG_SECURE` di layar tryout.
-5. Tegakkan App Check dan CSP setelah uji coba.
+1. Impor soal massal dari spreadsheet lewat layar admin (sekarang lewat skrip `functions/scripts/impor-bank-soal.mjs`).
+2. Notifikasi email atau WhatsApp saat pendaftaran diterima.
+3. Versi Android, notifikasi FCM (pengingat tryout), dan `FLAG_SECURE` di layar tryout.
+4. Tegakkan App Check dan CSP. Syarat dan urutan untuk CSP ada di bagian [Header hosting](#header-hosting).
 
 ## 13. Istilah baku di layar
 

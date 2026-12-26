@@ -33,7 +33,7 @@ Satu project Firebase (`kertas-kosong`) dengan paket Blaze, region `asia-southea
 | Foto profil, berkas jawaban pendaftaran, materi, gambar soal, media website | Cloud Storage |
 | Jam resmi, penjadwalan harian | Fungsi `waktuServer` dan fungsi terjadwal `retensi` |
 
-Notifikasi (FCM, email, WhatsApp) belum ada. Pengurus memberi kabar lewat kanal lain.
+Notifikasi di luar portal (FCM, email, WhatsApp) belum ada. Pemberitahuan di dalam portal memakai Kabar dan lonceng.
 
 ### Satu repo (monorepo)
 
@@ -53,7 +53,7 @@ Website perlu tampil baik di mesin pencari dan saat tautan dibagikan di WhatsApp
 
 ### Portal: Flutter, web dulu
 
-Satu kode Flutter (Riverpod dan go_router) untuk web, lalu Android dari kode yang sama. Layar admin (program, tryout, bank soal, pengguna) ada di portal yang sama dan dibatasi oleh peran admin (bagian 3), bukan oleh aplikasi terpisah.
+Satu kode Flutter (Riverpod dan go_router) untuk web, lalu Android dari kode yang sama. Layar admin (program, tryout, bank soal, pengguna, alumni, kabar) ada di portal yang sama dan dibatasi oleh peran admin (bagian 3), bukan oleh aplikasi terpisah.
 
 ## 3. Peran
 
@@ -184,7 +184,7 @@ Catatan konfigurasi:
 
 - `MIN_ABSEN` adalah parameter deploy (`defineInt`) dengan bawaan 0. Nilai 1 membuat satu instans `absen` selalu hangat dan dipakai selama program berjalan dan saat uji beban; kembalikan ke 0 sesudahnya. Emulator menunggu input interaktif bila parameter tanpa nilai, jadi `functions/.env.demo-kertas-kosong` (berisi `MIN_ABSEN=0`) ikut dilacak git.
 - `hapusProgram` dan `hitungUlangSkor` fungsi tersendiri dengan concurrency 1 supaya pemindaian dan penghapusan besar tidak mengganggu jalur absen yang panas.
-- Kombinasi `cpu: 1` dengan concurrency lebih dari 1 belum pernah diverifikasi lewat deploy sungguhan; bila CLI menolak, turunkan concurrency fungsi itu ke 1 (lihat [rilis-bimbel.md](rilis-bimbel.md)).
+- Kombinasi `cpu: 1` dengan concurrency lebih dari 1 sudah diterima deploy 3 Desember 2026; bila suatu saat CLI menolak, turunkan concurrency fungsi itu ke 1 (lihat [rilis-bimbel.md](rilis-bimbel.md)).
 - Batas waktu klien untuk callable bimbel (`BatasWaktu`) sama dengan batas fungsi atau lebih pendek (kontrak 8.0): aksi admin yang singkat berhenti ditunggu sesudah 60 detik, supaya jawaban yang hilang di jalan tidak mengunci layar bermenit-menit. Server tetap menyelesaikan panggilan yang sudah diterimanya.
 - Callable tryout dan akun memakai batas di `LayananFungsi`. `kumpulkanSubtes` ditunggu 30 detik, lebih pendek daripada servernya, karena aman dikirim ulang. `hapusAkunSaya` 300 detik, sama dengan servernya. `hitungSkor` sengaja 310 detik, 10 detik lebih panjang daripada servernya, supaya galat dari server yang tampil dan bukan "server tidak dapat dihubungi". `mulaiSubtes` ditunggu 15 detik lalu diulang portal sendiri dengan 30 dan 60 detik, karena waktu subtes mungkin sudah berjalan dan mengulangnya aman. `pembahasan` memakai bawaan 120 detik, walau servernya berhenti sesudah 60 detik. `aturPengerjaan` juga ditunggu 120 detik, kecuali saat menghapus tryout: 310 detik, dengan alasan yang sama seperti `hitungSkor`.
 - Modul berat (tryout, kaskade hapus, bank soal) diimpor malas di dalam pengendali yang membutuhkannya, supaya cold start tetap ringan.
@@ -210,13 +210,13 @@ Tujuh callable menerima kolom `aksi` dan mengirimkannya ke pengendali masing-mas
 - Jam hanya dari server: kunci `sekarang` atau `waktuMs` pada payload diabaikan. Modul murni menerima jam lewat parameter supaya teruji tanpa menunggu waktu.
 - Transaksi yang dibatalkan Firestore menjadi galat `aborted` ("Server sedang sibuk. Coba lagi."), dan dokumen yang sudah ada menjadi `already-exists`.
 - Daftar masukan bebas duplikat pada kunci identitasnya; duplikat ditolak sebelum menulis apa pun.
-- Semua penghapusan data pribadi memakai satu registri (`KOLEKSI_DATA_PER_UID` di `functions/src/bimbel/skema.ts`) yang dipakai `hapusAkunSaya`, `keluarProgram`, `hapusPendaftarProgram`, dan aksi `hapus` pada `kelolaPendaftar`.
+- Semua penghapusan data pribadi memakai satu registri (`KOLEKSI_DATA_PER_UID` di `functions/src/bimbel/skema.ts`) yang dipakai `hapusAkunSaya`, `keluarProgram`, `batalDaftarProgram`, `hapusPendaftarProgram`, `hapusProgram`, `retensi`, dan aksi `hapus` pada `kelolaPendaftar`.
 
 ## 7. Rules
 
 `firestore.rules` dan `storage.rules` menolak semuanya secara bawaan dan hanya membuka yang tercantum. Prinsipnya:
 
-- Pemeriksaan murah (tanpa pencarian dokumen) lebih dulu. Satu permintaan memakai paling banyak lima pencarian dokumen (`get()` atau `exists()`) menurut perancangan; batas Firestore adalah 10 (20 untuk batch dan transaksi), dan Storage hanya 2.
+- Pemeriksaan murah (tanpa pencarian dokumen) lebih dulu. Satu permintaan memakai paling banyak lima pencarian dokumen (`get()` atau `exists()`) menurut perancangan, kecuali baca direktori alumni (terburuk tujuh; kontrak bagian 7 butir 19); batas Firestore adalah 10 (20 untuk batch dan transaksi), dan Storage hanya 2.
 - Pembantu utama: `masuk()` (sudah login), `portalSah()` (email terverifikasi, tanpa pencarian), `admin()` (email terverifikasi, lalu membaca `pengguna`), `anggotaDiterima(pid)`, `programBerjalan(pid)` (program aktif menurut kontrak), `tentorSlot`, `fasilitatorSlot`, dan `stafSlot` (uid ada di larik `tentorUid` atau `fasilitatorUid` slot, karena rules tidak bisa mencocokkan uid di dalam larik peta), serta pemeriksa tautan (`hostMeet`, `hostRekaman`, `tautanHttps`, `bukanTautanRapat`).
 - `keanggotaan/{uid}` dibaca dengan variabel jalur, bukan `resource.data.uid`: pendengar yang ditolak karena dokumen belum ada tidak pulih saat server membuatnya.
 - Semua tulis klien wajib memakai `request.time` untuk `diperbarui` dan `dibuat`.
@@ -339,28 +339,28 @@ Tentor menulis soal (`bank_soal`), mengajukannya, dan admin menyetujui atau memi
 - Minimisasi data: nama tampil singkat secara bawaan ("Siti A."), dan `absen` serta `abstrak` tidak menyimpan nama (nama diambil dari `skor`).
 - Hak peserta: unduh data, keluar dari program, dan hapus akun lewat halaman Data saya, yang terbuka juga sebelum profil diisi (A-193). Registri `KOLEKSI_DATA_PER_UID` dan inventaris `INVENTARIS_DATA` memetakan semua tempat data pribadi dan diuji agar sesuai dengan halaman kebijakan privasi di website.
 - Tryout: soal, kunci, dan bacaan hanya terbaca admin. Peserta menerima soal tanpa kunci lewat `mulaiSubtes`, hanya saat subtesnya berjalan; penilaian dan kunci ada di server; waktu mulai dan batas waktu dari server; rules menolak jawaban setelah batas (tenggang 5 detik). Tentor dan fasilitator tidak boleh mengerjakan tryout program sebagai siswa. Tryout dihapus lewat server (`aturPengerjaan`), yang menolak bila sudah ada peserta yang mengerjakan, supaya soal dan kunci tryout yang sudah dikerjakan tidak hilang.
-- Belum ditegakkan: App Check (opsional, bisa diaktifkan lewat konfigurasi build), Content-Security-Policy (masih mode lapor), pembatasan IP atau perangkat untuk absen, dan `FLAG_SECURE` di Android (aplikasi Android belum ada).
+- Belum ditegakkan: App Check (opsional, bisa diaktifkan lewat konfigurasi build), Content-Security-Policy (masih mode lapor; syarat menegakkannya ada di [portal.md](portal.md#header-hosting)), pembatasan IP atau perangkat untuk absen, dan `FLAG_SECURE` di Android (aplikasi Android belum ada).
 
 ## 12. Tahapan
 
 1. Website komunitas: selesai (Astro, hosting baru).
 2. Portal: akun dan tryout: selesai (versi web).
 3. Portal: pendaftaran, jadwal, dan pengawasan tryout: selesai (versi web).
-4. Program bimbel multi-fase (kontrak 1.2): kode, rules, indeks, tes, dan dokumen ada di cabang fitur; belum dideploy. Berikutnya: keputusan pemilik dan penyelesaian `retensi` ([rilis-bimbel.md](rilis-bimbel.md)), uji coba Desember ([uji-coba-desember.md](uji-coba-desember.md)), lalu rilis.
+4. Program bimbel multi-fase: selesai (tayang sejak 3 Desember 2026, lihat [rilis-bimbel.md](rilis-bimbel.md)).
 5. Android: rilis ke Play Store, notifikasi FCM, dan `FLAG_SECURE` di layar tryout.
-6. Setelahnya: impor soal massal dari spreadsheet, notifikasi email atau WhatsApp, dan penegakan App Check dan CSP.
+6. Setelahnya: impor soal massal lewat layar admin (sekarang lewat skrip `functions/scripts/impor-bank-soal.mjs`), notifikasi email atau WhatsApp, dan penegakan App Check dan CSP.
 
 ## 13. Firebase Console
 
 Blaze, Authentication, Firestore, Storage, dan kedua situs hosting sudah aktif. Detailnya ada di [portal.md](portal.md).
 
-Yang masih perlu dipastikan atau disiapkan:
+Yang sudah beres (dicentang) dan yang masih perlu disiapkan:
 
-- [ ] Peringatan anggaran di Google Cloud Billing.
-- [ ] Peran `roles/firebaserules.firestoreServiceAgent` untuk akun layanan Storage (rules Storage membaca Firestore).
-- [ ] Cloud Scheduler dan API pendukungnya aktif untuk fungsi `retensi` (CLI dapat meminta mengaktifkannya saat deploy).
+- [x] Peringatan anggaran di Google Cloud Billing.
+- [x] Peran `roles/firebaserules.firestoreServiceAgent` untuk akun layanan Storage (rules Storage membaca Firestore).
+- [x] Cloud Scheduler dan API pendukungnya aktif untuk fungsi `retensi` (deploy 3 Desember 2026 mengaktifkannya sendiri).
 - [ ] Jalankan `flutterfire configure` untuk mendaftarkan app Android.
 - [ ] Tambahkan SHA-1 dan SHA-256 kunci signing Android di Project settings (wajib untuk login Google di Android).
 - [ ] Cloud Messaging: buat Web Push certificate (VAPID key) untuk notifikasi di web.
 - [ ] App Check untuk melindungi tryout dari akses di luar aplikasi.
-- [ ] Domain sendiri di Hosting, dan tambahkan juga ke Authentication, Settings, Authorized domains.
+- [x] Domain sendiri di Hosting dan di Authentication, Settings, Authorized domains ([domain.md](domain.md)).

@@ -11,8 +11,9 @@
 //   (d) skrip npm yang disebut ada di package.json yang dimaksud;
 //   (e) tidak ada rahasia atau data pribadi asli.
 // Tambahan: tautan antardokumen, label tombol tebal terhadap sumber Dart, tabel konfigurasi fungsi, aksi, indeks, dan
-// poin terhadap kode, angka batas, klaim status retensi, klaim tentang functions/scripts/periksa-produksi.mjs, dan istilah
-// baku (docs/portal.md bagian 13) di teks layar portal, pesan server, dan dokumen.
+// poin terhadap kode, angka batas, klaim status retensi, klaim tentang functions/scripts/periksa-produksi.mjs, istilah
+// baku (docs/portal.md bagian 13) di teks layar portal, pesan server, dan dokumen, bentuk tabel Markdown, nomor amandemen
+// terakhir di kontrak, dan status rilis yang sudah basi.
 //
 // Konvensi tulisan yang dipegang tes ini:
 //   - Teks tebal (**...**) di docs/panduan-admin-bimbel.md, docs/uji-coba-desember.md, dan docs/portal.md hanya untuk
@@ -519,6 +520,59 @@ function periksaKata(teks, pola) {
   return teks.split("\n").flatMap((b) => (pola.test(b) ? [`${b.match(pola)[0]}: ${b.trim().slice(0, 80)}`] : []));
 }
 
+/** Sel satu baris tabel. `\\|` adalah isi sel, bukan pemisah, juga di dalam kode (aturan tabel GitHub). */
+const selTabel = (baris) =>
+  baris
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((s) => s.trim());
+
+/**
+ * Galat bentuk tabel Markdown. GitHub mengakhiri tabel di baris kosong atau baris biasa, dan memotong sel di setiap `|` yang tidak
+ * ditulis `\\|`, jadi baris yang terpisah dari kepalanya dan baris yang selnya kebanyakan tampil rusak tanpa galat apa pun. Sel yang
+ * kurang hanya tampil kosong.
+ */
+function periksaTabel(teks) {
+  const galat = [];
+  let berpagar = false;
+  let blok = [];
+  const tutup = () => {
+    const [kepala, pemisah, ...isi] = blok;
+    blok = [];
+    if (kepala === undefined) return;
+    if (pemisah === undefined || !selTabel(pemisah.teks).every((s) => /^:?-+:?$/.test(s))) {
+      galat.push(`baris ${kepala.baris}: baris tabel tanpa kepala dan garis pemisah: ${kepala.teks.slice(0, 60)}`);
+      return;
+    }
+    const jumlah = selTabel(kepala.teks).length;
+    for (const b of [pemisah, ...isi]) {
+      const ada = selTabel(b.teks).length;
+      if (ada > jumlah) galat.push(`baris ${b.baris}: ${ada} sel, kepalanya ${jumlah}: ${b.teks.slice(0, 60)}`);
+    }
+  };
+  teks.split("\n").forEach((b, i) => {
+    if (/^\s*```/.test(b)) berpagar = !berpagar;
+    if (!berpagar && b.startsWith("|")) blok.push({ baris: i + 1, teks: b });
+    else tutup();
+  });
+  tutup();
+  return galat;
+}
+
+/** Galat bila nomor amandemen terakhir di baris Status kontrak berbeda dari nomor terbesar di tabel bagian 16. */
+function periksaStatusKontrak(teks) {
+  const status = teks.match(/^Status: .*amandemen A-01 sampai A-(\d+)/m);
+  if (status === null) return ["baris Status tidak menyebut amandemen terakhir"];
+  const nomor = [...teks.matchAll(/^\| A-(\d+) \|/gm)].map((m) => Number(m[1]));
+  const terakhir = Math.max(...nomor);
+  return Number(status[1]) === terakhir ? [] : [`Status menyebut A-${status[1]}, tabelnya sampai A-${terakhir}`];
+}
+
+/** Kalimat status dari masa sebelum rilis pertama (3 Desember 2026) yang tidak benar lagi. */
+const STATUS_BASI = /belum (?:di)?rilis ke produksi|belum dideploy|belum pernah diverifikasi|belum bisa dipastikan dari kode/i;
+
 const nilaiSel = (sel) => (sel.startsWith("bawaan") ? null : Number(sel.replace(/\D+$/, "")));
 /** Nilai endpoint yang diatur sebagai angka; nilai tak diatur (undefined, null, atau ResetValue) dibaca null. */
 const angkaEndpoint = (v) => (typeof v === "number" ? v : null);
@@ -818,6 +872,81 @@ describe("angka batas di dokumen sama dengan kode", () => {
   });
 });
 
+describe("bentuk tabel Markdown", () => {
+  for (const jalur of [...SEMUA_DOKUMEN, KONTRAK]) {
+    test(`${jalur}: tabelnya utuh`, () => {
+      assert.deepEqual(periksaTabel(baca(jalur)), []);
+    });
+  }
+});
+
+describe("dokumen mengikuti keadaan sekarang", () => {
+  /** Isi satu bagian: dari sesudah baris judul yang cocok dengan [polaJudul] sampai judul berikutnya. */
+  const isiBagian = (nama, polaJudul) => {
+    const judul = TEKS[nama].match(polaJudul);
+    assert.ok(judul !== null, `${DOKUMEN[nama]}: ${polaJudul} tidak ditemukan`);
+    return TEKS[nama].slice(judul.index + judul[0].length).split(/^#{2,3} /m)[0];
+  };
+
+  test("program-bimbel.md: baris Status menyebut amandemen terakhir", () => {
+    assert.deepEqual(periksaStatusKontrak(baca(KONTRAK)), []);
+  });
+
+  for (const jalur of [...SEMUA_DOKUMEN, KONTRAK]) {
+    test(`${jalur}: tanpa status dari masa sebelum rilis`, () => {
+      assert.deepEqual(periksaKata(baca(jalur), STATUS_BASI), []);
+    });
+  }
+
+  test("rilis-bimbel.md: jumlah override dan indeks komposit sama dengan firestore.indexes.json", () => {
+    const { fieldOverrides, indexes } = JSON.parse(baca("firestore.indexes.json"));
+    const m = TEKS.rilis.match(/override collection-group dan indeks komposit \(sekarang (\d+) dan (\d+)\)/);
+    assert.ok(m !== null, "kalimat jumlah indeks tidak ditemukan");
+    assert.deepEqual(m.slice(1).map(Number), [fieldOverrides.length, indexes.length]);
+  });
+
+  test("rilis-bimbel.md: perintah pemeriksaan memakai alamat yang tayang sekarang", () => {
+    const situs = baca("apps/web/src/config/site.ts").match(/\bconst\s+portal\b[^=\n]*=\s*"([^"]*)"/)[1];
+    const perintah = isiBagian("rilis", /^### Website dan portal$/m);
+    assert.ok(perintah.includes(`curl -sI ${situs}/`), `pemeriksaan header portal harus memakai ${situs}`);
+    assert.deepEqual(perintah.match(/kertas-kosong(?:-portal)?\.web\.app/g) ?? [], []);
+    // Semua situs membawa `no-cache`, jadi halaman lama tidak bisa disalahkan ke cache.
+    assert.deepEqual(periksaKata(TEKS.rilis, /cache satu jam/), []);
+    assert.deepEqual(periksaKata(TEKS.portal, /cache satu jam/), []);
+  });
+
+  test("portal.md: semua port emulator disebut di bagian satu emulator", () => {
+    const port = Object.values(JSON.parse(baca("firebase.json")).emulators).flatMap((e) => (typeof e.port === "number" ? [e.port] : []));
+    assert.ok(port.length >= 6, `hanya ${port.length} port terbaca`);
+    const bagian = isiBagian("portal", /^### Satu emulator pada satu waktu$/m);
+    // 5007: situs hosting kedua memakai port berikutnya yang kosong; portal selalu di sana (README).
+    for (const p of [...port, 5007]) assert.match(bagian, new RegExp(`\\b${p}\\b`), `port ${p}`);
+  });
+
+  test("kata konfirmasi yang ditulis dokumen sama dengan yang diminta layar", () => {
+    const dart = baca("apps/portal/lib/halaman/bimbel/privasi/aksi_akun.dart");
+    const kata = (nama) => dart.match(new RegExp(`const String ${nama} = '([A-Z]+)';`))?.[1];
+    const harapan = { "Keluar dari program": kata("kataKeluarProgram"), "Hapus akun saya": kata("kataHapusAkun") };
+    for (const nama of ["panduan", "uji"]) {
+      let jumlah = 0;
+      for (const [, tombol, ketik] of TEKS[nama].matchAll(/\*\*(Keluar dari program|Hapus akun saya)\*\* \(ketik ([A-Z]+)\)/g)) {
+        jumlah += 1;
+        assert.equal(ketik, harapan[tombol], `${DOKUMEN[nama]}: ${tombol}`);
+      }
+      assert.ok(jumlah >= 2, `${DOKUMEN[nama]}: hanya ${jumlah} sebutan kata konfirmasi`);
+    }
+  });
+
+  test("halaman verifikasi kode yang tidak dikenal ditulis dengan judulnya di layar", () => {
+    const judul = baca("apps/portal/lib/halaman/bimbel/sertifikat/halaman_verifikasi.dart");
+    assert.ok(judul.includes("'Dokumen tidak ditemukan'"));
+    for (const nama of ["panduan", "uji", "portal"]) {
+      assert.deepEqual(periksaKata(TEKS[nama], /\*\*Sertifikat tidak ditemukan\*\*/), [], DOKUMEN[nama]);
+      assert.ok(TEKS[nama].includes("**Dokumen tidak ditemukan**"), `${DOKUMEN[nama]} tidak menyebut judulnya`);
+    }
+  });
+});
+
 describe("status retensi: klaim dokumen sama dengan kode", () => {
   const kerangka = /belum diimplementasikan/.test(baca("functions/src/bimbel/retensi/pengendali.ts"));
   for (const nama of ["arsitektur", "panduan", "rilis", "portal"]) {
@@ -1073,6 +1202,24 @@ describe("tes meta: pemeriksa menolak klaim yang salah", () => {
     assert.ok(periksaTabelRuntime(sah.replace(/^\| `retensi` .*\n/m, "")).length >= 1);
     assert.ok(periksaTabelAksi(sah.replace("`putuskan`, `bagiKelas`", "`putuskan`")).length >= 1);
     assert.ok(periksaTabelIndeks(sah.replace("| komposit | `skor` | `kelas ASC, poin DESC` |\n", "")).length >= 1);
+  });
+
+  test("bentuk tabel", () => {
+    assert.deepEqual(periksaTabel("| A | B |\n|---|---|\n| `x\\|y` | 2 |\n\nTeks.\n\n| C |\n|:-:|\n| 1 |"), []);
+    assert.equal(periksaTabel("| A | B |\n|---|---|\n| 1 | 2 |\n\n| 3 | 4 |").length, 1, "baris kosong memutus tabel");
+    assert.equal(periksaTabel("| A | B |\n|---|---|\nTeks di tengah.\n| 3 | 4 |").length, 1, "paragraf memutus tabel");
+    assert.equal(periksaTabel("| A | B |\n|---|---|\n| `x|y` | 2 |").length, 1, "garis tegak di dalam kode");
+    assert.deepEqual(periksaTabel("| A | B |\n|---|---|\n| 1 |"), [], "sel yang kurang tampil kosong");
+    assert.deepEqual(periksaTabel("```\n| bukan | tabel |\n```"), []);
+  });
+
+  test("status kontrak dan status rilis", () => {
+    const kontrak = (sampai) => `Status: versi 1 (amandemen A-01 sampai A-${sampai} di bagian 16).\n\n| A-01 | x |\n| A-12 | y |`;
+    assert.deepEqual(periksaStatusKontrak(kontrak(12)), []);
+    assert.equal(periksaStatusKontrak(kontrak(11)).length, 1);
+    assert.equal(periksaStatusKontrak("| A-12 | y |").length, 1);
+    for (const basi of ["Fitur ini belum dirilis ke produksi.", "Fungsinya belum dideploy.", "Kombinasi itu belum pernah diverifikasi."]) assert.equal(periksaKata(basi, STATUS_BASI).length, 1, basi);
+    assert.deepEqual(periksaKata("Fitur ini dirilis ke produksi 3 Desember 2026.", STATUS_BASI), []);
   });
 
   test("markdown berpagar yang tidak ditutup ditolak", () => {

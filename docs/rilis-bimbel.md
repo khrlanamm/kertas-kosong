@@ -2,6 +2,8 @@
 
 Urutan deploy, pemeriksaan, dan pembatalan untuk fitur program bimbel multi-fase. Dokumen ini untuk PEMILIK project Firebase. Semua perintah di bawah dijalankan pemilik sendiri di terminalnya (di sesi Claude Code dengan awalan `!`). Agen tidak men-deploy dan tidak menjalankan skrip pemeriksaan produksi.
 
+Bagian 2 sampai 6 dipakai lagi untuk setiap deploy; catatan bertanggal 3 Desember 2026 adalah riwayat rilis pertama.
+
 Sumber kebenaran perilaku ada di [program-bimbel.md](program-bimbel.md). Arsitektur ada di [architecture.md](architecture.md), cara memakai fitur di [panduan-admin-bimbel.md](panduan-admin-bimbel.md), dan rencana uji sesudah rilis di [uji-coba-desember.md](uji-coba-desember.md).
 
 ## 1. Keputusan pemilik sebelum rilis
@@ -44,7 +46,7 @@ npm --prefix functions run test:emulator
 npm --prefix functions run uji:mutasi
 ```
 
-`npm run uji:mutasi` memakan sekitar 15 menit dan wajib hijau bila `firestore.rules` atau `storage.rules` berubah. Jangan memakai `npm --prefix apps/web run build` untuk pemeriksaan ini: skrip `prebuild`-nya menarik media dari Storage produksi (butuh `secrets/firebase-adminsdk.json`). Perintah `astro build` di atas memakai media lokal yang sudah ada.
+`npm run uji:mutasi` memakan lebih dari satu jam (sekitar 80 menit untuk 120 mutan, dan jumlah mutannya terus bertambah) dan wajib hijau bila `firestore.rules` atau `storage.rules` berubah. Jangan memakai `npm --prefix apps/web run build` untuk pemeriksaan ini: skrip `prebuild`-nya menarik media dari Storage produksi (butuh `secrets/firebase-adminsdk.json`). Perintah `astro build` di atas memakai media lokal yang sudah ada.
 
 Beri tag rilis sebelum deploy supaya ada titik kembali (daftar tag yang ada ada di bagian 6):
 
@@ -114,7 +116,7 @@ gcloud firestore indexes fields list --project=kertas-kosong
 gcloud firestore indexes composite list --project=kertas-kosong
 ```
 
-Ulangi sampai tidak ada lagi baris berstatus CREATING. Keenam override collection-group dan keempat indeks komposit ada di [architecture.md](architecture.md), bagian Indeks.
+Ulangi sampai tidak ada lagi baris berstatus CREATING. Semua override collection-group dan indeks komposit (sekarang 8 dan 5) di `firestore.indexes.json` tercantum di [architecture.md](architecture.md), bagian Indeks.
 
 ### Langkah 2: fungsi
 
@@ -129,7 +131,7 @@ Catatan:
 - Deploy yang berhenti di tengah bisa meninggalkan layanan Cloud Run tanpa izin panggil publik (`allUsers` sebagai `roles/run.invoker`), dan deploy ulang tidak memasangnya. Pada 3 Desember 2026 ini terjadi pada `absen` dan `waktuServer`: semua pindai QR ditolak Google sebelum sampai ke kode fungsi. Masalah ini baru ketahuan saat uji beban dan diperbaiki hari itu juga. Sesudah setiap deploy fungsi, jalankan `node functions/scripts/periksa-fungsi-publik.mjs --proyek=kertas-kosong` (baca-saja, butuh `gcloud auth login` dan `npm --prefix functions run build`). Untuk layanan yang gagal, jalankan perintah perbaikan yang dicetak skrip itu.
 - Fungsi baru memakai `cpu: 1` dengan concurrency lebih dari 1. Deploy 3 Desember 2026 menerima kombinasi ini. Bila CLI menolaknya, turunkan concurrency fungsi yang ditolak menjadi 1 di berkas fungsinya (`functions/src/bimbel/<nama-fungsi>.ts`), jalankan lagi `npm --prefix functions test`, perbarui tabel konfigurasi di architecture.md, dan catat di bagian 8.0 kontrak ([program-bimbel.md](program-bimbel.md)).
 - Parameter `MIN_ABSEN` mengatur jumlah instans minimum fungsi `absen`. Bawaannya 0. Atur ke 1 sebelum program berjalan (dan sebelum uji beban) dengan menulisnya di `functions/.env.kertas-kosong` (akan dibuat). Berkas ini tidak masuk git; buat dengan `printf 'MIN_ABSEN=1\n' > functions/.env.kertas-kosong`, lalu jalankan `firebase deploy --only functions:absen`. Kembalikan ke 0 setelah program selesai. Bila CLI menanyakan nilai parameter saat deploy interaktif, isi sesuai tahap.
-- Fungsi terjadwal `retensi` memakai Cloud Scheduler. Pada deploy pertama CLI bisa meminta mengaktifkan API yang dibutuhkan; setujui bila diminta. (Bagian ini belum bisa dipastikan dari kode.)
+- Fungsi terjadwal `retensi` memakai Cloud Scheduler. Pada deploy pertama CLI bisa meminta mengaktifkan API yang dibutuhkan; setujui bila diminta. Deploy 3 Desember 2026 mengaktifkannya sendiri (bagian 8 butir 3).
 
 ### Langkah 3: rules, Storage, dan portal bersamaan
 
@@ -202,19 +204,20 @@ Tidak boleh ada galat tak terduga. Fungsi `retensi` mencatat tiap hari pukul 03:
 ### Website dan portal
 
 ```sh
-curl -sI https://kertas-kosong.web.app/cbt
-curl -sI https://kertas-kosong-portal.web.app/
-curl -s https://kertas-kosong-portal.web.app/versi.json
-curl -s https://kertas-kosong.web.app/ayo-terlibat | grep -o 'https://kertas-kosong-portal.web.app/daftar/[a-z]*' | sort -u
-curl -s https://kertas-kosong.web.app/privasi | grep -c -i rekaman
+curl -sI https://kertaskosong.id/cbt
+curl -sI https://kertaskosong.id/daftar/peserta
+curl -sI https://portal.kertaskosong.id/
+curl -s https://portal.kertaskosong.id/versi.json
+curl -s https://kertaskosong.id/ayo-terlibat | grep -o 'https://portal.kertaskosong.id/program/bimbel-ayo-kuliah-2027/daftar/[a-z]*' | sort -u
+curl -s https://kertaskosong.id/privasi | grep -c -i rekaman
 ```
 
-- `/cbt` harus menjawab 302 dengan `location` ke `https://kertas-kosong-portal.web.app`.
+- `/cbt` harus menjawab 302 dengan `location` ke `https://portal.kertaskosong.id`, dan `/daftar/peserta` ke formulir peserta Bimbel Ayo Kuliah 2027 di alamat itu.
 - Header portal harus memuat `cache-control: no-cache`, `x-frame-options: DENY`, `permissions-policy`, dan `content-security-policy-report-only` (CSP masih mode lapor).
 - `versi.json` harus memuat versi dari baris "Portal produksi siap" di log deploy. Bila jawabannya HTML, berkasnya tidak ikut terunggah.
-- Halaman `/ayo-terlibat` harus memuat tiga tautan daftar: peserta, tentor, dan fasilitator.
+- Halaman `/ayo-terlibat` harus memuat satu alamat formulir untuk tiap peran (peserta, tentor, fasilitator). Yang boleh tidak ada: peran yang pendaftarannya sudah ditutup atau ditandai `penuh` di `apps/web/src/data/pendaftaran.ts`, karena tombolnya menuju halaman depan portal.
 - Halaman `/privasi` harus memuat kata "rekaman" (hitungannya lebih dari 0).
-- Website menyajikan HTML dengan cache satu jam, jadi peramban yang baru berkunjung bisa masih menampilkan versi lama sampai dimuat ulang paksa. Periksa dengan `curl` sebelum menyimpulkan bahwa deploy gagal.
+- Website dan portal menyajikan HTML dengan `no-cache`, jadi halaman yang dimuat ulang langsung memakai versi baru. Bila yang tampil masih versi lama, periksa dengan `curl` sebelum menyimpulkan bahwa deploy gagal.
 
 ### Di peramban dan ponsel
 

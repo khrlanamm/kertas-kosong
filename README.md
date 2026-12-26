@@ -9,9 +9,9 @@ Portal lama, yang hanya berisi tautan, diarsipkan di branch [`arsip/portal-lama`
 
 ## Program bimbel
 
-Portal Ayo Kuliah mengelola program bimbel multi-fase. Admin menyusun kelas, mapel, dan fase bertanggal (rencana awal: 2 kelas x 7 mapel x 3 fase = 42 pertemuan) dan mengatur pendaftaran tiga peran (peserta, tentor, fasilitator) dengan foto formal. Satu akun hanya bisa berada di satu program bimbel dan satu peran pada satu waktu. Fasilitator memasang tautan Meet dan rekaman dan membuka absen QR yang berganti tiap 60 detik; peserta absen dari ponsel dan mengumpulkan poin, peringkat, klasemen kelas, dan lencana, dan yang tidak hadir bisa mengirim abstrak; tentor mengunggah materi dan menulis soal ke bank soal yang disalin admin ke tryout. Tahun berikutnya program disalin dengan tanggal bergeser, dan data pribadi bisa dihapus per orang atau lewat penghapusan akun.
+Portal Ayo Kuliah mengelola program bimbel multi-fase. Admin menyusun kelas, mapel, dan fase bertanggal (rencana awal: 2 kelas x 7 mapel x 3 fase = 42 pertemuan) dan mengatur pendaftaran tiga peran (peserta, tentor, fasilitator) dengan Foto Profil. Satu akun hanya bisa berada di satu program bimbel dan satu peran pada satu waktu. Fasilitator memasang tautan Meet dan rekaman dan membuka absen QR yang berganti tiap 60 detik; peserta absen dari ponsel dan mengumpulkan poin, peringkat, klasemen kelas, dan lencana, dan yang tidak hadir bisa mengirim abstrak; tentor mengunggah materi dan menulis soal ke bank soal yang disalin admin ke tryout. Tahun berikutnya program disalin dengan tanggal bergeser, dan data pribadi bisa dihapus per orang atau lewat penghapusan akun.
 
-Fitur ini belum dirilis ke produksi. Urutan rilis dan keputusan pemilik yang masih menunggu ada di [docs/rilis-bimbel.md](docs/rilis-bimbel.md).
+Fitur ini tayang di produksi sejak 3 Desember 2026. Cara deploy dan verifikasinya ada di [docs/rilis-bimbel.md](docs/rilis-bimbel.md); catatan tiap rilis sesudahnya ada di `docs/rilis-*.md`.
 
 ## Struktur
 
@@ -25,13 +25,15 @@ secrets/                kredensial lokal, tidak masuk git
 firebase.json           dua situs hosting, functions, rules, dan emulator
 firestore.rules         aturan akses Firestore (peran, program bimbel, keanggotaan, bank soal, tryout)
 firestore.indexes.json  indeks dan override collection-group
-storage.rules           aturan akses Cloud Storage (foto formal, materi, gambar soal)
+storage.rules           aturan akses Cloud Storage (foto profil, materi, gambar soal)
 docs/architecture.md    arsitektur: peran, koleksi, Storage, fungsi, rules, indeks, biaya, keamanan
 docs/portal.md          fitur portal, rute, tryout, cara menjalankan, dan menayangkan
 docs/program-bimbel.md  kontrak data, aturan akses, dan fungsi program bimbel (sumber kebenaran)
 docs/panduan-admin-bimbel.md  panduan panitia untuk menjalankan program bimbel
-docs/uji-coba-desember.md     rencana uji dengan data dummy sebelum rilis
+docs/uji-coba-desember.md     skenario uji dengan data dummy
 docs/rilis-bimbel.md    urutan deploy, verifikasi, dan pembatalan untuk pemilik
+docs/domain.md          alamat, DNS, email, tautan pendek, dan mesin pencari untuk kertaskosong.id
+docs/twibbon.md         halaman twibbon di website dan cara menambah bingkai
 ```
 
 Alasan memakai satu repo dan gambaran sistemnya ada di [docs/architecture.md](docs/architecture.md). Detail Portal Ayo Kuliah ada di [docs/portal.md](docs/portal.md), cara memakainya untuk panitia di [docs/panduan-admin-bimbel.md](docs/panduan-admin-bimbel.md).
@@ -104,6 +106,8 @@ Tautan di `site.ts` yang dibiarkan kosong tidak ditampilkan, misalnya WhatsApp, 
 | `/galeri` | Foto pilihan dengan filter album dan tahun, lightbox, dan liputan media |
 | `/kegiatan`, `/kegiatan/<nama>` | Daftar dan detail kegiatan |
 | `/ayo-terlibat` | Pilihan peran: siswa, tentor dan fasilitator, donatur, mitra |
+| `/panduan-relawan` | Panduan Relawan 2027 untuk tentor dan fasilitator, beserta PDF-nya |
+| `/twibbon/ayo-kuliah-2027` | Pembuat twibbon Ayo Kuliah 2027, seluruhnya di browser |
 | `/kontak` | Email, Instagram, LinkedIn, lokasi |
 | `/privasi` | Kebijakan privasi website dan Portal Ayo Kuliah, serta cara meminta foto diturunkan |
 
@@ -129,7 +133,7 @@ Website tersedia di http://127.0.0.1:5002 dengan aturan hosting yang sama sepert
 ```sh
 npm --prefix functions test                 # unit, paritas kontrak, dan tes dokumen (tanpa emulator)
 npm --prefix functions run test:emulator    # rules dan alur di emulator (lewat lockf, lihat docs/portal.md)
-npm --prefix functions run uji:mutasi       # uji mutasi rules (sekitar 15 menit)
+npm --prefix functions run uji:mutasi       # uji mutasi rules (lebih dari satu jam)
 npm --prefix functions run uji:beban:emulator -- --akun=150   # uji beban absen QR dan tryout serentak (docs/uji-coba-desember.md bagian 4)
 npm --prefix functions run uji:e2e:emulator                  # data uji end-to-end siap pakai (docs/uji-coba-desember.md bagian 1)
 (cd apps/portal && flutter analyze && flutter test)
@@ -148,13 +152,13 @@ firebase deploy --only firestore:indexes               # indeks
 firebase deploy --only firestore:rules,storage         # rules
 ```
 
-Rilis program bimbel yang pertama punya urutan khusus: indeks lebih dulu, lalu fungsi, lalu rules, Storage, dan portal bersamaan (rules baru memblokir tulis admin dari portal lama), dan website paling akhir, dengan pemeriksaan baca-saja produksi sebelumnya. Ikuti [docs/rilis-bimbel.md](docs/rilis-bimbel.md) dan jangan menjalankan perintah di atas satu per satu untuk rilis itu.
+Rilis yang menyentuh lebih dari satu bagian punya urutan: indeks lebih dulu, lalu fungsi, lalu rules, Storage, dan portal bersamaan, dan website paling akhir. Langkah, verifikasi, dan pembatalannya ada di [docs/rilis-bimbel.md](docs/rilis-bimbel.md).
 
 Deploy memakai `firebase login` dengan akun pemilik project. Service account di `secrets/` hanya untuk media dan data, karena perannya tidak mencakup deploy.
 
 Deploy website menjalankan `npm run build` di `apps/web` secara otomatis, dan deploy portal menjalankan `flutter build web`. Langkah persiapan portal (Blaze, Authentication, Storage, situs hosting kedua, admin pertama) ada di [docs/portal.md](docs/portal.md#10-menayangkan).
 
-Saat domain sendiri sudah siap, build dengan alamat barunya supaya canonical URL, sitemap, dan pratinjau link memakai domain itu:
+Domain utama kertaskosong.id sudah aktif ([docs/domain.md](docs/domain.md)). Untuk memakai domain lain, build dengan alamatnya supaya canonical URL, sitemap, dan pratinjau link memakai domain itu:
 
 ```sh
 SITE_URL=https://domain-baru.id firebase deploy --only hosting:kertas-kosong
