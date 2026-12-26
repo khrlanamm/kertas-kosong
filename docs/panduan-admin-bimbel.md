@@ -30,7 +30,7 @@ Istilah yang dipakai:
 | Slot | Pasangan kelas dan mapel yang punya tentor dan fasilitator. Rencana awal: 14 slot. |
 | Peran | Peserta, tentor, atau fasilitator, hanya berlaku di dalam satu program. Admin adalah peran akun, bukan peran program. |
 
-Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**. Admin bisa membaca dan mengunduh data pribadi dan foto semua akun, jadi jadikan admin hanya panitia yang memerlukannya. Hak admin baru berlaku setelah email akun itu terverifikasi. Beranda admin adalah panel admin, jadi tentor atau fasilitator yang dijadikan admin tidak lagi menemukan tombol tautan Meet, rekaman, dan materi kelasnya di beranda. Admin yang tinggal satu-satunya tidak bisa diubah menjadi **Anggota**; jadikan orang lain admin dulu.
+Aturan peran: satu akun hanya bisa terdaftar di satu program bimbel yang masih berjalan, dan dengan satu peran. Seminar tidak ikut aturan ini. Admin tidak punya tingkat: semua admin bisa melakukan semuanya. Admin lain ditambah dari menu **Pengguna**: ubah pilihan peran akun menjadi **Admin**, lalu tekan **Ubah peran**. Admin bisa membaca dan mengunduh data pribadi dan foto semua akun, jadi jadikan admin hanya panitia yang memerlukannya. Hak admin baru berlaku setelah email akun itu terverifikasi. Beranda admin adalah panel admin, jadi tentor atau fasilitator yang dijadikan admin mengatur tautan Meet, rekaman, dan materi kelasnya dari halaman pertemuan (bagian 9). Admin yang tinggal satu-satunya tidak bisa diubah menjadi **Anggota**; jadikan orang lain admin dulu.
 
 Menu admin di portal: **Program**, **Tryout**, **Bank soal**, **Pengguna**, **Alumni**, dan **Kabar**. Di ponsel, bilah bawah memuat empat menu pertama dan **Lainnya**; **Alumni** dan **Kabar** ada di dalam **Lainnya**. Di dalam sebuah program, bilah itu tidak tampil di ponsel; tekan tanda panah kembali untuk membuka menu lagi. Panduan ini membahas Program, Bank soal, Alumni (bagian 19), dan Kabar (bagian 20).
 
@@ -267,15 +267,15 @@ Geser langsung tersimpan; tidak perlu menekan **Simpan**. Program yang sudah sel
 
 ## 9. Hari kelas
 
-Fasilitator mengerjakan sebagian besar langkah ini dari **Beranda fasilitator**. Admin bisa membantu lewat layar QR (bagian 9.3), tetapi admin tidak punya layar untuk memasang tautan Meet atau rekaman. Bila fasilitator berhalangan, tempatkan fasilitator pengganti di langkah **Penempatan**.
+Fasilitator mengerjakan sebagian besar langkah ini dari **Beranda fasilitator**. Bila ia berhalangan, admin bisa menggantikannya: di langkah **Pemantauan** ketuk baris pertemuannya, tekan **Lihat pertemuan**, lalu pakai **Pasang Meet**, **Pasang rekaman dan catatan**, atau **Kelola materi** di halaman itu. Untuk absennya pakai **Buka layar QR** (bagian 9.3). Bila ia berhalangan lama, tempatkan fasilitator pengganti di langkah **Penempatan**.
 
 ### 9.1 Sebelum kelas: tautan Meet
 
-Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai. Tentor melihat tombol yang sama di berandanya sejak 24 jam sebelum kelas; bila tautannya belum ada, berandanya menyuruh menghubungi fasilitator kelas itu.
+Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan tanpa `https://` atau seluruh teks undangannya boleh ditempel; portal mengambil tautannya. Tautan ke halaman depan Google Meet atau Zoom ditolak karena tidak menuju satu ruang. Bila kelasnya batal, tekan **Ubah Meet** lalu **Hapus tautan**. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet**, atau **Buka Zoom** bila tautannya Zoom, yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai. Tentor melihat tombol yang sama di berandanya sejak 24 jam sebelum kelas; bila tautannya belum ada, berandanya menyuruh menghubungi fasilitator kelas itu.
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
-Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman, dan boleh menulis catatan pertemuan. Unggah rekaman ke Google Drive atau channel YouTube milik komunitas, bukan ke akun pribadi, supaya admin bisa menghapus berkasnya bila diminta. Di YouTube pilih visibilitas "Tidak publik", jangan "Publik": website menjanjikan rekaman angkatan 2027 hanya dibagikan lewat portal. Admin memberi fasilitator akses unggah ke folder Drive atau channel itu. Rekaman Google Meet masuk ke Drive akun yang membuat rapat. Bila rapat dibuat dengan akun pribadi, pindahkan berkasnya ke folder komunitas sebelum memasang tautan. Tautan Meet tidak diterima di kolom rekaman maupun catatan. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
+Fasilitator menekan **Pasang rekaman** (atau **Ubah rekaman**), menempelkan tautan rekaman, dan boleh menulis catatan pertemuan. Unggah rekaman ke Google Drive atau channel YouTube milik komunitas, bukan ke akun pribadi, supaya admin bisa menghapus berkasnya bila diminta. Di YouTube pilih visibilitas "Tidak publik", jangan "Publik": website menjanjikan rekaman angkatan 2027 hanya dibagikan lewat portal. Admin memberi fasilitator akses unggah ke folder Drive atau channel itu. Rekaman Google Meet masuk ke Drive akun yang membuat rapat. Bila rapat dibuat dengan akun pribadi, pindahkan berkasnya ke folder komunitas sebelum memasang tautan. Tautan Meet tidak diterima di kolom rekaman maupun catatan, dan tautan rekaman harus menuju satu berkas atau video. Rekaman terlihat oleh semua akun portal yang sudah masuk, jadi pastikan peserta di rekaman sudah menyetujui perekaman. Bagian 11 membahas cara menurunkan rekaman.
 
 ### 9.3 Absen QR
 
@@ -350,7 +350,7 @@ Langkah **Pemantauan** menampilkan hitungan: pertemuan terjadwal, sudah ada taut
 - Filter dengan **Fase**, **Kelas**, dan **Mapel**. **Belum lengkap** hanya menampilkan pertemuan yang masih kurang sesuatu, supaya kamu tahu siapa yang perlu diingatkan: "Meet belum ada" sebelum kelasnya selesai, "Rekaman belum ada" dan "Absen belum pernah dibuka" sesudahnya.
 - Tekan **Muat hitungan** untuk membaca jumlah hadir semua pertemuan yang tampil, atau ketuk satu baris untuk memuat satu pertemuan. Hitungan membaca paling banyak 300 absen per pertemuan.
 - **Unduh CSV pertemuan** dan **Unduh CSV kehadiran** mengunduh berkas CSV yang urut menurut waktu kelasnya. Tanggal dan jamnya dalam WIB dan bisa diurutkan di Google Sheets. Berkas kehadiran berisi satu baris per kehadiran, dengan nama lengkap, email, sekolah atau kampus, kelas, waktu hadir, dan poinnya. Peserta yang belum pernah hadir tidak ada di berkas itu; mereka terlihat di langkah **Peringkat** dan di **Unduh CSV**-nya, dengan jumlah hadir 0 dan email untuk menghubungi. Yang pernah hadir lalu ditolak atau dikembalikan ke **Menunggu** tetap tercantum, dengan "Bukan peserta lagi" di kolom Nama di papan.
-- Di tiap baris: **Buka layar QR** (pertemuan yang sudah dijadwalkan), **Lihat pertemuan**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Bila fasilitatornya berhalangan, di layar QR kamu bisa membuka absen, mencatat hadir manual, memberi bonus, dan meninjau abstrak (bagian 9.3 sampai 9.5). Reset menghapus kunci semua peserta di pertemuan itu yang terkunci karena terlalu banyak salah kode.
+- Di tiap baris: **Buka layar QR** (pertemuan yang sudah dijadwalkan), **Lihat pertemuan**, **Kelola materi**, **Muat ulang hitungan**, dan **Reset kunci percobaan**. Tautan Meet, rekaman, dan catatannya diatur di **Lihat pertemuan** (bagian 9). Bila fasilitatornya berhalangan, di layar QR kamu bisa membuka absen, mencatat hadir manual, memberi bonus, dan meninjau abstrak (bagian 9.3 sampai 9.5). Reset menghapus kunci semua peserta di pertemuan itu yang terkunci karena terlalu banyak salah kode.
 
 ### 10.2 Peringkat dan koreksi poin
 
@@ -416,7 +416,7 @@ Program selesai tidak bisa dibuka lagi, dan isian programnya menjadi hanya-baca.
 
 Rekaman kelas memuat wajah dan suara. Portal hanya menyimpan tautannya; berkasnya ada di Google Drive atau YouTube milik komunitas.
 
-- Untuk satu rekaman: fasilitator menekan **Ubah rekaman** pada pertemuannya, mengosongkan kolom tautan, dan menyimpan. Admin tidak punya layar untuk satu rekaman saja; bila fasilitatornya tidak ada, pakai **Turunkan rekaman** untuk seluruh program.
+- Untuk satu rekaman: di langkah **Pemantauan** ketuk baris pertemuannya, tekan **Lihat pertemuan**, lalu **Ubah rekaman dan catatan**. Kosongkan kolom tautannya dan tekan **Simpan**. Cara ini tetap bisa dipakai sesudah program berakhir. Selama program berjalan, fasilitatornya juga bisa lewat **Ubah rekaman** di berandanya.
 - Untuk semua rekaman satu program: di langkah **Lanjutan** tekan **Turunkan rekaman** dan konfirmasi **Turunkan rekaman**. Semua tautan rekaman program itu dikosongkan dan tidak bisa dikembalikan otomatis. Selama program berjalan, peserta juga tidak bisa lagi mengirim abstrak untuk pertemuan itu.
 - Peserta bisa meminta rekaman diturunkan lewat halaman **Data saya** (tombol **Buka halaman kontak**) atau langsung lewat email panitia. Kebijakan privasi menjanjikan tindak lanjut paling lambat 3 × 24 jam setelah email diterima: admin yang menurunkan tautan dengan cara di atas juga menghapus berkasnya di sumbernya.
 
@@ -605,13 +605,17 @@ Bila peserta tidak bisa masuk: periksa apakah ia membuka dari browser di dalam a
 
 ### Tombol Meet tidak aktif
 
-Tombol **Buka Google Meet** punya keterangan di bawahnya:
+Tombol **Buka Google Meet** (atau **Buka Zoom**) punya keterangan di bawahnya:
 
 - "Tombol aktif 15 menit sebelum kelas dimulai." Belum waktunya.
 - "Kelas ini sudah selesai." Jadwalnya sudah lewat.
-- "Tautan belum dipasang fasilitator." Minta fasilitator menekan **Pasang Meet**.
+- "Tautan belum dipasang fasilitator." Minta fasilitator menekan **Pasang Meet**, atau pasang sendiri dari halaman pertemuannya (bagian 9).
 - "Tautan Meet tidak valid. Hubungi fasilitator." Tautan bukan dari meet.google.com atau zoom.us. Fasilitator memasang ulang.
 - Tombol tidak muncul sama sekali: akun bukan anggota yang diterima di program itu, atau pertemuannya belum berjadwal.
+
+### Berkas materi atau sertifikat tidak terbuka
+
+Berkas dibuka di tab baru, dan browser bisa menahannya, terutama Safari di iPhone. Minta orangnya menekan **Buka lagi** di pesan "Berkas dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi." Bila tetap tidak terbuka, izinkan pop-up untuk alamat portal di pengaturan browsernya.
 
 ### Pendaftaran tidak terbuka
 
@@ -657,6 +661,9 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 | Kode belum bisa dimuat. (di layar QR) | Tidak ada kode yang masih berlaku: yang tadi tampil sudah habis, atau kode pertamanya belum sempat diambil. Sambungkan lagi internetnya, lalu tekan **Coba lagi**. Bila Wi-Fi-nya belum pulih, buka layar QR yang sama di perangkat lain, misalnya ponsel dengan data seluler: kodenya sama. |
 | Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Browser bertanya dulu bila tabnya ditutup sebelum itu. Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
 | Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini. (di formulir soal, bacaan, materi, dan alumni) | Formulirnya terkunci supaya tidak tersimpan dua kali. Biarkan tab terbuka; membuka halaman lain di portal boleh. Kuncinya lepas sendiri begitu server menjawab. |
+| Koneksi terputus. Perubahan ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini. (di dialog tautan Meet; di dialog rekaman: "Rekaman dan catatan ini") | Dialognya boleh ditutup dengan **Tutup**; perubahannya tetap terkirim selama tabnya terbuka. Hasilnya dikabarkan begitu server menjawab. |
+| Unggahan belum bergerak. Periksa koneksimu. (saat mengunggah materi) | Berkasnya tidak maju selama 15 detik. Sambungkan lagi internetnya dan unggahan lanjut sendiri, atau tekan **Batalkan unggahan**. |
+| Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi. (materi; di menu Alumni: "Foto belum bisa dihapus.") | Tidak ada yang terhapus: datanya baru hilang sesudah berkasnya terhapus. Tekan **Hapus** lagi sesudah tersambung. |
 
 ### Lain-lain
 
