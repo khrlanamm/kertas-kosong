@@ -196,6 +196,16 @@ void main() {
       expect(periksaSebelumSimpanBank(butirBank('pilihan ganda draf'), lengkap: true), isNull);
     });
 
+    test('bacaan: boleh tidak ada, tetapi yang ada harus berjudul dan berisi (A-227)', () {
+      String? periksa(Map<String, Object?>? stimulus) =>
+          periksaSebelumSimpanBank(butirBank('pilihan ganda draf', timpa: {'stimulus': stimulus}), lengkap: true);
+      expect(periksa(null), isNull);
+      expect(periksa({'judul': 'Teks 1', 'teks': 'Isi bacaan.'}), isNull);
+      expect(periksa({'judul': ' ', 'teks': 'Isi bacaan.'}), 'Judul bacaan masih kosong.');
+      expect(periksa({'judul': 'Teks 1', 'teks': ''}), 'Isi bacaan masih kosong. Isi, atau kosongkan juga judulnya.');
+      expect(periksaSebelumSimpanBank(butirBank('pilihan ganda draf', timpa: {'stimulus': {'judul': '', 'teks': 'Isi.'}}), lengkap: false), isNull);
+    });
+
     test('batas panjang kontrak', () {
       expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'teks': 'a' * 5001})), contains('Teks soal terlalu panjang'));
       expect(periksaBatasBank(butirBank('pilihan ganda draf', timpa: {'pembahasan': 'a' * 5001})), contains('Pembahasan terlalu panjang'));

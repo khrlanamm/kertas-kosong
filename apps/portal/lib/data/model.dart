@@ -659,6 +659,9 @@ class Stimulus {
     );
   }
 
+  /// Nama bacaan di layar admin. Bacaan lama bisa tersimpan tanpa judul.
+  String get judulTampil => judul.trim().isEmpty ? 'Bacaan tanpa judul' : judul;
+
   Json keMap() => {'subtesId': subtesId, 'judul': judul, 'teks': teks};
 }
 

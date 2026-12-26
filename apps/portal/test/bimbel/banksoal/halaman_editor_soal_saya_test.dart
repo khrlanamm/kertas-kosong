@@ -252,6 +252,16 @@ void main() {
       }
     });
 
+    testWidgets('bacaan harus berjudul dan berisi untuk diajukan; draf tidak (A-227)', (tester) async {
+      final h = await _pasang(tester, 's8', soal: [butirBank('disetujui dengan stimulus dan jejak pemakaian', id: 's8', timpa: {'status': 'draf'})]);
+      await isiKolom(tester, 'Judul bacaan', '');
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.text('Judul bacaan masih kosong.'), findsOneWidget);
+      expect(h.tulis.tulisan, isEmpty);
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(h.tulis.tulisan.single.payload['stimulus'], containsPair('judul', ''));
+    });
+
     testWidgets('tombol dinonaktifkan selama proses simpan', (tester) async {
       final tulis = FakeTulisBank()..tahan = Completer<void>();
       final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), tulis: tulis);

@@ -505,7 +505,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
                   for (final s in stimulus)
                     DropdownMenuItem<String?>(
                       value: s.id,
-                      child: Text(s.judul, overflow: TextOverflow.ellipsis),
+                      child: Text(s.judulTampil, overflow: TextOverflow.ellipsis),
                     ),
                 ],
                 onChanged: (v) {
