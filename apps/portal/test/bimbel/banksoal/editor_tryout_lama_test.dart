@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/editor_soal.dart';
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/tema.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/editor_konten.dart';
@@ -471,6 +473,70 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ubah soal · PK'), findsOneWidget);
     });
+  });
+
+  group('koneksi terputus saat menyimpan (A-227)', () {
+    const tertunda = 'Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini.';
+
+    /// Soal baru yang lengkap, disimpan selagi koneksinya terputus.
+    Future<(_RepoLama, Completer<String>)> simpanTertunda(WidgetTester tester) async {
+      final repo = await _pasang(tester, 'baru', soal: [_soalPg()]);
+      final server = Completer<String>();
+      repo.galatSoal = GalatTertunda(server.future);
+      await _isi(tester, 'Pertanyaan', 'Berapakah 5 + 5?');
+      for (var i = 0; i < 5; i++) {
+        await _isi(tester, 'Pilihan ${String.fromCharCode(65 + i)}', '${8 + i}');
+      }
+      await _ketuk(tester, find.byTooltip('Jadikan pilihan C kunci'));
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text(tertunda), findsOneWidget, reason: 'menetap');
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan')).enabled, isFalse);
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Simpan & tambah lagi')).enabled, isFalse);
+      expect(find.byTooltip('Jadikan pilihan C kunci').hitTestable(), findsNothing, reason: 'isian terkunci');
+      return (repo, server);
+    }
+
+    testWidgets('terkunci sampai tersimpan, lalu kembali ke daftar; hanya satu kiriman', (tester) async {
+      final (repo, server) = await simpanTertunda(tester);
+      server.complete('soal-1');
+      await tester.pumpAndSettle();
+      expect(find.text('daftar soal soal'), findsOneWidget);
+      expect(find.text('Soal tersimpan.'), findsOneWidget);
+      expect(repo.disimpan, hasLength(1));
+    });
+
+    testWidgets('akhirnya ditolak: isian terbuka lagi, pesannya menetap, dan keluar bertanya lagi', (tester) async {
+      final (_, server) = await simpanTertunda(tester);
+      server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+      await tester.pumpAndSettle();
+      expect(find.text(tertunda), findsNothing);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Gagal menyimpan: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan')).enabled, isTrue);
+      await _ke(tester, '/lain');
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+    });
+
+    testWidgets('boleh ditinggalkan tanpa pertanyaan', (tester) async {
+      final (repo, server) = await simpanTertunda(tester);
+      await _ke(tester, '/lain');
+      expect(find.text('halaman lain'), findsOneWidget);
+      server.complete('soal-1');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(repo.disimpan, hasLength(1));
+    });
+  });
+
+  testWidgets('soalnya sudah dihapus admin lain: disebut jelas, dan isiannya tetap ada untuk disalin (A-227)', (tester) async {
+    final repo = await _pasang(tester, 's1');
+    repo.galatSoal = FirebaseException(plugin: 'cloud_firestore', code: 'not-found');
+    await _isi(tester, 'Pertanyaan', 'Berapakah 9 - 4?');
+    await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+    expect(find.text('Soal ini sudah dihapus admin lain. Salin isinya bila masih perlu, lalu tutup.'), findsOneWidget);
+    expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text, 'Berapakah 9 - 4?');
   });
 
   group('gambar yang masih dikirim (A-227)', () {

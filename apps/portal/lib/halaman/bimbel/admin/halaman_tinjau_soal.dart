@@ -23,6 +23,7 @@ import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bilah_nomor.dart';
 import '../../../widget/editor_konten.dart' show PemilihGambar, TungguGambar;
+import '../../../widget/spanduk_tertunda.dart';
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
 import '../banksoal/formulir_bank.dart';
@@ -59,6 +60,9 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   KontrolBank? _kontrol;
   bool _sibuk = false;
 
+  /// Soal baru yang simpanannya menunggu koneksi. Formulirnya tetap terkunci ([_sibuk]), tetapi halamannya boleh ditinggalkan.
+  bool _tertunda = false;
+
   /// Mapel soal baru.
   late String? _mapel = widget.mapel;
 
@@ -76,11 +80,13 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   /// hilang dulu.
   final _kunciBilah = GlobalKey();
 
-  void _pesan(String teks, {bool galat = false, bool pergi = false}) =>
-      tampilkanPesan(context, teks, galat: galat, diAtas: pergi ? 0 : _kunciBilah.currentContext?.size?.height ?? 0);
+  void _pesan(String teks, {bool galat = false, bool pergi = false, bool menetap = false}) =>
+      tampilkanPesan(context, teks, galat: galat, diAtas: pergi ? 0 : _kunciBilah.currentContext?.size?.height ?? 0, menetap: menetap);
 
   bool get _baru => widget.soalId == 'baru';
-  bool get _berubah => _kontrol?.berubah ?? false;
+
+  /// Ada perubahan yang hilang bila halaman ini ditinggalkan. Yang tertunda tidak hilang: terkirim sendiri.
+  bool get _berubah => !_tertunda && (_kontrol?.berubah ?? false);
 
   @override
   void initState() {
@@ -105,7 +111,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     _penanda.lepas(this);
     _buangNanti(_kontrol);
     _kontrol = null;
-    _sibuk = false;
+    _sibuk = _tertunda = false;
     _giliran++;
     _mapel = widget.mapel;
     _siapkan();
@@ -239,22 +245,40 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 
   /// Jalankan satu tindakan tulis dengan penanganan sibuk dan galat. True bila berhasil dan soal yang sama masih terbuka: Back
   /// peramban bisa mengganti soal selagi menunggu, dan pemanggil tidak boleh menutup atau memindahkan soal yang lain. [pergi]:
-  /// halaman ini ditutup setelahnya.
-  Future<bool> _jalankan(Future<void> Function() kerja, String sukses, String gagal, {bool pergi = false}) async {
+  /// halaman ini ditutup setelahnya. [tunggu]: tetap terkunci bila koneksinya terputus ([_tertunda]), untuk tulisan yang membuat
+  /// dokumen baru; tindakan lain aman diulang.
+  Future<bool> _jalankan(Future<void> Function() kerja, String sukses, String gagal, {bool pergi = false, bool tunggu = false}) async {
     if (_sibuk) return false;
     final giliran = _giliran;
     setState(() => _sibuk = true);
     try {
-      await kerja();
+      if (tunggu) {
+        await tungguTulis(
+          kerja,
+          tertunda: () {
+            if (!mounted || giliran != _giliran) return;
+            _tertunda = true;
+            _perbarui();
+          },
+          disampaikan: () => mounted,
+        );
+      } else {
+        await kerja();
+      }
       if (!mounted) return false;
       final masih = giliran == _giliran;
-      if (masih) setState(() => _sibuk = false);
+      if (masih) setState(() => _sibuk = _tertunda = false);
       _pesan(sukses, pergi: pergi && masih);
       return masih;
     } catch (e) {
       if (!mounted) return false;
-      if (giliran == _giliran) setState(() => _sibuk = false);
-      _pesan(pesanGagal(gagal, e), galat: true);
+      final sempatTertunda = _tertunda;
+      if (giliran == _giliran) {
+        _sibuk = _tertunda = false;
+        _perbarui();
+      }
+      // Sempat tertunda: jawabannya bisa datang saat halaman ini sedang tidak dilihat.
+      _pesan(pesanGagal(gagal, e), galat: true, menetap: sempatTertunda);
       return false;
     }
   }
@@ -365,6 +389,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
       setujui ? 'Soal disimpan dan disetujui.' : (lama == null ? 'Draf tersimpan di bank soal.' : 'Draf tersimpan.'),
       'Gagal menyimpan',
       pergi: lama == null,
+      tunggu: lama == null,
     );
     if (!ok || !mounted) return;
     if (lama != null) {
@@ -400,7 +425,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
         centerTitle: false,
         actions: [...aksi, const MenuAkun()],
       ),
-      body: isi,
+      body: HalamanTertunda(tertunda: _tertunda, isian: 'Soal ini', child: isi),
     ),
   );
 
@@ -570,7 +595,7 @@ class _Isi extends StatelessWidget {
             child: Text(namaMapelBank(i, program), overflow: TextOverflow.ellipsis),
           ),
       ],
-      onChanged: state._pilihMapel,
+      onChanged: state._sibuk ? null : state._pilihMapel,
     ),
     const SizedBox(height: Jarak.s5),
   ];
@@ -639,6 +664,13 @@ class _Isi extends StatelessWidget {
 
     final kepala = soal == null ? _kepalaBaru(context) : _kepalaSoal(context, soal);
 
+    final form = IsianTerkunci(
+      terkunci: sibuk,
+      child: k == null
+          ? const SizedBox.shrink()
+          : FormulirBank(kontrol: k, unggah: state._unggah, periksaGambar: periksaGambarBank, pemilihGambar: pemilih),
+    );
+
     final Widget isi;
     // Layar lebar: formulir dan pratinjau berdampingan, seperti editor soal tryout.
     final berdampingan = MediaQuery.sizeOf(context).width >= 1200;
@@ -651,7 +683,7 @@ class _Isi extends StatelessWidget {
               padding: const EdgeInsets.all(Jarak.s5),
               children: [
                 ...kepala,
-                FormulirBank(kontrol: k, unggah: state._unggah, periksaGambar: periksaGambarBank, pemilihGambar: pemilih),
+                form,
                 const SizedBox(height: Jarak.s6),
               ],
             ),
@@ -677,7 +709,7 @@ class _Isi extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ...kepala,
-                FormulirBank(kontrol: k, unggah: state._unggah, periksaGambar: periksaGambarBank, pemilihGambar: pemilih),
+                form,
                 const SizedBox(height: Jarak.s6),
                 PratinjauSoal(soal: butir.soal, stimulus: stimulus),
                 const SizedBox(height: Jarak.s6),
@@ -744,7 +776,7 @@ class _Isi extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (sibuk) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
+                  if (sibuk && !state._tertunda) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
                   if (k?.mengunggah ?? false) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguGambar()),
                   aksi,
                 ],

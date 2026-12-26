@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/model.dart' show Soal, Subtes, TipeSoal, Ujian;
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/bilah_nomor.dart';
 import 'package:portal/widget/editor_konten.dart';
@@ -958,6 +959,48 @@ void main() {
       expect(t.payload['ditinjauPada'], isA<FieldValue>());
       expect(t.payload['catatanAdmin'], '');
       expect(find.text('Soal disimpan dan disetujui.'), findsOneWidget);
+    });
+
+    testWidgets('koneksi terputus: terkunci sampai server menjawab, boleh ditinggalkan, dan tidak tersimpan dua kali (A-227)', (tester) async {
+      const pesan = 'Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini.';
+      bool aktif(String label) => tester.widget<ButtonStyleButton>(tombolBank(label)).enabled;
+      for (final akhir in ['tersimpan', 'ditolak', 'ditinggalkan']) {
+        final server = Completer<String>();
+        final tulis = FakeTulisBank()..galat = GalatTertunda(server.future);
+        final h = await _pasang(tester, 'baru', soal: const [], tulis: tulis);
+        await _pilihMapel(tester, 'Pengetahuan Kuantitatif');
+        await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 3?');
+        await ketuk(tester, tombolBank('Simpan draf'));
+        await tester.pump(const Duration(seconds: 10));
+        expect(find.text(pesan).hitTestable(), findsOneWidget, reason: 'menetap');
+        expect(aktif('Simpan draf'), isFalse);
+        expect(aktif('Simpan dan setujui'), isFalse);
+        expect(find.byType(TextField).hitTestable(), findsNothing, reason: 'isian terkunci');
+        switch (akhir) {
+          case 'tersimpan':
+            server.complete('baru-1');
+            await tester.pumpAndSettle();
+            expect(h.lokasi, '/admin/bank-soal');
+            expect(find.text('Draf tersimpan di bank soal.'), findsOneWidget);
+          case 'ditolak':
+            server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+            await tester.pumpAndSettle();
+            expect(find.text(pesan), findsNothing);
+            expect(find.text('Gagal menyimpan: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+            expect(aktif('Simpan draf'), isTrue);
+            await tester.tap(find.byType(BackButton));
+            await tester.pumpAndSettle();
+            expect(find.text('Buang perubahan?'), findsOneWidget);
+          case 'ditinggalkan':
+            await tester.tap(find.byType(BackButton));
+            await tester.pumpAndSettle();
+            expect(h.lokasi, '/admin/bank-soal');
+            server.complete('baru-1');
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+        }
+        expect(tulis.percobaan, 1);
+      }
     });
 
     testWidgets('kembali dengan perubahan meminta konfirmasi', (tester) async {

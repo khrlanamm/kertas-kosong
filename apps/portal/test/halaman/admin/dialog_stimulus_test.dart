@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/dialog_stimulus.dart';
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/editor_konten.dart';
 import 'package:material_ui/material_ui.dart';
@@ -136,6 +138,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.stimulusTersimpan, hasLength(1));
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('koneksi terputus: dialog terkunci sampai server menjawab, boleh ditutup, dan bacaan tidak tersimpan dua kali (A-227)', (tester) async {
+    const pesan = 'Koneksi terputus. Bacaan ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini.';
+    bool simpanAktif() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan')).enabled;
+    for (final akhir in ['tersimpan', 'ditolak', 'ditutup']) {
+      await tester.pumpWidget(const SizedBox());
+      final repo = await _buka(tester);
+      final server = Completer<String>();
+      repo.galatStimulus = GalatTertunda(server.future);
+      await tester.enterText(find.byType(TextField).first, 'Teks 1');
+      await tester.enterText(find.byType(TextField).last, 'Isi bacaan.\n' * 40);
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text(pesan)).hitTestable(), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(simpanAktif(), isFalse);
+      expect(find.byType(TextField).hitTestable(), findsNothing, reason: 'isian terkunci');
+      switch (akhir) {
+        case 'tersimpan':
+          server.complete('bacaan-1');
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+        case 'ditolak':
+          server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+          await tester.pumpAndSettle();
+          expect(find.text(pesan), findsNothing);
+          expect(find.text('Gagal menyimpan bacaan: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+          expect(simpanAktif(), isTrue);
+          await tester.tap(find.text('Batal'));
+          await tester.pumpAndSettle();
+          expect(find.text('Buang perubahan?'), findsOneWidget);
+        case 'ditutup':
+          await tester.tap(find.text('Tutup'));
+          await tester.pumpAndSettle();
+          expect(find.text('Buang perubahan?'), findsNothing);
+          expect(find.byType(AlertDialog), findsNothing);
+          server.complete('bacaan-1');
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+      }
+      expect(repo.percobaanStimulus, 1);
+    }
   });
 
   testWidgets('batal: bertanya hanya bila ada ketikan', (tester) async {

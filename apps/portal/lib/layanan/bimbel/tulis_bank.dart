@@ -230,10 +230,10 @@ class TulisBank {
     required String mapel,
     required SoalBank isi,
     required StatusBank status,
-  }) => _bungkus(() async {
+  }) => _bungkus(() {
     final ref = _kueri.koleksi(Kontrak.koleksiBankSoal).doc();
-    await batasiTulis(ref.set(PayloadBank.buat(uid: uid, nama: nama, programId: programId, mapel: mapel, isi: isi, status: status)));
-    return ref.id;
+    final data = PayloadBank.buat(uid: uid, nama: nama, programId: programId, mapel: mapel, isi: isi, status: status);
+    return batasiTulis(ref.set(data).then((_) => ref.id));
   });
 
   /// Tentor menyimpan isi butir miliknya (draf atau perlu revisi) sebagai [status] `draf` atau `diajukan`.

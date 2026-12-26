@@ -579,6 +579,10 @@ class Soal {
     'pembahasan': pembahasan,
   };
 
+  /// Isi untuk memperbarui soal yang sudah ada, tanpa `urutan`: urutannya diatur di daftar soal, dan formulir yang lama terbuka
+  /// membawa urutan yang sudah berubah.
+  Json keMapUbah() => keMap()..remove('urutan');
+
   /// Semua isi yang tersimpan bersama soal ini dan bisa memuat gambar; pilihan atau pernyataan dari tipe lain tidak ikut tersimpan.
   List<String> get semuaIsi => [
     teks,

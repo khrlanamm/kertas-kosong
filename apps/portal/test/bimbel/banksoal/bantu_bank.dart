@@ -57,7 +57,11 @@ class FakeTulisBank implements TulisBank {
   /// URL yang dikembalikan unggahan gambar.
   String urlGambar = 'https://kertaskosong.id/bank/gambar.png';
 
+  /// Banyaknya panggilan tulis, termasuk yang ditolak.
+  int percobaan = 0;
+
   Future<void> _lalu() async {
+    percobaan++;
     final t = tahan;
     if (t != null) await t.future;
     final g = galat;

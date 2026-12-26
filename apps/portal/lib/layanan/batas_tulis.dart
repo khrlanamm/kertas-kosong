@@ -23,17 +23,23 @@ class GalatTertunda extends GalatBimbel {
   }
 
   final Future<Object?> selesai;
+
+  /// Diisi [tungguTulis]: true selama layar yang menunggu [selesai] masih tampil dan mengabarkan hasilnya sendiri.
+  bool Function()? _disampaikan;
 }
 
 /// Banyaknya tulisan yang lewat [batasTulis] dan belum dijawab server.
 final ValueNotifier<int> tulisanTertunda = ValueNotifier<int>(0);
 
+/// Jawaban server untuk tulisan yang tertunda. [disampaikan]: hasilnya sudah dikabarkan layarnya sendiri, atau tidak perlu dikabarkan.
+enum HasilTertunda { tersimpan, ditolak, disampaikan }
+
 // Sinkron: tiap hasil diterima tepat sesudah [tulisanTertunda] turun, jadi pendengarnya tahu apakah masih ada yang ditunggu walau
 // beberapa jawaban datang bersamaan.
-final StreamController<bool> _hasilTertunda = StreamController<bool>.broadcast(sync: true);
+final StreamController<HasilTertunda> _hasilTertunda = StreamController<HasilTertunda>.broadcast(sync: true);
 
-/// Satu nilai untuk tiap tulisan tertunda yang akhirnya dijawab server: true bila tersimpan, false bila ditolak.
-Stream<bool> get hasilTulisTertunda => _hasilTertunda.stream;
+/// Satu nilai untuk tiap tulisan tertunda yang akhirnya dijawab server.
+Stream<HasilTertunda> get hasilTulisTertunda => _hasilTertunda.stream;
 
 /// Naik setiap kali akunnya keluar ([lupakanTertunda]).
 int _babak = 0;
@@ -54,27 +60,37 @@ Future<T> batasiTulis<T>(Future<T> tulisan) {
   return tulisan.timeout(
     batasTulis,
     onTimeout: () {
-      if (babak == _babak) {
-        tulisanTertunda.value++;
-        unawaited(
-          tulisan.then((_) => true, onError: (Object _) => false).then((tersimpan) {
-            if (babak != _babak) return;
-            tulisanTertunda.value--;
-            _hasilTertunda.add(tersimpan);
-          }),
-        );
-      }
-      throw GalatTertunda(tulisan);
+      final galat = GalatTertunda(tulisan);
+      if (babak == _babak) _hitung(tulisan, disampaikan: () => galat._disampaikan?.call() ?? false);
+      throw galat;
     },
   );
 }
 
+/// Hitung [tulisan] di [tulisanTertunda] sampai server menjawab, lalu kabarkan hasilnya.
+void _hitung(Future<Object?> tulisan, {required bool Function() disampaikan}) {
+  final babak = _babak;
+  tulisanTertunda.value++;
+  unawaited(
+    tulisan.then((_) => HasilTertunda.tersimpan, onError: (Object _) => HasilTertunda.ditolak).then((hasil) {
+      if (babak != _babak) return;
+      tulisanTertunda.value--;
+      _hasilTertunda.add(disampaikan() ? HasilTertunda.disampaikan : hasil);
+    }),
+  );
+}
+
 /// Jalankan [kerja]. Bila tulisannya tertunda, panggil [tertunda] sekali lalu tetap menunggu sampai server menjawab, supaya
-/// formulirnya terkunci sampai jelas tersimpan atau ditolak. Galat server diteruskan apa adanya.
-Future<Object?> tungguTulis(Future<Object?> Function() kerja, {required void Function() tertunda}) async {
+/// formulirnya terkunci sampai jelas tersimpan atau ditolak. Galat server diteruskan apa adanya, jadi tampilkan lewat
+/// [GalatBimbel.dari].
+///
+/// [disampaikan]: formulirnya masih tampil saat server menjawab, jadi ia mengabarkan hasilnya sendiri. Tanpa ini `PenjagaTulis`
+/// mengabarkan hasil yang sama, dan kedua pesannya saling mengganti.
+Future<Object?> tungguTulis(Future<Object?> Function() kerja, {required void Function() tertunda, bool Function()? disampaikan}) async {
   try {
     return await kerja();
   } on GalatTertunda catch (e) {
+    e._disampaikan = disampaikan;
     tertunda();
     return await e.selesai;
   }

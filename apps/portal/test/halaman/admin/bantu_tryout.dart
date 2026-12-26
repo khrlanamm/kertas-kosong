@@ -43,6 +43,9 @@ class RepoTryoutPalsu implements Repo {
   Future<void>? jawabanPerbarui;
 
   final List<Soal> disimpan = [];
+
+  /// Galat yang dilempar [simpanSoal] sesudah percobaannya dicatat di [disimpan] (null = berhasil).
+  Object? galatSoal;
   final List<Map<String, Object?>> pembaruan = [];
   final List<({String ujianId, String tipe, int ukuran})> unggahan = [];
 
@@ -68,6 +71,7 @@ class RepoTryoutPalsu implements Repo {
   @override
   Future<String> simpanSoal(String ujianId, Soal s) async {
     disimpan.add(s);
+    if (galatSoal case final g?) throw g;
     return s.id.isEmpty ? 'baru' : s.id;
   }
 
@@ -134,9 +138,11 @@ class RepoTryoutPalsu implements Repo {
 
   /// Galat yang dilempar [simpanStimulus] (null = berhasil).
   Object? galatStimulus;
+  int percobaanStimulus = 0;
 
   @override
   Future<String> simpanStimulus(String ujianId, Stimulus s) async {
+    percobaanStimulus++;
     if (galatStimulus case final g?) throw g;
     stimulusTersimpan.add(s);
     return s.id.isEmpty ? 'baru' : s.id;

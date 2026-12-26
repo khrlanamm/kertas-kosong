@@ -82,6 +82,32 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
+    testWidgets('formulir yang masih terbuka mengabarkan hasilnya sendiri; penolakan yang lain tetap dikabarkan di sini (A-227)', (tester) async {
+      await pasang(tester);
+      Future<Completer<void>> formulir() async {
+        final server = Completer<void>();
+        unawaited(tungguTulis(() => batasiTulis(server.future), tertunda: () {}, disampaikan: () => true).then<void>((_) {}, onError: (Object _) {}));
+        await tester.pump(batasTulis);
+        return server;
+      }
+
+      for (final gagal in [false, true]) {
+        final server = await formulir();
+        gagal ? server.completeError(StateError('ditolak')) : server.complete();
+        await tester.pumpAndSettle();
+        expect(tulisanTertunda.value, 0);
+        expect(find.byType(SnackBar), findsNothing);
+      }
+
+      final lain = (await _tertunda(tester, 1)).single;
+      final milikFormulir = await formulir();
+      lain.completeError(StateError('ditolak'));
+      await tester.pumpAndSettle();
+      milikFormulir.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_ditolak), findsOneWidget);
+    });
+
     testWidgets('browser bertanya sebelum tab ditutup selama masih ada tulisan yang tertunda', (tester) async {
       final pertanyaan = <bool>[];
       final asli = aturPertanyaanPeramban;

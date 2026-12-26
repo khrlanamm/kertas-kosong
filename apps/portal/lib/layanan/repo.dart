@@ -155,22 +155,20 @@ class Repo {
     return d.exists ? Soal.dariDok(d) : null;
   }
 
-  Future<String> simpanSoal(String ujianId, Soal soal) async {
-    if (soal.id.isEmpty) {
-      final ref = await batasiTulis(_soal(ujianId).add(soal.keMap()));
-      await sinkronJumlahSoal(ujianId);
-      return ref.id;
-    }
-    await batasiTulis(_soal(ujianId).doc(soal.id).set(soal.keMap()));
-    await sinkronJumlahSoal(ujianId);
-    return soal.id;
+  /// Soal tanpa id dibuat; yang sudah ada diperbarui ([Soal.keMapUbah]). Soal yang keburu dihapus ditolak dengan `not-found`, tidak
+  /// dihidupkan lagi.
+  Future<String> simpanSoal(String ujianId, Soal soal) {
+    final dok = soal.id.isEmpty ? _soal(ujianId).doc() : _soal(ujianId).doc(soal.id);
+    final tulisan = soal.id.isEmpty ? dok.set(soal.keMap()) : dok.update(soal.keMapUbah());
+    return batasiTulis(tulisan.then((_) => _hitungUlangSoal(ujianId)).then((_) => dok.id));
   }
 
-  Future<void> hapusSoal(String ujianId, String soalId) async {
-    await batasiTulis(_soal(ujianId).doc(soalId).delete());
-    unawaited(_cabutPemakaian(ujianId, soalId));
-    await sinkronJumlahSoal(ujianId);
-  }
+  Future<void> hapusSoal(String ujianId, String soalId) => batasiTulis(
+    _soal(ujianId).doc(soalId).delete().then((_) {
+      unawaited(_cabutPemakaian(ujianId, soalId));
+      return _hitungUlangSoal(ujianId);
+    }),
+  );
 
   /// Soal `b-{id}` disalin dari bank soal, yang mencatat tryout pemakainya di `dipakaiDi`. Cabut catatannya saat soal dihapus
   /// dari tryout (A-188). Soal sudah terhapus di titik ini, jadi pemanggil tidak menunggu dan kegagalan tidak dilaporkan: butir
@@ -197,23 +195,27 @@ class Repo {
     await batasiTulis(batch.commit());
   }
 
-  Future<void> sinkronJumlahSoal(String ujianId) async {
-    final snap = await _soal(ujianId).get();
-    final jumlah = <String, int>{};
-    for (final d in snap.docs) {
-      final subtes = d.data()['subtesId'] as String? ?? '';
-      jumlah[subtes] = (jumlah[subtes] ?? 0) + 1;
-    }
-    await batasiTulis(_ujian.doc(ujianId).update({'jumlahSoal': jumlah}));
+  /// Samakan `jumlahSoal` dengan soal yang ada. Dirangkai SESUDAH tulisan soalnya di dalam batas waktu yang sama, jadi tetap
+  /// berjalan bila tulisannya tertunda. Kegagalannya tidak dilaporkan: soalnya sudah tersimpan, dan orang yang membaca "Gagal
+  /// menyimpan" menyimpannya sekali lagi sebagai soal kedua. Hitungannya dibetulkan perubahan soal berikutnya.
+  Future<void> _hitungUlangSoal(String ujianId) async {
+    try {
+      final snap = await _soal(ujianId).get();
+      final jumlah = <String, int>{};
+      for (final d in snap.docs) {
+        final subtes = d.data()['subtesId'] as String? ?? '';
+        jumlah[subtes] = (jumlah[subtes] ?? 0) + 1;
+      }
+      await _ujian.doc(ujianId).update({'jumlahSoal': jumlah});
+    } catch (_) {}
   }
 
   Stream<List<Stimulus>> pantauStimulus(String ujianId) =>
       pantauKueri(_stimulus(ujianId)).map((s) => s.docs.map(Stimulus.dariDok).toList()..sort((a, b) => a.judul.compareTo(b.judul)));
 
-  Future<String> simpanStimulus(String ujianId, Stimulus s) async {
-    if (s.id.isEmpty) return (await batasiTulis(_stimulus(ujianId).add(s.keMap()))).id;
-    await batasiTulis(_stimulus(ujianId).doc(s.id).set(s.keMap()));
-    return s.id;
+  Future<String> simpanStimulus(String ujianId, Stimulus s) {
+    final dok = s.id.isEmpty ? _stimulus(ujianId).doc() : _stimulus(ujianId).doc(s.id);
+    return batasiTulis(dok.set(s.keMap()).then((_) => dok.id));
   }
 
   Future<void> hapusStimulus(String ujianId, String id) => batasiTulis(_stimulus(ujianId).doc(id).delete());

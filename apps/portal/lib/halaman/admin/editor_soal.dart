@@ -17,6 +17,7 @@ import '../../widget/editor_konten.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/kartu_bacaan.dart';
 import '../../widget/konten.dart';
+import '../../widget/spanduk_tertunda.dart';
 import '../../widget/umum.dart';
 import 'dialog_stimulus.dart';
 import 'kisi_soal_tryout.dart';
@@ -169,6 +170,9 @@ class KontrolSoal extends ChangeNotifier {
 class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   bool _siap = false;
   bool _sibuk = false;
+
+  /// Simpanannya menunggu koneksi. Formulirnya tetap terkunci ([_sibuk]), tetapi halamannya boleh ditinggalkan.
+  bool _tertunda = false;
   String? _galat;
 
   late String _subtesId;
@@ -179,7 +183,11 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
 
   bool get _baru => widget.soalId == 'baru';
 
+  /// Ada perubahan yang hilang bila halaman ini ditinggalkan. Yang tertunda tidak hilang: terkirim sendiri.
+  bool get _berubah => _kontrol.berubah && !_tertunda;
+
   static const _tidakDitemukan = 'Soal tidak ditemukan.';
+  static const _dihapus = 'Soal ini sudah dihapus admin lain. Salin isinya bila masih perlu, lalu tutup.';
 
   @override
   void initState() {
@@ -192,7 +200,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   void _perbarui() {
     // Penjaga rute (onExit di rute.dart) membaca tanda ini untuk Back peramban dan menu admin. Lingkupnya rute soal ini
     // (sama dengan matchedLocation-nya), supaya onExit editor tryout di rute induk tidak ikut bertanya.
-    _penanda.atur(this, _kontrol.berubah, lingkup: Rute.adminUjianSoal(widget.ujianId, widget.soalId));
+    _penanda.atur(this, _berubah, lingkup: Rute.adminUjianSoal(widget.ujianId, widget.soalId));
     if (mounted) setState(() {});
   }
 
@@ -243,7 +251,15 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     }
     setState(() => _sibuk = true);
     try {
-      await ref.read(repoProvider).simpanSoal(widget.ujianId, soal);
+      await tungguTulis(
+        () => ref.read(repoProvider).simpanSoal(widget.ujianId, soal),
+        tertunda: () {
+          if (!mounted) return;
+          _tertunda = true;
+          _perbarui();
+        },
+        disampaikan: () => mounted,
+      );
       if (!mounted) return;
       // Sudah tersimpan: penjaga rute tidak perlu bertanya saat kembali ke daftar soal.
       _kontrol.berubah = false;
@@ -263,8 +279,16 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _sibuk = false);
-        tampilkanPesan(context, pesanGagal('Gagal menyimpan', e), galat: true);
+        final sempatTertunda = _tertunda;
+        _sibuk = _tertunda = false;
+        _perbarui();
+        tampilkanPesan(
+          context,
+          GalatBimbel.dari(e).kode == 'not-found' ? _dihapus : pesanGagal('Gagal menyimpan', e),
+          galat: true,
+          // Jawabannya bisa datang saat halaman ini sedang tidak dilihat.
+          menetap: sempatTertunda,
+        );
       }
     }
   }
@@ -273,7 +297,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
 
   /// Pindah ke [alamat]. Perubahan yang belum disimpan ditanyakan dulu.
   Future<void> _tinggalkan(String alamat) async {
-    if (_kontrol.berubah) {
+    if (_berubah) {
       final ya = await _penanda.tanya(
         () => konfirmasi(
           context,
@@ -347,7 +371,12 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     void ke(String id) => _tinggalkan(Rute.adminUjianSoal(widget.ujianId, id));
 
     final mati = _sibuk || _kontrol.mengunggah;
-    final form = FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus));
+    // Selama tertunda halaman ini boleh ditinggalkan, juga lewat tombol nomor.
+    final terkunci = _sibuk && !_tertunda;
+    final form = IsianTerkunci(
+      terkunci: _sibuk,
+      child: FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus)),
+    );
     final pratinjau = PratinjauSoal(soal: _bentukSoal(), stimulus: stimulus.where((s) => s.id == _stimulusId).firstOrNull);
 
     return Scaffold(
@@ -371,13 +400,19 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
             BilahNomor(
               letak: '$namaSubtes, nomor ${letak + 1} dari ${sesubtes.length}',
               letakPendek: '$singkatan ${letak + 1} dari ${sesubtes.length}',
-              sebelumnya: _sibuk || sebelum == null ? null : () => ke(sebelum),
-              berikutnya: _sibuk || sesudah == null ? null : () => ke(sesudah),
-              bukaPanel: _sibuk ? null : () => _bukaNomor(sesubtes, namaSubtes),
+              sebelumnya: terkunci || sebelum == null ? null : () => ke(sebelum),
+              berikutnya: terkunci || sesudah == null ? null : () => ke(sesudah),
+              bukaPanel: terkunci ? null : () => _bukaNomor(sesubtes, namaSubtes),
             ),
           if (_kontrol.mengunggah)
             const Padding(padding: EdgeInsets.fromLTRB(Jarak.s4, Jarak.s2, Jarak.s4, 0), child: TungguGambar()),
-          Expanded(child: _badan(form, pratinjau, lebar: lebar, sesudah: ponsel ? sesudah : null)),
+          Expanded(
+            child: HalamanTertunda(
+              tertunda: _tertunda,
+              isian: 'Soal ini',
+              child: _badan(form, pratinjau, lebar: lebar, sesudah: ponsel ? sesudah : null),
+            ),
+          ),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,6 +8,7 @@ import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_konsultasi.dart' show seminarKonsultasi;
 import 'package:portal/data/model.dart' show JenisProgram, Pendaftar, Pengguna, Peran, StatusPendaftar;
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_alumni.dart';
 import 'package:portal/util/bimbel/saring_alumni.dart';
@@ -39,6 +41,15 @@ Alumni orang(
   fotoPath: foto == null ? null : 'alumni/$id/$foto',
   fotoUrl: foto == null ? null : 'https://firebasestorage.googleapis.com/v0/b/uji/o/alumni%2F$id%2F$foto?alt=media',
 );
+
+Future<HasilSimpanAlumni> _simpan(
+  TulisAlumni tulis, {
+  required String uid,
+  required IsiAlumni isi,
+  required PilihanFotoAlumni foto,
+  Alumni? lama,
+  void Function()? tertunda,
+}) => simpanAlumni(tulis, uid: uid, isi: isi, foto: foto, lama: lama, tertunda: tertunda ?? () => fail('tidak tertunda'), disampaikan: () => true);
 
 void main() {
   group('model Alumni', () {
@@ -226,7 +237,7 @@ void main() {
 
     test('tambah dengan foto: unggah dulu, lalu buat dokumen', () async {
       final t = TulisAlumniPalsu();
-      final h = await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg));
+      final h = await _simpan(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg));
       expect(h.peringatan, isNull);
       expect(t.log, ['unggahFoto:${h.id}', 'buat:${h.id}']);
       expect(t.data[h.id]!.berfoto, isTrue);
@@ -235,7 +246,7 @@ void main() {
     test('ganti foto: unggah baru, ubah dokumen, lalu hapus berkas lama', () async {
       final lama = orang('a1', 'Rina', foto: 'foto-lama.jpg');
       final t = TulisAlumniPalsu(awal: [lama])..berkas.add(lama.fotoPath!);
-      final h = await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg), lama: lama);
+      final h = await _simpan(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg), lama: lama);
       expect(t.log, ['unggahFoto:a1', 'ubah:a1', 'hapusFoto:alumni/a1/foto-lama.jpg']);
       expect(h.peringatan, isNull);
       expect(t.data['a1']!.fotoPath, isNot(lama.fotoPath));
@@ -244,7 +255,7 @@ void main() {
     test('foto tetap: tidak ada unggah dan tidak ada hapus berkas', () async {
       final lama = orang('a1', 'Rina', foto: 'f.jpg');
       final t = TulisAlumniPalsu(awal: [lama]);
-      await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: const FotoTetap(), lama: lama);
+      await _simpan(t, uid: 'uid-admin', isi: isi, foto: const FotoTetap(), lama: lama);
       expect(t.log, ['ubah:a1']);
       expect(t.data['a1']!.fotoPath, lama.fotoPath);
     });
@@ -252,7 +263,7 @@ void main() {
     test('foto dihapus: dokumen tanpa foto, lalu berkas lama dihapus; gagal hapus berkas hanya peringatan', () async {
       final lama = orang('a1', 'Rina', foto: 'f.jpg');
       final t = TulisAlumniPalsu(awal: [lama])..galat['hapusFoto'] = const GalatBimbel(kode: 'unavailable', pesan: 'x');
-      final h = await simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: const FotoDihapus(), lama: lama);
+      final h = await _simpan(t, uid: 'uid-admin', isi: isi, foto: const FotoDihapus(), lama: lama);
       expect(t.log, ['ubah:a1', 'hapusFoto:alumni/a1/f.jpg']);
       expect(t.data['a1']!.berfoto, isFalse);
       expect(h.peringatan, pesanFotoLamaTertinggal);
@@ -260,9 +271,30 @@ void main() {
 
     test('tulis dokumen gagal: berkas yang baru diunggah dibersihkan dan galat diteruskan', () async {
       final t = TulisAlumniPalsu()..galat['buat'] = const GalatBimbel(kode: 'permission-denied', pesan: 'Ditolak.');
-      await expectLater(simpanAlumni(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg)), throwsA(isA<GalatBimbel>()));
+      await expectLater(_simpan(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg)), throwsA(isA<GalatBimbel>()));
       expect(t.log, ['unggahFoto:alumniBaru1', 'buat:alumniBaru1', 'hapusFoto:alumni/alumniBaru1/foto-1.jpg']);
       expect(t.berkas, isEmpty);
+    });
+
+    test('tulisan tertunda: berkas barunya tetap ada, lalu dibersihkan hanya bila akhirnya ditolak (A-227)', () async {
+      for (final ditolak in [false, true]) {
+        final server = Completer<void>();
+        final t = TulisAlumniPalsu()..galat['buat'] = GalatTertunda(server.future);
+        final tertunda = <String>[];
+        final hasil = _simpan(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg), tertunda: () => tertunda.add('tertunda'));
+        await pumpEventQueue();
+        expect(tertunda, ['tertunda']);
+        expect(t.berkas, hasLength(1), reason: 'dokumen yang terkirim nanti menunjuk ke berkas ini');
+        if (ditolak) {
+          server.completeError(const GalatBimbel(kode: 'permission-denied', pesan: 'Ditolak.'));
+          await expectLater(hasil, throwsA(isA<GalatBimbel>().having((g) => g.kode, 'kode', 'permission-denied')));
+          expect(t.berkas, isEmpty);
+        } else {
+          server.complete();
+          expect((await hasil).id, 'alumniBaru1');
+          expect(t.berkas, hasLength(1));
+        }
+      }
     });
 
     test('hapus alumni: dokumen lalu berkas foto; gagal hapus berkas menjadi peringatan', () async {
