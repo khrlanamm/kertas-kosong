@@ -310,13 +310,18 @@ void main() {
       Future<Pasangan> buka(List<ProgramBimbel> daftar, Pengguna pengguna) =>
           pasangDaftar(tester, repo: FakeRepoBimbel()..isiProgramTerbit(daftar), sekarang: sekarangSeminar, pengguna: pengguna);
 
+      const suruhPindai = 'Pindai QR di layar panitia, atau ketik kodenya di halaman absen.';
+      const suruhTampilkan = 'Tampilkan QR dan kodenya kepada peserta lewat layar QR.';
       var p = await buka([seminarContoh()], admin);
       expect(_tombol('Absen'), findsNothing);
+      expect(find.text('Sampai 12.00 WIB. $suruhTampilkan'), findsOneWidget);
+      expect(find.textContaining('Pindai QR'), findsNothing, reason: 'akun admin tidak bisa absen di seminar asli');
       await ketuk(tester, _tombol('Buka layar QR'));
       expect(p.router.state.uri.toString(), '/admin/program/$idSeminar/qr');
 
       p = await buka([uji], admin);
       expect(_tombol('Buka layar QR'), findsNothing);
+      expect(find.textContaining(suruhPindai), findsOneWidget);
       await ketuk(tester, _tombol('Absen'));
       expect(p.router.state.uri.toString(), _keAbsen);
 
@@ -328,6 +333,17 @@ void main() {
       expect(dalam(idSeminar, 'Buka layar QR'), findsOneWidget);
       expect(dalam(idSeminar, 'Absen'), findsNothing);
       expect(dalam('seminar-2', 'Absen'), findsOneWidget);
+      // Campuran: satu kalimat tidak bisa benar untuk keduanya, jadi cukup tombol tiap barisnya.
+      expect(find.textContaining('Pindai QR'), findsNothing);
+      expect(find.textContaining('Tampilkan QR'), findsNothing);
+      expect(find.text('Sampai 12.00 WIB'), findsWidgets);
+
+      final asli = ProgramBimbel.dariMap('seminar-2', kasusSah('program').firstWhere((k) => k.nama == 'seminar dengan absen dibuka').data);
+      await buka([seminarContoh(), asli], admin);
+      expect(find.text(suruhTampilkan), findsOneWidget);
+      expect(find.textContaining('Pindai QR'), findsNothing);
+      await buka([seminarContoh(), asli], penggunaLengkap());
+      expect(find.text(suruhPindai), findsOneWidget);
 
       await buka([seminarContoh()], penggunaLengkap());
       expect(_tombol('Absen'), findsOneWidget);
