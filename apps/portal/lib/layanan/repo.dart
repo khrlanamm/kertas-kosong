@@ -233,13 +233,18 @@ class Repo {
   /// Pantau satu pengerjaan, supaya tambahan waktu dari admin langsung berlaku dan subtes yang dikumpulkan dari tab atau perangkat
   /// lain diketahui di sini. `null` berarti admin menghapus pengerjaan ini untuk diulang dari awal.
   ///
-  /// Data dari cache diabaikan, karena bisa berisi batas lama dari kunjungan sebelumnya.
-  Stream<KeadaanPengerjaan?> pantauBatas(String ujianId, String uid, String subtesId) =>
-      _pengerjaan(ujianId, uid, subtesId).snapshots().where((d) => !d.metadata.isFromCache).map((d) {
+  /// Data dari cache diabaikan, karena bisa berisi batas lama dari kunjungan sebelumnya. Bila isi dari server ternyata sama dengan
+  /// cache, kepastiannya hanya datang sebagai perubahan metadata, jadi perubahan itu diminta juga. Keadaan yang sama tidak disiarkan
+  /// ulang, karena setiap jawaban yang tersimpan mengubah dokumen ini.
+  Stream<KeadaanPengerjaan?> pantauBatas(String ujianId, String uid, String subtesId) => _pengerjaan(ujianId, uid, subtesId)
+      .snapshots(includeMetadataChanges: true)
+      .where((d) => !d.metadata.isFromCache)
+      .map<KeadaanPengerjaan?>((d) {
         final data = d.data();
         final batas = data?['batas'];
         return batas is Timestamp ? (batas: batas.toDate(), selesai: data?['selesai'] == true) : null;
-      });
+      })
+      .distinct();
 
   /// Simpan satu jawaban. `null` menghapus jawaban.
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) =>

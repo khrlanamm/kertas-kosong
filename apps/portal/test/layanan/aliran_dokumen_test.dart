@@ -89,9 +89,31 @@ class _Akun implements CollectionReference<Json> {
       i.memberName == #orderBy ? _Akun([...isi]..sort((a, b) => a.$2.compareTo(b.$2))) : super.noSuchMethod(i);
 }
 
+// Dokumen pengerjaan palsu untuk `Repo.pantauBatas`. Seperti Firestore, snapshot yang isinya sama dengan sebelumnya hanya dikirim
+// bila perubahan metadata diminta.
+// ignore: subtype_of_sealed_class
+class _Pengerjaan implements DocumentReference<Json> {
+  const _Pengerjaan(this.urutan);
+  final List<_Dok> urutan;
+  @override
+  Stream<DocumentSnapshot<Json>> snapshots({bool includeMetadataChanges = false, ListenSource source = ListenSource.defaultSource}) async* {
+    _Dok? lalu;
+    for (final d in urutan) {
+      if (includeMetadataChanges || lalu == null || lalu.exists != d.exists || !samaIsi(lalu.data(), d.data())) yield d;
+      lalu = d;
+    }
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Firestore implements FirebaseFirestore {
-  _Firestore(this.koleksi);
+  _Firestore(this.koleksi, {this.dokumen = const {}});
   final Map<String, CollectionReference<Json>> koleksi;
+  final Map<String, DocumentReference<Json>> dokumen;
+  @override
+  DocumentReference<Json> doc(String jalur) => dokumen[jalur] ?? (throw StateError(jalur));
   @override
   CollectionReference<Json> collection(String jalur) => koleksi[jalur] ?? (throw StateError(jalur));
   @override
@@ -187,6 +209,44 @@ void main() {
       await expectLater(
         periksa(_Sesi([baris('u1', uji: false)], luring: true)),
         throwsA(isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable')),
+      );
+    });
+  });
+
+  group('Repo.pantauBatas (A-227)', () {
+    final batas = DateTime.utc(2027, 4, 4, 3);
+    final diperpanjang = batas.add(const Duration(minutes: 10));
+    Json isi(DateTime batas, {Json jawaban = const {}, bool selesai = false}) =>
+        {'batas': Timestamp.fromDate(batas), 'selesai': selesai, 'jawaban': jawaban};
+    Future<List<(DateTime, bool)?>> pantau(List<_Dok> urutan) async => [
+      for (final k
+          in await Repo(
+            _Firestore(const {}, dokumen: {'sesi/u1_x/pengerjaan/pu': _Pengerjaan(urutan)}),
+            _Storage(),
+          ).pantauBatas('u1', 'x', 'pu').toList())
+        k == null ? null : (k.batas.toUtc(), k.selesai),
+    ];
+
+    test('isi dari server sama dengan cache kunjungan sebelumnya: batasnya tetap sampai', () async {
+      expect(await pantau([_Dok(isi(batas), cache: true), _Dok(isi(batas))]), [(batas, false)]);
+    });
+
+    test('batas lama dari cache diabaikan', () async {
+      expect(await pantau([_Dok(isi(batas), cache: true), _Dok(isi(diperpanjang))]), [(diperpanjang, false)]);
+      expect(await pantau([_Dok(isi(batas), cache: true)]), isEmpty);
+    });
+
+    test('jawaban yang tersimpan tidak menyiarkan ulang batas yang sama; tambahan waktu, selesai, dan ulang dari awal disiarkan', () async {
+      expect(
+        await pantau([
+          _Dok(isi(batas)),
+          _Dok(isi(batas, jawaban: {'s1': 'a'})),
+          _Dok(isi(batas, jawaban: {'s1': 'a'})),
+          _Dok(isi(diperpanjang)),
+          _Dok(isi(diperpanjang, selesai: true)),
+          _Dok(null),
+        ]),
+        [(batas, false), (diperpanjang, false), (diperpanjang, true), null],
       );
     });
   });
