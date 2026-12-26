@@ -437,10 +437,11 @@ List<String> galatPerubahanTerkunci(
     for (var i = 0; !rusak && i < pLama.length; i++) {
       if (pLama[i].intiTerkunci != pBaru[i].intiTerkunci) rusak = true;
     }
-    for (var i = pLama.length; !rusak && i < pBaru.length; i++) {
-      if (pBaru[i].wajib) rusak = true;
+    if (rusak) {
+      g.add('Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.');
+    } else if (pBaru.skip(pLama.length).any((p) => p.wajib)) {
+      g.add('Formulir sudah dijawab; pertanyaan baru tidak boleh wajib.');
     }
-    if (rusak) g.add('Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.');
   }
   if (!sasaranMeluas(lama.sasaran, sasaran)) g.add('Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.');
   return g;

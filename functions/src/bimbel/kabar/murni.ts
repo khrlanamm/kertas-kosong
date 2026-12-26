@@ -42,6 +42,7 @@ export const GALAT_JUDUL_PENDEK = `Judul kabar minimal ${BATAS.kabarJudulMin} ka
 export const GALAT_KELAS_SEMINAR = "Program seminar tidak punya kelas; kosongkan filter kelas.";
 export const GALAT_KELAS_TIDAK_ADA = "Kelas sasaran tidak ada di program ini.";
 export const GALAT_TERKUNCI_PERTANYAAN = "Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.";
+export const GALAT_TERKUNCI_WAJIB = "Formulir sudah dijawab; pertanyaan baru tidak boleh wajib.";
 export const GALAT_TERKUNCI_KABAR = "Kabar ini sudah dijawab; jenis, waktu mulai, dan syarat sertifikat tidak bisa diubah.";
 export const GALAT_SASARAN_SEMPIT = "Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.";
 export const GALAT_BELUM_TERBIT = "Kabar ini belum terbit.";
@@ -62,6 +63,7 @@ export const GALAT_NAMA_BERKAS = "Nama berkas tidak valid.";
 export const GALAT_BERKAS_TIDAK_ADA = "Berkas tidak ditemukan.";
 export const GALAT_PENERIMAAN_SEMINAR = "Program seminar hanya punya pesan penerimaan untuk peserta.";
 export const GALAT_PENERIMAAN_LEWAT_PENDAFTARAN = "Pesan penerimaan diubah dari langkah Pendaftaran.";
+export const GALAT_PENERIMAAN_KOSONG = "Tulis isi pesannya, misalnya tautan grup WhatsApp.";
 export const GALAT_JAWABAN_TIDAK_ADA = "Jawaban tidak ditemukan.";
 
 export const galatWajib = (label: string): string => `Pertanyaan "${label}" wajib diisi.`;
@@ -267,7 +269,7 @@ export function rencanaSimpan(
     }
   }
   for (let i = pLama.length; i < pBaru.length; i++) {
-    if ((pBaru[i] as PertanyaanKabar).wajib) return salah(GALAT_TERKUNCI_PERTANYAAN, "failed-precondition");
+    if ((pBaru[i] as PertanyaanKabar).wajib) return salah(GALAT_TERKUNCI_WAJIB, "failed-precondition");
   }
   if (!sasaranMeluas(sasaranDari(lama.sasaran), sasaran)) return salah(GALAT_SASARAN_SEMPIT, "failed-precondition");
   return { galat: null, isi: isiBaru };
@@ -301,7 +303,8 @@ export type HasilRencanaPenerimaan = { galat: GalatKabar; isi: null } | { galat:
  * Bentuk tersimpan pesan penerimaan (A-183) dari masukan yang sudah lolos skema: formulir berpopup, tanpa batas selesai,
  * bersasaran satu peran, mulai = waktu dibuat (tetap setelahnya). Kunci setelah dijawab sama dengan `rencanaSimpan`
  * (pertanyaan lama tetap, pertanyaan baru di akhir dan tidak wajib), jadi pengumuman yang sudah dikonfirmasi boleh
- * ditambah pertanyaan tidak wajib, tetapi formulir yang sudah dijawab tidak bisa kembali menjadi pengumuman.
+ * ditambah pertanyaan tidak wajib, tetapi formulir yang sudah dijawab tidak bisa kembali menjadi pengumuman. Pengumuman
+ * (tanpa pertanyaan) wajib berisi, karena popupnya hanya memuat judul, isi, dan tombol konfirmasi (A-217).
  */
 export function rencanaPenerimaan(
   m: MasukanKabarPenerimaanSimpan,
@@ -330,6 +333,7 @@ export function rencanaPenerimaan(
     lama,
   );
   if (r.galat !== null) return r;
+  if (m.pertanyaan.length === 0 && r.isi.isi === "") return { galat: { kode: "invalid-argument", pesan: GALAT_PENERIMAAN_KOSONG }, isi: null };
   const formulir: FormulirKabar = { ...(r.isi.formulir as FormulirKabar) };
   if (m.pertanyaan.length === 0 && m.labelKonfirmasi !== null) formulir.labelKonfirmasi = m.labelKonfirmasi.trim();
   return { galat: null, isi: { ...r.isi, formulir } };

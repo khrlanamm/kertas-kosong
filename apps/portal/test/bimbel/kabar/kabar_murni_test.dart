@@ -628,7 +628,10 @@ void main() {
         ['Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.'],
       );
       final tambahWajib = FormulirKabar(pertanyaan: [...f.pertanyaan, const PertanyaanKabar(id: 'baru', label: 'Baru', wajib: true)]);
-      expect(galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: tambahWajib, sasaran: const SasaranKabar()), hasLength(1));
+      expect(
+        galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: tambahWajib, sasaran: const SasaranKabar()),
+        ['Formulir sudah dijawab; pertanyaan baru tidak boleh wajib.'],
+      );
       final tambahOpsional = FormulirKabar(pertanyaan: [...f.pertanyaan, const PertanyaanKabar(id: 'baru', label: 'Baru')]);
       expect(galatPerubahanTerkunci(lama, jenis: JenisKabar.formulir, mulai: mulai, formulir: tambahOpsional, sasaran: const SasaranKabar()), isEmpty);
       expect(

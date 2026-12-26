@@ -85,6 +85,7 @@ describe("pesan galat persis kontrak (bagian 8.13)", () => {
     assert.equal(M.GALAT_KELAS_SEMINAR, "Program seminar tidak punya kelas; kosongkan filter kelas.");
     assert.equal(M.GALAT_KELAS_TIDAK_ADA, "Kelas sasaran tidak ada di program ini.");
     assert.equal(M.GALAT_TERKUNCI_PERTANYAAN, "Formulir sudah dijawab; pertanyaan tidak bisa dihapus atau diubah jenisnya.");
+    assert.equal(M.GALAT_TERKUNCI_WAJIB, "Formulir sudah dijawab; pertanyaan baru tidak boleh wajib.");
     assert.equal(M.GALAT_TERKUNCI_KABAR, "Kabar ini sudah dijawab; jenis, waktu mulai, dan syarat sertifikat tidak bisa diubah.");
     assert.equal(M.GALAT_SASARAN_SEMPIT, "Kabar ini sudah dijawab; sasarannya hanya bisa diperluas.");
     assert.equal(M.GALAT_BELUM_TERBIT, "Kabar ini belum terbit.");
@@ -95,6 +96,8 @@ describe("pesan galat persis kontrak (bagian 8.13)", () => {
     assert.equal(M.GALAT_BELUM_DIBUKA, "Formulir ini belum dibuka.");
     assert.equal(M.GALAT_DITUTUP, "Formulir ini sudah ditutup.");
     assert.equal(M.GALAT_BUKAN_SASARAN, "Formulir ini bukan untuk kamu.");
+    assert.equal(M.GALAT_BELUM_HADIR, "Survei ini hanya untuk peserta yang sudah tercatat hadir.");
+    assert.equal(M.GALAT_PENERIMAAN_KOSONG, "Tulis isi pesannya, misalnya tautan grup WhatsApp.");
     assert.equal(M.GALAT_PERTANYAAN_TIDAK_DIKENAL, "Jawaban memuat pertanyaan yang tidak ada di formulir ini.");
     assert.equal(M.GALAT_ISIAN_SALAH_JENIS, "Bentuk jawaban tidak sesuai jenis pertanyaannya.");
     assert.equal(M.GALAT_OPSI_TIDAK_DIKENAL, "Pilihan jawaban tidak dikenal.");
@@ -364,7 +367,8 @@ describe("rencanaSimpan", () => {
       galat(M.rencanaSimpan(ubahForm((f) => (f.pertanyaan[1].tampilJika = { id: "status", nilai: "tidak" })), programBimbel, lama), k, p);
       galat(M.rencanaSimpan(ubahForm((f) => f.pertanyaan[4].opsi.push({ id: "baru", label: "Baru" })), programBimbel, lama), k, p);
       galat(M.rencanaSimpan(ubahForm((f) => (f.pertanyaan[4].opsi[0].id = "ganti")), programBimbel, lama), k, p);
-      galat(M.rencanaSimpan(ubahForm((f) => f.pertanyaan.push(teks("tambah", "Tambahan", { wajib: true }))), programBimbel, lama), k, p);
+      // Pertanyaan baru yang wajib mendapat pesan sendiri: tidak ada pertanyaan yang dihapus atau diubah jenisnya (A-217).
+      galat(M.rencanaSimpan(ubahForm((f) => f.pertanyaan.push(teks("tambah", "Tambahan", { wajib: true }))), programBimbel, lama), k, M.GALAT_TERKUNCI_WAJIB);
     });
 
     test("terkunci: sasaran menyempit", () => {
@@ -674,6 +678,15 @@ describe("pesan penerimaan (A-183)", () => {
     galat(M.rencanaPenerimaan(masukan(), programBimbel, { sumber: "admin" }, T0), "failed-precondition", M.GALAT_PENERIMAAN_LEWAT_PENDAFTARAN);
   });
 
+  test("pengumuman tanpa isi ditolak; formulir boleh tanpa isi (A-217)", () => {
+    for (const isi of ["", "   ", "\n \n"]) galat(M.rencanaPenerimaan(masukan({ isi }), programBimbel, null, T0), "invalid-argument", M.GALAT_PENERIMAAN_KOSONG);
+    ok(M.rencanaPenerimaan(masukan({ isi: "", labelKonfirmasi: null, pertanyaan: [teks("saran", "Saran")] }), programBimbel, null, T0));
+    // Pesan lama yang sudah terlanjur kosong bisa diperbaiki, tetapi tidak bisa disimpan kosong lagi.
+    const lama = { sumber: "penerimaan", jenis: "formulir", isi: "", mulai: { toMillis: () => T0 }, jumlahJawaban: 0 };
+    galat(M.rencanaPenerimaan(masukan({ isi: "" }), programBimbel, lama, T0), "invalid-argument", M.GALAT_PENERIMAAN_KOSONG);
+    ok(M.rencanaPenerimaan(masukan(), programBimbel, lama, T0));
+  });
+
   test("sudah dikonfirmasi: boleh tambah pertanyaan tidak wajib, formulir yang dijawab tidak bisa kembali jadi pengumuman", () => {
     const lamaPengumuman = {
       sumber: "penerimaan",
@@ -687,7 +700,7 @@ describe("pesan penerimaan (A-183)", () => {
     galat(
       M.rencanaPenerimaan(masukan({ labelKonfirmasi: null, pertanyaan: [teks("saran", "Saran", { wajib: true })] }), programBimbel, lamaPengumuman, T0 + 1),
       "failed-precondition",
-      M.GALAT_TERKUNCI_PERTANYAAN,
+      M.GALAT_TERKUNCI_WAJIB,
     );
     const lamaFormulir = { ...lamaPengumuman, formulir: { pertanyaan: [{ ...teks("saran", "Saran"), keterangan: "", banyak: false, opsi: [], maks: 300, tampilJika: null }], syaratSertifikat: false } };
     galat(M.rencanaPenerimaan(masukan(), programBimbel, lamaFormulir, T0 + 1), "failed-precondition", M.GALAT_TERKUNCI_PERTANYAAN);

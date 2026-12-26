@@ -468,7 +468,7 @@ describe("jawab, ambilBerkas, hasil, dan kunci perubahan", () => {
     await galat(simpan({ formulir: { ...FORMULIR(), pertanyaan: FORMULIR().pertanyaan.slice(0, 4) } }), "failed-precondition", M.GALAT_TERKUNCI_PERTANYAAN);
     const wajibBaru = FORMULIR();
     wajibBaru.pertanyaan.push({ id: "baru", label: "Baru", jenis: "teks", wajib: true });
-    await galat(simpan({ formulir: wajibBaru }), "failed-precondition", M.GALAT_TERKUNCI_PERTANYAAN);
+    await galat(simpan({ formulir: wajibBaru }), "failed-precondition", M.GALAT_TERKUNCI_WAJIB);
     await galat(simpan({ sasaran: { peran: ["peserta"], kelas: [] }, judul: "x".repeat(3) }).then(() => simpan({ sasaran: { peran: ["peserta"], kelas: ["A"] } })), "failed-precondition", M.GALAT_SASARAN_SEMPIT);
     await galat(admin.panggil("kelolaKabar", { aksi: "hapus", programId: pid, id: ID }), "failed-precondition", M.GALAT_HAPUS_DIJAWAB);
     assert.ok(await baca(`program/${pid}/kabar/${ID}`));
@@ -870,6 +870,10 @@ describe("kelolaKabar.penerimaanSimpan: pesan penerimaan (A-183)", () => {
     await semaiSeminar(pid);
     const awal = await alur.akun("kb-terima-sem-awal");
     await semaiPendaftar(pid, awal.uid, { seminar: true });
+
+    // Pengumuman tanpa isi ditolak: popupnya hanya berisi ucapan dan tombol (A-217).
+    await galat(admin.panggil("kelolaKabar", masukanPenerimaan(pid, { isi: "  " })), "invalid-argument", M.GALAT_PENERIMAAN_KOSONG);
+    assert.equal(await baca(`program/${pid}/kabar/penerimaan-peserta`), undefined);
 
     const r = await admin.panggil("kelolaKabar", masukanPenerimaan(pid));
     assert.deepEqual(r, { id: "penerimaan-peserta", dibuat: true });
