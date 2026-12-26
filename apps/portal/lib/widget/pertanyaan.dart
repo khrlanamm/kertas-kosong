@@ -177,8 +177,9 @@ class IsianSkala5 extends StatelessWidget {
   /// Null = pilihan dikosongkan.
   final ValueChanged<String?> onPilih;
 
-  /// Label tanpa angka di depannya; angkanya sudah tampil di tombol.
-  static String _tanpaAngka(OpsiKabar o) => o.label.replaceFirst(RegExp(r'^\s*[1-5]\s*[-–.:)]\s*'), '');
+  /// Label opsi ke-[nomor] tanpa nomornya sendiri di depan; angkanya sudah tampil di tombol. Label boleh diubah admin, jadi angka
+  /// yang menjadi isinya ("1-2 jam", "1.5 jam") tetap utuh.
+  static String _tanpaAngka(OpsiKabar o, int nomor) => o.label.replaceFirst(RegExp('^\\s*$nomor\\s*[-–.:)](?!\\s*\\d)\\s*'), '');
 
   @override
   Widget build(BuildContext context) {
@@ -205,9 +206,9 @@ class IsianSkala5 extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(_tanpaAngka(opsi.first), style: kecil)),
+              Expanded(child: Text(_tanpaAngka(opsi.first, 1), style: kecil)),
               const SizedBox(width: Jarak.s2),
-              Expanded(child: Text(_tanpaAngka(opsi.last), style: kecil, textAlign: TextAlign.end)),
+              Expanded(child: Text(_tanpaAngka(opsi.last, opsi.length), style: kecil, textAlign: TextAlign.end)),
             ],
           ),
         ),
