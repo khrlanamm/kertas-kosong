@@ -10,6 +10,7 @@ import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/tentor/form_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/providers_tentor.dart' show PemilihBerkas;
 import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/tema.dart' show buatTema;
@@ -313,6 +314,65 @@ void main() {
             expect(tester.takeException(), isNull);
         }
         expect(u.penyimpan.percobaanBuat, hasLength(1));
+      }
+    });
+  });
+
+  group('Simpan ditolak: sebabnya terlihat dan terdengar (A-217)', () {
+    const periksa = 'Periksa lagi isian yang ditandai.';
+
+    /// Pesan [teks] tepat di atas tombol, di dalam layar, dan dibacakan pembaca layar.
+    void terlihat(WidgetTester tester, String teks) {
+      final pesan = find.text(teks).hitTestable();
+      expect(pesan, findsOneWidget, reason: teks);
+      expect(tester.getRect(pesan).bottom, lessThanOrEqualTo(tester.getRect(_simpan).top));
+      expect(
+        find.semantics.byPredicate((n) => n.label == teks && n.flagsCollection.isLiveRegion && !n.flagsCollection.isHidden),
+        findsOne,
+        reason: teks,
+      );
+    }
+
+    testWidgets('ponsel dengan papan ketik terbuka: isian yang salah dan jawaban server di atas tombol', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      final semantik = tester.ensureSemantics();
+      final galat = FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+      final u = await _buka(tester, atur: (p) => p.galatBuat = galat);
+      await _bukaForm(tester, 'Tambah tautan');
+      tester.view.physicalSize = const Size(390, 330);
+      await tunggu(tester);
+      expect(find.text(periksa), findsNothing, reason: 'belum pernah ditekan Simpan');
+      await tester.tap(_simpan);
+      await tunggu(tester);
+      terlihat(tester, periksa);
+      expect(u.penyimpan.percobaanBuat, isEmpty);
+
+      await _isi(tester, 'Judul materi', 'Latihan');
+      await _isi(tester, 'Tautan (https://...)', 'https://contoh.id/x');
+      expect(find.text(periksa), findsNothing);
+      // Gagang kursor kolom yang berfokus digambar di atas dialog, tepat di tempat pesannya.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.tap(_simpan);
+      await tunggu(tester, 4);
+      terlihat(tester, GalatBimbel.dari(galat).pesan);
+      expect(tester.takeException(), isNull);
+      semantik.dispose();
+    });
+
+    testWidgets('360x640 dengan teks 200%: tanpa luapan', (tester) async {
+      temaUji = buatTema();
+      addTearDown(() => temaUji = null);
+      await _buka(tester, lebar: 360, tinggi: 640, skala: 2);
+      for (final jenis in ['Tambah tautan', 'Tambah catatan']) {
+        await _bukaForm(tester, jenis);
+        await tester.tap(_simpan);
+        await tunggu(tester);
+        expect(find.text(periksa), findsOneWidget, reason: jenis);
+        expect(tester.takeException(), isNull, reason: jenis);
+        await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+        await tunggu(tester);
       }
     });
   });

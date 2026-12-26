@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -414,6 +416,112 @@ void main() {
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Rabu, 3 Maret 2027'), findsOneWidget);
       expect(aktif(tester, tombolSimpan), isTrue);
+    });
+
+    group('jawaban server hilang (A-201)', () {
+      const alasan = 'Bentrok dengan ujian sekolah.';
+      final baru = buatPertemuan(mulai: wib(3, 8), selesai: wib(3, 10));
+
+      /// Dialog A_pu_1 dengan tanggal baru 3 Maret dan alasannya terisi; server menjawab menurut [jawab] (galat ke-n).
+      Future<LingkunganUji> isi(WidgetTester tester, List<GalatBimbel> jawab, {List<DateTime?> tanggal = const []}) async {
+        final env = dasar();
+        var ke = 0;
+        env.fungsi.aturDengan(Kontrak.callableKelolaPresensi, (_) => throw jawab[ke++], aksi: Kontrak.aksiKelolaPresensiGeserJadwal);
+        env.tambahan.addAll(pemilih(tanggal: [DateTime.utc(2027, 3, 3), ...tanggal]));
+        await env.pasang(tester, lokasi: '/beranda');
+        await ketuk(tester, tombolGeser('A_pu_1'));
+        await ketuk(tester, find.text('Tanggal baru'));
+        await isiTeks(tester, find.byKey(const Key('geser-alasan')), alasan);
+        return env;
+      }
+
+      const hilang = GalatBimbel(kode: 'deadline-exceeded', pesan: GalatBimbel.pesanTakTerjangkau);
+      const sama = GalatBimbel(kode: 'failed-precondition', pesan: 'Jadwal baru sama dengan jadwal sekarang.');
+      int terkirim(LingkunganUji env) => env.presensi(Kontrak.aksiKelolaPresensiGeserJadwal).length;
+
+      testWidgets('jadwal yang ternyata tersimpan menutup dialog begitu tiba, tanpa kiriman kedua', (tester) async {
+        final env = await isi(tester, const [hilang]);
+        await ketuk(tester, tombolSimpan);
+        expect(find.byType(Dialog), findsOneWidget);
+        expect(find.textContaining('mungkin sudah tersimpan'), findsOneWidget);
+
+        env.repo.isiPertemuan(idProgramContoh, [baru, buatPertemuan(kelas: 'B')]);
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.text('Jadwal digeser.'), findsOneWidget);
+        expect(terkirim(env), 1);
+      });
+
+      testWidgets('jadwal yang tiba sebelum tenggatnya habis: dialog langsung tertutup, tanpa pesan "sama"', (tester) async {
+        final env = await isi(tester, const []);
+        final jawab = Completer<Map<String, Object?>>();
+        env.fungsi.aturDengan(Kontrak.callableKelolaPresensi, (_) => jawab.future, aksi: Kontrak.aksiKelolaPresensiGeserJadwal);
+        await tester.tap(tombolSimpan);
+        await tester.pump();
+        env.repo.isiPertemuan(idProgramContoh, [baru, buatPertemuan(kelas: 'B')]);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Jadwal sekarang: Rabu, 3 Maret 2027, 08.00 sampai 10.00\u00a0WIB'), findsOneWidget);
+        expect(find.byKey(const Key('geser-galat-waktu')), findsNothing);
+        jawab.completeError(hilang);
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.text('Jadwal digeser.'), findsOneWidget);
+      });
+
+      testWidgets('kiriman ulang yang ditolak karena jadwalnya sudah sama dianggap berhasil', (tester) async {
+        final env = await isi(tester, const [hilang, sama]);
+        await ketuk(tester, tombolSimpan);
+        await ketuk(tester, tombolSimpan);
+        expect(terkirim(env), 2);
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.text('Jadwal digeser.'), findsOneWidget);
+      });
+
+      testWidgets('ditolak "sama" untuk waktu yang tidak pernah hilang jawabannya tetap galat', (tester) async {
+        final env = await isi(tester, const [hilang, sama], tanggal: [DateTime.utc(2027, 3, 4)]);
+        await ketuk(tester, tombolSimpan);
+        await ketuk(tester, find.text('Tanggal baru'));
+        expect(find.textContaining('mungkin sudah tersimpan'), findsNothing);
+        await ketuk(tester, tombolSimpan);
+        expect(terkirim(env), 2);
+        expect(find.byType(Dialog), findsOneWidget);
+        expect(find.text('Jadwal baru sama dengan jadwal sekarang.'), findsOneWidget);
+      });
+
+      testWidgets('pertanyaan Batal tidak menyebutnya belum disimpan, dan jawaban yang tiba selagi bertanya menutup keduanya', (tester) async {
+        final env = await isi(tester, const [hilang]);
+        await ketuk(tester, tombolSimpan);
+        await ketuk(tester, find.text('Batal'));
+        expect(find.text('Buang perubahan?'), findsOneWidget);
+        expect(find.text('Jadwal baru dan alasannya belum disimpan.'), findsNothing);
+        expect(find.text('Jadwal baru mungkin sudah tersimpan. Periksa jadwalnya di kartu pertemuan sesudah dialog ini ditutup.'), findsOneWidget);
+        env.repo.isiPertemuan(idProgramContoh, [baru, buatPertemuan(kelas: 'B')]);
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Jadwal digeser.'), findsOneWidget);
+      });
+    });
+
+    testWidgets('"Jadwal sekarang" mengikuti pertemuan terbaru yang digeser orang lain (A-201)', (tester) async {
+      final env = dasar();
+      env.tambahan.addAll(pemilih(tanggal: [DateTime.utc(2027, 3, 5)]));
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, tombolGeser('A_pu_1'));
+      env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(mulai: wib(3, 13), selesai: wib(3, 15)), buatPertemuan(kelas: 'B')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal sekarang: Rabu, 3 Maret 2027, 13.00 sampai 15.00\u00a0WIB'), findsOneWidget);
+      expect(isian('Tanggal baru', 'Rabu, 3 Maret 2027'), findsOneWidget, reason: 'isian yang belum disentuh ikut');
+      expect(isian('Jam mulai (WIB)', '13.00'), findsOneWidget);
+
+      // Isian yang sudah diubah tidak ditimpa.
+      await ketuk(tester, find.text('Tanggal baru'));
+      env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(mulai: wib(4, 9), selesai: wib(4, 11)), buatPertemuan(kelas: 'B')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal sekarang: Kamis, 4 Maret 2027, 09.00 sampai 11.00\u00a0WIB'), findsOneWidget);
+      expect(isian('Tanggal baru', 'Jumat, 5 Maret 2027'), findsOneWidget);
+      expect(isian('Jam mulai (WIB)', '13.00'), findsOneWidget);
     });
 
     testWidgets('riwayat sudah ${Kontrak.batasRiwayatJadwalMaks}: dialog menjelaskan dan tidak bisa disimpan', (tester) async {

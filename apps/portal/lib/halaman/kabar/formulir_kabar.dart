@@ -389,15 +389,15 @@ class DialogInfoKabar extends ConsumerWidget {
   }
 
   void _mengerti(BuildContext context, WidgetRef ref) {
-    final kunci = butir.kabar.kunciBacaan;
+    final k = butir.kabar;
     final uid = ref.read(uidAktifProvider);
     final bacaan = ref.read(bacaanKabarProvider);
     final repo = ref.read(repoBimbelProvider);
-    ref.read(kabarDitundaProvider.notifier).tunda(kunci);
+    ref.read(kabarDitundaProvider.notifier).tunda(k.kunciTerbit);
     Navigator.of(context).pop();
     // Bacaan yang belum termuat tidak ditimpa (daftar konfirmasi lama bisa hilang); popup cukup ditunda selama sesi ini.
     if (uid == null || !bacaan.hasValue) return;
-    unawaited(konfirmasiKabar(repo, uid, bacaan.value, kunci).catchError((Object _) {}));
+    unawaited(konfirmasiKabar(repo, uid, bacaan.value, k).catchError((Object _) {}));
   }
 
   @override

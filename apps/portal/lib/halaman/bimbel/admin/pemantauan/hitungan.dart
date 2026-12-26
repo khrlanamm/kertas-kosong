@@ -99,7 +99,7 @@ String csvPertemuan(ProgramBimbel program, List<Pertemuan> daftar, Map<String, H
       p.judul,
       p.mulai == null ? '' : waktuCsv(p.mulai!),
       p.selesai == null ? '' : waktuCsv(p.selesai!),
-      p.status(sekarang).label,
+      statusTampil(p, sekarang).label,
       absenPernahDibuka(p) ? 'Ya' : 'Tidak',
       h == null ? '' : teksJumlah(h.hadir, terpotong: h.terpotong),
       h?.lintas,
@@ -109,9 +109,9 @@ String csvPertemuan(ProgramBimbel program, List<Pertemuan> daftar, Map<String, H
   return barisCsvBerangka([kepala, ...baris]);
 }
 
-/// CSV kehadiran per peserta per pertemuan. [absen] per id pertemuan; [namaPapan] dari `skor` (nama tampil sesuai program; peserta
-/// tanpa skor tampil "(tanpa nama)"). Yang tidak ada di [identitas] sudah bukan peserta: tiga kolom pengenalnya kosong. Urutan:
-/// pertemuan menurut [daftar], lalu waktu absen, lalu nama (nama lengkap bila ada).
+/// CSV kehadiran per peserta per pertemuan. [absen] per id pertemuan; [namaPapan] dari `skor` (nama tampil sesuai program), yang tidak
+/// ada di sana tampil "(tanpa nama)". Yang tidak ada di [identitas] tidak punya pendaftaran yang terbaca: tiga kolom pengenalnya
+/// kosong. Urutan: pertemuan menurut [daftar], lalu waktu absen, lalu nama (nama lengkap bila ada).
 String csvKehadiranPeserta(
   ProgramBimbel program,
   List<Pertemuan> daftar,

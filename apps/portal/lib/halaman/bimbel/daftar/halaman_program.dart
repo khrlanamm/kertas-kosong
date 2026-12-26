@@ -6,7 +6,7 @@ import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/model.dart' show StatusPendaftar;
-import '../../../data/providers.dart' show penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -98,7 +98,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
             ),
       data: (p) {
         if (p == null) return tidakAda();
-        final sayaAsync = ref.watch(pendaftarSayaProvider(p.id));
+        final sayaAsync = ref.watch(pendaftarSayaProvider(p.id)).akunIni;
         final saya = sayaAsync.value;
         final aksiBawah = MediaQuery.sizeOf(context).width < 600 ? _aksiMenempel(context, p, saya, sekarang) : null;
         return Scaffold(

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../../../../data/bimbel/kontrak.dart';
 import '../../../../data/bimbel/model_kabar.dart';
 import '../../../../data/bimbel/model_program.dart' show PeranProgram;
@@ -31,6 +33,11 @@ const List<OpsiKabar> opsiSkala5 = [
   OpsiKabar(id: 'skala4', label: '4 - Baik'),
   OpsiKabar(id: 'skala5', label: '5 - Sangat baik'),
 ];
+
+/// [opsi] belum ditulis sendiri oleh admin: semua labelnya kosong, atau tepat salah satu susunan siap pakai. Selain itu admin
+/// ditanya dulu sebelum opsinya diganti.
+bool opsiSiapPakai(List<OpsiKabar> opsi) =>
+    opsi.every((o) => o.label.trim().isEmpty) || [opsiYaTidak, opsiYaMungkinTidak, opsiSkala5].any((siap) => listEquals(siap, opsi));
 
 /// [p] menjadi pertanyaan pilihan tunggal dengan opsi [opsiSkala5] (jenis lain diubah ke pilihan lebih dulu).
 PertanyaanKabar jadikanSkala5(PertanyaanKabar p) => gantiJenisPertanyaan(p, JenisPertanyaan.pilihan).salin(banyak: false, opsi: opsiSkala5);
@@ -82,23 +89,6 @@ PertanyaanKabar gantiJenisPertanyaan(PertanyaanKabar p, JenisPertanyaan jenis) =
   maks: jenis == JenisPertanyaan.teks ? (p.maks ?? Kontrak.batasKabarTeksBawaan) : null,
   tampilJika: p.tampilJika,
 );
-
-/// Rapikan pertanyaan setelah urutan atau jenis berubah: syarat tampil yang rujukannya tidak lagi sah (bukan pertanyaan
-/// pilihan sebelumnya yang tidak bersyarat, atau opsinya hilang) dibuang.
-List<PertanyaanKabar> rapikanSyaratTampil(List<PertanyaanKabar> pertanyaan) {
-  final hasil = <PertanyaanKabar>[];
-  for (final p in pertanyaan) {
-    final t = p.tampilJika;
-    if (t == null) {
-      hasil.add(p);
-      continue;
-    }
-    final rujukan = hasil.where((q) => q.id == t.id).firstOrNull;
-    final sah = rujukan != null && rujukan.jenis == JenisPertanyaan.pilihan && !rujukan.bersyarat && rujukan.opsi.any((o) => o.id == t.nilai);
-    hasil.add(sah ? p : p.salin(hapusTampilJika: true));
-  }
-  return hasil;
-}
 
 /// Formulir yang dikirim: label, keterangan, dan label opsi dipangkas; syarat sertifikat tetap seperti tersimpan.
 FormulirKabar formulirKirim(List<PertanyaanKabar> pertanyaan, {bool syaratSertifikat = false}) => FormulirKabar(

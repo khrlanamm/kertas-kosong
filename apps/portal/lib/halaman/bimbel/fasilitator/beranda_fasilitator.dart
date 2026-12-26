@@ -22,16 +22,26 @@ import 'penyedia_fasilitator.dart' show slotDari;
 /// Lebar mulai dari mana kartu pertemuan tampil dua kolom.
 const double lebarDuaKolomBeranda = 760;
 
-/// Pertemuan hari ini dan sesudahnya dulu menurut waktu mulai (yang belum berjadwal terakhir), lalu pertemuan hari-hari
-/// sebelumnya dari yang paling baru. Di ponsel satu kartu setinggi layar: tanpa ini kelas yang sedang berlangsung berada di
-/// bawah semua kelas yang sudah lewat.
+/// Urutan kartu beranda, empat kelompok: yang absennya terbuka atau yang hari ini dan belum selesai; yang selesai hari ini
+/// (fasilitator masih memasang rekaman dan memeriksa kehadirannya); yang akan datang, dengan yang belum berjadwal terakhir; lalu
+/// pertemuan hari-hari sebelumnya. Yang sudah selesai urut dari yang paling baru, yang lain menurut waktu mulai. Di ponsel satu
+/// kartu setinggi layar: tanpa ini kelas yang sedang berlangsung berada di bawah kelas yang sudah selesai.
 int urutPertemuanBeranda(Pertemuan a, Pertemuan b, DateTime sekarang) {
   final hariIni = dariWib(keWib(sekarang), const TimeOfDay(hour: 0, minute: 0));
-  bool lewat(Pertemuan p) => (p.selesai ?? p.mulai)?.isBefore(hariIni) ?? false;
-  final la = lewat(a);
-  final lb = lewat(b);
-  if (la != lb) return la ? 1 : -1;
-  return la ? _urutJadwal(b, a) : _urutJadwal(a, b);
+  final besok = hariIni.add(const Duration(days: 1));
+  int kelompok(Pertemuan p) {
+    if (p.absenTerbuka(sekarang)) return 0;
+    final mulai = p.mulai;
+    if (mulai == null) return 2;
+    final akhir = p.selesai ?? mulai;
+    if (akhir.isBefore(hariIni)) return 3;
+    if (!sekarang.isBefore(akhir)) return 1;
+    return mulai.isBefore(besok) ? 0 : 2;
+  }
+
+  final (ka, kb) = (kelompok(a), kelompok(b));
+  if (ka != kb) return ka.compareTo(kb);
+  return ka.isEven ? _urutJadwal(a, b) : _urutJadwal(b, a);
 }
 
 /// Urut menurut waktu mulai (yang belum berjadwal terakhir), lalu id: fasilitator memeriksa pertemuan sesuai urutan harinya,

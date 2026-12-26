@@ -72,6 +72,14 @@ void main() {
       expect(statusTampil(terbuka, _mulai.add(const Duration(minutes: 1))), StatusTampil.absenTerbuka);
     });
 
+    test('program yang sudah berakhir: absen yang masih terbuka tidak disebut terbuka (A-217)', () {
+      final terbuka = _p(mulai: _mulai, selesai: _selesai, absen: true, absenSampai: _selesai.add(const Duration(hours: 1)));
+      expect(statusTampil(terbuka, _mulai, programAktif: false), StatusTampil.berlangsung);
+      expect(statusTampil(terbuka, _selesai, programAktif: false), StatusTampil.selesai);
+      expect(statusTampil(terbuka, _mulai.subtract(const Duration(minutes: 1)), programAktif: false), StatusTampil.terjadwal);
+      expect(statusTampil(_p(), _mulai, programAktif: false), StatusTampil.belumDijadwalkan);
+    });
+
     test('setiap status punya label dan ikon berbeda (tidak hanya warna)', () {
       expect({for (final s in StatusTampil.values) s.label}, hasLength(StatusTampil.values.length));
       expect({for (final s in StatusTampil.values) s.ikon}, hasLength(StatusTampil.values.length));

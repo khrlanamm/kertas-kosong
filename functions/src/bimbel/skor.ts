@@ -134,7 +134,10 @@ export function skorBerubah(dokumen: DokumenSkor, skorLama: DocumentData | null)
 
 /** Opsi `bangunSkorUntuk`. */
 export interface OpsiBangunSkor {
-  /** Tulis skor nol bila uid tidak punya apa-apa dan skor belum ada (bawaan: tidak). */
+  /**
+   * Tulis skor nol bila uid belum punya poin dan skornya belum ada. Bawaan: hanya untuk orang yang pernah mengirim abstrak,
+   * berapa pun yang sudah ditolak, karena daftar tinjauan memakai nama tampil dari `skor` (A-217).
+   */
   buatBilaKosong?: boolean;
   /** Data program yang sudah dibaca pemanggil (menghemat satu bacaan). */
   program?: DocumentData;
@@ -236,7 +239,7 @@ export async function siapkanSkor(
     tampilNama: typeof program.tampilNama === "string" ? program.tampilNama : null,
     sumber,
     skorLama,
-    buatBilaKosong: opsi.buatBilaKosong,
+    buatBilaKosong: opsi.buatBilaKosong === true || !snapAbstrak.empty,
   });
   return { ref: refSkor, skorLama, hasil, berubah: hasil.aksi === "tulis" && skorBerubah(hasil.dokumen, skorLama) };
 }

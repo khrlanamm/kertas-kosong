@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kelas.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
+import 'package:portal/data/bimbel/providers_bimbel.dart' show pembacaPendaftarDitolakProvider;
 import 'package:portal/halaman/bimbel/admin/langkah_pemantauan.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/baris_pertemuan.dart';
 import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart';
@@ -12,11 +14,13 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 
 import '../bantu/bantu_csv.dart';
+import '../bantu/bantu_siklus.dart' show PembacaDitolakPalsu, PenjagaPendengar;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
+import '../rute/bantu_rute.dart' show RiwayatPeramban;
 import 'pendaftar/bantu_seleksi.dart' show buatPeserta;
 
 // Tes langkah Pemantauan: hitungan kesiapan, tabel kehadiran (memuat malas, saring, CSV), reset kunci percobaan, keadaan
@@ -101,10 +105,18 @@ class _Unduhan {
   List<String> baris(int i) => berkas[i].isi.split('\n');
 }
 
+/// Pembaca pendaftar yang ditolak, berisi [daftar].
+PembacaDitolakPalsu _ditolak(List<PendaftarProgram> daftar) {
+  final p = PembacaDitolakPalsu(PenjagaPendengar()..akunMasuk = true)..isi(_pid, daftar);
+  addTearDown(p.tutup);
+  return p;
+}
+
 Future<GoRouter> _pasang(
   WidgetTester tester, {
   required FakeRepoBimbel repo,
   FakeFungsiBimbel? fungsi,
+  PembacaDitolakPalsu? ditolak,
   _Unduhan? unduhan,
   double lebar = 390,
   double tinggi = 844,
@@ -115,10 +127,15 @@ Future<GoRouter> _pasang(
 }) async {
   aturLayar(tester, lebar, tinggi);
   addTearDown(repo.tutup);
+  final pembacaDitolak = ditolak ?? _ditolak(const []);
+  // Seperti di `rute.dart`: Pemantauan ada di navigator cangkang admin, layar QR dan halaman pertemuan di atas cangkang itu.
   final router = GoRouter(
     initialLocation: '/uji',
     routes: [
-      GoRoute(path: '/uji', builder: (context, state) => const Scaffold(body: LangkahPemantauan(programId: _pid))),
+      ShellRoute(
+        builder: (context, state, child) => child,
+        routes: [GoRoute(path: '/uji', builder: (context, state) => const Scaffold(body: LangkahPemantauan(programId: _pid)))],
+      ),
       GoRoute(path: '/pertemuan/:p/:s', builder: (context, state) => Scaffold(body: Text('Pertemuan palsu ${state.pathParameters['s']}'))),
       GoRoute(path: '/pertemuan/:p/:s/qr', builder: (context, state) => Scaffold(body: Text('Layar QR palsu ${state.pathParameters['s']}'))),
     ],
@@ -129,6 +146,7 @@ Future<GoRouter> _pasang(
       key: UniqueKey(),
       overrides: [
         ...overrideBimbel(repo: repo, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uidAdminContoh, sekarang: sekarang ?? _sekarang),
+        pembacaPendaftarDitolakProvider.overrideWithValue(pembacaDitolak),
         if (unduhan != null) pengunduhProvider.overrideWithValue(unduhan.panggil),
       ],
       child: MaterialApp.router(
@@ -349,6 +367,12 @@ void main() {
         await _pasang(tester, repo: repo, sekarang: lusa);
         expect(find.textContaining('Meet belum ada'), findsNothing);
         expect(find.text('Belum lengkap (2)'), findsOneWidget);
+
+        // Ditandai selesai sebelum pertemuan terakhirnya: semua tautan Meet sudah dihapus otomatis.
+        final selesai = _repo(meet: const [])..isiProgram(_pid, programUbah(timpa: {'status': 'selesai'}));
+        await _pasang(tester, repo: selesai, sekarang: lusa);
+        expect(find.textContaining('Meet belum ada'), findsNothing);
+        expect(find.text('Belum lengkap (2)'), findsOneWidget, reason: 'A_pu_2 yang belum mulai tidak ikut dihitung');
       });
     });
 
@@ -431,26 +455,42 @@ void main() {
         expect(find.text('Pertemuan palsu B_pu_2'), findsOneWidget);
       });
 
-      testWidgets('kembali dari layar QR memuat ulang hitungan yang sudah tampil, dan hanya itu', (tester) async {
-        final repo = _repo()..gagal(KunciRepo.absenPertemuan(_pid, 'B_pu_1'), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
-        final router = await _pasang(tester, repo: repo);
-        Future<void> pulangPergi(String id) async {
-          await ketuk(tester, tombolDi(id, 'Buka layar QR'));
-          repo
-            ..isiAbsenPertemuan(_pid, 'A_pu_1', [_absen('A_pu_1', 'u1')])
-            ..isiAbsenPertemuan(_pid, 'B_pu_1', [_absen('B_pu_1', 'u1')]);
+      for (final lewatBrowser in [false, true]) {
+        testWidgets('kembali dari layar QR ${lewatBrowser ? 'lewat Back browser' : 'lewat panah kembali'} memuat ulang hitungan yang sudah tampil, dan hanya itu', (tester) async {
+          final riwayat = RiwayatPeramban(tester);
+          final repo = _repo()..gagal(KunciRepo.absenPertemuan(_pid, 'B_pu_1'), GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.'));
+          final router = await _pasang(tester, repo: repo);
+          Future<void> pulangPergi(String id) async {
+            await ketuk(tester, tombolDi(id, 'Buka layar QR'));
+            expect(find.text('Layar QR palsu $id'), findsOneWidget);
+            repo
+              ..isiAbsenPertemuan(_pid, 'A_pu_1', [_absen('A_pu_1', 'u1')])
+              ..isiAbsenPertemuan(_pid, 'B_pu_1', [_absen('B_pu_1', 'u1')]);
+            if (lewatBrowser) {
+              await riwayat.kembali(router);
+            } else {
+              router.pop();
+            }
+            await tester.pumpAndSettle();
+            expect(find.text('Layar QR palsu $id'), findsNothing);
+          }
+
+          await _buka(tester, 'A_pu_1');
+          await _buka(tester, 'B_pu_1');
+          expect(find.text('Hadir 3 · Lintas kelas 1 · Manual 1'), findsOneWidget);
+          await pulangPergi('A_pu_1');
+          expect(find.text('Hadir 1 · Lintas kelas 0 · Manual 0'), findsOneWidget);
+          await pulangPergi('B_pu_1');
+          expect(find.text('Hitungan gagal dimuat'), findsOneWidget, reason: 'yang gagal menunggu Coba lagi');
+
+          // Perubahan sesudah itu tidak dibaca sendiri: hanya sepulang dari layar QR.
+          repo.isiAbsenPertemuan(_pid, 'A_pu_1', const []);
+          await ketuk(tester, tombolDi('A_pu_1', 'Lihat pertemuan'));
           router.pop();
           await tester.pumpAndSettle();
-        }
-
-        await _buka(tester, 'A_pu_1');
-        await _buka(tester, 'B_pu_1');
-        expect(find.text('Hadir 3 · Lintas kelas 1 · Manual 1'), findsOneWidget);
-        await pulangPergi('A_pu_1');
-        expect(find.text('Hadir 1 · Lintas kelas 0 · Manual 0'), findsOneWidget);
-        await pulangPergi('B_pu_1');
-        expect(find.text('Hitungan gagal dimuat'), findsOneWidget, reason: 'yang gagal menunggu Coba lagi');
-      });
+          expect(find.text('Hadir 1 · Lintas kelas 0 · Manual 0'), findsOneWidget);
+        });
+      }
     });
 
     testWidgets('lebih dari 300 absen: hitungan ditandai terpotong', (tester) async {
@@ -507,7 +547,7 @@ void main() {
     testWidgets('Unduh CSV kehadiran: per peserta per pertemuan dengan identitas, waktu yang bisa diurutkan, dan sel berbahaya diberi tanda petik', (tester) async {
       final unduh = _Unduhan();
       final repo = _repo()
-        ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30), _skor('u2', '=HYPERLINK("x")', 20), _skor('u3', 'Siti A.', 10)])
+        ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30), _skor('u2', '=HYPERLINK("x")', 20)])
         ..isiPendaftarProgram(_pid, [
           buatPeserta('u1', nama: 'Siti Aminah', status: 'diterima', kelas: 'A', sekolah: 'SMAN 1 Contoh'),
           buatPeserta('u2', nama: '=HYPERLINK("x")', status: 'diterima', kelas: 'B'),
@@ -526,9 +566,43 @@ void main() {
       // Catatan absen kelas tidak menyimpan apakah orangnya memindai QR atau mengetik kode.
       expect(baris[1], 'A;Penalaran Umum;1;Siti Aminah;u1@contoh.id;SMAN 1 Contoh;Siti A.;A;Tidak;QR atau kode;2027-03-01 12:01;10;0');
       expect(baris[2], contains(';"\'=HYPERLINK(""x"")";u2@contoh.id;SMA Contoh 1;"\'=HYPERLINK(""x"")";B;Ya;QR atau kode;'));
-      expect(baris[3], 'A;Penalaran Umum;1;;;;Siti A.;A;Tidak;Dicatat panitia;2027-03-01 12:03;10;0', reason: 'bukan peserta diterima lagi: nama papannya saja');
+      expect(
+        baris[3],
+        'A;Penalaran Umum;1;Siti Anjani;u3@contoh.id;SMA Contoh 1;Bukan peserta lagi;A;Tidak;Dicatat panitia;2027-03-01 12:03;10;0',
+        reason: 'kembali menunggu, jadi skornya sudah dihapus server',
+      );
       expect(baris[4], contains('Pengetahuan dan Pemahaman Umum;1;Siti Aminah;'));
       expect(baris.join('\n'), isNot(contains('uid')), reason: 'uid tidak ikut diekspor');
+    });
+
+    testWidgets('yang ditolak sesudah hadir tetap bernama lengkap; daftar yang ditolak hanya dibaca bila ada yang belum dikenal (A-217)', (tester) async {
+      final unduh = _Unduhan();
+      final ditolak = _ditolak([buatPeserta('u3', nama: 'Siti Anjani', status: 'ditolak'), buatPeserta('u9', nama: 'Tidak Pernah Hadir', status: 'ditolak')]);
+      final repo = _repo()
+        ..isiPeringkat(_pid, [_skor('u1', 'Siti A.', 30), _skor('u2', 'Budi S.', 20)])
+        ..isiPendaftarProgram(_pid, [
+          buatPeserta('u1', nama: 'Siti Aminah', status: 'diterima', kelas: 'A'),
+          buatPeserta('u2', nama: 'Budi Santoso', status: 'diterima', kelas: 'B'),
+        ]);
+      await _pasang(tester, repo: repo, ditolak: ditolak, unduhan: unduh);
+      await ketuk(tester, _tombol('Unduh CSV kehadiran'));
+      List<(String?, String?, String?)> isi(int i) => [for (final b in petaCsv(unduh.berkas[i].isi)) (b['Nama lengkap'], b['Email'], b['Nama di papan'])];
+      const anjani = ('Siti Anjani', 'u3@contoh.id', 'Bukan peserta lagi');
+      expect(isi(0), [
+        ('Siti Aminah', 'u1@contoh.id', 'Siti A.'),
+        ('Budi Santoso', 'u2@contoh.id', 'Budi S.'),
+        anjani,
+        ('Siti Aminah', 'u1@contoh.id', 'Siti A.'),
+      ]);
+      expect(ditolak.penjaga.dibuka, ['ditolak:$_pid']);
+
+      // Semua yang hadir sudah dikenal: tanpa pembacaan tambahan.
+      repo.isiPendaftarProgram(_pid, [
+        for (final (i, nama) in const ['Siti Aminah', 'Budi Santoso', 'Siti Anjani'].indexed) buatPeserta('u${i + 1}', nama: nama, status: 'diterima', kelas: 'A'),
+      ]);
+      await ketuk(tester, _tombol('Unduh CSV kehadiran'));
+      expect(isi(1)[2], ('Siti Anjani', 'u3@contoh.id', '(tanpa nama)'), reason: 'diterima lagi, skornya belum dihitung ulang');
+      expect(ditolak.penjaga.dibuka, hasLength(1));
     });
 
     testWidgets('nama lengkap yang gagal dimuat: kehadiran tetap diunduh dengan nama papan, dan admin diberi tahu', (tester) async {

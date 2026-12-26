@@ -116,8 +116,8 @@ class _PenjagaKabarState extends ConsumerState<PenjagaKabar> {
     if (!mounted) return;
     // Formulir yang ditutup dengan Nanti, formulir yang baru terkirim (jawabannya belum tentu sudah terbaca), dan info yang
     // baru dikonfirmasi tidak ditampilkan lagi selama sesi ini. Lewati semua juga menahan popup lain yang antre saat ini.
-    final ditunda = ref.read(kabarDitundaProvider.notifier)..tunda(antrean.first.kabar.kunciBacaan);
-    if (lewatiSemua) ditunda.tundaSemua([for (final b in ref.read(keadaanKabarProvider).value?.antreanPopup() ?? antrean) b.kabar.kunciBacaan]);
+    final ditunda = ref.read(kabarDitundaProvider.notifier)..tunda(antrean.first.kabar.kunciTerbit);
+    if (lewatiSemua) ditunda.tundaSemua([for (final b in ref.read(keadaanKabarProvider).value?.antreanPopup() ?? antrean) b.kabar.kunciTerbit]);
     _jadwalkan();
   }
 

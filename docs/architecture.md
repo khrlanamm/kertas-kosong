@@ -168,7 +168,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `hitungUlangSkor` | callable | 300 | 512MiB | bawaan | 1 | 3 | 0 | admin membangun ulang skor peringkat program (berhalaman) |
 | `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
 | `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |
-| `kelolaKabar` | callable | 120 | 512MiB | 1 | 20 | 10 | 0 | admin mengelola kabar, formulir, dan sertifikat; anggota menjawab formulir dan mengambil berkas jawabannya; pemegang membuka sertifikatnya |
+| `kelolaKabar` | callable | 120 | 512MiB | 1 | 10 | 10 | 0 | admin mengelola kabar, formulir, dan sertifikat; anggota menjawab formulir dan mengambil berkas jawabannya; pemegang membuka sertifikatnya |
 | `kelolaPendaftar` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin memutuskan pendaftar, membagi kelas, dan mengatur slot |
 | `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin, kampanye poin; absen seminar (admin) |
 | `kelolaProgram` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin membuat, mengubah, menyalin, dan menjadwalkan program |
@@ -307,7 +307,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 ### Kabar dan formulir
 
 1. Admin menulis kabar lewat `kelolaKabar` aksi `simpan` (draf), lalu `terbit`. Kabar program bisa berupa info atau formulir, dengan sasaran peran dan kelas; kabar umum (`kabar/{id}`) hanya info untuk semua akun.
-2. Portal membaca kabar terbit (`limit` 100), menyaring sasaran dan waktu tayang di layar, menampilkan lonceng dengan jumlah kabar sejak `bacaanKabar.terakhirDilihat`, dan menampilkan kabar `popup` sekali sampai dikonfirmasi (`bacaanKabar.dikonfirmasi`).
+2. Portal membaca kabar terbit (`limit` 100), menyaring sasaran dan waktu tayang di layar, menampilkan lonceng dengan jumlah kabar sejak `bacaanKabar.terakhirDilihat` (kabar yang terbit sebelum orangnya diterima dihitung sejak ia diterima), dan menampilkan kabar `popup` sekali per terbitan sampai dikonfirmasi (`bacaanKabar.dikonfirmasi`).
 3. Anggota diterima mengisi formulir lewat aksi `jawab` selama terbuka. Berkas (PDF atau gambar, paling besar 2 MB) dikirim sebagai base64 dan ditulis server ke berkas baru `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` sebelum transaksi. Transaksi membaca ulang kabarnya dan menolak kiriman bila formulir baru saja diubah. Berkas lama yang diganti baru dihapus setelah jawaban tersimpan, dan transaksi yang gagal hanya membuang berkas baru, jadi berkas yang dirujuk jawaban tidak pernah hilang. Jawaban boleh diubah sampai formulir ditutup.
 4. Admin melihat rekap (`hasil`: jawaban beserta daftar yang belum menjawab) dan mengambil berkas lewat `ambilBerkasJawaban`, lalu menarik kabar (`tarik`) bila perlu.
 
@@ -316,7 +316,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 1. Admin mengisi templat nomor program (`program.sertifikat.templatNomor`, mis. `{n}/KK/AK/2027`) lewat `kelolaProgram.simpan`, juga setelah program selesai.
 2. `kelolaKabar` aksi `sertifikatCalon` memberi pendaftar diterima beserta jumlah hadirnya (seminar: yang sudah hadir); portal mengisi nomor dari templat, lalu `sertifikatSiapkan` membuat `sertifikat/{kode}` dan `verifikasi/{kode}` dengan kode acak 12 karakter.
 3. Admin membuat berkasnya di luar portal (mis. Canva ke PDF di Google Drive) dengan QR `https://kertas-kosong-portal.web.app/v/XXXX-XXXX-XXXX`, lalu menempelkan tautannya lewat `sertifikatTautan` (`berkasSertifikat/{kode}`, hanya server).
-4. Admin menyalakan sakelar `program.sertifikat.terbuka`. Pemegang melihat sertifikatnya (kueri `sertifikatSaya`) dan membukanya lewat `sertifikatBuka`, yang mewajibkan formulir kabar ber-`syaratSertifikat` yang menyasarnya sudah dijawab. Siapa pun yang memindai QR membaca `verifikasi/{kode}` tanpa login.
+4. Admin menyalakan sakelar `program.sertifikat.terbuka`. Pemegang melihat sertifikatnya (kueri `sertifikatSaya`) dan membukanya lewat `sertifikatBuka`, yang mewajibkan formulir kabar ber-`syaratSertifikat` yang menyasarnya sudah dijawab (seminar: hanya untuk yang tercatat hadir). Siapa pun yang memindai QR membaca `verifikasi/{kode}` tanpa login.
 5. Sertifikat tetap sampai akun dihapus, keluar dari program, atau dihapus dari program (tidak ikut retensi 2 tahun); `hapusProgram` hanya menghapus sertifikat program `uji`. `sertifikatCabut` membuat halaman verifikasi menampilkan "Dicabut".
 6. Sertifikat tambahan (A-156, A-157) untuk orang yang tidak terdaftar (pemateri, MC, panitia): `sertifikatTambahan` membuat satu sertifikat bertanda `tambahan`, tanpa peran pendaftaran dan tanpa gerbang survei, setelah admin mencentang persetujuan nama tampil. `uid` boleh null atau akun portal yang disambungkan (`sertifikatSambung`); sambungan tidak mendaftarkan orangnya ke program. `sertifikatHapus` menghapus sertifikat tambahan beserta verifikasi dan tautannya. Keluar atau dihapus dari program tidak menyentuhnya; hapus akun yang disambungkan ikut menghapusnya (A-158).
 

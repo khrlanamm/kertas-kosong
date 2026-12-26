@@ -151,12 +151,12 @@ String rentangFase(Fase f) {
   return '${formatTanggal(a)} sampai ${formatTanggal(akhir)}';
 }
 
-/// Waktu pertemuan: "15 Maret 2027, 10.00 sampai 11.30 WIB", atau "Jadwal belum ditentukan".
+/// Waktu pertemuan: "Senin, 15 Maret 2027, 10.00 sampai 11.30 WIB", atau "Jadwal belum ditentukan".
 String teksWaktuPertemuan(Pertemuan p) {
   final a = p.mulai;
   if (a == null) return 'Jadwal belum ditentukan';
   final b = p.selesai;
-  return b == null ? formatTanggalJam(a) : formatRentangTanggal(a, b);
+  return b == null ? formatTanggalJam(a) : formatRentang(a, b);
 }
 
 /// Judul pertemuan untuk daftar: judul bila ada, selain itu "Mapel, Kelas X".
@@ -180,12 +180,14 @@ enum StatusTampil {
   final Color warna;
 }
 
-StatusTampil statusTampil(Pertemuan p, DateTime sekarang) => switch (p.status(sekarang)) {
-  StatusPertemuan.belumDijadwalkan => StatusTampil.belumDijadwalkan,
-  StatusPertemuan.absenTerbuka => StatusTampil.absenTerbuka,
-  StatusPertemuan.selesai => StatusTampil.selesai,
-  StatusPertemuan.terjadwal => p.mulai != null && !sekarang.isBefore(p.mulai!) ? StatusTampil.berlangsung : StatusTampil.terjadwal,
-};
+/// Dengan [programAktif] false, absen yang masih terbuka tidak disebut terbuka: server menolak absen di program yang sudah berakhir.
+StatusTampil statusTampil(Pertemuan p, DateTime sekarang, {bool programAktif = true}) {
+  final mulai = p.mulai;
+  if (mulai == null) return StatusTampil.belumDijadwalkan;
+  if (programAktif && p.absenTerbuka(sekarang)) return StatusTampil.absenTerbuka;
+  if (pertemuanSelesai(p, sekarang)) return StatusTampil.selesai;
+  return sekarang.isBefore(mulai) ? StatusTampil.terjadwal : StatusTampil.berlangsung;
+}
 
 /// Pertemuan sudah selesai menurut jam: lewat `selesai` (atau status selesai).
 bool pertemuanSelesai(Pertemuan p, DateTime sekarang) {

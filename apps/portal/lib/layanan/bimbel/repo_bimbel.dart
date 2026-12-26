@@ -191,8 +191,6 @@ class RepoBimbel {
   /// Skor milik [uid]; null bila belum punya (belum absen atau belum ada koreksi).
   Stream<Skor?> pantauSkorSaya(String pid, String uid) => _pantauDokumen(_dokumenAnak(pid, Kontrak.koleksiSkor, uid), Skor.dariDok);
 
-  Future<Skor?> ambilSkorSaya(String pid, String uid) => _ambilDokumen(_dokumenAnak(pid, Kontrak.koleksiSkor, uid), Skor.dariDok);
-
   /// Koreksi poin milik [uid] (maks. 300).
   Stream<List<Koreksi>> pantauKoreksiSaya(String pid, String uid) =>
       _kueri.pantau(Kontrak.kueriKoreksiSaya, Koreksi.dariDok, parameter: {'pid': pid}, nilai: [uid]);

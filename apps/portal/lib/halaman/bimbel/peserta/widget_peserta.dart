@@ -157,19 +157,21 @@ class TombolAbsen extends StatelessWidget {
 
 /// Yang tampil di tempat tombol Absen satu pertemuan, di beranda dan halaman pertemuan: keterangan bila peserta sudah absen ([absen],
 /// miliknya di pertemuan itu) atau poinnya sudah didapat dari abstrak ([abstrakDiterima], server menolak absennya), [TombolAbsen] bila
-/// absennya terbuka, atau null bila tidak ada apa-apa.
+/// absennya terbuka, atau null bila tidak ada apa-apa. Dengan [programAktif] false tombolnya tidak ada, karena server menolak absen di
+/// program yang sudah berakhir.
 Widget? aksiAbsen({
   required String programId,
   required Pertemuan pertemuan,
   required DateTime sekarang,
   required Absen? absen,
   required bool abstrakDiterima,
+  bool programAktif = true,
 }) {
   if (absen != null) {
     final waktu = absen.waktu;
     return _KeteranganAbsen(waktu == null ? 'Kamu sudah absen' : 'Kamu sudah absen, ${formatTanggalSingkat(waktu)}');
   }
-  if (!pertemuan.absenTerbuka(sekarang)) return null;
+  if (!programAktif || !pertemuan.absenTerbuka(sekarang)) return null;
   if (abstrakDiterima) return const _KeteranganAbsen('Poin sudah didapat dari abstrak');
   return TombolAbsen(programId: programId, pertemuanId: pertemuan.id);
 }

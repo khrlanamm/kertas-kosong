@@ -9,6 +9,7 @@ class Spanduk extends StatelessWidget {
   const Spanduk({
     super.key,
     this.pesan,
+    this.bacaanPesan,
     this.nada = Nada.info,
     this.ikon,
     this.judul,
@@ -19,6 +20,10 @@ class Spanduk extends StatelessWidget {
   }) : assert(pesan != null || isi != null || judul != null);
 
   final String? pesan;
+
+  /// Yang dibacakan pembaca layar sebagai ganti [pesan], untuk [umumkan] yang isinya berganti tiap detik: setiap perubahan label
+  /// diumumkan lagi.
+  final String? bacaanPesan;
   final Nada nada;
 
   /// Ikon di kiri; bawaannya ikon nada.
@@ -64,7 +69,7 @@ class Spanduk extends StatelessWidget {
                     children: [
                       if (judul != null) Text(judul!, style: tema.titleSmall?.copyWith(color: nada.teks)),
                       if (judul != null && pesan != null) const SizedBox(height: 2),
-                      if (pesan != null) Text(pesan!, style: tema.bodyMedium?.copyWith(color: nada.teks)),
+                      if (pesan != null) Text(pesan!, semanticsLabel: bacaanPesan, style: tema.bodyMedium?.copyWith(color: nada.teks)),
                       if (isi != null) ...[if (judul != null || pesan != null) const SizedBox(height: Jarak.s2), isi!],
                       if (aksi != null) ...[const SizedBox(height: Jarak.s2), aksi!],
                     ],

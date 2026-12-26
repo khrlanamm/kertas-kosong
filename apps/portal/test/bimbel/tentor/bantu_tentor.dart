@@ -18,6 +18,7 @@ import 'package:portal/halaman/bimbel/tentor/halaman_kelola_materi.dart';
 import 'package:portal/halaman/bimbel/tentor/providers_tentor.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
+import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' as bersama show pembukaTautanProvider;
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -213,7 +214,7 @@ Slot slotUji({String kelas = 'A', String mapel = 'pk', List<Orang>? tentor, List
   fasilitatorUid: [for (final o in fasilitator ?? const [Orang(uid: uidFasilitatorContoh, nama: 'Dewi Contoh')]) o.uid],
 );
 
-Pertemuan pertemuanUji(String kelas, String mapel, int fase, {DateTime? mulai, String rekaman = ''}) => Pertemuan(
+Pertemuan pertemuanUji(String kelas, String mapel, int fase, {DateTime? mulai, String rekaman = '', DateTime? absenSampai, List<GeserJadwal> riwayat = const []}) => Pertemuan(
   id: Pertemuan.buatId(kelas, mapel, fase),
   kelas: kelas,
   mapel: mapel,
@@ -221,6 +222,9 @@ Pertemuan pertemuanUji(String kelas, String mapel, int fase, {DateTime? mulai, S
   mulai: mulai,
   selesai: mulai?.add(const Duration(hours: 2)),
   linkRekaman: rekaman,
+  absenDibuka: absenSampai != null,
+  absenSampai: absenSampai,
+  riwayatJadwal: riwayat,
 );
 
 /// Program contoh (terbit) dengan [timpa] pada kolom tingkat atas.
@@ -319,6 +323,7 @@ Future<GoRouter> pasangBeranda(
   bool tunggu = true,
   String uid = uidTentorContoh,
   bool admin = false,
+  DateTime? sekarang,
 }) async {
   aturLayar(tester, lebar, tinggi);
   final router = routerTentor(konteks: konteks ?? konteksUji());
@@ -329,12 +334,14 @@ Future<GoRouter> pasangBeranda(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uid, sekarang: sekarangUji),
+        ...overrideBimbel(repo: repo, fungsi: FakeFungsiBimbel(), uid: uid, sekarang: sekarang ?? sekarangUji),
         penggunaProvider.overrideWith(
           (ref) => Stream.value(Pengguna(uid: uid, nama: 'Budi Contoh', email: 'budi@contoh.id', peran: admin ? Peran.admin : Peran.siswa)),
         ),
         tulisMateriProvider.overrideWithValue(tulis ?? TulisMateriNyata(sim)),
         if (pembuka != null) pembukaTautanProvider.overrideWithValue(pembuka.panggil),
+        // Tombol Meet memakai pembuka bersama.
+        if (pembuka != null) bersama.pembukaTautanProvider.overrideWithValue((url) => pembuka.panggil(Uri.parse(url))),
         if (pemilih != null) pemilihBerkasProvider.overrideWithValue(pemilih),
       ],
       child: MaterialApp.router(

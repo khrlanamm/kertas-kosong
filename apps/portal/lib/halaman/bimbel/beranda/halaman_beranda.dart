@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_sertifikat.dart' show sertifikatSayaProvider;
+import '../../../data/providers.dart' show AkunIni;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -127,7 +128,7 @@ class _RincianPendaftaran extends StatelessWidget {
 
 /// Catatan panitia untuk pendaftar (mis. berkas yang kurang); kosong bila belum ditulis, belum termuat, atau gagal dimuat.
 String _catatanPanitia(WidgetRef ref, String programId) =>
-    ref.watch(pendaftarSayaProvider(programId).select((a) => a.value?.catatanAdmin.trim() ?? ''));
+    ref.watch(pendaftarSayaProvider(programId).select((a) => a.akunIni.value?.catatanAdmin.trim() ?? ''));
 
 /// Catatan panitia di beranda pendaftar yang menunggu atau belum ditempatkan. Portal tidak mengirim pemberitahuan, jadi catatannya harus
 /// ada di halaman pertama yang dibuka orangnya. Tanpa catatan tidak tampil apa pun.

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_presensi.dart';
+import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -18,20 +19,10 @@ import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
 
-/// Peserta berhak mengirim abstrak untuk [pertemuan]: peserta diterima, dan memenuhi syarat [bolehKirimAbstrak].
-bool berhakKirimAbstrak({
-  required TampilProgram tampil,
-  required Pertemuan pertemuan,
-  required Iterable<String> pertemuanDihadiri,
-  required DateTime sekarang,
-}) =>
-    tampil.peserta &&
-    bolehKirimAbstrak(program: tampil.program, kelas: tampil.kelas, pertemuan: pertemuan, pertemuanDihadiri: pertemuanDihadiri, sekarang: sekarang);
-
 /// Kartu abstrak di layar pertemuan, hanya untuk peserta kelas pertemuan itu. Menampilkan salah satu dari: formulir
-/// "Tidak sempat hadir? Kirim abstrak" (bila berhak dan belum mengirim), abstrak sendiri dengan statusnya (diajukan,
-/// diterima dengan poin, ditolak dengan catatan) dan tombol ubah selama belum diterima dan masih dalam batas waktu.
-/// Selain itu tidak menampilkan apa-apa.
+/// "Tidak sempat hadir? Kirim abstrak" (bila berhak dan belum mengirim), petunjuk bahwa abstrak bisa ditulis begitu rekamannya
+/// dipasang, atau abstrak sendiri dengan statusnya (diajukan, diterima dengan poin, ditolak dengan catatan) dan tombol ubah selama
+/// belum diterima dan masih bisa dikirim. Selain itu tidak menampilkan apa-apa.
 class KartuAbstrak extends ConsumerStatefulWidget {
   const KartuAbstrak({super.key, required this.tampil, required this.pertemuan});
 
@@ -76,19 +67,24 @@ class _KartuAbstrakState extends ConsumerState<KartuAbstrak> {
     }
 
     final milikku = abstrak.requireValue.where((a) => a.pertemuanId == pertemuan.id).firstOrNull;
-    final berhak = berhakKirimAbstrak(
-      tampil: tampil,
+    final alasan = alasanTidakBisaKirim(
+      program: tampil.program,
+      kelas: tampil.kelas,
       pertemuan: pertemuan,
       pertemuanDihadiri: [for (final a in absen.requireValue) a.pertemuanId],
       sekarang: sekarang,
     );
-    if (milikku == null && !berhak && !_menulis) return const SizedBox.shrink();
+    if (milikku == null && alasan != null && !_menulis) {
+      // Hanya rekamannya yang belum ada. Selama absennya terbuka, yang diajak dulu adalah absen.
+      final tunggu = alasan == SebabTidakBisaKirim.rekamanKosong && tampil.program.poin.abstrak > 0 && !pertemuan.absenTerbuka(sekarang);
+      return tunggu ? _Bungkus(child: _TungguRekaman(program: tampil.program, pertemuan: pertemuan)) : const SizedBox.shrink();
+    }
     return _Bungkus(
       child: _IsiKartu(
         tampil: tampil,
         pertemuan: pertemuan,
         abstrak: milikku,
-        berhak: berhak,
+        alasan: alasan,
         padaMenulis: (ada) {
           if (mounted && ada != _menulis) setState(() => _menulis = ada);
         },
@@ -112,13 +108,54 @@ class _Bungkus extends StatelessWidget {
   );
 }
 
+/// Judul kartu dengan penjelasannya, sama untuk formulir dan untuk petunjuk sebelum rekaman dipasang.
+class _KepalaKirim extends StatelessWidget {
+  const _KepalaKirim(this.penjelasan, {required this.program, required this.pertemuan});
+
+  final String penjelasan;
+  final ProgramBimbel program;
+  final Pertemuan pertemuan;
+
+  @override
+  Widget build(BuildContext context) {
+    final batas = batasKirimAbstrak(program, pertemuan);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const JudulBagian('Tidak sempat hadir? Kirim abstrak', ikon: Icons.edit_note),
+        const SizedBox(height: Jarak.s3),
+        Text(
+          '$penjelasan Kalau diterima, kamu dapat ${program.poin.abstrak} poin.${batas == null ? '' : ' Batas kirim ${formatTanggalSingkat(batas)}.'}',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
+        ),
+      ],
+    );
+  }
+}
+
+class _TungguRekaman extends StatelessWidget {
+  const _TungguRekaman({required this.program, required this.pertemuan});
+
+  final ProgramBimbel program;
+  final Pertemuan pertemuan;
+
+  @override
+  Widget build(BuildContext context) => _KepalaKirim(
+    'Rekaman kelas ini belum dipasang. Setelah ada, kamu bisa menulis ringkasannya di sini.',
+    program: program,
+    pertemuan: pertemuan,
+  );
+}
+
 class _IsiKartu extends StatefulWidget {
-  const _IsiKartu({required this.tampil, required this.pertemuan, required this.abstrak, required this.berhak, required this.padaMenulis});
+  const _IsiKartu({required this.tampil, required this.pertemuan, required this.abstrak, required this.alasan, required this.padaMenulis});
 
   final TampilProgram tampil;
   final Pertemuan pertemuan;
   final Abstrak? abstrak;
-  final bool berhak;
+
+  /// Kenapa abstraknya tidak bisa dikirim sekarang; null bila bisa.
+  final SebabTidakBisaKirim? alasan;
   final ValueChanged<bool> padaMenulis;
 
   @override
@@ -128,35 +165,47 @@ class _IsiKartu extends StatefulWidget {
 class _IsiKartuState extends State<_IsiKartu> {
   bool _mengubah = false;
 
+  /// Kenapa abstrak yang belum diterima tidak bisa diubah.
+  String _kalimat(SebabTidakBisaKirim alasan, {required bool ditolak}) => switch (alasan) {
+    SebabTidakBisaKirim.sudahHadir => 'Kamu sudah tercatat hadir di pertemuan ini, jadi abstrak ini ${ditolak ? 'tidak perlu diperbaiki' : 'tidak dinilai'}.',
+    SebabTidakBisaKirim.programBerakhir => 'Program sudah berakhir, jadi abstrak tidak bisa diubah lagi.',
+    SebabTidakBisaKirim.batasLewat => 'Batas waktu mengubah abstrak sudah lewat.',
+    SebabTidakBisaKirim.belumSelesai => 'Jadwal pertemuan ini berubah. Abstrak bisa diubah lagi setelah kelasnya selesai.',
+    SebabTidakBisaKirim.rekamanKosong => 'Rekaman pertemuan ini sedang tidak tersedia, jadi abstrak belum bisa diubah.',
+    // Kartunya hanya tampil untuk kelas sendiri.
+    SebabTidakBisaKirim.kelasLain => 'Abstrak hanya untuk pertemuan kelasmu sendiri.',
+  };
+
   @override
   Widget build(BuildContext context) {
     final a = widget.abstrak;
-    final batas = batasKirimAbstrak(widget.tampil.program, widget.pertemuan);
-    final poin = widget.tampil.program.poin;
+    final alasan = widget.alasan;
+    final program = widget.tampil.program;
+    final pertemuan = widget.pertemuan;
     if (a == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const JudulBagian('Tidak sempat hadir? Kirim abstrak', ikon: Icons.edit_note),
-          const SizedBox(height: Jarak.s3),
-          Text(
-            'Tonton rekamannya, lalu tulis ringkasan singkat. Kalau diterima, kamu dapat ${poin.abstrak} poin.'
-            '${batas == null ? '' : ' Batas kirim ${formatTanggalSingkat(batas)}.'}',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
-          ),
+          _KepalaKirim('Tonton rekamannya, lalu tulis ringkasan singkat.', program: program, pertemuan: pertemuan),
           const SizedBox(height: Jarak.s4),
-          FormAbstrak(tampil: widget.tampil, pertemuan: widget.pertemuan, awal: null, bisaKirim: widget.berhak, padaMenulis: widget.padaMenulis, padaSelesai: () {}),
+          FormAbstrak(tampil: widget.tampil, pertemuan: pertemuan, awal: null, bisaKirim: alasan == null, padaMenulis: widget.padaMenulis, padaSelesai: () {}),
         ],
       );
     }
     // Selagi formulir ubah terbuka, batas yang lewat hanya mematikan tombol kirimnya.
-    final bisaUbah = a.bisaDiubahPeserta && (widget.berhak || _mengubah);
+    final bisaUbah = a.bisaDiubahPeserta && (alasan == null || _mengubah);
+    final batas = batasKirimAbstrak(program, pertemuan);
+    final gayaRedup = Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const JudulBagian('Abstrakmu', ikon: Icons.edit_note),
         const SizedBox(height: Jarak.s3),
-        Align(alignment: Alignment.centerLeft, child: _StatusAbstrak(abstrak: a)),
+        Align(alignment: Alignment.centerLeft, child: _StatusAbstrak(abstrak: a, sudahHadir: alasan == SebabTidakBisaKirim.sudahHadir)),
+        if (bisaUbah && alasan == null && batas != null) ...[
+          const SizedBox(height: Jarak.s2),
+          Text('Bisa diubah sampai ${formatTanggalSingkat(batas)}.', style: gayaRedup),
+        ],
         const SizedBox(height: Jarak.s3),
         Text(a.teks),
         if (a.tautan.isNotEmpty) _TautanAbstrak(url: a.tautan),
@@ -179,15 +228,15 @@ class _IsiKartuState extends State<_IsiKartu> {
           else
             FormAbstrak(
               tampil: widget.tampil,
-              pertemuan: widget.pertemuan,
+              pertemuan: pertemuan,
               awal: a,
-              bisaKirim: widget.berhak,
+              bisaKirim: alasan == null,
               padaMenulis: widget.padaMenulis,
               padaSelesai: () => setState(() => _mengubah = false),
             ),
-        ] else if (a.status != StatusAbstrak.diterima) ...[
+        ] else if (a.bisaDiubahPeserta && alasan != null) ...[
           const SizedBox(height: Jarak.s2),
-          Text('Batas waktu mengubah abstrak sudah lewat.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
+          Text(_kalimat(alasan, ditolak: a.status == StatusAbstrak.ditolak), style: gayaRedup),
         ],
       ],
     );
@@ -195,13 +244,17 @@ class _IsiKartuState extends State<_IsiKartu> {
 }
 
 class _StatusAbstrak extends StatelessWidget {
-  const _StatusAbstrak({required this.abstrak});
+  const _StatusAbstrak({required this.abstrak, required this.sudahHadir});
 
   final Abstrak abstrak;
+
+  /// Peserta tercatat hadir di pertemuan ini, jadi abstrak yang menunggu tidak akan ditinjau.
+  final bool sudahHadir;
 
   @override
   Widget build(BuildContext context) {
     final (ikon, teks, nada) = switch (abstrak.status) {
+      StatusAbstrak.diajukan when sudahHadir => (Icons.info_outline, 'Tidak perlu ditinjau', Nada.info),
       StatusAbstrak.diajukan => (Icons.hourglass_top, 'Diajukan, menunggu tinjauan', Nada.info),
       // Poin yang BENAR-BENAR diberikan saat diterima (tersimpan di dokumen), bukan pengaturan poin program sekarang.
       StatusAbstrak.diterima => (Icons.check_circle_outline, 'Diterima, +${abstrak.poin} poin', Nada.sukses),

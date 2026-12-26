@@ -20,6 +20,13 @@ final fungsiProvider = Provider((ref) => LayananFungsi(FirebaseFunctions.instanc
 
 final authProvider = StreamProvider<User?>((ref) => ref.watch(layananAuthProvider).perubahan);
 
+/// Data milik akun yang sedang masuk. Saat akun berganti di tab yang sama, provider yang dibangun ulang masih membawa isi akun
+/// sebelumnya selama memuat (`isReloading`); isi itu tidak boleh tampil sebagai milik akun yang baru. "Coba lagi" (`isRefreshing`)
+/// tetap menampilkan isi lama, karena akunnya sama.
+extension AkunIni<T> on AsyncValue<T> {
+  AsyncValue<T> get akunIni => isReloading ? AsyncLoading<T>() : this;
+}
+
 /// Dinaikkan setelah email terverifikasi, supaya router memeriksa ulang akun.
 ///
 /// `authProvider` sengaja tetap memakai `authStateChanges`. `userChanges` ikut berbunyi saat token
@@ -107,7 +114,7 @@ final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {
 /// Diturunkan dari query `sesiSayaProvider`, bukan listener dokumen. Rules menolak pembacaan dokumen
 /// yang belum ada, dan listener yang sudah ditolak tidak pulih saat server membuat sesinya.
 final sesiProvider = Provider.family<AsyncValue<Sesi?>, String>(
-  (ref, ujianId) => ref.watch(sesiSayaProvider).whenData((daftar) => daftar.where((s) => s.ujianId == ujianId).firstOrNull),
+  (ref, ujianId) => ref.watch(sesiSayaProvider).akunIni.whenData((daftar) => daftar.where((s) => s.ujianId == ujianId).firstOrNull),
 );
 
 /// Keadaan satu subtes yang sedang dikerjakan pengguna; `null` jika belum masuk atau pengerjaannya dihapus admin.

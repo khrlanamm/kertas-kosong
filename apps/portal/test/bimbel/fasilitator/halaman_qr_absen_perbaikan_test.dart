@@ -477,14 +477,14 @@ void main() {
   });
 
   group('abstrak sudah ditinjau', () {
-    LingkunganQrKhusus denganDitinjau({bool berakhir = false}) {
+    LingkunganQrKhusus denganDitinjau({bool berakhir = false, int poin = 5, String catatan = 'Sudah baik.'}) {
       final env = berakhir ? LingkunganQrKhusus(sekarang: DateTime.utc(2027, 6, 1, 5)) : _terbuka();
       if (berakhir) env.isiDasar(pertemuan: [buatPertemuan()]);
       env.isiPertemuanSaya(
         'A_pu_1',
         abstrak: [
           buatAbstrak('uid-peserta-1'),
-          buatAbstrak('uid-peserta-2', status: StatusAbstrak.diterima),
+          buatAbstrak('uid-peserta-2', status: StatusAbstrak.diterima, poin: poin, catatan: catatan),
           buatAbstrak('uid-peserta-3', status: StatusAbstrak.ditolak),
         ],
         skor: [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.'), buatSkor('uid-peserta-3', 'Rina P.')],
@@ -521,7 +521,7 @@ void main() {
       final kartuSiti = find.ancestor(of: find.text('Siti A.'), matching: find.byType(Card)).first;
       await ketuk(tester, find.descendant(of: kartuSiti, matching: find.text('Ubah keputusan')));
       expect(find.text('Ubah keputusan?'), findsOneWidget);
-      expect(find.textContaining('akan ditolak dan poin abstraknya dikembalikan'), findsOneWidget);
+      expect(find.text('Abstrak Siti A. akan ditolak dan 5 poinnya dikurangkan.'), findsOneWidget);
       expect(env.fungsi.panggilanUntuk(Kontrak.callableKelolaAbstrak), isEmpty);
 
       await tester.tap(find.widgetWithText(FilledButton, 'Tolak'));
@@ -531,7 +531,38 @@ void main() {
       expect(p.single.data['uid'], 'uid-peserta-2');
       expect(p.single.data['pertemuanId'], 'A_pu_1');
       expect(p.single.data['status'], 'ditolak');
-      expect(find.text('Abstrak Siti A. ditolak. Poinnya dikembalikan.'), findsOneWidget);
+      expect(find.text('Abstrak Siti A. ditolak. 5 poinnya dikurangkan.'), findsOneWidget);
+    });
+
+    testWidgets('membalik menjadi ditolak tanpa catatan bertanya dulu, seperti Tolak pertama (b1-16)', (tester) async {
+      final env = denganDitinjau(catatan: '');
+      env.fungsi.atur(Kontrak.callableKelolaAbstrak, {'poin': 0}, aksi: Kontrak.aksiKelolaAbstrakTinjau);
+      await env.pasang(tester);
+      await ketuk(tester, bagianDitinjau());
+      Finder ubah() => find.descendant(of: find.ancestor(of: find.text('Siti A.'), matching: find.byType(Card)).first, matching: find.text('Ubah keputusan'));
+      await ketuk(tester, ubah());
+      expect(find.text('Tolak tanpa catatan?'), findsOneWidget);
+      expect(find.text('Ubah keputusan?'), findsNothing);
+      await ketuk(tester, find.text('Tulis catatan'));
+      expect(find.text('Ubah keputusan?'), findsNothing);
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKelolaAbstrak), isEmpty);
+
+      await ketuk(tester, ubah());
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Tolak tanpa catatan'));
+      expect(find.text('Abstrak Siti A. akan ditolak dan 5 poinnya dikurangkan.'), findsOneWidget);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Tolak'));
+      expect(env.fungsi.panggilanUntuk(Kontrak.callableKelolaAbstrak).single.data['status'], 'ditolak');
+    });
+
+    testWidgets('abstrak yang diterima tanpa poin: dialog dan pesannya tidak menyebut poin (b1-16)', (tester) async {
+      final env = denganDitinjau(poin: 0);
+      env.fungsi.atur(Kontrak.callableKelolaAbstrak, {'poin': 0}, aksi: Kontrak.aksiKelolaAbstrakTinjau);
+      await env.pasang(tester);
+      await ketuk(tester, bagianDitinjau());
+      await ketuk(tester, find.descendant(of: find.ancestor(of: find.text('Siti A.'), matching: find.byType(Card)).first, matching: find.text('Ubah keputusan')));
+      expect(find.text('Abstrak Siti A. akan ditolak.'), findsOneWidget);
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Tolak'));
+      expect(find.text('Abstrak Siti A. ditolak.'), findsOneWidget);
     });
 
     testWidgets('mengubah abstrak ditolak menjadi diterima membawa catatan lama', (tester) async {

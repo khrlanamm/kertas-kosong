@@ -1,13 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart' show PeranProgram, ProgramBimbel;
 import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart' show HalamanQrAbsen;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show suntinganBelumDisimpanProvider;
 import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
@@ -511,7 +514,7 @@ void main() {
       final semua = KunciRepo.peringkat(idProgramContoh);
       String satu(String uid) => KunciRepo.skorSaya(idProgramContoh, uid);
 
-      testWidgets('dua pendatang: daftar skor dibaca sekali, dan skor masing-masing sekali', (tester) async {
+      testWidgets('dua pendatang: daftar skor dibaca sekali, dan hanya skor mereka yang dipantau sendiri', (tester) async {
         final env = dua();
         await env.pasang(tester, lebar: 1280, tinggi: 800);
         expect(env.repo.diambil, [semua], reason: 'absen yang termuat lebih dulu tidak mengulang pembacaan skor');
@@ -528,7 +531,8 @@ void main() {
           expect(find.text(nama), findsOneWidget);
         }
         expect(find.text('(tanpa nama)'), findsNothing);
-        expect(env.repo.diambil, [semua, satu('uid-peserta-3'), satu('uid-peserta-4')]);
+        expect(env.repo.diambil, [semua]);
+        expect(env.repo.skorDipantau, ['uid-peserta-3', 'uid-peserta-4']);
       });
 
       testWidgets('daftar skor yang gagal dibaca dicoba lagi sendiri, begitu juga skor satu orang', (tester) async {
@@ -560,13 +564,15 @@ void main() {
       final semua = KunciRepo.peringkat(idProgramContoh);
       final kolomBonus = find.widgetWithText(TextField, 'Bonus');
 
-      LingkunganUji tiga({bool berskor = true}) {
+      /// Tiga yang hadir. [berskor] false: yang ketiga tidak punya skor; [terbaca] false: itu belum diketahui.
+      LingkunganUji tiga({bool berskor = true, bool terbaca = true}) {
         final env = _terbuka();
         env.isiPertemuanSaya(
           'A_pu_1',
           absen: [for (var i = 1; i <= 3; i++) buatAbsen('uid-peserta-$i', waktu: mulaiUji.add(Duration(minutes: 20 - i)))],
           skor: [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.'), if (berskor) buatSkor('uid-peserta-3', 'Tono W.')],
         );
+        if (!berskor && terbaca) env.repo.isiSkorSaya(idProgramContoh, 'uid-peserta-3', null);
         return env;
       }
 
@@ -600,7 +606,9 @@ void main() {
         for (var i = 0; i < 3; i++) {
           await isiTeks(tester, kolomBonus.at(i), '4');
         }
-        env.repo.isiPeringkat(idProgramContoh, [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.')]);
+        env.repo
+          ..isiPeringkat(idProgramContoh, [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.')])
+          ..isiSkorSaya(idProgramContoh, 'uid-peserta-3', null);
         await ketuk(tester, find.text('Simpan bonus (3)'));
         expect(find.text(bukanPeserta.pesan), findsOneWidget);
         expect(find.text('Bukan peserta lagi'), findsOneWidget);
@@ -614,19 +622,80 @@ void main() {
       });
 
       testWidgets('selama skornya masih dimuat, barisnya tidak ditandai', (tester) async {
-        final env = tiga(berskor: false);
-        final satu = KunciRepo.skorSaya(idProgramContoh, 'uid-peserta-3');
-        final tahan = {semua: Completer<void>(), satu: Completer<void>()};
-        env.repo.tahanAmbil.addAll(tahan);
+        final env = tiga(berskor: false, terbaca: false);
+        final tahan = env.repo.tahanAmbil[semua] = Completer<void>();
         await env.pasang(tester, lebar: 1280, tinggi: 800);
-        for (final kunci in [semua, satu]) {
-          expect(find.text('Bukan peserta lagi'), findsNothing);
-          expect(kolomBonus, findsNWidgets(3));
-          tahan[kunci]!.complete();
-          await tester.pumpAndSettle();
+        void belumDitandai(String reason) {
+          expect(find.text('Bukan peserta lagi'), findsNothing, reason: reason);
+          expect(kolomBonus, findsNWidgets(3), reason: reason);
         }
+
+        belumDitandai('daftar skor masih dimuat');
+        tahan.complete();
+        await tester.pumpAndSettle();
+        belumDitandai('skor orang itu masih dimuat');
+        env.repo.isiSkorSaya(idProgramContoh, 'uid-peserta-3', null);
+        await tester.pumpAndSettle();
         expect(find.text('Bukan peserta lagi'), findsOneWidget);
         expect(kolomBonus, findsNWidgets(2));
+      });
+
+      testWidgets('diterima lagi selagi layarnya terbuka: tandanya hilang dan kolom Bonusnya kembali (A-217)', (tester) async {
+        final env = tiga(berskor: false);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        expect(find.text('Bukan peserta lagi'), findsOneWidget);
+        env.repo.isiSkorSaya(idProgramContoh, 'uid-peserta-3', buatSkor('uid-peserta-3', 'Tono W.'));
+        await tester.pumpAndSettle();
+        expect(find.text('Bukan peserta lagi'), findsNothing);
+        expect(find.descendant(of: kartu('Tono W.'), matching: kolomBonus), findsOneWidget);
+      });
+
+      testWidgets('kelasnya dikosongkan sesudah hadir: tanpa kolom Bonus sampai diberi kelas lagi, dan bonus yang lain tersimpan (A-217)', (tester) async {
+        const belumBerkelas = GalatBimbel(kode: 'failed-precondition', pesan: 'Peserta ini belum dibagi ke kelas.');
+        const keterangan = 'Belum dibagi ke kelas, jadi bonusnya belum bisa diubah.';
+        final env = tiga();
+        env.fungsi.aturGalat(Kontrak.callableKelolaPresensi, belumBerkelas, aksi: Kontrak.aksiKelolaPresensiBonus);
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        for (var i = 0; i < 3; i++) {
+          await isiTeks(tester, kolomBonus.at(i), '4');
+        }
+        final tanpaKelas = buatSkor('uid-peserta-3', 'Tono W.', kelas: null);
+        env.repo
+          ..isiPeringkat(idProgramContoh, [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.'), tanpaKelas])
+          ..isiSkorSaya(idProgramContoh, 'uid-peserta-3', tanpaKelas);
+        await ketuk(tester, find.text('Simpan bonus (3)'));
+        expect(find.text(belumBerkelas.pesan), findsOneWidget);
+        expect(find.descendant(of: kartu('Tono W.'), matching: find.text(keterangan)), findsOneWidget);
+        expect(find.descendant(of: kartu('Tono W.'), matching: kolomBonus), findsNothing);
+        expect(find.text('Bukan peserta lagi'), findsNothing);
+
+        env.fungsi.atur(Kontrak.callableKelolaPresensi, {'diperbarui': 2}, aksi: Kontrak.aksiKelolaPresensiBonus);
+        await ketuk(tester, find.text('Simpan bonus (2)'));
+        expect(env.presensi(Kontrak.aksiKelolaPresensiBonus).last.data['daftar'], [
+          {'uid': 'uid-peserta-1', 'bonus': 4},
+          {'uid': 'uid-peserta-2', 'bonus': 4},
+        ]);
+
+        env.repo.isiSkorSaya(idProgramContoh, 'uid-peserta-3', buatSkor('uid-peserta-3', 'Tono W.', kelas: 'B'));
+        await tester.pumpAndSettle();
+        expect(find.text(keterangan), findsNothing);
+        expect(find.descendant(of: kartu('Tono W.'), matching: kolomBonus), findsOneWidget);
+      });
+
+      testWidgets('absen percobaan admin di program uji: tanpa kolom Bonus, hadirnya bisa dihapus (A-217)', (tester) async {
+        final env = _terbuka();
+        env.isiPertemuanSaya(
+          'A_pu_1',
+          absen: [buatAbsen('uid-peserta-1'), buatAbsen(uidAdminContoh, uji: true)],
+          skor: [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor(uidAdminContoh, 'Adik P.')],
+        );
+        await env.pasang(tester, lebar: 1280, tinggi: 800);
+        for (final teks in ['Absen percobaan admin tidak bisa diberi bonus.', 'Hapus hadir']) {
+          expect(find.descendant(of: kartu('Adik P.'), matching: find.text(teks)), findsOneWidget);
+        }
+        expect(find.descendant(of: kartu('Adik P.'), matching: kolomBonus), findsNothing);
+        expect(find.descendant(of: kartu('Budi S.'), matching: kolomBonus), findsOneWidget);
+        expect(find.text('Bukan peserta lagi'), findsNothing);
       });
 
       testWidgets('sebagian bonus sudah tersimpan: pesannya menyebut jumlahnya', (tester) async {
@@ -1087,7 +1156,76 @@ void main() {
       env.repo.isiAbstrakPertemuan(idProgramContoh, 'A_pu_1', [buatAbstrak('uid-peserta-1'), buatAbstrak('uid-peserta-3')]);
       await tester.pumpAndSettle();
       expect(find.text('Rina P.'), findsOneWidget);
-      expect(env.repo.diambil, [KunciRepo.peringkat(idProgramContoh), KunciRepo.skorSaya(idProgramContoh, 'uid-peserta-3')]);
+      expect(env.repo.diambil, [KunciRepo.peringkat(idProgramContoh)]);
+      expect(env.repo.skorDipantau, ['uid-peserta-3']);
+    });
+
+    group('peserta yang sudah tercatat hadir (b1-15)', () {
+      const keterangan = 'Peserta ini sudah tercatat hadir, jadi abstraknya tidak perlu ditinjau.';
+
+      testWidgets('keluar dari antrean tanpa tombol, dan kembali begitu catatan hadirnya dihapus', (tester) async {
+        final env = denganAbstrak();
+        await env.pasang(tester);
+        final kolom = find.widgetWithText(TextField, 'Catatan untuk Budi S. (boleh kosong)');
+        await isiTeks(tester, kolom, 'Kurang rinci.');
+
+        env.repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', [buatAbsen('uid-peserta-1', manual: true)]);
+        await tester.pumpAndSettle();
+        expect(find.text('0 abstrak menunggu, 1 sudah ditinjau. 1 tidak perlu ditinjau.'), findsOneWidget);
+        expect(find.text('Sudah tercatat hadir'), findsOneWidget);
+        expect(find.text(keterangan), findsOneWidget);
+        expect(find.textContaining('Ringkasan materi hari ini'), findsOneWidget, reason: 'tulisannya tetap bisa dibaca');
+        expect(find.textContaining('Terima (+'), findsNothing);
+        expect(find.text('Tolak'), findsNothing);
+        expect(kolom, findsNothing);
+
+        // Catatan yang kolomnya sudah tidak ada tidak menahan layar.
+        final penanda = ProviderScope.containerOf(tester.element(find.byType(HalamanQrAbsen))).read(suntinganBelumDisimpanProvider);
+        expect(penanda.ada, isFalse);
+
+        env.repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', const []);
+        await tester.pumpAndSettle();
+        expect(find.text('1 abstrak menunggu, 1 sudah ditinjau.'), findsOneWidget);
+        expect(find.text('Terima (+5 poin)'), findsOneWidget);
+        expect(find.text(keterangan), findsNothing);
+      });
+
+      testWidgets('yang ditolak tidak bisa diubah menjadi diterima; yang diterima masih bisa ditolak', (tester) async {
+        final env = _terbuka();
+        env.isiPertemuanSaya(
+          'A_pu_1',
+          absen: [buatAbsen('uid-peserta-2'), buatAbsen('uid-peserta-3')],
+          abstrak: [buatAbstrak('uid-peserta-2', status: StatusAbstrak.diterima, poin: 5), buatAbstrak('uid-peserta-3', status: StatusAbstrak.ditolak)],
+          skor: [buatSkor('uid-peserta-2', 'Siti A.'), buatSkor('uid-peserta-3', 'Rina P.')],
+        );
+        await env.pasang(tester);
+        await ketuk(tester, find.text('Sudah ditinjau (2)'));
+        Finder kartu(String status) => find.ancestor(of: find.text(status), matching: find.byType(Card)).first;
+        expect(find.descendant(of: kartu('Diterima'), matching: find.text('Ubah keputusan')), findsOneWidget);
+        expect(find.descendant(of: kartu('Ditolak'), matching: find.text('Ubah keputusan')), findsNothing);
+        expect(find.descendant(of: kartu('Ditolak'), matching: find.byType(TextField)), findsNothing);
+      });
+    });
+
+    group('sesudah batas kirim abstrak (r3-12)', () {
+      const lewat = 'Batas kirim abstrak pertemuan ini sudah lewat, jadi abstrak yang ditolak tidak bisa diperbaiki peserta.';
+
+      for (final (nama, waktu, sudahLewat) in [
+        ('tepat di batasnya', selesaiUji.add(const Duration(days: 14)), false),
+        ('semenit sesudahnya', selesaiUji.add(const Duration(days: 14, minutes: 1)), true),
+      ]) {
+        testWidgets('$nama: peninjau ${sudahLewat ? 'diberi tahu' : 'tidak diganggu'}', (tester) async {
+          final env = LingkunganUji(sekarang: waktu);
+          env.isiDasar(program: programContoh(), pertemuan: [buatPertemuan()]);
+          env.isiPertemuanSaya('A_pu_1', abstrak: [buatAbstrak('uid-peserta-1')], skor: [buatSkor('uid-peserta-1', 'Budi S.')]);
+          await env.pasang(tester);
+          expect(find.text(lewat), sudahLewat ? findsOneWidget : findsNothing);
+          await ketuk(tester, find.text('Tolak'));
+          expect(find.text('Tolak tanpa catatan?'), findsOneWidget);
+          expect(find.text('Budi S. tidak akan tahu alasannya, dan batas kirimnya sudah lewat.'), sudahLewat ? findsOneWidget : findsNothing);
+          expect(find.textContaining('supaya abstraknya bisa dikirim ulang'), sudahLewat ? findsNothing : findsOneWidget);
+        });
+      }
     });
 
     testWidgets('tidak ada yang menunggu', (tester) async {

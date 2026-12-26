@@ -26,6 +26,13 @@ final abstrakPertemuanProvider = StreamProvider.autoDispose.family<List<Abstrak>
   retry: _tanpaUlang,
 );
 
+/// Abstrak yang masih perlu ditinjau. Yang pesertanya sudah tercatat hadir ([hadir] = uid di daftar hadir pertemuan itu) tidak
+/// termasuk: server menolak menerimanya, dan menolaknya hanya membuat peserta memperbaiki yang tidak dinilai.
+List<Abstrak> abstrakMenunggu(List<Abstrak> semua, Set<String> hadir) => [
+  for (final a in semua)
+    if (a.status == StatusAbstrak.diajukan && !hadir.contains(a.uid)) a,
+];
+
 /// Alamat asal aplikasi (`https://host`) untuk tautan di kode QR. Kosong di luar browser (mis. uji), tempat `Uri.base`
 /// bukan alamat http(s); QR lalu menampilkan "belum tersedia" dan kode 6 digit tetap bisa dipakai.
 final asalAplikasiProvider = Provider<String>((ref) {
