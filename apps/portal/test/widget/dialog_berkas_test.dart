@@ -27,7 +27,7 @@ void main() {
         ProviderScope(
           overrides: [
             fungsiBimbelProvider.overrideWithValue(FakeFungsiBimbel()..atur(callable, jawaban, aksi: aksi)),
-            pengunduhByteProvider.overrideWithValue((nama, data, {mime = ''}) async => galat == null ? unduhan.add(nama) : throw galat!),
+            pengunduhByteProvider.overrideWithValue((nama, data, {mime = ''}) async => galat == null ? unduhan.add(nama) : throw galat),
           ],
           child: MaterialApp(
             theme: buatTema(),

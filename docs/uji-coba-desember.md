@@ -559,7 +559,7 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Laptop, tryout uji sedang dikerjakan: matikan jaringan, pilih satu jawaban, lalu muat ulang tabnya: browser bertanya dulu. Sesudah tersambung lagi dan jawabannya tersimpan, muat ulang tidak bertanya
 - [ ] Ponsel, tryout uji dengan pengawasan: buka satu soal dan biarkan 2 menit tanpa menyentuh layar. Layarnya tetap menyala, dan tidak ada catatan baru di tab Hasil. Ulangi dengan mode hemat baterai, lalu catat bila layarnya mati
 - [ ] Laptop, akun admin: di editor soal tryout matikan jaringan, tekan **Simpan**, dan tunggu sampai formulirnya terkunci dengan tulisan "Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi." Sesudah tersambung, soalnya tersimpan satu kali dan jumlah soal subtesnya benar
-- [ ] TalkBack atau VoiceOver menyala, di **Soal baru**: isi **Pilihan A**, gulir sampai pratinjau, lalu kembali. Isinya masih ada
+- [ ] TalkBack atau VoiceOver menyala, di **Soal baru**: isi pilihan A, gulir sampai pratinjau, lalu kembali. Isinya masih ada
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 
