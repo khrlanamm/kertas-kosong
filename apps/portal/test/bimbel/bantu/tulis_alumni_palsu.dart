@@ -72,7 +72,7 @@ class TulisAlumniPalsu implements TulisAlumni {
   }
 
   @override
-  Future<void> ubah(String id, IsiAlumni isi, {required String uid, FotoAlumni? foto}) async {
+  Future<void> ubah(String id, IsiAlumni isi, {required String uid, required bool gantiFoto, FotoAlumni? foto}) async {
     log.add('ubah:$id');
     _periksa('ubah');
     final lama = data[id];
@@ -80,8 +80,8 @@ class TulisAlumniPalsu implements TulisAlumni {
     data[id] = Alumni(
       id: id,
       isi: isi,
-      fotoPath: foto?.path,
-      fotoUrl: foto?.url,
+      fotoPath: gantiFoto ? foto?.path : lama.fotoPath,
+      fotoUrl: gantiFoto ? foto?.url : lama.fotoUrl,
       setuju: lama.setuju,
       setujuOleh: lama.setujuOleh,
       dibuat: lama.dibuat,

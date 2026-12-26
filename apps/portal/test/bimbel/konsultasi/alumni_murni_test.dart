@@ -213,19 +213,25 @@ void main() {
     const isi = IsiAlumni(nama: 'Rina', kampus: 'UGM', jurusan: 'Teknik Sipil', noWa: '081234567890', konselor: true);
     final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
 
-    test('payload buat memuat tepat semua kunci dokumen; ubah tanpa setuju, setujuOleh, dan dibuat', () {
+    test('payload buat memuat tepat semua kunci dokumen; ubah tanpa setuju, setujuOleh, dan dibuat, dan foto hanya bila diganti', () {
       final buat = PayloadAlumni.buat(isi: isi, uid: 'uid-admin');
       expect(buat.keys.toSet(), kunciDokumenAlumni.toSet());
       expect(buat['setuju'], isA<FieldValue>());
       expect(buat['setujuOleh'], 'uid-admin');
       expect(buat['fotoPath'], isNull);
-      final ubah = PayloadAlumni.ubah(
+      final kunciUbah = kunciDokumenAlumni.toSet().difference({'setuju', 'setujuOleh', 'dibuat'});
+      final diganti = PayloadAlumni.ubah(
         isi: isi,
         uid: 'uid-admin',
+        gantiFoto: true,
         foto: const FotoAlumni(path: 'alumni/a/f.jpg', url: 'https://x.id/f'),
       );
-      expect(ubah.keys.toSet(), kunciDokumenAlumni.toSet().difference({'setuju', 'setujuOleh', 'dibuat'}));
-      expect(ubah['fotoPath'], 'alumni/a/f.jpg');
+      expect(diganti.keys.toSet(), kunciUbah);
+      expect(diganti['fotoPath'], 'alumni/a/f.jpg');
+      final dihapus = PayloadAlumni.ubah(isi: isi, uid: 'uid-admin', gantiFoto: true);
+      expect(dihapus.keys.toSet(), kunciUbah);
+      expect((dihapus['fotoPath'], dihapus['fotoUrl']), (null, null));
+      expect(PayloadAlumni.ubah(isi: isi, uid: 'uid-admin', gantiFoto: false).keys.toSet(), kunciUbah.difference({'fotoPath', 'fotoUrl'}));
     });
 
     test('jalur foto memakai id, waktu, dan ekstensi sesuai jenis', () {
@@ -258,6 +264,14 @@ void main() {
       await _simpan(t, uid: 'uid-admin', isi: isi, foto: const FotoTetap(), lama: lama);
       expect(t.log, ['ubah:a1']);
       expect(t.data['a1']!.fotoPath, lama.fotoPath);
+    });
+
+    test('foto tetap: foto yang baru diganti admin lain tidak dikembalikan ke foto lama (A-204)', () async {
+      final dibuka = orang('a1', 'Rina', foto: 'lama.jpg');
+      final t = TulisAlumniPalsu(awal: [orang('a1', 'Rina', foto: 'baru.jpg')]);
+      await _simpan(t, uid: 'uid-admin', isi: isi, foto: const FotoTetap(), lama: dibuka);
+      expect(t.data['a1']!.fotoPath, 'alumni/a1/baru.jpg');
+      expect(t.data['a1']!.kampus, 'UGM');
     });
 
     test('foto dihapus: dokumen tanpa foto, lalu berkas lama dihapus; gagal hapus berkas hanya peringatan', () async {
@@ -293,6 +307,28 @@ void main() {
           server.complete();
           expect((await hasil).id, 'alumniBaru1');
           expect(t.berkas, hasLength(1));
+        }
+      }
+    });
+
+    test('mengganti foto yang tulisannya tertunda: berkas lama dibersihkan sesudah tersimpan, atau berkas barunya bila ditolak (A-204)', () async {
+      for (final ditolak in [false, true]) {
+        final server = Completer<void>();
+        final lama = orang('a1', 'Rina', foto: 'lama.jpg');
+        final t = TulisAlumniPalsu(awal: [lama])
+          ..berkas.add(lama.fotoPath!)
+          ..galat['ubah'] = GalatTertunda(server.future);
+        final hasil = _simpan(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg), lama: lama, tertunda: () {});
+        await pumpEventQueue();
+        expect(t.berkas, {'alumni/a1/lama.jpg', 'alumni/a1/foto-1.jpg'});
+        if (ditolak) {
+          server.completeError(const GalatBimbel(kode: 'permission-denied', pesan: 'Ditolak.'));
+          await expectLater(hasil, throwsA(isA<GalatBimbel>()));
+          expect(t.berkas, {'alumni/a1/lama.jpg'});
+        } else {
+          server.complete();
+          await hasil;
+          expect(t.berkas, {'alumni/a1/foto-1.jpg'});
         }
       }
     });
