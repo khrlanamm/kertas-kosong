@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/providers.dart' show layananAuthProvider;
 import 'package:portal/halaman/bimbel/daftar/form/bagian_pertanyaan.dart' show pemilihPdfDaftarProvider;
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/util/bimbel/draf_form.dart';
@@ -15,6 +16,7 @@ import 'package:portal/util/bimbel/draf_form.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../privasi/bantu_privasi.dart' show AuthLayananPalsu;
 import 'bantu_daftar.dart';
 
 // Draf di halaman formulir: draf yang terlalu tua tidak dipulihkan, draf baru diberi stempel jam server, dan catatan
@@ -27,6 +29,12 @@ final String _kunci = kunciDrafForm(uid: uidPesertaContoh, programId: idProgramC
 class _MemoriTolakTulis extends PenyimpanDrafMemori {
   @override
   void tulis(String kunci, String nilai) {}
+}
+
+/// Penyimpan yang melempar saat kuncinya didaftar.
+class _MemoriGagalDaftar extends PenyimpanDrafMemori {
+  @override
+  List<String> kunciBerawalan(String awalan) => throw StateError('penyimpanan diblokir');
 }
 
 /// Program contoh dengan satu pertanyaan teks dan satu unggahan PDF wajib.
@@ -124,6 +132,55 @@ void main() {
       expect(find.descendant(of: find.byKey(const ValueKey('ringkasan-akun')), matching: find.text('Rani Contoh')), findsOneWidget);
       expect(banner, findsNothing);
       expect(draf.isi, isEmpty);
+    });
+  });
+
+  group('Keluar selagi ada jawaban yang belum dikirim (A-200)', () {
+    const pesan = 'Jawaban pendaftaran yang belum dikirim akan dihapus dari browser ini.';
+    Future<void> tekanKeluar(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(PopupMenuItem<String>), matching: find.text('Keluar')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('bertanya dulu; Batal membiarkan drafnya', (tester) async {
+      final auth = AuthLayananPalsu();
+      final draf = PenyimpanDrafMemori();
+      await _pasang(tester, draf: draf, tambahan: [layananAuthProvider.overrideWithValue(auth)]);
+      await _ketik(tester, 'Dari teman');
+      await tester.pump(const Duration(seconds: 2));
+      expect(draf.isi, contains(_kunci));
+
+      await tekanKeluar(tester);
+      expect(find.text('Keluar sekarang?'), findsOneWidget);
+      expect(find.text(pesan), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(auth.keluarDipanggil, 0);
+      expect(draf.isi, contains(_kunci));
+
+      await tekanKeluar(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+      await tester.pumpAndSettle();
+      expect(auth.keluarDipanggil, 1);
+    });
+
+    testWidgets('tanpa draf, atau hanya draf milik akun lain: langsung keluar', (tester) async {
+      final auth = AuthLayananPalsu();
+      final draf = PenyimpanDrafMemori({kunciDrafForm(uid: 'akun-lain', programId: idProgramContoh, peran: 'peserta'): _draf(ditulis: waktuBuka)});
+      await _pasang(tester, draf: draf, tambahan: [layananAuthProvider.overrideWithValue(auth)]);
+      await tekanKeluar(tester);
+      expect(find.text(pesan), findsNothing);
+      expect(auth.keluarDipanggil, 1);
+    });
+
+    testWidgets('penyimpanan browser yang gagal dibaca tidak menghalangi Keluar', (tester) async {
+      final auth = AuthLayananPalsu();
+      await _pasang(tester, draf: _MemoriGagalDaftar(), tambahan: [layananAuthProvider.overrideWithValue(auth)]);
+      await tekanKeluar(tester);
+      expect(tester.takeException(), isNull);
+      expect(auth.keluarDipanggil, 1);
     });
   });
 
