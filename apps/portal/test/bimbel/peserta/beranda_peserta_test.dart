@@ -787,7 +787,7 @@ void main() {
     final pkDitolak = [_abstrak('A_pk_1', StatusAbstrak.ditolak, catatan: 'Ringkasannya terlalu umum.')];
     Finder di(String teks) => find.descendant(of: find.byType(KartuKejar), matching: find.text(teks));
 
-    testWidgets('abstrak yang ditolak lebih dulu, tiga teratas dengan batas kirimnya, sisanya di Jadwal', (tester) async {
+    testWidgets('abstrak yang ditolak lebih dulu, tiga teratas dengan batas kirimnya, sisanya dibuka di kartu itu juga (A-200)', (tester) async {
       final repo = FakeRepoBimbel();
       isiBeranda(repo, pertemuan: empat, absen: const [], abstrak: pkDitolak);
       final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
@@ -799,20 +799,25 @@ void main() {
         'Tonton rekamannya, lalu kirim abstrak sebelum 9 Mar 2027, 10.30 WIB.',
         'Pengetahuan dan Pemahaman Umum, Fase 1',
         'Tonton rekamannya, lalu kirim abstrak sebelum 10 Mar 2027, 10.30 WIB.',
-        'dan 1 lainnya di Jadwal',
+        'Tampilkan semua (4)',
       ];
       final y = [for (final t in urutan) tester.getTopLeft(di(t)).dy];
       expect(y, orderedEquals([...y]..sort()));
       expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsNothing);
-      await ketuk(tester, di('dan 1 lainnya di Jadwal'));
-      expect(router.state.uri.path, '/jadwal');
+      // Jadwal tidak menandai kelas yang terlewat, jadi sisanya tampil di sini lengkap dengan batas kirimnya.
+      await ketuk(tester, di('Tampilkan semua (4)'));
+      expect(router.state.uri.path, '/beranda');
+      expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsOneWidget);
+      expect(di('Tonton rekamannya, lalu kirim abstrak sebelum 11 Mar 2027, 10.30 WIB.'), findsOneWidget);
+      await ketuk(tester, di('Tampilkan lebih sedikit'));
+      expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsNothing);
     });
 
     testWidgets('baris membuka halaman pertemuannya, dan kartunya hilang begitu abstraknya dikirim ulang', (tester) async {
       final repo = FakeRepoBimbel();
       isiBeranda(repo, pertemuan: [empat.last], absen: const [], abstrak: pkDitolak);
       final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
-      expect(find.textContaining('lainnya di Jadwal'), findsNothing);
+      expect(find.textContaining('Tampilkan'), findsNothing);
       await ketuk(tester, di('Pengetahuan Kuantitatif, Fase 1'));
       expect(router.state.uri.path, '/pertemuan/$idProgramContoh/A_pk_1');
       router.pop();
@@ -858,7 +863,8 @@ void main() {
           final repo = FakeRepoBimbel();
           isiBeranda(repo, pertemuan: empat, absen: const [], abstrak: pkDitolak);
           await pasangBeranda(tester, repo: repo, lebar: lebar, tinggi: tinggiPenuh, skala: skala);
-          expect(di('dan 1 lainnya di Jadwal'), findsOneWidget);
+          await ketuk(tester, di('Tampilkan semua (4)'));
+          expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsOneWidget);
           expect(tester.takeException(), isNull, reason: '$lebar skala $skala');
         }
       }
