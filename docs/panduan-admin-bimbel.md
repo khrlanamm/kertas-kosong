@@ -593,7 +593,7 @@ Lihat pesan yang tampil di layar peserta:
 | Kode tidak valid atau sudah kedaluwarsa. | Kode sudah berganti, tangkapan layar lama (lebih dari 2 menit), atau salah ketik. Pindai atau ketik kode yang sedang tampil. |
 | Terlalu banyak percobaan. Coba lagi dalam N menit. | Kunci sementara 5 menit setelah 5 kali salah. Tunggu, atau reset lewat **Reset kunci percobaan** di langkah **Pemantauan**. Sesudah direset atau kodenya diputar ulang, peserta bisa langsung mengirim lagi. |
 | Terlalu banyak percobaan. Minta fasilitator membuka ulang absen. | Kunci menetap. Fasilitator menekan **Putar ulang kode**, atau admin reset di langkah **Pemantauan**. |
-| Hanya peserta program ini yang bisa absen. | Akun bukan peserta program ini: terdaftar di program lain, atau tentor atau fasilitator. |
+| Hanya peserta program ini yang bisa absen. | Akun bukan peserta yang diterima di program ini: belum mendaftar, ditolak, terdaftar di program lain, atau tentor atau fasilitator. Yang masih menunggu membaca "Pendaftaranmu belum diterima". |
 | Kelasmu belum ditentukan panitia. | Peserta sudah diterima tetapi belum punya kelas. Atur kelas di langkah **Pendaftar** (**Bagi kelas otomatis** atau **Simpan kelas**). |
 | Program ini sudah tidak aktif. | Program sudah selesai atau melewati tanggal berakhir. |
 | Verifikasi email kamu terlebih dahulu. | Email akun belum diverifikasi. Peserta membuka tautan di email verifikasi. |
