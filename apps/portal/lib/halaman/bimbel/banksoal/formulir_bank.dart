@@ -118,12 +118,31 @@ class SpandukSoalUsang extends StatelessWidget {
   );
 }
 
-/// Kenapa tombol simpan mati selama [SpandukSoalUsang] tampil: spanduknya bisa sudah tergulir ke luar layar.
-class TungguVersi extends StatelessWidget {
-  const TungguVersi({super.key});
+/// Pemberitahuan di atas formulir yang soalnya sudah dihapus selagi ada isian yang belum disimpan.
+class SpandukSoalDihapus extends StatelessWidget {
+  const SpandukSoalDihapus({super.key});
 
   @override
-  Widget build(BuildContext context) => Text('Pilih dulu versi soalnya di atas formulir.', style: Theme.of(context).textTheme.bodySmall);
+  Widget build(BuildContext context) => const Spanduk(
+    nada: Nada.peringatan,
+    labelIkon: 'Peringatan',
+    umumkan: true,
+    pesan: 'Soal ini sudah dihapus. Salin isinya bila masih perlu, lalu tutup.',
+  );
+}
+
+/// Kenapa tombol simpan mati selama [SpandukSoalUsang] atau [SpandukSoalDihapus] ([dihapus]) tampil: spanduknya bisa sudah tergulir ke
+/// luar layar.
+class TungguVersi extends StatelessWidget {
+  const TungguVersi({super.key, this.dihapus = false});
+
+  final bool dihapus;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    dihapus ? 'Soal ini sudah dihapus, jadi tidak bisa disimpan.' : 'Pilih dulu versi soalnya di atas formulir.',
+    style: Theme.of(context).textTheme.bodySmall,
+  );
 }
 
 /// Formulir butir bank: formulir soal bersama ditambah bacaan, kelompok, dan tingkat.

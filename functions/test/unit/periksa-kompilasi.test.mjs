@@ -173,7 +173,7 @@ describe("hasil kompilasi", () => {
   test("build produksi menjalankan pemeriksa ini sesudah flutter build", () => {
     const skrip = readFileSync(join(AKAR, "apps/portal/tool/build-produksi.sh"), "utf8");
     const build = skrip.indexOf("flutter build web --release");
-    const periksa = skrip.indexOf("node tool/periksa-kompilasi.mjs build/web/main.dart.js");
+    const periksa = skrip.indexOf("node tool/periksa-kompilasi.mjs build/web/main.dart.js build/web/main.dart.js_*.part.js");
     assert.ok(build > 0 && periksa > build);
   });
 });
@@ -222,6 +222,26 @@ describe("perintah node tool/periksa-kompilasi.mjs", () => {
       assert.deepEqual([status, stdout], [1, ""], jumlah);
       assert.ok(stderr.includes(`hanya mengenali ${jumlah}`), stderr);
     }
+  });
+
+  test("beberapa berkas: bagian yang dimuat belakangan ikut diperiksa, dan boleh tanpa fungsi async", () => {
+    const bagian = [["main.dart.js_1.v1.part.js", "A={a(){return 1}}"], ["main.dart.js_2.v1.part.js", js(BERSIH)]].map(([nama, isi]) => {
+      writeFileSync(join(sementara, nama), isi);
+      return join(sementara, nama);
+    });
+    writeFileSync(berkas, js(BERSIH));
+    const alat = join(AKAR, "apps/portal/tool/periksa-kompilasi.mjs");
+    const periksa = (...daftar) => spawnSync(process.execPath, [alat, ...daftar], { encoding: "utf8" });
+    const bersih = periksa(berkas, ...bagian);
+    assert.deepEqual([bersih.status, bersih.stderr], [0, ""]);
+    assert.equal(bersih.stdout, "Pola cacat tidak ditemukan (2 fungsi async, 2 blok catch di dalamnya, dan 0 try lainnya diperiksa).\n");
+    writeFileSync(bagian[1], js(SALAH_O4));
+    const salah = periksa(berkas, ...bagian);
+    assert.deepEqual([salah.status, salah.stdout], [1, ""]);
+    assert.ok(salah.stderr.startsWith(`${bagian[1]}: i.a salah dibaca lewat h: `), salah.stderr);
+    // Berkas utamanya sendiri selalu punya fungsi async: tanpa itu bentuk keluarannya tidak dikenali.
+    writeFileSync(berkas, "A={a(){return 1}}");
+    assert.match(periksa(berkas, ...bagian).stderr, /main\.dart\.js: hanya mengenali 0 fungsi async/);
   });
 
   test("1 bila berkasnya bukan JavaScript yang sah", () => {

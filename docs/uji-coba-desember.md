@@ -585,6 +585,8 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Laptop, akun admin: di editor soal tryout matikan jaringan, tekan **Simpan**, dan tunggu sampai formulirnya terkunci dengan tulisan "Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi." Sesudah tersambung, soalnya tersimpan satu kali dan jumlah soal subtesnya benar
 - [ ] TalkBack atau VoiceOver menyala, di **Soal baru**: isi pilihan A, gulir sampai pratinjau, lalu kembali. Isinya masih ada
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
+- [ ] Biarkan satu tab yang dibuka di `/absen` terbuka saat rilis berikutnya dipasang, lalu dari sana buka halaman program tanpa memuat ulang: deskripsinya tetap tampil
+- [ ] Di jaringan lambat, buka tryout uji langsung dari tautannya dan tekan **Mulai**: selama "Menyiapkan soal..." waktunya belum berjalan, dan rumusnya tampil lengkap begitu soalnya terbuka
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 
 ## 4. Uji beban

@@ -179,11 +179,19 @@ class KartuPertemuan extends ConsumerWidget {
               spacing: Jarak.s2,
               runSpacing: Jarak.s2,
               children: [
-                FilledButton.icon(
-                  onPressed: () => context.push(Rute.qrAbsen(program.id, p.id)),
-                  icon: const Icon(Icons.qr_code_2),
-                  label: const Text('Buka layar QR'),
-                ),
+                // Seperti di halaman pertemuan: sesudah program berakhir absennya tidak bisa dibuka lagi.
+                if (bacaSaja)
+                  OutlinedButton.icon(
+                    onPressed: () => context.push(Rute.qrAbsen(program.id, p.id)),
+                    icon: const Icon(Icons.groups_outlined),
+                    label: const Text('Lihat daftar hadir'),
+                  )
+                else
+                  FilledButton.icon(
+                    onPressed: () => context.push(Rute.qrAbsen(program.id, p.id)),
+                    icon: const Icon(Icons.qr_code_2),
+                    label: const Text('Buka layar QR'),
+                  ),
                 OutlinedButton(onPressed: () => context.push(Rute.pertemuan(program.id, p.id)), child: const Text('Detail')),
                 if (bisaGeser)
                   OutlinedButton.icon(

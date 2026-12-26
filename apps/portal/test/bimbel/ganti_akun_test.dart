@@ -16,9 +16,12 @@ import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/bimbel/beranda/halaman_beranda.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_arsip.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_daftar.dart';
+import 'package:portal/halaman/bimbel/daftar/halaman_form_daftar.dart';
 import 'package:portal/halaman/bimbel/daftar/halaman_program.dart';
 import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
+import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart' show dataSayaProvider;
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../halaman/bantu_tryout_siswa.dart' show ujianContoh;
 import 'bantu/bantu_seminar.dart';
@@ -28,10 +31,12 @@ import 'bantu/fixture_bimbel.dart';
 import 'daftar/bantu_daftar.dart' show aturLayar, penggunaLengkap, pendaftarStatus, programDaftar, siapkanLokal;
 
 // Satu ponsel dipakai bergantian (malam pendaftaran, absen seminar): akun A keluar, lalu akun B masuk di tab yang sama. Selama jawaban
-// server untuk B belum datang, tidak ada halaman yang menampilkan pendaftaran, kehadiran, atau pengerjaan milik A (kerangka-01).
+// server untuk B belum datang, dan bila bacaan pertamanya gagal, tidak ada halaman yang menampilkan pendaftaran, kehadiran, atau
+// pengerjaan milik A (kerangka-01, A9-t01).
 
 const _a = 'uid-a';
 const _b = 'uid-b';
+const _galat = GalatBimbel(kode: 'unavailable', pesan: 'Bacaan untuk B gagal.');
 
 /// Pendaftaran A di seminar contoh: diterima dan sudah hadir atau belum.
 Pendaftar _ringkas(String programId, {StatusPendaftar status = StatusPendaftar.diterima, bool hadir = false}) =>
@@ -46,9 +51,19 @@ class _Dunia {
   final List<Sesi> sesiA;
   final StreamController<User?> _auth = StreamController<User?>.broadcast();
   final StreamController<List<Pendaftar>> _kabarB = StreamController<List<Pendaftar>>.broadcast();
+  final StreamController<List<Sesi>> _sesiB = StreamController<List<Sesi>>.broadcast();
   User? _akun = UserPalsu(_a);
 
   void jawabB(List<Pendaftar> daftar) => _kabarB.add(daftar);
+
+  /// Semua bacaan pertama milik B di program contoh gagal.
+  void gagalB() {
+    for (final pid in [idProgramContoh, idSeminar]) {
+      repo.gagal(KunciRepo.pendaftarSaya(pid, _b), _galat);
+    }
+    _kabarB.addError(_galat);
+    _sesiB.addError(_galat);
+  }
 
   void keluar() => _auth.add(_akun = null);
   void masuk(String uid) => _auth.add(_akun = UserPalsu(uid));
@@ -63,7 +78,7 @@ class _Dunia {
     pendaftaranKabarSayaProvider.overrideWith(
       (ref) => alirAkun(ref, () => ref.watch(uidAktifProvider) == _a ? Stream.value(kabarA) : _kabarB.stream),
     ),
-    sesiSayaProvider.overrideWith((ref) => alirAkun(ref, () => ref.watch(uidAktifProvider) == _a ? Stream.value(sesiA) : const Stream<List<Sesi>>.empty())),
+    sesiSayaProvider.overrideWith((ref) => alirAkun(ref, () => ref.watch(uidAktifProvider) == _a ? Stream.value(sesiA) : _sesiB.stream)),
     ujianTerbitProvider.overrideWith((ref) => Stream.value([ujianContoh])),
   ];
 }
@@ -76,6 +91,7 @@ Future<GoRouter> _pasang(WidgetTester tester, _Dunia dunia) async {
     routes: [
       GoRoute(path: '/lain', builder: (_, _) => const Scaffold(body: Text('Halaman masuk palsu'))),
       GoRoute(path: '/program/:id', builder: (_, s) => HalamanProgram(programId: s.pathParameters['id']!)),
+      GoRoute(path: '/program/:id/daftar/:peran', builder: (_, s) => HalamanFormDaftar(programId: s.pathParameters['id']!, peran: s.pathParameters['peran']!)),
       GoRoute(path: '/arsip/:id', builder: (_, s) => HalamanArsipProgram(programId: s.pathParameters['id']!, isi: IsiArsip.peringkat)),
       GoRoute(path: '/daftar', builder: (_, _) => const HalamanDaftar()),
       GoRoute(path: '/absen', builder: (_, s) => HalamanAbsen(programId: s.uri.queryParameters['p'])),
@@ -89,8 +105,9 @@ Future<GoRouter> _pasang(WidgetTester tester, _Dunia dunia) async {
   return router;
 }
 
-/// Buka [lokasi] sebagai A, keluar, lalu buka lagi sebagai B yang jawabannya belum datang. [milikA] harus tampil bagi A saja.
-Future<void> _bergantian(WidgetTester tester, _Dunia dunia, String lokasi, Finder milikA) async {
+/// Buka [lokasi] sebagai A, keluar, lalu buka lagi sebagai B yang jawabannya belum datang, lalu gagal. [milikA] harus tampil bagi A
+/// saja, juga sesudah B menekan "Coba lagi" yang gagal lagi.
+Future<void> _bergantian(WidgetTester tester, _Dunia dunia, String lokasi, Finder milikA, {bool gagal = true}) async {
   final router = await _pasang(tester, dunia);
   router.go(lokasi);
   await tester.pumpAndSettle();
@@ -106,6 +123,20 @@ Future<void> _bergantian(WidgetTester tester, _Dunia dunia, String lokasi, Finde
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
     expect(milikA, findsNothing, reason: 'gambar ke-${i + 1} untuk B memuat data milik A');
+  }
+  if (!gagal) return;
+  dunia.gagalB();
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(milikA, findsNothing, reason: 'sesudah bacaan untuk B gagal, data milik A tampil');
+  }
+  final ulang = find.text('Coba lagi');
+  if (ulang.evaluate().isEmpty) return;
+  await tester.ensureVisible(ulang.first);
+  await tester.tap(ulang.first);
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(milikA, findsNothing, reason: 'selama dicoba lagi, data milik A tampil');
   }
 }
 
@@ -141,10 +172,24 @@ void main() {
       repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja'), seminar: pendaftarSeminar(uid: _a, nama: 'Akun A')),
       kabarA: [_ringkas(idProgramContoh, status: StatusPendaftar.ditolak), _ringkas(idSeminar)],
     );
-    await _bergantian(tester, dunia, '/daftar', find.textContaining(RegExp('Catatan untuk A saja|Kamu sudah terdaftar|Terdaftar')));
+    await _bergantian(tester, dunia, '/daftar', find.textContaining(RegExp('Catatan untuk A saja|Kamu sudah terdaftar|Terdaftar')), gagal: false);
     dunia.jawabB([_ringkas(idSeminar)]);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('seminar-$idSeminar')), findsOneWidget, reason: 'sesudah dijawab, milik B sendiri tampil');
+  });
+
+  testWidgets('beranda pendaftar: bacaan pertama untuk B gagal (A9-t01)', (tester) async {
+    final dunia = _Dunia(
+      repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja'), seminar: pendaftarSeminar(uid: _a, nama: 'Akun A')),
+      kabarA: [_ringkas(idProgramContoh, status: StatusPendaftar.ditolak), _ringkas(idSeminar)],
+    );
+    await _bergantian(tester, dunia, '/daftar', find.textContaining(RegExp('Catatan untuk A saja|Kamu sudah terdaftar|Terdaftar')));
+  });
+
+  testWidgets('formulir pendaftaran: hasil dan catatan untuk A tidak dipakai untuk B (A9-t01)', (tester) async {
+    final dunia = _Dunia(repo: _repo(bimbel: pendaftarStatus('ditolak', catatan: 'Catatan untuk A saja')));
+    await _bergantian(tester, dunia, '/program/$idProgramContoh/daftar/peserta', find.textContaining('Catatan untuk A saja'));
+    expect(find.text(_galat.pesan), findsOneWidget);
   });
 
   testWidgets('absen seminar: kehadiran A tidak tampil sebagai kehadiran B', (tester) async {
@@ -195,5 +240,49 @@ void main() {
     expect(c.read(seminarKonsultasiSayaProvider).value, isNull);
     expect(c.read(seminarKonsultasiSayaProvider).isLoading, isTrue);
     expect(c.read(anggotaKabarSayaProvider).hasValue, isFalse, reason: 'kabar program A tidak dibuka untuk B');
+  });
+
+  test('Data saya: soal bank tentor A tidak dihitung sebagai milik B, selama dimuat dan sesudah gagal (A9-t03)', () async {
+    final repo = _repo()..isiBankSoalSaya(_a, [soalBankContoh()]);
+    final dunia = _Dunia(repo: repo);
+    addTearDown(repo.tutup);
+    final c = ProviderContainer(overrides: dunia.overrides);
+    addTearDown(c.dispose);
+    Future<void> tunggu() async {
+      for (var i = 0; i < 12; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    c.listen(dataSayaProvider, (_, _) {});
+    await tunggu();
+    expect(c.read(dataSayaProvider).soalBank.value, hasLength(1), reason: 'syarat tes');
+
+    dunia.keluar();
+    await tunggu();
+    dunia.masuk(_b);
+    await tunggu();
+    expect(c.read(dataSayaProvider).soalBank.hasValue, isFalse);
+    expect(c.read(dataSayaProvider).soalBank.isLoading, isTrue);
+
+    repo.gagal(KunciRepo.bankSoalSaya(_b), _galat);
+    await tunggu();
+    expect(c.read(dataSayaProvider).soalBank.hasError, isTrue);
+    expect(c.read(dataSayaProvider).soalBank.hasValue, isFalse);
+  });
+
+  test('akun yang sama: isi yang sudah terbaca tetap ada bila pendengarnya putus di tengah jalan', () async {
+    final repo = _repo()..isiBankSoalSaya(_a, [soalBankContoh()]);
+    final dunia = _Dunia(repo: repo);
+    addTearDown(repo.tutup);
+    final c = ProviderContainer(overrides: dunia.overrides);
+    addTearDown(c.dispose);
+    c.listen(dataSayaProvider, (_, _) {});
+    await pumpEventQueue();
+    // Galat baru, bukan `_galat`: penandanya menempel di objek galatnya.
+    repo.gagal(KunciRepo.bankSoalSaya(_a), Exception('putus'));
+    await pumpEventQueue();
+    expect(c.read(dataSayaProvider).soalBank.hasError, isTrue);
+    expect(c.read(dataSayaProvider).soalBank.value, hasLength(1));
   });
 }

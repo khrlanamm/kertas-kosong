@@ -1,8 +1,13 @@
+import 'dart:async';
 import 'dart:ui' as ui show Image;
 
 import 'package:flutter/semantics.dart' show SemanticsAction;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
+import 'package:portal/tema.dart' show keluargaFont;
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show suntinganBelumDisimpanProvider;
 import 'package:portal/widget/konten.dart';
 import 'package:val_latex_flutter/val_latex_flutter.dart' show Math;
 
@@ -637,5 +642,115 @@ void main() {
       periksaRumusMuat(tester);
       expect(geserMendatar, findsNothing);
     });
+  });
+
+  // Tes lain memakai tampilan yang sudah tersedia (flutter_test_config.dart).
+  group('tampilannya diunduh belakangan (A-229)', () {
+    const pesan = 'Bagian ini belum bisa dimuat. Periksa koneksi, lalu coba lagi. Kalau tetap gagal, muat ulang halaman ini.';
+    final teks = find.textContaining('isi', findRichText: true);
+
+    tearDown(() async {
+      Konten.aturPemuat(() async {});
+      await Konten.siapkan();
+    });
+
+    testWidgets('garis abu-abu selama diunduh, sekali untuk semua, lalu isinya', (tester) async {
+      final unduhan = Completer<void>();
+      var diminta = 0;
+      Konten.aturPemuat(() {
+        diminta++;
+        return unduhan.future;
+      });
+      await tester.pumpWidget(_bungkus(const Column(children: [Konten('isi **satu**'), Konten('isi dua')])));
+      final semantik = tester.ensureSemantics();
+      await tester.pump();
+      expect(find.semantics.byLabel('Memuat isi'), findsExactly(2));
+      expect(teks, findsNothing);
+      unawaited(Konten.siapkan());
+      unduhan.complete();
+      await tester.pumpAndSettle();
+      expect(teks, findsNWidgets(2));
+      expect(gayaTeks(tester, 'satu').fontWeight, FontWeight.w700);
+      expect(find.semantics.byLabel('Memuat isi'), findsNothing);
+      expect(diminta, 1);
+      semantik.dispose();
+
+      // Halaman berikutnya langsung berisi, tanpa kedipan.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_bungkus(const Konten('isi tiga')));
+      expect(teks, findsOneWidget);
+      expect(diminta, 1);
+    });
+
+    testWidgets('gagal: pesannya dan Coba lagi, yang memulihkan semua isi di halaman itu', (tester) async {
+      var gagal = true;
+      var diminta = 0;
+      Konten.aturPemuat(() async {
+        diminta++;
+        if (gagal) throw StateError('DeferredLoadException');
+      });
+      await expectLater(Konten.siapkan(), throwsA(isA<GalatBimbel>().having((g) => (g.kode, g.pesan), 'isi', ('unknown', pesan))));
+      await tester.pumpWidget(
+        ProviderScope(child: _bungkus(const Column(children: [Konten('isi satu'), Konten('isi dua')]))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(pesan), findsNWidgets(2));
+      expect(teks, findsNothing);
+      expect(diminta, 2);
+
+      await tester.tap(find.text('Coba lagi').first);
+      await tester.pumpAndSettle();
+      expect(find.text(pesan), findsNWidgets(2));
+      expect(diminta, 3);
+
+      gagal = false;
+      await tester.tap(find.text('Coba lagi').last);
+      await tester.pumpAndSettle();
+      expect(find.text(pesan), findsNothing);
+      expect(teks, findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gagal: Muat ulang bertanya dulu bila ada isian yang belum disimpan', (tester) async {
+      var dimuatUlang = 0;
+      final semula = Konten.pemuatUlang;
+      Konten.pemuatUlang = () => dimuatUlang++;
+      addTearDown(() => Konten.pemuatUlang = semula);
+      Konten.aturPemuat(() async => throw StateError('DeferredLoadException'));
+      await tester.pumpWidget(ProviderScope(child: _bungkus(const Konten('isi'))));
+      await tester.pumpAndSettle();
+      final penanda = ProviderScope.containerOf(tester.element(find.byType(Konten))).read(suntinganBelumDisimpanProvider)..atur(tester, true);
+
+      await tester.tap(find.text('Muat ulang'));
+      await tester.pumpAndSettle();
+      expect(find.text('Perubahan yang belum disimpan akan hilang.'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(dimuatUlang, 0);
+
+      penanda.lepas(tester);
+      await tester.tap(find.text('Muat ulang'));
+      await tester.pumpAndSettle();
+      expect(dimuatUlang, 1);
+    });
+
+    testWidgets('pesan gagalnya muat di layar 320 dengan teks besar', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      Konten.aturPemuat(() async => throw StateError('DeferredLoadException'));
+      await tester.pumpWidget(ProviderScope(child: _bungkus(const Konten('isi'), skala: 2)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Muat ulang'), findsOneWidget);
+    });
+  });
+
+  testWidgets('kode memakai font portal, karena font kode milik paketnya tidak diunduh (A-229)', (tester) async {
+    await tester.pumpWidget(_bungkus(const Konten('Ketik `a = b` di\n\n```\nc = d\n```')));
+    await tester.pump();
+    for (final kode in ['a = b', 'c = d']) {
+      expect(gayaTeks(tester, kode).fontFamily, keluargaFont, reason: kode);
+    }
   });
 }

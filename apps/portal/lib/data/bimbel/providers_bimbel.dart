@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../konfigurasi.dart';
 import '../../layanan/bimbel/fungsi_bimbel.dart';
 import '../../layanan/bimbel/repo_bimbel.dart';
-import '../providers.dart' show authProvider;
+import '../providers.dart' show authProvider, tandaiGalatPertama;
 import 'model_alumni.dart';
 import 'model_anggota.dart';
 import 'model_kelas.dart';
@@ -42,7 +42,8 @@ final uidAktifProvider = Provider<String?>((ref) => ref.watch(authProvider.selec
 
 /// Aliran data per-akun: dibuka lewat [buka] hanya bila sudah ada akun; selebihnya aliran kosong (provider tetap memuat dan
 /// tidak ada pendengar yang ditolak rules). Memantau [uidAktifProvider], jadi provider pemanggilnya dibangun ulang saat akun berganti.
-Stream<T> alirAkun<T>(Ref ref, Stream<T> Function() buka) => ref.watch(uidAktifProvider) == null ? Stream<T>.empty() : buka();
+/// Galat bacaan pertamanya ditandai untuk `akunIni`.
+Stream<T> alirAkun<T>(Ref ref, Stream<T> Function() buka) => ref.watch(uidAktifProvider) == null ? Stream<T>.empty() : tandaiGalatPertama(buka());
 
 /// Keanggotaan akun yang sedang masuk (`keanggotaan/{uid}`); null bila belum masuk atau belum punya keanggotaan.
 /// Tetap memuat selama status login belum diketahui, supaya layar tidak berkedip "belum terdaftar".

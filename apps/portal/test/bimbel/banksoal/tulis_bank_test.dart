@@ -146,11 +146,16 @@ void main() {
       expect(periksaGambarBank('a.png', 'png', pngKecil()), isNull);
       expect(periksaGambarBank('a.JPG', '.JPG', jpegKecil()), isNull);
       expect(periksaGambarBank('a.webp', null, webpKecil()), isNull);
+      // Yang menentukan isinya: Windows kadang menamai JPEG dari browser ".jfif".
+      expect(periksaGambarBank('a.jfif', 'jfif', jpegKecil()), isNull);
+      expect(periksaGambarBank('gambar', null, pngKecil()), isNull);
     });
 
     test('format, isi, dan ukuran yang salah ditolak dengan pesan', () {
-      expect(periksaGambarBank('a.gif', 'gif', pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.');
-      expect(periksaGambarBank('a.svg', 'svg', pngKecil()), contains('JPEG, PNG, atau WebP'));
+      final gif = Uint8List.fromList([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]);
+      expect(periksaGambarBank('a.gif', 'gif', gif), 'Gambar harus berformat JPEG, PNG, atau WebP.');
+      expect(periksaGambarBank('a.svg', 'svg', Uint8List.fromList('<svg/>'.codeUnits)), 'Gambar harus berformat JPEG, PNG, atau WebP.');
+      expect(periksaGambarBank('a.png', 'png', gif), 'Isi berkas bukan gambar JPEG, PNG, atau WebP yang sah.');
       expect(periksaGambarBank('a.png', 'png', Uint8List(0)), 'Berkas gambar kosong.');
       expect(periksaGambarBank('a.png', 'png', Uint8List.fromList([1, 2, 3, 4])), contains('bukan gambar'));
       final besar = Uint8List(batasGambarBankByte)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);

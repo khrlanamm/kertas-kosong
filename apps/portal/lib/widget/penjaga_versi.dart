@@ -4,19 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../layanan/batas_tulis.dart';
 import '../tema.dart';
 import '../util/bimbel/jam_server.dart' show jamPerangkatProvider;
 import '../util/bimbel/suntingan_belum_disimpan.dart';
 import '../util/periksa_versi.dart';
-import '../util/tahan_tutup.dart';
 import '../util/versi_portal.dart';
-import 'umum.dart';
+import 'muat_ulang.dart';
 
 /// Halaman yang tidak boleh terganggu: pengerjaan subtes, absen, verifikasi sertifikat, dan layar QR untuk proyektor.
 final RegExp _tanpaSpanduk = RegExp(r'^/(ujian/[^/]+/kerjakan/[^/]+|absen|v(/[^/]+)?|pertemuan/[^/]+/[^/]+/qr|admin/program/[^/]+/qr)/?$');
-
-final RegExp _formDaftar = RegExp(r'^/program/[^/]+/daftar/[^/]+/?$');
 
 /// Menawarkan memuat ulang bila versi portal yang terpasang sudah berbeda dari versi tab ini: tab ponsel bisa terbuka berhari-hari
 /// melewati beberapa rilis, dan isian versi lama bisa ditolak server. Hanya memberi tahu, tidak pernah memuat ulang sendiri.
@@ -167,31 +163,12 @@ class _PenjagaVersiState extends ConsumerState<PenjagaVersi> with WidgetsBinding
     _perbarui();
   }
 
-  Future<void> _muatUlang() async {
-    final penanda = ref.read(suntinganBelumDisimpanProvider);
-    final tertunda = tulisanTertunda.value > 0;
-    final hilang = tertunda || penanda.ada;
-    final navigator = widget.router.routerDelegate.navigatorKey.currentContext;
-    if (navigator != null && (hilang || _formDaftar.hasMatch(widget.router.state.uri.path))) {
-      final setuju = await penanda.tanya(
-        () => konfirmasi(
-          navigator,
-          judul: 'Muat ulang sekarang?',
-          isi: tertunda
-              ? 'Ada perubahan yang belum terkirim ke server. Memuat ulang sekarang akan menghapusnya.'
-              : hilang
-              ? 'Perubahan yang belum disimpan akan hilang.'
-              : 'Jawaban yang sudah kamu ketik tetap ada. Berkas yang baru dipilih perlu dipilih lagi.',
-          ya: 'Muat ulang',
-          bahaya: hilang,
-        ),
-      );
-      if (!setuju) return;
-    }
-    // Sudah ditanya di sini; tanpa ini browser bertanya sekali lagi.
-    lepasSemuaTahan();
-    widget.muatUlang();
-  }
+  Future<void> _muatUlang() => muatUlangPortal(
+    widget.router.routerDelegate.navigatorKey.currentContext,
+    ref.read(suntinganBelumDisimpanProvider),
+    lokasi: widget.router.state.uri.path,
+    muatUlang: widget.muatUlang,
+  );
 
   @override
   Widget build(BuildContext context) => widget.child;

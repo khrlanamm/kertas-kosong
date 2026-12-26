@@ -13,6 +13,7 @@ import 'rute_bimbel/rute_path.dart';
 import 'tema.dart';
 import 'util/bimbel/jam_server.dart' show jamServerProvider;
 import 'util/siap.dart';
+import 'widget/konten.dart';
 import 'widget/penanda_lambat.dart';
 import 'widget/penjaga_akun.dart';
 import 'widget/penjaga_keyboard.dart';
@@ -31,6 +32,10 @@ class PortalApp extends ConsumerStatefulWidget {
 class _PortalAppState extends ConsumerState<PortalApp> {
   GoRouter? _router;
   bool _sudahSiap = false;
+  Timer? _siapkanKonten;
+
+  /// Halaman absen dan verifikasi dokumen tidak memuat Markdown, dan sering dibuka banyak orang sekaligus di jaringan yang padat.
+  static final RegExp _tanpaKonten = RegExp(r'^/(absen|v(/[^/]*)?)/?$');
 
   /// Pasang pendengar ke router yang sedang dipakai; pendengar di router lama dilepas dulu.
   void _pantau(GoRouter router) {
@@ -64,10 +69,14 @@ class _PortalAppState extends ConsumerState<PortalApp> {
     // pertama, jadi tidak ada font yang perlu ditunggu lagi.
     await WidgetsBinding.instance.endOfFrame;
     beriTahuPortalSiap();
+    // Diam-diam, sesudah halaman pertama selesai memuat isinya sendiri. Bila gagal, halaman yang memerlukannya mencoba lagi.
+    if (!mounted || _tanpaKonten.hasMatch(ref.read(ruteProvider).state.uri.path)) return;
+    _siapkanKonten = Timer(const Duration(seconds: 2), () => Konten.siapkan().ignore());
   }
 
   @override
   void dispose() {
+    _siapkanKonten?.cancel();
     _lepas();
     super.dispose();
   }

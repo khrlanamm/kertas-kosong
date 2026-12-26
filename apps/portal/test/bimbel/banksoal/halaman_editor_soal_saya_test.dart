@@ -252,6 +252,24 @@ void main() {
       }
     });
 
+    testWidgets('tersimpan selagi tertutup halaman lain: halaman itu tetap terbuka, lalu Kembali menuju daftar soal (A-227)', (tester) async {
+      final server = Completer<String>();
+      final tulis = FakeTulisBank()..galat = GalatTertunda(server.future);
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), tulis: tulis);
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      unawaited(h.router.push<void>('/profil'));
+      await tester.pumpAndSettle();
+      server.complete('baru-1');
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/profil');
+      expect(find.text('Draf tersimpan.'), findsOneWidget);
+      h.router.pop();
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+      expect(tulis.percobaan, 1);
+    });
+
     testWidgets('soal baru dengan bacaan soal lain: mapel, bacaan, dan kelompoknya terisi tanpa dianggap berubah, lalu disimpan sebagai soal baru (A-227)', (tester) async {
       const label = 'Soal lain dengan bacaan ini';
       await _pasang(tester, 's1', soal: [_draf()]);
@@ -638,6 +656,71 @@ void main() {
       expect(isi(tester, 'Pertanyaan'), 'Isian sendiri diteruskan');
     });
 
+    testWidgets('berubah selagi "Ajukan soal ini?" terbuka: isi lama tidak terkirim (A-228)', (tester) async {
+      const minta = 'Soal ini baru saja diubah di tempat lain. Periksa isinya dulu, lalu ajukan lagi.';
+      for (final menyunting in [false, true]) {
+        final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.perluRevisi, 'Teks lama')]);
+        if (menyunting) await isiKolom(tester, 'Pembahasan', 'Isian sendiri');
+        await ketuk(tester, tombolBank('Ajukan'));
+        expect(find.text('Ajukan soal ini?'), findsOneWidget);
+        await datang(tester, h, soal(StatusBank.perluRevisi, 'Dibetulkan panitia'));
+        await tester.tap(tombolBank('Ajukan').last);
+        await tester.pumpAndSettle();
+        expect(h.tulis.percobaan, 0, reason: 'menyunting: $menyunting');
+        expect(find.text(minta), findsOneWidget);
+        expect(find.text(spanduk), menyunting ? findsOneWidget : findsNothing);
+        if (!menyunting) {
+          expect(isi(tester, 'Pertanyaan'), 'Dibetulkan panitia');
+          await ketuk(tester, tombolBank('Ajukan'));
+          await tester.tap(tombolBank('Ajukan').last);
+          await tester.pumpAndSettle();
+          expect(h.tulis.tulisan.single.payload['teks'], 'Dibetulkan panitia');
+        }
+      }
+    });
+
+    testWidgets('soalnya dihapus: isian yang belum disimpan tetap terbaca dan tidak bisa disimpan; tanpa isian, soalnya tidak ditemukan (A-228)', (tester) async {
+      const dihapus = 'Soal ini sudah dihapus. Salin isinya bila masih perlu, lalu tutup.';
+      Future<HasilPasang> hilang(bool menyunting, {double lebar = 390, double tinggi = 844, double skala = 1}) async {
+        final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.perluRevisi, 'Teks lama')], lebar: lebar, tinggi: tinggi, skala: skala);
+        if (menyunting) await isiKolom(tester, 'Pembahasan', 'Pembahasan panjang');
+        h.repo.isiBankSoalSaya(uidTentorContoh, const []);
+        await tester.pumpAndSettle();
+        return h;
+      }
+
+      await hilang(false);
+      expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
+      expect(find.text(dihapus), findsNothing);
+
+      final h = await hilang(true);
+      expect(find.text(dihapus), findsOneWidget);
+      expect(isi(tester, 'Pembahasan'), 'Pembahasan panjang');
+      expect(aktif(tester, 'Simpan draf'), isFalse);
+      expect(aktif(tester, 'Ajukan'), isFalse);
+      expect(find.byTooltip('Hapus soal'), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(tombolBank('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+
+      await hilang(true, lebar: 320, tinggi: 568, skala: 2);
+      expect(tester.takeException(), isNull);
+
+      // Dihapus selagi "Ajukan soal ini?" terbuka.
+      final d = await _pasang(tester, 'k1', soal: [soal(StatusBank.perluRevisi, 'Teks lama')]);
+      await isiKolom(tester, 'Pembahasan', 'Pembahasan panjang');
+      await ketuk(tester, tombolBank('Ajukan'));
+      d.repo.isiBankSoalSaya(uidTentorContoh, const []);
+      await tester.pumpAndSettle();
+      await tester.tap(tombolBank('Ajukan').last);
+      await tester.pumpAndSettle();
+      expect(d.tulis.percobaan, 0);
+      expect(isi(tester, 'Pembahasan'), 'Pembahasan panjang');
+    });
+
     testWidgets('spanduknya muat di layar kecil dengan teks besar', (tester) async {
       final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')], lebar: 360, tinggi: 640, skala: 2);
       await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
@@ -669,8 +752,8 @@ void main() {
     });
 
     for (final (nama, berkas, pesan) in <(String, BerkasGambar, String)>[
-      ('gif', (nama: 'anim.gif', ekstensi: 'gif', data: pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
-      ('svg', (nama: 'bagan.svg', ekstensi: 'svg', data: pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
+      ('gif', (nama: 'anim.gif', ekstensi: 'gif', data: Uint8List.fromList('GIF89a'.codeUnits)), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
+      ('svg', (nama: 'bagan.svg', ekstensi: 'svg', data: Uint8List.fromList('<svg/>'.codeUnits)), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
       ('isi bukan gambar', (nama: 'palsu.png', ekstensi: 'png', data: Uint8List.fromList([1, 2, 3, 4, 5])), 'Isi berkas bukan gambar JPEG, PNG, atau WebP yang sah.'),
       ('tepat 2 MiB', (nama: 'besar.png', ekstensi: 'png', data: Uint8List(batasGambarBankByte)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])), 'Ukuran gambar harus kurang dari 2 MB.'),
       ('kosong', (nama: 'kosong.png', ekstensi: 'png', data: Uint8List(0)), 'Berkas gambar kosong.'),

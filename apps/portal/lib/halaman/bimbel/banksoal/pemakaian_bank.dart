@@ -11,6 +11,7 @@ import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenit
 import '../../../widget/umum.dart';
 import '../../admin/status_tryout.dart';
 import 'modul_bank.dart';
+import 'penyedia_bank.dart' show bankDiTryoutProvider, bankSoalSatuProvider;
 
 /// Letak satu soal bank di sebuah tryout: subtes dan nomornya di subtes itu.
 ({String subtes, int nomor})? letakDiTryout(Ujian ujian, List<Soal> soal, String soalId) {
@@ -21,6 +22,18 @@ import 'modul_bank.dart';
   final nomor = soal.where((x) => x.subtesId == s.subtesId).toList().indexOf(s) + 1;
   return (subtes: subtes == null ? s.subtesId : (subtes.singkatan.isEmpty ? subtes.nama : subtes.singkatan), nomor: nomor);
 }
+
+/// Pemakaian satu soal bank di tryout yang isinya memang masih memuat soal itu. Catatannya (`dipakaiDi`) bisa tertinggal sesudah soalnya
+/// dikeluarkan atau tryoutnya dihapus. Selama isi tryoutnya belum termuat, catatannya dianggap berlaku.
+final pemakaianBerlakuProvider = Provider.autoDispose.family<List<PemakaianBank>, String>((ref, id) {
+  final susunan = ref.watch(susunanBankProvider).value;
+  if (susunan == null) return const [];
+  final catatan = susunan.cari(id)?.dipakai ?? ref.watch(bankSoalSatuProvider(id)).value?.dipakaiDi ?? const <PemakaianBank>[];
+  return [
+    for (final p in catatan)
+      if (ref.watch(bankDiTryoutProvider(p.ujianId))?.contains(id) ?? true) p,
+  ];
+});
 
 /// Bagian "Dipakai di" pada halaman soal bank: tryout, subtes, nomor, dan status tryout; tiap baris membuka soal itu di
 /// editor tryout. Tryout yang sudah dihapus dan soal yang sudah dikeluarkan dari tryout tidak ditampilkan.

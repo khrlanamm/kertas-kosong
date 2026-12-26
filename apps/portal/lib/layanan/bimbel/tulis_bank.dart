@@ -75,12 +75,16 @@ String? jenisGambarBank(Uint8List d) {
 }
 
 /// Pesan galat bila berkas tidak boleh diunggah sebagai gambar soal bank, atau null bila sah. Rules Storage: jpeg, png, atau
-/// webp dan kurang dari 2 MiB; tipe sebenarnya diperiksa dari byte awal (rules hanya melihat `contentType` yang diklaim).
+/// webp dan kurang dari 2 MiB; tipe sebenarnya diperiksa dari byte awal (rules hanya melihat `contentType` yang diklaim). Akhiran
+/// namanya hanya memilih kalimat penolakannya: JPEG dari Windows kadang bernama `.jfif`.
 String? periksaGambarBank(String nama, String? ekstensi, Uint8List data) {
   if (data.isEmpty) return 'Berkas gambar kosong.';
-  final e = (ekstensi ?? nama.split('.').last).toLowerCase().replaceFirst('.', '');
-  if (!const {'jpg', 'jpeg', 'png', 'webp'}.contains(e)) return 'Gambar harus berformat JPEG, PNG, atau WebP.';
-  if (jenisGambarBank(data) == null) return 'Isi berkas bukan gambar JPEG, PNG, atau WebP yang sah.';
+  if (jenisGambarBank(data) == null) {
+    final e = (ekstensi ?? nama.split('.').last).toLowerCase().replaceFirst('.', '');
+    return const {'jpg', 'jpeg', 'png', 'webp'}.contains(e)
+        ? 'Isi berkas bukan gambar JPEG, PNG, atau WebP yang sah.'
+        : 'Gambar harus berformat JPEG, PNG, atau WebP.';
+  }
   if (data.length >= batasGambarBankByte) return 'Ukuran gambar harus kurang dari 2 MB.';
   return null;
 }
