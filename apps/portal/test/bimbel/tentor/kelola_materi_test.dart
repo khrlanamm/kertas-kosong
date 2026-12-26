@@ -115,7 +115,8 @@ void main() {
       expect(find.text('Berkas saya'), findsOneWidget);
       expect(find.text('Catatan tentor lain'), findsOneWidget);
       expect(find.text('oleh Budi Contoh'), findsNWidgets(2));
-      expect(find.text('oleh Tentor'), findsOneWidget);
+      expect(find.text('oleh tentor lain atau panitia'), findsOneWidget);
+      expect(find.textContaining('Untuk mengubah atau menghapus materi tentor lain, hubungi panitia.'), findsOneWidget);
       expect(find.text('3 dari 20 materi'), findsOneWidget);
       expect(find.text('Tautan ke contoh.id'), findsOneWidget);
       expect(find.text('modul.pdf (2,0 MB)'), findsOneWidget);
@@ -540,6 +541,7 @@ void main() {
         expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t)).onPressed, isNull, reason: t);
       }
       expect(find.textContaining('batas maksimal'), findsOneWidget);
+      expect(find.textContaining('minta panitia menghapus materi tentor lain'), findsOneWidget);
     });
 
     testWidgets('19 materi: masih bisa menambah nomor 20', (tester) async {
@@ -690,6 +692,33 @@ void main() {
       await langsung(tester, admin: true);
       expect(find.widgetWithText(FilledButton, 'Tambah catatan'), findsOneWidget);
       expect(find.text('Tautan saya'), findsOneWidget);
+    });
+
+    testWidgets('admin mengubah dan menghapus materi buatan tentor (r3-22)', (tester) async {
+      final u = await langsung(tester, admin: true);
+      expect(find.textContaining('Sebagai admin, kamu bisa mengubah dan menghapus semua materi.'), findsOneWidget);
+      expect(find.textContaining('hubungi panitia'), findsNothing);
+      expect(find.text('Buatanmu'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Ubah'), findsNWidgets(3));
+      expect(find.widgetWithText(TextButton, 'Hapus'), findsNWidgets(3));
+      await sentuh(tester, find.widgetWithText(TextButton, 'Ubah').first);
+      await tunggu(tester, 4);
+      await _isi(tester, 'Judul materi', 'Judul dari admin');
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Simpan perubahan'));
+      await tunggu(tester, 4);
+      expect(u.penyimpan.dokumen['$_pid/A_pk_1_1']!['judul'], 'Judul dari admin');
+      expect(u.penyimpan.dokumen['$_pid/A_pk_1_1']!['penulisUid'], uidTentorContoh, reason: 'penulisnya tetap');
+      await tutupPesan(tester);
+      await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      await tunggu(tester, 4);
+      expect(u.penyimpan.dokumen.keys, isNot(contains('$_pid/A_pk_1_3')));
+    });
+
+    testWidgets('admin masih bisa mengubah dan menghapus sesudah program selesai (r3-22)', (tester) async {
+      await langsung(tester, admin: true, program: programSelesaiUji());
+      expect(find.textContaining('hanya bisa dilihat'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Hapus'), findsNWidgets(3));
     });
 
     testWidgets('program yang sudah selesai: baca saja', (tester) async {

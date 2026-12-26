@@ -53,10 +53,17 @@ class MenuAkun extends ConsumerWidget {
       itemBuilder: (context) => [
         PopupMenuItem(enabled: false, child: Text(pengguna?.email ?? '', style: const TextStyle(color: Warna.teksRedup))),
         const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: 'beranda',
-          child: ListTile(leading: Icon(Icons.home_outlined), title: Text('Beranda')),
-        ),
+        // Beranda admin adalah panel admin (A-174), jadi satu butir saja.
+        if (pengguna?.admin ?? false)
+          const PopupMenuItem(
+            value: 'admin',
+            child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text('Panel admin')),
+          )
+        else
+          const PopupMenuItem(
+            value: 'beranda',
+            child: ListTile(leading: Icon(Icons.home_outlined), title: Text('Beranda')),
+          ),
         const PopupMenuItem(
           value: 'tryout',
           child: ListTile(leading: Icon(Icons.edit_note), title: Text('Tryout')),
@@ -74,11 +81,6 @@ class MenuAkun extends ConsumerWidget {
           value: 'dataSaya',
           child: ListTile(leading: Icon(Icons.privacy_tip_outlined), title: Text('Data saya')),
         ),
-        if (pengguna?.admin ?? false)
-          const PopupMenuItem(
-            value: 'admin',
-            child: ListTile(leading: Icon(Icons.admin_panel_settings_outlined), title: Text('Panel admin')),
-          ),
         const PopupMenuItem(
           value: 'keluar',
           child: ListTile(leading: Icon(Icons.logout), title: Text('Keluar')),

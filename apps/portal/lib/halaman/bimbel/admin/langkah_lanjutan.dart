@@ -168,7 +168,8 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
       judul: 'Turunkan semua rekaman?',
       isi:
           'Tautan rekaman di semua pertemuan program ini dikosongkan dari portal. Peserta tidak bisa lagi menontonnya'
-          '${_masihBerjalan ? ' dan tidak bisa lagi mengirim abstrak untuk pertemuan itu' : ''}. Tautannya tidak bisa dikembalikan otomatis.',
+          '${_masihBerjalan ? ' dan tidak bisa lagi mengirim abstrak untuk pertemuan itu' : ''}. Tautannya tidak bisa dikembalikan otomatis.\n\n'
+          'Untuk satu rekaman, buka pertemuannya dari langkah Pemantauan lalu tekan Ubah rekaman dan catatan.',
       ya: 'Turunkan rekaman',
       bahaya: true,
     );

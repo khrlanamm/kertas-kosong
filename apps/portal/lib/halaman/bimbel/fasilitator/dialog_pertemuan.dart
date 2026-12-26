@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
+import '../../../data/bimbel/model_kelas.dart' show Pertemuan;
+import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../layanan/batas_tulis.dart' show tungguTulis;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_pertemuan.dart';
@@ -11,7 +13,43 @@ import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../widget/spanduk_tertunda.dart';
-import '../../../widget/umum.dart' show konfirmasi;
+import '../../../widget/umum.dart' show konfirmasi, tampilkanPesan;
+
+/// Nama pertemuan di kartu fasilitator dan judul dialognya, mis. "Matematika, kelas A".
+String namaPertemuanKelas(ProgramBimbel program, Pertemuan p) => '${program.namaMapel(p.mapel)}, kelas ${p.kelas}';
+
+/// Buka [DialogUbahMeet] untuk [pertemuan], lalu kabarkan hasilnya. Dipakai kartu fasilitator dan halaman pertemuan (admin).
+/// [tautanAwal] harus sudah terbaca: tautan kosong berarti belum dipasang, dan menyimpan menimpa yang ada.
+Future<void> ubahMeetPertemuan(BuildContext context, {required ProgramBimbel program, required Pertemuan pertemuan, required String uid, required String tautanAwal}) async {
+  final hasil = await showDialog<HasilUbahMeet>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) =>
+        DialogUbahMeet(programId: program.id, pertemuanId: pertemuan.id, uid: uid, judul: namaPertemuanKelas(program, pertemuan), tautanAwal: tautanAwal),
+  );
+  if (hasil == null || !context.mounted) return;
+  tampilkanPesan(context, switch (hasil) {
+    HasilUbahMeet.disimpan => 'Tautan Meet disimpan.',
+    HasilUbahMeet.dihapus => 'Tautan Meet dihapus.',
+  });
+}
+
+/// Sama dengan [ubahMeetPertemuan], untuk rekaman dan catatan.
+Future<void> ubahRekamanPertemuan(BuildContext context, {required ProgramBimbel program, required Pertemuan pertemuan, required String uid}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => DialogUbahRekaman(
+      programId: program.id,
+      pertemuanId: pertemuan.id,
+      uid: uid,
+      judul: namaPertemuanKelas(program, pertemuan),
+      rekamanAwal: pertemuan.linkRekaman,
+      catatanAwal: pertemuan.catatan,
+    ),
+  );
+  if (ok == true && context.mounted) tampilkanPesan(context, 'Rekaman dan catatan disimpan.');
+}
 
 /// Hasil [DialogUbahMeet]; null berarti tidak ada yang tersimpan.
 enum HasilUbahMeet { disimpan, dihapus }

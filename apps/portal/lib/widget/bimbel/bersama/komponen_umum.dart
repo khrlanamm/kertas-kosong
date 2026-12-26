@@ -251,8 +251,6 @@ AksesMeet aksesMeet(Pertemuan p, Meet? meet, DateTime sekarang) {
   };
 }
 
-/// Tombol Meet. Pemanggil hanya memasangnya untuk anggota diterima dan admin.
-class TombolMeet extends ConsumerWidget {
 /// Nama layanan rapat [tautan] untuk tombolnya: tautan Meet pertemuan boleh Google Meet atau Zoom. Yang belum terbaca disebut
 /// Google Meet, layanan yang biasa dipakai.
 String namaRapat(String? tautan) {
@@ -260,6 +258,8 @@ String namaRapat(String? tautan) {
   return host == Kontrak.hostRekamanZoom || host.endsWith('.${Kontrak.hostRekamanZoom}') ? 'Zoom' : 'Google Meet';
 }
 
+/// Tombol Meet. Pemanggil hanya memasangnya untuk anggota diterima dan admin.
+class TombolMeet extends ConsumerWidget {
   const TombolMeet({super.key, required this.pertemuan, required this.meet, required this.sekarang});
 
   final Pertemuan pertemuan;

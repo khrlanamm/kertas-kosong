@@ -46,37 +46,6 @@ class KartuPertemuan extends ConsumerWidget {
   /// Program selesai: tanpa tombol ubah, dan tanpa baris Tautan Meet karena tautannya dihapus otomatis (A-219).
   final bool bacaSaja;
 
-  String get _nama => '${program.namaMapel(pertemuan.mapel)}, kelas ${pertemuan.kelas}';
-
-  Future<void> _ubahMeet(BuildContext context) async {
-    final hasil = await showDialog<HasilUbahMeet>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DialogUbahMeet(programId: program.id, pertemuanId: pertemuan.id, uid: uid, judul: _nama, tautanAwal: meet?.tautan ?? ''),
-    );
-    if (hasil == null || !context.mounted) return;
-    tampilkanPesan(context, switch (hasil) {
-      HasilUbahMeet.disimpan => 'Tautan Meet disimpan.',
-      HasilUbahMeet.dihapus => 'Tautan Meet dihapus.',
-    });
-  }
-
-  Future<void> _ubahRekaman(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DialogUbahRekaman(
-        programId: program.id,
-        pertemuanId: pertemuan.id,
-        uid: uid,
-        judul: _nama,
-        rekamanAwal: pertemuan.linkRekaman,
-        catatanAwal: pertemuan.catatan,
-      ),
-    );
-    if (ok == true && context.mounted) tampilkanPesan(context, 'Rekaman dan catatan disimpan.');
-  }
-
   Future<void> _geser(BuildContext context) async {
     final hasil = await tampilkanDialogGeserJadwal(context, program: program, pertemuan: pertemuan, admin: false);
     if (hasil != null && context.mounted) tampilkanPesan(context, 'Jadwal digeser.');
@@ -115,7 +84,7 @@ class KartuPertemuan extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(header: true, child: Text(_nama, style: tema.textTheme.titleMedium)),
+                Semantics(header: true, child: Text(namaPertemuanKelas(program, p), style: tema.textTheme.titleMedium)),
                 const SizedBox(height: 2),
                 Text(
                   [if (fase != null && fase.isNotEmpty) fase else 'Fase ${p.fase}', if (p.judul.isNotEmpty) p.judul].join(' · '),
@@ -161,14 +130,14 @@ class KartuPertemuan extends ConsumerWidget {
                         ? 'Sudah dipasang${hostMeet == null ? '' : ' ($hostMeet)'}'
                         : 'Belum dipasang',
                     labelAksi: !meetSiap ? null : (adaMeet ? 'Ubah Meet' : 'Pasang Meet'),
-                    padaAksi: () => _ubahMeet(context),
+                    padaAksi: () => ubahMeetPertemuan(context, program: program, pertemuan: p, uid: uid, tautanAwal: meet?.tautan ?? ''),
                   ),
                 _BarisPeriksa(
                   selesai: p.adaRekaman,
                   judul: 'Rekaman',
                   keterangan: p.adaRekaman ? 'Sudah dipasang${hostRekaman == null ? '' : ' ($hostRekaman)'}' : 'Belum ada',
                   labelAksi: bacaSaja ? null : (p.adaRekaman ? 'Ubah rekaman' : 'Pasang rekaman'),
-                  padaAksi: () => _ubahRekaman(context),
+                  padaAksi: () => ubahRekamanPertemuan(context, program: program, pertemuan: p, uid: uid),
                 ),
                 _BarisPeriksa(
                   selesai: status == StatusPertemuan.absenTerbuka || (hadir ?? 0) > 0,
