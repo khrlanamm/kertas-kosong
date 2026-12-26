@@ -115,6 +115,9 @@ class GalatBimbel implements Exception {
   /// menjawab bahwa ia membatalkannya.
   bool get jawabanHilang => kode == 'unavailable' || kode == 'deadline-exceeded';
 
+  /// Server menolak karena data yang dilihat admin saat mulai mengubahnya sudah berganti (`dasar`, A-207 dan A-208).
+  bool get dataBerganti => alasanTeks == 'berubah';
+
   /// Kunci sementara karena terlalu banyak tebakan kode (tunggu [sisaDetik]).
   bool get terkunciSementara => sisaDetik != null;
 

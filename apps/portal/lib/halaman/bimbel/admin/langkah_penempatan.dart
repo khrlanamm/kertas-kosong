@@ -50,7 +50,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
   String? _infoSaran;
 
   bool _sibuk = false;
-  String? _galat;
+  GalatBimbel? _galat;
   HasilAturSlot? _hasilSimpan;
 
   /// Saringan baris matriks (satu baris per mapel): `semua`, `kosong` (ada sel belum diisi), atau `diubah` (belum disimpan).
@@ -188,12 +188,12 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       if (galat.jawabanHilang) segarkanKesiapan();
       if (!mounted) return;
       if (galat.jawabanHilang) _papan.jawabanHilang(kiriman);
+      setState(() => _galat = galat);
       // Isi server bisa sampai lebih dulu daripada galatnya.
       if (_papan.kirimanTersimpan()) {
         _ternyataTersimpan();
         return;
       }
-      setState(() => _galat = galat.pesan);
       tampilkanPesan(context, galat.pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
@@ -201,15 +201,28 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
   }
 
   /// Simpanan yang jawabannya hilang terlihat di isi server. Kesiapan diperiksa lagi: pemeriksaan sebelumnya bisa mendahului simpanan itu.
+  ///
+  /// Galat di layar bisa milik kiriman sesudahnya. Yang ditolak karena selnya sudah berisi simpanan itu cukup disimpan lagi;
+  /// penolakan lain tetap tampil beserta sebabnya.
   void _ternyataTersimpan() {
     if (!mounted) return;
+    final sisa = _papan.adaBerubah;
+    final galat = _galat;
+    final tetap = sisa && galat != null && !galat.jawabanHilang && !galat.dataBerganti ? galat : null;
     setState(() {
-      _galat = null;
+      _galat = tetap;
       _isianSaran = null;
       _infoSaran = null;
     });
     penyegarKesiapan(context, widget.programId)();
-    tampilkanPesan(context, 'Penempatan yang tadi dikirim ternyata sudah tersimpan.');
+    tampilkanPesan(
+      context,
+      [
+        'Penempatan yang tadi dikirim ternyata sudah tersimpan.',
+        if (tetap != null) 'Perubahan sesudahnya belum tersimpan: ${tetap.pesan}' else if (sisa) 'Perubahan sesudahnya belum, jadi simpan lagi.',
+      ].join(' '),
+      galat: tetap != null,
+    );
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -573,7 +586,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
               ],
               if (_galat != null) ...[
                 const SizedBox(height: Jarak.s3),
-                Semantics(liveRegion: true, child: Spanduk(key: const ValueKey('galat-simpan'), ikon: Icons.error_outline, nada: Nada.bahaya, pesan: _galat!)),
+                Semantics(liveRegion: true, child: Spanduk(key: const ValueKey('galat-simpan'), ikon: Icons.error_outline, nada: Nada.bahaya, pesan: _galat!.pesan)),
               ],
               if (_hasilSimpan != null) ...[
                 const SizedBox(height: Jarak.s3),
