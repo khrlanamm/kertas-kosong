@@ -532,7 +532,7 @@ const selTabel = (baris) =>
 /**
  * Galat bentuk tabel Markdown. GitHub mengakhiri tabel di baris kosong atau baris biasa, dan memotong sel di setiap `|` yang tidak
  * ditulis `\\|`, jadi baris yang terpisah dari kepalanya dan baris yang selnya kebanyakan tampil rusak tanpa galat apa pun. Sel yang
- * kurang hanya tampil kosong.
+ * kurang hanya tampil kosong. Di luar tabel sebaliknya: garis miringnya ikut tampil di dalam kode.
  */
 function periksaTabel(teks) {
   const galat = [];
@@ -555,7 +555,11 @@ function periksaTabel(teks) {
   teks.split("\n").forEach((b, i) => {
     if (/^\s*```/.test(b)) berpagar = !berpagar;
     if (!berpagar && b.startsWith("|")) blok.push({ baris: i + 1, teks: b });
-    else tutup();
+    else {
+      tutup();
+      const kabur = berpagar ? null : b.match(/.{0,20}\\\|/);
+      if (kabur !== null) galat.push(`baris ${i + 1}: \\| di luar tabel: ${kabur[0]}`);
+    }
   });
   tutup();
   return galat;
@@ -1211,6 +1215,8 @@ describe("tes meta: pemeriksa menolak klaim yang salah", () => {
     assert.equal(periksaTabel("| A | B |\n|---|---|\n| `x|y` | 2 |").length, 1, "garis tegak di dalam kode");
     assert.deepEqual(periksaTabel("| A | B |\n|---|---|\n| 1 |"), [], "sel yang kurang tampil kosong");
     assert.deepEqual(periksaTabel("```\n| bukan | tabel |\n```"), []);
+    assert.equal(periksaTabel("- Kelas: `X\\|XI`").length, 1, "garis miring terbalik di luar tabel");
+    assert.deepEqual(periksaTabel("- Kelas: `X|XI`\n\n```\na\\|b\n```"), []);
   });
 
   test("status kontrak dan status rilis", () => {
