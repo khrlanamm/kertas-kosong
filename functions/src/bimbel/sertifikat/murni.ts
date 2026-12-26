@@ -3,7 +3,7 @@
  * jam, tanpa keacakan sendiri: byte acak dan waktu disuntikkan pemanggil, supaya semuanya bisa diuji di
  * test/unit/sertifikat-murni.test.mjs.
  */
-import { anggotaDariPendaftar, msDari, peranPendaftar, sasaranCocok, sasaranDari, type Anggota } from "../kabar/murni.js";
+import { anggotaDariPendaftar, msDari, sasaranCocok, sasaranDari, type Anggota } from "../kabar/murni.js";
 import {
   ALFABET_KODE_SERTIFIKAT,
   BATAS,
@@ -340,14 +340,6 @@ export function surveiDilewati(sertifikat: Record<string, unknown>, program: Rec
   if (msDari(sertifikat.syaratTerpenuhi) !== null) return true;
   if (program === null || program.status === "dihapus") return true;
   return msDari(program.dataDihapus) !== null;
-}
-
-/** Anggota untuk sasaran survei: pendaftaran yang sekarang, atau peran dan kelas yang disalin ke sertifikat. */
-export function anggotaSertifikat(pendaftar: Record<string, unknown> | undefined, sertifikat: Record<string, unknown>): Anggota {
-  const sekarang = anggotaDariPendaftar(pendaftar);
-  if (sekarang !== null) return sekarang;
-  const peran = peranPendaftar(sertifikat.peran) ?? "peserta";
-  return { peran, kelas: peran === "peserta" && typeof sertifikat.kelas === "string" ? sertifikat.kelas : null };
 }
 
 /**

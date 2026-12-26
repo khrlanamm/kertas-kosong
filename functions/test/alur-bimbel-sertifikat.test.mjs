@@ -303,6 +303,33 @@ describe("sertifikat bimbel: calon, siapkan, tautan, buka, ubah, cabut", () => {
     assert.deepEqual(gB.details.kabar, ["survei-akhir", "survei-susulan"]);
   });
 
+  test("buka: pendaftaran yang tidak lagi diterima tidak ditahan survei, dan lolosnya tidak dicatat (A-203)", async () => {
+    const pid = idBaru("srt-tak-diterima");
+    await semaiProgram(pid);
+    const k = await alur.akun("srt-tak-diterima-1");
+    await semaiPendaftar(pid, k.uid);
+    const kode = kodeDari(await siapkan(pid, [butir(k.uid, 1)]), k.uid);
+    await tautan([{ kode, url: URL_BERKAS }]);
+    await surveiTerbit(pid, "survei-akhir");
+    const ditahan = { alasan: "survei", kabar: ["survei-akhir"] };
+    assert.deepEqual((await galat(buka(k, kode), "failed-precondition", M.GALAT_SURVEI)).details, ditahan);
+
+    // Surveinya hanya bisa diisi anggota yang diterima, jadi tidak boleh menahan sertifikat yang belum dicabut.
+    for (const status of ["menunggu", "ditolak"]) {
+      await gabung(`program/${pid}/pendaftar/${k.uid}`, { status });
+      assert.equal((await galatDari(jawabSurvei(k, pid, "survei-akhir")))?.code, "permission-denied", status);
+      assert.deepEqual(await buka(k, kode), { url: URL_BERKAS }, status);
+      assert.equal((await baca(`sertifikat/${kode}`)).syaratTerpenuhi, null, `${status}: belum mengisi survei, jadi tidak dicatat lolos`);
+    }
+
+    // Diterima lagi: surveinya diminta lagi.
+    await gabung(`program/${pid}/pendaftar/${k.uid}`, { status: "diterima" });
+    assert.deepEqual((await galat(buka(k, kode), "failed-precondition", M.GALAT_SURVEI)).details, ditahan);
+    await jawabSurvei(k, pid, "survei-akhir");
+    assert.deepEqual(await buka(k, kode), { url: URL_BERKAS });
+    assert.ok((await baca(`sertifikat/${kode}`)).syaratTerpenuhi);
+  });
+
   test("ubah: tidak berubah, berubah (verifikasi ikut), dan nomor yang dipakai", async () => {
     const isi = { nomor: "001/KK/AK/2027", nama: "Budi Peserta", peranLabel: "Peserta", keterangan: "Hadir 12 pertemuan", terbit: "2027-05-03" };
     assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi }), { diubah: false });

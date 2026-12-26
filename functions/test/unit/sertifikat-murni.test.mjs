@@ -328,13 +328,6 @@ describe("gerbang buka", () => {
     assert.equal(M.surveiDilewati(milik, { ...terbuka, dataDihapus: waktu(SEKARANG) }), true);
   });
 
-  test("anggotaSertifikat: pendaftaran sekarang, atau peran dan kelas dari sertifikat", () => {
-    assert.deepEqual(M.anggotaSertifikat(pendaftar("peserta", { kelas: "B" }), { peran: "peserta", kelas: "A" }), { peran: "peserta", kelas: "B" });
-    assert.deepEqual(M.anggotaSertifikat(undefined, { peran: "peserta", kelas: "A" }), { peran: "peserta", kelas: "A" });
-    assert.deepEqual(M.anggotaSertifikat({ status: "ditolak", peran: "tentor" }, { peran: "tentor", kelas: null }), { peran: "tentor", kelas: null });
-    assert.deepEqual(M.anggotaSertifikat(undefined, { peran: "fasilitator", kelas: "A" }), { peran: "fasilitator", kelas: null });
-  });
-
   test("kabarSyarat: terbit, formulir syarat, sudah mulai, menyasar; yang ditutup tetap dihitung", () => {
     const formulir = (id, lain = {}) => ({
       id,
