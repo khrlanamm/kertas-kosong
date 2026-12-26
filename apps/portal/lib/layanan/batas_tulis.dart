@@ -43,6 +43,7 @@ Stream<HasilTertunda> get hasilTulisTertunda => _hasilTertunda.stream;
 
 /// Naik setiap kali akunnya keluar ([lupakanTertunda]).
 int _babak = 0;
+int get babakTulis => _babak;
 
 /// Akunnya keluar: tulisannya yang masih mengantre tidak dikirim lagi dan tidak pernah dijawab, jadi berhenti dihitung. Tanpa ini
 /// akun berikutnya di tab yang sama terus ditanya soal perubahan yang bukan miliknya.
@@ -61,23 +62,30 @@ Future<T> batasiTulis<T>(Future<T> tulisan) {
     batasTulis,
     onTimeout: () {
       final galat = GalatTertunda(tulisan);
-      if (babak == _babak) _hitung(tulisan, disampaikan: () => galat._disampaikan?.call() ?? false);
+      if (babak == _babak) _hitung(tulisan, disampaikan: (_) => galat._disampaikan?.call() ?? false);
       throw galat;
     },
   );
 }
 
 /// Hitung [tulisan] di [tulisanTertunda] sampai server menjawab, lalu kabarkan hasilnya.
-void _hitung(Future<Object?> tulisan, {required bool Function() disampaikan}) {
+void _hitung(Future<Object?> tulisan, {required bool Function(HasilTertunda hasil) disampaikan}) {
   final babak = _babak;
   tulisanTertunda.value++;
   unawaited(
     tulisan.then((_) => HasilTertunda.tersimpan, onError: (Object _) => HasilTertunda.ditolak).then((hasil) {
       if (babak != _babak) return;
       tulisanTertunda.value--;
-      _hasilTertunda.add(disampaikan() ? HasilTertunda.disampaikan : hasil);
+      _hasilTertunda.add(disampaikan(hasil) ? HasilTertunda.disampaikan : hasil);
     }),
   );
+}
+
+/// Titipkan [tulisan] yang masih di jalan saat layarnya ditinggalkan: dihitung di [tulisanTertunda], jadi tab, **Muat ulang**, dan
+/// **Keluar** menunggunya seperti tulisan yang tertunda. Hanya penolakannya yang dikabarkan; tulisan ini biasanya sampai saat itu juga.
+/// [babak]: [babakTulis] saat tulisannya dikirim. Yang dikirim sebelum akunnya keluar tidak dihitung.
+void titipTulisan(Future<Object?> tulisan, {required int babak}) {
+  if (babak == _babak) _hitung(tulisan, disampaikan: (hasil) => hasil == HasilTertunda.tersimpan);
 }
 
 /// Jalankan [kerja]. Bila tulisannya tertunda, panggil [tertunda] sekali lalu tetap menunggu sampai server menjawab, supaya

@@ -19,6 +19,7 @@ import 'package:portal/layanan/repo.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/jam_server.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaTinggalkanPengerjaan;
+import 'package:portal/widget/penjaga_tulis.dart';
 
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../bimbel/bantu/fixture_bimbel.dart' show authPalsu;
@@ -331,7 +332,11 @@ Future<GoRouter> pasangTryout(
         if (jam != null) jamPerangkatProvider.overrideWithValue(jam.perangkat),
         if (jam != null) jamMonotonProvider.overrideWithValue(jam.monoton),
       ],
-      child: MaterialApp.router(theme: buatTema(), routerConfig: router, builder: skalaBuilder(skala)),
+      child: MaterialApp.router(
+        theme: buatTema(),
+        routerConfig: router,
+        builder: (context, child) => PenjagaTulis(child: skalaBuilder(skala)(context, child)),
+      ),
     ),
   );
   // Lingkaran memuat tidak pernah berhenti berputar.

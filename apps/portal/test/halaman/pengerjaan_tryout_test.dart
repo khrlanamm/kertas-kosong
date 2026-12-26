@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/halaman/siswa/pengerjaan.dart' show nomorLanjut;
+import 'package:portal/layanan/batas_tulis.dart' show lupakanTertunda, tulisanTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart' show KeadaanPengerjaan, maksJejak;
 import 'package:portal/util/pengawas.dart' show Pengawas;
@@ -657,10 +658,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/ujian');
       expect(pertanyaan, [true]);
+      expect(tulisanTertunda.value, 1, reason: 'Keluar dan Muat ulang juga bertanya dulu');
       repo.tahan!.complete();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(repo.disimpan, ['s1']);
+      expect(tulisanTertunda.value, 0);
       expect(pertanyaan, [true, false]);
+      expect(find.byType(SnackBar), findsNothing, reason: 'jawaban yang sampai tidak perlu dikabarkan');
+    });
+
+    testWidgets('jawaban yang ditolak sesudah halamannya ditinggalkan dikabarkan', (tester) async {
+      repo.tahan = Completer<void>();
+      final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      repo.tahan!.completeError(galatJaringan);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ditolak server'), findsOneWidget);
+      expect(pertanyaan, [true, false]);
+    });
+
+    testWidgets('akunnya keluar selagi jawaban di jalan: akun berikutnya tidak ditanya soal jawaban itu', (tester) async {
+      repo.tahan = Completer<void>();
+      final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      lupakanTertunda();
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      expect(tulisanTertunda.value, 0);
+      expect(pertanyaan, [true, false]);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(tulisanTertunda.value, 0);
     });
 
     testWidgets('jawaban ditolak lalu halamannya ditinggalkan, atau subtesnya sudah berakhir: tidak ditanyakan lagi', (tester) async {

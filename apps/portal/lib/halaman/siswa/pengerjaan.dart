@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../layanan/batas_tulis.dart' show babakTulis, titipTulisan;
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/repo.dart' show KeadaanPengerjaan;
 import '../../rute_bimbel/rute_path.dart';
@@ -110,7 +111,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   /// Kiriman jawaban yang belum dijawab server, per soal. Saat luring tulisan Firestore tidak gagal tetapi mengantre, jadi suntingan
   /// yang sama tidak dikirim lagi selama kirimannya masih di jalan: semuanya baru dijawab satu per satu sesudah tersambung.
-  final Map<String, ({int? versi, Future<void> tulisan, Future<void> selesai})> _dikirim = {};
+  final Map<String, ({int? versi, int babak, Future<void> tulisan, Future<void> selesai})> _dikirim = {};
   final Set<Timer> _penjaga = {};
   bool _terputus = false;
   bool _mengumpulkan = false;
@@ -183,7 +184,14 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     for (final t in [..._tunda.values, ..._penjaga]) {
       t.cancel();
     }
-    _aturTahanTab(ditinggalkan: true);
+    // Yang masih di jalan dititipkan sebelum tabnya dilepas, supaya pertanyaan browser tidak sempat hilang. Sesudah subtesnya berakhir
+    // server menolaknya, jadi tidak ada lagi yang ditunggu.
+    if (!_pulang) {
+      for (final d in _dikirim.values) {
+        titipTulisan(d.tulisan, babak: d.babak);
+      }
+    }
+    tahanTutup(this, false);
     _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
     _fokusJudul.dispose();
@@ -424,9 +432,8 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   }
 
   /// Jawaban yang belum tersimpan hilang bersama tabnya, jadi selama masih ada, browser bertanya sebelum tab ditutup atau dimuat ulang.
-  /// Sesudah halaman ini ditinggalkan, yang ditunggu tinggal kiriman yang masih di jalan (satu [_penjaga] per kiriman).
-  void _aturTahanTab({bool ditinggalkan = false}) =>
-      tahanTutup(this, !_pulang && (ditinggalkan || !mounted ? _penjaga : _antrean).isNotEmpty);
+  /// Sesudah halaman ini ditinggalkan, kiriman yang masih di jalan dijaga `PenjagaTulis` ([titipTulisan]).
+  void _aturTahanTab() => tahanTutup(this, mounted && !_pulang && _antrean.isNotEmpty);
 
   /// Kirim jawaban terbaru soal [soalId], atau tunggu kirimannya yang masih di jalan.
   Future<void> _simpanSatu(String soalId) {
@@ -436,7 +443,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     final repo = ref.read(repoProvider);
     final tulisan = Future.sync(() => repo.simpanJawaban(widget.ujianId, _uid, widget.subtesId, soalId, _jawaban[soalId]));
     final selesai = _tungguJawaban(soalId, versi, tulisan);
-    _dikirim[soalId] = (versi: versi, tulisan: tulisan, selesai: selesai);
+    _dikirim[soalId] = (versi: versi, babak: babakTulis, tulisan: tulisan, selesai: selesai);
     return selesai;
   }
 
