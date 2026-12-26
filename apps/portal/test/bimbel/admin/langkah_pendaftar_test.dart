@@ -1704,7 +1704,8 @@ void main() {
   });
 
   group('panel kesiapan diperiksa ulang', () {
-    const galat = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+    const galat = GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+    const terputus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
     final terimaMassal = find.descendant(of: find.byKey(const ValueKey('batang-massal')), matching: find.text('Terima'));
 
     Future<FakeFungsiBimbel> buka(WidgetTester tester) async {
@@ -1775,6 +1776,33 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(panggilanKesiapan(fungsi), 3);
+    });
+
+    testWidgets('jawaban servernya hilang: keputusannya mungkin sudah tersimpan, jadi diperiksa juga (A-203)', (tester) async {
+      final fungsi = await buka(tester);
+      for (final aksi in [Kontrak.aksiKelolaPendaftarPutuskan, Kontrak.aksiKelolaPendaftarBagiKelas, Kontrak.aksiKelolaPendaftarHapus]) {
+        fungsi.aturGalat(Kontrak.callableKelolaPendaftar, terputus, aksi: aksi);
+      }
+      await ketukDi(tester, find.text('Bagi kelas otomatis'));
+      await tester.tap(dalamAlert(find.text('Bagi kelas')));
+      await tester.pumpAndSettle();
+      expect(panggilanKesiapan(fungsi), 2, reason: 'bagi kelas');
+
+      await ketukDi(tester, pilih('p1'));
+      await ketukDi(tester, terimaMassal);
+      await tester.tap(dalamAlert(find.text('Terima')));
+      await tester.pumpAndSettle();
+      expect(panggilanKesiapan(fungsi), 3, reason: 'keputusan massal');
+
+      await bukaDetail(tester, 'p1');
+      await ketukDi(tester, dalamDialog(find.text('Terima')));
+      expect(panggilanKesiapan(fungsi), 4, reason: 'keputusan di panel');
+      await ketukDi(tester, find.text('Hapus pendaftar'));
+      await tester.enterText(dalamAlert(find.byType(TextField)), 'HAPUS');
+      await tester.pumpAndSettle();
+      await tester.tap(tombol('Hapus data'));
+      await tester.pumpAndSettle();
+      expect(panggilanKesiapan(fungsi), 5, reason: 'hapus');
     });
 
     testWidgets('sesudah pendaftar dihapus; bukan bila gagal', (tester) async {

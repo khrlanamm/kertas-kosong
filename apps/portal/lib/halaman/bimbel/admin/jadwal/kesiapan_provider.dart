@@ -36,8 +36,8 @@ final kesiapanProgramProvider = FutureProvider.autoDispose.family<TampilanKesiap
   return terjemahkanKesiapan(hasil);
 });
 
-/// Pemuat ulang kesiapan [programId], dipanggil sesudah aksi yang mengubah pendaftar atau penempatan berhasil. Diambil SEBELUM
-/// menunggu server: langkah atau dialognya bisa sudah ditutup saat jawabannya datang, sedangkan panelnya masih tampil.
+/// Pemuat ulang kesiapan [programId], dipanggil sesudah aksi yang mengubah pendaftar atau penempatan berhasil, dan bila jawabannya
+/// hilang (`GalatBimbel.jawabanHilang`), karena perubahannya mungkin sudah tersimpan. Diambil SEBELUM menunggu server: langkah atau dialognya bisa sudah ditutup saat jawabannya datang, sedangkan panelnya masih tampil.
 VoidCallback penyegarKesiapan(BuildContext context, String programId) {
   final wadah = ProviderScope.containerOf(context, listen: false);
   return () => wadah.invalidate(kesiapanProgramProvider(programId));

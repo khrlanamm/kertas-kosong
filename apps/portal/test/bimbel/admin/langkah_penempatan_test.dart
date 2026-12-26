@@ -742,7 +742,7 @@ void main() {
       expect(aktif(tester, 'Simpan penempatan'), isTrue);
     });
 
-    testWidgets('panel kesiapan diperiksa ulang sesudah simpan berhasil, juga bila langkahnya sudah ditutup; bukan sesudah gagal', (tester) async {
+    testWidgets('panel kesiapan diperiksa ulang sesudah simpan berhasil, juga bila langkahnya sudah ditutup; bukan sesudah ditolak server', (tester) async {
       final fungsi = fungsiKesiapan();
       final terbuka = ValueNotifier(true);
       addTearDown(terbuka.dispose);
@@ -750,7 +750,7 @@ void main() {
       await pasang(tester, denganPanelKesiapan(langkah), siapkan: isi(), tinggi: 3000, fungsi: fungsi);
       expect(panggilanKesiapan(fungsi), 1);
       await pilihOrang(tester, 'A_pk', 'dedi');
-      fungsi.aturGalat(Kontrak.callableKelolaPendaftar, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+      fungsi.aturGalat(Kontrak.callableKelolaPendaftar, const GalatBimbel(kode: 'failed-precondition', pesan: 'Dedi Contoh belum diterima sebagai tentor.'), aksi: Kontrak.aksiKelolaPendaftarAturSlot);
       await ketukDi(tester, find.text('Simpan penempatan'));
       expect(panggilanKesiapan(fungsi), 1);
       fungsi.atur(Kontrak.callableKelolaPendaftar, {'diperbarui': 1, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
@@ -766,6 +766,73 @@ void main() {
       tahan.complete({'diperbarui': 1, 'peringatan': <Object?>[]});
       await tester.pumpAndSettle();
       expect(panggilanKesiapan(fungsi), 3);
+    });
+
+    group('jawaban simpan hilang (A-203)', () {
+      const terputus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      const ternyata = 'Penempatan yang tadi dikirim ternyata sudah tersimpan.';
+      final galat = find.byKey(const ValueKey('galat-simpan'));
+      List<Slot> denganDedi() => semuaSlot(tentor: {'A_pk': ('dedi', 'Dedi Contoh')});
+
+      testWidgets('simpanannya ternyata masuk: spanduk merahnya hilang, diberi tahu, dan kesiapan diperiksa ulang', (tester) async {
+        final fungsi = fungsiKesiapan()..aturGalat(Kontrak.callableKelolaPendaftar, terputus, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+        final p = await pasang(tester, denganPanelKesiapan(_widget), siapkan: isi(), tinggi: 3000, fungsi: fungsi);
+        await pilihOrang(tester, 'A_pk', 'dedi');
+        await ketukDi(tester, find.text('Simpan penempatan'));
+        expect(galat, findsOneWidget);
+        expect(panggilanKesiapan(fungsi), 2, reason: 'penempatannya mungkin sudah berubah');
+
+        p.repo.isiSlot(pid, denganDedi());
+        await tester.pumpAndSettle();
+        expect(galat, findsNothing);
+        expect(find.text(ternyata), findsOneWidget);
+        expect(aktif(tester, 'Simpan penempatan'), isFalse);
+        expect(panggilanKesiapan(fungsi), 3);
+      });
+
+      testWidgets('datanya sampai lebih dulu daripada galatnya: tidak ada spanduk merah yang tertinggal', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+        final tahan = p.fungsi.tahan(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+        await pilihOrang(tester, 'A_pk', 'dedi');
+        await tester.tap(find.text('Simpan penempatan'));
+        await tester.pump();
+        p.repo.isiSlot(pid, denganDedi());
+        await tester.pump();
+        tahan.completeError(terputus);
+        await tester.pumpAndSettle();
+        expect(galat, findsNothing);
+        expect(find.text(ternyata), findsOneWidget);
+      });
+
+      testWidgets('selnya sudah diubah lagi sebelum datanya sampai: tidak disebut diubah orang lain, dan bisa langsung disimpan', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+        p.fungsi.aturGalat(Kontrak.callableKelolaPendaftar, terputus, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+        await pilihOrang(tester, 'A_pk', 'dedi');
+        await ketukDi(tester, find.text('Simpan penempatan'));
+        await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pk-dedi')));
+        await pilihOrang(tester, 'A_pk', 'budi');
+        p.repo.isiSlot(pid, denganDedi());
+        await tester.pumpAndSettle();
+        expect(find.text(ternyata), findsOneWidget);
+        expect(find.textContaining('orang lain'), findsNothing);
+        expect(aktif(tester, 'Simpan penempatan'), isTrue);
+        await tutupPesan(tester);
+        await ketukDi(tester, find.text('Simpan penempatan'));
+        expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot).last.data['slot'], [
+          {'slotId': 'A_pk', 'tentor': ['budi'], 'dasar': {'tentor': ['dedi']}},
+        ]);
+      });
+
+      testWidgets('perubahannya dibuang admin sendiri: tidak dikira tersimpan', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+        p.fungsi.aturGalat(Kontrak.callableKelolaPendaftar, terputus, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+        await pilihOrang(tester, 'A_pk', 'dedi');
+        await ketukDi(tester, find.text('Simpan penempatan'));
+        await ketukDi(tester, find.text('Buang perubahan'));
+        await ketukDi(tester, find.text('Buang'));
+        expect(find.text('Belum disimpan (1 sel)'), findsNothing);
+        expect(find.text(ternyata), findsNothing);
+      });
     });
 
     testWidgets('tombol dinonaktifkan selama menyimpan', (tester) async {
