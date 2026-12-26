@@ -28,9 +28,12 @@ import 'tampilan_bank.dart';
 /// Editor soal tentor (rute /soal-saya/:soalId; "baru" membuat). Draf dan soal yang perlu revisi bisa diubah, disimpan sebagai
 /// draf, atau diajukan; soal yang sudah diajukan atau disetujui hanya bisa dilihat. Tulis dokumen mengikuti firestore.rules.
 class HalamanEditorSoalSaya extends ConsumerStatefulWidget {
-  const HalamanEditorSoalSaya({super.key, required this.soalId});
+  const HalamanEditorSoalSaya({super.key, required this.soalId, this.dari});
 
   final String soalId;
+
+  /// Soal lain milik tentor ini yang mapel, bacaan, dan kelompoknya dipakai lagi di soal baru.
+  final String? dari;
 
   @override
   ConsumerState<HalamanEditorSoalSaya> createState() => _HalamanEditorSoalSayaState();
@@ -89,24 +92,33 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     }
   }
 
+  /// True bila editor boleh ditinggalkan: tidak ada perubahan yang belum disimpan, atau pengguna memilih membuangnya.
+  Future<bool> _bolehDitinggalkan() async {
+    if (!_berubah) return true;
+    final ya = await _penanda.tanya(
+      () => konfirmasi(
+        context,
+        judul: 'Buang perubahan?',
+        isi: 'Perubahan pada soal ini belum disimpan.',
+        ya: 'Buang',
+        bahaya: true,
+      ),
+    );
+    if (!ya || !mounted) return false;
+    // Sudah dikonfirmasi di sini: penjaga rute tidak perlu bertanya lagi.
+    _penanda.lepas(this);
+    return true;
+  }
+
   /// Dipakai tombol kembali di bilah atas dan penjaga [PopScope] (tombol kembali sistem, gestur kembali): perubahan yang
   /// belum disimpan tidak dibuang tanpa konfirmasi.
   Future<void> _kembali() async {
-    if (_berubah) {
-      final ya = await _penanda.tanya(
-        () => konfirmasi(
-          context,
-          judul: 'Buang perubahan?',
-          isi: 'Perubahan pada soal ini belum disimpan.',
-          ya: 'Buang',
-          bahaya: true,
-        ),
-      );
-      if (!ya || !mounted) return;
-      // Sudah dikonfirmasi di sini: penjaga rute tidak perlu bertanya lagi.
-      _penanda.lepas(this);
-    }
-    _keluar();
+    if (await _bolehDitinggalkan() && mounted) _keluar();
+  }
+
+  /// Soal baru dengan mapel, bacaan, dan kelompok soal [id]. Menggantikan halaman ini, jadi Back tetap menuju daftar.
+  Future<void> _soalLainSebacaan(String id) async {
+    if (await _bolehDitinggalkan() && mounted) context.pushReplacement(Rute.soalSayaSebacaan(id));
   }
 
   /// Simpan sebagai draf, atau ajukan ([ajukan] true). Pemeriksaan lokal mengikuti kontrak; rules tetap penentu akhir.
@@ -222,12 +234,13 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
             ),
           );
         }
-        if (_baru) return _tampilkan(a, null);
+        if (_baru && widget.dari == null) return _tampilkan(a, null);
         final soal = ref.watch(bankSoalSayaProvider);
         return soal.when(
           loading: () => _rangka(const Memuat(pesan: 'Memuat soal')),
           error: (e, _) => _rangka(PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSayaProvider))),
           data: (daftar) {
+            if (_baru) return _tampilkan(a, null, contoh: daftar.where((s) => s.id == widget.dari).firstOrNull);
             final lama = daftar.where((s) => s.id == widget.soalId).firstOrNull;
             if (lama == null) return _rangka(const PesanGalat('Soal tidak ditemukan.'));
             return _tampilkan(a, lama);
@@ -237,12 +250,16 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     );
   }
 
-  Widget _tampilkan(AksesTentor akses, SoalBank? lama) {
+  Widget _tampilkan(AksesTentor akses, SoalBank? lama, {SoalBank? contoh}) {
     if (!_diisi) {
       _diisi = true;
       if (lama == null) {
         _kontrol.siapkanBaru();
         if (akses.mapel.length == 1) _mapel = akses.mapel.first.id;
+        if (contoh != null) {
+          if (akses.mapel.any((m) => m.id == contoh.mapel)) _mapel = contoh.mapel;
+          _kontrol.isiBacaanDari(contoh);
+        }
       } else {
         _kontrol.isiDari(lama);
       }
@@ -281,6 +298,17 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
               : lama.status == StatusBank.disetujui
               ? 'Soal ini sudah disetujui panitia dan tidak bisa diubah.'
               : 'Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.',
+        ),
+      ],
+      if (lama != null && lama.stimulus != null && akses.bisaMenulis) ...[
+        const SizedBox(height: Jarak.s3),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            onPressed: _sibuk && !_tertunda ? null : () => _soalLainSebacaan(lama.id),
+            icon: const Icon(Icons.add),
+            label: const Text('Soal lain dengan bacaan ini'),
+          ),
         ),
       ],
       if (lama == null && !akses.bisaMenulis) ...[

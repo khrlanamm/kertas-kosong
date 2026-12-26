@@ -37,6 +37,13 @@ class KontrolBank extends ChangeNotifier {
     tingkat.text = b.tingkat;
   }
 
+  /// Bacaan dan kelompok dari soal lain, untuk soal baru dengan bacaan yang sama. Tidak menandai perubahan.
+  void isiBacaanDari(SoalBank b) {
+    judulBacaan.text = b.stimulus?.judul ?? '';
+    teksBacaan.text = b.stimulus?.teks ?? '';
+    kelompok.text = b.kelompok;
+  }
+
   /// Butir dari isi formulir. [mapel] ditentukan pemilik; bacaan kosong menjadi null.
   SoalBank bentuk({String id = '', required String mapel, StatusBank status = StatusBank.draf, String? penulisUid, String penulisNama = '', String? programId}) {
     final judul = judulBacaan.text.trim();

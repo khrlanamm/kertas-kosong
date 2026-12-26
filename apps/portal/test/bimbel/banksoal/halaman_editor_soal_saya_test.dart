@@ -252,6 +252,55 @@ void main() {
       }
     });
 
+    testWidgets('soal baru dengan bacaan soal lain: mapel, bacaan, dan kelompoknya terisi tanpa dianggap berubah, lalu disimpan sebagai soal baru (A-227)', (tester) async {
+      const label = 'Soal lain dengan bacaan ini';
+      await _pasang(tester, 's1', soal: [_draf()]);
+      expect(find.text(label), findsNothing, reason: 'soal tanpa bacaan');
+
+      final asal = _disetujui();
+      final h = await _pasang(tester, 's5', soal: [asal]);
+      await ketuk(tester, find.text(label));
+      expect(h.lokasi, '/soal-saya/baru?dari=s5');
+      String isi(String kolom) => tester.widget<TextField>(find.widgetWithText(TextField, kolom).first).controller!.text;
+      expect(isi('Judul bacaan'), asal.stimulus!.judul);
+      expect(isi('Isi bacaan'), asal.stimulus!.teks);
+      expect(isi('Kelompok (opsional)'), asal.kelompok);
+      expect(isi('Pertanyaan'), isEmpty);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsNothing);
+      expect(h.lokasi, '/soal-saya');
+
+      h.router.go('/soal-saya/baru?dari=s5');
+      await tester.pumpAndSettle();
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      final t = h.tulis.tulisan.single;
+      expect(t.aksi, 'buat');
+      expect(t.payload['mapel'], asal.mapel);
+      expect(t.payload['kelompok'], asal.kelompok);
+      expect(t.payload['stimulus'], {'judul': asal.stimulus!.judul, 'teks': asal.stimulus!.teks});
+    });
+
+    testWidgets('Soal lain dengan bacaan ini: perubahan yang belum disimpan ditanyakan dulu; soal yang tidak ada membuka formulir kosong (A-227)', (tester) async {
+      final draf = butirBank('disetujui dengan stimulus dan jejak pemakaian', id: 's8', timpa: {'status': 'draf'});
+      final h = await _pasang(tester, 's8', soal: [draf]);
+      await isiKolom(tester, 'Pertanyaan', 'Diubah');
+      await ketuk(tester, find.text('Soal lain dengan bacaan ini'));
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya/s8');
+      await ketuk(tester, find.text('Soal lain dengan bacaan ini'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya/baru?dari=s8');
+
+      await _pasang(tester, 'baru?dari=tidak-ada', soal: [draf]);
+      expect(find.text('Soal baru'), findsOneWidget);
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Judul bacaan').first).controller!.text, isEmpty);
+    });
+
     testWidgets('pembaca layar: isian yang digulir keluar layar tetap ada, dan isinya tidak hilang (a1-33, A-227)', (tester) async {
       final semantik = tester.ensureSemantics();
       await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());

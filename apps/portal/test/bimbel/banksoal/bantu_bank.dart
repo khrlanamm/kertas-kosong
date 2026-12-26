@@ -181,7 +181,14 @@ GoRouter routerBank({required String awal}) => GoRouter(
   routes: [
     GoRoute(path: '/profil', builder: (context, state) => const Scaffold(body: Text('halaman profil'))),
     // Editor di luar cangkang, daftar di dalam cangkang (di tes: Scaffold sederhana), seperti lib/rute.dart.
-    GoRoute(path: '/soal-saya/:soalId', builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!)),
+    GoRoute(
+      path: '/soal-saya/:soalId',
+      builder: (context, state) => HalamanEditorSoalSaya(
+        key: ValueKey(state.uri.toString()),
+        soalId: state.pathParameters['soalId']!,
+        dari: state.uri.queryParameters['dari'],
+      ),
+    ),
     GoRoute(path: '/soal-saya', builder: (context, state) => const Scaffold(body: HalamanSoalSaya())),
     // Navigator bersarang seperti kerangka admin: popup yang dibuka di sini tidak ikut tertutup kecuali memakai navigator akar.
     ShellRoute(

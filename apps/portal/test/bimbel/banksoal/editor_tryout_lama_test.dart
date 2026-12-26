@@ -88,8 +88,8 @@ late GoRouter _router;
 String get _lokasi => _router.state.uri.toString();
 
 /// Bentuk rute sama dengan aplikasi: editor soal anak rute editor tryout, keduanya dijaga `onExit`.
-Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal, double lebar = 1280, double tinggi = 800, double skala = 1.0, String? subtes = 'pk', Ujian? ujian}) async {
-  final repo = _RepoLama(soal ?? [_soalPg(), _soalBs(), _soalIsian()]);
+Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal, double lebar = 1280, double tinggi = 800, double skala = 1.0, String? subtes = 'pk', Ujian? ujian, List<Stimulus> bacaan = const []}) async {
+  final repo = _RepoLama(soal ?? [_soalPg(), _soalBs(), _soalIsian()])..stimulus = bacaan;
   if (ujian != null) repo.ujian = ujian;
   _router = GoRouter(
     initialLocation: '/admin/ujian/u1/soal/$soalId${subtes == null ? '' : '?subtes=$subtes'}',
@@ -109,6 +109,8 @@ Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal,
               ujianId: state.pathParameters['id']!,
               soalId: state.pathParameters['soal']!,
               subtesId: state.uri.queryParameters['subtes'],
+              bacaanId: state.uri.queryParameters['bacaan'],
+              tipe: state.uri.queryParameters['tipe'],
             ),
           ),
         ],
@@ -369,6 +371,34 @@ void main() {
       expect(_lokasi, startsWith('/admin/ujian/u1/soal/baru?subtes=pk'));
       expect(find.text('Soal tersimpan.'), findsOneWidget);
       expect(find.text('Berapakah 5 + 5?'), findsNothing, reason: 'formulirnya baru');
+    });
+
+    testWidgets('Simpan & tambah lagi membawa tipe dan bacaannya; bacaan yang sudah tidak ada menjadi Tanpa bacaan (A-227)', (tester) async {
+      const bantuan = 'Sama dengan soal sebelumnya. Ganti bila perlu.';
+      const bacaan = Stimulus(id: 'b1', subtesId: 'pk', judul: 'Teks Hutan Mangrove', teks: 'Isi bacaan.');
+      final repo = await _pasang(tester, 'baru', bacaan: const [bacaan]);
+      expect(find.text(bantuan), findsNothing);
+      await _ketuk(tester, find.text('Tanpa bacaan'));
+      await _ketuk(tester, find.text('Teks Hutan Mangrove').last);
+      expect(find.text(bantuan), findsNothing, reason: 'dipilih sendiri');
+      await _ketuk(tester, find.text('Pilihan ganda'));
+      await _ketuk(tester, find.text('Isian singkat').last);
+      await _isi(tester, 'Pertanyaan', 'Berapa jenis pohonnya?');
+      await _isi(tester, 'Jawaban yang diterima (satu per baris)', '12');
+      await _ketuk(tester, find.text('Simpan & tambah lagi'));
+      expect(repo.disimpan.single.stimulusId, 'b1');
+      expect(find.text('Jawaban yang diterima (satu per baris)'), findsOneWidget, reason: 'masih isian singkat');
+      expect(find.text(bantuan), findsOneWidget);
+
+      await _isi(tester, 'Pertanyaan', 'Berapa luas hutannya?');
+      await _isi(tester, 'Jawaban yang diterima (satu per baris)', '40');
+      repo.stimulus = const [];
+      await _ketuk(tester, find.text('Simpan & tambah lagi'));
+      expect(repo.disimpan.last.stimulusId, 'b1');
+      expect(find.text('Tanpa bacaan'), findsOneWidget);
+      expect(find.text(bantuan), findsNothing);
+      await _ke(tester, '/lain');
+      expect(find.text('halaman lain'), findsOneWidget, reason: 'yang terbawa bukan perubahan');
     });
 
     testWidgets('pembaca layar: isian yang digulir keluar layar tetap ada, dan isinya tidak hilang (a1-33, A-227)', (tester) async {

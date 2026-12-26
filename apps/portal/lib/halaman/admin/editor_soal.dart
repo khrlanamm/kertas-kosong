@@ -26,11 +26,15 @@ import 'status_tryout.dart';
 
 /// Tambah atau ubah satu soal. [soalId] "baru" untuk soal baru.
 class HalamanEditorSoal extends ConsumerStatefulWidget {
-  const HalamanEditorSoal({super.key, required this.ujianId, required this.soalId, this.subtesId});
+  const HalamanEditorSoal({super.key, required this.ujianId, required this.soalId, this.subtesId, this.bacaanId, this.tipe});
 
   final String ujianId;
   final String soalId;
   final String? subtesId;
+
+  /// Bacaan dan tipe untuk soal baru, terbawa dari soal yang baru disimpan dengan "Simpan & tambah lagi".
+  final String? bacaanId;
+  final String? tipe;
 
   @override
   ConsumerState<HalamanEditorSoal> createState() => _HalamanEditorSoalState();
@@ -223,7 +227,13 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         final semua = await ref.read(repoProvider).pantauSoal(widget.ujianId).first;
         final di = semua.where((s) => s.subtesId == _subtesId);
         _urutan = di.isEmpty ? 1 : di.map((s) => s.urutan).reduce((a, b) => a > b ? a : b) + 1;
+        final bacaanId = widget.bacaanId;
+        if (bacaanId != null) {
+          final bacaan = await ref.read(repoProvider).pantauStimulus(widget.ujianId).first;
+          if (bacaan.any((b) => b.id == bacaanId && b.subtesId == _subtesId)) _stimulusId = bacaanId;
+        }
         _kontrol.siapkanBaru();
+        if (widget.tipe case final tipe?) _kontrol.tipe = TipeSoal.dari(tipe);
       } else {
         final s = await ref.read(repoProvider).ambilSoal(widget.ujianId, widget.soalId);
         if (s == null) {
@@ -272,7 +282,17 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         // dua alamat `soal/baru`, go_router tidak memanggil onExit dan isian hilang tanpa pertanyaan.
         Router.neglect(
           context,
-          () => context.go('/admin/ujian/${widget.ujianId}/soal/baru?subtes=$_subtesId&n=${DateTime.now().millisecondsSinceEpoch}'),
+          () => context.go(
+            Uri(
+              path: Rute.adminUjianSoal(widget.ujianId, 'baru'),
+              queryParameters: {
+                'subtes': _subtesId,
+                'tipe': soal.tipe.name,
+                'bacaan': ?soal.stimulusId,
+                'n': '${DateTime.now().millisecondsSinceEpoch}',
+              },
+            ).toString(),
+          ),
         );
       } else if (keSoal != null) {
         context.go(Rute.adminUjianSoal(widget.ujianId, keSoal));
@@ -505,7 +525,13 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
                 isExpanded: true,
                 style: Theme.of(context).textTheme.bodyLarge,
                 initialValue: stimulus.any((s) => s.id == _stimulusId) ? _stimulusId : null,
-                decoration: const InputDecoration(labelText: 'Bacaan yang dipakai soal ini'),
+                decoration: InputDecoration(
+                  labelText: 'Bacaan yang dipakai soal ini',
+                  helperText: _baru && _stimulusId != null && _stimulusId == widget.bacaanId
+                      ? 'Sama dengan soal sebelumnya. Ganti bila perlu.'
+                      : null,
+                  helperMaxLines: 3,
+                ),
                 items: [
                   const DropdownMenuItem<String?>(value: null, child: Text('Tanpa bacaan')),
                   for (final s in stimulus)
