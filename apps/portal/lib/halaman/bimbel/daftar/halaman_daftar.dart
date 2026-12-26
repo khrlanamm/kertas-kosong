@@ -7,7 +7,7 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../data/model.dart' show JenisProgram, Pendaftar, StatusPendaftar;
-import '../../../data/providers.dart' show penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../rute_bimbel/tentukan_redirect.dart' show layak;
@@ -45,7 +45,7 @@ class HalamanDaftar extends ConsumerWidget {
     final anggota = ref.watch(konteksSayaProvider.select((a) => a.value != null));
     final tanpaProgram = ref.watch(konteksSayaProvider.select((a) => a.hasValue && a.value == null));
     final seminar = ref.watch(seminarRumahProvider);
-    final pendaftaran = ref.watch(pendaftaranKabarSayaProvider);
+    final pendaftaran = ref.watch(pendaftaranKabarSayaProvider).akunIni;
     return Scaffold(
       // Bagi akun tanpa program halaman ini adalah berandanya sendiri; anggota dan admin mendapat jalan pulang bila tidak ada
       // halaman sebelumnya.
@@ -161,7 +161,7 @@ class _KartuProgram extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sayaAsync = ref.watch(pendaftarSayaProvider(program.id));
+    final sayaAsync = ref.watch(pendaftarSayaProvider(program.id)).akunIni;
     final saya = sayaAsync.value;
     final tema = Theme.of(context).textTheme;
     final struktur = ringkasanStruktur(program);

@@ -151,12 +151,12 @@ String rentangFase(Fase f) {
   return '${formatTanggal(a)} sampai ${formatTanggal(akhir)}';
 }
 
-/// Waktu pertemuan: "15 Maret 2027, 10.00 sampai 11.30 WIB", atau "Jadwal belum ditentukan".
+/// Waktu pertemuan: "Senin, 15 Maret 2027, 10.00 sampai 11.30 WIB", atau "Jadwal belum ditentukan".
 String teksWaktuPertemuan(Pertemuan p) {
   final a = p.mulai;
   if (a == null) return 'Jadwal belum ditentukan';
   final b = p.selesai;
-  return b == null ? formatTanggalJam(a) : formatRentangTanggal(a, b);
+  return b == null ? formatTanggalJam(a) : formatRentang(a, b);
 }
 
 /// Judul pertemuan untuk daftar: judul bila ada, selain itu "Mapel, Kelas X".

@@ -7,7 +7,7 @@ import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../data/bimbel/providers_konsultasi.dart';
-import '../../../data/providers.dart' show penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -48,7 +48,7 @@ class HalamanKonsultasi extends ConsumerWidget {
       if (seminar.value case final program?) return KonsultasiSeminar(program: program);
       final menunggu = k != null && k.programId.isNotEmpty
           ? null
-          : seminarKonsultasiMenunggu(ref.watch(programTerbitBimbelProvider).value ?? const [], ref.watch(pendaftaranKabarSayaProvider).value ?? const []);
+          : seminarKonsultasiMenunggu(ref.watch(programTerbitBimbelProvider).value ?? const [], ref.watch(pendaftaranKabarSayaProvider).akunIni.value ?? const []);
       if (menunggu != null) {
         return _Bingkai(
           anak: [

@@ -580,6 +580,19 @@ void main() {
     expect(find.textContaining('anggota, foto, materi'), findsNothing);
   });
 
+  testWidgets('hapus seminar uji yang pendaftarnya mengunggah berkas: jumlah berkasnya disebut', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {
+        'hitungan': {'pendaftar': 3, 'keanggotaan': 0, 'foto': 3, 'materi': 0, 'absen': 0},
+        'tryout': [],
+        'jumlahBankSoal': 0,
+      }, aksi: Kontrak.aksiKelolaProgramPratinjauHapus);
+    await _pasang(tester, seminarContoh(timpa: {'uji': true, 'absenDibuka': false}), fungsi: fungsi);
+    await ketuk(tester, _tombol('Hapus program'));
+    expect(dalamDialog('• 3 pendaftar beserta catatan hadirnya'), findsOneWidget);
+    expect(dalamDialog('• 3 berkas yang diunggah pendaftar'), findsOneWidget);
+  });
+
   testWidgets('hapus: batal di pratinjau tidak memanggil hapus; galat hapus ditampilkan', (tester) async {
     final fungsi = FakeFungsiBimbel()
       ..atur(Kontrak.callableKelolaProgram, {'hitungan': {}, 'tryout': [], 'jumlahBankSoal': 0}, aksi: Kontrak.aksiKelolaProgramPratinjauHapus)

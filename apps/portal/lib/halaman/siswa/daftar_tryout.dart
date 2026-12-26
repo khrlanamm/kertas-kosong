@@ -20,7 +20,7 @@ class HalamanDaftarTryout extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ujian = ref.watch(ujianTerbitProvider);
-    final sesiAsync = ref.watch(sesiSayaProvider);
+    final sesiAsync = ref.watch(sesiSayaProvider).akunIni;
     final sesi = sesiAsync.value ?? const [];
     final konteks = ref.watch(konteksSayaProvider).value;
     final sekarang = ref.watch(detakProvider).value ?? DateTime.now();

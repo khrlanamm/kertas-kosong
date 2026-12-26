@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
+import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/bimbel/banksoal/modul_bank.dart';
 import 'package:portal/halaman/bimbel/banksoal/penyedia_bank.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -23,6 +25,13 @@ Future<void> tunggu() async {
   }
 }
 
+/// Seperti [tunggu] di dalam `testWidgets`, yang dipakai karena waktunya bisa dimajukan.
+Future<void> _rampung(WidgetTester t) async {
+  for (var i = 0; i < 8; i++) {
+    await t.pump(const Duration(milliseconds: 1));
+  }
+}
+
 /// Berlangganan supaya provider tetap hidup; kembalikan pembaca nilai terakhir dan penutup langganan.
 ({T Function() baca, void Function() tutup}) _pantau<T>(ProviderContainer c, ProviderListenable<T> provider) {
   final langganan = c.listen(provider, (_, _) {});
@@ -32,7 +41,12 @@ Future<void> tunggu() async {
 
 /// Satu provider data yang diuji: cara membacanya, cara mengisi sumbernya, dan apakah harus dilepas saat tak ditonton.
 class _Kasus {
-  _Kasus(this.nama, this.provider, this.isi, {this.dilepas = true, this.pendengar = 1});
+  _Kasus(this.nama, this.provider, this.isi, {this.dilepas = true, this.pendengar = 1}) : ditahan = Duration.zero, cbt = false;
+
+  /// Provider portal CBT: isinya kosong ([RepoCbtDijaga]).
+  _Kasus.cbt(this.nama, this.provider, {this.ditahan = Duration.zero}) : isi = _kosong, dilepas = true, pendengar = 1, cbt = true;
+
+  static void _kosong(DuniaAkun _) {}
 
   final String nama;
   final ProviderListenable<AsyncValue<Object?>> Function() provider;
@@ -41,11 +55,17 @@ class _Kasus {
   /// `autoDispose`: pendengarnya harus dilepas begitu tidak ada yang menonton.
   final bool dilepas;
 
+  /// Lama pendengarnya masih dipakai lagi sesudah layarnya ditutup (`tahanSebentar`).
+  final Duration ditahan;
+
   /// Pendengar Firestore yang dibuka selama provider ditonton.
   final int pendengar;
+  final bool cbt;
 }
 
 const _pid = 'p1';
+const _tryout = 'u1';
+const _semenit = Duration(minutes: 1);
 
 List<_Kasus> _semuaKasus() => [
   _Kasus('programBimbelProvider', () => programBimbelProvider(_pid), (d) => d.repo.isiProgram(_pid, ProgramBimbel(id: _pid, judul: 'Satu'))),
@@ -60,13 +80,22 @@ List<_Kasus> _semuaKasus() => [
   _Kasus('bankSoalSemuaProvider', () => bankSoalSemuaProvider, (d) => d.repo.isiBankSoalSemua([soalBankContoh()])),
   // Bank soal dan daftar program (urutan mapel).
   _Kasus('susunanBankProvider', () => susunanBankProvider, (d) => d.repo.isiBankSoalSemua([soalBankContoh()]), pendengar: 2),
+  // Provider portal CBT (A-228). Soal, sesi, dan daftar akun bisa ribuan bacaan, jadi bolak-balik antar tab memakai lagi yang sama.
+  _Kasus.cbt('semuaUjianProvider', () => semuaUjianProvider),
+  _Kasus.cbt('ujianProvider', () => ujianProvider(_tryout)),
+  _Kasus.cbt('soalProvider', () => soalProvider(_tryout), ditahan: _semenit),
+  _Kasus.cbt('stimulusProvider', () => stimulusProvider(_tryout), ditahan: _semenit),
+  _Kasus.cbt('sesiUjianProvider', () => sesiUjianProvider(_tryout), ditahan: _semenit),
+  _Kasus.cbt('olahanSkorProvider', () => olahanSkorProvider(_tryout), ditahan: _semenit),
+  _Kasus.cbt('semuaProgramProvider', () => semuaProgramProvider),
+  _Kasus.cbt('semuaPenggunaProvider', () => semuaPenggunaProvider, ditahan: const Duration(minutes: 5)),
 ];
 
 (DuniaAkun, ProviderContainer) _siapkan(_Kasus kasus) {
   final dunia = DuniaAkun();
   addTearDown(dunia.tutup);
   kasus.isi(dunia);
-  final c = ProviderContainer(overrides: dunia.overrides);
+  final c = ProviderContainer(overrides: [...dunia.overrides, if (kasus.cbt) repoProvider.overrideWithValue(RepoCbtDijaga(dunia.penjaga))]);
   addTearDown(c.dispose);
   return (dunia, c);
 }
@@ -74,14 +103,17 @@ List<_Kasus> _semuaKasus() => [
 void main() {
   for (final kasus in _semuaKasus()) {
     group(kasus.nama, () {
-      test('tanpa akun: tidak ada pendengar yang dibuka (tidak ditolak rules) dan tetap memuat', () async {
-        final (dunia, c) = _siapkan(kasus);
-        final baca = _pantau(c, kasus.provider()).baca;
-        await tunggu();
-        expect(dunia.penjaga.dibuka, isEmpty, reason: 'pendengar tanpa akun ditolak rules dan mati selamanya');
-        expect(baca().isLoading, isTrue);
-        expect(baca().hasError, isFalse);
-      });
+      // Provider portal CBT dibuka tanpa memeriksa akun: halamannya tidak pernah tampil sebelum masuk.
+      if (!kasus.cbt) {
+        test('tanpa akun: tidak ada pendengar yang dibuka (tidak ditolak rules) dan tetap memuat', () async {
+          final (dunia, c) = _siapkan(kasus);
+          final baca = _pantau(c, kasus.provider()).baca;
+          await tunggu();
+          expect(dunia.penjaga.dibuka, isEmpty, reason: 'pendengar tanpa akun ditolak rules dan mati selamanya');
+          expect(baca().isLoading, isTrue);
+          expect(baca().hasError, isFalse);
+        });
+      }
 
       test('keluar lalu masuk akun lain: terbaca lagi, galat izin akun sebelumnya tidak menempel', () async {
         final (dunia, c) = _siapkan(kasus);
@@ -127,7 +159,50 @@ void main() {
         expect(baca().hasValue, isTrue);
       });
 
-      if (kasus.dilepas) {
+      if (kasus.ditahan > Duration.zero) {
+        testWidgets('dipakai lagi sebentar sesudah layarnya ditutup, lalu dilepas', (t) async {
+          final (dunia, c) = _siapkan(kasus);
+          dunia.masuk('uid-a');
+          _pantau(c, authProvider);
+          await _rampung(t);
+          final pertama = _pantau(c, kasus.provider());
+          await _rampung(t);
+          expect(dunia.penjaga.aktif, 1, reason: 'syarat tes: pendengar hidup selama ditonton');
+
+          pertama.tutup();
+          await t.pump(kasus.ditahan ~/ 2);
+          final kedua = _pantau(c, kasus.provider());
+          await t.pump(kasus.ditahan * 2);
+          expect(dunia.penjaga.dibuka, hasLength(1), reason: 'dibuka lagi sebelum waktunya habis: pendengar yang sama');
+          expect(kedua.baca().hasValue, isTrue);
+
+          kedua.tutup();
+          await t.pump(kasus.ditahan - const Duration(seconds: 1));
+          expect(dunia.penjaga.aktif, 1);
+          await t.pump(const Duration(seconds: 1));
+          await _rampung(t);
+          expect(dunia.penjaga.aktif, 0, reason: 'pendengar menumpuk walau layarnya sudah ditutup');
+          c.dispose();
+        });
+
+        testWidgets('akun yang keluar selagi ditahan: tidak ada pendengar yang tersisa', (t) async {
+          final (dunia, c) = _siapkan(kasus);
+          dunia.masuk('uid-a');
+          _pantau(c, authProvider);
+          await _rampung(t);
+          final p = _pantau(c, kasus.provider());
+          await _rampung(t);
+          p.tutup();
+          await t.pump(const Duration(seconds: 1));
+          dunia.keluar();
+          await _rampung(t);
+          dunia.masuk('uid-b');
+          await _rampung(t);
+          expect(dunia.penjaga.aktif, 0);
+          expect(dunia.penjaga.dibuka, hasLength(1));
+          c.dispose();
+        });
+      } else if (kasus.dilepas) {
         test('dilepas begitu tidak ada yang menonton (autoDispose): tidak ada pendengar yang tersisa', () async {
           final (dunia, c) = _siapkan(kasus);
           dunia.masuk('uid-a');
@@ -141,6 +216,52 @@ void main() {
       }
     });
   }
+
+  group('detak 30 detik sesudah halaman tryout ditinggalkan (A-228)', () {
+    late DateTime jam;
+
+    ProviderContainer siapkan() {
+      final dunia = DuniaAkun();
+      addTearDown(dunia.tutup);
+      jam = DateTime.utc(2027, 2, 6, 1, 55);
+      dunia.fungsi.aturDengan(Kontrak.callableWaktuServer, (_) => {'sekarangMs': jam.millisecondsSinceEpoch});
+      return ProviderContainer(overrides: [...dunia.overrides, jamPerangkatProvider.overrideWithValue(() => jam)]);
+    }
+
+    /// Majukan jam perangkat dan waktu tes bersama-sama.
+    Future<void> maju(WidgetTester t, Duration d) async {
+      jam = jam.add(d);
+      await t.pump(d);
+    }
+
+    testWidgets('dibuka lagi: jamnya langsung yang sekarang, bukan dari kunjungan sebelumnya', (t) async {
+      final c = siapkan();
+      final pertama = _pantau(c, detakProvider);
+      await _rampung(t);
+      final awal = pertama.baca().value!;
+      pertama.tutup();
+      await maju(t, const Duration(minutes: 7));
+      final kedua = _pantau(c, detakProvider);
+      await _rampung(t);
+      expect(kedua.baca().value!.difference(awal), const Duration(minutes: 7));
+      await maju(t, const Duration(seconds: 30));
+      expect(kedua.baca().value!.difference(awal), const Duration(minutes: 7, seconds: 30), reason: 'tetap berdetak');
+      c.dispose();
+    });
+
+    testWidgets('halamannya tertutup halaman lain lalu terlihat lagi: sama', (t) async {
+      final c = siapkan();
+      final langganan = c.listen(detakProvider, (_, _) {});
+      await _rampung(t);
+      final awal = langganan.read().value!;
+      langganan.pause();
+      await maju(t, const Duration(minutes: 7));
+      langganan.resume();
+      await _rampung(t);
+      expect(langganan.read().value!.difference(awal), const Duration(minutes: 7));
+      c.dispose();
+    });
+  });
 
   group('keanggotaan dan konteks mengikuti akun', () {
     test('konteksSayaProvider: peserta A keluar, peserta B masuk di tab yang sama: program B terbaca', () async {

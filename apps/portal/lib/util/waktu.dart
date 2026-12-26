@@ -23,9 +23,6 @@ String waktuCsv(DateTime t) => DateFormat('yyyy-MM-dd HH:mm', 'en_US').format(ke
 /// tanggal akhirnya ikut ditulis.
 String formatRentang(DateTime mulai, DateTime selesai) => _rentang('EEEE, d MMMM y', mulai, selesai);
 
-/// Seperti [formatRentang] tanpa nama hari: "1 Maret 2027, 08.00 sampai 10.00 WIB".
-String formatRentangTanggal(DateTime mulai, DateTime selesai) => _rentang('d MMMM y', mulai, selesai);
-
 /// Seperti [formatRentang] dengan bulan disingkat: "1 Mar 2027, 08.00 sampai 10.00 WIB".
 String formatRentangSingkat(DateTime mulai, DateTime selesai) => _rentang('d MMM y', mulai, selesai);
 

@@ -506,6 +506,28 @@ void main() {
       expect(find.text('Absen berhasil'), findsOneWidget);
     });
 
+    testWidgets('terkunci pada formulir: pembaca layar mendengar sisa waktunya per menit, bukan tiap detik', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final jam = JamGeser(sekarangUji);
+      addTearDown(jam.tutup);
+      final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableAbsen, _galat(AlasanAbsen.terkunci, sisaDetik: 120));
+      await pasangAbsen(tester, lokasi: lokasiAbsenKode, fungsi: fungsi, tambahan: jam.overrides);
+      await tester.enterText(find.byType(TextFormField), '123456');
+      await ketuk(tester, _kirim());
+      String bacaan() => tester.getSemantics(find.textContaining('Coba lagi dalam')).label;
+      final awal = bacaan();
+      expect(tester.getSemantics(find.textContaining('Coba lagi dalam')), isSemantics(isLiveRegion: true));
+      expect(awal, contains('Coba lagi dalam 2 menit. Kalau fasilitator sudah memutar ulang kodenya'));
+      for (final detik in ['01:59', '01:58']) {
+        await jam.maju(tester, const Duration(seconds: 1));
+        expect(find.textContaining('Coba lagi dalam $detik'), findsOneWidget, reason: 'di layar tetap berjalan tiap detik');
+        expect(bacaan(), awal);
+      }
+      await jam.maju(tester, const Duration(seconds: 58));
+      expect(bacaan(), contains('Coba lagi dalam 1 menit.'));
+      semantik.dispose();
+    });
+
     testWidgets('masih terkunci saat dikirim lagi: hitungannya mengikuti jawaban server yang terakhir (A-200)', (tester) async {
       final jam = JamGeser(sekarangUji);
       addTearDown(jam.tutup);

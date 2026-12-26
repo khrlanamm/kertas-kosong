@@ -352,7 +352,7 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
     koreksi: ambil<List<Koreksi>>(diterimaPeserta, (c) => ref.watch(koreksiProgramSayaProvider(c)), const []),
     hadiah: ambil<List<Hadiah>>(diterimaPeserta, (c) => ref.watch(hadiahProgramSayaProvider(c)), const []),
     abstrak: ambil<List<Abstrak>>(diterimaPeserta, (c) => ref.watch(abstrakProgramSayaProvider(c)), const []),
-    tryout: ref.watch(sesiSayaProvider),
+    tryout: ref.watch(sesiSayaProvider).akunIni,
     judulUjian: {
       for (final u in ref.watch(ujianTerbitProvider).value ?? const <Ujian>[]) u.id: u.judul,
     },

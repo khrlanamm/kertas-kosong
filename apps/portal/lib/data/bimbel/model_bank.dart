@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../model.dart' show Json, KunciIsian, Opsi, Soal, TipeSoal;
+import '../../layanan/aliran_dokumen.dart' show samaIsi;
+import '../model.dart' show Json, KunciIsian, Opsi, Soal, Stimulus, TipeSoal;
 import 'dasar.dart';
 import 'kontrak.dart';
 
@@ -38,6 +39,9 @@ class StimulusBank {
   }
 
   Json keMap() => {'judul': judul, 'teks': teks};
+
+  /// Untuk pratinjau soal; bacaan bank tidak punya dokumen sendiri.
+  Stimulus keStimulus() => Stimulus(id: '', subtesId: '', judul: judul, teks: teks);
 }
 
 /// Jejak pemakaian butir bank di tryout.
@@ -108,6 +112,13 @@ class SoalBank {
   /// bukan melepasnya. Admin boleh menyetujui dan menghapusnya.
   bool get drafAdmin => status == StatusBank.draf && programId == null;
 
+  /// Admin boleh menghapus soal ini, selama tidak dipakai di tryout (A-228). Draf tentor bukan urusan admin.
+  bool get bisaDihapusAdmin => status != StatusBank.draf || drafAdmin;
+
+  /// Ada tentor yang membaca catatan revisinya: soal admin dan soal impor tidak punya program, dan akun penulisnya bisa sudah
+  /// dihapus.
+  bool get adaTentor => penulisUid != null && programId != null;
+
   factory SoalBank.dariDok(DocumentSnapshot<Json> d) => SoalBank.dariMap(d.id, d.data());
 
   /// Membaca dokumen secara lunak. Kunci dibaca menurut `tipe` seperti `Soal.dariDok`; tipe tidak dikenal menjadi pilihan ganda.
@@ -177,4 +188,7 @@ class SoalBank {
     'kelompok': kelompok,
     'tingkat': tingkat,
   };
+
+  /// Isi kedua soal sama ([keMap]); status, catatan, dan pemakaiannya tidak dibandingkan.
+  bool isiSama(SoalBank lain) => samaIsi(keMap(), lain.keMap());
 }

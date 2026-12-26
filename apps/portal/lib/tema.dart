@@ -391,6 +391,8 @@ ThemeData buatTema() {
       collapsedIconColor: Warna.tinta700,
       textColor: Warna.tinta950,
       collapsedTextColor: Warna.tinta950,
+      // Isi yang lebih sempit dari kartunya (satu kalimat pendek) mulai dari tepi kiri, bukan di tengah.
+      expandedAlignment: Alignment.centerLeft,
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: Warna.tinta600,

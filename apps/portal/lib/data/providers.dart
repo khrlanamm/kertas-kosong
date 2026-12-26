@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,6 +19,13 @@ final repoProvider = Provider((ref) => Repo(FirebaseFirestore.instance, Firebase
 final fungsiProvider = Provider((ref) => LayananFungsi(FirebaseFunctions.instanceFor(region: Konfigurasi.region)));
 
 final authProvider = StreamProvider<User?>((ref) => ref.watch(layananAuthProvider).perubahan);
+
+/// Data milik akun yang sedang masuk. Saat akun berganti di tab yang sama, provider yang dibangun ulang masih membawa isi akun
+/// sebelumnya selama memuat (`isReloading`); isi itu tidak boleh tampil sebagai milik akun yang baru. "Coba lagi" (`isRefreshing`)
+/// tetap menampilkan isi lama, karena akunnya sama.
+extension AkunIni<T> on AsyncValue<T> {
+  AsyncValue<T> get akunIni => isReloading ? AsyncLoading<T>() : this;
+}
 
 /// Dinaikkan setelah email terverifikasi, supaya router memeriksa ulang akun.
 ///
@@ -56,14 +65,43 @@ Repo _repoAkun(Ref ref) {
   return ref.watch(repoProvider);
 }
 
+/// Pertahankan pendengar provider `autoDispose` selama [lama] sesudah layar terakhirnya ditutup, supaya bolak-balik antar tab atau
+/// menu tidak membaca ulang semuanya. Hanya untuk provider yang dipantau (`watch`): yang cuma dibaca tidak pernah dilepas.
+void tahanSebentar(Ref ref, [Duration lama = const Duration(minutes: 1)]) {
+  final simpanan = ref.keepAlive();
+  Timer? habis;
+  ref
+    ..onCancel(() => habis = Timer(lama, simpanan.close))
+    ..onResume(() => habis?.cancel())
+    ..onDispose(() => habis?.cancel());
+}
+
 final ujianTerbitProvider = StreamProvider<List<Ujian>>((ref) => _repoAkun(ref).pantauUjianTerbit());
-final semuaUjianProvider = StreamProvider<List<Ujian>>((ref) => _repoAkun(ref).pantauSemuaUjian());
-final ujianProvider = StreamProvider.family<Ujian?, String>((ref, id) => _repoAkun(ref).pantauUjian(id));
-final soalProvider = StreamProvider.family<List<Soal>, String>((ref, ujianId) => _repoAkun(ref).pantauSoal(ujianId));
-final stimulusProvider = StreamProvider.family<List<Stimulus>, String>((ref, ujianId) => _repoAkun(ref).pantauStimulus(ujianId));
-final sesiUjianProvider = StreamProvider.family<List<Sesi>, String>((ref, ujianId) => _repoAkun(ref).pantauSesiUjian(ujianId));
-final olahanSkorProvider = StreamProvider.family<OlahanSkor?, String>((ref, ujianId) => _repoAkun(ref).pantauOlahanSkor(ujianId));
-final semuaPenggunaProvider = StreamProvider<List<Pengguna>>((ref) => _repoAkun(ref).pantauSemuaPengguna());
+
+// Data tryout dan daftar akun dilepas sesudah layarnya ditutup: peserta mengubah sesinya di tiap subtes, dan setiap perubahan
+// ditagih ke tab admin yang masih mendengarkan.
+final semuaUjianProvider = StreamProvider.autoDispose<List<Ujian>>((ref) => _repoAkun(ref).pantauSemuaUjian());
+final ujianProvider = StreamProvider.autoDispose.family<Ujian?, String>((ref, id) => _repoAkun(ref).pantauUjian(id));
+final soalProvider = StreamProvider.autoDispose.family<List<Soal>, String>((ref, ujianId) {
+  tahanSebentar(ref);
+  return _repoAkun(ref).pantauSoal(ujianId);
+});
+final stimulusProvider = StreamProvider.autoDispose.family<List<Stimulus>, String>((ref, ujianId) {
+  tahanSebentar(ref);
+  return _repoAkun(ref).pantauStimulus(ujianId);
+});
+final sesiUjianProvider = StreamProvider.autoDispose.family<List<Sesi>, String>((ref, ujianId) {
+  tahanSebentar(ref);
+  return _repoAkun(ref).pantauSesiUjian(ujianId);
+});
+final olahanSkorProvider = StreamProvider.autoDispose.family<OlahanSkor?, String>((ref, ujianId) {
+  tahanSebentar(ref);
+  return _repoAkun(ref).pantauOlahanSkor(ujianId);
+});
+final semuaPenggunaProvider = StreamProvider.autoDispose<List<Pengguna>>((ref) {
+  tahanSebentar(ref, const Duration(minutes: 5));
+  return _repoAkun(ref).pantauSemuaPengguna();
+});
 
 final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {
   final user = ref.watch(authProvider).value;
@@ -76,7 +114,7 @@ final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {
 /// Diturunkan dari query `sesiSayaProvider`, bukan listener dokumen. Rules menolak pembacaan dokumen
 /// yang belum ada, dan listener yang sudah ditolak tidak pulih saat server membuat sesinya.
 final sesiProvider = Provider.family<AsyncValue<Sesi?>, String>(
-  (ref, ujianId) => ref.watch(sesiSayaProvider).whenData((daftar) => daftar.where((s) => s.ujianId == ujianId).firstOrNull),
+  (ref, ujianId) => ref.watch(sesiSayaProvider).akunIni.whenData((daftar) => daftar.where((s) => s.ujianId == ujianId).firstOrNull),
 );
 
 /// Keadaan satu subtes yang sedang dikerjakan pengguna; `null` jika belum masuk atau pengerjaannya dihapus admin.
@@ -88,17 +126,25 @@ final keadaanPengerjaanProvider = StreamProvider.autoDispose.family<KeadaanPenge
 
 /// Detak setiap 30 detik untuk memperbarui status "akan dibuka/berlangsung/ditutup". Berbasis jam server (A-37): jam HP yang
 /// meleset tidak boleh mematikan tombol Mulai tryout yang sudah dibuka.
-final detakProvider = StreamProvider<DateTime>((ref) async* {
+///
+/// Riverpod menjeda alirannya selama tidak ada halaman tryout yang terlihat, lalu memakai lagi nilai terakhirnya. Karena itu jam
+/// yang sekarang dikirim begitu halamannya dibuka atau terlihat lagi, bukan 30 detik kemudian.
+final detakProvider = StreamProvider<DateTime>((ref) {
   final jam = ref.watch(jamServerProvider);
-  yield jam.sekarang();
-  yield* Stream.periodic(const Duration(seconds: 30), (_) => jam.sekarang());
+  Timer? timer;
+  late final StreamController<DateTime> pengendali;
+  void henti() => timer?.cancel();
+  void mulai() {
+    henti();
+    pengendali.add(jam.sekarang());
+    timer = Timer.periodic(const Duration(seconds: 30), (_) => pengendali.add(jam.sekarang()));
+  }
+
+  pengendali = StreamController<DateTime>(onListen: mulai, onResume: mulai, onPause: henti, onCancel: henti);
+  return pengendali.stream;
 });
 
-final programTerbitProvider = StreamProvider<List<Program>>((ref) => _repoAkun(ref).pantauProgramTerbit());
-final semuaProgramProvider = StreamProvider<List<Program>>((ref) => _repoAkun(ref).pantauSemuaProgram());
-final programProvider = StreamProvider.family<Program?, String>((ref, id) => _repoAkun(ref).pantauProgram(id));
-final pendaftarProvider = StreamProvider.family<List<Pendaftar>, String>((ref, id) => _repoAkun(ref).pantauPendaftar(id));
-final jadwalProvider = StreamProvider.family<List<Jadwal>, String>((ref, id) => _repoAkun(ref).pantauJadwal(id));
+final semuaProgramProvider = StreamProvider.autoDispose<List<Program>>((ref) => _repoAkun(ref).pantauSemuaProgram());
 
 /// Semua pendaftaran milik pengguna yang sedang masuk.
 final pendaftaranSayaProvider = StreamProvider<List<Pendaftar>>((ref) {

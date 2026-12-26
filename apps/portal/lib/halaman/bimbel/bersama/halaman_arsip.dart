@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/model.dart' show StatusPendaftar;
-import '../../../data/providers.dart' show penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../widget/bilah_atas.dart';
@@ -47,7 +47,7 @@ class HalamanArsipProgram extends ConsumerWidget {
 
   Widget _isi(BuildContext context, WidgetRef ref) {
     final pengguna = ref.watch(penggunaProvider);
-    final pendaftaran = ref.watch(pendaftarSayaProvider(programId));
+    final pendaftaran = ref.watch(pendaftarSayaProvider(programId)).akunIni;
     final admin = pengguna.value?.admin ?? false;
     final saya = pendaftaran.value;
     if (!admin && saya?.status != StatusPendaftar.diterima) {

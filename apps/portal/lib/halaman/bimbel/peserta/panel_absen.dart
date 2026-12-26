@@ -250,7 +250,8 @@ class PanelGalatAbsen extends StatelessWidget {
 
   bool get _masihTerkunci => sisaKunci != null && sisaKunci! > Duration.zero;
 
-  ({String judul, String pesan}) _teks() {
+  /// [bacaan]: untuk pembaca layar, dengan sisa waktu kunci per menit supaya tidak diumumkan ulang tiap detik.
+  ({String judul, String pesan}) _teks({bool bacaan = false}) {
     final a = galat.alasan;
     final petugas = seminar ? 'panitia' : 'fasilitator';
     switch (a) {
@@ -273,7 +274,7 @@ class PanelGalatAbsen extends StatelessWidget {
           judul: 'Terlalu banyak percobaan',
           pesan: !_masihTerkunci
               ? 'Waktu tunggu selesai. Kamu bisa mencoba lagi sekarang.'
-              : 'Terlalu banyak percobaan. Coba lagi dalam ${formatHitungMundur(sisa!)}.'
+              : 'Terlalu banyak percobaan. Coba lagi dalam ${bacaan ? '${(sisa!.inMilliseconds / Duration.millisecondsPerMinute).ceil()} menit' : formatHitungMundur(sisa!)}.'
                     '${dalamForm ? ' Kalau $petugas sudah memutar ulang kodenya, ketik kode yang baru lalu tekan Kirim.' : ''}',
         );
       case AlasanAbsen.terlaluBanyak:
@@ -356,6 +357,7 @@ class PanelGalatAbsen extends StatelessWidget {
           umumkan: true,
           judul: t.judul,
           pesan: t.pesan,
+          bacaanPesan: _teks(bacaan: true).pesan,
           aksi: tombol.isEmpty
               ? null
               : Padding(

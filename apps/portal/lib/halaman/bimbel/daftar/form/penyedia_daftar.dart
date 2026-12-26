@@ -6,7 +6,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../../data/model.dart' show Pendaftar, StatusPendaftar;
-import '../../../../data/providers.dart' show authProvider, penggunaProvider;
+import '../../../../data/providers.dart' show AkunIni, authProvider, penggunaProvider;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../util/profil.dart' show labelJenjang, teksJenjang;
 import '../../../../util/waktu.dart';
@@ -17,7 +17,7 @@ import '../../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMe
 Duration? _tanpaUlang(int percobaan, Object galat) => null;
 
 /// Pendaftaran akun yang sedang masuk di satu program (`program/{pid}/pendaftar/{uid}`); null bila belum mendaftar atau
-/// belum masuk. Berlaku juga untuk seminar (jalurnya sama).
+/// belum masuk. Berlaku juga untuk seminar (jalurnya sama). Layar yang menampilkan isinya membacanya lewat [AkunIni.akunIni].
 final pendaftarSayaProvider = StreamProvider.family<PendaftarProgram?, String>((ref, pid) async* {
   final user = await ref.watch(authProvider.future);
   if (user == null) {
@@ -177,7 +177,7 @@ final seminarRumahProvider = Provider.autoDispose<KeadaanSeminarRumah>((ref) {
   final semua = ref.watch(programTerbitBimbelProvider).value;
   // Tanpa seminar tidak perlu membuka pendengar pendaftaran.
   if (semua == null || !semua.any((p) => !p.bimbel && (p.terbit || p.status == StatusProgram.selesai))) return kosong;
-  final milik = ref.watch(pendaftaranKabarSayaProvider);
+  final milik = ref.watch(pendaftaranKabarSayaProvider).akunIni;
   if (!milik.hasValue && !milik.hasError) return (daftar: const <SeminarRumah>[], memuat: true, galat: false);
   final sekarang = ref.watch(sekarangMenitProvider);
   final admin = ref.watch(penggunaProvider).value?.admin ?? false;

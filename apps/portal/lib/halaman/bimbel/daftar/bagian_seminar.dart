@@ -6,7 +6,7 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../data/model.dart' show Pendaftar, StatusPendaftar;
-import '../../../data/providers.dart' show penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, penggunaProvider;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
@@ -49,7 +49,7 @@ class BagianSeminar extends ConsumerWidget {
     final milik = {for (final s in seminar.daftar) if (s.status != null) s.program.id};
     // Yang sudah tercatat hadir tidak diajak absen lagi.
     final hadir = {
-      for (final d in ref.watch(pendaftaranKabarSayaProvider).value ?? const <Pendaftar>[])
+      for (final d in ref.watch(pendaftaranKabarSayaProvider).akunIni.value ?? const <Pendaftar>[])
         if (d.sudahHadir) d.programId,
     };
     final absen = [
@@ -89,6 +89,12 @@ class BagianSeminar extends ConsumerWidget {
   }
 }
 
+/// Admin di seminar asli tidak bisa absen; tempatnya di layar QR.
+bool _keLayarQr(ProgramBimbel p, {required bool admin}) => admin && !p.uji;
+
+const String _suruhPindai = 'Pindai QR di layar panitia, atau ketik kodenya di halaman absen.';
+const String _suruhTampilkan = 'Tampilkan QR dan kodenya kepada peserta lewat layar QR.';
+
 /// Tombol di spanduk absen seminar: **Absen** ke halaman absennya. Admin di seminar asli tidak bisa absen, jadi baginya
 /// **Buka layar QR**.
 class _TombolAbsenSeminar extends StatelessWidget {
@@ -99,7 +105,7 @@ class _TombolAbsenSeminar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keLayarQr = admin && !program.uji;
+    final keLayarQr = _keLayarQr(program, admin: admin);
     return FilledButton.icon(
       onPressed: () => context.push(keLayarQr ? Rute.adminProgramQr(program.id) : Rute.absen(programId: program.id)),
       icon: Icon(keLayarQr ? Icons.qr_code_2 : Icons.how_to_reg_outlined),
@@ -123,7 +129,7 @@ class _SpandukAbsenSeminar extends StatelessWidget {
       nada: Nada.sukses,
       ikon: Icons.qr_code_2,
       judul: 'Absen ${program.judul.isEmpty ? 'seminar' : program.judul} sedang dibuka',
-      pesan: '${sampai == null ? '' : 'Sampai ${formatJam(sampai)}. '}Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
+      pesan: '${sampai == null ? '' : 'Sampai ${formatJam(sampai)}. '}${_keLayarQr(program, admin: admin) ? _suruhTampilkan : _suruhPindai}',
       aksi: _TombolAbsenSeminar(program: program, admin: admin),
     );
   }
@@ -140,12 +146,14 @@ class _SpandukAbsenGabungan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
+    final layarQr = daftar.where((p) => _keLayarQr(p, admin: admin)).length;
     return Spanduk(
       key: const ValueKey('spanduk-absen-gabungan'),
       nada: Nada.sukses,
       ikon: Icons.qr_code_2,
       judul: 'Absen ${daftar.length} seminar sedang dibuka',
-      pesan: 'Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
+      // Campuran seminar asli dan uji bagi admin: tombol tiap barisnya sudah cukup.
+      pesan: layarQr == 0 ? _suruhPindai : (layarQr == daftar.length ? _suruhTampilkan : null),
       isi: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -9,7 +9,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../widget/bilah_atas.dart';
-import '../../../widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
+import '../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser, labelLintasKelas;
 import '../../../widget/bimbel/bersama/daftar_kehadiran.dart';
 import '../../../widget/bimbel/bersama/daftar_materi.dart';
 import '../../../widget/bimbel/bersama/kartu_abstrak.dart';
@@ -111,7 +111,8 @@ class _Isi extends ConsumerWidget {
     final sekarang = ref.watch(sekarangMenitProvider);
     final fase = program.faseNomor(p.fase);
     final namaFase = fase == null || fase.nama.trim().isEmpty ? 'Fase ${p.fase}' : fase.nama.trim();
-    final lintas = tampil.peserta && tampil.kelas != null && tampil.kelas != p.kelas;
+    final programAktif = program.aktif(sekarang);
+    final lintas = programAktif && tampil.peserta && tampil.kelas != null && tampil.kelas != p.kelas;
     final catatan = p.catatan.trim();
 
     final bolehMeet = tampil.bolehMeetPada(sekarang);
@@ -135,7 +136,6 @@ class _Isi extends ConsumerWidget {
     // Slot yang gagal dimuat menyembunyikan tombol QR tanpa kabar bila tidak diberi tahu.
     final slotGagal = !bolehQr && (slotAsync?.hasError ?? false);
 
-    final programAktif = program.aktif(sekarang);
     // Peserta yang membuka pertemuan saat absen terbuka langsung bisa absen dari sini, seperti di beranda.
     final kunciSaya = (pid: program.id, uid: tampil.uid);
     final absensi = !tampil.peserta
@@ -176,6 +176,7 @@ class _Isi extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(teksWaktuPertemuan(p), style: tema.titleSmall),
+                    TandaJadwalDigeser(pertemuan: p, jarakAtas: Jarak.s2),
                     if (fase != null && rentangFase(fase).isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text('$namaFase: ${rentangFase(fase)}', style: tema.bodySmall),
@@ -186,11 +187,18 @@ class _Isi extends ConsumerWidget {
                       const SizedBox(height: Jarak.s2),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: FilledButton.icon(
-                          onPressed: () => context.push(Rute.qrAbsen(program.id, p.id)),
-                          icon: const Icon(Icons.qr_code_2),
-                          label: const Text('Buka layar QR absen'),
-                        ),
+                        child: programAktif
+                            ? FilledButton.icon(
+                                onPressed: () => context.push(Rute.qrAbsen(program.id, p.id)),
+                                icon: const Icon(Icons.qr_code_2),
+                                label: const Text('Buka layar QR absen'),
+                              )
+                            // Absennya tidak bisa dibuka lagi. Admin masih bisa meninjau abstrak di sana.
+                            : OutlinedButton.icon(
+                                onPressed: () => context.push(Rute.qrAbsen(program.id, p.id)),
+                                icon: const Icon(Icons.groups_outlined),
+                                label: Text(tampil.admin ? 'Lihat daftar hadir dan abstrak' : 'Lihat daftar hadir'),
+                              ),
                       ),
                     ],
                     if (slotGagal) ...[

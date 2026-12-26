@@ -509,44 +509,46 @@ describe("id target dan kunci stimulus", () => {
   const butir = (data) => P.validasiButir(data).butir;
 
   test("tanpa bacaan tidak ada stimulus", () => {
-    assert.equal(P.idStimulusTarget("pu", "x1", butir(pg())), null);
+    assert.equal(P.idStimulusTarget("pu", butir(pg())), null);
   });
 
   test("id berupa hash pendek yang aman untuk id dokumen", () => {
-    const id = P.idStimulusTarget("pu", "x1", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
+    const id = P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
     assert.match(id, /^b-[0-9a-f]{16}$/);
     assert.ok(S.idDokumenAman(id));
   });
 
   test("kelompok dan bacaan sama berbagi satu id, walau id butir berbeda", () => {
-    const a = P.idStimulusTarget("pu", "x1", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
-    const b = P.idStimulusTarget("pu", "x2", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
+    const a = P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
+    const b = P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
     assert.equal(a, b);
   });
 
   test("kelompok sama tetapi bacaan berbeda tidak digabung (hindari bacaan tertukar)", () => {
-    const a = P.idStimulusTarget("pu", "x1", butir(pg({ stimulus: bacaan("A", "Satu"), kelompok: "g1" })));
-    const b = P.idStimulusTarget("pu", "x2", butir(pg({ stimulus: bacaan("A", "Dua"), kelompok: "g1" })));
+    const a = P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan("A", "Satu"), kelompok: "g1" })));
+    const b = P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan("A", "Dua"), kelompok: "g1" })));
     assert.notEqual(a, b);
   });
 
   test("kelompok berbeda atau subtes berbeda menghasilkan id berbeda", () => {
     const dasar = pg({ stimulus: bacaan(), kelompok: "g1" });
-    const a = P.idStimulusTarget("pu", "x1", butir(dasar));
-    assert.notEqual(a, P.idStimulusTarget("pu", "x1", butir({ ...dasar, kelompok: "g2" })));
-    assert.notEqual(a, P.idStimulusTarget("pk", "x1", butir(dasar)));
+    const a = P.idStimulusTarget("pu", butir(dasar));
+    assert.notEqual(a, P.idStimulusTarget("pu", butir({ ...dasar, kelompok: "g2" })));
+    assert.notEqual(a, P.idStimulusTarget("pk", butir(dasar)));
   });
 
-  test("tanpa kelompok: satu stimulus per butir (id dari id butir), stabil", () => {
-    const d = pg({ stimulus: bacaan() });
-    const a = P.idStimulusTarget("pu", "x1", butir(d));
-    assert.equal(a, P.idStimulusTarget("pu", "x1", butir(d)));
-    assert.notEqual(a, P.idStimulusTarget("pu", "x2", butir(d)));
+  test("tanpa kelompok: bacaan yang sama berbagi satu id, bacaan yang diubah atau subtes lain mendapat id baru (A-228)", () => {
+    const id = (b, subtes = "pu") => P.idStimulusTarget(subtes, butir(pg({ stimulus: b })));
+    assert.equal(id(bacaan("A", "Satu")), id(bacaan("A", "Satu")));
+    assert.notEqual(id(bacaan("A", "Satu")), id(bacaan("A", "Dua")));
+    assert.notEqual(id(bacaan("A", "Satu")), id(bacaan("B", "Satu")));
+    assert.notEqual(id(bacaan("A", "Satu")), id(bacaan("A", "Satu"), "pk"));
+    assert.notEqual(id(bacaan("A", "Satu")), P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan("A", "Satu"), kelompok: "g1" }))));
   });
 
   test("kelompok dipangkas sebelum dipakai", () => {
-    const a = P.idStimulusTarget("pu", "x1", butir(pg({ stimulus: bacaan(), kelompok: " g1 " })));
-    const b = P.idStimulusTarget("pu", "x2", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
+    const a = P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan(), kelompok: " g1 " })));
+    const b = P.idStimulusTarget("pu", butir(pg({ stimulus: bacaan(), kelompok: "g1" })));
     assert.equal(a, b);
   });
 });
@@ -675,7 +677,7 @@ describe("susunRencana: sudah disalin dan alasan lain", () => {
 });
 
 describe("susunRencana: stimulus per kelompok", () => {
-  const id = (subtes, bankId, data) => P.idStimulusTarget(subtes, bankId, P.validasiButir(data).butir);
+  const id = (subtes, data) => P.idStimulusTarget(subtes, P.validasiButir(data).butir);
 
   test("anggota satu kelompok berbagi satu stimulus yang dibuat sekali", () => {
     const b = { a: pg({ stimulus: bacaan(), kelompok: "g1" }), b: pgk({ stimulus: bacaan(), kelompok: "g1" }), c: bs({ stimulus: bacaan(), kelompok: "g1" }) };
@@ -703,15 +705,26 @@ describe("susunRencana: stimulus per kelompok", () => {
 
   test("stimulus yang sudah ada dipakai ulang tanpa dibuat lagi", () => {
     const d = pg({ stimulus: bacaan(), kelompok: "g1" });
-    const r = R.susunRencana(masukan({ a: d }, { stimulusAda: new Set([id("pu", "a", d)]) }));
+    const r = R.susunRencana(masukan({ a: d }, { stimulusAda: new Set([id("pu", d)]) }));
     assert.deepEqual(r.stimulus, []);
-    assert.equal(r.soal[0].dok.stimulusId, id("pu", "a", d));
+    assert.equal(r.soal[0].dok.stimulusId, id("pu", d));
   });
 
-  test("tanpa kelompok: satu stimulus per butir; tanpa bacaan: stimulusId null", () => {
-    const r = R.susunRencana(masukan({ a: pg({ stimulus: bacaan() }), b: pg({ stimulus: bacaan() }), c: pg() }));
+  test("tanpa kelompok: bacaan yang sama dibuat sekali, yang lain sendiri; tanpa bacaan: stimulusId null (A-228)", () => {
+    const r = R.susunRencana(masukan({ a: pg({ stimulus: bacaan() }), b: pg({ stimulus: bacaan() }), c: pg(), d: pg({ stimulus: bacaan("Lain", "Lain.") }) }));
     assert.equal(r.stimulus.length, 2);
-    assert.deepEqual(r.soal.map((s) => s.dok.stimulusId === null), [false, false, true]);
+    const [a, b, c, d] = r.soal.map((s) => s.dok.stimulusId);
+    assert.equal(a, b);
+    assert.equal(c, null);
+    assert.notEqual(d, a);
+  });
+
+  test("tanpa kelompok: bacaan yang dibetulkan di bank dibuat baru, walau bacaan lamanya masih ada di tryout (A-228)", () => {
+    const lama = pg({ stimulus: bacaan("A", "Salah ketik") });
+    const baru = pg({ stimulus: bacaan("A", "Sudah betul") });
+    const r = R.susunRencana(masukan({ a: baru }, { stimulusAda: new Set([id("pu", lama)]) }));
+    assert.deepEqual(r.stimulus, [{ id: id("pu", baru), dok: { subtesId: "pu", judul: "A", teks: "Sudah betul" } }]);
+    assert.equal(r.soal[0].dok.stimulusId, id("pu", baru));
   });
 
   test("anggota kelompok tanpa bacaan tidak ikut menunjuk stimulus", () => {
@@ -867,7 +880,7 @@ describe("susunRencana: gambar", () => {
 
   test("stimulus yang sudah ada: gambarnya tidak diperiksa dan butir tetap disalin", () => {
     const d = pg({ stimulus: bacaan("J", `![a](${url1})`), kelompok: "g1" });
-    const sid = P.idStimulusTarget("pu", "a", P.validasiButir(d).butir);
+    const sid = P.idStimulusTarget("pu", P.validasiButir(d).butir);
     const r = R.susunRencana(masukan({ a: d }, { stimulusAda: new Set([sid]), gambarBaru: () => null }));
     assert.equal(r.soal.length, 1);
     assert.deepEqual(r.dilewati, []);

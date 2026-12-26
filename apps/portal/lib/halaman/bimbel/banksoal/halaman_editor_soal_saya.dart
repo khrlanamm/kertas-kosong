@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/providers_bimbel.dart' show keanggotaanSayaProvider;
-import '../../../data/model.dart' show Stimulus;
 import '../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
@@ -40,7 +39,7 @@ class HalamanEditorSoalSaya extends ConsumerStatefulWidget {
 }
 
 class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
-  final _kontrol = KontrolBank();
+  KontrolBank _kontrol = KontrolBank();
   bool _diisi = false;
   bool _sibuk = false;
 
@@ -74,6 +73,20 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       ..removeListener(_perbarui)
       ..dispose();
     super.dispose();
+  }
+
+  /// Isi soalnya berganti selagi terbuka di sini. Selama menyimpan, yang datang adalah tulisan sendiri.
+  bool _usang(SoalBank soal) => !_sibuk && _kontrol.usang(soal);
+
+  /// Formulir baru dari isi [soal] yang terbaru; isian yang lama dibuang. Kontrol lamanya dibuang sesudah bingkai ini, karena
+  /// formulir yang masih terpasang memakainya.
+  void _muatUlang(SoalBank soal) {
+    final lama = _kontrol..removeListener(_perbarui);
+    WidgetsBinding.instance.addPostFrameCallback((_) => lama.dispose());
+    _kontrol = KontrolBank()
+      ..isiDari(soal)
+      ..addListener(_perbarui);
+    _penanda.lepas(this);
   }
 
   Future<String> _unggah(Uint8List data, String tipe) async {
@@ -139,12 +152,15 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       final ya = await konfirmasi(
         context,
         judul: 'Ajukan soal ini?',
-        isi: 'Setelah diajukan, soal tidak bisa diubah sampai panitia selesai memeriksanya.',
+        isi:
+            '${butir.soal.pembahasan.trim().isEmpty ? 'Pembahasan belum diisi, jadi peserta tidak akan melihat penjelasan soal ini. ' : ''}'
+            'Setelah diajukan, soal tidak bisa diubah sampai panitia selesai memeriksanya.',
         ya: 'Ajukan',
       );
       if (!ya || !mounted) return;
     }
     setState(() => _sibuk = true);
+    _kontrol.catatKirim(butir);
     try {
       final tulis = ref.read(tulisBankProvider);
       final nama = akses.nama.trim().isEmpty ? ref.read(penggunaProvider).value?.nama.trim() ?? '' : akses.nama.trim();
@@ -265,11 +281,14 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       }
     }
     final bisaUbah = akses.bisaMenulis && (lama == null || lama.bisaDiubahPenulis);
+    // Halamannya mengikuti dokumen selama belum ada isian sendiri.
+    if (lama != null && _usang(lama) && (!bisaUbah || !_kontrol.berubah)) _muatUlang(lama);
+    final usang = lama != null && _usang(lama);
     final mapel = lama?.mapel ?? _mapel;
     final judul = lama == null ? 'Soal baru' : (bisaUbah ? 'Ubah soal' : 'Lihat soal');
 
     final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel ?? '');
-    final stimulus = butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks);
+    final stimulus = butir.stimulus?.keStimulus();
     final pratinjau = bisaUbah
         ? PratinjauSoal(soal: butir.soal, stimulus: stimulus)
         : PratinjauSoal.selebarHalaman(soal: butir.soal, stimulus: stimulus);
@@ -286,7 +305,8 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
             Text(akses.namaMapel(lama.mapel), style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.tinta700)),
           ],
         ),
-      if (lama != null && lama.status == StatusBank.perluRevisi && lama.catatanAdmin.isNotEmpty) ...[
+      // Juga sesudah Simpan draf: statusnya menjadi draf, tetapi yang diminta panitia belum tentu selesai dikerjakan.
+      if (lama != null && lama.bisaDiubahPenulis && lama.catatanAdmin.isNotEmpty) ...[
         const SizedBox(height: Jarak.s3),
         KotakCatatanAdmin(lama.catatanAdmin),
       ],
@@ -294,7 +314,9 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         const SizedBox(height: Jarak.s3),
         _Banner(
           lama.bisaDiubahPenulis
-              ? 'Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'
+              ? akses.berakhir
+                    ? 'Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'
+                    : 'Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk mengubah soal ini.'
               : lama.status == StatusBank.disetujui
               ? 'Soal ini sudah disetujui panitia dan tidak bisa diubah.'
               : 'Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.',
@@ -312,9 +334,22 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         ),
       ],
       if (lama == null && !akses.bisaMenulis) ...[
-        _Banner(akses.berakhir ? 'Program sudah selesai, jadi soal baru tidak bisa dibuat.' : 'Kamu belum punya mapel di slot mana pun.'),
+        _Banner(
+          akses.berakhir
+              ? 'Program sudah selesai, jadi soal baru tidak bisa dibuat.'
+              : 'Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk menulis soal.',
+        ),
       ],
       if (lama == null && akses.bisaMenulis) ...[_PilihMapel(akses: akses, nilai: _mapel, ubah: _sibuk ? null : (m) => setState(() => _mapel = m))],
+      if (lama != null && usang) ...[
+        const SizedBox(height: Jarak.s3),
+        SpandukSoalUsang(
+          muat: () async {
+            if (await _bolehDitinggalkan() && mounted) setState(() => _muatUlang(lama));
+          },
+          pertahankan: () => _kontrol.pakaiDasar(lama),
+        ),
+      ],
       if (bisaUbah) const SizedBox(height: Jarak.s5),
     ];
 
@@ -322,6 +357,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         ? IsianTerkunci(
             terkunci: _sibuk,
             child: FormulirBank(
+              key: ObjectKey(_kontrol),
               kontrol: _kontrol,
               unggah: _unggah,
               periksaGambar: periksaGambarBank,
@@ -379,7 +415,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     }
 
     final bool bisaHapus = lama != null && bisaUbah;
-    final mati = _sibuk || _kontrol.mengunggah;
+    final mati = _sibuk || _kontrol.mengunggah || usang;
     return _rangka(
       isi,
       judul: judul,
@@ -406,6 +442,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
                     children: [
                       if (_sibuk && !_tertunda) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
                       if (_kontrol.mengunggah) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguGambar()),
+                      if (usang) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguVersi()),
                       Wrap(
                         spacing: Jarak.s3,
                         runSpacing: Jarak.s2,

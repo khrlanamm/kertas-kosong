@@ -317,15 +317,18 @@ Langkah:
 
 1. Tentor membuka **Soal saya**, menekan **Soal baru**, menulis satu soal pilihan ganda (dengan satu gambar), menekan **Simpan draf**, lalu **Ajukan**.
 2. Admin membuka menu **Bank soal**, memilih filter **Diajukan**, mengetuk nomor soalnya untuk membuka **Tinjau soal**, lalu menekan **Minta revisi** dengan catatan.
-3. Tentor membaca catatannya, memperbaiki, dan menekan **Ajukan** lagi. Admin menekan **Setujui**.
+3. Tentor membaca catatannya, memperbaiki, menekan **Simpan draf** (catatannya tetap terbaca), lalu **Ajukan** lagi. Admin menekan **Setujui**.
 4. Admin membuat tryout di menu **Tryout** (dengan satu subtes) dan memilih program uji di tab Pengaturan, **Siapa yang boleh mengerjakan**, supaya tryout ini bisa ikut dihapus di S12. Lalu di **Bank soal** membuka **Daftar** mapel soal itu, menekan **Pilih yang disetujui** dan **Salin ke tryout**. Pilih **Tryout tujuan** dan periksa **Subtes tujuan**.
 5. Buka tryout itu: soalnya ada, bergambar, dan kuncinya benar saat dikerjakan sebagai peserta.
-6. Admin menekan **Soal baru** di **Bank soal**, memilih **Mapel soal**, menulis soal bergambar, lalu **Simpan dan setujui**. Salin soal itu ke tryout yang sama.
+6. Admin menekan **Soal baru** di **Bank soal**, memilih **Mapel soal**, menulis soal bergambar, lalu **Simpan dan setujui**. Di tryout tadi, tab **Subtes & soal**, menekan **Ambil dari bank soal**, memilih soal itu, **Lanjut**, **Kembali**, lalu **Lanjut** dan **Salin ke tryout**.
+7. Buka soal yang sama di dua jendela, admin dengan **Ubah isi** di keduanya. Tulis perubahan di jendela pertama tanpa menyimpan, lalu ubah dan simpan di jendela kedua.
 
 Hasil yang diharapkan:
 
 - Soal yang diajukan tidak bisa diubah tentor sampai ditinjau; catatan revisi terbaca penulis.
-- Salin ke tryout menghasilkan "1 soal disalin"; menyalin lagi melewati soal yang sudah ada. Gambar muncul di tryout.
+- Salin ke tryout menghasilkan "1 soal disalin". Menyalin lagi ke tryout yang sama menampilkan "Tidak ada soal yang akan disalin: semuanya sudah ada di tryout ini." dan tombolnya mati. Gambar muncul di tryout.
+- **Kembali** di langkah 6 membuka jendela pilihan dengan soal yang masih terpilih.
+- Di langkah 7 jendela pertama memberi tahu bahwa soalnya diubah di tempat lain, dan tombol simpannya mati sampai dipilih **Muat versi terbaru** atau **Tetap pakai isianku**.
 - Tentor tidak melihat soal tentor lain maupun kunci tryout. Soal buatan admin langsung berstatus Disetujui dan gambarnya ikut tersalin.
 - Soal yang sudah diajukan atau disetujui tidak ikut terhapus saat program uji dihapus (S12); catat soal uji ini untuk dibersihkan.
 
@@ -348,7 +351,7 @@ Langkah:
 Hasil yang diharapkan:
 
 - Setelah diterima, status peserta menjadi "Diterima, +5 poin" dan total poin bertambah 5. Abstrak yang ditolak bisa diperbaiki dan dikirim ulang, dan pertemuannya hilang dari kartu di beranda selama menunggu tinjauan lagi.
-- Negatif: ringkasan di bawah 100 karakter ditolak; peserta yang hadir di pertemuan itu tidak ditawari abstrak; sesudah masa abstrak lewat tombol kirim hilang ("Batas waktu mengubah abstrak sudah lewat."). Untuk menguji batas waktu, ubah **Masa abstrak (hari)** menjadi 1 pada program uji dan pakai pertemuan yang selesai lebih dari sehari lalu.
+- Negatif: ringkasan di bawah 100 karakter ditolak; peserta yang hadir di pertemuan itu tidak ditawari abstrak; sesudah masa abstrak lewat atau program berakhir tombol kirim hilang ("Batas waktu mengubah abstrak sudah lewat." atau "Program sudah berakhir, jadi abstrak tidak bisa diubah lagi."). Untuk menguji batas waktu, ubah **Masa abstrak (hari)** menjadi 1 pada program uji dan pakai pertemuan yang selesai lebih dari sehari lalu.
 
 Centang:
 
@@ -429,7 +432,7 @@ Langkah:
 Hasil yang diharapkan:
 
 - Langkah 2: muncul "Jadwal digeser." dan kartu pertemuan menampilkan jadwal baru dengan tanda **Jadwal digeser**, jadwal semula, dan alasannya.
-- Langkah 3: peserta dan tentor melihat tanda yang sama di beranda dan di `/jadwal`. Tombol Meet mengikuti jadwal baru.
+- Langkah 3: peserta dan tentor melihat tanda yang sama di beranda, di `/jadwal`, dan di halaman pertemuannya. Tombol Meet mengikuti jadwal baru.
 - Langkah 4: berturut-turut "Alasan minimal 5 karakter.", "Alasan tidak boleh memuat tautan rapat.", "Jadwal baru harus setelah sekarang.", "Waktu di luar rentang <nama fase>.", dan tombol simpan tetap mati untuk jadwal yang sama.
 - Kartu pertemuan dari S6 (absen pernah dibuka) tidak menampilkan **Geser jadwal**.
 - Langkah 5: sebelum disimpan, dialog menampilkan "Jam ini bertabrakan" dengan kalimat bentrok dan tombolnya menjadi **Tetap geser**. Sesudah ditekan, jadwal tetap tersimpan dan "Jadwal baru bertabrakan" tampil; **Geser lagi** bisa mengembalikannya ke jam semula.

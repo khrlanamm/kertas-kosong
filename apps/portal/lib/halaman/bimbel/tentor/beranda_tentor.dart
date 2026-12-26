@@ -11,8 +11,9 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
-import '../../../util/waktu.dart' show formatTanggalJam;
-import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
+import '../../../widget/bimbel/bersama/baris_jadwal.dart' show TandaJadwalDigeser;
+import '../../../widget/bimbel/bersama/komponen_umum.dart'
+    show AksesMeet, GalatSebaris, JudulBagian, StatusTampil, TombolMeet, aksesMeet, pertemuanSelesai, statusTampil, teksWaktuPertemuan;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/kepala_halaman.dart';
@@ -28,7 +29,8 @@ import 'providers_tentor.dart';
 const double _lebarDuaKolom = 760;
 
 /// Beranda tentor: kartu per slot (kelas dan mapel) milik tentor dengan tiga pertemuan (satu per fase) sebagai garis waktu:
-/// jadwal, jumlah materi, rekaman, dan jumlah hadir; tombol kelola materi; kabar terbaru (bila ada); ringkasan soal bank;
+/// jadwal, jumlah materi, rekaman, dan jumlah hadir; tombol Meet mulai sehari sebelum kelasnya, kelola materi, dan detail
+/// pertemuan; kabar terbaru (bila ada); ringkasan soal bank;
 /// Konsultasi Jurusan (bila dibuka); panduan tentor dari panitia. Program yang sudah selesai ditampilkan baca saja.
 ///
 /// Tanpa Scaffold sendiri: bilah atas dan menu disediakan `AnggotaShell`.
@@ -45,6 +47,8 @@ class BerandaTentor extends ConsumerWidget {
     final bacaSaja = program == null || program.sudahBerakhir(sekarang);
     final slot = ref.watch(slotSayaProvider);
     final pertemuan = ref.watch(pertemuanProgramProvider(konteks.programId));
+    // Sesudah program berakhir tautan Meet tidak bisa dibaca anggota lagi (A-222).
+    final meet = bacaSaja ? null : ref.watch(meetProgramProvider(konteks.programId));
     final adaJudul = program != null && program.judul.trim().isNotEmpty;
 
     return ListView(
@@ -88,8 +92,10 @@ class BerandaTentor extends ConsumerWidget {
                   }
                   // Selama pertemuan belum tiba, kartu slot tetap tampil dengan keterangan "memuat" (tanpa animasi).
                   final peta = pertemuan.hasValue ? {for (final p in pertemuan.requireValue) p.id: p} : null;
+                  final daftarMeet = meet == null || meet.hasError ? null : meet.value;
+                  final petaMeet = daftarMeet == null ? null : {for (final m in daftarMeet) m.id: m};
                   // Layar lebar: dua kartu slot berdampingan supaya baris pertemuan tidak memanjang tanpa isi.
-                  return LayoutBuilder(
+                  final kartu = LayoutBuilder(
                     builder: (context, box) {
                       final dua = milikku.length > 1 && box.maxWidth >= _lebarDuaKolom;
                       final lebar = dua ? (box.maxWidth - Jarak.s4) / 2 : box.maxWidth;
@@ -100,11 +106,20 @@ class BerandaTentor extends ConsumerWidget {
                           for (final s in milikku)
                             SizedBox(
                               width: lebar,
-                              child: _KartuSlot(konteks: konteks, program: program, slot: s, pertemuan: peta, bacaSaja: bacaSaja, sekarang: sekarang),
+                              child: _KartuSlot(konteks: konteks, program: program, slot: s, pertemuan: peta, meet: petaMeet, bacaSaja: bacaSaja, sekarang: sekarang),
                             ),
                         ],
                       );
                     },
+                  );
+                  if (!(meet?.hasError ?? false)) return kartu;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetProgramProvider(konteks.programId))),
+                      const SizedBox(height: Jarak.s3),
+                      kartu,
+                    ],
                   );
                 },
               ),
@@ -126,7 +141,15 @@ class BerandaTentor extends ConsumerWidget {
 }
 
 class _KartuSlot extends StatelessWidget {
-  const _KartuSlot({required this.konteks, required this.program, required this.slot, required this.pertemuan, required this.bacaSaja, required this.sekarang});
+  const _KartuSlot({
+    required this.konteks,
+    required this.program,
+    required this.slot,
+    required this.pertemuan,
+    required this.meet,
+    required this.bacaSaja,
+    required this.sekarang,
+  });
 
   final KonteksSaya konteks;
   final ProgramBimbel? program;
@@ -134,6 +157,9 @@ class _KartuSlot extends StatelessWidget {
 
   /// Null selama daftar pertemuan belum tiba.
   final Map<String, Pertemuan>? pertemuan;
+
+  /// Null selama tautan Meet belum terbaca, gagal dimuat, atau programnya sudah berakhir.
+  final Map<String, Meet>? meet;
   final bool bacaSaja;
   final DateTime sekarang;
 
@@ -166,6 +192,7 @@ class _KartuSlot extends StatelessWidget {
                     slot: slot,
                     fase: f,
                     pertemuan: pertemuan?[Pertemuan.buatId(slot.kelas, slot.mapel, f.no)],
+                    meet: meet,
                     memuat: pertemuan == null,
                     bacaSaja: bacaSaja,
                     sekarang: sekarang,
@@ -189,6 +216,7 @@ class _BarisPertemuan extends ConsumerWidget {
     required this.slot,
     required this.fase,
     required this.pertemuan,
+    required this.meet,
     required this.memuat,
     required this.bacaSaja,
     required this.sekarang,
@@ -200,6 +228,7 @@ class _BarisPertemuan extends ConsumerWidget {
   final Slot slot;
   final Fase fase;
   final Pertemuan? pertemuan;
+  final Map<String, Meet>? meet;
 
   /// Daftar pertemuan belum tiba.
   final bool memuat;
@@ -220,7 +249,10 @@ class _BarisPertemuan extends ConsumerWidget {
     final materi = p == null ? null : ref.watch(materiTentorProvider(kunci));
     final hadir = p != null && sudahMulai ? ref.watch(hadirTentorProvider(kunci)) : null;
     final hostRekaman = p == null ? null : hostDari(p.linkRekaman);
-    final status = p?.status(sekarang);
+    final status = p == null ? null : statusTampil(p, sekarang, programAktif: !bacaSaja);
+    // Tombol Meet hanya pada hari mengajar, supaya kartunya tidak bertambah tinggi sepanjang fase.
+    final dekat = p != null && mulai != null && !pertemuanSelesai(p, sekarang) && mulai.difference(sekarang) <= const Duration(hours: 24);
+    final tautan = meet?[id];
 
     final isi = Padding(
       padding: const EdgeInsets.symmetric(vertical: Jarak.s3),
@@ -237,7 +269,12 @@ class _BarisPertemuan extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: Jarak.s2),
-          _Info(ikon: Icons.event_outlined, teks: memuat ? 'Jadwal: memuat...' : (mulai == null ? 'Belum dijadwalkan' : formatTanggalJam(mulai))),
+          _Info(ikon: Icons.event_outlined, teks: memuat ? 'Jadwal: memuat...' : (p == null || mulai == null ? 'Belum dijadwalkan' : teksWaktuPertemuan(p))),
+          if (p?.geserTerakhir != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Jarak.s2),
+              child: TandaJadwalDigeser(pertemuan: p!, jarakAtas: Jarak.s1),
+            ),
           if (memuat)
             const SizedBox.shrink()
           else if (p == null)
@@ -262,16 +299,25 @@ class _BarisPertemuan extends ConsumerWidget {
               ),
           ],
           const SizedBox(height: Jarak.s2),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilledButton.tonalIcon(
-              onPressed: p == null
-                  ? null
-                  : () => context.push(Rute.kelolaMateri(konteks.programId, id)),
-              icon: const Icon(Icons.folder_copy_outlined),
-              label: Text(bacaSaja ? 'Lihat materi' : 'Kelola materi'),
-            ),
+          Wrap(
+            spacing: Jarak.s2,
+            runSpacing: Jarak.s1,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (dekat && meet != null) TombolMeet(pertemuan: p, meet: tautan, sekarang: sekarang),
+              FilledButton.tonalIcon(
+                onPressed: p == null ? null : () => context.push(Rute.kelolaMateri(konteks.programId, id)),
+                icon: const Icon(Icons.folder_copy_outlined),
+                label: Text(bacaSaja ? 'Lihat materi' : 'Kelola materi'),
+              ),
+              if (p != null) TextButton(onPressed: () => context.push(Rute.pertemuan(konteks.programId, id)), child: const Text('Lihat detail')),
+            ],
           ),
+          if (dekat && meet != null && aksesMeet(p, tautan, sekarang) == AksesMeet.tautanKosong)
+            Padding(
+              padding: const EdgeInsets.only(top: Jarak.s1),
+              child: Text('Minta fasilitator kelas ini memasangnya.', style: tema.bodySmall),
+            ),
         ],
       ),
     );
@@ -305,36 +351,36 @@ class _BarisPertemuan extends ConsumerWidget {
   }
 }
 
-/// Label status pertemuan dengan nada: terbuka hijau, belum dijadwalkan kuning, terjadwal biru, selesai abu-abu.
+/// Label status pertemuan dengan nada: berlangsung dan absen terbuka hijau, belum dijadwalkan kuning, terjadwal biru, selesai abu-abu.
 class _LabelStatus extends StatelessWidget {
   const _LabelStatus(this.status);
 
-  final StatusPertemuan status;
+  final StatusTampil status;
 
   @override
   Widget build(BuildContext context) => switch (status) {
-    StatusPertemuan.absenTerbuka => Label(status.label, nada: Nada.sukses),
-    StatusPertemuan.belumDijadwalkan => Label(status.label, nada: Nada.peringatan),
-    StatusPertemuan.terjadwal => Label(status.label, nada: Nada.info),
-    StatusPertemuan.selesai => Label(status.label, warna: Warna.teksRedup),
+    StatusTampil.berlangsung || StatusTampil.absenTerbuka => Label(status.label, nada: Nada.sukses),
+    StatusTampil.belumDijadwalkan => Label(status.label, nada: Nada.peringatan),
+    StatusTampil.terjadwal => Label(status.label, nada: Nada.info),
+    StatusTampil.selesai => Label(status.label, warna: Warna.teksRedup),
   };
 }
 
-/// Titik garis waktu (hiasan; keadaannya sudah dibacakan lewat label status): selesai terisi tinta, absen terbuka terisi
-/// hijau, terjadwal berbingkai tinta, belum siap berbingkai pudar.
+/// Titik garis waktu (hiasan; keadaannya sudah dibacakan lewat label status): selesai terisi tinta, berlangsung dan absen
+/// terbuka terisi hijau, terjadwal berbingkai tinta, belum siap berbingkai pudar.
 class _Titik extends StatelessWidget {
   const _Titik({required this.status, required this.ada});
 
   /// Null selama pertemuan memuat atau bila pertemuan belum dibuat.
-  final StatusPertemuan? status;
+  final StatusTampil? status;
   final bool ada;
 
   @override
   Widget build(BuildContext context) {
     final (isi, bingkai) = switch (status) {
-      StatusPertemuan.selesai => (Warna.tinta600, Warna.tinta600),
-      StatusPertemuan.absenTerbuka => (Nada.sukses.ikon, Nada.sukses.ikon),
-      StatusPertemuan.terjadwal => (Colors.white, Warna.tinta600),
+      StatusTampil.selesai => (Warna.tinta600, Warna.tinta600),
+      StatusTampil.berlangsung || StatusTampil.absenTerbuka => (Nada.sukses.ikon, Nada.sukses.ikon),
+      StatusTampil.terjadwal => (Colors.white, Warna.tinta600),
       _ => (Colors.white, ada ? Warna.tinta300 : Warna.tinta200),
     };
     return ExcludeSemantics(

@@ -1,13 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_presensi.dart' show StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart' show PeranProgram, ProgramBimbel;
 import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart' show HalamanQrAbsen;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
+import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show suntinganBelumDisimpanProvider;
 import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
@@ -1155,6 +1158,74 @@ void main() {
       expect(find.text('Rina P.'), findsOneWidget);
       expect(env.repo.diambil, [KunciRepo.peringkat(idProgramContoh)]);
       expect(env.repo.skorDipantau, ['uid-peserta-3']);
+    });
+
+    group('peserta yang sudah tercatat hadir (b1-15)', () {
+      const keterangan = 'Peserta ini sudah tercatat hadir, jadi abstraknya tidak perlu ditinjau.';
+
+      testWidgets('keluar dari antrean tanpa tombol, dan kembali begitu catatan hadirnya dihapus', (tester) async {
+        final env = denganAbstrak();
+        await env.pasang(tester);
+        final kolom = find.widgetWithText(TextField, 'Catatan untuk Budi S. (boleh kosong)');
+        await isiTeks(tester, kolom, 'Kurang rinci.');
+
+        env.repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', [buatAbsen('uid-peserta-1', manual: true)]);
+        await tester.pumpAndSettle();
+        expect(find.text('0 abstrak menunggu, 1 sudah ditinjau. 1 tidak perlu ditinjau.'), findsOneWidget);
+        expect(find.text('Sudah tercatat hadir'), findsOneWidget);
+        expect(find.text(keterangan), findsOneWidget);
+        expect(find.textContaining('Ringkasan materi hari ini'), findsOneWidget, reason: 'tulisannya tetap bisa dibaca');
+        expect(find.textContaining('Terima (+'), findsNothing);
+        expect(find.text('Tolak'), findsNothing);
+        expect(kolom, findsNothing);
+
+        // Catatan yang kolomnya sudah tidak ada tidak menahan layar.
+        final penanda = ProviderScope.containerOf(tester.element(find.byType(HalamanQrAbsen))).read(suntinganBelumDisimpanProvider);
+        expect(penanda.ada, isFalse);
+
+        env.repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', const []);
+        await tester.pumpAndSettle();
+        expect(find.text('1 abstrak menunggu, 1 sudah ditinjau.'), findsOneWidget);
+        expect(find.text('Terima (+5 poin)'), findsOneWidget);
+        expect(find.text(keterangan), findsNothing);
+      });
+
+      testWidgets('yang ditolak tidak bisa diubah menjadi diterima; yang diterima masih bisa ditolak', (tester) async {
+        final env = _terbuka();
+        env.isiPertemuanSaya(
+          'A_pu_1',
+          absen: [buatAbsen('uid-peserta-2'), buatAbsen('uid-peserta-3')],
+          abstrak: [buatAbstrak('uid-peserta-2', status: StatusAbstrak.diterima, poin: 5), buatAbstrak('uid-peserta-3', status: StatusAbstrak.ditolak)],
+          skor: [buatSkor('uid-peserta-2', 'Siti A.'), buatSkor('uid-peserta-3', 'Rina P.')],
+        );
+        await env.pasang(tester);
+        await ketuk(tester, find.text('Sudah ditinjau (2)'));
+        Finder kartu(String status) => find.ancestor(of: find.text(status), matching: find.byType(Card)).first;
+        expect(find.descendant(of: kartu('Diterima'), matching: find.text('Ubah keputusan')), findsOneWidget);
+        expect(find.descendant(of: kartu('Ditolak'), matching: find.text('Ubah keputusan')), findsNothing);
+        expect(find.descendant(of: kartu('Ditolak'), matching: find.byType(TextField)), findsNothing);
+      });
+    });
+
+    group('sesudah batas kirim abstrak (r3-12)', () {
+      const lewat = 'Batas kirim abstrak pertemuan ini sudah lewat, jadi abstrak yang ditolak tidak bisa diperbaiki peserta.';
+
+      for (final (nama, waktu, sudahLewat) in [
+        ('tepat di batasnya', selesaiUji.add(const Duration(days: 14)), false),
+        ('semenit sesudahnya', selesaiUji.add(const Duration(days: 14, minutes: 1)), true),
+      ]) {
+        testWidgets('$nama: peninjau ${sudahLewat ? 'diberi tahu' : 'tidak diganggu'}', (tester) async {
+          final env = LingkunganUji(sekarang: waktu);
+          env.isiDasar(program: programContoh(), pertemuan: [buatPertemuan()]);
+          env.isiPertemuanSaya('A_pu_1', abstrak: [buatAbstrak('uid-peserta-1')], skor: [buatSkor('uid-peserta-1', 'Budi S.')]);
+          await env.pasang(tester);
+          expect(find.text(lewat), sudahLewat ? findsOneWidget : findsNothing);
+          await ketuk(tester, find.text('Tolak'));
+          expect(find.text('Tolak tanpa catatan?'), findsOneWidget);
+          expect(find.text('Budi S. tidak akan tahu alasannya, dan batas kirimnya sudah lewat.'), sudahLewat ? findsOneWidget : findsNothing);
+          expect(find.textContaining('supaya abstraknya bisa dikirim ulang'), sudahLewat ? findsNothing : findsOneWidget);
+        });
+      }
     });
 
     testWidgets('tidak ada yang menunggu', (tester) async {

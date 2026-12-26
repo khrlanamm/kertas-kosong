@@ -522,7 +522,8 @@ class _DialogPratinjauHapusState extends State<_DialogPratinjauHapus> {
               Text('• ${h.foto} foto'),
               Text('• ${h.materi} materi'),
               Text('• ${h.absen} catatan absen'),
-            ],
+            ] else if (h.foto > 0)
+              Text('• ${h.foto} berkas yang diunggah pendaftar'),
             if (widget.pratinjau.sertifikatIkutDihapus && widget.pratinjau.jumlahSertifikat > 0)
               Text('• ${widget.pratinjau.jumlahSertifikat} sertifikat (program uji)'),
             if (!widget.pratinjau.sertifikatIkutDihapus && widget.pratinjau.jumlahSertifikat > 0) ...[

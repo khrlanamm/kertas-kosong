@@ -1017,6 +1017,43 @@ test("tinjau: abstrak milik orang yang bukan peserta lagi bisa ditolak supaya an
   await harusGagal(tinjau(fasilLain, P, "A_pu_1", p2.uid, "ditolak"), "permission-denied", "Hanya fasilitator kelas ini yang bisa meninjau abstrak.", "fasilitator slot lain tetap tidak boleh");
 });
 
+test("tinjau: peserta program yang sudah berakhir yang mendaftar di program berikutnya tetap pesertanya: diterima memberi poin, ditolak mengembalikannya (A-201)", async () => {
+  const P = "abs-pindah-program";
+  const [p1, p2, p3] = peserta;
+  await semai(P, {
+    program: { berakhir: ts(Date.now() - HARI) },
+    pendaftar: true,
+    // Keanggotaannya sudah menunjuk program berikutnya; pendaftarannya di program ini tetap diterima, kecuali p3.
+    peserta: [
+      { uid: p1.uid, kelas: "A", nama: "Rani Wulandari" },
+      { uid: p2.uid, kelas: "A", nama: "Budi Santoso" },
+      { uid: p3.uid, status: "ditolak" },
+    ],
+    pertemuan: [["A_pu_1", {}], ["A_pu_2", {}]],
+    abstrak: [
+      { uid: p1.uid, pertemuanId: "A_pu_1" },
+      { uid: p1.uid, pertemuanId: "A_pu_2", status: "diterima", poin: 5 },
+      { uid: p2.uid, pertemuanId: "A_pu_1" },
+      { uid: p3.uid, pertemuanId: "A_pu_1" },
+    ],
+    skor: [{ uid: p1.uid, nama: "Rani W.", abstrak: 5, poin: 5 }],
+  });
+  await tulis([p1, p2, p3].map((p) => [`keanggotaan/${p.uid}`, dokKeanggotaan(p.uid, { programId: "program-berikutnya", status: "menunggu", kelas: null })]));
+
+  assert.deepEqual(await tinjau(admin, P, "A_pu_1", p1.uid, "diterima"), { poin: 5 });
+  assert.equal((await skorSesuaiSumber(P, p1.uid, "diterima")).poin, 10);
+  assert.deepEqual(await tinjau(admin, P, "A_pu_2", p1.uid, "ditolak"), { poin: 0 });
+  assert.equal((await skorSesuaiSumber(P, p1.uid, "ditolak")).poin, 5);
+
+  // Tanpa skor: dibangun dengan nama dan kelas dari pendaftarannya di program ini.
+  assert.deepEqual(await tinjau(admin, P, "A_pu_1", p2.uid, "diterima"), { poin: 5 });
+  const skor = await skorSesuaiSumber(P, p2.uid, "dibangun");
+  assert.deepEqual([skor.nama, skor.kelas, skor.poin], ["Budi S.", "A", 5]);
+
+  await harusGagal(tinjau(admin, P, "A_pu_1", p3.uid, "diterima"), "not-found", "Peserta tidak ditemukan.", "yang ditolak di program ini");
+  assert.equal(await bacaSkor(P, p3.uid), undefined);
+});
+
 // ---------------------------------------------------------------------------------------------
 // Balapan: keadaan akhir konsisten, galat hanya yang sah
 // ---------------------------------------------------------------------------------------------

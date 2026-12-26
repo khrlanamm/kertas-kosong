@@ -9,6 +9,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../tema.dart';
 import '../../../util/saring.dart' show normalCari;
+import '../../../util/waktu.dart' show formatTanggal;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -27,21 +28,30 @@ Subtes? subtesUntukMapel(Ujian ujian, String mapel, String namaMapel) {
   return ujian.subtes.where((s) => s.id == mapel).firstOrNull ?? ujian.subtes.where((s) => normalCari(s.nama) == nama).firstOrNull;
 }
 
+/// Apakah [subtes] milik mapel [mapel], menurut aturan [subtesUntukMapel].
+bool subtesSamaMapel(Subtes subtes, String mapel, String namaMapel) => subtes.id == mapel || normalCari(subtes.nama) == normalCari(namaMapel);
+
 /// Dialog "Salin ke tryout": pilih tryout, periksa subtes tujuan tiap mapel (terisi otomatis), panggil `salinKeTryout` per
 /// subtes, lalu tampilkan hasilnya (jumlah disalin dan soal yang dilewati beserta alasannya). [tujuan] mengunci tryout dan
-/// subtes (tombol "Ambil dari bank soal" di tryout). Mengembalikan hasil bila salinan dijalankan, null bila dibatalkan.
-Future<HasilSalinKeTryout?> bukaDialogSalin(BuildContext context, List<SoalBernomor> soal, {({Ujian ujian, Subtes subtes})? tujuan}) =>
-    showDialog<HasilSalinKeTryout>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _DialogSalin(soal: soal, tujuan: tujuan),
-    );
+/// subtes (tombol "Ambil dari bank soal" di tryout). [padaKembali] mengganti tombol Batal dengan Kembali, dan dipanggil sebelum
+/// jendelanya tertutup. Mengembalikan hasil bila salinan dijalankan, null bila dibatalkan atau ditutup karena alamat berganti.
+Future<HasilSalinKeTryout?> bukaDialogSalin(
+  BuildContext context,
+  List<SoalBernomor> soal, {
+  ({Ujian ujian, Subtes subtes})? tujuan,
+  VoidCallback? padaKembali,
+}) => showDialog<HasilSalinKeTryout>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => _DialogSalin(soal: soal, tujuan: tujuan, padaKembali: padaKembali),
+);
 
 class _DialogSalin extends ConsumerStatefulWidget {
-  const _DialogSalin({required this.soal, required this.tujuan});
+  const _DialogSalin({required this.soal, required this.tujuan, required this.padaKembali});
 
   final List<SoalBernomor> soal;
   final ({Ujian ujian, Subtes subtes})? tujuan;
+  final VoidCallback? padaKembali;
 
   @override
   ConsumerState<_DialogSalin> createState() => _DialogSalinState();
@@ -147,6 +157,46 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
     ];
   }
 
+  /// Subtes tujuan terkunci yang sebenarnya milik mapel selain [mapel]: soalnya mungkin salah pilih. Subtes buatan sendiri tidak
+  /// cocok dengan mapel mana pun, jadi tidak ada pembandingnya.
+  bool _mapelLain(String mapel) {
+    final tujuan = widget.tujuan;
+    if (tujuan == null || subtesSamaMapel(tujuan.subtes, mapel, _namaMapel(mapel))) return false;
+    return (ref.read(susunanBankProvider).value?.modul ?? const <ModulBank>[]).any(
+      (m) => subtesSamaMapel(tujuan.subtes, m.mapel, _namaMapel(m.mapel)),
+    );
+  }
+
+  /// Kalimat dan banyak soal yang akan disalin ke [u]; null selama ada mapel yang subtesnya belum dipilih.
+  ({String kalimat, int akan})? _rencana(Ujian u) {
+    final subtes = {for (final m in _perMapel.keys) m: _subtesMapel(u, m)};
+    if (subtes.values.contains(null)) return null;
+    final sisa = widget.soal.where((s) => !_terkirim.contains(s.id)).length;
+    final belumAda = {for (final MapEntry(key: m, value: s) in _perMapel.entries) m: _belumAda(u, s).length};
+    final akan = belumAda.entries.where((e) => subtes[e.key] != _lewati).fold(0, (n, e) => n + e.value);
+    return (
+      akan: akan,
+      kalimat: akan == 0
+          ? 'Tidak ada soal yang akan disalin${belumAda.values.every((n) => n == 0) ? ': semuanya sudah ada di tryout ini' : ''}.'
+          : akan == sisa
+          ? '$akan soal akan disalin.'
+          : '$akan dari $sisa soal akan disalin, ${sisa - akan} dilewati.',
+    );
+  }
+
+  /// Baris pilihan tryout. Judul saja tidak cukup: tryout tahun lalu bisa berjudul sama.
+  Widget _pilihanTryout(Ujian u, DateTime sekarang) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(u.judul, maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text('${statusTryout(u, sekarang).labelKartu} · mulai ${formatTanggal(u.buka)}', style: Theme.of(context).textTheme.bodySmall),
+      ],
+    ),
+  );
+
   /// Satu mapel: subtes tujuan dan isi subtes sesudah disalin.
   Widget _barisMapel(Ujian u, String mapel, List<SoalBernomor> soal) {
     final tema = Theme.of(context).textTheme;
@@ -198,6 +248,10 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
             Text('Subtes tujuan: ${widget.tujuan!.subtes.label}', style: tema.bodyMedium),
           if (isi != null) ...[const SizedBox(height: Jarak.s1), Text(isi, style: tema.bodySmall?.copyWith(color: lebih ? Warna.raguTeks : null))],
           if (sudahAda > 0) Text('$sudahAda soal sudah ada di tryout ini dan akan dilewati.', style: tema.bodySmall),
+          if (_mapelLain(mapel)) ...[
+            const SizedBox(height: Jarak.s2),
+            _Peringatan('Soal ${_namaMapel(mapel)} akan masuk ke subtes ${widget.tujuan!.subtes.nama}. Pastikan memang itu yang kamu mau.'),
+          ],
           if (id != _lewati && subtes == null)
             Text('Tryout ini tidak punya subtes yang sama. Pilih subtesnya.', style: tema.bodySmall?.copyWith(color: Warna.raguTeks)),
         ],
@@ -216,84 +270,98 @@ class _DialogSalinState extends ConsumerState<_DialogSalin> {
     final ujian = ref.watch(semuaUjianProvider);
     final daftar = ujian.value ?? const <Ujian>[];
     final tujuan = daftar.where((x) => x.id == _ujianId).firstOrNull ?? widget.tujuan?.ujian;
+    // Draf dan yang akan datang di atas, yang sudah ditutup paling bawah.
+    int banding(Ujian a, Ujian b) {
+      final status = statusTryout(a, sekarang).index - statusTryout(b, sekarang).index;
+      if (status != 0) return status;
+      final buka = b.buka.compareTo(a.buka);
+      return buka != 0 ? buka : a.judul.compareTo(b.judul);
+    }
+
+    final urut = [...daftar]..sort(banding);
     final pernah = _pernahDipakai(tujuan, daftar);
-    final subtes = tujuan == null ? const <String?>[] : [for (final m in _perMapel.keys) _subtesMapel(tujuan, m)];
-    final siap = subtes.isNotEmpty && !subtes.contains(null) && subtes.any((s) => s != _lewati);
+    final rencana = tujuan == null ? null : _rencana(tujuan);
+    final siap = rencana != null && rencana.akan > 0;
 
     return AlertDialog(
       title: const Text('Salin ke tryout'),
-      content: SizedBox(
-        width: 480,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('${widget.soal.length} soal disetujui akan disalin${widget.tujuan == null ? '' : ' ke ${widget.tujuan!.ujian.judul}'}.'),
-              if (widget.tujuan == null) ...[
-                const SizedBox(height: Jarak.s4),
-                ujian.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(Jarak.s4),
-                    child: Memuat(pesan: 'Memuat daftar tryout'),
-                  ),
-                  error: (e, _) => PesanGalat('Daftar tryout gagal dimuat.', ulangi: () => ref.invalidate(semuaUjianProvider)),
-                  data: (u) => u.isEmpty
-                      ? const Text('Belum ada tryout. Buat tryout dulu di menu Tryout.')
-                      : DropdownButtonFormField<String>(
-                          key: const ValueKey('tryout-tujuan'),
-                          style: Theme.of(context).textTheme.bodyLarge,
-                          initialValue: _ujianId,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Tryout tujuan'),
-                          items: [
-                            for (final x in u)
-                              DropdownMenuItem(
-                                value: x.id,
-                                child: Text(x.judul, overflow: TextOverflow.ellipsis),
-                              ),
-                          ],
-                          onChanged: _sibuk
-                              ? null
-                              : (v) => setState(() {
-                                  _ujianId = v;
-                                  _subtes.clear();
-                                  _galat = null;
-                                  _disalin = 0;
-                                  _dilewati.clear();
-                                  _terkirim.clear();
-                                }),
-                        ),
-                ),
-              ],
-              if (tujuan != null) ...[
-                for (final MapEntry(key: mapel, value: soal) in _perMapel.entries) _barisMapel(tujuan, mapel, soal),
-                if (tujuan.terbit) ...[
-                  const SizedBox(height: Jarak.s4),
-                  _Peringatan('${judulSudahTerbit(tujuan, sekarang)}. ${akibatUbahSoal(tujuan, sekarang, tambah: true)}'),
-                ],
-              ],
-              if (pernah.isNotEmpty) ...[
-                const SizedBox(height: Jarak.s4),
-                _Peringatan(
-                  '${pernah.length} soal pernah dipakai di tryout lain: ${pernah.take(5).join('; ')}'
-                  '${pernah.length > 5 ? '; dan ${pernah.length - 5} lagi' : ''}.',
-                ),
-              ],
+      content: IsiDialogBerkaki(
+        lebar: 480,
+        kaki: [
+          if (rencana != null) Text(rencana.kalimat, style: Theme.of(context).textTheme.titleSmall),
+          if (_galat != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true)],
+          if (_sibuk) ...[const SizedBox(height: Jarak.s3), const LinearProgressIndicator()],
+        ],
+        isi: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${widget.soal.length} soal dipilih${widget.tujuan == null ? '' : ' untuk ${widget.tujuan!.ujian.judul}'}.'),
+            if (widget.tujuan == null) ...[
               const SizedBox(height: Jarak.s4),
-              Text(
-                'Gambar di soal disalin otomatis oleh server. Soal yang gambarnya gagal disalin dilewati; '
-                'unggah ulang gambarnya di bank soal, lalu salin lagi.',
-                style: Theme.of(context).textTheme.bodySmall,
+              ujian.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(Jarak.s4),
+                  child: Memuat(pesan: 'Memuat daftar tryout'),
+                ),
+                error: (e, _) => PesanGalat('Daftar tryout gagal dimuat.', ulangi: () => ref.invalidate(semuaUjianProvider)),
+                data: (u) => u.isEmpty
+                    ? const Text('Belum ada tryout. Buat tryout dulu di menu Tryout.')
+                    : DropdownButtonFormField<String>(
+                        key: const ValueKey('tryout-tujuan'),
+                        style: Theme.of(context).textTheme.bodyLarge,
+                        initialValue: _ujianId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Tryout tujuan'),
+                        itemHeight: null,
+                        selectedItemBuilder: (_) => [for (final x in urut) Text(x.judul, maxLines: 1, overflow: TextOverflow.ellipsis)],
+                        items: [for (final x in urut) DropdownMenuItem(value: x.id, child: _pilihanTryout(x, sekarang))],
+                        onChanged: _sibuk
+                            ? null
+                            : (v) => setState(() {
+                                _ujianId = v;
+                                _subtes.clear();
+                                _galat = null;
+                                _disalin = 0;
+                                _dilewati.clear();
+                                _terkirim.clear();
+                              }),
+                      ),
               ),
-              if (_galat != null) ...[const SizedBox(height: Jarak.s3), Spanduk(nada: Nada.bahaya, pesan: _galat!, umumkan: true)],
-              if (_sibuk) ...[const SizedBox(height: Jarak.s3), const LinearProgressIndicator()],
             ],
-          ),
+            if (tujuan != null) ...[
+              for (final MapEntry(key: mapel, value: soal) in _perMapel.entries) _barisMapel(tujuan, mapel, soal),
+              if (tujuan.terbit) ...[
+                const SizedBox(height: Jarak.s4),
+                _Peringatan('${judulSudahTerbit(tujuan, sekarang)}. ${akibatUbahSoal(tujuan, sekarang, tambah: true)}'),
+              ],
+            ],
+            if (pernah.isNotEmpty) ...[
+              const SizedBox(height: Jarak.s4),
+              _Peringatan(
+                '${pernah.length} soal pernah dipakai di tryout lain: ${pernah.take(5).join('; ')}'
+                '${pernah.length > 5 ? '; dan ${pernah.length - 5} lagi' : ''}.',
+              ),
+            ],
+            const SizedBox(height: Jarak.s4),
+            Text(
+              'Gambar di soal disalin otomatis oleh server. Soal yang gambarnya gagal disalin dilewati; '
+              'unggah ulang gambarnya di bank soal, lalu salin lagi.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ),
       ),
       actions: [
-        TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+        TextButton(
+          onPressed: _sibuk
+              ? null
+              : () {
+                  widget.padaKembali?.call();
+                  Navigator.pop(context);
+                },
+          child: Text(widget.padaKembali == null ? 'Batal' : 'Kembali'),
+        ),
         FilledButton(onPressed: _sibuk || !siap ? null : () => _salin(tujuan!), child: const Text('Salin ke tryout')),
       ],
     );

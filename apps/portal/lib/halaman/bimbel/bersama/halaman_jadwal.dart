@@ -111,9 +111,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     final anak = <Widget>[
       KepalaHalaman(
         judul: 'Jadwal',
-        keterangan: tampil.peserta
-            ? 'Jadwal semua kelas per fase. Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.'
-            : 'Jadwal semua kelas per fase. Kelas yang kamu ampu diberi tanda.',
+        keterangan: _keterangan(tampil, sekarang),
         jarakBawah: Jarak.s4,
       ),
       BarisFilter(
@@ -177,6 +175,24 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
     );
   }
 
+  static String _keterangan(TampilProgram tampil, DateTime sekarang) {
+    final program = tampil.program;
+    if (!program.aktif(sekarang)) {
+      // Rekaman diturunkan otomatis 12 bulan setelah program berakhir.
+      return 'Program ini sudah selesai. ${program.rekamanDiturunkan == null ? 'Jadwal, materi, dan rekamannya' : 'Jadwal dan materinya'} masih bisa dibuka.';
+    }
+    final untukku = tampil.peserta
+        ? ' Kamu boleh ikut kelas lain; kehadiranmu tetap dihitung.'
+        : tampil.staf
+        ? ' Kelas yang kamu ampu diberi tanda.'
+        : tampil.anggota != null && !tampil.admin
+        ? ' Kamu bisa ikut setelah pendaftaranmu diterima.'
+        : '';
+    return 'Jadwal semua kelas per fase.$untukku';
+  }
+
+  /// Kartu mapel per fase. Mapel urut menurut pertemuan paling awal yang lolos filter, jadi peserta yang melihat kelasnya sendiri
+  /// membaca jadwalnya urut tanggal; yang belum dijadwalkan di akhir, dan yang sama waktunya menurut urutan mapel di program.
   List<Widget> _bagianFase(BuildContext context, TampilProgram tampil, List<Pertemuan> semua, DateTime sekarang, Map<String, Meet> petaMeet, Set<String> idSlotSaya) {
     final program = tampil.program;
     final nomorFase = <int>{for (final f in program.fase) f.no, for (final p in semua) p.fase}.toList()..sort();
@@ -201,8 +217,17 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
       final berjalan = fase != null && fase.mencakup(sekarang);
       final keterangan = [if (rentang.isNotEmpty) rentang, if (berjalan) 'Sedang berjalan'].join(' · ');
 
-      final idMapel = <String>{for (final p in dalamFase) p.mapel}.toList()
+      final paling = <String, DateTime?>{};
+      for (final p in dalamFase) {
+        final (lama, mulai) = (paling[p.mapel], p.mulai);
+        paling[p.mapel] = lama == null || (mulai != null && mulai.isBefore(lama)) ? mulai : lama;
+      }
+      final idMapel = paling.keys.toList()
         ..sort((a, b) {
+          final (ma, mb) = (paling[a], paling[b]);
+          if ((ma == null) != (mb == null)) return ma == null ? 1 : -1;
+          final w = ma == null ? 0 : ma.compareTo(mb!);
+          if (w != 0) return w;
           final c = indeks(urutMapel, a).compareTo(indeks(urutMapel, b));
           return c != 0 ? c : a.compareTo(b);
         });
@@ -234,6 +259,7 @@ class _IsiJadwalState extends ConsumerState<IsiJadwal> {
                   meet: petaMeet[p.id],
                   sekarang: sekarang,
                   idSlotSaya: idSlotSaya,
+                  ringkas: _kelas.isNotEmpty,
                   padaBuka: () => context.push(Rute.pertemuan(program.id, p.id)),
                 ),
             ],

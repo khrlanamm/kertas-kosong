@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../layanan/bimbel/repo_bimbel.dart';
 import '../../util/bimbel/kabar.dart';
 import '../model.dart' show Pendaftar;
-import '../providers.dart' show repoProvider;
+import '../providers.dart' show AkunIni, repoProvider;
 import 'model_kabar.dart';
 import 'providers_bimbel.dart';
 
@@ -21,7 +21,7 @@ final pendaftaranKabarSayaProvider = StreamProvider<List<Pendaftar>>(
 
 /// Program tempat akun ini diterima (paling banyak 10 terbaru), dengan peran dan kelasnya.
 final anggotaKabarSayaProvider = Provider<AsyncValue<List<AnggotaKabar>>>(
-  (ref) => ref.watch(pendaftaranKabarSayaProvider).whenData((daftar) => anggotaKabarDari(daftar)),
+  (ref) => ref.watch(pendaftaranKabarSayaProvider).akunIni.whenData((daftar) => anggotaKabarDari(daftar)),
 );
 
 /// Kabar terbit satu program (anggota diterima).

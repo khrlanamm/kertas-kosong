@@ -242,7 +242,7 @@ Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang baru
 
 ### 8.1 Geser jadwal dengan alasan
 
-Geser jadwal memindahkan satu pertemuan yang sudah berjadwal sambil mencatat alasannya. Peserta, tentor, dan fasilitator lalu melihat tanda **Jadwal digeser** di kartu dan jadwal pertemuan itu, lengkap dengan jadwal semula dan alasannya. Tanda hilang sendiri bila jadwalnya diubah lagi tanpa geser, misalnya lewat **Simpan** di langkah **Jadwal**.
+Geser jadwal memindahkan satu pertemuan yang sudah berjadwal sambil mencatat alasannya. Peserta, tentor, dan fasilitator lalu melihat tanda **Jadwal digeser** di beranda, di **Jadwal**, dan di halaman pertemuan itu, lengkap dengan jadwal semula dan alasannya. Tanda hilang sendiri bila jadwalnya diubah lagi tanpa geser, misalnya lewat **Simpan** di langkah **Jadwal**.
 
 Tiap geser mengirim kabar ke lonceng kelas itu. Karena kabarnya menyebut jam yang baru, pertemuan yang pernah digeser mendapat kabar lagi tiap kali jamnya berubah, juga lewat **Simpan** biasa (tanpa alasan) dan saat jadwalnya dikosongkan. Mengubah pertemuan yang belum pernah digeser tidak mengirim kabar, jadi menyusun jadwal awal tidak memenuhi lonceng siapa pun.
 
@@ -255,7 +255,7 @@ Fasilitator menggeser dari **Beranda fasilitator**:
 3. Isi **Alasan (wajib)**, minimal 5 karakter.
 4. Tekan **Geser jadwal**. Jadwalnya langsung tersimpan dan kabarnya langsung sampai ke kelas itu.
 
-Bila jam yang dipilih bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jam ini bertabrakan" sebelum disimpan. Pilih jam lain, atau tekan **Tetap geser** bila memang disengaja. Sesudah tersimpan peringatannya tampil sekali lagi; **Geser lagi** memindahkan pertemuan itu sekali lagi, juga kembali ke jam semulanya. Menutup dialog selagi ada isian yang belum disimpan akan ditanyakan dulu.
+Bila jam yang dipilih bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jam ini bertabrakan" sebelum disimpan. Pilih jam lain, atau tekan **Tetap geser** bila memang disengaja. Sesudah tersimpan peringatannya tampil sekali lagi; **Geser lagi** memindahkan pertemuan itu sekali lagi, juga kembali ke jam semulanya. Menutup dialog selagi ada isian yang belum disimpan akan ditanyakan dulu. Bila koneksi terputus saat menyimpan, dialog menulis bahwa jadwal baru mungkin sudah tersimpan, lalu tertutup sendiri begitu jadwalnya terbaca. Bila tidak tertutup, periksa jadwalnya di kartu pertemuan sebelum menggeser lagi.
 
 Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absennya sudah pernah dibuka, fasilitator diminta menghubungi panitia.
 
@@ -271,7 +271,7 @@ Fasilitator mengerjakan sebagian besar langkah ini dari **Beranda fasilitator**.
 
 ### 9.1 Sebelum kelas: tautan Meet
 
-Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai.
+Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai. Tentor melihat tombol yang sama di berandanya sejak 24 jam sebelum kelas; bila tautannya belum ada, berandanya menyuruh menghubungi fasilitator kelas itu.
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
@@ -304,7 +304,7 @@ Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari 
 
 ### 9.5 Abstrak
 
-Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima, begitu juga abstrak orang yang pendaftarannya tidak lagi diterima; yang terakhir ini cukup ditolak supaya tidak menunggu terus. Hasil tinjauan tidak dikirim lewat kabar: abstrak yang ditolak, dan kelas terlewat yang rekamannya sudah ada, tampil di beranda peserta di kartu **Kelas yang bisa kamu kejar** sampai batas kirimnya lewat. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
+Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari) dan sebelum program berakhir. Selama rekamannya belum dipasang, halaman pertemuannya sudah menyebut poin dan batas kirimnya. Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak perlu ditinjau: ia bertanda "Sudah tercatat hadir" di luar antrean. Abstrak orang yang pendaftarannya tidak lagi diterima tidak bisa diterima; cukup ditolak supaya tidak menunggu terus. Peserta yang sudah mendaftar di program berikutnya tetap bisa mendapat poin abstrak program ini. Bila batas kirimnya sudah lewat, layar mengingatkan bahwa abstrak yang ditolak tidak bisa diperbaiki lagi. Mengubah keputusan dari **Terima** menjadi **Tolak** mengurangi poin peserta sebesar poin abstrak yang pernah diberikan. Hasil tinjauan tidak dikirim lewat kabar: abstrak yang ditolak, dan kelas terlewat yang rekamannya sudah ada, tampil di beranda peserta di kartu **Kelas yang bisa kamu kejar** sampai batas kirimnya lewat. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
 
 ### 9.6 Absen seminar
 
@@ -491,13 +491,17 @@ Menu **Bank soal** menampilkan satu kartu per mapel, juga untuk mapel yang belum
 
 Nomor diurutkan menurut waktu soal dibuat dan tidak disimpan di soalnya. Bila sebuah soal dihapus, nomor soal sesudahnya di mapel itu maju satu. Jadi jangan memakai nomor sebagai rujukan tetap di catatan panitia.
 
+Soal yang belum dipakai di tryout bisa dihapus dengan ikon **Hapus soal** di halaman tinjau, kecuali draf milik tentor. Soal yang ditulis tentor juga hilang dari **Soal saya** miliknya.
+
 Bank soal memuat paling banyak 1000 soal yang terakhir diubah. Bila batas itu tercapai, halaman menampilkan peringatan karena nomor dan jumlahnya belum tentu lengkap.
 
 ### 15.2 Memeriksa soal
 
 Halaman **Tinjau soal** menunjukkan soal seperti yang dilihat peserta, ditambah kunci dan pembahasannya. Di atasnya ada status, mapel, penulis, asal soal bila soal itu diimpor dari tryout tahun lalu (misalnya "Tryout 1 tahun lalu, nomor 5"), dan pemakaiannya.
 
-Bagian "Dipakai di" menyebut setiap tryout yang memakai soal ini, beserta subtes, nomor, dan status tryoutnya. Ketuk satu baris untuk membuka soal itu di editor tryout. Bila belum ada, tertulis "Belum dipakai di tryout mana pun." Soal yang dikeluarkan dari tryout sebelum fitur ini ada bisa tetap bertitik; halamannya menulis "Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya."
+Bagian "Dipakai di" menyebut setiap tryout yang memakai soal ini, beserta subtes, nomor, dan status tryoutnya. Ketuk satu baris untuk membuka soal itu di editor tryout. Bila belum ada, tertulis "Belum dipakai di tryout mana pun." Soal yang dikeluarkan dari tryout sebelum fitur ini ada bisa tetap bertitik; halamannya menulis "Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya." Bila daftar tryout gagal dimuat, halamannya mengatakan pemakaiannya belum diketahui; tekan **Coba lagi**.
+
+Soal yang belum punya pembahasan diberi peringatan di bawahnya, tetapi tetap bisa disetujui.
 
 Berpindah soal:
 
@@ -508,9 +512,9 @@ Berpindah soal:
 Memutuskan:
 
 - **Setujui**. Soal yang belum lolos pemeriksaan di atas tidak bisa disetujui.
-- **Setujui & berikutnya**, untuk soal yang diajukan dan draf buatan admin: menyetujui soal ini lalu langsung membuka soal berikutnya yang masih menunggu keputusan dan cocok dengan filter, juga di mapel lain. Dari soal terakhir, urutannya kembali ke soal pertama yang masih menunggu. Bila tidak ada lagi, halaman kembali ke bank soal dengan pesan "Soal disetujui. Tidak ada lagi soal yang menunggu."
-- **Minta revisi**, untuk soal yang diajukan atau sudah disetujui: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
-- **Ubah isi**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar, lalu menekan **Simpan perubahan**. Untuk draf buatan admin tombolnya **Simpan draf** dan **Simpan dan setujui**. Di layar lebar, formulir dan pratinjau tampil berdampingan.
+- **Setujui & berikutnya**, untuk soal yang diajukan dan draf buatan admin: menyetujui soal ini lalu langsung membuka soal berikutnya yang masih menunggu keputusan dan cocok dengan filter, juga di mapel lain. Dari soal terakhir, urutannya kembali ke soal pertama yang masih menunggu. Bila tidak ada lagi, halaman kembali ke bank soal dengan pesan yang menyebut soalnya, misalnya "PU 13 disetujui. Tidak ada lagi soal yang menunggu." Sesaat setelah soal berganti, tombol ini belum menanggapi ketukan, supaya klik ganda tidak menyetujui soal yang belum dibaca.
+- **Minta revisi**, untuk soal tentor yang diajukan atau sudah disetujui: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya, juga setelah menyimpan perbaikannya sebagai draf, dan bisa mengajukan lagi. Soal buatan admin dan soal impor diperbaiki lewat **Ubah isi**.
+- **Ubah isi**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar, lalu menekan **Simpan perubahan**. Untuk draf buatan admin tombolnya **Simpan draf** dan **Simpan dan setujui**. Di layar lebar, formulir dan pratinjau tampil berdampingan. Bila soalnya sudah dipakai di tryout, salinannya tidak ikut berubah: buka tiap tryout di bagian "Dipakai di" dan betulkan juga di sana. Bila admin lain atau penulisnya menyimpan soal yang sama selagi kamu mengubahnya, tombol simpannya mati sampai kamu memilih **Muat versi terbaru** atau **Tetap pakai isianku**. Pilihan kedua mengganti simpanan mereka begitu kamu menyimpan. Tentor melihat pilihan yang sama di **Soal saya**.
 - **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
 
 Di ponsel hanya tombol utama dan ikon **Ubah isi** yang tampil; sisanya ada di menu **Tindakan lain**.
@@ -521,8 +525,8 @@ Tryout harus sudah dibuat di menu **Tryout**.
 
 1. Di **Bank soal**, ketuk nama mapel atau **Daftar** pada kartunya. Daftar soal mapel itu tampil urut nomor.
 2. Centang soal yang sudah disetujui, atau tekan **Pilih yang disetujui** untuk mencentang semua yang sedang tampil sesudah filter dan pencarian. Filter **Belum dipakai** membantu menghindari soal yang pernah keluar. Centang tetap ada saat membuka mapel lain, jadi soal dari beberapa mapel bisa disalin sekaligus. **Kosongkan** menghapus semua centang.
-3. Tekan **Salin ke tryout**, lalu pilih **Tryout tujuan**. **Subtes tujuan** tiap mapel terisi sendiri bila tryout punya subtes yang sama; ganti bila perlu, atau pilih **Jangan salin mapel ini**. Jendela itu menunjukkan isi subtes sebelum dan sesudah disalin terhadap targetnya, dan memperingatkan bila soal pernah dipakai di tryout lain atau tryoutnya sudah terbit.
-4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis. Soal yang gambarnya gagal disalin dilewati dengan pesan "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi."; begitu juga soal lama yang gambarnya masih dari situs lain ("Gambar dari situs luar tidak tampil di portal. Unggah gambarnya."). Soal yang sudah ada di tryout itu juga dilewati, begitu pula soal isian angka lama yang kuncinya tidak terbaca atau bisa berarti dua angka, misalnya "1.250"; perbaiki kuncinya di bank soal, lalu salin lagi. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
+3. Tekan **Salin ke tryout**, lalu pilih **Tryout tujuan**. Setiap pilihan menyebut status dan tanggal mulainya, supaya tryout berjudul sama bisa dibedakan; yang sudah ditutup ada paling bawah. **Subtes tujuan** tiap mapel terisi sendiri bila tryout punya subtes yang sama; ganti bila perlu, atau pilih **Jangan salin mapel ini**. Jendela itu menunjukkan isi subtes sebelum dan sesudah disalin terhadap targetnya, dan memperingatkan bila soal pernah dipakai di tryout lain atau tryoutnya sudah terbit. Di atas tombolnya tertulis berapa soal yang akan disalin dan berapa yang dilewati. Bila tidak ada yang akan disalin, tombolnya tidak bisa ditekan.
+4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis. Soal yang gambarnya gagal disalin dilewati dengan pesan "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi."; begitu juga soal lama yang gambarnya masih dari situs lain ("Gambar dari situs luar tidak tampil di portal. Unggah gambarnya."). Soal yang sudah ada di tryout itu juga dilewati, begitu pula soal isian angka lama yang kuncinya tidak terbaca atau bisa berarti dua angka, misalnya "1.250"; perbaiki kuncinya di bank soal, lalu salin lagi. Bila koneksi putus di tengah, pesan di atas tombol menyebut berapa yang sudah tersalin; tekan **Salin ke tryout** lagi, dan hanya sisanya yang dikirim.
 
 Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout, dan sebaliknya.
 
@@ -530,7 +534,8 @@ Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengu
 
 Buka tryout di menu **Tryout**, tab **Subtes & soal**, lalu pilih subtesnya. Di atas daftar soal ada kotak nomor semua soal subtes itu: tanda peringatan berarti soal belum punya pembahasan, dan titik berarti soal berasal dari bank soal. Ketuk nomor untuk membuka soalnya di editor.
 
-- **Ambil dari bank soal** membuka nomor-nomor soal yang sudah disetujui dari mapel yang sama dengan subtes itu. Bawaannya hanya menampilkan soal yang belum pernah dipakai; matikan **Belum dipakai** untuk melihat semuanya. Ketuk nomor untuk memilih sekaligus melihat cuplikannya, termasuk nomor lain yang memakai bacaan yang sama. Tekan **Lanjut**, lalu **Salin ke tryout**. Soal yang sudah ada di tryout itu tidak ditawarkan lagi.
+- **Ambil dari bank soal** membuka nomor-nomor soal yang sudah disetujui dari mapel yang sama dengan subtes itu. Bawaannya hanya menampilkan soal yang belum pernah dipakai; matikan **Belum dipakai** untuk melihat semuanya. Ketuk nomor untuk memilih sekaligus melihat cuplikannya, termasuk nomor lain yang memakai bacaan yang sama. Tekan **Lihat soal lengkap** untuk membaca bacaan, pilihan jawaban, dan pembahasannya. Di atas tombol tertulis isi subtes sesudah pilihanmu disalin, termasuk bila melebihi target. Tekan **Lanjut**, lalu **Salin ke tryout**; **Kembali** di jendela itu membuka pilihanmu lagi. Soal yang sudah ada di tryout itu tidak ditawarkan lagi.
+- Bila bank soal belum punya soal yang disetujui untuk subtes itu, atau nama subtesnya tidak sama dengan mapel mana pun, jendela itu tidak menampilkan nomor. Pilih sendiri **Mapel di bank soal** hanya bila soalnya memang untuk subtes ini; sebelum menyalin, portal mengingatkan bila mapelnya berbeda dari subtesnya.
 - Di editor soal, **Sebelumnya**, **Berikutnya**, dan letak soal di atas (misalnya "Penalaran Umum, nomor 3 dari 35") membuka soal lain di subtes yang sama. **Simpan & berikutnya** menyimpan lalu membuka soal sesudahnya; di ponsel tombol itu ada di akhir formulir.
 - Menghapus soal yang berasal dari bank soal juga menghapus catatan pemakaiannya, sehingga soal itu kembali terhitung belum dipakai bila tidak ada di tryout lain.
 
@@ -593,7 +598,7 @@ Lihat pesan yang tampil di layar peserta:
 | Kode tidak valid atau sudah kedaluwarsa. | Kode sudah berganti, tangkapan layar lama (lebih dari 2 menit), atau salah ketik. Pindai atau ketik kode yang sedang tampil. |
 | Terlalu banyak percobaan. Coba lagi dalam N menit. | Kunci sementara 5 menit setelah 5 kali salah. Tunggu, atau reset lewat **Reset kunci percobaan** di langkah **Pemantauan**. Sesudah direset atau kodenya diputar ulang, peserta bisa langsung mengirim lagi. |
 | Terlalu banyak percobaan. Minta fasilitator membuka ulang absen. | Kunci menetap. Fasilitator menekan **Putar ulang kode**, atau admin reset di langkah **Pemantauan**. |
-| Hanya peserta program ini yang bisa absen. | Akun bukan peserta program ini: terdaftar di program lain, atau tentor atau fasilitator. |
+| Hanya peserta program ini yang bisa absen. | Akun bukan peserta yang diterima di program ini: belum mendaftar, ditolak, terdaftar di program lain, atau tentor atau fasilitator. Yang masih menunggu membaca "Pendaftaranmu belum diterima". |
 | Kelasmu belum ditentukan panitia. | Peserta sudah diterima tetapi belum punya kelas. Atur kelas di langkah **Pendaftar** (**Bagi kelas otomatis** atau **Simpan kelas**). |
 | Program ini sudah tidak aktif. | Program sudah selesai atau melewati tanggal berakhir. |
 | Verifikasi email kamu terlebih dahulu. | Email akun belum diverifikasi. Peserta membuka tautan di email verifikasi. |

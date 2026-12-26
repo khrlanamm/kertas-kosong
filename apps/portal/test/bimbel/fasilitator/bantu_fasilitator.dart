@@ -157,7 +157,7 @@ Absen buatAbsen(String uid, {String pertemuanId = 'A_pu_1', String kelasAsal = '
 
 Skor buatSkor(String uid, String nama, {String? kelas = 'A'}) => Skor(uid: uid, nama: nama, kelas: kelas, poin: 10, hadir: 1);
 
-Abstrak buatAbstrak(String uid, {String pertemuanId = 'A_pu_1', StatusAbstrak status = StatusAbstrak.diajukan, String tautan = '', String catatan = '', String teks = 'Ringkasan materi hari ini: peserta belajar penalaran deduktif dan induktif lewat contoh soal.'}) => Abstrak(
+Abstrak buatAbstrak(String uid, {String pertemuanId = 'A_pu_1', StatusAbstrak status = StatusAbstrak.diajukan, String tautan = '', String catatan = '', int poin = 0, String teks = 'Ringkasan materi hari ini: peserta belajar penalaran deduktif dan induktif lewat contoh soal.'}) => Abstrak(
   id: Abstrak.buatId(pertemuanId, uid),
   uid: uid,
   pertemuanId: pertemuanId,
@@ -165,6 +165,7 @@ Abstrak buatAbstrak(String uid, {String pertemuanId = 'A_pu_1', StatusAbstrak st
   tautan: tautan,
   catatan: catatan,
   status: status,
+  poin: poin,
   dibuat: mulaiUji.add(const Duration(hours: 5)),
 );
 

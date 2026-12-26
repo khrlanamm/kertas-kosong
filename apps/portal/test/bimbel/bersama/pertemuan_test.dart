@@ -90,7 +90,7 @@ void main() {
       expect(find.text('Kelas A'), findsOneWidget);
       expect(find.text('Fase 1'), findsWidgets);
       expect(find.text('Selesai'), findsOneWidget);
-      expect(find.text('2 Maret 2027, 10.00 sampai 11.30\u00a0WIB'), findsOneWidget);
+      expect(find.text('Selasa, 2 Maret 2027, 10.00 sampai 11.30\u00a0WIB'), findsOneWidget);
       expect(find.textContaining('1 Maret 2027 sampai 14 Maret 2027'), findsOneWidget);
       expect(find.text('Catatan'), findsOneWidget);
       expect(find.textContaining('kalkulator', findRichText: true), findsOneWidget);
@@ -115,6 +115,39 @@ void main() {
     testWidgets('peserta kelas lain diberi label lintas kelas', (tester) async {
       await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, kelas: 'B'));
       expect(find.text(labelLintasKelas), findsOneWidget);
+      // Program yang sudah berakhir tidak lagi mengajak ikut (c2-20).
+      await _pasang(tester, anggota: anggotaUji(PeranProgram.peserta, kelas: 'B'), program: programUji(status: StatusProgram.selesai));
+      expect(find.text(labelLintasKelas), findsNothing);
+    });
+
+    testWidgets('jadwal yang digeser bertanda dengan jadwal semula dan alasannya, hanya selama gesernya berlaku (r3-23)', (tester) async {
+      final asli = _daftar().first;
+      Pertemuan digeser({required DateTime mulaiBaru}) => Pertemuan(
+        id: asli.id,
+        kelas: asli.kelas,
+        mapel: asli.mapel,
+        fase: asli.fase,
+        judul: asli.judul,
+        mulai: asli.mulai,
+        selesai: asli.selesai,
+        riwayatJadwal: [
+          GeserJadwal(
+            mulaiLama: DateTime.utc(2027, 3, 1, 3),
+            selesaiLama: DateTime.utc(2027, 3, 1, 4, 30),
+            mulaiBaru: mulaiBaru,
+            selesaiBaru: asli.selesai,
+            alasan: 'Bentrok dengan ujian sekolah.',
+            olehPeran: 'fasilitator',
+            pada: DateTime.utc(2027, 2, 25),
+          ),
+        ],
+      );
+      await _pasang(tester, pertemuan: [digeser(mulaiBaru: asli.mulai!)]);
+      expect(find.text('Jadwal digeser'), findsOneWidget);
+      expect(find.text('Semula Senin, 1 Maret 2027, 10.00 sampai 11.30\u00a0WIB.'), findsOneWidget);
+      expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsOneWidget);
+      await _pasang(tester, pertemuan: [digeser(mulaiBaru: DateTime.utc(2027, 3, 1, 3))]);
+      expect(find.text('Jadwal digeser'), findsNothing);
     });
 
     testWidgets('tidak ditemukan: kosong ramah dan tombol ke jadwal', (tester) async {
@@ -414,6 +447,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_2/qr');
       expect(find.text('qr A_pu_2'), findsOneWidget);
+    });
+
+    testWidgets('program sudah berakhir: layar QR dibuka untuk melihat daftar hadir, bukan untuk absen (c2-20)', (tester) async {
+      final selesai = programUji(status: StatusProgram.selesai);
+      final slot = [slotUji('A', 'pu', fasilitator: [uidPesertaContoh])];
+      final l = await _pasang(tester, pertemuanId: 'A_pu_2', anggota: anggotaUji(PeranProgram.fasilitator), slot: slot, program: selesai);
+      expect(find.text('Buka layar QR absen'), findsNothing);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Lihat daftar hadir'));
+      await tester.pumpAndSettle();
+      expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_2/qr');
+
+      // Admin masih bisa meninjau abstrak di sana.
+      await _pasang(tester, pertemuanId: 'A_pu_2', admin: true, program: selesai);
+      expect(find.widgetWithText(OutlinedButton, 'Lihat daftar hadir dan abstrak'), findsOneWidget);
+      expect(find.text('Buka layar QR absen'), findsNothing);
     });
 
     testWidgets('fasilitator slot lain, tentor, dan peserta tidak mendapat tombol QR', (tester) async {
