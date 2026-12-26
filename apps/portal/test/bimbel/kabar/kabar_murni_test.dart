@@ -595,7 +595,7 @@ void main() {
       expect(pertanyaanBaru('p1', JenisPertanyaan.teks).maksTeks, Kontrak.batasKabarTeksBawaan);
     });
 
-    test('ganti jenis membuang kunci yang tidak berlaku; syarat tampil yang rujukannya rusak dibuang', () {
+    test('ganti jenis membuang kunci yang tidak berlaku', () {
       final pilihan = PertanyaanKabar(id: 'p1', label: 'A', jenis: JenisPertanyaan.pilihan, banyak: true, opsi: opsiYaTidak);
       final teks = gantiJenisPertanyaan(pilihan, JenisPertanyaan.teks);
       expect(teks.opsi, isEmpty);
@@ -603,11 +603,52 @@ void main() {
       expect(teks.maksTeks, Kontrak.batasKabarTeksBawaan);
       final berkas = gantiJenisPertanyaan(teks, JenisPertanyaan.berkas);
       expect(berkas.maks, isNull);
+    });
+
+    test('galatSyaratTampil: rujukan harus pertanyaan pilihan sebelumnya yang tidak bersyarat, dan opsinya masih ada (A-217)', () {
+      final pilihan = PertanyaanKabar(id: 'p1', label: 'A', jenis: JenisPertanyaan.pilihan, opsi: opsiYaTidak);
       const anak = PertanyaanKabar(id: 'p2', label: 'B', tampilJika: (id: 'p1', nilai: 'ya'));
-      expect(rapikanSyaratTampil([pilihan, anak])[1].tampilJika, isNotNull);
-      expect(rapikanSyaratTampil([teks, anak])[1].tampilJika, isNull, reason: 'rujukan bukan pilihan lagi');
-      expect(rapikanSyaratTampil([anak, pilihan])[0].tampilJika, isNull, reason: 'rujukan sesudahnya');
+      const salahRujukan = 'syarat tampil hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.';
+      expect(galatSyaratTampil([pilihan, anak], 0), isNull, reason: 'tanpa syarat');
+      expect(galatSyaratTampil([pilihan, anak], 1), isNull);
+      expect(galatSyaratTampil([gantiJenisPertanyaan(pilihan, JenisPertanyaan.teks), anak], 1), salahRujukan, reason: 'rujukannya bukan pilihan lagi');
+      expect(galatSyaratTampil([anak, pilihan], 0), salahRujukan, reason: 'rujukannya sesudahnya');
+      expect(galatSyaratTampil([anak], 0), salahRujukan, reason: 'rujukannya dihapus');
+      final bersyarat = PertanyaanKabar(id: 'p3', label: 'C', jenis: JenisPertanyaan.pilihan, opsi: opsiYaTidak, tampilJika: (id: 'p1', nilai: 'ya'));
+      expect(galatSyaratTampil([pilihan, bersyarat, anak], 2), isNull);
+      expect(galatSyaratTampil([pilihan, bersyarat, anak.salin(tampilJika: (id: 'p3', nilai: 'ya'))], 2), salahRujukan, reason: 'rujukannya bersyarat');
+      expect(galatSyaratTampil([pilihan.salin(opsi: opsiSkala5), anak], 1), 'pilih jawaban yang membuat pertanyaan ini tampil.');
       expect(rujukanSyaratTampil([pilihan, anak, pilihan], 2).map((p) => p.id), ['p1']);
+    });
+
+    test('periksaFormulirEditor: menyebut id pertanyaan dan bagian yang salah, dengan kalimat yang sama (A-217)', () {
+      final f = FormulirKabar(
+        pertanyaan: [
+          const PertanyaanKabar(id: 'p1', label: '  '),
+          PertanyaanKabar(id: 'p2', label: 'B', keterangan: 'x' * 301),
+          const PertanyaanKabar(id: 'p3', label: 'C', jenis: JenisPertanyaan.pilihan, opsi: [OpsiKabar(id: 'o1', label: 'x')]),
+          const PertanyaanKabar(id: 'p4', label: 'D', maks: 0),
+          const PertanyaanKabar(id: 'p5', label: 'E', tampilJika: (id: 'p9', nilai: 'ya')),
+        ],
+      );
+      final hasil = periksaFormulirEditor(f);
+      expect([for (final h in hasil) (h.id, h.bagian)], [('p1', 'label'), ('p2', 'keterangan'), ('p3', 'opsi'), ('p4', 'teks'), ('p5', 'syarat')]);
+      expect(hasil.first.pesan, 'Pertanyaan 1: tulis pertanyaannya.');
+      expect(galatFormulirEditor(f), [for (final h in hasil) h.pesan]);
+      final kosong = periksaFormulirEditor(const FormulirKabar()).single;
+      expect((kosong.id, kosong.bagian), (null, ''));
+      expect(periksaFormulirEditor(_formulirSederhana), isEmpty);
+    });
+
+    test('opsiSiapPakai: opsi kosong atau salah satu susunan siap pakai, bukan opsi yang sudah ditulis (A-217)', () {
+      for (final siap in [opsiYaTidak, opsiYaMungkinTidak, opsiSkala5]) {
+        expect(opsiSiapPakai(siap), isTrue);
+      }
+      expect(opsiSiapPakai(const []), isTrue);
+      expect(opsiSiapPakai(const [OpsiKabar(id: 'o1', label: ''), OpsiKabar(id: 'o2', label: ' ')]), isTrue);
+      expect(opsiSiapPakai(const [OpsiKabar(id: 'o1', label: 'Setuju'), OpsiKabar(id: 'o2', label: '')]), isFalse);
+      expect(opsiSiapPakai([opsiYaTidak.first, const OpsiKabar(id: 'tidak', label: 'Belum')]), isFalse);
+      expect(opsiSiapPakai([...opsiYaTidak, const OpsiKabar(id: 'o3', label: 'Lainnya')]), isFalse);
     });
 
     test('perubahan terkunci setelah dijawab sama dengan rencanaSimpan server', () {

@@ -358,52 +358,70 @@ String ukuranBerkasTeks(int byte) {
 // ---------------------------------------------------------------------------------------------
 // Editor admin
 
-/// Galat formulir sebelum disimpan (sama dengan `galatFormulirKabar` server ditambah batas jumlah pertanyaan dan panjang
-/// label), dalam kalimat untuk admin. Kosong = sah.
-List<String> galatFormulirEditor(FormulirKabar f) {
-  final g = <String>[];
-  if (f.pertanyaan.isEmpty) g.add('Kabar formulir butuh minimal satu pertanyaan.');
-  if (f.pertanyaan.length > Kontrak.batasKabarPertanyaanMaks) g.add('Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan per formulir.');
-  final sebelumnya = <String, PertanyaanKabar>{};
+/// Satu hal yang salah di formulir: `id` pertanyaannya, `bagian` kartunya (`label`, `keterangan`, `opsi`, `teks` untuk batas
+/// karakter, atau `syarat`), dan kalimat lengkapnya. Yang menyangkut seluruh formulir ber-id null dengan bagian kosong.
+typedef GalatFormulir = ({String? id, String bagian, String pesan});
+
+/// Yang salah di formulir sebelum disimpan (sama dengan `galatFormulirKabar` server ditambah batas jumlah pertanyaan dan
+/// panjang label), dalam kalimat untuk admin. Kosong = sah.
+List<GalatFormulir> periksaFormulirEditor(FormulirKabar f) {
+  final g = <GalatFormulir>[];
+  void tambah(String? id, String bagian, String pesan) => g.add((id: id, bagian: bagian, pesan: pesan));
+  if (f.pertanyaan.isEmpty) tambah(null, '', 'Kabar formulir butuh minimal satu pertanyaan.');
+  if (f.pertanyaan.length > Kontrak.batasKabarPertanyaanMaks) {
+    tambah(null, '', 'Paling banyak ${Kontrak.batasKabarPertanyaanMaks} pertanyaan per formulir.');
+  }
   var berkas = 0;
   for (var i = 0; i < f.pertanyaan.length; i++) {
     final p = f.pertanyaan[i];
     final nama = 'Pertanyaan ${i + 1}';
-    if (p.label.trim().isEmpty) g.add('$nama: tulis pertanyaannya.');
-    if (p.label.trim().length > Kontrak.batasKabarLabelMaks) g.add('$nama: paling banyak ${Kontrak.batasKabarLabelMaks} karakter.');
-    if (p.keterangan.trim().length > Kontrak.batasKabarKeteranganMaks) g.add('$nama: keterangan paling banyak ${Kontrak.batasKabarKeteranganMaks} karakter.');
+    if (p.label.trim().isEmpty) tambah(p.id, 'label', '$nama: tulis pertanyaannya.');
+    if (p.label.trim().length > Kontrak.batasKabarLabelMaks) {
+      tambah(p.id, 'label', '$nama: paling banyak ${Kontrak.batasKabarLabelMaks} karakter.');
+    }
+    if (p.keterangan.trim().length > Kontrak.batasKabarKeteranganMaks) {
+      tambah(p.id, 'keterangan', '$nama: keterangan paling banyak ${Kontrak.batasKabarKeteranganMaks} karakter.');
+    }
     if (p.jenis == JenisPertanyaan.pilihan) {
       if (p.opsi.length < Kontrak.batasKabarOpsiMin || p.opsi.length > Kontrak.batasKabarOpsiMaks) {
-        g.add('$nama: pilihan butuh ${Kontrak.batasKabarOpsiMin} sampai ${Kontrak.batasKabarOpsiMaks} opsi.');
+        tambah(p.id, 'opsi', '$nama: pilihan butuh ${Kontrak.batasKabarOpsiMin} sampai ${Kontrak.batasKabarOpsiMaks} opsi.');
       }
       for (final o in p.opsi) {
         if (o.label.trim().isEmpty) {
-          g.add('$nama: setiap opsi butuh label.');
+          tambah(p.id, 'opsi', '$nama: setiap opsi butuh label.');
           break;
         }
         if (o.label.trim().length > Kontrak.batasKabarOpsiLabelMaks) {
-          g.add('$nama: label opsi paling banyak ${Kontrak.batasKabarOpsiLabelMaks} karakter.');
+          tambah(p.id, 'opsi', '$nama: label opsi paling banyak ${Kontrak.batasKabarOpsiLabelMaks} karakter.');
           break;
         }
       }
     }
     if (p.jenis == JenisPertanyaan.teks && (p.maksTeks < 1 || p.maksTeks > Kontrak.batasKabarTeksMaks)) {
-      g.add('$nama: batas karakter 1 sampai ${Kontrak.batasKabarTeksMaks}.');
+      tambah(p.id, 'teks', '$nama: batas karakter 1 sampai ${Kontrak.batasKabarTeksMaks}.');
     }
     if (p.jenis == JenisPertanyaan.berkas) berkas++;
-    final t = p.tampilJika;
-    if (t != null) {
-      final rujukan = sebelumnya[t.id];
-      if (rujukan == null || rujukan.jenis != JenisPertanyaan.pilihan || rujukan.bersyarat) {
-        g.add('$nama: syarat tampil hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.');
-      } else if (!rujukan.opsi.any((o) => o.id == t.nilai)) {
-        g.add('$nama: pilih jawaban yang membuat pertanyaan ini tampil.');
-      }
-    }
-    sebelumnya[p.id] = p;
+    if (galatSyaratTampil(f.pertanyaan, i) case final s?) tambah(p.id, 'syarat', '$nama: $s');
   }
-  if (berkas > Kontrak.batasKabarBerkasMaks) g.add('Paling banyak ${Kontrak.batasKabarBerkasMaks} pertanyaan unggah berkas per formulir.');
+  if (berkas > Kontrak.batasKabarBerkasMaks) {
+    tambah(null, '', 'Paling banyak ${Kontrak.batasKabarBerkasMaks} pertanyaan unggah berkas per formulir.');
+  }
   return g;
+}
+
+/// Kalimat-kalimat [periksaFormulirEditor]. Kosong = sah.
+List<String> galatFormulirEditor(FormulirKabar f) => [for (final g in periksaFormulirEditor(f)) g.pesan];
+
+/// Sebab syarat tampil pertanyaan ke-[indeks] tidak berlaku, sebagai lanjutan "Pertanyaan 2: "; null bila tanpa syarat atau
+/// syaratnya berlaku. Rujukannya harus pertanyaan pilihan SEBELUMNYA yang tidak bersyarat, dan opsinya masih ada.
+String? galatSyaratTampil(List<PertanyaanKabar> pertanyaan, int indeks) {
+  final t = pertanyaan[indeks].tampilJika;
+  if (t == null) return null;
+  for (final r in rujukanSyaratTampil(pertanyaan, indeks)) {
+    if (r.id != t.id) continue;
+    return r.opsi.any((o) => o.id == t.nilai) ? null : 'pilih jawaban yang membuat pertanyaan ini tampil.';
+  }
+  return 'syarat tampil hanya boleh merujuk pertanyaan pilihan sebelumnya yang tidak bersyarat.';
 }
 
 /// Pertanyaan yang boleh dirujuk syarat tampil pertanyaan ke-[indeks]: pertanyaan pilihan SEBELUMNYA yang tidak bersyarat.

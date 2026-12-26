@@ -716,7 +716,8 @@ Menyusun formulir:
 - **Tambah unggah berkas** meminta PDF atau gambar (JPG, PNG, atau WebP), paling besar 2 MB per berkas.
 - Paling banyak 20 pertanyaan dan 2 unggah berkas per formulir. Nyalakan **Wajib diisi** untuk pertanyaan yang harus dijawab.
 - Pertanyaan bisa diciutkan menjadi satu baris (nomor, jenis, dan teks pertanyaan) dengan tombol panah di kiri judulnya. **Ciutkan semua** dan **Buka semua** berlaku untuk semua pertanyaan. Isian yang diciutkan tidak hilang.
-- **Tampilkan pertanyaan ini** membuat pertanyaan hanya muncul bila pertanyaan pilihan sebelumnya dijawab dengan opsi tertentu, misalnya bukti kelulusan hanya bila status SNBP dijawab "Ya".
+- **Tampilkan pertanyaan ini** membuat pertanyaan hanya muncul bila pertanyaan pilihan sebelumnya dijawab dengan opsi tertentu, misalnya bukti kelulusan hanya bila status SNBP dijawab "Ya". Bila pertanyaan yang dirujuk dihapus, dipindah ke bawah, atau diganti jenisnya, syaratnya ditandai merah dengan tulisan "Syarat lama tidak berlaku lagi", dan kabar baru bisa disimpan setelah syarat itu dibetulkan.
+- Bila **Simpan** ditolak, isian yang salah ditandai dan layar bergulir ke sana. Pertanyaan yang diciutkan dibuka sendiri.
 
 Survei dengan templat: di kabar baru, atau kabar yang belum dijawab, tekan **Pakai templat survei** lalu pilih templatnya. Templat mengisi judul, isi, jenis **Formulir**, popup, sasaran, dan pertanyaan, lalu menyalakan **Wajib diisi sebelum sertifikat dibuka**. Judul, isi, sasaran, dan pertanyaan yang sudah ditulis diganti. Semuanya masih bisa diubah sebelum menekan **Simpan**, dan kabar tetap draf sampai diterbitkan. Templat yang tersedia mengikuti jenis program:
 
