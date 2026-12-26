@@ -291,7 +291,7 @@ test("opsi runtime sesuai tabel kontrak bagian 8.0", () => {
     ambilFoto: [60, 512, 20, 10],
     keluarProgram: [120, 512, 10, 5],
     waktuServer: [10, 256, 80, 10],
-    kelolaKabar: [120, 512, 20, 10],
+    kelolaKabar: [120, 512, 10, 10],
   };
   for (const [nama, [timeout, memori, konkurensi, maks]] of Object.entries(tabel)) {
     const ep = barrel[nama].__endpoint;

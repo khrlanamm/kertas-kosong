@@ -296,7 +296,7 @@ export const KONFIGURASI_FUNGSI = {
   waktuServer: { timeoutSeconds: 10, memori: "256MiB", cpu: 1, concurrency: 80, maxInstances: 10, minInstances: 0 },
   daftarProgram: { timeoutSeconds: 120, memori: "1GiB", cpu: 1, concurrency: 10, maxInstances: 10, minInstances: 0 },
   batalDaftarProgram: { timeoutSeconds: 60, memori: "256MiB", cpu: 1, concurrency: 40, maxInstances: 10, minInstances: 0 },
-  kelolaKabar: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 20, maxInstances: 10, minInstances: 0 },
+  kelolaKabar: { timeoutSeconds: 120, memori: "512MiB", cpu: 1, concurrency: 10, maxInstances: 10, minInstances: 0 },
   retensi: { timeoutSeconds: 540, memori: "512MiB", cpu: null, concurrency: null, maxInstances: 1, minInstances: null },
 } as const;
 

@@ -439,7 +439,7 @@ Bersama (`functions/src/akses.ts`): `wajibMasuk`, `wajibAdmin(uid)`, `idDokumen(
 | `waktuServer` | 10 | 256MiB | 1 | 80 | 10 | 0 |
 | `daftarProgram` | 120 | 1GiB | 1 | 10 | 10 | 0 |
 | `batalDaftarProgram` | 60 | 256MiB | 1 | 40 | 10 | 0 |
-| `kelolaKabar` | 120 | 512MiB | 1 | 20 | 10 | 0 |
+| `kelolaKabar` | 120 | 512MiB | 1 | 10 | 10 | 0 |
 | `retensi` (terjadwal) | 540 | 512MiB | bawaan | - | 1 | - |
 
 Batas waktu klien boleh lebih pendek daripada batas fungsi untuk aksi yang singkat dan aman diulang (A-191): 60 detik untuk `kelolaProgram` `simpan`, `aturJadwal`, `pratinjauHapus`, dan `kesiapan`, serta `kelolaPendaftar` `aturSlot`, `hapus`, dan `putuskan` dengan paling banyak 10 keputusan; 30 detik untuk `kumpulkanSubtes`; 15, 30, lalu 60 detik untuk `mulaiSubtes`, yang diulang portal sendiri bila jawabannya tidak tiba (A-223). Klien yang berhenti menunggu tidak menghentikan server: pekerjaan yang sudah diterima tetap diselesaikan.

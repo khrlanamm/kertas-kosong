@@ -168,7 +168,7 @@ Semua fungsi memakai region `asia-southeast2` dan bergenerasi 2. Selain `retensi
 | `hitungUlangSkor` | callable | 300 | 512MiB | bawaan | 1 | 3 | 0 | admin membangun ulang skor peringkat program (berhalaman) |
 | `kelolaAbstrak` | callable | 60 | 256MiB | 1 | 40 | 10 | 0 | peserta mengirim abstrak, peninjau menilai |
 | `kelolaBankSoal` | callable | 300 | 512MiB | 1 | 10 | 5 | 0 | admin menyalin soal bank yang disetujui ke tryout |
-| `kelolaKabar` | callable | 120 | 512MiB | 1 | 20 | 10 | 0 | admin mengelola kabar, formulir, dan sertifikat; anggota menjawab formulir dan mengambil berkas jawabannya; pemegang membuka sertifikatnya |
+| `kelolaKabar` | callable | 120 | 512MiB | 1 | 10 | 10 | 0 | admin mengelola kabar, formulir, dan sertifikat; anggota menjawab formulir dan mengambil berkas jawabannya; pemegang membuka sertifikatnya |
 | `kelolaPendaftar` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin memutuskan pendaftar, membagi kelas, dan mengatur slot |
 | `kelolaPresensi` | callable | 60 | 256MiB | 1 | 20 | 20 | 0 | buka dan tutup absen, bonus, hadir manual, koreksi poin, kampanye poin; absen seminar (admin) |
 | `kelolaProgram` | callable | 300 | 512MiB | 1 | 20 | 10 | 0 | admin membuat, mengubah, menyalin, dan menjadwalkan program |
