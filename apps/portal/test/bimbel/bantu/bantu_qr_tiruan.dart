@@ -73,8 +73,8 @@ class LingkunganQrKhusus extends LingkunganUji {
 
   final bool jamAsli;
 
-  /// Jam perangkat dikurangi jam server tes; positif berarti perangkat di depan.
-  final Duration selisihPerangkat;
+  /// Jam perangkat dikurangi jam server tes; positif berarti perangkat di depan. Diubah di tengah tes: jam perangkatnya meloncat.
+  Duration selisihPerangkat;
 
   final RepoMeniruFirestore _repoTiruan = RepoMeniruFirestore();
 
