@@ -116,9 +116,15 @@ void main() {
 
     testWidgets('tidak mengirim lagi saat halaman dibangun ulang (satu kali saja)', (tester) async {
       final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableAbsen, jawabanAbsen());
-      await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi);
+      final repo = FakeRepoBimbel()..isiProgram(idProgramContoh, programContoh());
+      await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi, repo: repo);
       await tester.pump(const Duration(seconds: 5));
+      // Ponsel diputar, lalu data program di server berubah.
+      tester.view.physicalSize = const Size(844, 390);
       await tester.pumpAndSettle();
+      repo.isiProgram(idProgramContoh, programTimpaUji({'judul': 'Judul baru'}));
+      await tester.pumpAndSettle();
+      expect(find.text('Absen berhasil'), findsOneWidget);
       expect(fungsi.panggilanUntuk(Kontrak.callableAbsen), hasLength(1));
     });
 
@@ -855,13 +861,17 @@ void main() {
   });
 
   testWidgets('sasaran sentuh tombol minimal 48 dp pada formulir dan hasil', (tester) async {
-    final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableAbsen, _galat(AlasanAbsen.kodeTidakValid));
-    await pasangAbsen(tester, lokasi: lokasiAbsenToken, fungsi: fungsi, skala: 1.0);
-    for (final jenis in [FilledButton, OutlinedButton, TextButton]) {
-      for (final e in find.byType(jenis).evaluate()) {
+    Future<void> ukur(String keadaan, String lokasi, FakeFungsiBimbel fungsi, String tombol) async {
+      await pasangAbsen(tester, lokasi: lokasi, fungsi: fungsi);
+      expect(find.text(tombol), findsWidgets, reason: keadaan);
+      for (final e in find.byWidgetPredicate((w) => w is ButtonStyleButton).evaluate()) {
         final ukuran = tester.getSize(find.byWidget(e.widget));
-        expect(ukuran.height, greaterThanOrEqualTo(47.9));
+        expect(ukuran.height, greaterThanOrEqualTo(47.9), reason: '$keadaan: ${e.widget}');
       }
     }
+
+    await ukur('formulir', lokasiAbsenKode, FakeFungsiBimbel(), 'Kirim');
+    await ukur('galat', lokasiAbsenToken, FakeFungsiBimbel()..aturGalat(Kontrak.callableAbsen, _galat(AlasanAbsen.kodeTidakValid)), 'Masukkan kode 6 digit');
+    await ukur('hasil', lokasiAbsenToken, FakeFungsiBimbel()..atur(Kontrak.callableAbsen, jawabanAbsen()), 'Lihat peringkat');
   });
 }

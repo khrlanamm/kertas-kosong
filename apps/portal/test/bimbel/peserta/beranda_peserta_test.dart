@@ -12,7 +12,6 @@ import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/peserta/kartu_kejar.dart';
 import 'package:portal/halaman/bimbel/peserta/kartu_poin.dart' show KartuPoin;
-import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/peserta/provider_peserta.dart' show agenPenggunaProvider;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/umum.dart';
@@ -971,7 +970,10 @@ void main() {
     final kiri = tester.getTopLeft(find.text('Pertemuan berikutnya')).dx;
     final kanan = tester.getTopLeft(find.text('Poin dan peringkat')).dx;
     expect(kanan, greaterThan(kiri + 200));
-    expect(find.byType(BerandaPeserta), findsOneWidget);
+    // Kartunya di kolom kiri, di bawah pertemuan berikutnya.
+    final kelasLain = tester.getTopLeft(find.text('Kelas lain sedang berlangsung'));
+    expect(kelasLain.dx, lessThan(kanan - 200));
+    expect(kelasLain.dy, greaterThan(tester.getTopLeft(find.text('Pertemuan berikutnya')).dy));
   });
 
   testWidgets('Konsultasi Jurusan dibuka: kartu langsung sesudah pertemuan berikutnya, Buka membawa ke /konsultasi', (tester) async {
