@@ -61,5 +61,13 @@ void main() {
         expect(t, contains('dihapus otomatis 2 tahun setelah program berakhir'));
       }
     });
+
+    // Pendaftaran seminar tidak menyimpan salinan foto: yang dibuka panitia Foto Profil akun, dan itu baru hilang bersama akunnya.
+    test('seminar: yang terhapus bersama pendaftaran hanya datanya, fotonya tetap di akun', () {
+      const t = TeksPersetujuan.seminarData;
+      expect(t, contains('Data pendaftaran ini ikut terhapus bila aku membatalkan pendaftaran atau menghapus akun'));
+      expect(t, contains('Foto profilku tetap tersimpan di akunku sampai akunku dihapus.'));
+      expect(t, isNot(contains('Data ini ikut terhapus')));
+    });
   });
 }

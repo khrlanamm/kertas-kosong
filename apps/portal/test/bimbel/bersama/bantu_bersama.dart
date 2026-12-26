@@ -381,6 +381,7 @@ List<RouteBase> _rutePalsu() => [
     builder: (context, state) => Scaffold(appBar: AppBar(leading: const BackButton()), body: Text('detail ${state.pathParameters['id']}')),
     routes: [GoRoute(path: 'qr', builder: (context, state) => Scaffold(appBar: AppBar(leading: const BackButton()), body: Text('qr ${state.pathParameters['id']}')))],
   ),
+  GoRoute(path: '/program/:id', builder: (context, state) => Scaffold(body: Text('program ${state.pathParameters['id']}'))),
   for (final p in ['/jadwal', '/daftar', '/beranda']) GoRoute(path: p, builder: (context, state) => Scaffold(body: Text('tujuan $p'))),
 ];
 

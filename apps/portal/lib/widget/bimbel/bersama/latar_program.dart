@@ -138,7 +138,8 @@ class _PilihAdmin extends ConsumerWidget {
           );
         }
         final pilihan = ref.watch(pilihanProgramAdminProvider);
-        final dipilih = program.any((p) => p.id == pilihan) ? pilihan! : program.first.id;
+        // Daftarnya terbaru dulu, jadi yang pertama sering sebuah draf kosong: dahulukan program asli yang terbit.
+        final dipilih = program.any((p) => p.id == pilihan) ? pilihan! : (program.where((p) => p.terbit && !p.uji).firstOrNull ?? program.first).id;
         return Column(
           children: [
             // Pemilih sejajar dengan tepi isi halaman (Lebar 960) supaya tidak menggantung di kiri layar lebar.
@@ -151,7 +152,7 @@ class _PilihAdmin extends ConsumerWidget {
                   child: DropdownFilter<String>(
                     label: 'Program yang dilihat (admin)',
                     nilai: dipilih,
-                    opsi: [for (final p in program) (p.id, p.judul.trim().isEmpty ? p.id : p.judul.trim())],
+                    opsi: [for (final p in program) (p.id, judulDenganStatus(p))],
                     padaUbah: (v) => ref.read(pilihanProgramAdminProvider.notifier).pilih(v),
                   ),
                 ),

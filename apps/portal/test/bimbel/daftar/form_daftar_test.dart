@@ -875,6 +875,22 @@ void main() {
       expect(find.text('Perubahan tersimpan'), findsWidgets);
     });
 
+    testWidgets('Hapus draf juga membatalkan tanda hapus berkas dan berkas yang baru dipilih', (tester) async {
+      for (final pilihBaru in [false, true]) {
+        final p = await pasangForm(tester, program: opsionalPdf, saya: _sayaBerberkas(), tambahan: [_pdfPalsu(_pdf(80), nama: 'baru.pdf')]);
+        await ketuk(tester, hapus);
+        if (pilihBaru) await ketuk(tester, find.text('Pilih berkas'));
+        await ketuk(tester, find.text('Hapus draf'));
+        await tutupPesan(tester);
+        expect(find.textContaining('Berkas sudah diunggah: lama.pdf'), findsOneWidget, reason: 'memilih berkas baru: $pilihBaru');
+
+        await _lengkapiPeserta(tester);
+        await kirim(tester);
+        expect(_payload(p).containsKey('hapusBerkas'), isFalse, reason: 'memilih berkas baru: $pilihBaru');
+        expect(_payload(p).containsKey('berkas'), isFalse, reason: 'memilih berkas baru: $pilihBaru');
+      }
+    });
+
     testWidgets('tanpa penghapusan kunci hapusBerkas tidak dikirim; pertanyaan wajib tidak punya tombol hapus', (tester) async {
       final p = await pasangForm(tester, program: tanyaPdf, saya: _sayaBerberkas());
       expect(hapus, findsNothing);

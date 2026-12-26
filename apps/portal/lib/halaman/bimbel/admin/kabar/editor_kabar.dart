@@ -488,7 +488,8 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
           ),
           const SizedBox(height: Jarak.s2),
           EditorMarkdown(controller: _isi, label: 'Isi kabar', maks: Kontrak.batasKabarIsiMaks, aktif: aktif, padaUbah: () => _ubah(() {})),
-          if (!_umum)
+          // Seminar tidak punya tryout.
+          if (widget.program?.bimbel ?? false)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(

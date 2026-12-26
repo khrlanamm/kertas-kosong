@@ -12,12 +12,19 @@ import 'providers_kabar.dart' show pendaftaranKabarSayaProvider;
 
 /// Seminar yang membuka Konsultasi Jurusan untuk pemilik [milik]: seminar di [semua] (program terbit atau selesai) yang
 /// mencentang `konsultasi` dan pendaftarannya `diterima`. Yang dibuat paling akhir bila lebih dari satu; null bila tidak ada.
-ProgramBimbel? seminarKonsultasi(List<ProgramBimbel> semua, List<Pendaftar> milik) {
-  final diterima = {for (final d in milik) if (d.status == StatusPendaftar.diterima) d.programId};
+ProgramBimbel? seminarKonsultasi(List<ProgramBimbel> semua, List<Pendaftar> milik) => _seminarTerbaru(semua, milik, StatusPendaftar.diterima);
+
+/// Seperti [seminarKonsultasi], untuk pendaftaran yang belum diputuskan: Konsultasi Jurusan terbuka begitu diterima di seminar ini.
+/// Hanya seminar terbit, karena pendaftaran di seminar yang sudah selesai tidak ditinjau lagi.
+ProgramBimbel? seminarKonsultasiMenunggu(List<ProgramBimbel> semua, List<Pendaftar> milik) =>
+    _seminarTerbaru([for (final p in semua) if (p.terbit) p], milik, StatusPendaftar.menunggu);
+
+ProgramBimbel? _seminarTerbaru(List<ProgramBimbel> semua, List<Pendaftar> milik, StatusPendaftar status) {
+  final didaftar = {for (final d in milik) if (d.status == status) d.programId};
   ProgramBimbel? hasil;
   final nol = DateTime.fromMillisecondsSinceEpoch(0);
   for (final p in semua) {
-    if (p.bimbel || !p.konsultasiTerbuka || !diterima.contains(p.id)) continue;
+    if (p.bimbel || !p.konsultasiTerbuka || !didaftar.contains(p.id)) continue;
     if (hasil == null || (p.dibuat ?? nol).isAfter(hasil.dibuat ?? nol)) hasil = p;
   }
   return hasil;

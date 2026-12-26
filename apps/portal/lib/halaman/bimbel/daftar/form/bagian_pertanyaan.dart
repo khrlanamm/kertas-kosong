@@ -81,6 +81,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
   void _batalBerkas(Pertanyaan q) => _isian.ubah(() {
     _isian.berkasBaru.remove(q.id);
     _isian.galatPilihBerkas.remove(q.id);
+    _isian.berkasHilang.remove(q.id);
   });
 
   Widget _pratinjau(Uint8List bytes, String label) => ClipRRect(

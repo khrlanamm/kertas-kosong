@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/model_alumni.dart';
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../data/bimbel/providers_konsultasi.dart';
 import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
@@ -45,6 +46,21 @@ class HalamanKonsultasi extends ConsumerWidget {
       final seminar = ref.watch(seminarKonsultasiSayaProvider);
       if (seminar.isLoading && !seminar.hasValue) return const Memuat(pesan: 'Memuat programmu');
       if (seminar.value case final program?) return KonsultasiSeminar(program: program);
+      final menunggu = k != null && k.programId.isNotEmpty
+          ? null
+          : seminarKonsultasiMenunggu(ref.watch(programTerbitBimbelProvider).value ?? const [], ref.watch(pendaftaranKabarSayaProvider).value ?? const []);
+      if (menunggu != null) {
+        return _Bingkai(
+          anak: [
+            Kosong(
+              ikon: Icons.hourglass_empty_rounded,
+              judul: 'Konsultasi Jurusan belum bisa dibuka',
+              pesan: 'Pendaftaranmu di ${menunggu.judul.isEmpty ? 'seminar' : menunggu.judul} masih ditinjau panitia. Halaman ini terbuka setelah kamu diterima.',
+              aksi: FilledButton(onPressed: () => context.push(Rute.program(menunggu.id)), child: const Text('Lihat seminar')),
+            ),
+          ],
+        );
+      }
     }
     return LatarProgram(pembangun: (context, tampil) => IsiKonsultasi(tampil: tampil));
   }

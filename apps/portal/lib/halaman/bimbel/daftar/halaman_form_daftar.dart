@@ -17,6 +17,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
@@ -255,6 +256,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       _buangMapelHilang();
     }
     hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
+    _isian.berkasHilang.clear();
     setState(() {
       _adaDraf = false;
       _drafDipulihkan = false;
@@ -586,7 +588,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   @override
   Widget build(BuildContext context) {
     final p = _program;
-    final sekarang = ref.read(jamServerProvider).sekarang();
+    // Mengikuti jam server per menit: formulir yang menunggu waktu buka terbuka sendiri, dan ikut betul sesudah jam selaras.
+    final sekarang = ref.watch(sekarangMenitProvider);
     final hasil = _hasil;
     if (hasil != null) {
       return _kerangka(
@@ -616,12 +619,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final sebelumnya = _programSebelumnya();
     final tampil = _isian.bagianTampil;
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
-    // Yang tidak pernah masuk draf harus diisi lagi sesudah isian dipulihkan.
+    // Yang tidak masuk draf harus diisi lagi sesudah isian dipulihkan; disebut hanya selama memang belum diisi lagi.
     final isiLagi = !_drafDipulihkan
         ? ''
-        : (_isian.pertanyaan.any((q) => q.jenis.unggahan)
-              ? 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. '
-              : 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ');
+        : switch ((_isian.berkasPerluDipilihLagi, !_isian.persetujuanLengkap)) {
+            (true, true) => 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. ',
+            (true, false) => 'Berkas yang tadi dipilih tidak ikut tersimpan, jadi pilih lagi. ',
+            (false, true) => 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ',
+            (false, false) => '',
+          };
     final isiBagian = <BagianForm, Widget Function()>{
       BagianForm.akun: () => BagianDataAkun(isian: _isian, email: widget.email, keProfil: _keProfil, nonaktif: nonaktif),
       BagianForm.staf: () => BagianStaf(isian: _isian, program: p, mapelDibuang: _mapelSisa != null, nonaktif: nonaktif),

@@ -209,7 +209,7 @@ final tampilProgramProvider = Provider.autoDispose.family<AsyncValue<TampilProgr
   );
 });
 
-/// Program yang dipilih admin bila akunnya tidak punya keanggotaan (null = program pertama).
+/// Program yang dipilih admin bila akunnya tidak punya keanggotaan (null = program asli terbit yang terbaru).
 class PilihanProgramAdmin extends Notifier<String?> {
   @override
   String? build() => null;

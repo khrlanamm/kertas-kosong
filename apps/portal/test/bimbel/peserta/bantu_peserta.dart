@@ -267,6 +267,7 @@ Future<GoRouter> pasangAbsen(
   FakeFungsiBimbel? fungsi,
   FakeRepoBimbel? repo,
   String? uid = uidPesertaContoh,
+  Pengguna? pengguna,
   String agen = '',
   DateTime? sekarang,
   List<Override> tambahan = const [],
@@ -283,7 +284,7 @@ Future<GoRouter> pasangAbsen(
     router,
     [
       ...overrideBimbel(repo: r, fungsi: fungsi ?? FakeFungsiBimbel(), uid: uid, sekarang: tambahan.isEmpty ? (sekarang ?? sekarangUji) : null),
-      penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(uid == null ? null : penggunaUji())),
+      penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(uid == null ? null : pengguna ?? penggunaUji())),
       agenPenggunaProvider.overrideWithValue(agen),
       jedaUlangAbsenProvider.overrideWithValue((n) => Duration.zero),
       ...tambahan,

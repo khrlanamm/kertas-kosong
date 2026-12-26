@@ -470,7 +470,7 @@ void main() {
     });
 
     for (final (nama, seminar, daftar) in [
-      ('pendaftaran seminar masih menunggu', _seminar(), _daftarSeminar(status: StatusPendaftar.menunggu)),
+      ('menunggu di seminar yang belum membuka Konsultasi Jurusan', _seminar(konsultasi: false), _daftarSeminar(status: StatusPendaftar.menunggu)),
       ('pendaftaran seminar ditolak', _seminar(), _daftarSeminar(status: StatusPendaftar.ditolak)),
       ('seminar belum membuka Konsultasi Jurusan', _seminar(konsultasi: false), _daftarSeminar()),
       ('mendaftar di seminar lain', _seminar(), _daftarSeminar(programId: 'seminar-lain')),
@@ -483,6 +483,19 @@ void main() {
         expect(repo.alumniDibaca, 0);
       });
     }
+
+    testWidgets('pendaftaran seminar masih menunggu: disebut menunggu di seminar mana, dengan jalan ke halamannya (A-200)', (tester) async {
+      final repo = _Repo();
+      final ling = await _pasang(tester, repo: repo, tanpaAnggota: true, programTerbit: [_seminar()], pendaftaranKabar: [_daftarSeminar(status: StatusPendaftar.menunggu)]);
+      expect(find.text('Konsultasi Jurusan belum bisa dibuka'), findsOneWidget);
+      expect(find.text('Pendaftaranmu di Seminar Ayo Kuliah masih ditinjau panitia. Halaman ini terbuka setelah kamu diterima.'), findsOneWidget);
+      expect(find.text('Belum terdaftar'), findsNothing);
+      expect(repo.tunjukKonsultasiDitulis, isEmpty);
+      expect(repo.alumniDibaca, 0);
+      await tester.tap(find.text('Lihat seminar'));
+      await tester.pumpAndSettle();
+      expect(ling.router.state.uri.path, '/program/$_idSeminar');
+    });
 
     testWidgets('anggota bimbel yang menunggu tetapi diterima di seminar yang membukanya: direktori lewat seminar', (tester) async {
       final repo = _Repo();

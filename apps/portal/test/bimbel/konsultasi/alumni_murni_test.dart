@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_alumni.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/bimbel/providers_konsultasi.dart' show seminarKonsultasi;
+import 'package:portal/data/bimbel/providers_konsultasi.dart' show seminarKonsultasi, seminarKonsultasiMenunggu;
 import 'package:portal/data/model.dart' show JenisProgram, Pendaftar, Pengguna, Peran, StatusPendaftar;
 import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -338,6 +338,23 @@ void main() {
       ];
       expect(seminarKonsultasi(semua, milik), isNull);
       expect(seminarKonsultasi(const [], const []), isNull);
+    });
+
+    test('seminarKonsultasiMenunggu: hanya seminar terbit yang mencentangnya dan pendaftarannya belum diputuskan (A-200)', () {
+      final semua = [
+        program('lama', tahun: 2025),
+        program('baru', tahun: 2027),
+        program('diterima', tahun: 2028),
+        program('tutup', konsultasi: false, tahun: 2028),
+        program('bimbel', jenis: JenisProgram.bimbel, tahun: 2028),
+        ProgramBimbel(id: 'selesai', jenis: JenisProgram.seminar, konsultasi: true, status: StatusProgram.selesai, dibuat: DateTime.utc(2028)),
+      ];
+      final milik = [
+        for (final id in ['lama', 'baru', 'tutup', 'bimbel', 'selesai']) daftar(id, StatusPendaftar.menunggu),
+        daftar('diterima', StatusPendaftar.diterima),
+      ];
+      expect(seminarKonsultasiMenunggu(semua, milik)?.id, 'baru');
+      expect(seminarKonsultasiMenunggu(semua, [daftar('selesai', StatusPendaftar.menunggu)]), isNull);
     });
   });
 }

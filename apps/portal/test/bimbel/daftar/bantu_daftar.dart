@@ -180,6 +180,7 @@ GoRouter routerDaftar({String lokasi = '/daftar'}) => GoRouter(
     GoRoute(path: '/beranda', builder: (context, state) => const Scaffold(body: Text('Beranda palsu'))),
     GoRoute(path: '/data-saya', builder: (context, state) => const Scaffold(body: Text('Data saya palsu'))),
     GoRoute(path: '/absen', builder: (context, state) => Scaffold(body: Text('Absen palsu ${state.uri}'))),
+    GoRoute(path: '/admin/program/:id/qr', builder: (context, state) => const Scaffold(body: Text('Layar QR palsu'))),
     GoRoute(
       path: '/profil',
       builder: (context, state) => Scaffold(

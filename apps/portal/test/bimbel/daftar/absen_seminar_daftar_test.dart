@@ -6,7 +6,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
-import 'package:portal/data/model.dart' show StatusPendaftar;
+import 'package:portal/data/model.dart' show Pengguna, Peran, StatusPendaftar;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/bantu_seminar.dart';
@@ -302,6 +302,36 @@ void main() {
       expect(find.text('Belum ada pendaftaran yang dibuka.'), findsOneWidget);
       await ketuk(tester, _tombol('Absen'));
       expect(p.router.state.uri.toString(), _keAbsen);
+    });
+
+    testWidgets('spanduk bagi admin: Buka layar QR di seminar asli, Absen di seminar uji (A-200)', (tester) async {
+      const admin = Pengguna(uid: uidPesertaContoh, nama: 'Panitia Contoh', email: 'panitia@contoh.id', peran: Peran.admin);
+      final uji = seminarContoh(timpa: {'uji': true});
+      Future<Pasangan> buka(List<ProgramBimbel> daftar, Pengguna pengguna) =>
+          pasangDaftar(tester, repo: FakeRepoBimbel()..isiProgramTerbit(daftar), sekarang: sekarangSeminar, pengguna: pengguna);
+
+      var p = await buka([seminarContoh()], admin);
+      expect(_tombol('Absen'), findsNothing);
+      await ketuk(tester, _tombol('Buka layar QR'));
+      expect(p.router.state.uri.toString(), '/admin/program/$idSeminar/qr');
+
+      p = await buka([uji], admin);
+      expect(_tombol('Buka layar QR'), findsNothing);
+      await ketuk(tester, _tombol('Absen'));
+      expect(p.router.state.uri.toString(), _keAbsen);
+
+      // Spanduk gabungan: tiap seminar dengan tombolnya sendiri.
+      final kedua = ProgramBimbel.dariMap('seminar-2', {...kasusSah('program').firstWhere((k) => k.nama == 'seminar dengan absen dibuka').data, 'uji': true});
+      await buka([seminarContoh(), kedua], admin);
+      Finder dalam(String id, String teks) => find.descendant(of: find.byKey(ValueKey('spanduk-absen-$id')), matching: find.text(teks));
+      expect(find.byKey(const ValueKey('spanduk-absen-gabungan')), findsOneWidget);
+      expect(dalam(idSeminar, 'Buka layar QR'), findsOneWidget);
+      expect(dalam(idSeminar, 'Absen'), findsNothing);
+      expect(dalam('seminar-2', 'Absen'), findsOneWidget);
+
+      await buka([seminarContoh()], penggunaLengkap());
+      expect(_tombol('Absen'), findsOneWidget);
+      expect(_tombol('Buka layar QR'), findsNothing);
     });
 
     testWidgets('spanduk di atas kartu program bimbel', (tester) async {
