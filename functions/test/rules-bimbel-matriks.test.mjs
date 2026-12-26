@@ -676,6 +676,12 @@ for (const a of SEMUA) {
     serangan(`materi: program ${nama} membekukan tentor (buat)`, "tentor", false, (db) => setDoc(doc(db, P(pid, "materi/A_pu_1_3")), materiTautan({ pertemuanId: "A_pu_1", uid: "tentorApu" })));
     serangan(`materi: program ${nama} membekukan tentor (ubah)`, "tentor", false, (db) => updateDoc(doc(db, P(pid, "materi/A_pu_1_1")), { judul: "Diubah", diperbarui: stempel() }));
     serangan(`materi: program ${nama} membekukan tentor (hapus)`, "tentor", false, (db) => deleteDoc(doc(db, P(pid, "materi/A_pu_1_1"))));
+    // Admin tetap mengurus pertemuan program yang sudah berakhir dari halamannya (A-202), misalnya menurunkan satu rekaman.
+    serangan(`meet: program ${nama} tetap bisa diurus admin`, "admin", true, (db) => setDoc(doc(db, P(pid, "meet/A_pk_1")), isiMeet("admin")));
+    serangan(`meet: program ${nama} tetap bisa diurus admin (hapus)`, "admin", true, (db) => deleteDoc(doc(db, P(pid, "meet/A_pk_1"))));
+    serangan(`pertemuan: program ${nama}, admin menurunkan satu rekaman`, "admin", true, (db) => updateDoc(doc(db, pt("A_pk_1", pid)), { linkRekaman: "", ...dasar("admin") }));
+    serangan(`materi: program ${nama}, admin mengubah materi tentor`, "admin", true, (db) => updateDoc(doc(db, P(pid, "materi/A_pu_1_1")), { judul: "Diubah admin", diperbarui: stempel() }));
+    serangan(`materi: program ${nama}, admin menghapus materi tentor`, "admin", true, (db) => deleteDoc(doc(db, P(pid, "materi/A_pu_1_1"))));
   }
 }
 
@@ -685,6 +691,8 @@ for (const a of SEMUA) {
 {
   for (const a of ["admin", "fasilitator"]) {
     serangan("meet: pertemuan tidak ada ditolak", a, false, (db) => setDoc(doc(db, P(ID.utama, "meet/A_pk_9")), isiMeet(a)));
+    // Portal menulis seluruh dokumennya tanpa membacanya dulu (A-202): bentuk yang sama harus diterima saat tautannya sudah ada.
+    serangan("meet: menimpa seluruh dokumen yang sudah ada diterima", a, true, (db) => setDoc(doc(db, P(ID.utama, "meet/A_pk_1")), isiMeet(a)));
     serangan("meet: id tak berpola ditolak", a, false, (db) => setDoc(doc(db, P(ID.utama, "meet/sembarang")), isiMeet(a)));
     serangan("meet: kolom tak dikenal ditolak", a, false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), { ...isiMeet(a), catatan: "x" }));
     serangan("meet: diperbarui bukan request.time ditolak", a, false, (db) => updateDoc(doc(db, P(ID.utama, "meet/A_pk_1")), { tautan: "https://meet.google.com/abc-defg-hij", diperbarui: Timestamp.fromMillis(1000), diperbaruiOleh: uidIsi(a) }));
