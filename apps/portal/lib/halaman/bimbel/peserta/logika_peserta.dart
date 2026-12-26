@@ -109,7 +109,8 @@ typedef KelasKejar = ({Pertemuan pertemuan, SebabKejar sebab, DateTime batas});
 
 /// Kelas [kelas] yang poinnya masih bisa dikejar dengan abstrak (syarat kirim: [bolehKirimAbstrak]), yang ditolak dulu, lalu yang
 /// batasnya paling dekat. Kelas terlewat hanya diingatkan bila abstraknya bernilai dan pesertanya belum hadir di kelas lain untuk
-/// mapel dan fase yang sama.
+/// mapel dan fase yang sama. Selama absennya masih terbuka kelasnya belum masuk: absennya masih bisa, dan tombolnya ada di jadwal
+/// terdekat.
 List<KelasKejar> kelasBisaDikejar({
   required ProgramBimbel program,
   required String? kelas,
@@ -128,7 +129,7 @@ List<KelasKejar> kelasBisaDikejar({
   };
   final daftar = <KelasKejar>[
     for (final p in pertemuan)
-      if (bolehKirimAbstrak(program: program, kelas: kelas, pertemuan: p, pertemuanDihadiri: dihadiri, sekarang: sekarang))
+      if (!p.absenTerbuka(sekarang) && bolehKirimAbstrak(program: program, kelas: kelas, pertemuan: p, pertemuanDihadiri: dihadiri, sekarang: sekarang))
         if (sebab(p) case final s?) (pertemuan: p, sebab: s, batas: batasKirimAbstrak(program, p)!),
   ];
   return daftar..sort((a, b) {

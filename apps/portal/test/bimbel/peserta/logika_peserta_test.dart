@@ -137,6 +137,17 @@ void main() {
       expect(kejar([p], pada: batasSenin.add(const Duration(minutes: 1))), isEmpty, reason: 'lewat batas');
     });
 
+    test('selama absennya masih terbuka kelasnya belum masuk: absen masih bisa (A7-u01)', () {
+      final tutup = DateTime.utc(2027, 3, 1, 4, 30);
+      final p = _p('A', 'pu', senin, absenSampai: tutup, rekaman: rekaman);
+      final sebelum = tutup.subtract(const Duration(minutes: 1));
+      final ditolak = [_abstrak('A_pu_1', StatusAbstrak.ditolak)];
+      expect(kejar([p], pada: sebelum), isEmpty);
+      expect(kejar([p], abstrak: ditolak, pada: sebelum), isEmpty);
+      expect(id(kejar([p], pada: tutup)), ['A_pu_1 terlewat']);
+      expect(id(kejar([p], abstrak: ditolak, pada: tutup)), ['A_pu_1 ditolak']);
+    });
+
     test('ditolak: hanya selama masih bisa dikirim ulang', () {
       final p = _p('A', 'pu', senin, rekaman: rekaman);
       final ditolak = [_abstrak('A_pu_1', StatusAbstrak.ditolak)];

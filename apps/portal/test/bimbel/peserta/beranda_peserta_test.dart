@@ -862,6 +862,26 @@ void main() {
       }
     });
 
+    testWidgets('kelas yang baru selesai dan absennya masih terbuka: tombol Absen, bukan ajakan menulis abstrak (A7-u01)', (tester) async {
+      // 10.35 WIB: PU selesai 10.30 dengan absen terbuka sampai 11.30 dan rekaman terpasang, PPU mulai 10.45.
+      final pu = pertemuanHari('A', 'pu', 1, 0, absenDibuka: true, linkRekaman: 'https://youtu.be/rekamanpu');
+      final ppu = pertemuanUji('A', 'ppu', 1, mulai: DateTime.utc(2027, 3, 2, 3, 45), selesai: DateTime.utc(2027, 3, 2, 5, 15));
+      Future<void> pasang(DateTime sekarang) async {
+        final repo = FakeRepoBimbel();
+        isiBeranda(repo, pertemuan: [pu, ppu], absen: const [], meet: const [Meet(id: 'A_ppu_1', tautan: meetA)]);
+        await pasangBeranda(tester, repo: repo, sekarang: sekarang, tinggi: tinggiPenuh);
+      }
+
+      await pasang(DateTime.utc(2027, 3, 2, 3, 35));
+      expect(find.text(judul), findsNothing);
+      // Absen PPU belum dibuka, jadi tombol ini milik PU di Jadwal terdekat.
+      expect(_tombol('Absen'), findsOneWidget);
+      // Absennya ditutup: sekarang abstraknya yang ditawarkan.
+      await pasang(DateTime.utc(2027, 3, 2, 4, 30));
+      expect(di('Penalaran Umum, Fase 1'), findsOneWidget);
+      expect(_tombol('Absen'), findsNothing);
+    });
+
     testWidgets('letaknya: sebelum kelas lain di ponsel, puncak kolom kiri di layar lebar', (tester) async {
       for (final lebar in [390.0, 1280.0]) {
         final repo = FakeRepoBimbel();
