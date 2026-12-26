@@ -382,6 +382,54 @@ void main() {
       expect(tester.getTopLeft(find.text('Info u2')).dy, lessThan(tester.getTopLeft(find.text('Info u1')).dy));
     });
 
+    group('kabar yang datang selagi halaman Kabar terbuka (A-218)', () {
+      final lama = infoKabar('u1', popup: false, mulai: DateTime.utc(2027, 3, 20));
+      final kemudian = sekarangKabar.subtract(const Duration(minutes: 1));
+      final datang = infoKabar('u2', popup: false, mulai: DateTime.utc(2027, 3, 20), terbitPada: kemudian);
+
+      /// Halaman Kabar yang sudah menandai [lama] satu jam lalu.
+      Future<_Pasangan> buka(WidgetTester tester, {List<Kabar> program = const [], Object? galatTulis}) async {
+        final h = await _pasang(tester, penjaga: false, umum: [lama], program: program);
+        h.repo
+          ..jamBacaan = (() => sekarangKabar.subtract(const Duration(hours: 1)))
+          ..galatTulis = galatTulis;
+        await _ke(tester, h.router, Rute.kabar);
+        return h;
+      }
+
+      testWidgets('ikut ditandai dilihat, dan label Baru-nya tetap tampil', (tester) async {
+        final h = await buka(tester);
+        expect(h.repo.bacaanDitulis, hasLength(1));
+        h.repo
+          ..jamBacaan = (() => sekarangKabar)
+          ..isiKabarUmum([lama, datang]);
+        await tester.pumpAndSettle();
+        expect(h.repo.bacaanDitulis, hasLength(2));
+        expect(find.byTooltip('Kabar'), findsOneWidget, reason: 'lonceng kembali nol');
+        expect(find.descendant(of: find.byKey(ValueKey('kabar-${datang.kunciBacaan}')), matching: find.text('Baru')), findsOneWidget);
+        expect(find.descendant(of: find.byKey(ValueKey('kabar-${lama.kunciBacaan}')), matching: find.text('Baru')), findsOneWidget);
+      });
+
+      testWidgets('tulisan yang gagal tidak diulang terus untuk kabar yang sama', (tester) async {
+        final h = await buka(tester, galatTulis: StateError('putus'));
+        h.repo.galatTulis = null;
+        h.repo.isiKabarUmum([lama]);
+        await tester.pumpAndSettle();
+        expect(h.repo.bacaanDitulis, isEmpty);
+        h.repo.isiKabarUmum([lama, datang]);
+        await tester.pumpAndSettle();
+        expect(h.repo.bacaanDitulis, hasLength(1), reason: 'kabar berikutnya dicoba lagi');
+      });
+
+      testWidgets('pesan penerimaan yang belum dijawab tidak memicu tulisan berikutnya', (tester) async {
+        final h = await buka(tester, program: [_penerimaan]);
+        expect(h.repo.bacaanDitulis, hasLength(1));
+        h.repo.isiKabarProgram(idProgramContoh, [_penerimaan]);
+        await tester.pumpAndSettle();
+        expect(h.repo.bacaanDitulis, hasLength(1));
+      });
+    });
+
     testWidgets('lonceng tidak tampil tanpa profil', (tester) async {
       await _pasang(tester, penjaga: false, umum: [infoKabar('u1', popup: false)], profil: false);
       expect(find.byKey(const ValueKey('lonceng-kabar')), findsNothing);
