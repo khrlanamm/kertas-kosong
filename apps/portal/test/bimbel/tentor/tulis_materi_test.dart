@@ -585,7 +585,7 @@ void main() {
             ..galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded')
             ..galatPeriksa = periksa;
           final g = await _galat(() => penulis.hapus(_pid, b));
-          expect(g.pesan, 'Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.');
+          expect(g.pesan, 'Penghapusan berkas belum selesai. Periksa koneksi, lalu tekan Hapus lagi.');
           expect(sim.dokumen, hasLength(1));
         }
       });

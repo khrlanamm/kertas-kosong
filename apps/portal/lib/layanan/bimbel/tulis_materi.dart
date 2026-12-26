@@ -603,10 +603,11 @@ class TulisMateriNyata implements TulisMateri {
   Future<void> hapus(String programId, Materi materi) async {
     if (materi.jenis == JenisMateri.berkas && materi.path.isNotEmpty) {
       try {
+        // Batas ini hanya berhenti menunggu: penghapusannya masih bisa berhasil, jadi pesannya tidak menyebut berkasnya masih ada.
         await _simpan.hapusBerkas(materi.path).timeout(batasTulis);
       } catch (_) {
         if (await _berkasMasihAda(materi.path)) {
-          throw const GalatBimbel(kode: 'berkas', pesan: 'Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.');
+          throw const GalatBimbel(kode: 'berkas', pesan: 'Penghapusan berkas belum selesai. Periksa koneksi, lalu tekan Hapus lagi.');
         }
       }
     }

@@ -211,9 +211,10 @@ Future<void> hapusAlumni(TulisAlumni tulis, Alumni alumni) async {
   final path = alumni.fotoPath;
   if (path != null && path.isNotEmpty) {
     try {
+      // Batas ini hanya berhenti menunggu: penghapusannya masih bisa berhasil, jadi pesannya tidak menyebut fotonya masih ada.
       await tulis.hapusFoto(path).timeout(batasTulis);
     } catch (_) {
-      throw const GalatBimbel(kode: 'berkas', pesan: 'Foto belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.');
+      throw const GalatBimbel(kode: 'berkas', pesan: 'Penghapusan foto belum selesai. Periksa koneksi, lalu tekan Hapus lagi.');
     }
   }
   await tulis.hapus(alumni.id);

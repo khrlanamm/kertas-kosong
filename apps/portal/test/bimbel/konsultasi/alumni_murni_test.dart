@@ -402,7 +402,7 @@ void main() {
       final t2 = TulisAlumniPalsu(awal: [a])..galat['hapusFoto'] = Exception('x');
       await expectLater(
         hapusAlumni(t2, a),
-        throwsA(isA<GalatBimbel>().having((g) => g.pesan, 'pesan', 'Foto belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.')),
+        throwsA(isA<GalatBimbel>().having((g) => g.pesan, 'pesan', 'Penghapusan foto belum selesai. Periksa koneksi, lalu tekan Hapus lagi.')),
       );
       expect(t2.log, ['hapusFoto:alumni/a1/f.jpg']);
       final tanpaFoto = TulisAlumniPalsu(awal: [orang('a2', 'Budi')]);

@@ -82,6 +82,7 @@ void main() {
         'https://meet.google.com?authuser=0',
         'https://meet.google.com/#x',
         'https://zoom.us',
+        'https://us05web.zoom.us/meeting/tZ0contoh/ics?icsToken=98contoh',
         'bukan tautan',
         null,
       ]) {
@@ -124,14 +125,56 @@ void main() {
           'https://us05web.zoom.us/j/12345678901?pwd=AbC123.1',
         ),
       ]) {
-        expect(rapikanTautan(tempel, sah: tautanMeetValid), hasil, reason: tempel);
+        expect(rapikanTautan(tempel, sah: tautanMeetValid, tepat: tautanMasukRuang), hasil, reason: tempel);
       }
     });
 
+    test('tautan yang masuk ruangnya didahulukan dari tautan lain yang juga sah (A10-t01)', () {
+      const zoom = 'https://us05web.zoom.us/j/12345678901?pwd=AbC123.1';
+      for (final (tempel, hasil) in [
+        // Undangan rapat berulang memuat berkas kalendernya lebih dulu.
+        (
+          'Panitia is inviting you to a scheduled Zoom meeting.\n\nTopic: Kelas A\nTime: Mar 1, 2027 07:00 PM Jakarta\n        Every week on Mon\n'
+              'Please download and import the following iCalendar (.ics) files to your calendar system.\n'
+              'Weekly: https://us05web.zoom.us/meeting/tZ0contoh/ics?icsToken=98contoh\n\nJoin Zoom Meeting\n$zoom\n\n'
+              'Meeting ID: 123 4567 8901\nPasscode: rahasia',
+          zoom,
+        ),
+        ('Pasang Zoom dari https://zoom.us/download lalu buka $zoom', zoom),
+        ('Buka meet.google.com lalu $meet', meet),
+        ('https://meet.google.com/ $meet', meet),
+        ('Webinar: https://zoom.us/meeting/tZ0contoh/ics https://zoom.us/w/123?tk=x', 'https://zoom.us/w/123?tk=x'),
+        ('https://zoom.us/ https://zoom.us/my/kelasa', 'https://zoom.us/my/kelasa'),
+        ('https://zoom.us/ https://zoom.us/wc/123/join', 'https://zoom.us/wc/123/join'),
+        // Tidak ada yang masuk ruang: yang pertama sah dipakai, lalu dialognya yang menolak bila perlu.
+        ('Daftar dulu di https://us05web.zoom.us/meeting/register/tZ0contoh ya', 'https://us05web.zoom.us/meeting/register/tZ0contoh'),
+        ('Kalender: https://us05web.zoom.us/meeting/tZ0contoh/ics?icsToken=98contoh', 'https://us05web.zoom.us/meeting/tZ0contoh/ics?icsToken=98contoh'),
+      ]) {
+        expect(rapikanTautan(tempel, sah: tautanMeetValid, tepat: tautanMasukRuang), hasil, reason: tempel);
+      }
+      expect(
+        rapikanTautan('Dari drive.google.com: https://drive.google.com/file/d/1/view', sah: tautanRekamanValid, tepat: rekamanPunyaBerkas),
+        'https://drive.google.com/file/d/1/view',
+      );
+    });
+
+    test('kodeSandiTerbuang: tempelan menyebut kode sandi yang tidak ada di tautannya (A10-t03)', () {
+      const rekaman = 'https://us02web.zoom.us/rec/share/abc';
+      for (final kata in ['Passcode: x1y2', 'Access Passcode: x1y2', 'Kode sandi: x1y2', 'Kata Sandi: x1y2', 'password x1y2']) {
+        expect(kodeSandiTerbuang('Rekaman kelas\n$rekaman\n$kata', rekaman), isTrue, reason: kata);
+        expect(kodeSandiTerbuang('$rekaman?pwd=x1y2 $kata', '$rekaman?pwd=x1y2'), isFalse, reason: 'sudah ada di tautannya: $kata');
+      }
+      expect(kodeSandiTerbuang(rekaman, rekaman), isFalse);
+      expect(kodeSandiTerbuang('  $rekaman ', rekaman), isFalse);
+      expect(kodeSandiTerbuang('Rekaman kelas A: $rekaman', rekaman), isFalse);
+      expect(kodeSandiTerbuang('', ''), isFalse);
+      expect(kodeSandiTerbuang('$meet Kata sandi Wi-Fi: x1y2', meet), isFalse, reason: 'Google Meet tidak memakai kode sandi');
+    });
+
     test('alamat YouTube di browser ponsel menjadi alamat yang diterima server, dengan jalur yang sama', () {
-      expect(rapikanTautan('https://m.youtube.com/watch?v=aBc&t=10s', sah: tautanRekamanValid), 'https://www.youtube.com/watch?v=aBc&t=10s');
-      expect(rapikanTautan('m.youtube.com/watch?v=aBc', sah: tautanRekamanValid), 'https://www.youtube.com/watch?v=aBc');
-      expect(rapikanTautan('  ', sah: tautanRekamanValid), '', reason: 'kosong menghapus rekaman');
+      expect(rapikanTautan('https://m.youtube.com/watch?v=aBc&t=10s', sah: tautanRekamanValid, tepat: rekamanPunyaBerkas), 'https://www.youtube.com/watch?v=aBc&t=10s');
+      expect(rapikanTautan('m.youtube.com/watch?v=aBc', sah: tautanRekamanValid, tepat: rekamanPunyaBerkas), 'https://www.youtube.com/watch?v=aBc');
+      expect(rapikanTautan('  ', sah: tautanRekamanValid, tepat: rekamanPunyaBerkas), '', reason: 'kosong menghapus rekaman');
     });
 
     test('yang tidak memuat tautan sah dikembalikan apa adanya, jadi tetap ditolak', () {
@@ -145,7 +188,7 @@ void main() {
         'https://',
         '',
       ]) {
-        final hasil = rapikanTautan(' $u ', sah: tautanMeetValid);
+        final hasil = rapikanTautan(' $u ', sah: tautanMeetValid, tepat: tautanMasukRuang);
         expect(hasil, u);
         expect(tautanMeetValid(hasil), isFalse, reason: u);
       }
@@ -155,14 +198,14 @@ void main() {
       final vektor = (jsonDecode(File('../../functions/test/fixtures/bimbel/vektor-tautan.json').readAsStringSync()) as List).cast<Map<String, dynamic>>();
       final diperiksa = <String, int>{};
       for (final x in vektor.where((x) => x['valid'] == true)) {
-        final sah = switch (x['jenis']) {
-          'meet' => tautanMeetValid,
-          'rekaman' => tautanRekamanValid,
+        final aturan = switch (x['jenis']) {
+          'meet' => (sah: tautanMeetValid, tepat: tautanMasukRuang),
+          'rekaman' => (sah: tautanRekamanValid, tepat: rekamanPunyaBerkas),
           _ => null,
         };
-        if (sah == null) continue;
+        if (aturan == null) continue;
         diperiksa.update(x['jenis'] as String, (n) => n + 1, ifAbsent: () => 1);
-        expect(rapikanTautan(x['url'] as String, sah: sah), x['url']);
+        expect(rapikanTautan(x['url'] as String, sah: aturan.sah, tepat: aturan.tepat), x['url']);
       }
       expect(diperiksa.keys, containsAll(['meet', 'rekaman']));
     });
