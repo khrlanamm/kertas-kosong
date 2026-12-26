@@ -75,6 +75,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Percobaan ulang keberapa yang sedang berjalan; 0 pada percobaan pertama.
   int _mulaiUlangKe = 0;
 
+  /// Yang ditunggu masih unduhan [_siapkanPembaca], belum jawaban server.
+  bool _mengunduhPembaca = false;
+
   Duration _sisa = Duration.zero;
   Timer? _detik;
 
@@ -157,6 +160,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   static const String _pesanPembacaGagal =
       'Soalnya belum bisa dimuat. Waktu subtes ini mungkin sudah berjalan, jadi tekan Coba lagi begitu koneksimu kembali. '
       'Kalau tetap gagal, muat ulang halaman ini.';
+  static const String _unduhanLambat = 'Bagian yang menampilkan soal masih diunduh, jadi jangan muat ulang halaman ini.';
   static const String _pesanMasihAda = 'Waktu subtes ini masih ada. Lanjutkan mengerjakan.';
 
   // Pengawasan
@@ -288,11 +292,15 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     setState(() {
       _galat = null;
       _mulaiUlangKe = 0;
+      _mengunduhPembaca = true;
     });
     try {
       await _siapkanPembaca();
       if (!mounted) return;
-      if (_mulaiUlangKe > 0) setState(() => _mulaiUlangKe = 0);
+      setState(() {
+        _mulaiUlangKe = 0;
+        _mengunduhPembaca = false;
+      });
       final data = await _mulaiDenganUlang();
       if (!mounted) return;
       if (data.status == 'waktuHabis') {
@@ -753,16 +761,24 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       appBar: AppBar(leading: BackButton(onPressed: _keHalamanTryout)),
       body: isi,
     );
-    Widget menunggu(String pesan, {bool lambat = false}) => Semantics(
+    Widget menunggu(String pesan, {bool lambat = false, String kalimatLambat = KeteranganLambat.kalimat}) => Semantics(
       container: true,
       liveRegion: true,
-      child: Padding(padding: const EdgeInsets.all(Jarak.s5), child: Memuat(pesan: pesan, lambat: lambat)),
+      child: Padding(padding: const EdgeInsets.all(Jarak.s5), child: Memuat(pesan: pesan, lambat: lambat, kalimatLambat: kalimatLambat)),
     );
     if (_galat case final galat?) return buntu(GalatTryout(galat, ujianId: widget.ujianId, ulangi: _muat, keTryout: _keHalamanTryout));
     if (data == null) {
       return Scaffold(
         body: _mulaiUlangKe == 0
-            ? menunggu('Menyiapkan soal...', lambat: true)
+            ? menunggu(
+                'Menyiapkan soal...',
+                lambat: true,
+                kalimatLambat: !_mengunduhPembaca
+                    ? KeteranganLambat.kalimat
+                    : _izin
+                    ? '$_unduhanLambat Waktu subtes belum berjalan.'
+                    : '$_unduhanLambat Waktu subtes ini mungkin sudah berjalan.',
+              )
             : menunggu(
                 'Koneksi terganggu. Mencoba lagi ($_mulaiUlangKe dari ${_batasMulai.length - 1}). Waktu subtes mungkin sudah berjalan, '
                 'jadi jangan tutup halaman ini.',

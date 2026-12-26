@@ -15,6 +15,7 @@ import 'package:portal/layanan/repo.dart' show KeadaanPengerjaan, maksJejak;
 import 'package:portal/util/pengawas.dart' show Pengawas;
 import 'package:portal/util/tahan_tutup.dart';
 import 'package:portal/widget/konten.dart';
+import 'package:portal/widget/umum.dart' show KeteranganLambat;
 
 import '../bimbel/bantu/bantu_telusur.dart' show teksDibangun;
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
@@ -29,6 +30,7 @@ import 'bantu_tryout_siswa.dart';
 
 const _diulang = 'Panitia mengatur ulang subtes ini. Mulai lagi dari halaman tryout.';
 const _ditambah = 'Panitia menambah waktu subtes ini.';
+const _unduhanLambat = 'Bagian yang menampilkan soal masih diunduh, jadi jangan muat ulang halaman ini.';
 const _masihAda = 'Waktu subtes ini masih ada. Lanjutkan mengerjakan.';
 const _waktuHabis = 'Waktu habis. Jawabanmu sudah dikumpulkan otomatis.';
 const _dariTempatLain = 'Subtes ini sudah dikumpulkan dari tab atau perangkat lain.';
@@ -132,8 +134,22 @@ void main() {
       expect(find.text('Menyiapkan soal...'), findsOneWidget);
       expect(fungsi.mulai, isEmpty);
 
+      // Unduhan yang lama tidak disebut putus koneksi, supaya halamannya tidak dimuat ulang.
+      await tester.pump(KeteranganLambat.batas);
+      expect(find.text('$_unduhanLambat Waktu subtes belum berjalan.'), findsOneWidget);
+      expect(find.text(KeteranganLambat.kalimat), findsNothing);
+
+      // Sesudah itu yang ditunggu jawaban server, dan keterangannya dihitung lagi dari awal.
       gagal = false;
+      fungsi.tahanMulai = Completer();
       unduhan.complete();
+      await _beberapaBingkai(tester);
+      expect(find.text('Menyiapkan soal...'), findsOneWidget);
+      expect(find.textContaining(_unduhanLambat), findsNothing);
+      expect(find.text(KeteranganLambat.kalimat), findsNothing);
+      await tester.pump(KeteranganLambat.batas);
+      expect(find.text(KeteranganLambat.kalimat), findsOneWidget);
+      fungsi.tahanMulai!.complete();
       await tester.pumpAndSettle();
       expect(fungsi.mulai.single.lanjutSaja, isFalse);
       expect(find.text('Soal nomor 1'), findsOneWidget);
@@ -231,6 +247,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Soal nomor 1'), findsOneWidget);
       expect(diminta, 5);
+    });
+
+    testWidgets('unduhan pembaca rumus yang lama saat subtes dilanjutkan: keterangannya menyebut waktu', (tester) async {
+      final unduhan = Completer<void>();
+      Konten.aturPemuat(() => unduhan.future);
+      addTearDown(() async {
+        Konten.aturPemuat(() async {});
+        await Konten.siapkan();
+      });
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: FungsiTryoutPalsu(dataPengerjaan()), tunggu: false);
+      await _beberapaBingkai(tester);
+      await tester.pump(KeteranganLambat.batas);
+      expect(find.text('$_unduhanLambat Waktu subtes ini mungkin sudah berjalan.'), findsOneWidget);
+      unduhan.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Soal nomor 1'), findsOneWidget);
     });
 
     testWidgets('halaman ditinggalkan selama jeda: tidak dikirim lagi', (tester) async {

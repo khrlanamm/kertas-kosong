@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/app.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
@@ -40,6 +41,7 @@ import 'package:portal/rute.dart';
 import 'package:portal/rute_bimbel/alamat_program.dart';
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/util/judul_tab.dart' show pasangJudulPeramban;
+import 'package:portal/widget/konten.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -267,6 +269,51 @@ final _admin = _AkunUji(uidAdminContoh);
 
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
+
+  group('pembaca Markdown dan rumus tidak diunduh diam-diam di halaman absen (A-229)', () {
+    late int diminta;
+
+    setUp(() {
+      diminta = 0;
+      Konten.aturPemuat(() async => diminta++);
+    });
+    tearDown(() async {
+      Konten.aturPemuat(() async {});
+      await Konten.siapkan();
+    });
+
+    // Akun yang sudah masuk singgah di /memuat sebelum halaman tujuannya. Aliran login di browser bisa mengeluarkan null lebih dulu.
+    for (final (alamat, jumlah) in const [('/absen', 0), ('/absen?p=p&s=x', 0), ('/daftar', 1)]) {
+      for (final telat in [false, true]) {
+        testWidgets('sudah masuk, halaman pertama $alamat${telat ? ', akunnya datang sesudah null' : ''}: $jumlah kali', (tester) async {
+          tester.platformDispatcher.defaultRouteNameTestValue = alamat;
+          addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+          aturLayar(tester, 390, 844);
+          final dunia = _Dunia();
+          addTearDown(dunia.repo.tutup);
+          addTearDown(dunia.tutup);
+          dunia.siapkan(_peserta);
+          if (telat) dunia.akun = null;
+          final profil = dunia.tahanProfil = Completer<void>();
+          await tester.pumpWidget(ProviderScope(retry: (jumlah, galat) => null, overrides: dunia.overrides, child: const PortalApp()));
+          if (telat) {
+            dunia.akun = _peserta;
+            dunia.masuk(_peserta);
+          }
+          for (var i = 0; i < 5; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(find.byType(HalamanMemuat), findsOneWidget);
+          profil.complete();
+          await tester.pumpAndSettle();
+          expect(_router(tester).routerDelegate.currentConfiguration.uri.toString(), alamat);
+          await tester.pump(const Duration(seconds: 5));
+          await tester.pumpAndSettle();
+          expect(diminta, jumlah);
+        });
+      }
+    }
+  });
 
   group('alur masuk', () {
     testWidgets('belum masuk: /masuk', (tester) async {

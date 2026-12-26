@@ -70,11 +70,13 @@ class Lebar extends StatelessWidget {
 /// Keadaan memuat: satu lingkaran berputar, kalimat [pesan] tentang apa yang dimuat, dan sesudah sepuluh detik
 /// [KeteranganLambat]. [lambat] false untuk isi yang dimuat lewat panggilan fungsi, karena panggilan tidak lanjut sendiri
 /// sesudah tersambung dan keterangannya bilah `PenandaLambat`; juga untuk [pesan] yang sudah menyebut keadaan koneksinya sendiri.
+/// [kalimatLambat] mengganti keterangannya bila yang lama bukan jawaban server.
 class Memuat extends StatelessWidget {
-  const Memuat({super.key, required this.pesan, this.lambat = true});
+  const Memuat({super.key, required this.pesan, this.lambat = true, this.kalimatLambat = KeteranganLambat.kalimat});
 
   final String pesan;
   final bool lambat;
+  final String kalimatLambat;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -87,7 +89,8 @@ class Memuat extends StatelessWidget {
           const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3)),
           const SizedBox(height: Jarak.s3),
           Text(pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup)),
-          if (lambat) const KeteranganLambat(),
+          // Keterangan lain berarti yang ditunggu juga lain, jadi waktunya dihitung dari awal.
+          if (lambat) KeteranganLambat(key: ValueKey(kalimatLambat), isi: kalimatLambat),
         ],
       ),
     ),
@@ -97,7 +100,9 @@ class Memuat extends StatelessWidget {
 /// Muncul sendiri bila yang ditunggu belum datang sesudah [batas]. Aliran Firestore menunggu tanpa batas saat luring, jadi
 /// tanpa kalimat ini lingkarannya berputar terus tanpa sebab yang terlihat.
 class KeteranganLambat extends StatefulWidget {
-  const KeteranganLambat({super.key});
+  const KeteranganLambat({super.key, this.isi = kalimat});
+
+  final String isi;
 
   static const Duration batas = Duration(seconds: 10);
   static const String kalimat = 'Belum tersambung ke server. Periksa koneksi internetmu. Halaman ini lanjut sendiri setelah tersambung.';
@@ -132,7 +137,7 @@ class _KeteranganLambatState extends State<KeteranganLambat> {
             padding: const EdgeInsets.only(top: Jarak.s3),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),
-              child: const Text(KeteranganLambat.kalimat, textAlign: TextAlign.center),
+              child: Text(widget.isi, textAlign: TextAlign.center),
             ),
           ),
         );
