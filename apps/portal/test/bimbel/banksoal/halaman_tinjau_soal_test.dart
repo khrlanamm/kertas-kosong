@@ -1222,6 +1222,55 @@ void main() {
       }
     });
 
+    testWidgets('tersimpan selagi tertutup halaman lain atau menu: hanya formulirnya yang tertutup, dan tidak bisa disimpan lagi (A-227)', (tester) async {
+      Future<(HasilPasang, FakeTulisBank, Completer<String>)> simpanTertunda() async {
+        final server = Completer<String>();
+        final tulis = FakeTulisBank()..galat = GalatTertunda(server.future);
+        final h = await _pasang(tester, 'baru', soal: const [], tulis: tulis);
+        await _pilihMapel(tester, 'Pengetahuan Kuantitatif');
+        await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 3?');
+        await ketuk(tester, tombolBank('Simpan draf'));
+        return (h, tulis, server);
+      }
+
+      final (h, tulis, server) = await simpanTertunda();
+      unawaited(h.router.push<void>('/profil'));
+      await tester.pumpAndSettle();
+      server.complete('baru-1');
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/profil');
+      expect(find.text('Draf tersimpan di bank soal.'), findsOneWidget);
+      h.router.pop();
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal');
+      expect(tulis.percobaan, 1);
+
+      final (menu, _, jawaban) = await simpanTertunda();
+      await tester.tap(find.byTooltip('Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keluar'), findsOneWidget);
+      jawaban.complete('baru-1');
+      await tester.pumpAndSettle();
+      expect(find.text('Keluar'), findsNothing);
+      expect(menu.lokasi, '/admin/bank-soal');
+    });
+
+    testWidgets('tersimpan selagi tertutup halaman lain, lalu dibuka soal lain: soal itu tidak ikut ditutup (A-227)', (tester) async {
+      final server = Completer<String>();
+      final h = await _pasang(tester, 'baru', soal: _bernomor(), tulis: FakeTulisBank()..galat = GalatTertunda(server.future));
+      await _pilihMapel(tester, 'Pengetahuan Kuantitatif');
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 3?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      unawaited(h.router.push<void>('/profil'));
+      await tester.pumpAndSettle();
+      server.complete('baru-1');
+      await tester.pumpAndSettle();
+      h.router.go('/admin/bank-soal/n1');
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal/n1');
+      expect(find.text('Isi soal n1'), findsOneWidget);
+    });
+
     testWidgets('kembali dengan perubahan meminta konfirmasi', (tester) async {
       final h = await _pasang(tester, 'baru', soal: const []);
       await isiKolom(tester, 'Pertanyaan', 'Belum selesai');

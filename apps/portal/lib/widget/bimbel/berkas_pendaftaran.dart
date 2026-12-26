@@ -23,7 +23,7 @@ class TombolBerkasPendaftaran extends StatelessWidget {
   final String programId;
   final String qid;
 
-  /// Judul dialog, biasanya label pertanyaannya.
+  /// Label pertanyaannya, di atas berkasnya di dalam dialog.
   final String judul;
 
   /// Pemilik berkas bila yang membuka admin; null untuk berkas sendiri.
@@ -105,8 +105,21 @@ class _DialogBerkasPendaftaranState extends ConsumerState<DialogBerkasPendaftara
         isi = Text('${b.nama} berupa PDF. Unduh untuk membukanya.');
       }
       return AlertDialog(
-        title: Text(widget.judul),
-        content: IsiDialogBergulir(lebar: 560, galat: _galat, child: isi),
+        title: const Text('Berkas jawaban'),
+        content: IsiDialogBergulir(
+          lebar: 560,
+          galat: _galat,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            // Pertanyaannya bisa 200 huruf: di judul dialog, yang tidak bergulir, ia menghabiskan tinggi layar ponsel.
+            children: [
+              Text(widget.judul, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: Jarak.s3),
+              isi,
+            ],
+          ),
+        ),
         actions: [
           if (b != null && data != null) OutlinedButton.icon(onPressed: () => unawaited(_unduh(b, data)), icon: const Icon(Icons.download), label: const Text('Unduh')),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup')),

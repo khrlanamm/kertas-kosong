@@ -252,6 +252,24 @@ void main() {
       }
     });
 
+    testWidgets('tersimpan selagi tertutup halaman lain: halaman itu tetap terbuka, lalu Kembali menuju daftar soal (A-227)', (tester) async {
+      final server = Completer<String>();
+      final tulis = FakeTulisBank()..galat = GalatTertunda(server.future);
+      final h = await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel(), tulis: tulis);
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      await ketuk(tester, tombolBank('Simpan draf'));
+      unawaited(h.router.push<void>('/profil'));
+      await tester.pumpAndSettle();
+      server.complete('baru-1');
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/profil');
+      expect(find.text('Draf tersimpan.'), findsOneWidget);
+      h.router.pop();
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+      expect(tulis.percobaan, 1);
+    });
+
     testWidgets('soal baru dengan bacaan soal lain: mapel, bacaan, dan kelompoknya terisi tanpa dianggap berubah, lalu disimpan sebagai soal baru (A-227)', (tester) async {
       const label = 'Soal lain dengan bacaan ini';
       await _pasang(tester, 's1', soal: [_draf()]);
@@ -669,8 +687,8 @@ void main() {
     });
 
     for (final (nama, berkas, pesan) in <(String, BerkasGambar, String)>[
-      ('gif', (nama: 'anim.gif', ekstensi: 'gif', data: pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
-      ('svg', (nama: 'bagan.svg', ekstensi: 'svg', data: pngKecil()), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
+      ('gif', (nama: 'anim.gif', ekstensi: 'gif', data: Uint8List.fromList('GIF89a'.codeUnits)), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
+      ('svg', (nama: 'bagan.svg', ekstensi: 'svg', data: Uint8List.fromList('<svg/>'.codeUnits)), 'Gambar harus berformat JPEG, PNG, atau WebP.'),
       ('isi bukan gambar', (nama: 'palsu.png', ekstensi: 'png', data: Uint8List.fromList([1, 2, 3, 4, 5])), 'Isi berkas bukan gambar JPEG, PNG, atau WebP yang sah.'),
       ('tepat 2 MiB', (nama: 'besar.png', ekstensi: 'png', data: Uint8List(batasGambarBankByte)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])), 'Ukuran gambar harus kurang dari 2 MB.'),
       ('kosong', (nama: 'kosong.png', ekstensi: 'png', data: Uint8List(0)), 'Berkas gambar kosong.'),

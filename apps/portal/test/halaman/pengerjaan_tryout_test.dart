@@ -750,7 +750,8 @@ void main() {
       await tester.pumpAndSettle();
       repo.tahan!.completeError(galatJaringan);
       await tester.pumpAndSettle();
-      expect(find.textContaining('ditolak server'), findsOneWidget);
+      expect(find.text('Jawaban tryout yang terakhir tidak sempat terkirim karena koneksi terputus.'), findsOneWidget);
+      expect(find.textContaining('simpan ulang'), findsNothing, reason: 'jawaban tryout tidak punya tombol simpan');
       expect(pertanyaan, [true, false]);
     });
 

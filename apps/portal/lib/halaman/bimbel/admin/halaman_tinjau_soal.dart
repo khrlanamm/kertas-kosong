@@ -14,6 +14,7 @@ import '../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_bank.dart';
+import '../../../rute_bimbel/buka_halaman.dart' show tungguTeratas;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
@@ -134,6 +135,13 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   }
 
   void _keluar() => context.canPop() ? context.pop() : context.go(Rute.adminBankSoal);
+
+  /// Tutup halaman ini sesudah tulisannya selesai. Halaman yang sementara itu dibuka di atasnya tidak ikut tertutup, dan soal lain yang
+  /// sudah menggantikan soal ini juga tidak.
+  Future<void> _tutupSelesai() async {
+    final giliran = _giliran;
+    if (await tungguTeratas(context) && mounted && giliran == _giliran) _keluar();
+  }
 
   /// Dipakai tombol kembali di bilah atas dan [PopScope]: perubahan yang belum disimpan tidak dibuang tanpa konfirmasi.
   Future<void> _kembali() async {
@@ -270,8 +278,8 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 
   /// Jalankan satu tindakan tulis dengan penanganan sibuk dan galat. True bila berhasil dan soal yang sama masih terbuka: Back
   /// peramban bisa mengganti soal selagi menunggu, dan pemanggil tidak boleh menutup atau memindahkan soal yang lain. [pergi]:
-  /// halaman ini ditutup setelahnya. [tunggu]: tetap terkunci bila koneksinya terputus ([_tertunda]), untuk tulisan yang membuat
-  /// dokumen baru; tindakan lain aman diulang.
+  /// pemanggil menutup halaman ini setelahnya ([_tutupSelesai]), jadi tombolnya tetap mati. [tunggu]: tetap terkunci bila koneksinya
+  /// terputus ([_tertunda]), untuk tulisan yang membuat dokumen baru; tindakan lain aman diulang.
   Future<bool> _jalankan(Future<void> Function() kerja, String sukses, String gagal, {bool pergi = false, bool tunggu = false}) async {
     if (_sibuk) return false;
     final giliran = _giliran;
@@ -292,7 +300,12 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
       }
       if (!mounted) return false;
       final masih = giliran == _giliran;
-      if (masih) setState(() => _sibuk = _tertunda = false);
+      if (masih) {
+        setState(() {
+          _sibuk = pergi;
+          _tertunda = false;
+        });
+      }
       _pesan(sukses, pergi: pergi && masih);
       return masih;
     } catch (e) {
@@ -342,7 +355,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     if (lanjut && berikutnya != null) {
       await _pindah(berikutnya.id);
     } else if (habis) {
-      _keluar();
+      await _tutupSelesai();
     }
   }
 
@@ -437,7 +450,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     }
     k.soal.berubah = false;
     _penanda.lepas(this);
-    _keluar();
+    await _tutupSelesai();
   }
 
   Future<void> _hapus(SoalBank soal) async {
@@ -461,7 +474,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     if (!ok || !mounted) return;
     _kontrol?.soal.berubah = false;
     _penanda.lepas(this);
-    _keluar();
+    await _tutupSelesai();
   }
 
   /// Kerangka halaman. [PopScope] menahan kembali sistem selama ada perubahan yang belum disimpan.

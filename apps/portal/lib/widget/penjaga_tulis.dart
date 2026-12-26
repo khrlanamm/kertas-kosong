@@ -28,8 +28,8 @@ class PenjagaTulis extends StatefulWidget {
 class _PenjagaTulisState extends State<PenjagaTulis> {
   late final StreamSubscription<HasilTertunda> _dengar;
 
-  /// Hasil yang menunggu dikabarkan: tersimpan, atau ditolak bila ada satu saja yang ditolak.
-  HasilTertunda? _kabar;
+  /// Hasil yang menunggu dikabarkan. Yang tersimpan hanya disebut bila tidak ada yang ditolak.
+  final Set<HasilTertunda> _kabar = {};
 
   @override
   void initState() {
@@ -50,15 +50,18 @@ class _PenjagaTulisState extends State<PenjagaTulis> {
   void _tahanTab() => tahanTutup(this, tulisanTertunda.value > 0);
 
   void _terima(HasilTertunda hasil) {
-    if (hasil != HasilTertunda.disampaikan && _kabar != HasilTertunda.ditolak) _kabar = hasil;
-    if (tulisanTertunda.value > 0 || _kabar == null) return;
-    final ditolak = _kabar == HasilTertunda.ditolak;
-    _kabar = null;
+    if (hasil != HasilTertunda.disampaikan) _kabar.add(hasil);
+    if (tulisanTertunda.value > 0 || _kabar.isEmpty) return;
+    final ditolak = [
+      if (_kabar.contains(HasilTertunda.jawabanDitolak)) 'Jawaban tryout yang terakhir tidak sempat terkirim karena koneksi terputus.',
+      if (_kabar.contains(HasilTertunda.ditolak)) 'Perubahan yang tadi tertunda ditolak server. Buka lagi, periksa, lalu simpan ulang.',
+    ];
+    _kabar.clear();
     tampilkanPesan(
       context,
-      ditolak ? 'Perubahan yang tadi tertunda ditolak server. Buka lagi, periksa, lalu simpan ulang.' : 'Perubahan yang tadi tertunda sudah tersimpan.',
-      galat: ditolak,
-      menetap: ditolak,
+      ditolak.isEmpty ? 'Perubahan yang tadi tertunda sudah tersimpan.' : ditolak.join(' '),
+      galat: ditolak.isNotEmpty,
+      menetap: ditolak.isNotEmpty,
     );
   }
 

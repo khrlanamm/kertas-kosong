@@ -6,6 +6,7 @@ import '../../data/model.dart';
 import '../../data/providers.dart';
 import '../../layanan/batas_tulis.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
+import '../../rute_bimbel/buka_halaman.dart' show tungguTeratas;
 import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/angka_isian.dart';
@@ -276,7 +277,9 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
       // Sudah tersimpan: penjaga rute tidak perlu bertanya saat kembali ke daftar soal.
       _kontrol.berubah = false;
       _penanda.lepas(this);
+      setState(() => _tertunda = false);
       tampilkanPesan(context, 'Soal tersimpan.');
+      if (!await tungguTeratas(context) || !mounted) return;
       if (lanjut) {
         // Tanpa entri riwayat baru: Back dari formulir berikutnya menuju daftar soal, sehingga penjaga rute sempat bertanya. Antara
         // dua alamat `soal/baru`, go_router tidak memanggil onExit dan isian hilang tanpa pertanyaan.

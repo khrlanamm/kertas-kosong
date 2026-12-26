@@ -10,6 +10,7 @@ import '../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_bank.dart';
+import '../../../rute_bimbel/buka_halaman.dart' show tungguTeratas;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
@@ -178,8 +179,9 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       if (!mounted) return;
       _kontrol.soal.berubah = false;
       _penanda.lepas(this);
+      setState(() => _tertunda = false);
       tampilkanPesan(context, ajukan ? 'Soal diajukan ke panitia.' : 'Draf tersimpan.');
-      context.go(Rute.soalSaya);
+      if (await tungguTeratas(context) && mounted) context.go(Rute.soalSaya);
     } catch (e) {
       if (!mounted) return;
       final sempatTertunda = _tertunda;
@@ -206,7 +208,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       _kontrol.soal.berubah = false;
       _penanda.lepas(this);
       tampilkanPesan(context, 'Soal dihapus.');
-      context.go(Rute.soalSaya);
+      if (await tungguTeratas(context) && mounted) context.go(Rute.soalSaya);
     } catch (e) {
       if (!mounted) return;
       setState(() => _sibuk = false);
