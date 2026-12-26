@@ -42,14 +42,25 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
   bool _memuat = false;
   bool _mengunduh = false;
 
-  /// `jumlahJawaban` kabarnya saat [_hasil] diminta. Bukan hitungan di [_hasil]: keduanya bisa berbeda terus, mis. karena jawaban
-  /// akun yang sudah dihapus.
+  /// `jumlahJawaban` kabarnya yang sudah termasuk di [_hasil]; berbeda dari itu berarti ada jawaban baru. Mulanya hitungan kabar saat
+  /// [_hasil] diminta, yang bisa salah (mis. masih menghitung jawaban akun yang sudah dihapus). Server membetulkannya sesudah
+  /// menjawab, dan hitungan yang sudah sama dengan [_hasil] dipakai sebagai gantinya ([_cocokkanHitungan]).
   int _jumlahSaatMuat = 0;
 
   @override
   void initState() {
     super.initState();
     unawaited(_muat());
+  }
+
+  @override
+  void didUpdateWidget(HasilKabarAdmin lama) {
+    super.didUpdateWidget(lama);
+    _cocokkanHitungan();
+  }
+
+  void _cocokkanHitungan() {
+    if (widget.kabar.jumlahJawaban == _hasil?.jumlahJawaban) _jumlahSaatMuat = widget.kabar.jumlahJawaban;
   }
 
   /// Muat hasil dari server; null bila gagal, dengan sebabnya di layar.
@@ -65,6 +76,7 @@ class _HasilKabarAdminState extends ConsumerState<HasilKabarAdmin> {
         setState(() {
           _hasil = h;
           _jumlahSaatMuat = jumlah;
+          _cocokkanHitungan();
         });
       }
       return h;
@@ -422,8 +434,21 @@ class _DialogBerkasJawabanState extends ConsumerState<DialogBerkasJawaban> {
         isi = Text('${b.nama} berupa PDF. Unduh untuk membukanya.');
       }
       return AlertDialog(
-        title: Text(widget.judul),
-        content: IsiDialogBergulir(lebar: 560, galat: _galat, child: isi),
+        title: const Text('Berkas jawaban'),
+        content: IsiDialogBergulir(
+          lebar: 560,
+          galat: _galat,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            // Pertanyaannya bisa 200 huruf: di judul dialog, yang tidak bergulir, ia menghabiskan tinggi layar ponsel.
+            children: [
+              Text(widget.judul, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: Jarak.s3),
+              isi,
+            ],
+          ),
+        ),
         actions: [
           if (b != null && data != null) OutlinedButton.icon(onPressed: () => unawaited(_unduh(b, data)), icon: const Icon(Icons.download), label: const Text('Unduh')),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup')),

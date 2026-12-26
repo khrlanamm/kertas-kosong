@@ -520,7 +520,7 @@ Langkah:
 5. Admin menyalakan **Sertifikat bisa dibuka** dan menekan **Simpan**. Peserta pertama menekan **Isi survei dulu**, mengirim survei, lalu menekan **Buka sertifikat**.
 6. Di ponsel yang belum login, pindai salah satu gambar QR dari berkas ZIP dengan kamera.
 7. Di ponsel itu, buka `/v`, ketik kode sertifikat dengan huruf kecil dan spasi, lalu tekan **Periksa**. Ulangi dengan kode yang diubah satu hurufnya.
-8. Admin menekan **Cabut** pada sertifikat peserta kedua dengan alasan, lalu memindai QR peserta kedua lagi.
+8. Admin mencari peserta kedua di tab **Daftar**, menekan **Cabut** pada sertifikatnya dengan alasan, lalu memindai QR peserta kedua lagi. Sesudah itu admin membuka tab **Siapkan**.
 9. Admin menekan **Tambah sertifikat tambahan**, mengisi nama pemateri contoh, memilih **Pemateri**, menekan **Simpan** tanpa mencentang persetujuan, lalu mencentang **Orang ini setuju namanya tampil di halaman verifikasi** dan menekan **Simpan dan tambah lagi**. Di dialog berikutnya, admin mengisi nama MC contoh, menekan **Sambungkan ke akun**, memilih akun uji yang tidak terdaftar di program, mencentang persetujuan, lalu menekan **Simpan**.
 10. Admin menempel tautan PDF contoh untuk nomor MC lewat **Tempel tautan**. Akun uji itu membuka **Sertifikat saya**, lalu menekan **Buka sertifikat**.
 11. Di ponsel yang belum login, buka `/v/<kode>` sertifikat pemateri. Admin lalu menekan **Hapus** pada sertifikat pemateri, dan halaman yang sama dimuat ulang.
@@ -530,10 +530,10 @@ Hasil yang diharapkan:
 - Langkah 2: nomor mulai 001/UJI/2026 dan tidak ada nomor ganda. Peserta yang hadir kurang dari satu kali tidak tercentang.
 - Langkah 3: CSV berpemisah koma dan terbuka rapi di Google Sheets. ZIP berisi satu PNG per sertifikat yang terbaca kamera ponsel. Pratinjau tempel menyebut satu baris cocok.
 - Langkah 4: kartu sertifikat tampil, tetapi menjelaskan bahwa sertifikat belum bisa dibuka.
-- Langkah 5: formulir survei terbuka dari tombol itu. Setelah terkirim, PDF terbuka di tab baru (atau lewat **Buka lagi** bila tab baru ditahan).
+- Langkah 5: formulir survei terbuka dari tombol itu. Setelah terkirim, PDF terbuka di tab baru (atau lewat **Buka lagi** bila tab baru ditahan). Di tab **Daftar**, sertifikatnya lalu berlabel **Sudah dibuka**.
 - Langkah 6: halaman verifikasi terbuka tanpa diminta login, menampilkan **Sertifikat sah** dengan nomor, nama, peran, program, dan tanggal terbit, tanpa menu akun dan tanpa popup kabar.
 - Langkah 7: kode yang benar membuka hasil yang sama. Kode yang diubah menampilkan **Sertifikat tidak ditemukan**.
-- Langkah 8: halaman menampilkan **Sertifikat dicabut** dengan tanggal, tanpa alasan. Peserta kedua tidak bisa membuka berkasnya.
+- Langkah 8: halaman menampilkan **Sertifikat dicabut** dengan tanggal, tanpa alasan. Peserta kedua tidak bisa membuka berkasnya. Di tab **Siapkan** barisnya menulis bahwa sertifikatnya pernah dicabut, dan ia tidak tercentang sendiri.
 - Langkah 9: **Simpan** tanpa centang ditolak dengan pesan persetujuan. Nomor terisi otomatis melanjutkan nomor peserta. Kedua sertifikat tampil berlabel **Tambahan**; yang kedua menyebut akun tersambung.
 - Langkah 10: kartu sertifikat MC tampil di akun uji tanpa survei, dan PDF terbuka. Akun uji tidak muncul di daftar pendaftar program.
 - Langkah 11: sebelum dihapus, halaman menampilkan **Sertifikat sah** dengan peran **Pemateri**. Setelah dihapus, halaman menampilkan **Sertifikat tidak ditemukan**.
@@ -586,6 +586,8 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Laptop, akun admin: di editor soal tryout matikan jaringan, tekan **Simpan**, dan tunggu sampai formulirnya terkunci dengan tulisan "Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi." Sesudah tersambung, soalnya tersimpan satu kali dan jumlah soal subtesnya benar
 - [ ] TalkBack atau VoiceOver menyala, di **Soal baru**: isi pilihan A, gulir sampai pratinjau, lalu kembali. Isinya masih ada
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
+- [ ] Biarkan satu tab yang dibuka di `/absen` terbuka saat rilis berikutnya dipasang, lalu dari sana buka halaman program tanpa memuat ulang: deskripsinya tetap tampil
+- [ ] Di jaringan lambat, buka tryout uji langsung dari tautannya dan tekan **Mulai**: selama "Menyiapkan soal..." waktunya belum berjalan, dan rumusnya tampil lengkap begitu soalnya terbuka
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 
 ## 4. Uji beban

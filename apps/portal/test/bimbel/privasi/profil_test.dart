@@ -1565,6 +1565,21 @@ void main() {
       expect(find.text('Profil tersimpan.'), findsOneWidget);
     });
 
+    testWidgets('tersimpan selagi tertutup halaman lain: halaman itu tetap terbuka, lalu Kembali menuju formulir (A-227)', (tester) async {
+      final h = await _pasang(tester, lokasi: _form);
+      await _ketuk(tester, find.text('Buka profil'));
+      final server = await _tunda(tester, h);
+      unawaited(h.router.push<void>('/data-saya'));
+      await tester.pumpAndSettle();
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, '/data-saya');
+      h.router.pop();
+      await tester.pumpAndSettle();
+      expect(h.router.state.uri.path, _form);
+      expect(find.text('Formulir palsu'), findsOneWidget);
+    });
+
     testWidgets('Kembali ke formulir tanpa menyimpan menutup Profil', (tester) async {
       final h = await _pasang(tester, lokasi: _form);
       await _ketuk(tester, find.text('Buka profil'));

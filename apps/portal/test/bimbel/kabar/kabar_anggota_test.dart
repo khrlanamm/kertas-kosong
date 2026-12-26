@@ -23,7 +23,7 @@ import 'package:portal/tema.dart' show Warna;
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
 import 'package:portal/util/bimbel/kabar.dart' show opsiSkala5, pesanBerkasTidakTerbaca, pesanJenisBerkasKabar, sisiMaksGambarJawaban;
 import 'package:portal/widget/bilah_atas.dart';
-import 'package:portal/widget/pertanyaan.dart' show BlokPertanyaan;
+import 'package:portal/widget/pertanyaan.dart' show BlokPertanyaan, IsianSkala5;
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -928,6 +928,33 @@ void main() {
       pegangan.dispose();
     });
 
+    testWidgets('label ujungnya hanya kehilangan nomor opsinya sendiri: rentang dan pecahan tetap utuh (A-203)', (tester) async {
+      Future<void> ujung(String pertama, String terakhir, String tampilPertama, String tampilTerakhir) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            home: Material(
+              child: IsianSkala5(
+                opsi: [
+                  for (final (i, o) in opsiSkala5.indexed) OpsiKabar(id: o.id, label: i == 0 ? pertama : (i == 4 ? terakhir : o.label)),
+                ],
+                dipilih: null,
+                wajib: false,
+                onPilih: (_) {},
+              ),
+            ),
+          ),
+        );
+        expect(find.text(tampilPertama), findsOneWidget, reason: pertama);
+        expect(find.text(tampilTerakhir), findsOneWidget, reason: terakhir);
+      }
+
+      await ujung('1-2 jam', '9-10 jam', '1-2 jam', '9-10 jam');
+      await ujung('1.5 jam', '5 - 6 jam', '1.5 jam', '5 - 6 jam');
+      await ujung('2) kurang', '4: lebih', '2) kurang', '4: lebih');
+      await ujung(' 1 - Sangat kurang', '5. Sangat baik', 'Sangat kurang', 'Sangat baik');
+    });
+
     testWidgets('ponsel 320 x 640 dengan teks 200%: tetap sebaris, bisa diketuk, tanpa luapan', (tester) async {
       await buka(tester, lebar: 320, tinggi: 640, skala: 2);
       await tester.ensureVisible(di('puas', find.text('5')));
@@ -1039,6 +1066,42 @@ void main() {
       expect(tester.widget<TextField>(kolom('saran')).controller!.text, 'Bagus');
     });
 
+    testWidgets('yang berubah bukan pertanyaannya: tidak disuruh memeriksa jawaban (A-203)', (tester) async {
+      final h = await buka(tester);
+      final semula = kabar(const [saran, datang]);
+      await ubah(tester, h, [
+        Kabar(
+          id: semula.id,
+          programId: semula.programId,
+          judul: semula.judul,
+          jenis: semula.jenis,
+          mulai: semula.mulai,
+          status: semula.status,
+          formulir: const FormulirKabar(pertanyaan: [saran, datang], syaratSertifikat: true),
+        ),
+      ]);
+      expect(find.text(spanduk), findsNothing);
+      expect(tester.widget<TextField>(kolom('saran')).controller!.text, 'Bagus');
+    });
+
+    testWidgets('label tombol konfirmasi diganti selagi terbuka: tombolnya ikut, tanpa menyebut formulir (A-203)', (tester) async {
+      Kabar pengumuman(String label) => Kabar(
+        id: 'terima',
+        programId: idProgramContoh,
+        judul: 'Selamat',
+        jenis: JenisKabar.formulir,
+        popup: true,
+        mulai: DateTime.utc(2027, 3, 25),
+        status: StatusKabar.terbit,
+        formulir: FormulirKabar(labelKonfirmasi: label),
+      );
+      final h = await _pasang(tester, program: [pengumuman('Sudah bergabung')]);
+      expect(find.widgetWithText(FilledButton, 'Sudah bergabung'), findsOneWidget);
+      await ubah(tester, h, [pengumuman('Sudah masuk grup')]);
+      expect(find.widgetWithText(FilledButton, 'Sudah masuk grup'), findsOneWidget);
+      expect(find.text(spanduk), findsNothing);
+    });
+
     testWidgets('ditarik selagi terbuka: Kirim jawaban mati, isiannya masih terbaca, dan hidup lagi bila diterbitkan lagi', (tester) async {
       final h = await buka(tester);
       await ubah(tester, h, const []);
@@ -1050,6 +1113,107 @@ void main() {
       ]);
       expect(find.text('Formulir ini sudah ditutup.'), findsNothing);
       expect(kirim(tester).onPressed, isNotNull);
+    });
+  });
+
+  group('dijawab dari perangkat lain selagi formulirnya terbuka (A-203)', () {
+    final kabar = Kabar(
+      id: 'f1',
+      programId: idProgramContoh,
+      judul: 'Formulir kaos',
+      jenis: JenisKabar.formulir,
+      mulai: DateTime.utc(2027, 3, 25),
+      status: StatusKabar.terbit,
+      formulir: const FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(id: 'saran', label: 'Saran', jenis: JenisPertanyaan.teks, maks: 300),
+          PertanyaanKabar(
+            id: 'datang',
+            label: 'Datang',
+            jenis: JenisPertanyaan.pilihan,
+            opsi: [OpsiKabar(id: 'ya', label: 'Ya'), OpsiKabar(id: 'tidak', label: 'Tidak')],
+          ),
+        ],
+      ),
+    );
+    const sudah = 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.';
+    const lain = 'Jawaban lain untuk formulir ini sudah tersimpan, mungkin dari perangkat atau tab lain. Isian di bawah belum terkirim, dan akan menggantikannya.';
+    const jawabanLain = {'saran': IsianKabar.teks('Dari ponsel'), 'datang': IsianKabar.pilihan(['tidak'])};
+    final kolom = find.descendant(of: find.byKey(const ValueKey('pertanyaan-saran')), matching: find.byType(TextField));
+    String teks(WidgetTester tester) => tester.widget<TextField>(kolom).controller!.text;
+    String? pilihan(WidgetTester tester) => tester.widget<RadioGroup<String>>(find.byType(RadioGroup<String>)).groupValue;
+
+    Future<_Pasangan> buka(WidgetTester tester, {FakeFungsiBimbel? fungsi, Map<String, IsianKabar>? awal}) async {
+      final h = await _pasang(
+        tester,
+        penjaga: false,
+        awal: Rute.kabar,
+        program: [kabar],
+        jawaban: [if (awal != null) jawabanKabar(kabar.id, isian: awal)],
+        fungsi: fungsi,
+      );
+      await tester.tap(find.text(awal == null ? 'Isi formulir' : 'Ubah jawaban'));
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    Future<void> jawabLain(WidgetTester tester, _Pasangan h, Map<String, IsianKabar> isian) async {
+      h.repo.isiJawabanSaya(idProgramContoh, uidPesertaContoh, [jawabanKabar(kabar.id, isian: isian)]);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('isiannya belum disentuh: diisi dari jawaban itu, juga bila jawabannya diubah lagi', (tester) async {
+      final h = await buka(tester);
+      await jawabLain(tester, h, jawabanLain);
+      expect(teks(tester), 'Dari ponsel');
+      expect(pilihan(tester), 'tidak');
+      expect(find.text(sudah), findsOneWidget);
+      expect(find.text('Simpan perubahan'), findsOneWidget);
+      await jawabLain(tester, h, const {'datang': IsianKabar.pilihan(['ya'])});
+      expect(teks(tester), '');
+      expect(pilihan(tester), 'ya');
+    });
+
+    testWidgets('sudah ditulisi: tulisannya tetap, dan diberi tahu bahwa kirimannya mengganti jawaban itu', (tester) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': false, 'diperbaruiMs': 1}, aksi: Kontrak.aksiKelolaKabarJawab);
+      final h = await buka(tester, fungsi: fungsi);
+      await tester.enterText(kolom, 'Dari laptop');
+      await tester.pumpAndSettle();
+      await jawabLain(tester, h, jawabanLain);
+      expect(teks(tester), 'Dari laptop');
+      expect(pilihan(tester), isNull);
+      expect(find.text(lain), findsOneWidget);
+      expect(find.text(sudah), findsNothing);
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      expect((h.fungsi.panggilan.single.data['isian'] as Map)['saran'], {'teks': 'Dari laptop'});
+    });
+
+    testWidgets('kiriman sendiri yang jawabannya hilang ternyata tersimpan: galatnya hilang, dan menutupnya tidak bertanya lagi', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..aturGalat(Kontrak.callableKelolaKabar, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaKabarJawab);
+      final h = await buka(tester, fungsi: fungsi);
+      await tester.enterText(kolom, 'Dari laptop');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kirim jawaban'));
+      await tester.pumpAndSettle();
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      await jawabLain(tester, h, const {'saran': IsianKabar.teks('Dari laptop')});
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+      expect(find.text(lain), findsNothing);
+      expect(teks(tester), 'Dari laptop');
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+    });
+
+    testWidgets('kabarnya berganti tanpa jawaban baru: isian yang belum dikirim tidak tersentuh', (tester) async {
+      final h = await buka(tester, awal: jawabanLain);
+      await tester.enterText(kolom, 'Dari laptop');
+      await tester.pumpAndSettle();
+      await jawabLain(tester, h, jawabanLain);
+      expect(teks(tester), 'Dari laptop');
+      expect(find.text(lain), findsNothing);
     });
   });
 

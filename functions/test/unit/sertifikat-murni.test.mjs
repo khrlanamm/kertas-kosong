@@ -89,6 +89,8 @@ describe("nomor dan templat nomor", () => {
   test("periksaPengaturanSertifikat dan hanyaSetelahSelesai (A-150, A-210)", () => {
     assert.equal(periksaPengaturanSertifikat({ templatNomor: "{n}/KK/2027", terbuka: true }), null);
     assert.equal(periksaPengaturanSertifikat({ templatNomor: "KK/2027", terbuka: false }), PESAN_SERTIFIKAT_TEMPLAT);
+    for (const templatNomor of ["/{n}/KK/2027", "KK/{n}/"]) assert.equal(periksaPengaturanSertifikat({ templatNomor, terbuka: true }), PESAN_SERTIFIKAT_TEMPLAT);
+    assert.match(PESAN_SERTIFIKAT_TEMPLAT, /Awali dengan huruf, angka, atau \{n\}, dan jangan akhiri dengan/);
     for (const salah of [null, "x", [], { templatNomor: "{n}" }, { templatNomor: "{n}", terbuka: "ya" }, { templatNomor: "{n}", terbuka: true, lain: 1 }]) {
       assert.equal(periksaPengaturanSertifikat(salah), PESAN_SERTIFIKAT_BENTUK, JSON.stringify(salah));
     }
@@ -238,6 +240,41 @@ describe("calon dan rencana siapkan", () => {
   });
 });
 
+describe("nomor yang sama (A-203)", () => {
+  const ada = [
+    { kode: "AAAAAAAAAAAA", uid: "u-1", nomor: "001/KK/AK/2027", status: "aktif" },
+    { kode: "BBBBBBBBBBBB", uid: "u-2", nomor: "SEM 002", status: "dicabut" },
+  ];
+  const butir = (uid, nomor) => ({ uid, nomor, nama: uid, peranLabel: "Peserta", keterangan: "" });
+  const terdaftar = (uids) => new Map(uids.map((u) => [u, pendaftar("peserta")]));
+
+  test("kunciNomor mengabaikan huruf besar kecil dan spasi, tidak yang lain", () => {
+    assert.equal(M.kunciNomor("001/kk/ AK/2027"), M.kunciNomor("001/KK/AK/2027"));
+    assert.equal(M.kunciNomor(" sem\u00a0002 "), "SEM002");
+    for (const lain of ["01/KK/AK/2027", "001-KK-AK-2027", "001/KK/AK/2028"]) assert.notEqual(M.kunciNomor(lain), M.kunciNomor("001/KK/AK/2027"));
+  });
+
+  test("siapkan: dilewati bila hanya beda huruf besar kecil atau spasi, juga di antara butir satu daftar", () => {
+    const r = M.rencanaSiapkan("bimbel", [butir("u-3", "001/kk/ak/2027"), butir("u-4", "SEM002"), butir("u-5", "003/KK"), butir("u-6", "003/ kk")], terdaftar(["u-3", "u-4", "u-5", "u-6"]), ada);
+    assert.deepEqual(r.buat.map((b) => [b.uid, b.nomor]), [["u-5", "003/KK"]]);
+    assert.deepEqual(r.dilewati, ["u-3", "u-4", "u-6"].map((uid) => ({ uid, alasan: "nomorDipakai" })));
+  });
+
+  test("tambahan: ditolak dengan aturan yang sama", () => {
+    assert.equal(M.galatNomorTambahan("001/kk/ak/2027", ada), M.GALAT_NOMOR_DIPAKAI);
+    assert.equal(M.galatNomorTambahan("sem002", ada), M.GALAT_NOMOR_DIPAKAI);
+    assert.equal(M.galatNomorTambahan("002/KK/AK/2027", ada), null);
+  });
+
+  test("nama dan peran di sertifikat tidak boleh hanya spasi", () => {
+    const m = (ubah) => ({ aksi: "sertifikatSiapkan", programId: "prog-uji-2027", terbit: "2027-05-03", daftar: [{ ...butir("uid-1", "001/KK"), ...ubah }] });
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", m({})), []);
+    assert.ok(S.periksaMasukan("kelolaKabar", m({ nama: "   " })).some((g) => g.includes("nama")));
+    assert.ok(S.periksaMasukan("kelolaKabar", m({ peranLabel: " " })).some((g) => g.includes("peranLabel")));
+    assert.deepEqual(S.periksaMasukan("kelolaKabar", m({ keterangan: "" })), []);
+  });
+});
+
 describe("dokumen verifikasi", () => {
   test("dataVerifikasi tanpa uid dan tanpa alasan pencabutan, sah menurut skema", () => {
     const s = {
@@ -326,13 +363,6 @@ describe("gerbang buka", () => {
     assert.equal(M.surveiDilewati(milik, null), true);
     assert.equal(M.surveiDilewati(milik, { ...terbuka, status: "dihapus" }), true);
     assert.equal(M.surveiDilewati(milik, { ...terbuka, dataDihapus: waktu(SEKARANG) }), true);
-  });
-
-  test("anggotaSertifikat: pendaftaran sekarang, atau peran dan kelas dari sertifikat", () => {
-    assert.deepEqual(M.anggotaSertifikat(pendaftar("peserta", { kelas: "B" }), { peran: "peserta", kelas: "A" }), { peran: "peserta", kelas: "B" });
-    assert.deepEqual(M.anggotaSertifikat(undefined, { peran: "peserta", kelas: "A" }), { peran: "peserta", kelas: "A" });
-    assert.deepEqual(M.anggotaSertifikat({ status: "ditolak", peran: "tentor" }, { peran: "tentor", kelas: null }), { peran: "tentor", kelas: null });
-    assert.deepEqual(M.anggotaSertifikat(undefined, { peran: "fasilitator", kelas: "A" }), { peran: "fasilitator", kelas: null });
   });
 
   test("kabarSyarat: terbit, formulir syarat, sudah mulai, menyasar; yang ditutup tetap dihitung", () => {

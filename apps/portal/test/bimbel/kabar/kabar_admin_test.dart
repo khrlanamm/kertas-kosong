@@ -791,6 +791,22 @@ void main() {
       expect(h.fungsi.panggilan, hasLength(3));
     });
 
+    testWidgets('server membetulkan hitungan kabarnya: bukan jawaban baru, dan jawaban sesudahnya tetap ditandai (A-203)', (tester) async {
+      final baru = find.text('Ada jawaban baru.');
+      final h = await pasang(tester, terbit(saran, jumlah: 3), () => {
+        'jawaban': [
+          jawaban('u1', {'saran': {'teks': 'Satu'}}),
+          jawaban('u2', {'saran': {'teks': 'Dua'}}),
+        ],
+      });
+      h.kabar.value = terbit(saran, jumlah: 2);
+      await tester.pumpAndSettle();
+      expect(baru, findsNothing);
+      h.kabar.value = terbit(saran, jumlah: 3);
+      await tester.pumpAndSettle();
+      expect(baru, findsOneWidget);
+    });
+
     testWidgets('Unduh CSV yang gagal memuat: tidak ada unduhan, sebabnya tampil, dan tabelnya tetap ada', (tester) async {
       var gagal = false;
       final h = await pasang(
@@ -1113,6 +1129,15 @@ void main() {
       await ketuk(tester, find.widgetWithText(FilterChip, 'Kelas A'));
       await ketuk(tester, find.text('Simpan'));
       expect(_simpanan(fungsi).single.data['sasaran'], {'peran': ['peserta'], 'kelas': ['A']});
+    });
+
+    testWidgets('Terbitkan tanpa mengubah apa pun juga ditahan: tidak ada anggota yang akan menerimanya (A-203)', (tester) async {
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), kabar: [untukKelas(['C'])]);
+      await ketuk(tester, find.text('Info kelas'));
+      await ketuk(tester, find.text('Terbitkan'));
+      expect(find.text('Kabar belum bisa disimpan. Kelas C sudah tidak ada di program ini. Lepas centangnya, lalu pilih sasaran lagi.'), findsOneWidget);
+      expect(find.text('Terbitkan kabar?'), findsNothing);
+      expect(fungsi.panggilan, isEmpty);
     });
 
     testWidgets('beberapa kelas hilang, dan programnya sudah tidak punya kelas sama sekali: semuanya tetap tampil', (tester) async {

@@ -31,8 +31,9 @@ class GalatTertunda extends GalatBimbel {
 /// Banyaknya tulisan yang lewat [batasTulis] dan belum dijawab server.
 final ValueNotifier<int> tulisanTertunda = ValueNotifier<int>(0);
 
-/// Jawaban server untuk tulisan yang tertunda. [disampaikan]: hasilnya sudah dikabarkan layarnya sendiri, atau tidak perlu dikabarkan.
-enum HasilTertunda { tersimpan, ditolak, disampaikan }
+/// Jawaban server untuk tulisan yang tertunda. [jawabanDitolak]: jawaban tryout yang ditolak ([titipTulisan]), yang tidak bisa disimpan
+/// ulang. [disampaikan]: hasilnya sudah dikabarkan layarnya sendiri, atau tidak perlu dikabarkan.
+enum HasilTertunda { tersimpan, ditolak, jawabanDitolak, disampaikan }
 
 // Sinkron: tiap hasil diterima tepat sesudah [tulisanTertunda] turun, jadi pendengarnya tahu apakah masih ada yang ditunggu walau
 // beberapa jawaban datang bersamaan.
@@ -62,30 +63,31 @@ Future<T> batasiTulis<T>(Future<T> tulisan) {
     batasTulis,
     onTimeout: () {
       final galat = GalatTertunda(tulisan);
-      if (babak == _babak) _hitung(tulisan, disampaikan: (_) => galat._disampaikan?.call() ?? false);
+      if (babak == _babak) _hitung(tulisan, (hasil) => galat._disampaikan?.call() ?? false ? HasilTertunda.disampaikan : hasil);
       throw galat;
     },
   );
 }
 
-/// Hitung [tulisan] di [tulisanTertunda] sampai server menjawab, lalu kabarkan hasilnya.
-void _hitung(Future<Object?> tulisan, {required bool Function(HasilTertunda hasil) disampaikan}) {
+/// Hitung [tulisan] di [tulisanTertunda] sampai server menjawab, lalu kabarkan hasilnya lewat [kabar].
+void _hitung(Future<Object?> tulisan, HasilTertunda Function(HasilTertunda hasil) kabar) {
   final babak = _babak;
   tulisanTertunda.value++;
   unawaited(
     tulisan.then((_) => HasilTertunda.tersimpan, onError: (Object _) => HasilTertunda.ditolak).then((hasil) {
       if (babak != _babak) return;
       tulisanTertunda.value--;
-      _hasilTertunda.add(disampaikan(hasil) ? HasilTertunda.disampaikan : hasil);
+      _hasilTertunda.add(kabar(hasil));
     }),
   );
 }
 
-/// Titipkan [tulisan] yang masih di jalan saat layarnya ditinggalkan: dihitung di [tulisanTertunda], jadi tab, **Muat ulang**, dan
-/// **Keluar** menunggunya seperti tulisan yang tertunda. Hanya penolakannya yang dikabarkan; tulisan ini biasanya sampai saat itu juga.
+/// Titipkan [tulisan] jawaban tryout yang masih di jalan saat subtesnya ditinggalkan: dihitung di [tulisanTertunda], jadi tab, **Muat
+/// ulang**, dan **Keluar** menunggunya seperti tulisan yang tertunda. Hanya penolakannya yang dikabarkan; tulisan ini biasanya sampai
+/// saat itu juga.
 /// [babak]: [babakTulis] saat tulisannya dikirim. Yang dikirim sebelum akunnya keluar tidak dihitung.
 void titipTulisan(Future<Object?> tulisan, {required int babak}) {
-  if (babak == _babak) _hitung(tulisan, disampaikan: (hasil) => hasil == HasilTertunda.tersimpan);
+  if (babak == _babak) _hitung(tulisan, (hasil) => hasil == HasilTertunda.ditolak ? HasilTertunda.jawabanDitolak : HasilTertunda.disampaikan);
 }
 
 /// Jalankan [kerja]. Bila tulisannya tertunda, panggil [tertunda] sekali lalu tetap menunggu sampai server menjawab, supaya

@@ -110,6 +110,35 @@ void main() {
       }
     });
 
+    testWidgets('waktu subtes baru dimulai sesudah pembaca rumusnya terunduh (A-229)', (tester) async {
+      var gagal = true;
+      Konten.aturPemuat(() async {
+        if (gagal) throw StateError('DeferredLoadException');
+      });
+      addTearDown(() async {
+        Konten.aturPemuat(() async {});
+        await Konten.siapkan();
+      });
+      final fungsi = FungsiTryoutPalsu(dataPengerjaan())..belumDimulai = true;
+      await pasangTryout(tester, lokasi: alamatDetail, fungsi: fungsi);
+      await tekanMulai(tester);
+      expect(find.text(Konten.pesanGagal), findsOneWidget);
+      expect(fungsi.mulai, isEmpty);
+
+      final unduhan = Completer<void>();
+      Konten.aturPemuat(() => unduhan.future);
+      await tester.tap(find.text('Coba lagi'));
+      await _beberapaBingkai(tester);
+      expect(find.text('Menyiapkan soal...'), findsOneWidget);
+      expect(fungsi.mulai, isEmpty);
+
+      gagal = false;
+      unduhan.complete();
+      await tester.pumpAndSettle();
+      expect(fungsi.mulai.single.lanjutSaja, isFalse);
+      expect(find.text('Soal nomor 1'), findsOneWidget);
+    });
+
     testWidgets('Lanjutkan tidak membawa izin memulai', (tester) async {
       final fungsi = FungsiTryoutPalsu(dataPengerjaan());
       await pasangTryout(
@@ -750,7 +779,8 @@ void main() {
       await tester.pumpAndSettle();
       repo.tahan!.completeError(galatJaringan);
       await tester.pumpAndSettle();
-      expect(find.textContaining('ditolak server'), findsOneWidget);
+      expect(find.text('Jawaban tryout yang terakhir tidak sempat terkirim karena koneksi terputus.'), findsOneWidget);
+      expect(find.textContaining('simpan ulang'), findsNothing, reason: 'jawaban tryout tidak punya tombol simpan');
       expect(pertanyaan, [true, false]);
     });
 

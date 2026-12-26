@@ -15,15 +15,22 @@ import 'susunan_peringkat.dart' show keteranganPeserta, namaPeserta, teksPoinAdm
 
 /// Dialog "Koreksi poin" satu peserta. Memanggil `koreksiPoin` sendiri dan tetap terbuka bila gagal, supaya admin bisa
 /// mencoba lagi dengan id koreksi yang SAMA (idempoten: tidak menerapkan dua kali bila percobaan pertama sebenarnya sampai).
-/// Mengembalikan hasil server bila berhasil, null bila dibatalkan.
-Future<HasilKoreksi?> tampilkanDialogKoreksi(BuildContext context, {required String programId, required Skor skor, IdentitasPeserta? identitas}) =>
-    showDialog<HasilKoreksi>(context: context, builder: (_) => _DialogKoreksi(programId: programId, skor: skor, identitas: identitas));
+/// Mengembalikan hasil server bila berhasil, null bila dibatalkan. [padaGagal] dipanggil setiap kali kirimannya gagal: bila
+/// jawabannya yang hilang, koreksinya mungkin sudah tersimpan walau dialognya lalu dibatalkan.
+Future<HasilKoreksi?> tampilkanDialogKoreksi(
+  BuildContext context, {
+  required String programId,
+  required Skor skor,
+  required void Function(GalatBimbel galat) padaGagal,
+  IdentitasPeserta? identitas,
+}) => showDialog<HasilKoreksi>(context: context, builder: (_) => _DialogKoreksi(programId: programId, skor: skor, identitas: identitas, padaGagal: padaGagal));
 
 class _DialogKoreksi extends ConsumerStatefulWidget {
-  const _DialogKoreksi({required this.programId, required this.skor, required this.identitas});
+  const _DialogKoreksi({required this.programId, required this.skor, required this.identitas, required this.padaGagal});
 
   final String programId;
   final Skor skor;
+  final void Function(GalatBimbel galat) padaGagal;
 
   /// Null: yang tampil nama di papannya saja.
   final IdentitasPeserta? identitas;
@@ -39,9 +46,9 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
   bool _sibuk = false;
   String? _galatKirim;
 
-  /// Id koreksi percobaan terakhir dan isi yang dikirim bersamanya. Dipakai ulang hanya bila isinya sama.
+  /// Id koreksi untuk semua percobaan di dialog ini, juga bila isinya diubah: kiriman yang jawabannya hilang mungkin sudah
+  /// tersimpan, dan hanya dengan id yang sama server bisa menolak menambahkannya sebagai koreksi kedua.
   String? _id;
-  ({int delta, String alasan})? _terakhir;
 
   @override
   void dispose() {
@@ -79,10 +86,7 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
     if (_galatDelta != null || _galatAlasan != null) return;
     final delta = _nilaiDelta!;
     final alasan = _alasan.text.trim();
-    final sama = _terakhir != null && _terakhir!.delta == delta && _terakhir!.alasan == alasan;
-    final id = sama && _id != null ? _id! : ref.read(pembuatIdKoreksiProvider)();
-    _id = id;
-    _terakhir = (delta: delta, alasan: alasan);
+    final id = _id ??= ref.read(pembuatIdKoreksiProvider)();
     setState(() {
       _sibuk = true;
       _galatKirim = null;
@@ -97,14 +101,28 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
       );
       if (mounted) Navigator.pop(context, hasil);
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _sibuk = false;
-          _galatKirim = GalatBimbel.dari(e).pesan;
-        });
-      }
+      final galat = GalatBimbel.dari(e);
+      widget.padaGagal(galat);
+      if (!mounted) return;
+      // Id ini sudah tersimpan dengan isi lain: kiriman sebelumnya sampai. Simpan berikutnya koreksi tersendiri.
+      final sudahAda = galat.kode == 'already-exists';
+      setState(() {
+        _sibuk = false;
+        if (sudahAda) _id = null;
+        _galatKirim = sudahAda
+            ? _pesanSudahAda
+            : galat.jawabanHilang
+            ? '${galat.pesan} $_pesanMungkinTersimpan'
+            : galat.pesan;
+      });
     }
   }
+
+  static const String _pesanMungkinTersimpan =
+      'Koreksi ini mungkin sudah tersimpan. Tekan Simpan koreksi lagi untuk memastikannya: poinnya tidak akan berubah dua kali.';
+  static const String _pesanSudahAda =
+      'Koreksi yang tadi dikirim ternyata sudah tersimpan, jadi isian ini belum dikirim. Tekan Batal untuk melihat poin terbarunya, atau '
+      'tekan Simpan koreksi bila ini memang koreksi tambahan.';
 
   @override
   Widget build(BuildContext context) {

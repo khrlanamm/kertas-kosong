@@ -10,6 +10,7 @@ import '../../../data/providers.dart' show authProvider, penggunaProvider;
 import '../../../layanan/batas_tulis.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_bank.dart';
+import '../../../rute_bimbel/buka_halaman.dart' show tungguTeratas;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
@@ -46,6 +47,9 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
   /// Simpanannya menunggu koneksi. Formulirnya tetap terkunci ([_sibuk]), tetapi halamannya boleh ditinggalkan.
   bool _tertunda = false;
   String? _mapel;
+
+  /// Isi terakhir soal ini. Dipakai bila soalnya dihapus selagi masih ada isian yang belum disimpan.
+  SoalBank? _terakhir;
   late final PenandaSuntingan _penanda;
 
   bool get _baru => widget.soalId == 'baru';
@@ -149,6 +153,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       return;
     }
     if (ajukan) {
+      final kontrol = _kontrol;
       final ya = await konfirmasi(
         context,
         judul: 'Ajukan soal ini?',
@@ -158,6 +163,16 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         ya: 'Ajukan',
       );
       if (!ya || !mounted) return;
+      // Pertanyaannya bisa lama tidak dijawab, dan [butir] dibuat sebelum itu.
+      final kini = lama == null ? null : ref.read(bankSoalSayaProvider).value?.where((s) => s.id == lama.id).firstOrNull;
+      if (lama != null && kini == null) {
+        tampilkanPesan(context, 'Soal ini sudah dihapus, jadi tidak bisa diajukan.', galat: true);
+        return;
+      }
+      if (!identical(kontrol, _kontrol) || (kini != null && _usang(kini))) {
+        tampilkanPesan(context, 'Soal ini baru saja diubah di tempat lain. Periksa isinya dulu, lalu ajukan lagi.', galat: true);
+        return;
+      }
     }
     setState(() => _sibuk = true);
     _kontrol.catatKirim(butir);
@@ -178,8 +193,9 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       if (!mounted) return;
       _kontrol.soal.berubah = false;
       _penanda.lepas(this);
+      setState(() => _tertunda = false);
       tampilkanPesan(context, ajukan ? 'Soal diajukan ke panitia.' : 'Draf tersimpan.');
-      context.go(Rute.soalSaya);
+      if (await tungguTeratas(context) && mounted) context.go(Rute.soalSaya);
     } catch (e) {
       if (!mounted) return;
       final sempatTertunda = _tertunda;
@@ -206,7 +222,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       _kontrol.soal.berubah = false;
       _penanda.lepas(this);
       tampilkanPesan(context, 'Soal dihapus.');
-      context.go(Rute.soalSaya);
+      if (await tungguTeratas(context) && mounted) context.go(Rute.soalSaya);
     } catch (e) {
       if (!mounted) return;
       setState(() => _sibuk = false);
@@ -258,15 +274,18 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
           data: (daftar) {
             if (_baru) return _tampilkan(a, null, contoh: daftar.where((s) => s.id == widget.dari).firstOrNull);
             final lama = daftar.where((s) => s.id == widget.soalId).firstOrNull;
-            if (lama == null) return _rangka(const PesanGalat('Soal tidak ditemukan.'));
-            return _tampilkan(a, lama);
+            if (lama != null) return _tampilkan(a, _terakhir = lama);
+            // Isian yang belum disimpan tidak ikut hilang bersama soalnya.
+            final terakhir = _terakhir;
+            if (terakhir == null || !_kontrol.berubah) return _rangka(const PesanGalat('Soal tidak ditemukan.'));
+            return _tampilkan(a, terakhir, dihapus: !_sibuk);
           },
         );
       },
     );
   }
 
-  Widget _tampilkan(AksesTentor akses, SoalBank? lama, {SoalBank? contoh}) {
+  Widget _tampilkan(AksesTentor akses, SoalBank? lama, {SoalBank? contoh, bool dihapus = false}) {
     if (!_diisi) {
       _diisi = true;
       if (lama == null) {
@@ -283,7 +302,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     final bisaUbah = akses.bisaMenulis && (lama == null || lama.bisaDiubahPenulis);
     // Halamannya mengikuti dokumen selama belum ada isian sendiri.
     if (lama != null && _usang(lama) && (!bisaUbah || !_kontrol.berubah)) _muatUlang(lama);
-    final usang = lama != null && _usang(lama);
+    final usang = lama != null && !dihapus && _usang(lama);
     final mapel = lama?.mapel ?? _mapel;
     final judul = lama == null ? 'Soal baru' : (bisaUbah ? 'Ubah soal' : 'Lihat soal');
 
@@ -322,7 +341,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
               : 'Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.',
         ),
       ],
-      if (lama != null && lama.stimulus != null && akses.bisaMenulis) ...[
+      if (lama != null && !dihapus && lama.stimulus != null && akses.bisaMenulis) ...[
         const SizedBox(height: Jarak.s3),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -350,6 +369,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
           pertahankan: () => _kontrol.pakaiDasar(lama),
         ),
       ],
+      if (dihapus) ...[const SizedBox(height: Jarak.s3), const SpandukSoalDihapus()],
       if (bisaUbah) const SizedBox(height: Jarak.s5),
     ];
 
@@ -414,8 +434,8 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       );
     }
 
-    final bool bisaHapus = lama != null && bisaUbah;
-    final mati = _sibuk || _kontrol.mengunggah || usang;
+    final bool bisaHapus = lama != null && bisaUbah && !dihapus;
+    final mati = _sibuk || _kontrol.mengunggah || usang || dihapus;
     return _rangka(
       isi,
       judul: judul,
@@ -442,7 +462,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
                     children: [
                       if (_sibuk && !_tertunda) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
                       if (_kontrol.mengunggah) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguGambar()),
-                      if (usang) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguVersi()),
+                      if (usang || dihapus) Padding(padding: const EdgeInsets.only(bottom: Jarak.s2), child: TungguVersi(dihapus: dihapus)),
                       Wrap(
                         spacing: Jarak.s3,
                         runSpacing: Jarak.s2,

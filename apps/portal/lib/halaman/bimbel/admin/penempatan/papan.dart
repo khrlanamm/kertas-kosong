@@ -75,6 +75,9 @@ class PapanPenempatan {
   Map<String, SlotPenempatan> _dasar = const {};
   Map<String, SlotPenempatan> _server = const {};
 
+  /// Kiriman terakhir yang jawabannya hilang, sampai diketahui nasibnya ([kirimanTersimpan]) atau ada kiriman lain yang diterima.
+  List<({String slotId, String peran, List<String> uid})> _hilang = const [];
+
   /// Yang tampil di layar, per id slot.
   Map<String, SlotPenempatan> get isi => _isi;
 
@@ -129,12 +132,28 @@ class PapanPenempatan {
   /// Perubahan di [slotIds] sudah diterima server. Isi server yang sudah berbeda dari dasarnya lebih baru daripada kiriman
   /// itu (server menolak kiriman yang dasarnya basi), jadi isi itulah yang dipakai.
   void tersimpan(Iterable<String> slotIds) {
+    _hilang = const [];
     for (final id in slotIds) {
       for (final peran in peranStaf) {
         if (berubah(id, peran) && !bentrok(id, peran)) _server = _ganti(_server, id, peran, isiPeran(_isi[id]!, peran));
         pakaiServer([id], peran);
       }
     }
+  }
+
+  /// Jawaban server untuk [kiriman] tidak sampai: perubahannya mungkin sudah tersimpan.
+  void jawabanHilang(List<({String slotId, String peran, List<String> uid})> kiriman) => _hilang = kiriman;
+
+  /// Kiriman yang jawabannya hilang sudah terlihat di isi server. Benar satu kali per kiriman. Isi itu dari admin ini sendiri, jadi
+  /// sel yang sesudahnya ia ubah lagi tidak dianggap diubah orang lain.
+  bool kirimanTersimpan() {
+    final kiriman = _hilang;
+    if (kiriman.isEmpty || !kiriman.every((k) => _server[k.slotId] != null && samaIsi(isiPeran(_server[k.slotId]!, k.peran), k.uid))) return false;
+    _hilang = const [];
+    for (final k in kiriman) {
+      tetapPakaiIsian([k.slotId], k.peran);
+    }
+    return true;
   }
 
   void buang() {

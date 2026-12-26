@@ -189,7 +189,8 @@ export async function proses(
   if (k.status === "menunggu") {
     ubahPendaftar.diputuskanOleh = null;
     ubahPendaftar.diputuskanPada = null;
-  } else if (statusLama !== k.status || pend.diputuskanPada === undefined || pend.diputuskanPada === null) {
+  } else if (statusLama !== k.status) {
+    // Status tetap (mis. hanya kelasnya yang ditentukan): keputusannya tidak berubah. Yang diterima otomatis tetap tanpa keduanya.
     ubahPendaftar.diputuskanOleh = adminUid;
     ubahPendaftar.diputuskanPada = FieldValue.serverTimestamp();
   }

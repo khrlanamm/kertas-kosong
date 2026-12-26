@@ -303,6 +303,33 @@ describe("sertifikat bimbel: calon, siapkan, tautan, buka, ubah, cabut", () => {
     assert.deepEqual(gB.details.kabar, ["survei-akhir", "survei-susulan"]);
   });
 
+  test("buka: pendaftaran yang tidak lagi diterima tidak ditahan survei, dan lolosnya tidak dicatat (A-203)", async () => {
+    const pid = idBaru("srt-tak-diterima");
+    await semaiProgram(pid);
+    const k = await alur.akun("srt-tak-diterima-1");
+    await semaiPendaftar(pid, k.uid);
+    const kode = kodeDari(await siapkan(pid, [butir(k.uid, 1)]), k.uid);
+    await tautan([{ kode, url: URL_BERKAS }]);
+    await surveiTerbit(pid, "survei-akhir");
+    const ditahan = { alasan: "survei", kabar: ["survei-akhir"] };
+    assert.deepEqual((await galat(buka(k, kode), "failed-precondition", M.GALAT_SURVEI)).details, ditahan);
+
+    // Surveinya hanya bisa diisi anggota yang diterima, jadi tidak boleh menahan sertifikat yang belum dicabut.
+    for (const status of ["menunggu", "ditolak"]) {
+      await gabung(`program/${pid}/pendaftar/${k.uid}`, { status });
+      assert.equal((await galatDari(jawabSurvei(k, pid, "survei-akhir")))?.code, "permission-denied", status);
+      assert.deepEqual(await buka(k, kode), { url: URL_BERKAS }, status);
+      assert.equal((await baca(`sertifikat/${kode}`)).syaratTerpenuhi, null, `${status}: belum mengisi survei, jadi tidak dicatat lolos`);
+    }
+
+    // Diterima lagi: surveinya diminta lagi.
+    await gabung(`program/${pid}/pendaftar/${k.uid}`, { status: "diterima" });
+    assert.deepEqual((await galat(buka(k, kode), "failed-precondition", M.GALAT_SURVEI)).details, ditahan);
+    await jawabSurvei(k, pid, "survei-akhir");
+    assert.deepEqual(await buka(k, kode), { url: URL_BERKAS });
+    assert.ok((await baca(`sertifikat/${kode}`)).syaratTerpenuhi);
+  });
+
   test("ubah: tidak berubah, berubah (verifikasi ikut), dan nomor yang dipakai", async () => {
     const isi = { nomor: "001/KK/AK/2027", nama: "Budi Peserta", peranLabel: "Peserta", keterangan: "Hadir 12 pertemuan", terbit: "2027-05-03" };
     assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi }), { diubah: false });
@@ -310,6 +337,11 @@ describe("sertifikat bimbel: calon, siapkan, tautan, buka, ubah, cabut", () => {
     assert.equal((await baca(`verifikasi/${kodeP}`)).nama, "Budi Santoso");
     assert.equal((await baca(`sertifikat/${kodeP}`)).nama, "Budi Santoso");
     await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nomor: "002/KK/AK/2027" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    // Huruf besar kecil dan spasi tidak membedakan nomor (A-203), kecuali pada nomor miliknya sendiri.
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nomor: "002/kk/ak/ 2027" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nama: "Budi Santoso", nomor: "001/kk/AK/2027" }), { diubah: true });
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nama: "Budi Santoso" }), { diubah: true });
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nama: "   " }), "invalid-argument");
     await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: "ZZZZZZZZZZZZ", ...isi }), "not-found", M.GALAT_SERTIFIKAT_TIDAK_ADA);
   });
 
@@ -621,6 +653,8 @@ describe("sertifikat tambahan: orang yang tidak terdaftar", () => {
     await galat(tambahan(pid, { nomor: S.isiTemplatNomor(TEMPLAT, 1) }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
     await tambahan(pid);
     await galat(tambahan(pid, { nama: "Orang lain" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    await galat(tambahan(pid, { nomor: "045/kk/ak/2027", nama: "Orang lain" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    await galat(tambahan(pid, { nomor: "049/KK/AK/2027", peranLabel: "  " }), "invalid-argument");
     await galat(tambahan(pid, { nomor: "047/KK/AK/2027", uid: "uid-tanpa-profil" }), "not-found", M.GALAT_AKUN_TIDAK_ADA);
     const g = await galat(tambahan(pid, { nomor: "048/KK/AK/2027", setujuTampil: false }), "invalid-argument");
     assert.match(g.message, /setuju namanya tampil/);

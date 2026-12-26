@@ -1,15 +1,19 @@
-import 'package:gpt_markdown/gpt_markdown.dart';
+import 'dart:async';
+
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:val_latex_flutter/val_latex_flutter.dart' show parseLatex;
 
 import '../konfigurasi.dart';
+import '../layanan/bimbel/galat_bimbel.dart';
 import '../tema.dart';
+import '../util/bimbel/suntingan_belum_disimpan.dart' show suntinganBelumDisimpanProvider;
 import '../util/bimbel/tautan.dart' show hostBerbentukAngka;
-import '../util/teks_markdown.dart';
-import '../util/teks_rumus.dart';
-import 'gambar_jaringan.dart';
-import 'rumus_lebar.dart';
+import '../util/periksa_versi.dart' show muatUlangHalaman;
+import 'konten_tampil.dart' deferred as tampil;
+import 'muat_ulang.dart';
 
 /// Aturan keamanan Markdown di [Konten]; satu aturan untuk semua pemakai (soal, pembahasan, deskripsi, materi, panduan).
 ///
@@ -124,14 +128,18 @@ const int barisBantuanMarkdown = 12;
 /// atau `$$x^2 + y^2 = r^2$$` untuk rumus di baris sendiri.
 ///
 /// Aman untuk masukan tak tepercaya: lihat [KebijakanKonten].
-class Konten extends StatelessWidget {
+///
+/// Pengurai Markdown dan rumusnya kira-kira separuh kode portal, sedangkan halaman masuk dan pendaftaran tidak memerlukannya. Karena itu
+/// yang menggambar isinya (konten_tampil.dart) adalah berkas terpisah yang diunduh belakangan ([siapkan]). Selama belum ada, tempatnya
+/// diisi garis abu-abu.
+class Konten extends StatefulWidget {
   const Konten(this.teks, {super.key, this.style, this.bucket, this.soal = false, this.tautanAktif = true});
 
   final String teks;
   final TextStyle? style;
 
   /// Isi soal: pertanyaan, bacaan, pilihan, pernyataan, atau pembahasan. Yang berlaku sebagai format hanya yang ada di dialog Format
-  /// teks soal; tanda lain, misalnya "- 5" dan "2*3*4", tampil apa adanya ([amankanMarkdown]).
+  /// teks soal; tanda lain, misalnya "- 5" dan "2*3*4", tampil apa adanya (`amankanMarkdown`).
   final bool soal;
 
   /// False selama mengerjakan tryout: tautan dan alamat hanya teks. Membukanya memindahkan peserta ke tab lain, yang dicatat pengawasan
@@ -141,168 +149,162 @@ class Konten extends StatelessWidget {
   /// Bucket Storage yang dianggap milik sendiri; bawaan [Konfigurasi.storageBucket]. Diubah hanya di tes.
   final String? bucket;
 
-  /// Pembuka tautan. Bawaan membuka di tab baru (aplikasi luar di luar web); diganti di tes.
-  @visibleForTesting
+  /// Pembuka tautan. Bawaan membuka di tab baru (aplikasi luar di luar web); selain di sini hanya diganti di tes.
   static Future<bool> Function(Uri) pembuka = _bukaDiTabBaru;
 
   static Future<bool> _bukaDiTabBaru(Uri u) => launchUrl(u, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
 
-  /// Dipanggil paketnya dengan alamat apa adanya, juga saat gambar di dalam label tautan diketuk. Gambar itu tidak melewati [_tautan],
-  /// jadi aturannya diperiksa lagi: hanya alamat polos, yang [judul]-nya alamat itu sendiri, yang dinaikkan ke https.
-  static void _bukaTautan(String url, String judul) {
-    final https = KebijakanKonten.keHttps(url);
-    final u = KebijakanKonten.tautanAman(KebijakanKonten.keHttps(judul) == https ? https : url);
-    if (u == null) return;
-    pembuka(u);
-  }
-
-  static String _potong(String s) {
-    if (s.length <= KebijakanKonten.batasPanjang) return s;
-    var akhir = KebijakanKonten.batasPanjang;
-    // Jangan memotong di tengah pasangan surrogate (emoji).
-    final c = s.codeUnitAt(akhir);
-    if (c >= 0xDC00 && c <= 0xDFFF) akhir--;
-    return s.substring(0, akhir);
-  }
-
-  Widget _gambar(BuildContext context, String url, double? lebar, double? tinggi) {
-    final aset = KebijakanKonten.asetSendiri(url);
-    final Widget isi;
-    if (aset != null) {
-      isi = Image.asset(
-        aset,
-        width: lebar,
-        height: tinggi,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stack) => const Text('[Gambar tidak dapat dimuat]'),
-      );
-    } else if (KebijakanKonten.gambarTepercaya(url, bucket: bucket)) {
-      isi = GambarJaringan(url, lebar: lebar, tinggi: tinggi);
-    } else {
-      return _GambarLuar(url: url, bisaDibuka: tautanAktif);
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-      child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 420), child: isi),
-    );
-  }
-
-  InlineSpan _tautan(LinkBuildDetails d) {
-    // Alamat polos terlihat utuh, jadi "www." dan "http://" boleh dinaikkan ke https. Tautan berlabel tidak: labelnya bisa menutupi alamat.
-    final u = KebijakanKonten.tautanAman(d.isAutolink ? KebijakanKonten.keHttps(d.url) : d.url);
-    if (u == null || !tautanAktif) return _tautanMati(d, u?.host ?? KebijakanKonten.alamatTertulis(d.url));
-    final span = d.defaultSpan();
-    // Tautan otomatis sudah menampilkan alamatnya sendiri.
-    if (d.isAutolink) return span;
-    final dasar = d.style;
-    return TextSpan(
-      children: [
-        span,
-        TextSpan(
-          text: ' (${u.host})',
-          style: dasar.copyWith(
-            fontSize: (dasar.fontSize ?? 14) * 0.85,
-            color: Theme.of(d.context).colorScheme.onSurfaceVariant,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Tautan yang tidak bisa dibuka: teks biasa, dengan [alamat] dalam kurung bila labelnya belum memuatnya. TappableTextSpan tanpa onTap
-  /// cukup bagi paketnya dan tidak dibacakan sebagai tautan.
-  InlineSpan _tautanMati(LinkBuildDetails d, String? alamat) {
-    final biasa = d.config.style ?? DefaultTextStyle.of(d.context).style;
-    final tambahan = d.isAutolink || alamat == null || d.label.contains(alamat) ? '' : ' ($alamat)';
-    // Label yang memuat gambar dipertahankan (gambarnya tetap lewat pemeriksaan sendiri); label teks digambar biasa.
-    final adaWidget = d.labelSpans.any((s) => s.toPlainText() != s.toPlainText(includePlaceholders: false));
-    if (adaWidget) {
-      return TappableTextSpan.wrapping(children: [...d.labelSpans, TextSpan(text: tambahan)], style: biasa, mouseCursor: SystemMouseCursors.basic);
-    }
-    return TappableTextSpan(text: '${d.label}$tambahan', style: biasa, mouseCursor: SystemMouseCursors.basic);
-  }
-
-  /// Paket rumus merekam gambar tiap rumus lebih dulu. Di peramban, rekaman yang hanya berisi satu goresan ("\$x\$", "\$1\$")
-  /// sering dibuang saat pemangkasan, jadi simbolnya tidak tampil: pilihan jawaban terlihat kosong. Garis berukuran
-  /// nol menjadikannya selalu dua goresan; ukuran lain, sekecil apa pun, terbaca sebagai titik. Hanya terlihat di peramban,
-  /// tidak di `flutter test`.
+  /// Pemuat ulang halaman untuk tombol di [_GagalDimuat]; diganti di tes.
   @visibleForTesting
-  static String rumusSelaluTampil(String tex) {
-    final aman = amankanRumus(tex);
-    if (aman.trim().isEmpty || aman.trimRight().endsWith(r'\')) return aman;
-    final tampil = '$aman\\rule{0em}{0em}';
-    if (!parseLatex(tampil, options: opsiUrai).hasErrors) return tampil;
-    // Rumus yang gagal diurai dicetak paketnya sebagai teks, jadi yang diserahkan persis yang diketik penulisnya.
-    return parseLatex(aman, options: opsiUrai).hasErrors ? tex : aman;
+  static void Function() pemuatUlang = muatUlangHalaman;
+
+  /// Yang tampil bila bagiannya gagal diunduh. Tab yang sudah melewati banyak rilis tidak menemukan bagiannya lagi (tool/ramping.mjs),
+  /// jadi mencoba lagi saja tidak selalu cukup.
+  static const String pesanGagal =
+      'Bagian ini belum bisa dimuat. Periksa koneksi, lalu coba lagi. Kalau tetap gagal, muat ulang halaman ini.';
+
+  static final ValueNotifier<bool> _siap = ValueNotifier(false);
+  static Future<void>? _pemuatan;
+  static Future<void>? _font;
+  static Future<void> Function() _pemuat = _unduh;
+
+  /// Unduh tampilannya bila belum ada. Aman dipanggil berkali-kali: unduhannya satu, dan yang gagal bisa diulang. Kegagalannya
+  /// [GalatBimbel] dengan [pesanGagal].
+  static Future<void> siapkan() => _siap.value ? Future.value() : _pemuatan ??= _siapkan();
+
+  static Future<void> _siapkan() async {
+    try {
+      await Future<void>.sync(_pemuat);
+      _siap.value = true;
+    } catch (_) {
+      _pemuatan = null;
+      // Bukan `unavailable`: kode itu berarti jawaban server hilang, dan halaman tryout lalu menulis waktunya mungkin sudah berjalan.
+      throw const GalatBimbel(kode: 'unknown', pesan: pesanGagal);
+    }
   }
 
-  static const _gayaMarkdown = GptMarkdownStyleSheet(
-    // Rumus yang lebar dilipat, dikecilkan, atau digeser oleh [rumusSebaris] dan [rumusBlok]. Penggulung bawaan paketnya memotong
-    // goresan di tepi atas rumus.
-    latex: LatexStyle(scrollBlockHorizontally: false),
-    // Kalimat di dalam sel dilipat, jadi semua kolom selalu terlihat.
-    table: TableStyle(borderColor: Warna.garisTegas, headerBackground: Warna.tinta50, overflow: TableOverflow.wrap),
-    // Kepala bawaannya berbahasa Inggris ("Code", "Copy code").
-    codeBlock: CodeBlockStyle(showLanguageLabel: false, showCopyButton: false),
-  );
+  static Future<void> _unduh() => Future.wait<void>([tampil.loadLibrary(), _font ??= _daftarkanFont()]);
+
+  /// Font `\text{...}` di dalam rumus, yang tidak ikut diunduh saat portal dibuka (tool/ramping.mjs). Paket rumus mengingat lebar teks
+  /// sejak pertama kali diukur, jadi fontnya harus sudah ada sebelum rumus pertama digambar.
+  static Future<void> _daftarkanFont() => Future.wait([for (final gaya in const ['regular', 'bold', 'italic', 'bolditalic']) _daftarkanSatu(gaya)]);
+
+  /// Tanpa fontnya rumus tetap terbaca, dengan huruf lain, jadi kegagalannya tidak menahan isi soal.
+  static Future<void> _daftarkanSatu(String gaya) async {
+    try {
+      final berkas = rootBundle.load('packages/val_latex_flutter/fonts/latin-modern/lmroman10-$gaya.otf');
+      await (FontLoader('packages/val_latex_flutter/LatinModernRoman')..addFont(berkas)).load().timeout(const Duration(seconds: 20));
+    } catch (_) {}
+  }
+
+  /// Anggap tampilannya belum diunduh, dan ganti cara mengunduhnya.
+  @visibleForTesting
+  static void aturPemuat(Future<void> Function() pemuat) {
+    _pemuat = pemuat;
+    _pemuatan = null;
+    _siap.value = false;
+  }
+
+  @override
+  State<Konten> createState() => _KontenState();
+}
+
+class _KontenState extends State<Konten> {
+  bool _gagal = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Konten._siap.value) return;
+    Konten._siap.addListener(_perbarui);
+    unawaited(_muat());
+  }
+
+  /// Juga saat unduhannya berhasil dari tempat lain, misalnya "Coba lagi" di bagian lain halaman ini.
+  void _perbarui() => setState(() {});
+
+  @override
+  void dispose() {
+    Konten._siap.removeListener(_perbarui);
+    super.dispose();
+  }
+
+  Future<void> _muat() async {
+    if (_gagal) setState(() => _gagal = false);
+    try {
+      await Konten.siapkan();
+    } catch (_) {
+      if (mounted) setState(() => _gagal = true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final gaya = style ?? Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6);
-    final terpotong = teks.length > KebijakanKonten.batasPanjang;
-    final markdown = GptMarkdown(
-      amankanMarkdown(_potong(teks), soal: soal),
-      style: gaya,
-      useDollarSignsForLatex: true,
-      latexWorkaround: rumusSelaluTampil,
-      inlineLatexBuilder: rumusSebaris,
-      blockLatexBuilder: rumusBlok,
-      styleSheet: _gayaMarkdown,
-      // HTML mentah tidak ditafsirkan: tampil sebagai teks.
-      html: false,
-      autolink: tautanAktif,
-      onLinkTap: tautanAktif ? _bukaTautan : null,
-      inlineLinkBuilder: _tautan,
-      imageBuilder: _gambar,
-    );
-    if (!terpotong) return markdown;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        markdown,
-        const SizedBox(height: Jarak.s2),
-        Text('Teks terlalu panjang, sebagian tidak ditampilkan.', style: Theme.of(context).textTheme.bodySmall),
-      ],
-    );
+    if (Konten._siap.value) {
+      return tampil.KontenTampil(
+        widget.teks,
+        style: widget.style,
+        bucket: widget.bucket,
+        soal: widget.soal,
+        tautanAktif: widget.tautanAktif,
+      );
+    }
+    return _gagal ? _GagalDimuat(ulangi: _muat) : _SelagiDimuat(baris: (widget.teks.length / 60).ceil().clamp(1, 4));
   }
 }
 
-/// Pengganti gambar dari situs luar: pemberitahuan dan, bila [bisaDibuka] dan alamatnya https yang sah, tombol untuk membukanya sendiri.
-class _GambarLuar extends StatelessWidget {
-  const _GambarLuar({required this.url, required this.bisaDibuka});
+/// Garis abu-abu selebar beberapa kata, sebanyak [baris].
+class _SelagiDimuat extends StatelessWidget {
+  const _SelagiDimuat({required this.baris});
 
-  final String url;
-  final bool bisaDibuka;
+  final int baris;
 
   @override
-  Widget build(BuildContext context) {
-    final aman = bisaDibuka ? KebijakanKonten.tautanAman(url) : null;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-      child: Wrap(
+  Widget build(BuildContext context) => Semantics(
+    label: 'Memuat isi',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final lebar in const [240.0, 320.0, 280.0, 160.0].take(baris))
+          Container(
+            width: lebar,
+            height: 12,
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            decoration: const BoxDecoration(color: Warna.tinta100, borderRadius: Sudut.rKecil),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Pengganti isi yang tampilannya gagal diunduh.
+class _GagalDimuat extends ConsumerWidget {
+  const _GagalDimuat({required this.ulangi});
+
+  final VoidCallback ulangi;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text(Konten.pesanGagal),
+      Wrap(
         spacing: Jarak.s2,
-        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Icon(Icons.image_not_supported_outlined, size: 20, color: Warna.teksRedup),
-          const Text('Gambar dari situs luar tidak ditampilkan'),
-          if (aman != null)
-            TextButton(
-              onPressed: () => Konten.pembuka(aman),
-              child: Text('Buka gambar di ${aman.host}'),
+          TextButton(onPressed: ulangi, child: const Text('Coba lagi')),
+          TextButton(
+            onPressed: () => muatUlangPortal(
+              context,
+              ref.read(suntinganBelumDisimpanProvider),
+              lokasi: GoRouter.maybeOf(context)?.state.uri.path,
+              muatUlang: Konten.pemuatUlang,
             ),
+            child: const Text('Muat ulang'),
+          ),
         ],
       ),
-    );
-  }
+    ],
+  );
 }

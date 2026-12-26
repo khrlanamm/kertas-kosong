@@ -7,6 +7,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/model_sertifikat.dart';
+import 'package:portal/data/bimbel/providers_kabar.dart' show menitKabarProvider;
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart' show penggunaProvider;
 import 'package:portal/halaman/bimbel/sertifikat/halaman_sertifikat.dart';
@@ -70,10 +71,10 @@ Sertifikat _sertifikat({
   dibuat: DateTime.utc(2027, 5, 3, 3),
 );
 
-Kabar _survei({String id = 's1', DateTime? sampai, bool popup = false}) => Kabar(
+Kabar _survei({String id = 's1', String judul = 'Survei akhir program', DateTime? sampai, bool popup = false}) => Kabar(
   id: id,
   programId: idProgramContoh,
-  judul: 'Survei akhir program',
+  judul: judul,
   isi: 'Bantu kami memperbaiki program.',
   jenis: JenisKabar.formulir,
   popup: popup,
@@ -110,7 +111,7 @@ const Verifikasi _verifikasiSurat = Verifikasi(
   penandaTangan: 'Gloria Excelcise Muhamad, S.Psi. (Ketua Komunitas Kertas Kosong)',
 );
 
-typedef _Hasil = ({GoRouter router, FakeRepoSertifikat sertifikat, FakeFungsiBimbel fungsi, List<String> dibuka});
+typedef _Hasil = ({GoRouter router, FakeRepoSertifikat sertifikat, FakeFungsiBimbel fungsi, List<String> dibuka, FakeRepoBimbel repo});
 
 Future<_Hasil> _pasang(
   WidgetTester tester, {
@@ -124,6 +125,7 @@ Future<_Hasil> _pasang(
   bool masuk = true,
   bool penjaga = false,
   FakeFungsiBimbel? fungsi,
+  ValueNotifier<DateTime>? menit,
   double lebar = 390,
   double tinggi = 844,
   double skala = 1.0,
@@ -167,6 +169,13 @@ Future<_Hasil> _pasang(
           sertifikat: sertifikat,
         ),
         penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(masuk ? penggunaKabar : null)),
+        // Menit berjalan yang bisa dimajukan tes.
+        if (menit != null)
+          menitKabarProvider.overrideWith((ref) {
+            menit.addListener(ref.invalidateSelf);
+            ref.onDispose(() => menit.removeListener(ref.invalidateSelf));
+            return menit.value;
+          }),
         pembukaTautanProvider.overrideWithValue((url) async {
           dibuka.add(url);
           return true;
@@ -186,7 +195,7 @@ Future<_Hasil> _pasang(
     ),
   );
   await tester.pumpAndSettle();
-  return (router: router, sertifikat: sertifikat, fungsi: f, dibuka: dibuka);
+  return (router: router, sertifikat: sertifikat, fungsi: f, dibuka: dibuka, repo: repo);
 }
 
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
@@ -264,11 +273,57 @@ void main() {
       expect(_aktif(tester, 'Buka sertifikat'), isTrue);
     });
 
-    testWidgets('survei sudah ditutup sebelum diisi: diberi tahu untuk menghubungi panitia', (tester) async {
-      await _pasang(tester, saya: [_sertifikat()], kabar: [_survei(sampai: DateTime.utc(2027, 3, 25, 12))]);
-      await _ketuk(tester, _tombol('Isi survei dulu'));
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text(pesanSurveiDitutup), findsOneWidget);
+    group('survei syarat yang sudah lewat waktu selesai (A-203)', () {
+      final kemarin = DateTime.utc(2027, 3, 25, 12);
+      String tertutup(String judul) =>
+          'Survei $judul sudah ditutup sebelum kamu mengisinya, jadi sertifikat ini belum bisa dibuka. Hubungi panitia supaya surveinya dibuka lagi.';
+
+      testWidgets('kartunya menyebut surveinya dan panitia, tanpa tombol; tombolnya kembali bila waktunya diperpanjang', (tester) async {
+        final h = await _pasang(tester, saya: [_sertifikat()], kabar: [_survei(sampai: kemarin)]);
+        expect(find.text(tertutup('"Survei akhir program"')), findsOneWidget);
+        expect(find.text('Isi survei dulu'), findsNothing);
+        expect(find.text('Buka sertifikat'), findsNothing);
+        expect(find.textContaining(pesanSertifikatSurvei), findsNothing);
+
+        h.repo.isiKabarProgram(idProgramContoh, [_survei(sampai: DateTime.utc(2027, 12, 1))]);
+        await tester.pumpAndSettle();
+        expect(_aktif(tester, 'Isi survei dulu'), isTrue);
+        expect(find.textContaining('sudah ditutup'), findsNothing);
+      });
+
+      testWidgets('satu masih dibuka, dua sudah ditutup: yang dibuka tetap bisa diisi, dan sesudahnya tidak disuruh membuka sertifikat', (tester) async {
+        final f = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': true, 'diperbaruiMs': 1809396000000}, aksi: Kontrak.aksiKelolaKabarJawab);
+        await _pasang(
+          tester,
+          saya: [_sertifikat()],
+          kabar: [
+            _survei(),
+            _survei(id: 's2', judul: 'Survei tentor', sampai: kemarin),
+            _survei(id: 's3', judul: 'Survei fasilitas', sampai: kemarin),
+          ],
+          fungsi: f,
+        );
+        expect(find.textContaining('"Survei tentor"'), findsOneWidget);
+        expect(find.textContaining('"Survei fasilitas"'), findsOneWidget);
+        await _ketuk(tester, _tombol('Isi survei dulu'));
+        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'Bagus');
+        await tester.tap(find.text('Kirim jawaban'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Terima kasih sudah mengisi survei.'), findsOneWidget);
+        expect(find.textContaining('Sekarang tekan'), findsNothing);
+      });
+
+      testWidgets('waktu selesainya lewat selagi halaman terbuka: kartunya berubah sendiri', (tester) async {
+        final menit = ValueNotifier(sekarangKabar);
+        addTearDown(menit.dispose);
+        await _pasang(tester, saya: [_sertifikat()], kabar: [_survei(sampai: sekarangKabar.add(const Duration(minutes: 5)))], menit: menit);
+        expect(find.text('Isi survei dulu'), findsOneWidget);
+        menit.value = sekarangKabar.add(const Duration(minutes: 5));
+        await tester.pumpAndSettle();
+        expect(find.text('Isi survei dulu'), findsNothing);
+        expect(find.text(tertutup('"Survei akhir program"')), findsOneWidget);
+      });
     });
 
     testWidgets('kunci lain: sakelar program mati atau belum diatur, berkas belum ada, dan sertifikat dicabut', (tester) async {

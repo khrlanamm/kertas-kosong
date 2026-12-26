@@ -287,6 +287,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       _mulaiUlangKe = 0;
     });
     try {
+      // Sebelum waktunya dimulai: pembaca rumus mungkin masih harus diunduh, dan tanpa itu soalnya tidak tampil.
+      await Konten.siapkan();
+      if (!mounted) return;
       final data = await _mulaiDenganUlang();
       if (!mounted) return;
       if (data.status == 'waktuHabis') {

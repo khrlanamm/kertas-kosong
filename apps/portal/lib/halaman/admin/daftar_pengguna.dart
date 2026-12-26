@@ -15,6 +15,7 @@ import '../../tema.dart';
 import '../../util/admin/data_pengguna.dart';
 import '../../util/admin/ekspor_pengguna.dart';
 import '../../util/profil.dart' show instansi, labelJenjang;
+import '../../util/waktu.dart' show formatJam;
 import '../../widget/bilah_atas.dart';
 import '../../widget/saringan.dart';
 import '../../widget/spanduk.dart';
@@ -170,7 +171,26 @@ class _HalamanDaftarPenggunaState extends ConsumerState<HalamanDaftarPengguna> {
             spacing: Jarak.s2,
             runSpacing: Jarak.s2,
             children: [
-              RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Jarak.s2,
+                children: [
+                  RingkasanSaring(tampil: hasil.length, total: daftar.length, satuan: 'pengguna'),
+                  if (ref.watch(waktuBacaPendaftaranProvider) case final dibaca?)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('Pendaftaran dibaca pukul ${formatJam(dibaca)}.', style: Theme.of(context).textTheme.bodySmall),
+                        TextButton.icon(
+                          key: const ValueKey('muat-ulang-pendaftaran'),
+                          onPressed: () => ref.invalidate(semuaPendaftaranAdminProvider),
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text('Muat ulang'),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
               FilledButton.tonalIcon(
                 key: const ValueKey('ekspor-pengguna'),
                 // Tanpa daftar program atau pendaftaran, lembar Pendaftaran akan kosong tanpa penjelasan.

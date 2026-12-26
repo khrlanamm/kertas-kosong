@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
+import '../../rute_bimbel/buka_halaman.dart' show tungguTeratas;
 import '../../rute_bimbel/rute_path.dart';
 import '../../rute_bimbel/tentukan_redirect.dart' show layak;
 import '../../tema.dart';
@@ -76,6 +79,11 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
   /// selain itu buka [ke].
   void _kembaliKe(String ke) => context.canPop() ? context.pop() : context.go(ke);
 
+  /// [_kembaliKe] sesudah profilnya tersimpan, tanpa menutup halaman yang sementara itu dibuka di atasnya.
+  Future<void> _kembaliTersimpan(String ke) async {
+    if (await tungguTeratas(context) && mounted) _kembaliKe(ke);
+  }
+
   void _kembali() => context.canPop() ? context.pop() : context.go(_ke ?? Rute.beranda);
 
   @override
@@ -134,7 +142,7 @@ class _HalamanProfilState extends ConsumerState<HalamanProfil> {
                           awal: p,
                           tombol: 'Simpan perubahan',
                           validasiAwal: ke != null,
-                          onTersimpan: ke == null ? null : () => _kembaliKe(ke),
+                          onTersimpan: ke == null ? null : () => unawaited(_kembaliTersimpan(ke)),
                           onBerubah: _aturBerubah,
                         ),
                       ),

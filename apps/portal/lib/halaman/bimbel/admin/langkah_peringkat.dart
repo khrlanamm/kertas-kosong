@@ -65,9 +65,12 @@ class _LangkahPeringkatState extends ConsumerState<LangkahPeringkat> {
 
   Future<void> _koreksi(Skor skor) async {
     final identitas = ref.read(identitasPesertaProvider(widget.programId))[skor.uid];
-    final hasil = await tampilkanDialogKoreksi(context, programId: widget.programId, skor: skor, identitas: identitas);
-    if (hasil == null || !mounted) return;
-    _segarkan();
+    final gagal = <GalatBimbel>[];
+    final hasil = await tampilkanDialogKoreksi(context, programId: widget.programId, skor: skor, identitas: identitas, padaGagal: gagal.add);
+    if (!mounted) return;
+    // Kiriman yang gagal bisa jadi sudah tersimpan: papannya dibaca ulang juga bila dialognya dibatalkan sesudah itu.
+    if (hasil != null || gagal.isNotEmpty) _segarkan();
+    if (hasil == null) return;
     final sekarang = 'Poin ${namaPeserta(skor, identitas)} sekarang ${teksPoinAdmin(hasil.poin)}.';
     tampilkanPesan(context, hasil.sudah ? 'Koreksi ini sudah pernah diterapkan. $sekarang' : 'Koreksi disimpan. $sekarang');
   }

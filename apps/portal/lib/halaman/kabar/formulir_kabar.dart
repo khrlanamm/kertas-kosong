@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonEncode;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -170,6 +171,9 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   /// Pertanyaannya berubah selagi dialog terbuka.
   bool _diubahPanitia = false;
 
+  /// Jawaban lain tersimpan selagi isian di sini sudah diubah; mengirimnya mengganti jawaban itu.
+  bool _dijawabLain = false;
+
   /// Kabarnya tidak terlihat lagi: ditarik, dihapus, atau orangnya keluar dari sasaran.
   bool _ditarik = false;
 
@@ -210,19 +214,59 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     }
   }
 
-  /// Ikuti [keadaan] kabar terbaru; null (sedang dimuat atau gagal) diabaikan. Isian di layar tidak pernah dibuang.
-  void _ikuti(KeadaanKabar? keadaan) {
-    if (keadaan == null) return;
+  /// Ikuti [keadaan] kabar terbaru; null (sedang dimuat atau gagal) diabaikan. Isian yang sudah diubah di layar tidak pernah dibuang.
+  /// Mengembalikan benar bila jawaban yang baru tersimpan sama dengan isian di layar.
+  bool _ikuti(KeadaanKabar? keadaan) {
+    if (keadaan == null) return false;
     final baru = keadaan.butir.where((b) => b.kabar.kunciBacaan == _kabar.kunciBacaan).firstOrNull;
     _ditarik = baru == null;
-    if (baru == null) return;
-    final berubah = !formulirSama(baru.kabar.formulir, _kabar.formulir);
+    if (baru == null) return false;
+    final berubah = !pertanyaanSama(baru.kabar.formulir, _kabar.formulir);
+    final lama = _butir.jawaban;
+    final tersimpan = baru.jawaban;
+    final formulir = baru.kabar.formulir ?? const FormulirKabar();
+    final jawabanBaru = tersimpan != null && (lama == null || _isiJawaban(formulir, lama) != _isiJawaban(formulir, tersimpan));
+    if (jawabanBaru && !_kotor) {
+      for (final e in _teks.entries) {
+        e.value.text = tersimpan.isian[e.key]?.teks ?? '';
+      }
+      _pilihan.clear();
+    }
     _terapkan(baru);
-    if (!berubah) return;
-    _diubahPanitia = true;
-    _galatKirim = null;
-    if (_dicoba) _galat = galatIsianKabar(_formulir, teks: _isiTeks, pilihan: _pilihan, berkasAda: _berkasAda);
+    final cocok = jawabanBaru && _samaDenganTersimpan(tersimpan);
+    if (cocok) {
+      // Isian di layar sudah tersimpan, mis. kiriman tadi yang jawaban servernya hilang.
+      _berkasBaru.clear();
+      _dijawabLain = false;
+      _galatKirim = null;
+      _kotor = false;
+      laporIsian(false);
+    } else if (jawabanBaru) {
+      _dijawabLain = true;
+    }
+    if (berubah) {
+      _diubahPanitia = !_formulir.konfirmasiSaja;
+      _galatKirim = null;
+      if (_dicoba) _galat = galatIsianKabar(_formulir, teks: _isiTeks, pilihan: _pilihan, berkasAda: _berkasAda);
+    }
+    return cocok;
   }
+
+  /// Teks dan pilihan sebagai satu teks yang bisa dibandingkan, disusun seperti yang dikirim ke server.
+  static String _isiIsian(FormulirKabar f, Map<String, String> teks, Map<String, List<String>> pilihan) {
+    final isi = isianKirimKabar(f, teks: teks, pilihan: pilihan);
+    return jsonEncode([isi.teks, isi.pilihan]);
+  }
+
+  static String _isiJawaban(FormulirKabar f, JawabanKabar j) => _isiIsian(
+    f,
+    {for (final e in j.isian.entries) e.key: ?e.value.teks},
+    {for (final e in j.isian.entries) e.key: ?e.value.pilihan},
+  );
+
+  bool _samaDenganTersimpan(JawabanKabar j) =>
+      _isiIsian(_formulir, _isiTeks, _pilihan) == _isiJawaban(_formulir, j) &&
+      _berkasBaru.entries.every((e) => _berkasTersimpan[e.key]?.ukuran == e.value.bytes.length);
 
   @override
   void dispose() {
@@ -342,11 +386,12 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
       tutupIsian(HasilFormulirKabar.terkirim);
     } catch (e) {
       if (!mounted) return;
+      final galat = GalatBimbel.dari(e);
       setState(() {
         _sibuk = false;
         // Perubahan selama pengiriman ditahan sampai di sini; bisa jadi itu sebab penolakannya.
-        _ikuti(ref.read(keadaanKabarProvider).value);
-        _galatKirim = GalatBimbel.dari(e).pesan;
+        final tersimpan = _ikuti(ref.read(keadaanKabarProvider).value);
+        _galatKirim = tersimpan && galat.jawabanHilang ? null : galat.pesan;
       });
     }
   }
@@ -392,7 +437,17 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
                 padding: const EdgeInsets.only(bottom: Jarak.s3),
                 child: Text('Dibuka sampai ${formatTanggalJam(sampai)}.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
               ),
-            if (_butir.sudahDiisi)
+            if (_dijawabLain)
+              const Padding(
+                padding: EdgeInsets.only(bottom: Jarak.s3),
+                child: Spanduk(
+                  nada: Nada.peringatan,
+                  pesan: 'Jawaban lain untuk formulir ini sudah tersimpan, mungkin dari perangkat atau tab lain. Isian di bawah belum terkirim, dan akan '
+                      'menggantikannya.',
+                  umumkan: true,
+                ),
+              )
+            else if (_butir.sudahDiisi)
               Padding(
                 padding: const EdgeInsets.only(bottom: Jarak.s3),
                 child: belum > 0

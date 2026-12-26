@@ -5,20 +5,20 @@
  * sama); tidak dicabut; program membuka sertifikat (`program.sertifikat.terbuka`, atau programnya sudah dihapus); tautan
  * berkas ada; gerbang survei. Gerbang survei lolos bila `syaratTerpenuhi` sudah tercatat, program tidak ada atau sedang
  * dihapus, `program.dataDihapus` terisi, atau semua formulir terbit ber-`syaratSertifikat` yang menyasar orang ini sudah
- * dijawab. Lolos pertama kali dicatat lengket di `syaratTerpenuhi`. Pemegang sertifikat seminar yang catatan hadirnya sudah
- * dihapus tidak bisa mengisi survei itu (`syaratBerlaku`), jadi surveinya tidak menahan sertifikatnya dan lolosnya tidak
- * dicatat (A-217).
+ * dijawab. Lolos pertama kali dicatat lengket di `syaratTerpenuhi`. Survei yang tidak bisa diisi pemegangnya tidak menahan
+ * sertifikatnya, dan lolosnya tidak dicatat: pemegang sertifikat seminar yang catatan hadirnya sudah dihapus (`syaratBerlaku`,
+ * A-217), dan pemegang yang pendaftarannya tidak lagi diterima (A-203). Membatalkan sertifikat adalah tugas `sertifikatCabut`.
  */
 import { FieldValue, getFirestore, type DocumentData } from "firebase-admin/firestore";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { wajibMasuk } from "../../akses.js";
-import { idJawaban, syaratBerlaku } from "../kabar/murni.js";
+import { anggotaDariPendaftar, idJawaban, syaratBerlaku } from "../kabar/murni.js";
 import { jalankanTransaksi } from "../kaskadeUid.js";
 import { refPendaftar } from "../pendaftar/umum.js";
 import { refProgram } from "../program/umum.js";
 import { BATAS, CALLABLE, KOLEKSI, periksaMasukan, type KeluaranSertifikatBuka, type MasukanSertifikatBuka } from "../skema.js";
 import { refBerkasSertifikat, refSertifikat } from "./admin.js";
-import { anggotaSertifikat, GALAT_SURVEI, kabarSyarat, periksaBuka, surveiDilewati } from "./murni.js";
+import { GALAT_SURVEI, kabarSyarat, periksaBuka, surveiDilewati } from "./murni.js";
 
 export async function sertifikatBuka(req: CallableRequest): Promise<unknown> {
   const uid = wajibMasuk(req);
@@ -51,21 +51,25 @@ export async function sertifikatBuka(req: CallableRequest): Promise<unknown> {
       refProgram(db, pid).collection(KOLEKSI.kabar).where("formulir.syaratSertifikat", "==", true).limit(BATAS.limitKabar).get(),
     ]);
     const pendaftar = snapPendaftar.exists ? snapPendaftar.data() : undefined;
-    const anggota = anggotaSertifikat(pendaftar, s);
-    const kabar = snapKabar.docs.map((d) => ({ id: d.id, data: d.data() }));
-    const sekarang = Date.now();
-    const syarat = kabarSyarat(kabar.filter((k) => syaratBerlaku(k.data, pendaftar)), anggota, sekarang);
-    surveiTidakBerlaku = kabarSyarat(kabar, anggota, sekarang).length > syarat.length;
-    if (syarat.length > 0) {
-      const jawaban = await db.getAll(...syarat.map((id) => refProgram(db, pid).collection(KOLEKSI.jawaban).doc(idJawaban(id, uid))));
-      const belum = syarat.filter((_, i) => !jawaban[i]?.exists);
-      if (belum.length > 0) throw new HttpsError("failed-precondition", GALAT_SURVEI, { alasan: "survei", kabar: belum });
+    const anggota = anggotaDariPendaftar(pendaftar);
+    if (anggota === null) {
+      surveiTidakBerlaku = true;
+    } else {
+      const kabar = snapKabar.docs.map((d) => ({ id: d.id, data: d.data() }));
+      const sekarang = Date.now();
+      const syarat = kabarSyarat(kabar.filter((k) => syaratBerlaku(k.data, pendaftar)), anggota, sekarang);
+      surveiTidakBerlaku = kabarSyarat(kabar, anggota, sekarang).length > syarat.length;
+      if (syarat.length > 0) {
+        const jawaban = await db.getAll(...syarat.map((id) => refProgram(db, pid).collection(KOLEKSI.jawaban).doc(idJawaban(id, uid))));
+        const belum = syarat.filter((_, i) => !jawaban[i]?.exists);
+        if (belum.length > 0) throw new HttpsError("failed-precondition", GALAT_SURVEI, { alasan: "survei", kabar: belum });
+      }
     }
   }
 
   // Catat lolos gerbang (lengket), hanya bila belum tercatat dan sertifikatnya masih milik pemanggil. Sertifikat tambahan
-  // tidak punya gerbang survei (A-156), jadi tidak dicatat: admin tidak melihat "Survei lolos" untuknya. Survei yang tidak
-  // berlaku karena catatan hadirnya tidak ada juga tidak dicatat, supaya diminta lagi begitu orangnya tercatat hadir.
+  // tidak punya gerbang survei (A-156), jadi tidak dicatat: admin tidak melihat "Sudah dibuka" untuknya. Survei yang tidak
+  // bisa diisi orangnya juga tidak dicatat, supaya diminta lagi begitu orangnya tercatat hadir atau diterima lagi.
   if (s.tambahan !== true && !surveiTidakBerlaku && (s.syaratTerpenuhi === null || s.syaratTerpenuhi === undefined)) {
     await jalankanTransaksi(db, async (tx) => {
       const ulang = await tx.get(refSert);

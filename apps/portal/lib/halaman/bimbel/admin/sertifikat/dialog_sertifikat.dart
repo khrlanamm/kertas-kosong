@@ -5,6 +5,8 @@ import '../../../../data/bimbel/model_sertifikat.dart';
 import '../../../../tema.dart';
 import '../../../../util/bimbel/sertifikat.dart';
 import '../../../../util/bimbel/tautan.dart' show tautanHttps;
+import '../../../../widget/spanduk.dart';
+import '../../../../widget/umum.dart' show IsiDialogBergulir;
 import '../widget_program.dart' show TombolTanggal, pilihTanggalWib;
 
 /// Hasil [bukaDialogIsiSertifikat]: isian baru, tanggal terbit (null bila tidak ditanyakan), dan tautan berkas (kosong =
@@ -13,6 +15,9 @@ typedef HasilIsiSertifikat = ({IsiSertifikat isi, String? terbit, String? url});
 
 /// Dialog ubah satu isian sertifikat: nomor, nama, peran, dan keterangan; untuk sertifikat yang sudah disiapkan juga
 /// tanggal terbit ([terbit]) dan tautan berkas ([url]). Null bila dibatalkan.
+///
+/// [nomorDipakai]: [kunciNomorSertifikat] semua nomor lain di program ini; nomor itu ditandai di kolomnya dan tidak bisa disimpan.
+/// [galat]: pesan penolakan server untuk isian ini, saat dialognya dibuka lagi.
 Future<HasilIsiSertifikat?> bukaDialogIsiSertifikat(
   BuildContext context, {
   required IsiSertifikat awal,
@@ -20,20 +25,40 @@ Future<HasilIsiSertifikat?> bukaDialogIsiSertifikat(
   String? terbit,
   String? url,
   bool denganTautan = false,
+  Set<String> nomorDipakai = const {},
+  String? galat,
 }) => showDialog<HasilIsiSertifikat>(
   context: context,
   barrierDismissible: false,
-  builder: (context) => _DialogIsiSertifikat(awal: awal, judul: judul, terbit: terbit, url: url, denganTautan: denganTautan),
+  builder: (context) => _DialogIsiSertifikat(
+    awal: awal,
+    judul: judul,
+    terbit: terbit,
+    url: url,
+    denganTautan: denganTautan,
+    nomorDipakai: nomorDipakai,
+    galat: galat,
+  ),
 );
 
 class _DialogIsiSertifikat extends StatefulWidget {
-  const _DialogIsiSertifikat({required this.awal, required this.judul, this.terbit, this.url, this.denganTautan = false});
+  const _DialogIsiSertifikat({
+    required this.awal,
+    required this.judul,
+    required this.terbit,
+    required this.url,
+    required this.denganTautan,
+    required this.nomorDipakai,
+    required this.galat,
+  });
 
   final IsiSertifikat awal;
   final String judul;
   final String? terbit;
   final String? url;
   final bool denganTautan;
+  final Set<String> nomorDipakai;
+  final String? galat;
 
   @override
   State<_DialogIsiSertifikat> createState() => _DialogIsiSertifikatState();
@@ -46,6 +71,7 @@ class _DialogIsiSertifikatState extends State<_DialogIsiSertifikat> {
   late final TextEditingController _keterangan = TextEditingController(text: widget.awal.keterangan);
   late final TextEditingController _url = TextEditingController(text: widget.url ?? '');
   late String? _terbit = widget.terbit;
+  late String? _galat = widget.galat;
   bool _dicoba = false;
 
   @override
@@ -69,9 +95,14 @@ class _DialogIsiSertifikatState extends State<_DialogIsiSertifikat> {
     return 'Tautan harus diawali https:// tanpa spasi, paling panjang ${Kontrak.batasTautanMaks} karakter.';
   }
 
+  bool get _nomorDipakai => widget.nomorDipakai.contains(kunciNomorSertifikat(_nomor.text));
+
   void _simpan() {
-    setState(() => _dicoba = true);
-    if (galatIsiSertifikat(_isi) != null || _galatUrl != null) return;
+    setState(() {
+      _dicoba = true;
+      _galat = null;
+    });
+    if (galatIsiSertifikat(_isi) != null || _nomorDipakai || _galatUrl != null) return;
     Navigator.of(context).pop((isi: _isi, terbit: _terbit, url: widget.denganTautan ? _url.text.trim() : null));
   }
 
@@ -80,10 +111,10 @@ class _DialogIsiSertifikatState extends State<_DialogIsiSertifikat> {
     final isi = _isi;
     String? galat(bool salah, String pesan) => _dicoba && salah ? pesan : null;
     return AlertDialog(
-      scrollable: true,
       title: Text(widget.judul),
-      content: SizedBox(
-        width: 460,
+      content: IsiDialogBergulir(
+        lebar: 460,
+        galat: _galat,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,7 +123,11 @@ class _DialogIsiSertifikatState extends State<_DialogIsiSertifikat> {
               controller: _nomor,
               maxLength: Kontrak.batasSertifikatNomorMaks,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: 'Nomor', errorText: galat(!nomorSertifikatSah(isi.nomor), pesanNomorSertifikat), errorMaxLines: 3),
+              decoration: InputDecoration(
+                labelText: 'Nomor',
+                errorText: _nomorDipakai ? pesanNomorDipakai : galat(!nomorSertifikatSah(isi.nomor), pesanNomorSertifikat),
+                errorMaxLines: 3,
+              ),
             ),
             const SizedBox(height: Jarak.s2),
             TextField(
@@ -160,22 +195,29 @@ class _DialogIsiSertifikatState extends State<_DialogIsiSertifikat> {
   }
 }
 
-/// Dialog alasan pencabutan (5..200 karakter). Null bila dibatalkan.
-Future<String?> bukaDialogCabutSertifikat(BuildContext context, SertifikatAdmin s, {String? sekolah}) =>
-    showDialog<String>(context: context, builder: (context) => _DialogCabut(sertifikat: s, sekolah: sekolah));
+/// Dialog alasan pencabutan (5..200 karakter). Null bila dibatalkan. [awal] dan [galat]: alasan yang tadi ditolak server beserta
+/// pesannya.
+Future<String?> bukaDialogCabutSertifikat(BuildContext context, SertifikatAdmin s, {String? sekolah, String awal = '', String? galat}) => showDialog<String>(
+  context: context,
+  barrierDismissible: false,
+  builder: (context) => _DialogCabut(sertifikat: s, sekolah: sekolah, awal: awal, galat: galat),
+);
 
 class _DialogCabut extends StatefulWidget {
-  const _DialogCabut({required this.sertifikat, this.sekolah});
+  const _DialogCabut({required this.sertifikat, required this.sekolah, required this.awal, required this.galat});
 
   final SertifikatAdmin sertifikat;
   final String? sekolah;
+  final String awal;
+  final String? galat;
 
   @override
   State<_DialogCabut> createState() => _DialogCabutState();
 }
 
 class _DialogCabutState extends State<_DialogCabut> {
-  final TextEditingController _alasan = TextEditingController();
+  late final TextEditingController _alasan = TextEditingController(text: widget.awal);
+  late String? _galat = widget.galat;
   bool _dicoba = false;
 
   @override
@@ -192,10 +234,10 @@ class _DialogCabutState extends State<_DialogCabut> {
   Widget build(BuildContext context) {
     final s = widget.sertifikat;
     return AlertDialog(
-      scrollable: true,
       title: const Text('Cabut sertifikat?'),
-      content: SizedBox(
-        width: 460,
+      content: IsiDialogBergulir(
+        lebar: 460,
+        galat: _galat,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,7 +268,10 @@ class _DialogCabutState extends State<_DialogCabut> {
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: Warna.salah, foregroundColor: Colors.white),
           onPressed: () {
-            setState(() => _dicoba = true);
+            setState(() {
+              _dicoba = true;
+              _galat = null;
+            });
             if (_sah) Navigator.of(context).pop(_teks);
           },
           child: const Text('Cabut sertifikat'),
@@ -236,23 +281,42 @@ class _DialogCabutState extends State<_DialogCabut> {
   }
 }
 
+/// Hasil [bukaDialogTempelTautan]: pasangan yang cocok, baris yang tidak cocok, dan seluruh teks tempelannya.
+typedef HasilDialogTempel = ({List<TautanCocok> cocok, List<TautanTidakCocok> tidakCocok, String teks});
+
+/// Catatan di puncak dialog Tempel tautan sesudah sebagian tautan tersimpan.
+typedef CatatanTempel = ({String pesan, Nada nada});
+
 /// Dialog **Tempel tautan**: tempelan `nomor-atau-kode,url` per baris, pratinjau cocok dan tidak cocok, lalu kembalikan
-/// pasangan yang cocok. Null bila dibatalkan.
-Future<List<TautanCocok>?> bukaDialogTempelTautan(BuildContext context, List<SertifikatAdmin> daftar) =>
-    showDialog<List<TautanCocok>>(context: context, barrierDismissible: false, builder: (context) => _DialogTempel(daftar: daftar));
+/// pasangan yang cocok beserta sisanya. Null bila dibatalkan. [awal]: teks yang belum tersimpan dari percobaan sebelumnya;
+/// [catatan]: hasil kiriman sebelumnya, dan teksnya tinggal baris yang belum masuk; [galat]: pesan penolakan server.
+Future<HasilDialogTempel?> bukaDialogTempelTautan(
+  BuildContext context,
+  List<SertifikatAdmin> daftar, {
+  String awal = '',
+  CatatanTempel? catatan,
+  String? galat,
+}) => showDialog<HasilDialogTempel>(
+  context: context,
+  barrierDismissible: false,
+  builder: (context) => _DialogTempel(daftar: daftar, awal: awal, catatan: catatan, galat: galat),
+);
 
 class _DialogTempel extends StatefulWidget {
-  const _DialogTempel({required this.daftar});
+  const _DialogTempel({required this.daftar, required this.awal, required this.catatan, required this.galat});
 
   final List<SertifikatAdmin> daftar;
+  final String awal;
+  final CatatanTempel? catatan;
+  final String? galat;
 
   @override
   State<_DialogTempel> createState() => _DialogTempelState();
 }
 
 class _DialogTempelState extends State<_DialogTempel> {
-  final TextEditingController _teks = TextEditingController();
-  HasilTempelTautan _hasil = (cocok: const [], tidakCocok: const []);
+  late final TextEditingController _teks = TextEditingController(text: widget.awal);
+  late HasilTempelTautan _hasil = _uraian();
 
   @override
   void dispose() {
@@ -260,21 +324,25 @@ class _DialogTempelState extends State<_DialogTempel> {
     super.dispose();
   }
 
-  void _urai() => setState(() => _hasil = uraiTempelTautan(_teks.text, widget.daftar));
+  HasilTempelTautan _uraian() => uraiTempelTautan(_teks.text, widget.daftar, barisJudul: widget.catatan == null);
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final h = _hasil;
     return AlertDialog(
-      scrollable: true,
       title: const Text('Tempel tautan berkas'),
-      content: SizedBox(
-        width: 560,
+      content: IsiDialogBergulir(
+        lebar: 560,
+        galat: widget.galat,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.catatan case final c?) ...[
+              Spanduk(nada: c.nada, pesan: c.pesan, umumkan: true),
+              const SizedBox(height: Jarak.s3),
+            ],
             const Text(
               'Satu baris satu sertifikat: nomor atau kode, koma, lalu tautan berkasnya. Dua kolom yang disalin dari Google Sheets '
               'juga bisa langsung ditempel. Tautan yang sudah ada diganti.',
@@ -284,7 +352,7 @@ class _DialogTempelState extends State<_DialogTempel> {
               controller: _teks,
               minLines: 5,
               maxLines: 12,
-              onChanged: (_) => _urai(),
+              onChanged: (_) => setState(() => _hasil = _uraian()),
               style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
               decoration: const InputDecoration(
                 labelText: 'Daftar tautan',
@@ -309,9 +377,10 @@ class _DialogTempelState extends State<_DialogTempel> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        // Yang sudah tersimpan tidak ikut batal.
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(widget.catatan == null ? 'Batal' : 'Tutup')),
         FilledButton(
-          onPressed: h.cocok.isEmpty ? null : () => Navigator.of(context).pop(h.cocok),
+          onPressed: h.cocok.isEmpty ? null : () => Navigator.of(context).pop((cocok: h.cocok, tidakCocok: h.tidakCocok, teks: _teks.text)),
           child: Text('Simpan ${h.cocok.length} tautan'),
         ),
       ],

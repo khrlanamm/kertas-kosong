@@ -2681,8 +2681,9 @@ const tKodeSertifikat = teks(BATAS.sertifikatKodePanjang, BATAS.sertifikatKodePa
 /** Isian sertifikat yang diisi admin (sama di dokumen `sertifikat`, `verifikasi`, dan masukan siapkan/ubah). */
 const kolomIsiSertifikat: Record<string, Pemeriksa> = {
   nomor: kustom(nomorSertifikatValid, `nomor harus 1..${BATAS.sertifikatNomorMaks} karakter: huruf, angka, spasi, atau . / _ ( ) -`),
-  nama: teks(1, BATAS.sertifikatNamaMaks),
-  peranLabel: teks(1, BATAS.sertifikatPeranLabelMaks),
+  // Tidak boleh hanya spasi: halaman verifikasi akan menampilkan baris kosong (A-203).
+  nama: teks(1, BATAS.sertifikatNamaMaks, /\S/),
+  peranLabel: teks(1, BATAS.sertifikatPeranLabelMaks, /\S/),
   keterangan: teks(0, BATAS.sertifikatKeteranganMaks),
 };
 

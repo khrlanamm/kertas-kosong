@@ -126,6 +126,11 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Dinaikkan saat "Muat ulang" supaya langkah dibangun ulang dari data terbaru.
   int _versi = 0;
 
+  /// Naik setiap kali langkahnya dibangun baru dari data program: dibuka, atau dimuat ulang. Menunjukkan apakah langkah di layar
+  /// masih langkah yang sama dengan saat simpanannya dikirim.
+  int _nomorLangkah = 0;
+  String? _langkahTerpasang;
+
   /// Bagian langkah yang terakhir diminta (tautan panel kesiapan atau query `bagian`), diteruskan ke langkah lewat
   /// [KonteksLangkah.bagian]. [_nomorBagian] membuat setiap permintaan unik.
   PermintaanBagian? _bagian;
@@ -144,10 +149,14 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Baru menyimpan: ambil token dari kemunculan data berikutnya (itu hasil simpanan kita sendiri).
   bool _adopsi = false;
 
-  /// Simpanan yang jawabannya hilang (koneksi putus atau batas waktu): program sebelum simpanan itu dan nama langkahnya (bisa
-  /// lebih dari satu bila beberapa simpanan berturut-turut hilang); null = tidak ada. Dokumen program berikutnya yang menunjukkan
-  /// apakah simpanan itu masuk.
-  ({ProgramBimbel program, Set<String> langkah})? _putus;
+  /// Simpanan yang jawabannya hilang (koneksi putus atau batas waktu): program sebelum simpanan itu, dan nama langkahnya (bisa
+  /// lebih dari satu bila beberapa simpanan berturut-turut hilang) dengan [_nomorLangkah] saat pertama dikirim; null = tidak ada.
+  /// Dokumen program berikutnya yang menunjukkan apakah simpanan itu masuk.
+  ({ProgramBimbel program, Map<String, int> langkah})? _putus;
+
+  /// Langkah di layar dibuka lagi sebelum simpanan yang jawabannya hilang tampak di dokumen, dan sudah ditulisi: isian lainnya dari
+  /// program lama, jadi menyimpannya akan mengembalikan simpanan itu. Tokennya sengaja dibiarkan basi sampai dimuat ulang.
+  bool _isianLama = false;
   bool _konflik = false;
   List<String> _peringatan = const [];
 
@@ -244,6 +253,8 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _mengirim = false;
       _adopsi = false;
       _putus = null;
+      _isianLama = false;
+      _langkahTerpasang = null;
       _konflik = false;
       _peringatan = const [];
       _langkah = tab;
@@ -353,6 +364,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       _tokenSiap = false;
       _adopsi = false;
       _putus = null;
+      _isianLama = false;
       _peringatan = const [];
     });
   }
@@ -362,6 +374,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     final program = ref.read(programBimbelProvider(widget.programId)).value;
     // Diambil sebelum menunggu: admin bisa sudah pindah langkah saat jawabannya hilang.
     final langkah = program == null ? '' : _defAktif(program).label;
+    final nomor = _nomorLangkah;
     setState(() => _mengirim = true);
     try {
       final hasil = await ref
@@ -383,11 +396,15 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
       final basi = galat.pesan == pesanKonflikSimpan;
       // Simpanan sebelumnya belum tampak di dokumen: tokennya basi karena simpanan itu sendiri, bukan karena orang lain.
       final olehSendiri = basi && (_adopsi || _putus != null);
-      final pesan = olehSendiri ? pesanTungguSimpanan : galat.pesan;
+      final pesan = olehSendiri
+          ? pesanTungguSimpanan
+          : basi && _isianLama
+          ? _pesanIsianLama
+          : galat.pesan;
       if (mounted) {
         setState(() {
           _mengirim = false;
-          if (galat.jawabanHilang && program != null) _putus = (program: _putus?.program ?? program, langkah: {...?_putus?.langkah, langkah});
+          if (galat.jawabanHilang && program != null) _putus = (program: _putus?.program ?? program, langkah: {...?_putus?.langkah, langkah: _putus?.langkah[langkah] ?? nomor});
           if (basi && !olehSendiri) _konflik = true;
         });
         if (!diam) _pesan(pesan, galat: true);
@@ -399,7 +416,7 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
   /// Simpanan yang jawabannya hilang ternyata sudah masuk ke dokumen program. Isian di layar tetap, jadi admin masih bisa menekan
   /// Simpan lagi. [langkah] disebut karena admin bisa sudah pindah ke langkah lain yang isiannya belum disimpan. Nama tampil yang
   /// ikut berganti dihitung ulang seperti sesudah simpanan yang jawabannya sampai.
-  void _ternyataTersimpan(Set<String> langkah, {required bool namaBerganti}) {
+  void _ternyataTersimpan(Iterable<String> langkah, {required bool namaBerganti}) {
     if (!mounted) return;
     final teks = 'Perubahan di langkah ${langkah.join(' atau ')} ternyata sudah tersimpan.';
     if (namaBerganti) {
@@ -760,7 +777,11 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
           ikon: Icons.sync_problem,
           nada: Nada.bahaya,
           umumkan: true,
-          pesan: _konflik ? pesanKonflikSimpan : 'Program ini baru saja diubah orang lain. Muat ulang untuk melihat versi terbaru.',
+          pesan: _isianLama
+              ? _pesanIsianLama
+              : _konflik
+              ? pesanKonflikSimpan
+              : 'Program ini baru saja diubah orang lain. Muat ulang untuk melihat versi terbaru.',
           aksi: OutlinedButton.icon(onPressed: _muatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang')),
         ),
       ],
@@ -865,7 +886,15 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     },
   );
 
+  static const String _pesanIsianLama =
+      'Langkah ini dibuka sebelum simpananmu masuk, jadi sebagian isiannya masih yang lama dan belum bisa disimpan. '
+      'Salin dulu tulisan barumu, lalu muat ulang.';
+
   Widget _kerangka(ProgramBimbel p) {
+    final aktif = _langkahAktif(p);
+    // Langkah yang baru dibangun sekarang sudah memakai [p].
+    final baruDibangun = _langkahTerpasang != '$aktif-$_versi';
+    if (baruDibangun) _nomorLangkah++;
     // Token: diambil saat pertama dimuat, dan setelah simpanan sendiri bila data berikutnya sudah masuk. Setiap tulisan ke
     // dokumen program mencatat penulisnya, jadi perubahan orang lain tidak pernah dikira simpanan sendiri.
     final token = p.tokenKonkurensi;
@@ -876,19 +905,35 @@ class _HalamanEditorProgramState extends ConsumerState<HalamanEditorProgram> wit
     final ditulisSendiri = p.diperbaruiOleh == ref.watch(uidAktifProvider);
     if (token != _token && !_mengirim && (_adopsi || _putus != null)) {
       if (ditulisSendiri) {
-        _token = token;
         // Dengan _adopsi, dokumen ini hasil simpanan yang sudah dijawab, bukan bukti untuk simpanan yang jawabannya hilang.
         final putus = _adopsi ? null : _putus;
         if (putus != null) {
           final namaBerganti = putus.program.tampilNama != p.tampilNama;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _ternyataTersimpan(putus.langkah, namaBerganti: namaBerganti));
+          WidgetsBinding.instance.addPostFrameCallback((_) => _ternyataTersimpan(putus.langkah.keys, namaBerganti: namaBerganti));
+        }
+        // Langkah yang disimpan itu sudah dibuka lagi dari program lama: dibangun ulang dari dokumen ini, kecuali sudah ditulisi.
+        final nomor = putus?.langkah[_defAktif(p).label];
+        final dibukaLagi = nomor != null && nomor != _nomorLangkah && !baruDibangun;
+        _isianLama = dibukaLagi && _berubah;
+        if (!_isianLama) _token = token;
+        if (dibukaLagi && !_berubah) {
+          _versi++;
+          _nomorLangkah++;
         }
       }
       _adopsi = false;
       _putus = null;
     }
+    _langkahTerpasang = '$aktif-$_versi';
+    if (_isianLama && baruDibangun) {
+      // Pindah langkah: langkah yang baru dibuka sudah memakai dokumen ini.
+      _isianLama = false;
+      if (ditulisSendiri) {
+        _token = token;
+        _konflik = false;
+      }
+    }
     final diubahLain = token != _token && !(_mengirim && ditulisSendiri);
-    final aktif = _langkahAktif(p);
     final ukuran = MediaQuery.sizeOf(context);
     final lebar = ukuran.width >= 900;
     // Body Scaffold mengecil saat keyboard layar terbuka, tetapi MediaQuery.sizeOf tidak. Di ponsel header yang tinggi

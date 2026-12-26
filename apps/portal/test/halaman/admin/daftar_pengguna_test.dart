@@ -339,6 +339,8 @@ void main() {
 
   group('admin menjadi anggota biasa (A-213)', () {
     Future<void> jadikanAnggota(WidgetTester tester, int urutan) async {
+      await tester.ensureVisible(find.byType(DropdownButton<Peran>).at(urutan));
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButton<Peran>).at(urutan));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Anggota').last);
@@ -709,6 +711,32 @@ void main() {
         expect(find.text(tidak), findsNothing);
       });
     }
+
+    testWidgets('waktu bacanya ditulis, dan Muat ulang membaca pendaftaran yang baru masuk (A-203)', (tester) async {
+      var dibaca = 0;
+      Completer<List<PendaftarProgram>>? tunda;
+      await _pasang(tester, pendaftaran: () async {
+        dibaca++;
+        return dibaca == 1 ? const [] : await (tunda = Completer<List<PendaftarProgram>>()).future;
+      });
+      final waktu = find.textContaining(RegExp(r'^Pendaftaran dibaca pukul \d\d\.\d\d WIB\.$'));
+      expect(waktu, findsOneWidget);
+      expect(find.text('Ekspor (3)'), findsOneWidget);
+      await _pilih(tester, 'program', 'filter-program-belum');
+      expect(find.text('Menampilkan 3 dari 3 pengguna.'), findsOneWidget, reason: 'belum satu pun terbaca mendaftar');
+
+      await tester.tap(find.text('Muat ulang'));
+      await tester.pump();
+      await tester.pump();
+      expect(dibaca, 2);
+      expect(find.text('Memuat pendaftaran program...'), findsOneWidget);
+      expect(waktu, findsNothing);
+      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('ekspor-pengguna'))).onPressed, isNull);
+      tunda!.complete(_pendaftaran);
+      await tester.pumpAndSettle();
+      expect(waktu, findsOneWidget);
+      expect(find.text('Menampilkan 1 dari 3 pengguna.'), findsOneWidget);
+    });
 
     testWidgets('tanpa filter pendaftaran, akunnya langsung tampil selagi pendaftaran dibaca', (tester) async {
       final tunda = Completer<List<PendaftarProgram>>();

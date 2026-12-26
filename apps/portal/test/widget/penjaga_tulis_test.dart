@@ -108,6 +108,24 @@ void main() {
       expect(find.text(_ditolak), findsOneWidget);
     });
 
+    testWidgets('jawaban tryout yang ditolak punya kalimat sendiri, juga bila ada perubahan lain yang ikut ditolak (A-227)', (tester) async {
+      const jawaban = 'Jawaban tryout yang terakhir tidak sempat terkirim karena koneksi terputus.';
+      await pasang(tester);
+      final kiriman = Completer<void>();
+      titipTulisan(kiriman.future, babak: babakTulis);
+      kiriman.completeError(StateError('ditolak'));
+      await tester.pumpAndSettle();
+      expect(find.text(jawaban), findsOneWidget);
+
+      final lain = (await _tertunda(tester, 1)).single;
+      final kedua = Completer<void>();
+      titipTulisan(kedua.future, babak: babakTulis);
+      lain.completeError(StateError('ditolak'));
+      kedua.completeError(StateError('ditolak'));
+      await tester.pumpAndSettle();
+      expect(find.text('$jawaban $_ditolak'), findsOneWidget);
+    });
+
     testWidgets('browser bertanya sebelum tab ditutup selama masih ada tulisan yang tertunda', (tester) async {
       final pertanyaan = <bool>[];
       final asli = aturPertanyaanPeramban;

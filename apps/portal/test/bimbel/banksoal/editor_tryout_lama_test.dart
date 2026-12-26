@@ -588,6 +588,20 @@ void main() {
       expect(find.text('Buang perubahan?'), findsOneWidget);
     });
 
+    testWidgets('tersimpan selagi tertutup halaman lain: halaman itu tetap terbuka, lalu Kembali menuju daftar soal', (tester) async {
+      final (repo, server) = await simpanTertunda(tester);
+      unawaited(_router.push<void>('/lain'));
+      await tester.pumpAndSettle();
+      server.complete('soal-1');
+      await tester.pumpAndSettle();
+      expect(find.text('halaman lain'), findsOneWidget);
+      expect(find.text('Soal tersimpan.'), findsOneWidget);
+      _router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('daftar soal soal'), findsOneWidget);
+      expect(repo.disimpan, hasLength(1));
+    });
+
     testWidgets('boleh ditinggalkan tanpa pertanyaan', (tester) async {
       final (repo, server) = await simpanTertunda(tester);
       await _ke(tester, '/lain');

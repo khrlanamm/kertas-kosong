@@ -161,6 +161,11 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
           dasar: (tentor: yangBerubah(_papan.dasar, id, Kontrak.peranTentor), fasilitator: yangBerubah(_papan.dasar, id, Kontrak.peranFasilitator)),
         ),
     ];
+    final kiriman = [
+      for (final id in slotIds)
+        for (final peran in peranStaf)
+          if (yangBerubah(_papan.isi, id, peran) case final uid?) (slotId: id, peran: peran, uid: uid),
+    ];
     setState(() {
       _sibuk = true;
       _galat = null;
@@ -179,13 +184,32 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
       });
       tampilkanPesan(context, 'Penempatan disimpan.');
     } catch (e) {
+      final galat = GalatBimbel.dari(e);
+      if (galat.jawabanHilang) segarkanKesiapan();
       if (!mounted) return;
-      final pesan = GalatBimbel.dari(e).pesan;
-      setState(() => _galat = pesan);
-      tampilkanPesan(context, pesan, galat: true);
+      if (galat.jawabanHilang) _papan.jawabanHilang(kiriman);
+      // Isi server bisa sampai lebih dulu daripada galatnya.
+      if (_papan.kirimanTersimpan()) {
+        _ternyataTersimpan();
+        return;
+      }
+      setState(() => _galat = galat.pesan);
+      tampilkanPesan(context, galat.pesan, galat: true);
     } finally {
       if (mounted) setState(() => _sibuk = false);
     }
+  }
+
+  /// Simpanan yang jawabannya hilang terlihat di isi server. Kesiapan diperiksa lagi: pemeriksaan sebelumnya bisa mendahului simpanan itu.
+  void _ternyataTersimpan() {
+    if (!mounted) return;
+    setState(() {
+      _galat = null;
+      _isianSaran = null;
+      _infoSaran = null;
+    });
+    penyegarKesiapan(context, widget.programId)();
+    tampilkanPesan(context, 'Penempatan yang tadi dikirim ternyata sudah tersimpan.');
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -416,6 +440,7 @@ class _LangkahPenempatanState extends ConsumerState<LangkahPenempatan> with Lapo
     if (!identical(slot, _slotTerakhir)) {
       _papan.sinkron(slot);
       _slotTerakhir = slot;
+      if (!_sibuk && _papan.kirimanTersimpan()) WidgetsBinding.instance.addPostFrameCallback((_) => _ternyataTersimpan());
     }
 
     // Urutan tampilan: mapel lalu kelas menurut program.

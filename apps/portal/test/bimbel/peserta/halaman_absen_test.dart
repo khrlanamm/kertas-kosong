@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_presensi.dart';
-import 'package:portal/data/bimbel/model_program.dart' show PeranProgram;
+import 'package:portal/data/bimbel/model_program.dart' show PeranProgram, ProgramBimbel;
 import 'package:portal/data/model.dart' show Pengguna, Peran, StatusPendaftar;
 import 'package:portal/halaman/bimbel/peserta/halaman_absen.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
@@ -620,6 +620,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Belum ada absen yang dibuka'), findsNothing);
       expect(find.text('Penalaran Umum, Fase 1, Kelas A'), findsOneWidget);
+    });
+
+    testWidgets('program sudah selesai: tidak menyuruh menunggu fasilitator (A-203)', (tester) async {
+      final data = {...kasusSah('program').first.data, 'status': 'selesai'};
+      final repo = FakeRepoBimbel()
+        ..isiKeanggotaan(uidPesertaContoh, konteksUji().keanggotaan)
+        ..isiProgram(idProgramContoh, ProgramBimbel.dariMap(idProgramContoh, data))
+        ..isiPertemuan(idProgramContoh, [pertemuanHari('A', 'pu', 1, 0)]);
+      await pasangAbsen(tester, lokasi: '/absen', repo: repo, sekarang: DateTime.utc(2027, 3, 2, 2, 30));
+      expect(find.text('Program ini sudah selesai, jadi absen tidak dibuka lagi. Kalau kamu hadir tetapi belum tercatat, hubungi panitia.'), findsOneWidget);
+      expect(find.textContaining('begitu fasilitator membukanya'), findsNothing);
     });
 
     testWidgets('galat memuat daftar pertemuan: pesan dan Coba lagi', (tester) async {

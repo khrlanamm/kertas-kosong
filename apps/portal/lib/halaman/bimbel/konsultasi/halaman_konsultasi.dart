@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_alumni.dart';
-import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
+import '../../../data/bimbel/model_program.dart' show ProgramBimbel, StatusProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../data/bimbel/providers_konsultasi.dart';
@@ -106,13 +106,16 @@ class IsiKonsultasi extends StatelessWidget {
       );
     }
     if (!tampil.program.konsultasiTerbuka) {
+      final selesai = tampil.program.status == StatusProgram.selesai && !tampil.admin;
       return _Bingkai(
         anak: [
           Kosong(
             ikon: Icons.school_outlined,
-            judul: 'Konsultasi Jurusan belum dibuka untuk program ini',
+            judul: selesai ? 'Konsultasi Jurusan sudah ditutup' : 'Konsultasi Jurusan belum dibuka untuk program ini',
             pesan: tampil.admin
                 ? 'Buka Konsultasi Jurusan lewat pengaturan program di panel admin supaya anggota bisa melihat halaman ini.'
+                : selesai
+                ? 'Program ini sudah selesai, dan halaman ini tidak dibuka lagi untuk anggotanya.'
                 : 'Panitia belum membuka Konsultasi Jurusan untuk programmu. Cek lagi nanti ya.',
           ),
         ],

@@ -613,21 +613,84 @@ void main() {
       expect(_panggilanKoreksi(fungsi, 1).data['idKoreksi'], 'id-tes-1', reason: 'percobaan ulang yang sama memakai id yang sama (idempoten)');
     });
 
-    testWidgets('isi diubah setelah gagal: id koreksi baru', (tester) async {
-      final fungsi = FakeFungsiBimbel()
-        ..aturGalat(Kontrak.callableKelolaPresensi, const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau), aksi: Kontrak.aksiKelolaPresensiKoreksi);
-      await _pasang(tester, repo: _repo(), fungsi: fungsi);
-      await ketuk(tester, _koreksiUntuk('u-dewi'));
-      await isi(tester, _kolom('Perubahan poin'), '5');
-      await isi(tester, _kolom('Alasan'), 'Bonus');
-      await ketuk(tester, find.text('Simpan koreksi'));
-      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
-      await isi(tester, _kolom('Perubahan poin'), '7');
-      await ketuk(tester, find.text('Simpan koreksi'));
-      await isi(tester, _kolom('Alasan'), 'Bonus lomba');
-      await ketuk(tester, find.text('Simpan koreksi'));
-      final id = [for (var i = 0; i < 3; i++) _panggilanKoreksi(fungsi, i).data['idKoreksi']];
-      expect(id, ['id-tes-1', 'id-tes-2', 'id-tes-3']);
+    group('jawaban server hilang: koreksinya mungkin sudah tersimpan (A-203)', () {
+      const terputus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      const mungkin = 'Koreksi ini mungkin sudah tersimpan. Tekan Simpan koreksi lagi untuk memastikannya: poinnya tidak akan berubah dua kali.';
+      const ternyata =
+          'Koreksi yang tadi dikirim ternyata sudah tersimpan, jadi isian ini belum dikirim. Tekan Batal untuk melihat poin terbarunya, atau tekan '
+          'Simpan koreksi bila ini memang koreksi tambahan.';
+
+      /// Server tiruan yang menyimpan koreksi menurut idnya seperti `koreksiPoin`, dan yang jawaban pertamanya hilang. [sampai]:
+      /// kiriman pertama itu sampai di server.
+      (FakeFungsiBimbel, Map<String, int>) server({required bool sampai}) {
+        final tersimpan = <String, int>{};
+        final isiTersimpan = <String, (Object?, Object?)>{};
+        var ke = 0;
+        final f = FakeFungsiBimbel()
+          ..aturDengan(Kontrak.callableKelolaPresensi, (d) {
+            final id = d['idKoreksi']! as String;
+            final pertama = ke++ == 0;
+            if (pertama && !sampai) throw terputus;
+            final isi = (d['delta'], d['alasan']);
+            if (isiTersimpan[id] case final ada?) {
+              if (ada != isi) throw const GalatBimbel(kode: 'already-exists', pesan: 'Id koreksi sudah dipakai untuk koreksi lain.');
+              return {'poin': 10 + tersimpan.values.fold(0, (a, b) => a + b), 'sudah': true};
+            }
+            isiTersimpan[id] = isi;
+            tersimpan[id] = d['delta']! as int;
+            if (pertama) throw terputus;
+            return {'poin': 10 + tersimpan.values.fold(0, (a, b) => a + b)};
+          }, aksi: Kontrak.aksiKelolaPresensiKoreksi);
+        return (f, tersimpan);
+      }
+
+      Future<void> kirim(WidgetTester tester, {String? delta, String? alasan}) async {
+        if (delta != null) await isi(tester, _kolom('Perubahan poin'), delta);
+        if (alasan != null) await isi(tester, _kolom('Alasan'), alasan);
+        await ketuk(tester, find.text('Simpan koreksi'));
+      }
+
+      testWidgets('dialognya mengatakan itu, dan isi yang diubah sesudahnya tidak ikut tersimpan diam-diam', (tester) async {
+        final (f, tersimpan) = server(sampai: true);
+        await _pasang(tester, repo: _repo(), fungsi: f);
+        await ketuk(tester, _koreksiUntuk('u-dewi'));
+        await kirim(tester, delta: '10', alasan: 'Bonus');
+        expect(_diDialog('${GalatBimbel.pesanTakTerjangkau} $mungkin'), findsOneWidget);
+
+        await kirim(tester, alasan: 'Bonus lomba');
+        expect(tersimpan.values, [10]);
+        expect(_diDialog(ternyata), findsOneWidget);
+
+        // Ditekan lagi dengan sadar: itu koreksi kedua.
+        await kirim(tester);
+        expect(tersimpan.values, [10, 10]);
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+
+      testWidgets('kiriman yang hilang memang tidak sampai: yang tersimpan hanya isi yang terakhir', (tester) async {
+        final (f, tersimpan) = server(sampai: false);
+        await _pasang(tester, repo: _repo(), fungsi: f);
+        await ketuk(tester, _koreksiUntuk('u-dewi'));
+        await kirim(tester, delta: '10', alasan: 'Bonus');
+        await kirim(tester, delta: '7');
+        expect(tersimpan.values, [7]);
+        expect(find.byType(AlertDialog), findsNothing);
+      });
+
+      testWidgets('dialog ditutup sesudahnya: papan dibaca ulang; ditutup tanpa mengirim apa pun: tidak', (tester) async {
+        final (f, _) = server(sampai: true);
+        final repo = _repo();
+        await _pasang(tester, repo: repo, fungsi: f);
+        await ketuk(tester, _koreksiUntuk('u-dewi'));
+        repo.isiPeringkat(_pid, [_skor('u-dewi', 'Dewi K.', 77)]);
+        await ketuk(tester, find.text('Batal'));
+        expect(_diBaris('u-dewi', '77 poin'), findsNothing);
+
+        await ketuk(tester, _koreksiUntuk('u-dewi'));
+        await kirim(tester, delta: '10', alasan: 'Bonus');
+        await ketuk(tester, find.text('Batal'));
+        expect(_diBaris('u-dewi', '77 poin'), findsOneWidget);
+      });
     });
 
     testWidgets('koreksi baru pada peserta lain memakai id baru', (tester) async {

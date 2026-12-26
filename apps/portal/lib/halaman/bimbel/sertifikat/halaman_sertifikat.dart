@@ -28,6 +28,12 @@ import '../../kabar/formulir_kabar.dart';
 /// Pesan bila survei syarat sertifikat sudah ditutup sebelum diisi (server tetap menahan sertifikat).
 const String pesanSurveiDitutup = 'Formulir survei sudah ditutup. Hubungi panitia.';
 
+/// Pesan di kartu untuk survei syarat [judul] yang sudah ditutup sebelum diisi. Panitia bisa memperpanjang waktunya, dan kartunya
+/// lalu mengajak mengisi lagi.
+String pesanSurveiTertutup(List<String> judul) =>
+    'Survei ${judul.map((j) => '"$j"').join(' dan ')} sudah ditutup sebelum kamu mengisinya, jadi sertifikat ini belum bisa dibuka. '
+    'Hubungi panitia supaya surveinya dibuka lagi.';
+
 /// Halaman `/sertifikat` untuk semua akun berprofil: sertifikat milik sendiri, terbaru dulu (kontrak 4.20 dan 4.21).
 /// Berkas sertifikat dibuka lewat `sertifikatBuka`, setelah survei syarat sertifikat diisi.
 class HalamanSertifikat extends ConsumerWidget {
@@ -198,7 +204,10 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
       final hasil = await bukaFormulirKabar(context, b);
       if (hasil != HasilFormulirKabar.terkirim) return;
     }
-    if (mounted) tampilkanPesan(context, 'Terima kasih sudah mengisi survei. Sekarang tekan Buka sertifikat.');
+    if (!mounted) return;
+    // Survei lain yang sudah ditutup tetap menahan sertifikatnya; kartunya menjelaskan.
+    final sisa = belum.length > terbuka.length;
+    tampilkanPesan(context, 'Terima kasih sudah mengisi survei.${sisa ? '' : ' Sekarang tekan Buka sertifikat.'}');
   }
 
   Future<void> _salin() async {
@@ -213,6 +222,10 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
     final program = ref.watch(programBimbelProvider(s.programId));
     final survei = _surveiBelum(pantau: true);
     final kunci = kunciSertifikat(s, programTerbuka: _programTerbuka(program), surveiBelum: survei.isNotEmpty);
+    // Hanya selama ada survei yang belum diisi: kartu lain tidak perlu digambar ulang setiap menit.
+    final sekarang = survei.isEmpty ? null : ref.watch(menitKabarProvider);
+    final terbuka = [for (final b in survei) if (formulirTerbuka(b.kabar, sekarang!)) b];
+    final tertutup = [for (final b in survei) if (!terbuka.contains(b)) b.kabar.judul];
     final dicabut = s.dicabutPada;
     final baris = <(String, String)>[
       ('Nomor', s.nomor),
@@ -287,14 +300,19 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
             ],
             if (kunci == KunciSertifikat.survei) ...[
               const SizedBox(height: Jarak.s4),
-              const Spanduk(nada: Nada.peringatan, pesan: '$pesanSertifikatSurvei Jawabanmu membantu panitia memperbaiki program berikutnya.'),
+              Spanduk(
+                nada: Nada.peringatan,
+                pesan: tertutup.isEmpty
+                    ? '$pesanSertifikatSurvei Jawabanmu membantu panitia memperbaiki program berikutnya.'
+                    : pesanSurveiTertutup(tertutup),
+              ),
             ],
             const SizedBox(height: Jarak.s4),
             Wrap(
               spacing: Jarak.s2,
               runSpacing: Jarak.s2,
               children: [
-                if (kunci == KunciSertifikat.survei)
+                if (kunci == KunciSertifikat.survei && terbuka.isNotEmpty)
                   FilledButton.icon(
                     onPressed: _sibuk ? null : () => _isiSurvei(),
                     icon: const Icon(Icons.assignment_outlined),
