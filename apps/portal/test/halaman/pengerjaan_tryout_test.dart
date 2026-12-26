@@ -402,6 +402,57 @@ void main() {
     });
   });
 
+  group('kiriman yang masih di jalan saat subtesnya dikumpulkan otomatis (A-227)', () {
+    late JamUji jam;
+    late RepoTryoutPalsu repo;
+
+    setUp(() {
+      jam = JamUji();
+      repo = RepoTryoutPalsu();
+    });
+
+    /// Tunggu detik demi detik sampai subtesnya dikumpulkan, supaya pesannya masih tampil.
+    Future<void> sampaiDikumpulkan(WidgetTester tester, FungsiTryoutPalsu fungsi) async {
+      for (var i = 0; i < 30 && fungsi.dikumpulkan.isEmpty; i++) {
+        await jam.lewati(tester, const Duration(seconds: 1));
+      }
+      await _beberapaBingkai(tester);
+    }
+
+    testWidgets('waktu habis selama luring: tiap jawaban dikirim sekali, walau pengumpulannya dicoba berkali-kali', (tester) async {
+      repo.tahan = Completer<void>();
+      final fungsi = FungsiTryoutPalsu(dataPengerjaan(sekarang: jam.server, sisa: const Duration(seconds: 3)))..galatKumpul = galatJaringan;
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, repo: repo, jam: jam, lebar: 1280);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      await tester.tap(find.text('Berikutnya'));
+      await _beberapaBingkai(tester);
+      await tester.tap(find.text('Pilihan B'));
+      await jam.lewati(tester, const Duration(seconds: 40));
+      expect(fungsi.mintaKumpul.length, greaterThan(2));
+      expect(repo.dikirim, ['s1', 's2'], reason: 'kiriman ulang selama luring hanya memanjangkan antrean');
+      repo.tahan!.complete();
+      fungsi.galatKumpul = null;
+      await sampaiDikumpulkan(tester, fungsi);
+      expect(repo.disimpan, ['s1', 's2']);
+      expect(find.text('$_waktuHabis$_hasilNanti'), findsOneWidget);
+    });
+
+    testWidgets('jawaban yang diganti selagi kiriman lamanya di jalan tetap dikirim', (tester) async {
+      repo.tahan = Completer<void>();
+      await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      await tester.tap(find.text('Pilihan B'));
+      await _beberapaBingkai(tester);
+      expect(repo.dikirim, ['s1', 's1']);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.nilai, ['A', 'B']);
+      expect(find.byKey(const ValueKey('gagal-simpan')), findsNothing);
+    });
+  });
+
   group('subtes yang ditutup atau diulang di luar halaman ini', () {
     late RepoTryoutPalsu repo;
     late FungsiTryoutPalsu fungsi;

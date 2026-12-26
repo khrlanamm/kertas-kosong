@@ -107,6 +107,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   /// Nomor suntingan per soal: penyimpanan lama yang baru selesai tidak boleh menghapus antrean suntingan yang lebih baru.
   final Map<String, int> _versi = {};
+
+  /// Kiriman jawaban yang belum dijawab server, per soal. Saat luring tulisan Firestore tidak gagal tetapi mengantre, jadi suntingan
+  /// yang sama tidak dikirim lagi selama kirimannya masih di jalan: semuanya baru dijawab satu per satu sesudah tersambung.
+  final Map<String, ({int? versi, Future<void> tulisan, Future<void> selesai})> _dikirim = {};
   final Set<Timer> _penjaga = {};
   bool _terputus = false;
   bool _mengumpulkan = false;
@@ -424,21 +428,32 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   void _aturTahanTab({bool ditinggalkan = false}) =>
       tahanTutup(this, !_pulang && (ditinggalkan || !mounted ? _penjaga : _antrean).isNotEmpty);
 
-  Future<void> _simpanSatu(String soalId) async {
+  /// Kirim jawaban terbaru soal [soalId], atau tunggu kirimannya yang masih di jalan.
+  Future<void> _simpanSatu(String soalId) {
     _tunda.remove(soalId)?.cancel();
     final versi = _versi[soalId];
+    if (_dikirim[soalId] case final d? when d.versi == versi) return d.selesai;
+    final repo = ref.read(repoProvider);
+    final tulisan = Future.sync(() => repo.simpanJawaban(widget.ujianId, _uid, widget.subtesId, soalId, _jawaban[soalId]));
+    final selesai = _tungguJawaban(soalId, versi, tulisan);
+    _dikirim[soalId] = (versi: versi, tulisan: tulisan, selesai: selesai);
+    return selesai;
+  }
+
+  Future<void> _tungguJawaban(String soalId, int? versi, Future<void> tulisan) async {
     final penjaga = Timer(_batasSimpan, () {
       if (mounted) setState(() => _terputus = true);
     });
     _penjaga.add(penjaga);
     GalatBimbel? ditolak;
     try {
-      await ref.read(repoProvider).simpanJawaban(widget.ujianId, _uid, widget.subtesId, soalId, _jawaban[soalId]);
+      await tulisan;
     } catch (e) {
       ditolak = GalatBimbel.dari(e);
     }
     penjaga.cancel();
     _penjaga.remove(penjaga);
+    if (_dikirim[soalId]?.versi == versi) _dikirim.remove(soalId);
     // Ada jawaban dari server, entah diterima atau ditolak: koneksinya hidup.
     _terputus = false;
     // Sudah disunting lagi selagi disimpan: suntingan baru itu punya penyimpanannya sendiri.

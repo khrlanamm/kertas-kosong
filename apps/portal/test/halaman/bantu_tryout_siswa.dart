@@ -122,6 +122,9 @@ class RepoTryoutPalsu implements Repo {
   String? galatSimpan;
   final List<String> disimpan = [];
 
+  /// Soal setiap panggilan [simpanJawaban], juga yang belum dijawab atau ditolak.
+  final List<String> dikirim = [];
+
   /// Nilai yang sampai ke server, sesuai urutan.
   final List<Object?> nilai = [];
 
@@ -148,6 +151,7 @@ class RepoTryoutPalsu implements Repo {
 
   @override
   Future<void> simpanJawaban(String ujianId, String uid, String subtesId, String soalId, Object? jawaban) async {
+    dikirim.add(soalId);
     if (galatSimpan case final kode?) throw FirebaseException(plugin: 'cloud_firestore', code: kode);
     await tahan?.future;
     disimpan.add(soalId);
