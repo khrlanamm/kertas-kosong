@@ -189,6 +189,50 @@ void main() {
       expect([for (final m in fungsi.mulai) m.batas.inSeconds], [15, 30, 60, 15]);
     });
 
+    testWidgets('pembaca rumus yang gagal diunduh saat subtes dilanjutkan: diulang sendiri, dan pesannya menyebut waktu', (tester) async {
+      var putus = true;
+      var diminta = 0;
+      Konten.aturPemuat(() async {
+        diminta++;
+        if (putus) throw StateError('DeferredLoadException');
+      });
+      addTearDown(() async {
+        Konten.aturPemuat(() async {});
+        await Konten.siapkan();
+      });
+      final fungsi = FungsiTryoutPalsu(dataPengerjaan());
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, tunggu: false);
+      await _beberapaBingkai(tester);
+      expect(find.text('Koneksi terganggu. Mencoba lagi (1 dari 2). $mencobaLagi'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await _beberapaBingkai(tester);
+      expect(find.text('Koneksi terganggu. Mencoba lagi (2 dari 2). $mencobaLagi'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Soalnya belum bisa dimuat. Waktu subtes ini mungkin sudah berjalan, jadi tekan Coba lagi begitu koneksimu kembali. '
+          'Kalau tetap gagal, muat ulang halaman ini.',
+        ),
+        findsOneWidget,
+      );
+      expect((diminta, fungsi.mulai.length), (3, 0));
+
+      // Tersambung lagi di tengah percobaan berikutnya: permintaan ke server mulai dari percobaan pertamanya.
+      fungsi.tahanMulai = Completer();
+      await tester.tap(find.text('Coba lagi'));
+      await _beberapaBingkai(tester);
+      putus = false;
+      await tester.pump(const Duration(seconds: 1));
+      await _beberapaBingkai(tester);
+      expect(find.text('Menyiapkan soal...'), findsOneWidget);
+      expect(fungsi.mulai.single.lanjutSaja, isTrue);
+      fungsi.tahanMulai!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Soal nomor 1'), findsOneWidget);
+      expect(diminta, 5);
+    });
+
     testWidgets('halaman ditinggalkan selama jeda: tidak dikirim lagi', (tester) async {
       final fungsi = FungsiTryoutPalsu(dataPengerjaan())..galatMulai.add(hilang);
       await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, tunggu: false);

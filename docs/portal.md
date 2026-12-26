@@ -534,8 +534,9 @@ Pembaca Markdown dan rumus kira-kira separuh dari seluruh kode portal, padahal h
 | Empat font Latin Modern untuk `\text{...}` di rumus | 0,2 MB | bersama bagian di atas |
 
 - `Konten.siapkan()` mengunduhnya satu kali untuk semua; yang gagal bisa diulang. Selama belum siap, `Konten` menampilkan garis abu-abu. Bila gagal, yang tampil kalimatnya dengan **Coba lagi** dan **Muat ulang**.
-- Halaman pertama `/absen` dan `/v` tidak memicu unduhan ini, karena sering dibuka banyak orang sekaligus di jaringan yang padat.
-- Halaman pengerjaan menunggu `Konten.siapkan()` sebelum memanggil `mulaiSubtes`, jadi waktu subtes tidak berjalan selagi soalnya belum bisa tampil.
+- Halaman pertama `/absen` dan `/v` tidak memicu unduhan ini, karena sering dibuka banyak orang sekaligus di jaringan yang padat. Begitu juga halaman gerbang yang membawa absen sebagai tujuan (`/masuk?ke=/absen...`): itu yang terbuka bila QR dipindai sebelum masuk.
+- Halaman pengerjaan menunggu `Konten.siapkan()` sebelum memanggil `mulaiSubtes`, jadi waktu subtes tidak berjalan selagi soalnya belum bisa tampil. Waktu subtes yang dilanjutkan sudah berjalan: unduhan yang gagal diulang sendiri sampai tiga percobaan, lalu pesannya menyebut waktu itu.
+- Font rumus yang gagal diunduh tidak menahan isinya; rumusnya memakai huruf cadangan. `Konten.siapkan()` berikutnya meminta lagi font yang gagal, selama bagiannya sendiri juga belum siap.
 - Untuk pengembang: tampilkan Markdown dan rumus hanya lewat `Konten`. Satu impor biasa ke `konten_tampil.dart`, `package:gpt_markdown`, atau `package:val_latex_flutter` di tempat lain mengembalikan semuanya ke unduhan pertama; `functions/test/unit/ramping.test.mjs` menolaknya. Di `flutter test` bagian itu sudah tersedia sejak awal (`test/flutter_test_config.dart`); `Konten.aturPemuat` mengujinya selagi diunduh atau gagal.
 
 `apps/portal/tool/ramping.mjs`, yang dipanggil `build-produksi.sh`, mengerjakan sisanya di hasil build:

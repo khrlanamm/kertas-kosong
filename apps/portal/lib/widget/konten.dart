@@ -165,8 +165,20 @@ class Konten extends StatefulWidget {
 
   static final ValueNotifier<bool> _siap = ValueNotifier(false);
   static Future<void>? _pemuatan;
-  static Future<void>? _font;
-  static Future<void> Function() _pemuat = _unduh;
+  static Future<void> Function() _pemuat = _unduhBagian;
+  static Future<void> Function(String berkas) _pemuatFont = _daftarkanFont;
+
+  /// Font `\text{...}` di dalam rumus, yang tidak ikut diunduh saat portal dibuka (tool/ramping.mjs).
+  static const String _folderFont = 'packages/val_latex_flutter/fonts/latin-modern';
+  static const List<String> _font = [
+    '$_folderFont/lmroman10-regular.otf',
+    '$_folderFont/lmroman10-bold.otf',
+    '$_folderFont/lmroman10-italic.otf',
+    '$_folderFont/lmroman10-bolditalic.otf',
+  ];
+
+  /// Yang sudah terdaftar, supaya percobaan berikutnya meminta lagi yang gagal saja.
+  static final Set<String> _fontSiap = {};
 
   /// Unduh tampilannya bila belum ada. Aman dipanggil berkali-kali: unduhannya satu, dan yang gagal bisa diulang. Kegagalannya
   /// [GalatBimbel] dengan [pesanGagal].
@@ -174,7 +186,9 @@ class Konten extends StatefulWidget {
 
   static Future<void> _siapkan() async {
     try {
-      await Future<void>.sync(_pemuat);
+      // Fontnya ditunggu juga: paket rumus mengingat lebar teks sejak pertama kali diukur, jadi font yang baru ada sesudah rumus pertama
+      // digambar tidak lagi pas.
+      await Future.wait<void>([Future.sync(_pemuat), for (final berkas in _font) if (!_fontSiap.contains(berkas)) _siapkanFont(berkas)]);
       _siap.value = true;
     } catch (_) {
       _pemuatan = null;
@@ -183,24 +197,28 @@ class Konten extends StatefulWidget {
     }
   }
 
-  static Future<void> _unduh() => Future.wait<void>([tampil.loadLibrary(), _font ??= _daftarkanFont()]);
-
-  /// Font `\text{...}` di dalam rumus, yang tidak ikut diunduh saat portal dibuka (tool/ramping.mjs). Paket rumus mengingat lebar teks
-  /// sejak pertama kali diukur, jadi fontnya harus sudah ada sebelum rumus pertama digambar.
-  static Future<void> _daftarkanFont() => Future.wait([for (final gaya in const ['regular', 'bold', 'italic', 'bolditalic']) _daftarkanSatu(gaya)]);
+  static Future<void> _unduhBagian() => tampil.loadLibrary();
 
   /// Tanpa fontnya rumus tetap terbaca, dengan huruf lain, jadi kegagalannya tidak menahan isi soal.
-  static Future<void> _daftarkanSatu(String gaya) async {
+  static Future<void> _siapkanFont(String berkas) async {
     try {
-      final berkas = rootBundle.load('packages/val_latex_flutter/fonts/latin-modern/lmroman10-$gaya.otf');
-      await (FontLoader('packages/val_latex_flutter/LatinModernRoman')..addFont(berkas)).load().timeout(const Duration(seconds: 20));
+      await _pemuatFont(berkas);
+      _fontSiap.add(berkas);
     } catch (_) {}
   }
 
-  /// Anggap tampilannya belum diunduh, dan ganti cara mengunduhnya.
+  /// Batas waktunya hanya untuk unduhannya, jadi font yang tiba sesudah itu tidak didaftarkan.
+  static Future<void> _daftarkanFont(String berkas) async {
+    final isi = await rootBundle.load(berkas).timeout(const Duration(seconds: 20));
+    await (FontLoader('packages/val_latex_flutter/LatinModernRoman')..addFont(Future.value(isi))).load();
+  }
+
+  /// Anggap tampilannya belum diunduh, dan ganti cara mengunduhnya. Tanpa [font], fontnya dianggap langsung ada.
   @visibleForTesting
-  static void aturPemuat(Future<void> Function() pemuat) {
+  static void aturPemuat(Future<void> Function() pemuat, {Future<void> Function(String berkas)? font}) {
     _pemuat = pemuat;
+    _pemuatFont = font ?? (_) async {};
+    _fontSiap.clear();
     _pemuatan = null;
     _siap.value = false;
   }

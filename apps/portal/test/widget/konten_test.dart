@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui show Image;
 
 import 'package:flutter/semantics.dart' show SemanticsAction;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -709,6 +710,41 @@ void main() {
       expect(find.text(pesan), findsNothing);
       expect(teks, findsNWidgets(2));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('font rumus yang gagal diminta lagi bersama bagiannya, yang sudah ada tidak; berkasnya memang ada', (tester) async {
+      var putus = true;
+      final diminta = <String>[];
+      Konten.aturPemuat(
+        () async {
+          if (putus) throw StateError('DeferredLoadException');
+        },
+        font: (berkas) async {
+          diminta.add(berkas);
+          if (putus && !berkas.endsWith('-regular.otf')) throw StateError('Unable to load asset');
+        },
+      );
+      await expectLater(Konten.siapkan(), throwsA(isA<GalatBimbel>()));
+      final semua = [...diminta];
+      expect(semua, hasLength(4));
+      diminta.clear();
+
+      putus = false;
+      await Konten.siapkan();
+      expect(diminta, semua.where((b) => !b.endsWith('-regular.otf')));
+      await Konten.siapkan();
+      expect(diminta, hasLength(3));
+
+      for (final berkas in semua) {
+        expect((await rootBundle.load(berkas)).lengthInBytes, greaterThan(10000), reason: berkas);
+      }
+    });
+
+    testWidgets('font rumus yang gagal tidak menahan isinya', (tester) async {
+      Konten.aturPemuat(() async {}, font: (_) async => throw StateError('Unable to load asset'));
+      await tester.pumpWidget(_bungkus(const Konten('isi')));
+      await tester.pumpAndSettle();
+      expect(teks, findsOneWidget);
     });
 
     testWidgets('gagal: Muat ulang bertanya dulu bila ada isian yang belum disimpan', (tester) async {

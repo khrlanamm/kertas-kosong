@@ -154,6 +154,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   static const String _pesanBatasPelanggaran = 'Subtes dikumpulkan otomatis karena catatan pelanggaran mencapai batas.';
   static const String _pesanDiulang = 'Panitia mengatur ulang subtes ini. Mulai lagi dari halaman tryout.';
   static const String _pesanDitambah = 'Panitia menambah waktu subtes ini.';
+  static const String _pesanPembacaGagal =
+      'Soalnya belum bisa dimuat. Waktu subtes ini mungkin sudah berjalan, jadi tekan Coba lagi begitu koneksimu kembali. '
+      'Kalau tetap gagal, muat ulang halaman ini.';
   static const String _pesanMasihAda = 'Waktu subtes ini masih ada. Lanjutkan mengerjakan.';
 
   // Pengawasan
@@ -287,9 +290,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       _mulaiUlangKe = 0;
     });
     try {
-      // Sebelum waktunya dimulai: pembaca rumus mungkin masih harus diunduh, dan tanpa itu soalnya tidak tampil.
-      await Konten.siapkan();
+      await _siapkanPembaca();
       if (!mounted) return;
+      if (_mulaiUlangKe > 0) setState(() => _mulaiUlangKe = 0);
       final data = await _mulaiDenganUlang();
       if (!mounted) return;
       if (data.status == 'waktuHabis') {
@@ -328,6 +331,24 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
               )
             : galat,
       );
+    }
+  }
+
+  /// Unduh pembaca rumusnya bila belum ada; tanpa itu soalnya tidak tampil. Dikerjakan sebelum [_mulaiDenganUlang], jadi waktu subtes baru
+  /// tidak berjalan sementara menunggu. Waktu subtes yang dilanjutkan sudah berjalan: unduhannya diulang sendiri, dan bila tetap gagal
+  /// pesannya menyebut waktu itu.
+  Future<void> _siapkanPembaca() async {
+    final jeda = ref.read(jedaUlangAbsenProvider);
+    for (var ke = 1; ; ke++) {
+      try {
+        return await Konten.siapkan();
+      } catch (_) {
+        if (_izin || !mounted) rethrow;
+        if (ke == _batasMulai.length) throw const GalatBimbel(kode: 'unknown', pesan: _pesanPembacaGagal);
+        setState(() => _mulaiUlangKe = ke);
+        await Future<void>.delayed(jeda(ke));
+        if (!mounted) rethrow;
+      }
     }
   }
 
