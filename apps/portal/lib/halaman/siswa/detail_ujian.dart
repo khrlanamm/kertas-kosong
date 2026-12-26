@@ -218,7 +218,13 @@ class _Isi extends ConsumerWidget {
               // Yang sudah selesai mengerjakannya, mis. di angkatan lalu, tidak perlu dilarang.
               if (bukanPeserta != null && (sesi == null || (ujian.sedangBuka(sekarang) && !selesaiSemua))) _Pemberitahuan(Icons.info_outline, bukanPeserta!),
               if (!admin && ujian.belumDibuka(sekarang)) _Pemberitahuan(Icons.schedule, 'Tryout dibuka ${formatTanggalJam(ujian.buka)}.'),
-              if (!admin && tutup) _Pemberitahuan(Icons.lock_clock, 'Tryout sudah ditutup.'),
+              if (!admin && tutup)
+                _Pemberitahuan(
+                  Icons.lock_clock,
+                  bukanPeserta == null && status.contains(_StatusSubtes.aktif) && !_habis(batas)
+                      ? 'Tryout sudah ditutup. Subtes yang sedang berjalan masih bisa dilanjutkan.'
+                      : 'Tryout sudah ditutup.',
+                ),
               if (selesaiSemua) _Pemberitahuan(Icons.verified, 'Kamu sudah menyelesaikan semua subtes. Terima kasih!', nada: Nada.sukses),
               if (keteranganSkor != null) _Pemberitahuan(keteranganSkor.ikon, keteranganSkor.teks),
               if (sesi != null && tutup && !admin && !ujian.pengaturan.tampilkanPembahasan)
@@ -270,7 +276,7 @@ class _Isi extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: Jarak.s4),
-              _Petunjuk(pengaturan: ujian.pengaturan, tutup: ujian.tutup),
+              _Petunjuk(pengaturan: ujian.pengaturan, tutup: tutup ? null : ujian.tutup),
             ],
           ),
         ),
@@ -460,7 +466,9 @@ class _Petunjuk extends StatelessWidget {
   const _Petunjuk({required this.pengaturan, required this.tutup});
 
   final PengaturanUjian pengaturan;
-  final DateTime tutup;
+
+  /// Null sesudah tryout ditutup: subtes yang masih berjalan punya batasnya sendiri.
+  final DateTime? tutup;
 
   @override
   Widget build(BuildContext context) {
@@ -477,7 +485,10 @@ class _Petunjuk extends StatelessWidget {
       'Jawaban tersimpan otomatis setiap kali kamu memilih atau mengetik jawaban.',
       'Jika koneksi terputus, tetap di halaman soal sampai tersambung lagi supaya jawabanmu terkirim. '
           'Jika halaman telanjur tertutup, buka lagi halaman ini lalu tekan Lanjutkan. Waktu tetap berjalan.',
-      'Saat waktu habis, subtes dikumpulkan otomatis. Semua subtes berakhir paling lambat saat tryout ditutup, ${formatTanggalJam(tutup)}.',
+      [
+        'Saat waktu habis, subtes dikumpulkan otomatis.',
+        if (tutup case final t?) 'Subtes yang dimulai mendekati waktu tutup berakhir saat tryout ditutup, ${formatTanggalJam(t)}.',
+      ].join(' '),
       'Tidak ada pengurangan nilai untuk jawaban salah, jadi usahakan semua soal terisi.',
     ];
     return KartuBagian(

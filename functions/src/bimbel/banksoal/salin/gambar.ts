@@ -4,14 +4,19 @@
 // `https://firebasestorage.googleapis.com/v0/b/{bucket}/o/{jalur-terenkode}?alt=media&token={token}`; di emulator
 // hostnya `http://{FIREBASE_STORAGE_EMULATOR_HOST}`. Tiga jenis URL gambar:
 //  - `bank`    berkas di bucket sendiri pada jalur `bank/{uid}/{berkas}`: disalin server ke `soal/{ujianId}/`.
-//  - `luar`    https dari host lain (atau bucket lain): dibiarkan apa adanya.
-//  - `ditolak` bukan https (atau berkredensial), atau berkas bucket sendiri di luar `bank/` (termasuk `..`): butir dilewati.
+//  - `situs`   https dari situs sendiri: dibiarkan apa adanya.
+//  - `ditolak` https dari host lain (atau bucket lain) yang tidak ditampilkan portal, bukan https (atau berkredensial), atau berkas
+//              bucket sendiri di luar `bank/` (termasuk `..`): butir dilewati.
 
 export const GALAT_GAMBAR_SALIN = "Gambar harus diunggah ulang di editor tryout.";
 export const GALAT_GAMBAR_HTTPS = "Gambar harus memakai tautan https.";
+export const GALAT_GAMBAR_LUAR = "Gambar dari situs luar tidak tampil di portal. Unggah gambarnya.";
 
 /** Host unduhan Firebase Storage di produksi. */
 export const HOST_UNDUHAN = "firebasestorage.googleapis.com";
+
+/** Alamat website, sekarang dan yang lama. Sama dengan yang dipercaya portal (`KebijakanKonten` di apps/portal/lib/widget/konten.dart). */
+const HOST_SITUS: readonly string[] = ["kertaskosong.id", "kertas-kosong.web.app"];
 
 /** Paling banyak berkas bank berbeda dalam satu butir (pagar terhadap butir yang sengaja dibuat berat). */
 export const GAMBAR_BANK_PER_BUTIR_MAKS = 20;
@@ -39,14 +44,16 @@ export function buatKonteksGambar(bucket: string | null | undefined, env: Readon
   return { bucket: nama, asal: `http://${emulator}`, hostEmulator: [...host] };
 }
 
+const PESAN_DITOLAK = { luar: GALAT_GAMBAR_LUAR, tautan: GALAT_GAMBAR_HTTPS, jalur: GALAT_GAMBAR_SALIN } as const;
+
 export type KlasifikasiGambar =
-  | { jenis: "luar" }
+  | { jenis: "situs" }
   | { jenis: "bank"; path: string }
-  | { jenis: "ditolak"; alasan: "tautan" | "jalur" };
+  | { jenis: "ditolak"; alasan: keyof typeof PESAN_DITOLAK };
 
 /** Alasan yang dilaporkan ke admin untuk URL gambar yang ditolak. */
-export function alasanDitolak(alasan: "tautan" | "jalur"): string {
-  return alasan === "tautan" ? GALAT_GAMBAR_HTTPS : GALAT_GAMBAR_SALIN;
+export function alasanDitolak(alasan: keyof typeof PESAN_DITOLAK): string {
+  return PESAN_DITOLAK[alasan];
 }
 
 const POLA_OBJEK_BANK = /^bank\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})\/([A-Za-z0-9._-]{1,200})$/;
@@ -74,7 +81,8 @@ export function klasifikasiGambar(url: string, k: KonteksGambar): KlasifikasiGam
   const penyimpananProduksi = u.protocol === "https:" && host === HOST_UNDUHAN;
   const penyimpananEmulator = u.protocol === "http:" && k.hostEmulator.includes(host);
   if (!penyimpananProduksi && !penyimpananEmulator) {
-    return u.protocol === "https:" ? { jenis: "luar" } : { jenis: "ditolak", alasan: "tautan" };
+    if (u.protocol !== "https:") return { jenis: "ditolak", alasan: "tautan" };
+    return HOST_SITUS.includes(u.host) ? { jenis: "situs" } : { jenis: "ditolak", alasan: "luar" };
   }
   // Host Storage: harus berbentuk /v0/b/{bucket}/o/{objek}. Selain itu tidak bisa diperiksa, jadi ditolak.
   const m = POLA_JALUR_UNDUHAN.exec(u.pathname);
@@ -88,7 +96,7 @@ export function klasifikasiGambar(url: string, k: KonteksGambar): KlasifikasiGam
     return { jenis: "ditolak", alasan: "jalur" };
   }
   if (k.bucket === null) return { jenis: "ditolak", alasan: "jalur" };
-  if (bucket !== k.bucket) return penyimpananProduksi ? { jenis: "luar" } : { jenis: "ditolak", alasan: "jalur" };
+  if (bucket !== k.bucket) return { jenis: "ditolak", alasan: penyimpananProduksi ? "luar" : "jalur" };
   const path = jalurBankAman(objek);
   return path === null ? { jenis: "ditolak", alasan: "jalur" } : { jenis: "bank", path };
 }

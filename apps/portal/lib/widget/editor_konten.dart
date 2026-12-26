@@ -32,7 +32,7 @@ Future<BerkasGambar?> pilihGambarDariPerangkat() async {
   return (nama: f.name, ekstensi: f.extension, data: await f.readAsBytes());
 }
 
-/// Kolom teks dengan dukungan Markdown, rumus LaTeX, tabel, dan gambar, lengkap dengan pratinjau.
+/// Kolom isi soal: tebal, miring, daftar, tabel, rumus LaTeX, dan gambar, lengkap dengan pratinjau.
 ///
 /// Dipakai editor tryout (tanpa parameter tambahan; gambar ke `soal/{ujianId}/`) dan editor bank soal (dengan [unggah],
 /// [periksa], dan [pemilih]).
@@ -90,6 +90,14 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
       selection: TextSelection.collapsed(offset: pilihan.start + teks.length),
     );
     widget.onChanged?.call();
+  }
+
+  /// Tabel contoh, dengan satu baris kosong di atasnya bila ada tulisan sebelum kursor.
+  void _sisipkanTabel() {
+    final c = widget.controller;
+    final sebelum = c.selection.isValid ? c.selection.textBefore(c.text) : c.text;
+    final jarak = sebelum.trim().isEmpty || sebelum.endsWith('\n\n') ? '' : (sebelum.endsWith('\n') ? '\n' : '\n\n');
+    _sisipkan('$jarak| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n');
   }
 
   /// Pemeriksa bawaan editor tryout: maksimal 2 MB.
@@ -164,12 +172,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
             children: [
               _Alat(besar: widget.sasaranBesar, ikon: Icons.image_outlined, label: _mengunggah ? 'Mengunggah...' : 'Gambar', onTap: _mengunggah ? null : _unggahGambar),
               _Alat(besar: widget.sasaranBesar, ikon: Icons.functions, label: 'Rumus', onTap: () => _sisipkan(r'$\frac{a}{b}$')),
-              _Alat(
-                besar: widget.sasaranBesar,
-                ikon: Icons.table_chart_outlined,
-                label: 'Tabel',
-                onTap: () => _sisipkan('\n| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n'),
-              ),
+              _Alat(besar: widget.sasaranBesar, ikon: Icons.table_chart_outlined, label: 'Tabel', onTap: _sisipkanTabel),
               _Alat(besar: widget.sasaranBesar, ikon: Icons.help_outline, label: 'Bantuan', onTap: () => bantuanFormat(context)),
               _Alat(
                 besar: widget.sasaranBesar,
@@ -195,7 +198,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
               borderRadius: Sudut.rSedang,
               border: Border.all(color: Warna.garis),
             ),
-            child: widget.controller.text.trim().isEmpty ? const Text('(kosong)') : Konten(widget.controller.text),
+            child: widget.controller.text.trim().isEmpty ? const Text('(kosong)') : Konten(widget.controller.text, soal: true),
           ),
       ],
     );
@@ -226,12 +229,16 @@ class _Alat extends StatelessWidget {
 const String _teksBantuanFormat =
     'Tebal: **teks**\n'
     'Miring: *teks*\n'
-    'Daftar: baris diawali "- " atau "1. "\n'
-    'Baris baru: tekan Enter dua kali untuk paragraf baru.\n\n'
+    'Daftar: paling sedikit dua baris yang diawali "- " atau "1. ".\n'
+    'Baris baru: tekan Enter dua kali untuk paragraf baru.\n'
+    'Tanda lain tampil apa adanya, misalnya 2*3*4, > 5, - 5, dan (1)____.\n'
+    'Untuk menampilkan bintang di sekitar kata, tulis \\*kata\\*.\n\n'
     'Rumus dalam kalimat: \$\\frac{3}{4}\$, \$x^2\$, \$\\sqrt{2}\$, \$\\pi r^2\$\n'
     'Rumus di baris sendiri: \$\$x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\$\$\n'
     'Pangkat dan indeks: \$a^{n+1}\$, \$x_1\$\n'
-    'Lainnya: \\times \\div \\leq \\geq \\neq \\cdot \\angle \\degree\n\n'
+    'Lainnya: \\times \\div \\leq \\geq \\neq \\cdot \\angle \\degree\n'
+    'Kurung kurawal di dalam rumus: \$\\{1, 2, 3\\}\$. Persen dan pagar boleh ditulis biasa: \$25%\$.\n'
+    'Deret angka panjang ditulis sebagai teks biasa, bukan rumus.\n\n'
     'Tabel:\n'
     '| Tahun | Jumlah |\n'
     '|---|---|\n'

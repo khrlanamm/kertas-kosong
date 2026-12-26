@@ -59,8 +59,8 @@ String akibatUbahSoal(Ujian u, DateTime sekarang, {bool tambah = false, bool hap
 }
 
 /// Akibat menambah atau memindah subtes, atau mengubah durasinya, di tryout yang sudah terbit; null bila tidak ada yang perlu
-/// ditanyakan. Subtes yang tidak dikerjakan bernilai 200, dan pada metode IRT subtes tanpa peserta meniadakan skor rata-rata
-/// (`skorTryout.ts`).
+/// ditanyakan. Subtes yang tidak dikerjakan bernilai 200, dan pada metode IRT subtes dengan kurang dari 50 peserta meniadakan skor
+/// rata-rata semua orang (`olahSkor.ts`).
 String? akibatUbahSubtes(Ujian u, DateTime sekarang, {bool tambah = false, bool pindah = false, bool durasi = false}) {
   if (!u.terbit || u.belumDibuka(sekarang)) return null;
   if (u.sudahTutup(sekarang)) {
@@ -71,8 +71,12 @@ String? akibatUbahSubtes(Ujian u, DateTime sekarang, {bool tambah = false, bool 
     return 'Tryout sudah ditutup, jadi tidak ada yang bisa mengerjakan subtes baru. $akibat';
   }
   if (tambah) {
-    return 'Peserta yang sudah selesai harus membuka tryout ini lagi untuk mengerjakan subtes baru. Yang tidak mengerjakannya dihitung '
-        '200 untuk subtes itu, sehingga skor rata-ratanya turun.';
+    return [
+      'Peserta yang sudah selesai harus membuka tryout ini lagi untuk mengerjakan subtes baru. Yang tidak mengerjakannya dihitung '
+          '200 untuk subtes itu, sehingga skor rata-ratanya turun.',
+      if (u.pengaturan.metodeSkor == MetodeSkor.irt)
+        'Bila yang mengerjakannya kurang dari 50 orang, skor rata-rata tidak tersedia untuk semua peserta.',
+    ].join(' ');
   }
   if (pindah && !u.pengaturan.urutanBebas) {
     return 'Urutan baru langsung berlaku. Peserta yang belum selesai mengikuti urutan ini mulai subtes berikutnya.';

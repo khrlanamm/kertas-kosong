@@ -14,6 +14,7 @@ import '../../../layanan/bimbel/tulis_bank.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../util/teks_soal.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
@@ -109,7 +110,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     }
     final status = ajukan ? StatusBank.diajukan : StatusBank.draf;
     final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel, status: status);
-    final masalah = periksaSebelumSimpanBank(butir, lengkap: ajukan) ?? _kontrol.soal.galatToleransi;
+    final masalah = periksaSebelumSimpanBank(butir, lengkap: ajukan) ?? _kontrol.soal.galatToleransi ?? masalahGambarLuar(butir.semuaIsi);
     if (masalah != null) {
       tampilkanPesan(context, masalah, galat: true);
       return;
@@ -235,11 +236,10 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     final judul = lama == null ? 'Soal baru' : (bisaUbah ? 'Ubah soal' : 'Lihat soal');
 
     final butir = _kontrol.bentuk(id: lama?.id ?? '', mapel: mapel ?? '');
-    final pratinjau = PratinjauSoal(
-      soal: butir.soal,
-      stimulus: butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks),
-      judul: 'Pratinjau (seperti dilihat peserta, dengan kunci)',
-    );
+    final stimulus = butir.stimulus == null ? null : Stimulus(id: '', subtesId: '', judul: butir.stimulus!.judul, teks: butir.stimulus!.teks);
+    final pratinjau = bisaUbah
+        ? PratinjauSoal(soal: butir.soal, stimulus: stimulus)
+        : PratinjauSoal.selebarHalaman(soal: butir.soal, stimulus: stimulus);
     final lebar = MediaQuery.sizeOf(context).width >= 1200;
 
     final kepala = <Widget>[

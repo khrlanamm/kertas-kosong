@@ -52,8 +52,8 @@ class _Daftar implements QuerySnapshot<Json> {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-// Koleksi `sesi` palsu untuk `Repo.adaPeserta`: menyaring `isEqualTo` seperti Firestore. Saat luring, SDK web menjawab daftar
-// kosong bertanda cache, atau galat bila yang diminta jawaban server.
+// Koleksi `sesi` (atau `pengerjaan` di bawahnya) palsu untuk `Repo.adaPeserta` dan `Repo.ambilJejak`: menyaring `isEqualTo` seperti
+// Firestore. Saat luring, SDK web menjawab daftar kosong bertanda cache, atau galat bila yang diminta jawaban server.
 // ignore: subtype_of_sealed_class
 class _Sesi implements CollectionReference<Json> {
   _Sesi(this.isi, {this.luring = false});
@@ -188,6 +188,24 @@ void main() {
         periksa(_Sesi([baris('u1', uji: false)], luring: true)),
         throwsA(isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable')),
       );
+    });
+  });
+
+  group('Repo.ambilJejak', () {
+    Future<int> jumlah(_Sesi pengerjaan) async =>
+        (await Repo(_Firestore({'sesi/u1_x/pengerjaan': pengerjaan}), _Storage()).ambilJejak('u1_x')).catatan.length;
+    final isi = [
+      {'jejak': ['keluarTab@1800000000000', 'salin@1800000060000']},
+      {'jejak': <String>[]},
+    ];
+
+    test('semua subtes digabung; pengerjaan yang memang tidak ada bukan galat', () async {
+      expect(await jumlah(_Sesi(isi)), 2);
+      expect(await jumlah(_Sesi(const [])), 0);
+    });
+
+    test('luring: galat, bukan "Tidak ada catatan"', () async {
+      await expectLater(jumlah(_Sesi(isi, luring: true)), throwsA(isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable')));
     });
   });
 }

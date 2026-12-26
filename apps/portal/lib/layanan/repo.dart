@@ -254,11 +254,12 @@ class Repo {
       _pengerjaan(ujianId, uid, subtesId).update(isianPelanggaran(jenis, waktu: waktu, tercatat: tercatat));
 
   /// Rincian catatan pengawasan satu peserta, untuk admin. `penuh`: ada subtes yang kejadiannya lebih banyak daripada yang disimpan.
+  /// Saat luring melempar galat, bukan menjawab "tidak ada catatan".
   Future<({List<CatatanPengawasan> catatan, bool penuh})> ambilJejak(String sesiId) async {
-    final snap = await _db.collection('sesi/$sesiId/pengerjaan').get();
+    final dokumen = dokumenServer(await _db.collection('sesi/$sesiId/pengerjaan').get());
     final catatan = <CatatanPengawasan>[];
     var penuh = false;
-    for (final d in snap.docs) {
+    for (final d in dokumen) {
       final jejak = d.data()['jejak'] as List? ?? const [];
       catatan.addAll(uraiJejak(d.id, jejak));
       penuh = penuh || jejak.length >= maksJejak;

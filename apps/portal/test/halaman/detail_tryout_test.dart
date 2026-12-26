@@ -6,6 +6,8 @@ import 'package:portal/data/bimbel/model_program.dart' show PeranProgram;
 import 'package:portal/data/bimbel/providers_bimbel.dart' show KonteksSaya;
 import 'package:portal/data/model.dart';
 import 'package:portal/halaman/siswa/daftar_tryout.dart';
+import 'package:portal/tema.dart' show Nada;
+import 'package:portal/widget/umum.dart' show Label;
 
 import '../bimbel/bantu/bantu_telusur.dart' show paragraf;
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
@@ -150,9 +152,17 @@ void main() {
       }
     });
 
-    testWidgets('Petunjuk menyebut waktu tutupnya', (tester) async {
+    testWidgets('Petunjuk menyebut waktu tutupnya, hanya selama tryout belum ditutup', (tester) async {
       await detail(tester, _tryout(tutup: const Duration(minutes: 5)));
-      expect(find.textContaining('Semua subtes berakhir paling lambat saat tryout ditutup, Selasa, 1 Juni 2027, 07.05 WIB.'), findsOneWidget);
+      expect(
+        find.text(
+          'Saat waktu habis, subtes dikumpulkan otomatis. Subtes yang dimulai mendekati waktu tutup berakhir saat tryout ditutup, '
+          'Selasa, 1 Juni 2027, 07.05 WIB.',
+        ),
+        findsOneWidget,
+      );
+      await detail(tester, _tryout(tutup: const Duration(minutes: -5)));
+      expect(find.text('Saat waktu habis, subtes dikumpulkan otomatis.'), findsOneWidget);
     });
   });
 
@@ -266,9 +276,23 @@ void main() {
     });
 
     testWidgets('tryout ditutup lebih awal: yang sedang berjalan tetap bisa dilanjutkan, yang lain tidak bisa dimulai', (tester) async {
-      await detail(tester, _tryout(tutup: const Duration(minutes: -5)), sesi: _sesi(aktif: 'pu'), repo: berakhir(const Duration(minutes: 20)));
+      const masihJalan = 'Tryout sudah ditutup. Subtes yang sedang berjalan masih bisa dilanjutkan.';
+      final ditutup = _tryout(tutup: const Duration(minutes: -5));
+      await detail(tester, ditutup, sesi: _sesi(aktif: 'pu'), repo: berakhir(const Duration(minutes: 20)));
       expect(menyala(tester, _tombolLanjutkan), isTrue);
       expect(_tombolMulai, findsNothing);
+      // Satu-satunya jam di halaman ini adalah jam subtesnya: waktu tutup tryout di Petunjuk membuatnya mengira waktunya sudah habis.
+      expect(find.text(masihJalan), findsOneWidget);
+      expect(find.text('Berakhir pukul 07.20 WIB.'), findsOneWidget);
+      expect(find.textContaining('berakhir saat tryout ditutup'), findsNothing);
+
+      for (final (sesi, sisa) in [(_sesi(aktif: 'pu'), const Duration(minutes: -1)), (_sesi(selesai: const ['pu']), const Duration(minutes: 20))]) {
+        await detail(tester, ditutup, sesi: sesi, repo: berakhir(sisa));
+        expect(find.text('Tryout sudah ditutup.'), findsOneWidget);
+        expect(find.text(masihJalan), findsNothing);
+      }
+      await detail(tester, _tryout(tutup: const Duration(minutes: -5), programId: 'p-lama'), sesi: _sesi(aktif: 'pu'), repo: berakhir(const Duration(minutes: 20)));
+      expect(find.text(masihJalan), findsNothing, reason: 'server menolak yang bukan peserta programnya lagi');
     });
   });
 
@@ -383,6 +407,29 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await pasangTryout(tester, lokasi: '/ujian', daftar: Stream.value(isi), sesi: Stream.value(sesi), konteks: konteks);
     }
+
+    testWidgets('ditutup selagi ada subtes yang berjalan: paling atas, dengan label yang mengajaknya masuk lagi', (tester) async {
+      const label = 'Ditutup, ada subtes yang belum dikumpulkan';
+      final ditutup = _tryout(judul: 'Tryout 1', tutup: const Duration(minutes: -5), programId: 'p1');
+      final lain = [
+        _tryout(id: 'u2', judul: 'Tryout 2', buka: const Duration(days: 7), tutup: const Duration(days: 8)),
+        _tryout(id: 'u3', judul: 'Tryout 3', tutup: const Duration(minutes: 5)),
+        _tryout(id: 'u4', judul: 'Tryout 4', tutup: const Duration(minutes: -1)),
+      ];
+      List<String> judul() => [for (final t in tester.widgetList<Text>(find.textContaining(RegExp(r'^Tryout \d$')))) t.data!];
+
+      await daftar(tester, [...lain, ditutup], konteks: _anggota(PeranProgram.peserta), sesi: [_sesi(aktif: 'pk', selesai: const ['pu'])]);
+      expect(judul(), ['Tryout 1', 'Tryout 3', 'Tryout 2', 'Tryout 4']);
+      expect(tester.widget<Label>(find.widgetWithText(Label, label)).nada, Nada.peringatan);
+
+      // Semua subtesnya sudah dikumpulkan, subtesnya sudah dihapus panitia, atau akunnya bukan peserta programnya lagi.
+      for (final (sesi, programId) in [(_sesi(selesai: const ['pu']), 'p1'), (_sesi(aktif: 'sudah-dihapus'), 'p1'), (_sesi(aktif: 'pk'), 'p2')]) {
+        await daftar(tester, [...lain, ditutup], konteks: _anggota(PeranProgram.peserta, programId: programId), sesi: [sesi]);
+        expect(judul(), ['Tryout 3', 'Tryout 2', 'Tryout 4', 'Tryout 1']);
+        expect(find.text(label), findsNothing);
+        expect(find.text('Ditutup, sebagian dikerjakan'), findsOneWidget);
+      }
+    });
 
     testWidgets('tentor membaca tryout programnya "Sedang berlangsung"; tryout umum tetap bisa dikerjakan siapa saja', (tester) async {
       for (final (peran, programId, label) in const [

@@ -579,6 +579,14 @@ class Soal {
     'pembahasan': pembahasan,
   };
 
+  /// Semua isi yang tersimpan bersama soal ini dan bisa memuat gambar; pilihan atau pernyataan dari tipe lain tidak ikut tersimpan.
+  List<String> get semuaIsi => [
+    teks,
+    if (tipe == TipeSoal.pg || tipe == TipeSoal.pgk) for (final o in opsi) o.teks,
+    if (tipe == TipeSoal.bs) for (final p in pernyataan) p.teks,
+    pembahasan,
+  ];
+
   /// Pesan kesalahan jika soal belum lengkap, atau null jika siap disimpan.
   String? periksa() {
     if (teks.trim().isEmpty) return 'Teks soal masih kosong.';

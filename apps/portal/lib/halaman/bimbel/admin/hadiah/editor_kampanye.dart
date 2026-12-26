@@ -24,8 +24,8 @@ import 'susunan_hadiah.dart';
 /// Kembali ke daftar, Simpan, dan Batalkan kampanye ada di bilah atas yang tetap terlihat saat daftar penerima yang
 /// panjang digulir. Butuh tinggi terbatas (isi bergulir sendiri).
 ///
-/// Barisnya mengikuti hadiah di server selama belum diubah di layar ini ([ikutiServer]), jadi Simpan hanya mengirim yang diubah di
-/// sini walau kampanye yang sama terbuka di perangkat lain.
+/// Isinya mengikuti server selama belum diubah di layar ini ([ikutiServer], [_EditorKampanyeState._ikutiKepala]), jadi Simpan tidak
+/// mengembalikan perubahan dari perangkat lain yang membuka kampanye yang sama.
 class EditorKampanye extends ConsumerStatefulWidget {
   const EditorKampanye({super.key, required this.programId, required this.idKampanye, this.kampanye, required this.padaSelesai});
 
@@ -81,6 +81,7 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
   @override
   void didUpdateWidget(EditorKampanye lama) {
     super.didUpdateWidget(lama);
+    if (widget.kampanye case final kini?) _ikutiKepala(lama.kampanye, kini);
     // Kampanye yang baru saja dibatalkan tidak bisa diubah lagi: yang tampil hanya hadiah yang masih tersimpan.
     if (_terisi && _dibatalkan && !(lama.kampanye?.dibatalkan ?? false)) _ikuti(_dasar);
   }
@@ -113,6 +114,19 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
   List<BarisPenerima> get _barisKini => [
     for (final b in _baris) (uid: b.uid, nama: b.nama, kelas: b.kelas, poin: int.tryParse(_poin[b.uid]?.text.trim() ?? ''), catatan: _catatan[b.uid]?.text ?? ''),
   ];
+
+  /// Judul, keterangan, dan tryout yang tersimpan berganti dari [lama] menjadi [kini], karena disimpan di sini atau di perangkat
+  /// lain. Yang belum diubah di layar ini mengikutinya.
+  void _ikutiKepala(Kampanye? lama, Kampanye kini) {
+    if (lama?.judul == kini.judul && lama?.keterangan == kini.keterangan && lama?.sumber == kini.sumber) return;
+    final t = _kepalaTersimpan;
+    if (t != null) {
+      if (_judul.text.trim() == t.judul && t.judul != kini.judul) _judul.text = kini.judul;
+      if (_keterangan.text.trim() == t.keterangan && t.keterangan != kini.keterangan) _keterangan.text = kini.keterangan;
+      if (_sumber == t.sumber) _sumber = kini.sumber;
+    }
+    _kepalaTersimpan = (judul: kini.judul, keterangan: kini.keterangan, sumber: kini.sumber);
+  }
 
   /// Hadiah tersimpan menjadi [server], karena disimpan di sini atau di perangkat lain.
   void _ikuti(List<Hadiah> server) {
@@ -182,12 +196,12 @@ class _EditorKampanyeState extends ConsumerState<EditorKampanye> with LaporBerub
       _keAtas();
       return;
     }
-    final salah = [
-      for (final b in _barisKini)
-        if (galatPoin(b.poin) != null || galatCatatan(b.catatan) != null) b,
-    ];
-    if (salah.isNotEmpty) {
-      tampilkanPesan(context, pesanPenerimaSalah([for (final b in salah) b.nama]), galat: true);
+    for (final (salah, pesan) in [
+      ([for (final b in _barisKini) if (galatPoin(b.poin) != null) b], pesanPenerimaSalah),
+      ([for (final b in _barisKini) if (galatCatatan(b.catatan) != null) b], pesanCatatanPanjang),
+    ]) {
+      if (salah.isEmpty) continue;
+      tampilkanPesan(context, pesan([for (final b in salah) b.nama]), galat: true);
       _tunjukkan(_kunciBaris[salah.first.uid], posisi: 0.3);
       return;
     }

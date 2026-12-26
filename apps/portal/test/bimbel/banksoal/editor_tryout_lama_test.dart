@@ -10,6 +10,7 @@ import 'package:portal/halaman/admin/editor_soal.dart';
 import 'package:portal/tema.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/editor_konten.dart';
+import 'package:portal/widget/konten.dart';
 
 import '../../halaman/admin/bantu_tryout.dart';
 import '../rute/bantu_rute.dart';
@@ -139,7 +140,7 @@ void main() {
       final repo = await _pasang(tester, 'baru', soal: [_soalPg()]);
       expect(find.text('Soal baru · PK'), findsOneWidget);
       expect(find.text('Bacaan / stimulus (opsional)'), findsOneWidget);
-      expect(find.text('Pratinjau (seperti dilihat peserta, dengan kunci)'), findsOneWidget);
+      expect(find.text('Pratinjau selebar ponsel (dengan kunci)'), findsOneWidget);
       await _isi(tester, 'Pertanyaan', 'Berapakah 5 + 5?');
       for (var i = 0; i < 5; i++) {
         await _isi(tester, 'Pilihan ${String.fromCharCode(65 + i)}', '${8 + i}');
@@ -179,6 +180,31 @@ void main() {
       expect(repo.disimpan.single.id, 's1');
       expect(repo.disimpan.single.urutan, 3);
       expect(repo.disimpan.single.kunciPg, 'b');
+    });
+
+    testWidgets('pratinjau selebar ponsel, walau layarnya lebar (A-226)', (tester) async {
+      await _pasang(tester, 's1', lebar: 1440);
+      final pratinjau = find.byType(PratinjauSoal);
+      expect(tester.getSize(pratinjau).width, greaterThan(400), reason: 'ruangnya sendiri lebih lebar');
+      for (final konten in find.descendant(of: pratinjau, matching: find.byType(Konten)).evaluate()) {
+        expect(konten.size!.width, lessThanOrEqualTo(320));
+      }
+      expect(tester.getTopLeft(find.descendant(of: pratinjau, matching: find.byType(Konten)).first).dx, tester.getTopLeft(pratinjau).dx, reason: 'rata kiri');
+    });
+
+    testWidgets('gambar dari situs luar menahan Simpan, di bagian mana pun (A-226)', (tester) async {
+      const pesan = 'Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.';
+      for (final kolom in ['Pertanyaan', 'Pilihan C', 'Pembahasan (tampil setelah dirilis)']) {
+        final repo = await _pasang(tester, 's1');
+        await _isi(tester, kolom, 'Lihat ![grafik](https://i.imgur.com/contoh.png)');
+        await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(find.text(pesan), findsOneWidget, reason: kolom);
+        expect(repo.disimpan, isEmpty, reason: kolom);
+        await tutupPesan(tester);
+        await _isi(tester, kolom, 'Lihat ![grafik](https://kertaskosong.id/gambar/contoh.png)');
+        await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(repo.disimpan, hasLength(1), reason: kolom);
+      }
     });
 
     testWidgets('mengganti tipe, tabel benar/salah, dan isian membawa kuncinya', (tester) async {
@@ -461,7 +487,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.unggahan.single.ujianId, 'u1');
       expect(repo.unggahan.single.mime, 'image/png');
-      expect(c.text, contains('![gambar](https://contoh.id/soal/u1/grafik.png)'));
+      expect(c.text, contains('![gambar](https://kertaskosong.id/soal/u1/grafik.png)'));
     });
 
     testWidgets('batas lama 2 MB: tepat 2 MB masih diterima, lebih ditolak dengan pesan lama', (tester) async {
@@ -479,6 +505,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.unggahan, isEmpty);
       expect(find.text('Ukuran gambar maksimal 2 MB.'), findsOneWidget);
+    });
+
+    testWidgets('tombol Tabel sesudah kalimat: pratinjaunya langsung menampilkan tabel (A-226)', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pasangEditor(tester, null, c);
+      await tester.enterText(find.byType(TextField), 'Perhatikan tabel.');
+      await tester.tap(find.text('Tabel'));
+      await tester.pump();
+      await tester.tap(find.text('Pratinjau'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Table), findsOneWidget);
+      expect(find.descendant(of: find.byType(Konten), matching: find.textContaining('|', findRichText: true)), findsNothing);
+      expect(find.descendant(of: find.byType(Konten), matching: find.textContaining('Perhatikan tabel.', findRichText: true)), findsWidgets);
+    });
+
+    testWidgets('tombol Tabel hanya menambah baris baru yang masih kurang (A-226)', (tester) async {
+      const tabel = '| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n';
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pasangEditor(tester, null, c);
+      for (final (sebelum, sesudah) in const [
+        ('', tabel),
+        ('Perhatikan tabel.', 'Perhatikan tabel.\n\n$tabel'),
+        ('Perhatikan tabel.\n', 'Perhatikan tabel.\n\n$tabel'),
+        ('Perhatikan tabel.\n\n', 'Perhatikan tabel.\n\n$tabel'),
+      ]) {
+        c.value = TextEditingValue(text: sebelum, selection: TextSelection.collapsed(offset: sebelum.length));
+        await tester.tap(find.text('Tabel'));
+        await tester.pump();
+        expect(c.text, sesudah);
+      }
+    });
+
+    testWidgets('Bantuan menyebut tanda yang tampil apa adanya, kurung kurawal, dan persen (A-226)', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await pasangEditor(tester, null, c);
+      await tester.tap(find.text('Bantuan'));
+      await tester.pumpAndSettle();
+      final bantuan = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+      for (final baris in const [
+        'Daftar: paling sedikit dua baris yang diawali "- " atau "1. ".',
+        'Tanda lain tampil apa adanya, misalnya 2*3*4, > 5, - 5, dan (1)____.',
+        r'Kurung kurawal di dalam rumus: $\{1, 2, 3\}$. Persen dan pagar boleh ditulis biasa: $25%$.',
+        'Deret angka panjang ditulis sebagai teks biasa, bukan rumus.',
+      ]) {
+        expect(bantuan, contains(baris));
+      }
     });
 
     testWidgets('pemilih dibatalkan tidak melakukan apa pun', (tester) async {
@@ -509,7 +584,7 @@ void main() {
             await _pasang(tester, id, lebar: l, tinggi: t, skala: skala);
             // Telusuri editor dan pratinjaunya bertahap; isi khas tiap tipe soal harus tampil.
             final h = await telusuriSemua(tester);
-            expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (tampil setelah dirilis)', 'Simpan', 'Pratinjau (seperti dilihat peserta, dengan kunci)', ...isiTipe[id]!]), reason: id);
+            expect(h.teks, containsAll(['Tipe soal', 'Pertanyaan', 'Pembahasan (tampil setelah dirilis)', 'Simpan', 'Pratinjau selebar ponsel (dengan kunci)', ...isiTipe[id]!]), reason: id);
           });
         }
       }

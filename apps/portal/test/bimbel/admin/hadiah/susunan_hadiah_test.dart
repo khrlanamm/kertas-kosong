@@ -48,8 +48,16 @@ void main() {
       final dasar = [_h('a', 50), _h('b', 30, 'Juara')];
       final server = [_h('a', 70), _h('b', 35, 'Juara'), _h('c', 9)];
       expect(ikuti(dasar, server, [_b('a', 60), _b('b', null, 'Juara')]), ['a:Nama a:60:', 'b:Nama b:null:Juara', 'c:Nama c:9:']);
-      expect(ikuti(dasar, server, [_b('b', 30, 'Lain')]), ['b:Nama b:30:Lain', 'c:Nama c:9:'], reason: 'a dikeluarkan di sini');
+      expect(ikuti(dasar, server, [_b('b', 30, 'Lain')]), ['b:Nama b:35:Lain', 'c:Nama c:9:'], reason: 'a dikeluarkan di sini; poin b tidak diubah di sini');
       expect(ikuti(dasar, server, [_b('c', 4), _b('a', 50), _b('b', 30, 'Juara')]), ['c:Nama c:4:', 'a:Nama a:70:', 'b:Nama b:35:Juara']);
+    });
+
+    test('kolom yang tidak diubah di layar ini mengikuti server, walau kolom satunya diubah (A-226)', () {
+      final dasar = [_h('a', 50), _h('b', 30)];
+      expect(ikuti(dasar, [_h('a', 70), _h('b', 30)], [_b('a', 50, 'Juara 1'), _b('b', 30)]), ['a:Nama a:70:Juara 1', 'b:Nama b:30:']);
+      expect(ikuti(dasar, [_h('a', 50, 'Juara 1'), _h('b', 30, 'Juara 2')], [_b('a', 40), _b('b', null)]), ['a:Nama a:40:Juara 1', 'b:Nama b:null:Juara 2']);
+      expect(ikuti(dasar, [_h('a', 70, 'Dari server'), _h('b', 30)], [_b('a', 40, 'Dari sini'), _b('b', 30)]), ['a:Nama a:40:Dari sini', 'b:Nama b:30:']);
+      expect(ikuti(dasar, [_h('b', 30)], [_b('a', 50, 'Juara 1'), _b('b', 30)]), ['a:Nama a:50:Juara 1', 'b:Nama b:30:'], reason: 'a ditarik di server');
     });
 
     test('spasi yang baru diketik di catatan tidak hilang bila server tidak mengubah baris itu', () {
@@ -61,6 +69,11 @@ void main() {
     expect(pesanPenerimaSalah(['Alya']), 'Poin 1 penerima belum benar: Alya. Isi 1 sampai 1000.');
     expect(pesanPenerimaSalah(['Alya', 'Bagas', 'Citra']), 'Poin 3 penerima belum benar: Alya, Bagas, Citra. Isi 1 sampai 1000.');
     expect(pesanPenerimaSalah(['Alya', 'Bagas', 'Citra', 'Dimas', 'Eka']), 'Poin 5 penerima belum benar: Alya, Bagas, Citra, dan 2 lainnya. Isi 1 sampai 1000.');
+  });
+
+  test('pesanCatatanPanjang menyebut catatannya, bukan poinnya (A-226)', () {
+    expect(pesanCatatanPanjang(['Ani']), 'Catatan 1 penerima terlalu panjang: Ani. Pendekkan sampai 100 karakter; satu emoji dihitung dua atau lebih.');
+    expect(pesanCatatanPanjang(['Ani', 'Budi', 'Citra', 'Dodi']), startsWith('Catatan 4 penerima terlalu panjang: Ani, Budi, Citra, dan 1 lainnya. '));
   });
 
   test('csvHadiah: hadiah tersimpan urut nama; yang bukan peserta lagi tanpa email; catatan berawalan "=" dilindungi (A-225)', () {

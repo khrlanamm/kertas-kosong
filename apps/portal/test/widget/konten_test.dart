@@ -1,7 +1,15 @@
+import 'dart:ui' as ui show Image;
+
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/widget/konten.dart';
+import 'package:val_latex_flutter/val_latex_flutter.dart' show Math;
+
 import '../bimbel/bantu/bantu_telusur.dart';
+import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
+import 'bantu_konten.dart';
+import 'gambar_palsu.dart';
 
 // Pengerasan Konten (Markdown tak tepercaya): kebijakan murni dan perilaku widget.
 
@@ -101,6 +109,42 @@ void main() {
     });
   });
 
+  test('alamat polos "http://" dan "www." dinaikkan ke https, yang lain apa adanya (A-226)', () {
+    for (final (alamat, hasil) in const [
+      ('http://contoh.id/a', 'https://contoh.id/a'),
+      ('HTTP://Contoh.ID/A', 'https://Contoh.ID/A'),
+      ('www.contoh.id/a', 'https://www.contoh.id/a'),
+      ('WWW.CONTOH.ID', 'https://WWW.CONTOH.ID'),
+      ('https://contoh.id/a', 'https://contoh.id/a'),
+      ('mailto:a@contoh.id', 'mailto:a@contoh.id'),
+      ('javascript:alert(1)', 'javascript:alert(1)'),
+      ('wwwcontoh.id', 'wwwcontoh.id'),
+      ('', ''),
+    ]) {
+      expect(KebijakanKonten.keHttps(alamat), hasil, reason: alamat);
+    }
+  });
+
+  test('alamat yang tetap ditulis di samping label tautan yang tidak bisa dibuka (A-226)', () {
+    for (final (url, hasil) in const [
+      ('mailto:panitia@contoh.id?subject=x', 'panitia@contoh.id'),
+      ('MAILTO:panitia@contoh.id', 'panitia@contoh.id'),
+      ('tel:081234567890', '081234567890'),
+      ('http://contoh.id/a?b=1', 'http://contoh.id/a?b=1'),
+      ('www.contoh.id/a', 'www.contoh.id/a'),
+      ('https://https://evil.com', null),
+      ('javascript:alert(1)', null),
+      ('data:text/html,x', null),
+      ('mailto:', null),
+      ('tel:0812 3456', null),
+      ('http://contoh.id/\u202Ex', null),
+    ]) {
+      expect(KebijakanKonten.alamatTertulis(url), hasil, reason: url);
+    }
+    expect(KebijakanKonten.alamatTertulis('http://${'a' * 93}'), hasLength(100));
+    expect(KebijakanKonten.alamatTertulis('http://${'a' * 94}'), isNull);
+  });
+
   group('KebijakanKonten.gambarTepercaya', () {
     bool ok(String u, {String bucket = _bucket}) => KebijakanKonten.gambarTepercaya(u, bucket: bucket);
 
@@ -169,7 +213,9 @@ void main() {
   group('Konten (widget)', () {
     final dibuka = <Uri>[];
     final asli = Konten.pembuka;
+    late ui.Image gambar;
 
+    setUpAll(() async => gambar = await createTestImage(width: 40, height: 20));
     setUp(() {
       dibuka.clear();
       Konten.pembuka = (u) async {
@@ -268,6 +314,132 @@ void main() {
       });
     }
 
+    /// Ketuk awal paragraf yang memuat [bagian].
+    Future<void> ketukAwal(WidgetTester tester, Konten konten, String bagian) async {
+      await tester.pumpWidget(_bungkus(konten));
+      await tester.pump();
+      await tester.tapAt(tester.getTopLeft(find.textContaining(bagian, findRichText: true).first) + const Offset(6, 8));
+      await tester.pump();
+    }
+
+    testWidgets('alamat polos "www." dan "http://" bergaris bawah dan dibuka sebagai https (A-226)', (tester) async {
+      for (final alamat in ['www.contoh.id/a', 'http://www.contoh.id/a']) {
+        dibuka.clear();
+        await ketukAwal(tester, Konten('$alamat lalu klik'), alamat);
+        expect(dibuka.map((u) => '$u'), ['https://www.contoh.id/a'], reason: alamat);
+        expect(gayaTeks(tester, alamat).decoration, TextDecoration.underline, reason: alamat);
+      }
+    });
+
+    testWidgets('alamat email, alamat IP, dan punycode tetap teks biasa, juga dengan awalan "www." atau "http://" (A-226)', (tester) async {
+      for (final alamat in ['mailto:a@contoh.id', 'http://127.0.0.1/admin', 'http://0x7f.0.0.1/admin', 'www.xn--pple-43d.com']) {
+        await ketukAwal(tester, Konten('$alamat lalu klik'), 'lalu klik');
+        expect(dibuka, isEmpty, reason: alamat);
+        expect(gayaTeks(tester, alamat.split(':').last).decoration, isNot(TextDecoration.underline), reason: alamat);
+      }
+    });
+
+    testWidgets('tautan yang tidak bisa dibuka tetap menulis alamat email, nomor telepon, dan alamat http-nya (A-226)', (tester) async {
+      for (final (tulisan, tampil) in const [
+        ('[email](mailto:panitia@contoh.id?subject=x) lalu', 'email (panitia@contoh.id) lalu'),
+        ('[situs](http://contoh.id/a) lalu', 'situs (http://contoh.id/a) lalu'),
+        ('[WhatsApp](tel:081234567890) lalu', 'WhatsApp (081234567890) lalu'),
+        ('[a@b.id](mailto:a@b.id) lalu', 'a@b.id lalu'),
+        ('[tulis ke a@b.id](mailto:a@b.id) lalu', 'tulis ke a@b.id lalu'),
+        ('[klik](javascript:alert(1)) lalu', 'klik lalu'),
+        ('[data](data:text/html,x) lalu', 'data lalu'),
+      ]) {
+        await ketukAwal(tester, Konten(tulisan), 'lalu');
+        expect(teksDibangun(tester), contains(tampil), reason: tulisan);
+        expect(dibuka, isEmpty, reason: tulisan);
+      }
+      await ketukAwal(tester, Konten('[situs](http://contoh.id/${'a' * 100}) lalu'), 'lalu');
+      expect(teksDibangun(tester), contains('situs lalu'), reason: 'alamat yang terlalu panjang tidak ditulis');
+    });
+
+    testWidgets('label bergambar: gambarnya tetap diperiksa sendiri, dan alamatnya ditulis di belakangnya (A-226)', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('[![p](https://tracker.evil.com/p.gif)](http://contoh.id/x) lalu', bucket: _bucket)));
+      await tester.pump();
+      expect(find.text(pesanLuar), findsOneWidget);
+      expect(find.textContaining('(http://contoh.id/x)', findRichText: true), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gambar di dalam label tautan mengikuti aturan tautannya saat diketuk (A-226)', (tester) async {
+      UnduhanGambarPalsu.pasang(gambar);
+      for (final (alamat, aktif, terbuka) in const [
+        ('https://contoh.id/x', true, true),
+        ('https://contoh.id/x', false, false),
+        ('http://contoh.id/x', true, false),
+        ('javascript:alert(1)', true, false),
+      ]) {
+        dibuka.clear();
+        await tester.pumpWidget(_bungkus(Konten('[![grafik](https://kertaskosong.id/a.png)]($alamat) lalu', tautanAktif: aktif)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(RawImage));
+        expect(dibuka, hasLength(terbuka ? 1 : 0), reason: '$alamat, tautanAktif: $aktif');
+      }
+    });
+
+    testWidgets('pembaca layar: hanya tautan yang bisa dibuka yang disebut tautan (A-226)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final tautan = find.semantics.byPredicate((n) => n.getSemanticsData().flagsCollection.isLink, describeMatch: (_) => 'tautan');
+      final bisaDiketuk = find.semantics.byPredicate((n) => n.getSemanticsData().hasAction(SemanticsAction.tap), describeMatch: (_) => 'bisa diketuk');
+      for (final konten in const [
+        Konten('[klik](javascript:alert(1)) lalu'),
+        Konten('[data](data:text/html,x) lalu'),
+        Konten('[email](mailto:a@contoh.id) lalu'),
+        // Tanpa tombol "Buka gambar di ...", satu-satunya yang boleh bisa diketuk di sini.
+        Konten('[![p](https://tracker.evil.com/p.gif)](data:text/html,x) lalu', bucket: _bucket, tautanAktif: false),
+        Konten('[situs](https://contoh.id) lalu', tautanAktif: false),
+      ]) {
+        await tester.pumpWidget(_bungkus(konten));
+        await tester.pump();
+        expect(tautan, findsNothing, reason: konten.teks);
+        expect(bisaDiketuk, findsNothing, reason: konten.teks);
+        expect(tester.takeException(), isNull, reason: konten.teks);
+      }
+      await tester.pumpWidget(_bungkus(const Konten('[situs](https://contoh.id) lalu')));
+      await tester.pump();
+      expect(tautan, findsOne);
+      tester.semantics.tap(tautan);
+      expect(dibuka.map((u) => '$u'), ['https://contoh.id']);
+      semantik.dispose();
+    });
+
+    testWidgets('selama mengerjakan tryout, tautan, alamat, dan gambar luar hanya teks (A-226)', (tester) async {
+      for (final (tulisan, tampil) in const [
+        ('https://contoh.id/artikel lalu', 'https://contoh.id/artikel lalu'),
+        ('www.contoh.id/artikel lalu', 'www.contoh.id/artikel lalu'),
+        ('[sumber](https://contoh.id/artikel) lalu', 'sumber (contoh.id) lalu'),
+      ]) {
+        await ketukAwal(tester, Konten(tulisan, tautanAktif: false), 'lalu');
+        expect(teksDibangun(tester), contains(tampil), reason: tulisan);
+        expect(dibuka, isEmpty, reason: tulisan);
+        await ketukAwal(tester, Konten(tulisan), 'lalu');
+        expect(dibuka, hasLength(1), reason: 'di luar pengerjaan tetap terbuka: $tulisan');
+        dibuka.clear();
+      }
+      await tester.pumpWidget(_bungkus(const Konten('![x](https://contoh.id/a.png)', bucket: _bucket, tautanAktif: false)));
+      await tester.pump();
+      expect(find.text(pesanLuar), findsOneWidget);
+      expect(find.byType(TextButton), findsNothing);
+    });
+
+    testWidgets('blok kode menampilkan isinya, tanpa kepala berbahasa Inggris (A-226)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      for (final bahasa in ['', 'python']) {
+        await tester.pumpWidget(_bungkus(Konten('```$bahasa\nJumlah = 2*3*4\n```')));
+        await tester.pump();
+        expect(find.textContaining('Jumlah = 2*3*4', findRichText: true), findsOneWidget, reason: 'bahasa "$bahasa"');
+        for (final kepala in ['Code', 'python', 'Python']) {
+          expect(find.textContaining(kepala, findRichText: true), findsNothing, reason: 'bahasa "$bahasa"');
+        }
+        expect(find.semantics.byLabel(RegExp('[Cc]opy')), findsNothing);
+      }
+      semantik.dispose();
+    });
+
     testWidgets('tautan referensi dengan skema berbahaya tetap ditolak', (tester) async {
       await sentuhAwal(tester, '[klik][1] lalu\n\n[1]: javascript:alert(1)');
       expect(dibuka, isEmpty);
@@ -339,5 +511,131 @@ void main() {
         });
       }
     }
+  });
+
+  group('isi soal (A-226)', () {
+    testWidgets('tanda hitung, garis isian, dan harga tampil persis seperti diketik', (tester) async {
+      for (final teks in const [
+        '2*3*4 = 24',
+        'panjang*lebar*tinggi',
+        '> 5',
+        '- 5',
+        '+ 5',
+        '5.',
+        '# 5',
+        '( ) Benar',
+        '(1)____, (2)____, dan (3)____',
+        r'US$ 5 juta dan US$ 10 juta',
+      ]) {
+        await tester.pumpWidget(_bungkus(Konten(teks, soal: true)));
+        await tester.pump();
+        expect(teksDibangun(tester), {teks}, reason: teks);
+        expect(potonganTeks(tester).where((p) => p.$2.fontStyle == FontStyle.italic || (p.$2.fontWeight?.value ?? 400) > 400), isEmpty, reason: teks);
+      }
+    });
+
+    testWidgets('format di dialog Format teks soal tetap berlaku', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten('**Luas** dan *keliling*\n\n- satu\n- dua', soal: true)));
+      await tester.pump();
+      expect(gayaTeks(tester, 'Luas').fontWeight, FontWeight.bold);
+      expect(gayaTeks(tester, 'keliling').fontStyle, FontStyle.italic);
+      expect(teksDibangun(tester), containsAll(['satu', 'dua']));
+      expect(teksDibangun(tester).any((t) => t.contains('- satu') || t.contains('*')), isFalse);
+    });
+
+    testWidgets('tabel tepat di bawah kalimat tampil sebagai tabel, juga di kabar dan materi', (tester) async {
+      for (final soal in [true, false]) {
+        await tester.pumpWidget(_bungkus(Konten('Perhatikan tabel.\n| a | b |\n|---|---|\n| 1 | 2 |', soal: soal)));
+        await tester.pump();
+        expect(find.byType(Table), findsOneWidget, reason: 'soal: $soal');
+        expect(teksDibangun(tester), containsAll(['Perhatikan tabel.', 'a', 'b', '1', '2']), reason: 'soal: $soal');
+        expect(teksDibangun(tester).any((t) => t.contains('|')), isFalse, reason: 'soal: $soal');
+      }
+    });
+
+    testWidgets('persen di dalam rumus tidak membuang tulisan sesudahnya', (tester) async {
+      await tester.pumpWidget(_bungkus(const Konten(r'Diskon $25%$ dari $80.000$', soal: true)));
+      await tester.pump();
+      final rumus = tester.widgetList<Math>(find.byType(Math)).toList();
+      expect(rumus, hasLength(2));
+      expect(rumus.first.tex, contains(r'25\%'));
+      expect(teksDibangun(tester).any((t) => t.contains('%')), isFalse, reason: 'rumusnya digambar, bukan ditulis sebagai teks');
+    });
+
+    testWidgets('rumus yang salah ketik tampil seperti diketik, tanpa kode sisipan portal', (tester) async {
+      for (final (tulisan, tampil) in const [
+        (r'Nilai $\bad{x}$ itu', r'\bad{x}'),
+        (r'$$\bad{x}$$', r'\bad{x}'),
+        (r'Hitung $$\int', r'\int'),
+        (r'Nilai $\text{A & B}$', r'\text{A & B}'),
+        (r'Nilai $\frac{1}$', 'Nilai'),
+      ]) {
+        await tester.pumpWidget(_bungkus(Konten(tulisan, soal: true)));
+        await tester.pump();
+        expect(find.textContaining(tampil, findRichText: true), findsWidgets, reason: tulisan);
+        expect(teksDibangun(tester).where((t) => t.contains('rule') || t.contains('0em')), isEmpty, reason: tulisan);
+        expect(tester.takeException(), isNull, reason: tulisan);
+      }
+    });
+  });
+
+  group('tabel melipat kalimat di dalam selnya (A-226)', () {
+    setUpAll(muatFontPortal);
+
+    const kalimat =
+        'Penulis berpendapat bahwa ruang terbuka hijau di kota perlu ditambah supaya warganya lebih sehat dan tidak mudah lelah.';
+
+    Future<void> pasang(WidgetTester tester, Konten konten, {required double lebar, double skala = 1}) async {
+      tester.view.physicalSize = Size(lebar, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_bungkus(konten, skala: skala));
+      await tester.pump();
+    }
+
+    for (final lebar in const [390.0, 320.0]) {
+      for (final skala in const [1.0, 2.0]) {
+        testWidgets('ketiga kolomnya terlihat di layar ${lebar.toInt()}, skala $skala', (tester) async {
+          await pasang(
+            tester,
+            const Konten('| Aspek | Teks A | Teks B |\n|---|---|---|\n| Sikap | $kalimat | $kalimat |\n| Akhir | sel | terakhir |', soal: true),
+            lebar: lebar,
+            skala: skala,
+          );
+          expect(tester.takeException(), isNull);
+          expect(geserMendatar, findsNothing);
+          final konten = tester.getRect(find.byType(Konten));
+          expect(tester.getRect(find.byType(Table)).right, lessThanOrEqualTo(konten.right + 0.5));
+          for (final sel in ['Teks B', 'terakhir']) {
+            final kotak = tester.getRect(find.textContaining(sel, findRichText: true));
+            expect(kotak.left, greaterThanOrEqualTo(konten.left), reason: sel);
+            expect(kotak.right, lessThanOrEqualTo(konten.right + 0.5), reason: sel);
+          }
+        });
+      }
+    }
+
+    testWidgets('di layar lebar tabel pendek tetap selebar isinya', (tester) async {
+      await pasang(tester, const Konten('| a | b |\n|---|---|\n| 1 | 2 |'), lebar: 1280);
+      expect(tester.getSize(find.byType(Table)).width, lessThan(300));
+    });
+
+    testWidgets('sel berisi rumus lebar dan gambar', (tester) async {
+      await pasang(
+        tester,
+        const Konten(
+          r'| Rumus | Gambar |'
+          '\n|---|---|\n'
+          r'| $(x+1)^2 = x^2+2x+1$ | ![g](https://contoh.id/a.png) |'
+          '\n'
+          r'| $\frac{2x^3-5x^2+7x-11}{x^2+3x+2}$ | teks |',
+          soal: true,
+        ),
+        lebar: 320,
+      );
+      expect(tester.takeException(), isNull);
+      periksaRumusMuat(tester);
+      expect(geserMendatar, findsNothing);
+    });
   });
 }

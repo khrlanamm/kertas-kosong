@@ -555,6 +555,8 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Ponsel, seminar uji dengan absen dibuka dan pendaftaran sudah ditutup: tekan **Daftar seminar** lalu segera nyalakan mode pesawat. Sesudah tersambung lagi, layarnya menawarkan **Absen sekarang** bila pendaftarannya tersimpan, atau formulirnya masih terisi dan bisa dikirim lagi
 - [ ] Buka Profil di dua perangkat dengan akun yang sama. Ganti nomor WhatsApp di perangkat pertama dan simpan, lalu ganti alamat di perangkat kedua dan simpan: nomor yang baru tetap tersimpan
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
+- [ ] Ponsel, tryout uji: buat soal dengan pecahan yang panjang, tabel berisi kalimat, dan pilihan `- 5`, `> 5`, serta `$\frac{1}{4}$`. Rumusnya terlipat atau mengecil di dalam layar, semua kolom tabel terlihat, tanda pada pilihan tampil apa adanya, dan pembaca layar membaca pecahannya "1 per 4"
+- [ ] Laptop, tryout uji sedang dikerjakan: matikan jaringan, pilih satu jawaban, lalu muat ulang tabnya: browser bertanya dulu. Sesudah tersambung lagi dan jawabannya tersimpan, muat ulang tidak bertanya
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 

@@ -149,6 +149,9 @@ class SoalBank {
     );
   }
 
+  /// Lihat `Soal.semuaIsi`; di bank, bacaannya tersimpan bersama soalnya.
+  List<String> get semuaIsi => [...soal.semuaIsi, if (stimulus case final s?) s.teks];
+
   /// Pesan galat bila isi soal belum lengkap, atau null bila siap diajukan (lihat `Soal.periksa`).
   String? periksa() => soal.periksa();
 

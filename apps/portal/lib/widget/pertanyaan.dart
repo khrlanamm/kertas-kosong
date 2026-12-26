@@ -254,13 +254,6 @@ final RegExp _tandaBacaAkhir = RegExp(r'[.,;:!?)\]}]+$');
 /// Karakter sebelum `www.` yang menandakan `www.` itu bagian dari kata, email, atau alamat lain.
 final RegExp _menempel = RegExp(r'[A-Za-z0-9@/._-]');
 
-/// Bentuk https dari alamat yang tertulis `https://`, `http://`, atau `www.`.
-String _keHttps(String alamat) {
-  final rendah = alamat.toLowerCase();
-  if (rendah.startsWith('https://')) return alamat;
-  return 'https://${rendah.startsWith('http://') ? alamat.substring('http://'.length) : alamat}';
-}
-
 /// Teks biasa banyak baris dengan alamat web (`https://`, `http://`, `www.`) yang bisa diketuk. Yang dibuka selalu bentuk
 /// https-nya, dan hanya bila lolos [KebijakanKonten.tautanAman] (bukan alamat IP dan sejenisnya); lainnya tampil sebagai teks.
 class TeksBertautan extends ConsumerStatefulWidget {
@@ -301,7 +294,7 @@ class _TeksBertautanState extends ConsumerState<TeksBertautan> {
       final alamat = m[0]!.replaceFirst(_tandaBacaAkhir, '');
       // Diperiksa di sini, bukan dengan lookbehind: Safari lama tidak mengenalnya.
       if (alamat.toLowerCase().startsWith('www.') && m.start > 0 && _menempel.hasMatch(teks[m.start - 1])) continue;
-      final tujuan = _keHttps(alamat);
+      final tujuan = KebijakanKonten.keHttps(alamat);
       if (KebijakanKonten.tautanAman(tujuan) == null) continue;
       final pengenal = TapGestureRecognizer()..onTap = () => ref.read(pembukaTautanProvider)(tujuan);
       _pengenal.add(pengenal);

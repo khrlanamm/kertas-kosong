@@ -128,6 +128,19 @@ void main() {
       expect(find.text('Tryout UTBK 1'), findsOneWidget);
     });
 
+    testWidgets('bacaan langsung terbuka, dengan urutan yang sama seperti di layar peserta (A-226)', (tester) async {
+      for (final (judul, tertulis) in [('Teks A', 'Teks A'), ('', 'Bacaan')]) {
+        final butir = butirLengkap('b1', StatusBank.diajukan, teks: 'Apa gagasan utamanya?', timpa: {
+          'stimulus': {'judul': judul, 'teks': 'Ruang terbuka hijau perlu ditambah.'},
+        });
+        await _pasang(tester, 'b1', soal: [butir]);
+        double atas(String teks) => tester.getTopLeft(find.text(teks)).dy;
+        expect(atas(TipeSoal.pg.petunjuk), lessThan(atas(tertulis)));
+        expect(atas(tertulis), lessThan(atas('Ruang terbuka hijau perlu ditambah.')));
+        expect(atas('Ruang terbuka hijau perlu ditambah.'), lessThan(atas('Apa gagasan utamanya?')));
+      }
+    });
+
     testWidgets('perlu revisi menampilkan catatan admin', (tester) async {
       await _pasang(tester, 'r1', soal: _semua);
       expect(find.text('Perlu revisi'), findsWidgets);
@@ -227,6 +240,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Soal ini belum bisa disetujui. Pilihan A dan C isinya sama. Ubah salah satunya.'), findsOneWidget);
       expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('soal bergambar dari situs luar tidak disetujui, juga bila gambarnya di bacaan (A-226)', (tester) async {
+      const luar = '![grafik](https://i.imgur.com/contoh.png)';
+      for (final timpa in [
+        {'teks': 'Lihat $luar'},
+        {'pembahasan': luar},
+        {
+          'stimulus': {'judul': 'Teks A', 'teks': luar},
+        },
+      ]) {
+        final h = await _pasang(tester, 'g1', soal: [butirLengkap('g1', StatusBank.diajukan, timpa: timpa)]);
+        await tester.tap(tombolBank('Setujui'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Soal ini belum bisa disetujui. Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.'),
+          findsOneWidget,
+          reason: '$timpa',
+        );
+        expect(h.tulis.tulisan, isEmpty, reason: '$timpa');
+      }
     });
 
     testWidgets('galat tulis: pesan Indonesia dan tombol aktif lagi', (tester) async {
@@ -741,6 +775,24 @@ void main() {
       expect(h.tulis.tulisan, isEmpty);
     });
 
+    testWidgets('gambar dari situs luar menahan semua tombol simpan (A-226)', (tester) async {
+      for (final (timpa, tombol) in [
+        (const {'status': 'diajukan'}, ['Simpan perubahan']),
+        ({'programId': null, 'penulisUid': uidAdminContoh, 'penulisNama': 'Admin Contoh'}, ['Simpan draf', 'Simpan dan setujui']),
+      ]) {
+        final h = await _pasang(tester, 'g1', soal: [butirBank('pilihan ganda draf', id: 'g1', timpa: timpa)]);
+        await tester.tap(tombolBank('Ubah isi'));
+        await tester.pumpAndSettle();
+        await isiKolom(tester, 'Pertanyaan', 'Lihat ![grafik](https://i.imgur.com/contoh.png)');
+        for (final t in tombol) {
+          await ketuk(tester, tombolBank(t));
+          expect(find.text('Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.'), findsOneWidget, reason: t);
+          expect(h.tulis.tulisan, isEmpty, reason: t);
+          await tutupPesan(tester);
+        }
+      }
+    });
+
     testWidgets('toleransi yang tidak terbaca menahan semua tombol simpan (A-221)', (tester) async {
       const isian = {'tipe': 'isian', 'kunci': {'jawaban': ['12'], 'numerik': true, 'toleransi': 0}};
       final milikAdmin = {...isian, 'programId': null, 'penulisUid': uidAdminContoh, 'penulisNama': 'Admin Contoh'};
@@ -788,7 +840,7 @@ void main() {
       await tester.tap(tombolBank('Ubah isi'));
       await tester.pumpAndSettle();
       expect(find.byType(VerticalDivider), findsOneWidget);
-      final pratinjau = tester.getTopLeft(find.text('Pratinjau (seperti dilihat peserta, dengan kunci)'));
+      final pratinjau = tester.getTopLeft(find.text('Pratinjau selebar ponsel (dengan kunci)'));
       expect(pratinjau.dx, greaterThan(tester.getTopLeft(find.text('Tipe soal')).dx + 400));
       expect(pratinjau.dy, lessThan(200), reason: 'pratinjau di atas, sejajar formulir');
 
@@ -987,7 +1039,7 @@ void main() {
             'Pilihan E',
             'Pengelompokan',
             'Tingkat kesulitan (opsional)',
-            'Pratinjau (seperti dilihat peserta, dengan kunci)',
+            'Pratinjau selebar ponsel (dengan kunci)',
             'Dua ditambah dua sama dengan empat.',
             'Batal',
             'Simpan perubahan',

@@ -56,13 +56,21 @@ class _RepoGagal extends RepoTryoutPalsu {
 /// Router terakhir yang dipasang [_pasang].
 late GoRouter _router;
 
+/// Tryout yang tampil di tab yang dipasang [_pasang]; diubah untuk meniru simpanan admin lain.
+late ValueNotifier<Ujian> _tampil;
+
 Future<void> _pasang(WidgetTester tester, {RepoTryoutPalsu? repo, Ujian? ujian, double lebar = 390, double tinggi = 844, double skala = 1.0, ThemeData? tema}) async {
   aturLayar(tester, lebar, tinggi);
   final r = repo ?? RepoTryoutPalsu([_soal('s-pu', 'pu', 'Soal penalaran umum'), _soal('s-pk', 'pk', 'Soal kuantitatif')], ujian: _ujian);
   addTearDown(r.tutup);
+  _tampil = ValueNotifier(ujian ?? _ujian);
+  addTearDown(_tampil.dispose);
   _router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => Scaffold(body: TabSoal(ujian: ujian ?? _ujian))),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => Scaffold(body: ValueListenableBuilder(valueListenable: _tampil, builder: (_, u, _) => TabSoal(ujian: u))),
+      ),
       GoRoute(path: '/admin/ujian/:id/soal/:soal', builder: (context, state) => Scaffold(body: Text('editor ${state.pathParameters['soal']}'))),
     ],
   );
@@ -307,6 +315,30 @@ void main() {
       await jawab(tester, 'Simpan');
       expect(tanya, findsNothing);
       expect(repo.subtesDisimpan.last.first.nama, 'Penalaran');
+    });
+
+    testWidgets('subtes yang diubah admin lain selagi pertanyaannya terbuka tidak tertimpa urutan lama', (tester) async {
+      Ujian dengan(List<Subtes> subtes) => Ujian(id: buka.id, judul: buka.judul, terbit: true, buka: buka.buka, tutup: buka.tutup, subtes: subtes);
+      final [pu, pk] = buka.subtes;
+      const susulan = Subtes(id: 'sus', nama: 'Subtes Susulan', durasiDetik: 600);
+      final puBaru = Subtes(id: 'pu', nama: pu.nama, singkatan: pu.singkatan, durasiDetik: 2400);
+      for (final (kini, hasil) in [
+        ([puBaru, pk, susulan], ['pk', 'pu', 'sus']),
+        // Subtesnya sudah di tepi, atau sudah dihapus: tidak ada yang perlu dipindah.
+        ([pk, puBaru], null),
+        ([pk, susulan], null),
+      ]) {
+        final repo = RepoTryoutPalsu(const [], ujian: buka);
+        await _pasang(tester, ujian: buka, repo: repo, lebar: 1280, tinggi: 800);
+        await aksiSubtes(tester, 'Pindah ke bawah');
+        _tampil.value = dengan(kini);
+        await tester.pumpAndSettle();
+        await jawab(tester, 'Simpan');
+        final ditulis = repo.subtesDisimpan.firstOrNull;
+        expect(ditulis?.map((s) => s.id).toList(), hasil);
+        if (ditulis != null) expect(ditulis[1].durasiDetik, 2400, reason: 'durasi yang baru diubah admin lain');
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('tryout draf: langsung tersimpan', (tester) async {
