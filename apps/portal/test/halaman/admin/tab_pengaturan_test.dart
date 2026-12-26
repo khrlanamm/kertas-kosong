@@ -479,6 +479,64 @@ void main() {
     expect(find.textContaining('Total durasi subtes'), findsNothing, reason: 'belum ada subtes');
   });
 
+  group('batas pelanggaran diubah selagi tryout berjalan (A-227)', () {
+    const judul = 'Perketat batas pelanggaran sekarang?';
+    final sekarang = DateTime.utc(2027, 5, 5);
+    Ujian ujian(PengaturanUjian pengaturan, {bool terbit = true}) =>
+        _ujianLain(terbit: terbit, tutup: DateTime.utc(2027, 5, 10), pengaturan: pengaturan);
+
+    Future<void> pilihBatas(WidgetTester tester, String batas) async {
+      await tester.tap(find.byType(DropdownButton<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(batas).last);
+      await tester.pumpAndSettle();
+      await tester.tap(_simpan);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('dinyalakan atau diturunkan: ditanyakan dulu, dan Batal tidak menyimpan apa pun', (tester) async {
+      for (final awal in [0, 10]) {
+        final repo = await _pasang(tester, ValueNotifier(ujian(PengaturanUjian(batasPelanggaran: awal))), sekarang: sekarang);
+        await pilihBatas(tester, '3 pelanggaran');
+        expect(find.text(judul), findsOneWidget, reason: 'dari $awal');
+        expect(
+          find.text(
+            'Tryout sedang berjalan. Subtes peserta yang catatannya sudah mencapai 3 pelanggaran langsung dikumpulkan saat dilanjutkan. '
+            'Halaman soal yang sedang terbuka tetap memakai batas lama.',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        expect(repo.pembaruan, isEmpty);
+        await tester.tap(_simpan);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Perketat batas'));
+        await tester.pumpAndSettle();
+        expect(repo.pembaruan, [
+          {
+            'pengaturan.pengawasan': {'aktif': true, 'batasPelanggaran': 3, 'layarPenuh': false},
+          },
+        ]);
+      }
+    });
+
+    testWidgets('tidak ditanyakan bila batasnya dilonggarkan, atau tryoutnya draf, belum dibuka, atau sudah ditutup', (tester) async {
+      for (final (awal, terbit, kini, batas) in [
+        (3, true, sekarang, '5 pelanggaran'),
+        (3, true, sekarang, 'Hanya dicatat'),
+        (0, false, sekarang, '3 pelanggaran'),
+        (0, true, DateTime.utc(2027, 4, 30), '3 pelanggaran'),
+        (0, true, DateTime.utc(2027, 5, 11), '3 pelanggaran'),
+      ]) {
+        final repo = await _pasang(tester, ValueNotifier(ujian(PengaturanUjian(batasPelanggaran: awal), terbit: terbit)), sekarang: kini);
+        await pilihBatas(tester, batas);
+        expect(find.text(judul), findsNothing, reason: '$awal ke $batas');
+        expect(repo.pembaruan, hasLength(1));
+      }
+    });
+  });
+
   group('waktu tutup dimajukan melewati sekarang', () {
     const judul = 'Tutup tryout sekarang?';
     final sekarang = DateTime.utc(2027, 5, 5);
