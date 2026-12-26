@@ -281,6 +281,26 @@ describe("privasi.astro: klaim yang wajib ada", () => {
     assert.ok(kalimatMemuat(kalimatHapus("(?<!tanpa )menghapus akun"), ["data tryout (jawaban, hasil, dan catatan pengawasan)"]));
   });
 
+  test("peringkat teratas tryout yang diumumkan di kabar dibaca semua anggota diterima, jadi skor bukan hanya untuk pemilik dan panitia (A-230)", () => {
+    // Tombolnya ada selama portal bisa menyisipkan nama dan skor ke isi kabar.
+    assert.match(sumberDart("halaman/bimbel/admin/kabar/editor_kabar.dart"), /'Sisipkan peringkat tryout'/);
+    const sendiri = teks.indexOf("Hanya kamu dan panitia (admin portal)");
+    const terbatas = teks.indexOf("Terbatas pada pihak yang terkait");
+    const semua = teks.indexOf("Semua akun yang sudah masuk ke portal");
+    assert.match(teks.slice(sendiri, terbatas), /pengawasan tryoutmu, kecuali bila kamu masuk peringkat teratas/);
+    assert.match(teks.slice(terbatas, semua), /Peringkat teratas tryout: [^.]*nama singkat dan skor[^.]*\. Kabar itu bisa dibaca semua anggota program/);
+    assert.ok(setelah("Peringkat teratas tryout di kabar program", "Sampai panitia menghapus kabarnya.", 90), "baris masa simpan");
+  });
+
+  test("setiap data yang tidak ikut terhapus bersama akun disebut di daftar yang tetap ada (A-230)", () => {
+    const awal = teks.indexOf("Yang tetap ada setelah akunmu dihapus:");
+    const daftar = teks.slice(awal, teks.indexOf("Jejak tindakan pengurus Admin,", awal)).toLowerCase();
+    assert.ok(awal > 0 && daftar.length > 300 && daftar.length < 2000, "daftarnya tidak terbaca");
+    const tetap = S.INVENTARIS_DATA.filter((b) => b.dihapusSaatAkunDihapus === "tidak");
+    assert.ok(tetap.length >= 4);
+    for (const b of tetap) assert.ok(b.kataKunci.some((k) => daftar.includes(k.toLowerCase())), `daftar tidak menyebut "${b.data}"`);
+  });
+
   test("lokasi data: Jakarta untuk data program, dan data masuk akun bisa diproses di luar Indonesia (A-230)", () => {
     assert.ok(berdekatan("pusat data Jakarta", "di luar Indonesia", 250));
     const kalimat = teks.match(/[^.]*di luar Indonesia[^.]*\./)?.[0] ?? "";

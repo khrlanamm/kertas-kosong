@@ -1192,6 +1192,11 @@ describe("redteam: tidak ada jejak peserta setelah retensi", () => {
     await tulisBanyak([
       ...opsProgram(pid, { jumlahPendaftar: 3, jumlahTentor: 1, jumlahFasilitator: 1 }),
       ...peserta.flatMap((uid) => [...opsPeserta(pid, uid), ...opsTryout(uid)]),
+      // Pratinjau skornya menyalin nama dan sekolah peserta, jadi ikut terhapus bersama data pendaftar; tryout program lain tidak.
+      ["ujian/ret-ujian", { judul: "Tryout 1", programId: pid }],
+      ["ujian/ret-ujian/olahan/skor", { versi: "v1", keadaan: "terbit", skor: peserta.map((uid) => ({ uid, nama: "Adik Pejuang", asal: "SMAN 1" })) }],
+      ["ujian/ret-ujian-lain", { judul: "Tryout lain", programId: "program-lain" }],
+      ["ujian/ret-ujian-lain/olahan/skor", { versi: "v1", keadaan: "terbit", skor: [{ uid: "uid-ret-r-lain", nama: "Orang Lain" }] }],
       ...opsStaf(pid, tentor, "tentor"),
       ...opsStaf(pid, fasil, "fasilitator"),
       ...opsTimPengajar(pid, tentor, fasil),
@@ -1209,6 +1214,10 @@ describe("redteam: tidak ada jejak peserta setelah retensi", () => {
 
     const hasil = await jalankan();
     assert.deepEqual(hasil, { diperiksa: 1, meetDihapus: [pid], rekamanDiturunkan: [pid], dataDihapus: [pid], galat: [] });
+
+    assert.equal(await ada("ujian/ret-ujian/olahan/skor"), false, "pratinjau skor terhapus");
+    assert.ok(await ada("ujian/ret-ujian"), "tryoutnya sendiri tetap");
+    assert.ok(await ada("ujian/ret-ujian-lain/olahan/skor"), "pratinjau tryout program lain tetap");
 
     const indeks = await indeksJejak();
     // Peserta: hanya profil dan data tryout milik pengguna (akun tetap ada; bagian 12) dan kolom pelaku daftar putih yang boleh tersisa.

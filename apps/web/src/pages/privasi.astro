@@ -29,7 +29,7 @@ const bagian = [
 
 <BaseLayout title="Kebijakan Privasi" description={`Kebijakan privasi website dan ${site.portalNama} ${site.name}.`}>
   <PageHero eyebrow="Kebijakan Privasi" title={`Privasi di website dan ${site.portalNama}`}>
-    <p>Terakhir diperbarui 26 Desember 2026. Versi persetujuan: 2026-12-08.</p>
+    <p>Terakhir diperbarui 27 Desember 2026. Versi persetujuan: 2026-12-08.</p>
   </PageHero>
 
   <div class="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-12">
@@ -281,7 +281,10 @@ const bagian = [
           Status pendaftaran, keanggotaan program, alasan setiap koreksi poin, serta judul dan catatan hadiah poin yang kamu
           terima.
         </li>
-        <li>Jawaban, hasil, skor, dan catatan pengawasan tryoutmu.</li>
+        <li>
+          Jawaban, hasil, skor, dan catatan pengawasan tryoutmu, kecuali bila kamu masuk peringkat teratas yang diumumkan
+          panitia.
+        </li>
         <li>Jawaban formulir dan berkas yang kamu unggah lewat formulir kabar.</li>
         <li>
           Daftar sertifikatmu. Tautan berkas sertifikat tidak bisa dibaca langsung dari browser: server memberikannya hanya
@@ -299,6 +302,10 @@ const bagian = [
         <li><strong>Abstrak:</strong> kamu sebagai pengirim, panitia, serta tentor dan fasilitator kelas itu.</li>
         <li><strong>Soal di bank soal:</strong> penulisnya dan panitia.</li>
         <li><strong>Tautan Google Meet:</strong> anggota program yang sudah diterima dan panitia.</li>
+        <li>
+          <strong>Peringkat teratas tryout:</strong> panitia bisa mengumumkan nama singkat dan skor peserta dengan nilai
+          tertinggi di kabar program. Kabar itu bisa dibaca semua anggota program yang sudah diterima dan panitia.
+        </li>
         <li>
           <strong>Direktori Konsultasi Jurusan:</strong> anggota program bimbel dan peserta seminar yang sudah diterima,
           bila panitia membuka fitur itu untuk program atau seminarnya, dan panitia.
@@ -475,6 +482,10 @@ const bagian = [
               </th>
               <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai akun dihapus.</td>
             </tr>
+            <tr class="align-top">
+              <th scope="row" class="px-3 py-3 font-medium text-slate-900 sm:px-4">Peringkat teratas tryout di kabar program (nama singkat dan skor)</th>
+              <td class="px-3 py-3 text-slate-700 sm:px-4">Sampai panitia menghapus kabarnya.</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -529,6 +540,11 @@ const bagian = [
         <li>
           Kode akunmu dan waktu penghapusannya, paling lama 2 hari. Catatan ini mencegah profilmu tersimpan lagi dari
           perangkat lain yang masih masuk ke akunmu.
+        </li>
+        <li>Catatan gagal unggah foto yang memuat kode akunmu, sampai sekitar 30 hari.</li>
+        <li>
+          Nama singkat dan skormu di kabar peringkat tryout, bila kamu masuk peringkat teratas. Minta panitia menghapusnya
+          bila kamu tidak ingin namamu tetap di sana.
         </li>
         <li>Jejak tindakan pengurus, seperti dijelaskan di bawah.</li>
       </ul>

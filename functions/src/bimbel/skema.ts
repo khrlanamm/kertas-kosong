@@ -4862,16 +4862,27 @@ export const INVENTARIS_DATA: readonly BarisInventaris[] = [
     retensi: `sampai akun dihapus, batal atau keluar dari seminar itu, dihapus panitia dari seminar itu, atau ${DUA_TAHUN}`,
     dihapusSaatAkunDihapus: "ya",
   },
-  // Data tryout: `sesi/{ujianId_uid}` dengan anaknya `pengerjaan` (jawaban, tanda ragu, pelanggaran) dan baris peserta di pratinjau
-  // skor `ujian/{id}/olahan/skor`. Bukan data per program, jadi `keluarProgram` dan retensi tidak menyentuhnya; hanya `hapusAkunSaya`.
+  // Data tryout: `sesi/{ujianId_uid}` dengan anaknya `pengerjaan` (jawaban, tanda ragu, pelanggaran). Bukan data per program, jadi
+  // `keluarProgram` dan retensi tidak menyentuhnya; hanya `hapusAkunSaya`. Salinan nama dan skornya di pratinjau `ujian/{id}/olahan/skor`
+  // juga terhapus bersama data pendaftar programnya (`hapusOlahanProgram`: retensi atau `hapusPendaftarProgram`).
   {
     data: "Hasil tryout, jawaban, skor, dan catatan pengawasan",
     pemroses: "Firestore (sesi, pengerjaan, dan pratinjau skor)",
     siapaMelihat: "pemilik, admin; pratinjau skor yang belum diterbitkan hanya admin",
     kataKunci: ["sesi", "pengerjaan", "pratinjau skor", "hasil tryout"],
     istilahTeks: ["catatan pengawasan tryout", "data tryout"],
-    retensi: "sampai akun dihapus",
+    retensi: "sampai akun dihapus; pratinjau skor juga terhapus bersama data pendaftar program",
     dihapusSaatAkunDihapus: "ya",
+  },
+  // Tabel yang disisipkan admin ke isi kabar dengan **Sisipkan peringkat tryout**: teks biasa, jadi tidak terjangkau penghapusan akun.
+  {
+    data: "Peringkat teratas tryout di kabar program (nama singkat dan skor)",
+    pemroses: "Firestore (kabar)",
+    siapaMelihat: "anggota diterima program itu, admin",
+    kataKunci: ["kabar peringkat tryout"],
+    istilahTeks: ["peringkat teratas tryout", "kabar peringkat tryout"],
+    retensi: "sampai kabarnya dihapus admin",
+    dihapusSaatAkunDihapus: "tidak",
   },
   // Kegagalan unggah Foto Profil di browser (`ambilFoto.laporGagal`, A-187): hanya catatan log server, tanpa isi foto.
   {
