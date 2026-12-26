@@ -10,12 +10,15 @@ import '../tema.dart';
 /// Di web, gambar yang gagal dimuat tetap dipegang cache gambar Flutter: dipasang lagi pun ia langsung gagal, walau koneksinya sudah
 /// kembali. Karena itu yang gagal dibuang dari cache, lalu dicoba lagi, sendiri ([jedaUlang]) atau lewat tombolnya.
 class GambarJaringan extends StatefulWidget {
-  const GambarJaringan(this.url, {super.key, this.lebar, this.tinggi, this.fit = BoxFit.contain, this.alt, this.cadangan});
+  const GambarJaringan(this.url, {super.key, this.lebar, this.tinggi, this.fit = BoxFit.contain, this.lebarDekode, this.alt, this.cadangan});
 
   final String url;
   final double? lebar;
   final double? tinggi;
   final BoxFit fit;
+
+  /// Lebar gambar di memori dalam piksel layar, untuk gambar yang tampil jauh lebih kecil daripada berkasnya. Null: sebesar berkasnya.
+  final int? lebarDekode;
 
   /// Nama gambar bagi pembaca layar.
   final String? alt;
@@ -58,7 +61,7 @@ class _GambarJaringanState extends State<GambarJaringan> {
   @override
   Widget build(BuildContext context) {
     final cadangan = widget.cadangan;
-    final gambar = GambarJaringan.penyedia(widget.url);
+    final gambar = ResizeImage.resizeIfNeeded(widget.lebarDekode, null, GambarJaringan.penyedia(widget.url));
     return Image(
       // Kunci baru untuk tiap percobaan: Image yang sudah gagal tidak meminta gambarnya lagi.
       key: ValueKey((widget.url, _gagal)),

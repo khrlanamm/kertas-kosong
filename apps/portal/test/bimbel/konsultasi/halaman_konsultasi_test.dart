@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_alumni.dart';
@@ -9,7 +10,6 @@ import 'package:portal/halaman/bimbel/konsultasi/kartu_alumni.dart';
 import 'package:portal/konfigurasi.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/util/bimbel/tautan_wa.dart';
-import 'package:portal/widget/kartu_bagian.dart';
 
 import '../bantu/bantu_telusur.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -122,7 +122,13 @@ Pendaftar _daftarSeminar({StatusPendaftar status = StatusPendaftar.diterima, Str
 );
 
 /// Kartu bagian yang judulnya diawali [awalan] ("Konselor jurusan (" atau "Alumni (").
-Finder _bagian(String awalan) => find.ancestor(of: find.textContaining(awalan), matching: find.byType(KartuBagian));
+Finder _bagian(String awalan) => find.ancestor(of: find.textContaining(awalan), matching: find.byType(DecoratedSliver));
+
+/// Kotak bagian [awalan] yang terlihat di layar.
+Rect _kotakBagian(WidgetTester tester, String awalan) {
+  final sliver = tester.renderObject<RenderSliver>(_bagian(awalan));
+  return MatrixUtils.transformRect(sliver.getTransformTo(null), sliver.paintBounds);
+}
 
 /// Kartu alumni yang memuat nama [nama].
 Finder _kartu(String nama) => find.ancestor(of: find.text(nama), matching: find.byType(KartuAlumni));
@@ -174,7 +180,7 @@ void main() {
         expect(find.descendant(of: konselor, matching: find.text(n)), findsNothing, reason: n);
       }
       _hanya(_semuaNama);
-      expect(tester.getTopLeft(konselor).dy, lessThan(tester.getTopLeft(alumni).dy));
+      expect(_kotakBagian(tester, 'Konselor jurusan (').bottom, lessThan(_kotakBagian(tester, 'Alumni (').top));
       // Label "Konselor jurusan" hanya di kartu konselor.
       expect(find.text('Konselor jurusan'), findsNWidgets(2));
       expect(find.descendant(of: _kartu('Citra Lestari'), matching: find.text('Konselor jurusan')), findsNothing);
@@ -289,6 +295,65 @@ void main() {
       await _pilih(tester, 'Kampus', 'Semua kampus');
       expect(_nilai(tester, 'Jurusan'), 'Teknik Sipil');
       _hanya(['Rina Kartika', 'Eka Wulandari']);
+    });
+  });
+
+  group('kolom cari (A-204)', () {
+    testWidgets('namanya tetap terbaca sesudah terisi', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester);
+      final kolom = find.byType(TextField);
+      expect(namaKolomTerbaca(tester, kolom), 'Cari nama, kampus, jurusan');
+      await _cari(tester, 'teknik sipil');
+      expect(namaKolomTerbaca(tester, kolom), 'Cari nama, kampus, jurusan');
+      semantik.dispose();
+    });
+
+    testWidgets('singkatan kampus menemukan alumninya', (tester) async {
+      await _pasang(tester);
+      await _cari(tester, 'ITB');
+      _hanya(['Eka Wulandari']);
+    });
+  });
+
+  group('daftar panjang (A-204)', () {
+    List<Alumni> banyak(int n) => [
+      for (var i = 1; i <= n; i++)
+        _orang(
+          'x${'$i'.padLeft(3, '0')}',
+          'Orang ${'$i'.padLeft(3, '0')}',
+          kampus: _ugm,
+          fakultas: 'Fakultas Teknik',
+          jurusan: 'Teknik Sipil',
+          konselor: i <= 5,
+          fotoUrl: '${Konfigurasi.urlWebsite}/alumni/$i.jpg',
+        ),
+    ];
+
+    testWidgets('hanya kartu di dekat layar yang dibangun, dan semuanya sampai saat digulir', (tester) async {
+      for (final (lebar, tinggi) in [(390.0, 800.0), (1280.0, 800.0)]) {
+        await _pasang(tester, alumni: banyak(60), lebar: lebar, tinggi: tinggi);
+        expect(find.text('Konselor jurusan (5)'), findsOneWidget);
+        var terbanyak = 0;
+        void hitung() {
+          final n = find.byType(KartuAlumni).evaluate().length;
+          if (n > terbanyak) terbanyak = n;
+        }
+
+        final h = await telusuriSemua(tester, tiapLangkah: hitung);
+        expect(h.teks, containsAll([for (final a in banyak(60)) a.nama, 'Alumni (55)']));
+        expect(terbanyak, lessThan(30), reason: '$lebar');
+      }
+    });
+
+    testWidgets('foto didekode sebesar avatarnya, bukan sebesar berkasnya', (tester) async {
+      await _pasang(tester, alumni: banyak(1));
+      tester.view
+        ..devicePixelRatio = 3
+        ..physicalSize = const Size(390 * 3, 2400 * 3);
+      await tester.pumpAndSettle();
+      final gambar = tester.widget<Image>(find.byType(Image)).image;
+      expect(gambar, isA<ResizeImage>().having((g) => g.width, 'width', 56 * 3).having((g) => g.height, 'height', isNull));
     });
   });
 
@@ -571,6 +636,32 @@ void main() {
         expect(sebaris, kolom);
       });
     }
+
+    testWidgets('kartu bagian selebar kolom cari, berjarak sama, dan isinya berjarak dari tepinya', (tester) async {
+      for (final (lebar, isi) in [(390.0, 16.0), (768.0, 20.0), (1280.0, 20.0)]) {
+        await _pasang(tester, lebar: lebar);
+        final cari = tester.getRect(find.byType(TextField));
+        final konselor = _kotakBagian(tester, 'Konselor jurusan (');
+        final alumni = _kotakBagian(tester, 'Alumni (');
+        for (final k in [konselor, alumni]) {
+          expect((k.left, k.right), (cari.left, cari.right), reason: '$lebar');
+        }
+        expect(alumni.top - konselor.bottom, 16);
+        final pertama = tester.getRect(_kartu('Citra Lestari'));
+        final terakhir = tester.getRect(_kartu('Eka Wulandari'));
+        expect(pertama.left - alumni.left, isi, reason: '$lebar');
+        expect(alumni.bottom - terakhir.bottom, isi, reason: '$lebar');
+      }
+    });
+
+    testWidgets('pemilih program admin sejajar dengan isi halaman (A-204)', (tester) async {
+      for (final lebar in [390.0, 768.0, 1440.0]) {
+        await _pasang(tester, admin: true, lebar: lebar, tinggi: 900);
+        final pemilih = tester.getTopLeft(find.widgetWithText(DropdownButtonFormField<String>, 'Program yang dilihat (admin)'));
+        expect(pemilih.dx, tester.getTopLeft(find.byType(TextField)).dx, reason: '$lebar');
+        expect(tester.takeException(), isNull);
+      }
+    });
 
     testWidgets('kartu satu baris sama tinggi', (tester) async {
       await _pasang(tester, lebar: 1280);

@@ -668,6 +668,6 @@ String judulDenganStatus(ProgramBimbel p) {
 }
 
 /// Keterangan centang **Aktifkan Konsultasi Jurusan** di editor program, menurut jenisnya (A-179).
-String teksKonsultasiProgram({required bool bimbel}) => bimbel
-    ? 'Anggota yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.'
-    : 'Peserta seminar yang diterima bisa melihat daftar konselor jurusan dan alumni beserta nomor WhatsApp-nya.';
+String teksKonsultasiProgram({required bool bimbel}) =>
+    '${bimbel ? 'Anggota' : 'Peserta seminar'} yang diterima bisa melihat daftar konselor jurusan dan alumni beserta kontak yang mereka '
+    'bagikan (WhatsApp, email, Instagram, TikTok).';

@@ -789,7 +789,10 @@ void main() {
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
       await ketuk(tester, find.byTooltip(RegExp('^Sambungkan sertifikat')));
-      await isi(tester, find.byKey(const ValueKey('cari-akun')), 'sinta');
+      final cari = find.byKey(const ValueKey('cari-akun'));
+      expect(namaKolomTerbaca(tester, cari), 'Cari nama atau email');
+      await isi(tester, cari, 'sinta');
+      expect(namaKolomTerbaca(tester, cari), 'Cari nama atau email', reason: 'nama kolom tetap ada sesudah terisi (A-204)');
       await ketuk(tester, find.byKey(const ValueKey('akun-uid-lain')));
       await ketuk(tester, find.byTooltip(RegExp('^Ganti atau putuskan akun')));
       await ketuk(tester, diDialog(find.text('Putuskan sambungan')));

@@ -88,8 +88,8 @@ List<Pertemuan> pertemuanLengkap() => [
 ];
 
 /// Konteks peserta diterima di kelas [kelas] dengan program contoh (atau tanpa program bila [tanpaProgram]).
-KonteksSaya konteksUji({String? kelas = 'A', bool tanpaProgram = false, ProgramBimbel? program}) => KonteksSaya(
-  keanggotaan: Keanggotaan(uid: uidPesertaContoh, programId: idProgramContoh, peran: PeranProgram.peserta, status: StatusPendaftar.diterima, kelas: kelas, nama: 'Rani Contoh'),
+KonteksSaya konteksUji({String? kelas = 'A', bool tanpaProgram = false, ProgramBimbel? program, String nama = 'Rani Contoh'}) => KonteksSaya(
+  keanggotaan: Keanggotaan(uid: uidPesertaContoh, programId: idProgramContoh, peran: PeranProgram.peserta, status: StatusPendaftar.diterima, kelas: kelas, nama: nama),
   program: tanpaProgram ? null : (program ?? programContoh()),
 );
 

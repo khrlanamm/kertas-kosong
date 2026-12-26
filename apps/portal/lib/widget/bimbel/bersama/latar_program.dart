@@ -19,9 +19,12 @@ typedef PembangunProgram = Widget Function(BuildContext context, TampilProgram t
 /// program keanggotaan akun ini, atau, untuk admin tanpa keanggotaan, program yang dipilih lewat pemilih di atas layar
 /// ("admin tanpa konteks melihat semua"). Menangani keadaan memuat, galat, belum terdaftar, dan program yang belum terbaca.
 class LatarProgram extends ConsumerWidget {
-  const LatarProgram({super.key, required this.pembangun});
+  const LatarProgram({super.key, required this.pembangun, this.lebar = 960});
 
   final PembangunProgram pembangun;
+
+  /// Lebar isi halaman ([Lebar.maks]); pemilih program admin di atasnya selebar itu juga.
+  final double lebar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +42,7 @@ class LatarProgram extends ConsumerWidget {
       data: (k) {
         if (k == null || k.programId.isEmpty) {
           if (pengguna.isLoading && !pengguna.hasValue) return const Memuat(pesan: 'Memuat programmu');
-          if (pengguna.value?.admin ?? false) return _PilihAdmin(pembangun: pembangun);
+          if (pengguna.value?.admin ?? false) return _PilihAdmin(pembangun: pembangun, lebar: lebar);
           return const _BelumTerdaftar();
         }
         return IsiProgram(key: ValueKey(k.programId), programId: k.programId, pembangun: pembangun);
@@ -112,9 +115,10 @@ class _BelumTerdaftar extends StatelessWidget {
 }
 
 class _PilihAdmin extends ConsumerWidget {
-  const _PilihAdmin({required this.pembangun});
+  const _PilihAdmin({required this.pembangun, required this.lebar});
 
   final PembangunProgram pembangun;
+  final double lebar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -142,8 +146,9 @@ class _PilihAdmin extends ConsumerWidget {
         final dipilih = program.any((p) => p.id == pilihan) ? pilihan! : (program.where((p) => p.terbit && !p.uji).firstOrNull ?? program.first).id;
         return Column(
           children: [
-            // Pemilih sejajar dengan tepi isi halaman (Lebar 960) supaya tidak menggantung di kiri layar lebar.
+            // Pemilih sejajar dengan tepi isi halaman supaya tidak menggantung di layar lebar.
             Lebar(
+              maks: lebar,
               padding: EdgeInsets.fromLTRB(Jarak.tepi(context), Jarak.s3, Jarak.tepi(context), 0),
               child: Align(
                 alignment: Alignment.centerLeft,

@@ -19,6 +19,7 @@ import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
 import 'package:portal/util/bimbel/potong_persegi.dart';
 import 'package:portal/widget/bimbel/potong_foto.dart' show potongFotoProvider;
 import 'package:portal/util/waktu.dart' show formatTanggal;
+import 'package:portal/widget/spanduk.dart' show Spanduk;
 
 import '../admin/bantu_langkah.dart' show ketuk, isi;
 import '../bantu/bantu_telusur.dart';
@@ -145,7 +146,7 @@ Finder _kolom(String label) => find.widgetWithText(TextField, label);
 Finder get _dialog => find.byType(Dialog);
 Finder _diDialog(Finder f) => find.descendant(of: _dialog, matching: f);
 Finder get _simpan => _diDialog(find.widgetWithText(FilledButton, 'Simpan'));
-Finder get _centangSetuju => find.widgetWithText(CheckboxListTile, 'Orang ini sudah setuju foto, data, dan kontaknya ditampilkan ke anggota program.');
+Finder get _centangSetuju => find.widgetWithText(CheckboxListTile, 'Orang ini sudah setuju foto, data, dan kontaknya ditampilkan ke anggota bimbel dan peserta seminar.');
 
 /// Gulir daftar sampai tombol [teks] di baris [id] terbangun, lalu ketuk.
 Future<void> _ketukDiBaris(WidgetTester tester, String id, String teks) async {
@@ -297,7 +298,78 @@ void main() {
       expect(find.text('Alumni ditambahkan.'), findsOneWidget);
       expect(find.text('Eka Putri'), findsOneWidget);
       expect(find.text('Menampilkan 4 dari 4 orang.'), findsOneWidget);
+      // Saran ejaan hanya ada selama pembaca layar mati (tes berikutnya).
+    }, semanticsEnabled: false);
+
+    testWidgets('pembaca layar menyala: kolom bersaran tidak membuka saran, supaya fokusnya tidak lepas (A-204)', (tester) async {
+      await _pasang(tester);
+      await _bukaTambah(tester);
+      for (final (label, ketikan, saran) in [
+        ('Kampus', 'brawi', 'Universitas Brawijaya'),
+        ('Jurusan', 'sipi', 'Teknik Sipil'),
+        ('Label (tidak wajib)', 'konselor b', 'Konselor Bimbel Ayo Kuliah'),
+      ]) {
+        final sebelum = find.text(saran).evaluate().length;
+        await isi(tester, _kolom(label), ketikan);
+        expect(find.text(saran), findsNWidgets(sebelum), reason: label);
+        expect(tester.widget<TextField>(_kolom(label)).controller!.text, ketikan);
+      }
     });
+
+    testWidgets('kolom Kampus meminta nama lengkap (A-204)', (tester) async {
+      await _pasang(tester);
+      await _bukaTambah(tester);
+      expect(find.text('Tulis nama lengkapnya, misalnya Institut Teknologi Bandung.'), findsOneWidget);
+    });
+
+    for (final (lebar, tinggi) in [(390.0, 844.0), (1440.0, 900.0)]) {
+      testWidgets('$lebar x $tinggi: yang salah dan pesan server terlihat sesudah menekan Simpan, di mana pun gulirnya (A-204)', (tester) async {
+        final u = await _pasang(tester, lebar: lebar, tinggi: tinggi);
+        await _bukaTambah(tester);
+        await _isiWajib(tester);
+        final gulir = tester.state<ScrollableState>(find.descendant(of: _dialog, matching: find.byType(Scrollable)).first).position;
+        Future<void> simpanDari(double posisi) async {
+          gulir.jumpTo(posisi);
+          await tester.pumpAndSettle();
+          await tester.tap(_simpan);
+          await tester.pumpAndSettle();
+        }
+
+        void pesanDiAtasTombol(String pesan) {
+          final kotak = find.widgetWithText(Spanduk, pesan);
+          expect(find.descendant(of: kotak, matching: find.text(pesan)).hitTestable(), findsOneWidget);
+          final jarak = tester.getTopLeft(_simpan).dy - tester.getBottomLeft(kotak).dy;
+          expect(jarak, inInclusiveRange(0, 40), reason: 'tepat di atas tombol, bukan di ujung isian');
+        }
+
+        // Persetujuan ada di ujung bawah; menekan Simpan dari atas menggulir ke sana.
+        await simpanDari(0);
+        expect(find.text('Centang persetujuan ini sebelum menyimpan.').hitTestable(), findsOneWidget);
+        expect(find.descendant(of: _centangSetuju, matching: find.byType(Checkbox)).hitTestable(), findsOneWidget);
+        pesanDiAtasTombol('Periksa lagi isian yang ditandai.');
+
+        // Yang pertama salah menurut urutan di layar yang ditunjukkan, bukan yang terakhir.
+        await isi(tester, _kolom('Nama'), '');
+        await isi(tester, _kolom('Nomor WhatsApp'), '12345');
+        await simpanDari(gulir.maxScrollExtent);
+        expect(find.text('Nama wajib diisi.').hitTestable(), findsOneWidget);
+        expect(_kolom('Nama').hitTestable(), findsOneWidget);
+
+        await isi(tester, _kolom('Nama'), 'Eka Putri');
+        await simpanDari(gulir.maxScrollExtent);
+        expect(find.text('Nomor WhatsApp tidak valid. Contoh: 081234567890.').hitTestable(), findsOneWidget);
+
+        // Ditolak server: pesannya terlihat tanpa menggulir ke mana pun.
+        await isi(tester, _kolom('Nomor WhatsApp'), '081311112222');
+        await ketuk(tester, _centangSetuju);
+        expect(find.text('Periksa lagi isian yang ditandai.'), findsNothing);
+        u.tulis.galat['buat'] = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+        await simpanDari(0);
+        pesanDiAtasTombol('Kamu tidak punya izin untuk melakukan ini.');
+        expect(gulir.pixels, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('konselor jurusan ikut disimpan', (tester) async {
       final u = await _pasang(tester);

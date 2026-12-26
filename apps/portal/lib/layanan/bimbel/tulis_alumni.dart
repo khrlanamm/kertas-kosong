@@ -52,11 +52,11 @@ abstract final class PayloadAlumni {
     'diperbaruiOleh': uid,
   };
 
-  /// `update`: isi, foto, dan jejak pengubah. `setuju`, `setujuOleh`, dan `dibuat` tidak dikirim (rules: tidak berubah).
-  static Json ubah({required IsiAlumni isi, required String uid, FotoAlumni? foto}) => {
+  /// `update`: isi dan jejak pengubah. `setuju`, `setujuOleh`, dan `dibuat` tidak dikirim (rules: tidak berubah). [foto] (null:
+  /// tanpa foto) hanya dikirim bila [gantiFoto], supaya foto yang baru diganti admin lain tidak kembali ke foto lama.
+  static Json ubah({required IsiAlumni isi, required String uid, required bool gantiFoto, FotoAlumni? foto}) => {
     ...isi.keMap(),
-    'fotoPath': foto?.path,
-    'fotoUrl': foto?.url,
+    if (gantiFoto) ...{'fotoPath': foto?.path, 'fotoUrl': foto?.url},
     'diperbarui': FieldValue.serverTimestamp(),
     'diperbaruiOleh': uid,
   };
@@ -118,8 +118,8 @@ class TulisAlumni {
   Future<void> buat(String id, IsiAlumni isi, {required String uid, FotoAlumni? foto}) =>
       _bungkus(() => batasiTulis(_dok(id).set(PayloadAlumni.buat(isi: isi, uid: uid, foto: foto))));
 
-  Future<void> ubah(String id, IsiAlumni isi, {required String uid, FotoAlumni? foto}) =>
-      _bungkus(() => batasiTulis(_dok(id).update(PayloadAlumni.ubah(isi: isi, uid: uid, foto: foto))));
+  Future<void> ubah(String id, IsiAlumni isi, {required String uid, required bool gantiFoto, FotoAlumni? foto}) =>
+      _bungkus(() => batasiTulis(_dok(id).update(PayloadAlumni.ubah(isi: isi, uid: uid, gantiFoto: gantiFoto, foto: foto))));
 
   Future<void> hapus(String id) => _bungkus(() => batasiTulis(_dok(id).delete()));
 }
@@ -178,14 +178,9 @@ Future<HasilSimpanAlumni> simpanAlumni(
   final fotoLama = lama != null && lama.berfoto ? FotoAlumni(path: lama.fotoPath!, url: lama.fotoUrl!) : null;
   FotoAlumni? fotoBaru;
   if (foto is FotoBaru) fotoBaru = await tulis.unggahFoto(id, foto.data);
-  final fotoDisimpan = switch (foto) {
-    FotoBaru() => fotoBaru,
-    FotoDihapus() => null,
-    FotoTetap() => fotoLama,
-  };
   try {
     await tungguTulis(
-      () => lama == null ? tulis.buat(id, isi, uid: uid, foto: fotoDisimpan) : tulis.ubah(id, isi, uid: uid, foto: fotoDisimpan),
+      () => lama == null ? tulis.buat(id, isi, uid: uid, foto: fotoBaru) : tulis.ubah(id, isi, uid: uid, gantiFoto: foto is! FotoTetap, foto: fotoBaru),
       tertunda: tertunda,
       disampaikan: disampaikan,
     );

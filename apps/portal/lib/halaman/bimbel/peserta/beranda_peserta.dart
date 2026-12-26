@@ -6,6 +6,7 @@ import '../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../data/bimbel/providers_bimbel.dart' show KonteksSaya, pertemuanProgramProvider;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/tautan_wa.dart' show namaDepan;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/umum.dart';
@@ -51,7 +52,7 @@ class BerandaPeserta extends ConsumerWidget {
       );
     }
 
-    final nama = konteks.keanggotaan.nama.trim().split(RegExp(r'\s+')).first;
+    final nama = namaDepan(konteks.keanggotaan.nama);
     final sapaan = nama.isEmpty ? 'Halo!' : 'Halo, $nama!';
 
     final pertemuan = KartuPertemuanBerikutnya(konteks: konteks, program: program);

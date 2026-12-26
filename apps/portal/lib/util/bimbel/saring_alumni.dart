@@ -1,21 +1,57 @@
 import '../../data/bimbel/model_alumni.dart';
+import '../saring.dart';
 
 // Pencarian dan saringan direktori Konsultasi Jurusan. Murni (tanpa Flutter) supaya bisa diuji unit. Pencocokan tidak
 // membedakan huruf besar-kecil dan merapikan spasi, jadi "teknik  sipil" dan "Teknik Sipil" dianggap sama.
+
+/// Singkatan yang dipakai siswa untuk nama kampus lengkapnya (sudah [normalCari], tanpa tanda kutip ganda). Tidak bisa dihitung dari
+/// huruf awalnya: UNS adalah Universitas Sebelas Maret, sedangkan Universitas Negeri Surabaya disebut UNESA.
+const Map<String, String> singkatanKampus = {
+  'institut teknologi bandung': 'itb',
+  'institut teknologi sepuluh nopember': 'its',
+  'institut pertanian bogor': 'ipb',
+  'universitas indonesia': 'ui',
+  'universitas gadjah mada': 'ugm',
+  'universitas airlangga': 'unair',
+  'universitas brawijaya': 'ub',
+  'universitas diponegoro': 'undip',
+  'universitas padjadjaran': 'unpad',
+  'universitas sebelas maret': 'uns',
+  'universitas negeri surabaya': 'unesa',
+  'universitas negeri malang': 'um',
+  'universitas negeri yogyakarta': 'uny',
+  'universitas negeri semarang': 'unnes',
+  'universitas negeri jakarta': 'unj',
+  'universitas pendidikan indonesia': 'upi',
+  'universitas jember': 'unej',
+  'universitas trunojoyo madura': 'utm',
+  'universitas hasanuddin': 'unhas',
+  'universitas udayana': 'unud',
+  'universitas pembangunan nasional veteran jawa timur': 'upn',
+  'universitas muhammadiyah malang': 'umm',
+  'universitas muhammadiyah gresik': 'umg',
+  'universitas internasional semen indonesia': 'uisi',
+  'politeknik elektronika negeri surabaya': 'pens',
+  'politeknik negeri malang': 'polinema',
+  'politeknik perkapalan negeri surabaya': 'ppns',
+};
+
+final RegExp _kutipGanda = RegExp('["\u201c\u201d]');
+
+/// Nama lain [kampus] untuk pencarian: singkatan dari nama lengkapnya, atau nama lengkap dari singkatannya. Null bila tidak dikenal.
+String? namaLainKampus(String kampus) {
+  final n = normalCari(kampus.replaceAll(_kutipGanda, ''));
+  return singkatanKampus[n] ?? [for (final MapEntry(key: lengkap, value: s) in singkatanKampus.entries) if (s == n) lengkap].firstOrNull;
+}
 
 final RegExp _spasi = RegExp(r'\s+');
 
 /// Huruf kecil, tepi dipangkas, spasi berulang menjadi satu.
 String normalAlumni(String v) => v.trim().replaceAll(_spasi, ' ').toLowerCase();
 
-/// Cocok bila setiap kata di [kueri] muncul di salah satu kolom nama, kampus, fakultas, jurusan, prodi, atau label.
-/// Kueri kosong selalu cocok.
-bool cocokCariAlumni(Alumni a, String kueri) {
-  final kata = normalAlumni(kueri).split(' ').where((k) => k.isNotEmpty).toList();
-  if (kata.isEmpty) return true;
-  final teks = normalAlumni([a.nama, a.kampus, a.fakultas, a.jurusan, a.prodi, a.label].join(' '));
-  return kata.every(teks.contains);
-}
+/// Cocok menurut [cocokCari] di nama, kampus (juga [namaLainKampus]), fakultas, jurusan, prodi, atau label.
+bool cocokCariAlumni(Alumni a, String kueri) =>
+    cocokCari([a.nama, a.kampus, namaLainKampus(a.kampus), a.fakultas, a.jurusan, a.prodi, a.label], kueri);
 
 /// Pilihan unik untuk saringan, tanpa membedakan huruf besar-kecil. Tiap pilihan memakai ejaan yang paling sering dipakai;
 /// bila seri, ejaan dengan huruf kapital terbanyak (jadi "Teknik Sipil" menang atas "teknik sipil"). Hasil diurutkan abjad.

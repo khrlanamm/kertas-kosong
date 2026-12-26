@@ -34,11 +34,57 @@ class KartuBagian extends StatelessWidget {
   final double jarakBawah;
   final bool penekanan;
 
+  /// Jarak dari tepi kartu ke isinya.
+  static double jarakIsi(BuildContext context) => MediaQuery.sizeOf(context).width >= 600 ? Jarak.s5 : Jarak.s4;
+
+  @override
+  Widget build(BuildContext context) {
+    final isi = Padding(
+      padding: EdgeInsets.all(jarakIsi(context)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          KepalaBagian(judul: judul, ikon: ikon, keterangan: keterangan, aksi: aksi, penekanan: penekanan),
+          const SizedBox(height: Jarak.s3),
+          child,
+          if (tautan != null) ...[const SizedBox(height: Jarak.s2), Align(alignment: Alignment.centerLeft, child: tautan)],
+        ],
+      ),
+    );
+    // semanticContainer: false: tiap teks, baris, dan tombol di dalam kartu dibacakan sendiri menurut urutannya. Dengan bawaan Card,
+    // semua teksnya menjadi satu kalimat panjang, dan satu-satunya baris yang bisa ditekan membungkus judul serta tautan kartunya.
+    final kartu = penekanan
+        ? Card(
+            semanticContainer: false,
+            clipBehavior: Clip.antiAlias,
+            shape: const RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: Warna.tinta200)),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(left: BorderSide(color: Warna.tinta600, width: 4)),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Warna.tinta50, Colors.white]),
+              ),
+              child: isi,
+            ),
+          )
+        : Card(semanticContainer: false, child: isi);
+    return jarakBawah > 0 ? Padding(padding: EdgeInsets.only(bottom: jarakBawah), child: kartu) : kartu;
+  }
+}
+
+/// Baris kepala [KartuBagian]: ikon, judul, keterangan, dan aksi. Dipakai sendiri oleh bagian yang isinya dibangun sambil digulir.
+class KepalaBagian extends StatelessWidget {
+  const KepalaBagian({super.key, required this.judul, this.ikon, this.keterangan, this.aksi, this.penekanan = false});
+
+  final String judul;
+  final IconData? ikon;
+  final String? keterangan;
+  final Widget? aksi;
+  final bool penekanan;
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
-    final lebar = MediaQuery.sizeOf(context).width >= 600;
-    final kepala = Row(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (ikon != null) ...[
@@ -74,34 +120,5 @@ class KartuBagian extends StatelessWidget {
         ),
       ],
     );
-    final isi = Padding(
-      padding: EdgeInsets.all(lebar ? Jarak.s5 : Jarak.s4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          kepala,
-          const SizedBox(height: Jarak.s3),
-          child,
-          if (tautan != null) ...[const SizedBox(height: Jarak.s2), Align(alignment: Alignment.centerLeft, child: tautan)],
-        ],
-      ),
-    );
-    // semanticContainer: false: tiap teks, baris, dan tombol di dalam kartu dibacakan sendiri menurut urutannya. Dengan bawaan Card,
-    // semua teksnya menjadi satu kalimat panjang, dan satu-satunya baris yang bisa ditekan membungkus judul serta tautan kartunya.
-    final kartu = penekanan
-        ? Card(
-            semanticContainer: false,
-            clipBehavior: Clip.antiAlias,
-            shape: const RoundedRectangleBorder(borderRadius: Sudut.rBesar, side: BorderSide(color: Warna.tinta200)),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: Warna.tinta600, width: 4)),
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Warna.tinta50, Colors.white]),
-              ),
-              child: isi,
-            ),
-          )
-        : Card(semanticContainer: false, child: isi);
-    return jarakBawah > 0 ? Padding(padding: EdgeInsets.only(bottom: jarakBawah), child: kartu) : kartu;
   }
 }

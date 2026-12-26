@@ -466,7 +466,7 @@ class _DialogPilihAkunState extends ConsumerState<_DialogPilihAkun> {
             TextField(
               key: const ValueKey('cari-akun'),
               autofocus: true,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Cari nama atau email'),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), label: LabelKolom('Cari nama atau email')),
               onChanged: (v) => setState(() => _cari = v),
             ),
             const SizedBox(height: Jarak.s2),

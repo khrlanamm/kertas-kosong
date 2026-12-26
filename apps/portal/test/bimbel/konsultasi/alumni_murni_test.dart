@@ -13,6 +13,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_alumni.dart';
 import 'package:portal/util/bimbel/saring_alumni.dart';
 import 'package:portal/util/bimbel/tautan_wa.dart';
+import 'package:portal/util/saring.dart' show normalCari;
 
 import '../bantu/tulis_alumni_palsu.dart';
 
@@ -95,6 +96,16 @@ void main() {
       expect(ProgramBimbel.dariMap('s', {'jenis': 'seminar'}).konsultasiTerbuka, isFalse);
       expect(Kontrak.daftarKunciPerubahanProgram, contains('konsultasi'));
     });
+
+    test('keterangan Aktifkan Konsultasi Jurusan menyebut siapa yang melihat dan semua kontaknya (A-204)', () {
+      for (final (bimbel, siapa) in [(true, 'Anggota yang diterima'), (false, 'Peserta seminar yang diterima')]) {
+        final teks = teksKonsultasiProgram(bimbel: bimbel);
+        expect(teks, startsWith(siapa));
+        for (final kontak in ['WhatsApp', 'email', 'Instagram', 'TikTok']) {
+          expect(teks, contains(kontak), reason: siapa);
+        }
+      }
+    });
   });
 
   group('saringan alumni', () {
@@ -111,6 +122,32 @@ void main() {
       expect(cocokCariAlumni(semua.firstWhere((a) => a.id == 'a2'), 'informatika bandung'), isTrue);
       expect(cocokCariAlumni(semua.firstWhere((a) => a.id == 'a2'), 'informatika hukum'), isFalse);
       expect(cocokCariAlumni(semua.first, ''), isTrue);
+    });
+
+    test('singkatan kampus menemukan nama lengkapnya, dan nama lengkap menemukan yang ditulis singkatan (A-204)', () {
+      bool cocok(String kampus, String kueri) => cocokCariAlumni(orang('x', 'Rina', kampus: kampus), kueri);
+      expect(cocok('Institut Teknologi Bandung', 'ITB'), isTrue);
+      expect(cocok('Institut Teknologi Bandung', 'itb sipil'), isTrue);
+      expect(cocok('Universitas Airlangga', 'unair'), isTrue);
+      expect(cocok('Universitas Pembangunan Nasional \u201cVeteran\u201d Jawa Timur', 'upn'), isTrue);
+      // Singkatan bukan huruf awal tiap kata: UNS milik Sebelas Maret, UNESA milik Negeri Surabaya.
+      expect(cocok('Universitas Sebelas Maret', 'uns'), isTrue);
+      expect(cocok('Universitas Negeri Surabaya', 'uns'), isFalse);
+      expect(cocok('Universitas Negeri Surabaya', 'unesa'), isTrue);
+      expect(cocok('Universitas Sebelas Maret', 'unesa'), isFalse);
+      expect(cocok('ITS', 'sepuluh nopember'), isTrue);
+      expect(cocok('Universitas Contoh', 'itb'), isFalse);
+      expect([for (final k in singkatanKampus.keys) if (k != normalCari(k)) k], isEmpty, reason: 'kunci yang tidak ternormalisasi tidak pernah cocok');
+      // Pilihan di filter Kampus tetap memakai nama yang tertulis di kartu.
+      expect(pilihanKampus([orang('x', 'Rina', kampus: 'ITS')]), ['ITS']);
+    });
+
+    test('cari alumni memakai aturan pencarian daftar lain: petik dan aksen diabaikan, angka pendek berdiri sendiri (A-204)', () {
+      final a = orang('x', "Nur'aini José", label: 'Alumni Bimbel Ayo Kuliah 2024');
+      expect(cocokCariAlumni(a, 'nuraini'), isTrue);
+      expect(cocokCariAlumni(a, 'nur\u2019aini jose'), isTrue);
+      expect(cocokCariAlumni(a, '2024'), isTrue);
+      expect(cocokCariAlumni(a, '24'), isFalse);
     });
 
     test('pilihan kampus dan jurusan unik tanpa membedakan huruf besar-kecil, ejaan terbanyak lalu berhuruf kapital', () {
@@ -205,7 +242,31 @@ void main() {
         pesanPembukaWa(namaAlumni: '', namaSaya: '', peran: '', judulProgram: '', jurusan: 'Kedokteran', kampus: ''),
         'Halo Kak. Saya ingin bertanya tentang jurusan Kedokteran.',
       );
-      expect(namaDepan('  Siti   Aminah '), 'Siti');
+    });
+
+    test('nama sapaan melewati gelar dan singkatan di depan nama (A-204)', () {
+      for (final (nama, sapaan) in [
+        ('  Siti   Aminah ', 'Siti'),
+        ('Dr. Maya Konselor', 'Maya'),
+        ('dr Budi', 'Budi'),
+        ('Prof. Dr. Ir. Bambang Wijaya', 'Bambang'),
+        ('H. Ahmad, S.Pd.', 'Ahmad'),
+        ('Budi, S.Pd.', 'Budi'),
+        ('M. Rizky', 'Rizky'),
+        ('M.Rizky Pratama', 'Rizky'),
+        ('Moh Ali', 'Ali'),
+        ('I Made Wirawan', 'Made'),
+        // Tidak ada kata lain: namanya dipakai utuh.
+        ('Dr.', 'Dr.'),
+        ('A. B.', 'A. B.'),
+        ('', ''),
+      ]) {
+        expect(namaDepan(nama), sapaan, reason: nama);
+      }
+      expect(
+        pesanPembukaWa(namaAlumni: 'Dr. Maya Konselor', namaSaya: 'M. Rizky', peran: 'peserta', judulProgram: 'Bimbel UTBK 2027', jurusan: 'Kedokteran', kampus: ''),
+        'Halo Kak Maya, saya Rizky, peserta Bimbel UTBK 2027. Saya ingin bertanya tentang jurusan Kedokteran.',
+      );
     });
   });
 
@@ -213,19 +274,25 @@ void main() {
     const isi = IsiAlumni(nama: 'Rina', kampus: 'UGM', jurusan: 'Teknik Sipil', noWa: '081234567890', konselor: true);
     final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
 
-    test('payload buat memuat tepat semua kunci dokumen; ubah tanpa setuju, setujuOleh, dan dibuat', () {
+    test('payload buat memuat tepat semua kunci dokumen; ubah tanpa setuju, setujuOleh, dan dibuat, dan foto hanya bila diganti', () {
       final buat = PayloadAlumni.buat(isi: isi, uid: 'uid-admin');
       expect(buat.keys.toSet(), kunciDokumenAlumni.toSet());
       expect(buat['setuju'], isA<FieldValue>());
       expect(buat['setujuOleh'], 'uid-admin');
       expect(buat['fotoPath'], isNull);
-      final ubah = PayloadAlumni.ubah(
+      final kunciUbah = kunciDokumenAlumni.toSet().difference({'setuju', 'setujuOleh', 'dibuat'});
+      final diganti = PayloadAlumni.ubah(
         isi: isi,
         uid: 'uid-admin',
+        gantiFoto: true,
         foto: const FotoAlumni(path: 'alumni/a/f.jpg', url: 'https://x.id/f'),
       );
-      expect(ubah.keys.toSet(), kunciDokumenAlumni.toSet().difference({'setuju', 'setujuOleh', 'dibuat'}));
-      expect(ubah['fotoPath'], 'alumni/a/f.jpg');
+      expect(diganti.keys.toSet(), kunciUbah);
+      expect(diganti['fotoPath'], 'alumni/a/f.jpg');
+      final dihapus = PayloadAlumni.ubah(isi: isi, uid: 'uid-admin', gantiFoto: true);
+      expect(dihapus.keys.toSet(), kunciUbah);
+      expect((dihapus['fotoPath'], dihapus['fotoUrl']), (null, null));
+      expect(PayloadAlumni.ubah(isi: isi, uid: 'uid-admin', gantiFoto: false).keys.toSet(), kunciUbah.difference({'fotoPath', 'fotoUrl'}));
     });
 
     test('jalur foto memakai id, waktu, dan ekstensi sesuai jenis', () {
@@ -258,6 +325,14 @@ void main() {
       await _simpan(t, uid: 'uid-admin', isi: isi, foto: const FotoTetap(), lama: lama);
       expect(t.log, ['ubah:a1']);
       expect(t.data['a1']!.fotoPath, lama.fotoPath);
+    });
+
+    test('foto tetap: foto yang baru diganti admin lain tidak dikembalikan ke foto lama (A-204)', () async {
+      final dibuka = orang('a1', 'Rina', foto: 'lama.jpg');
+      final t = TulisAlumniPalsu(awal: [orang('a1', 'Rina', foto: 'baru.jpg')]);
+      await _simpan(t, uid: 'uid-admin', isi: isi, foto: const FotoTetap(), lama: dibuka);
+      expect(t.data['a1']!.fotoPath, 'alumni/a1/baru.jpg');
+      expect(t.data['a1']!.kampus, 'UGM');
     });
 
     test('foto dihapus: dokumen tanpa foto, lalu berkas lama dihapus; gagal hapus berkas hanya peringatan', () async {
@@ -293,6 +368,28 @@ void main() {
           server.complete();
           expect((await hasil).id, 'alumniBaru1');
           expect(t.berkas, hasLength(1));
+        }
+      }
+    });
+
+    test('mengganti foto yang tulisannya tertunda: berkas lama dibersihkan sesudah tersimpan, atau berkas barunya bila ditolak (A-204)', () async {
+      for (final ditolak in [false, true]) {
+        final server = Completer<void>();
+        final lama = orang('a1', 'Rina', foto: 'lama.jpg');
+        final t = TulisAlumniPalsu(awal: [lama])
+          ..berkas.add(lama.fotoPath!)
+          ..galat['ubah'] = GalatTertunda(server.future);
+        final hasil = _simpan(t, uid: 'uid-admin', isi: isi, foto: FotoBaru(jpeg), lama: lama, tertunda: () {});
+        await pumpEventQueue();
+        expect(t.berkas, {'alumni/a1/lama.jpg', 'alumni/a1/foto-1.jpg'});
+        if (ditolak) {
+          server.completeError(const GalatBimbel(kode: 'permission-denied', pesan: 'Ditolak.'));
+          await expectLater(hasil, throwsA(isA<GalatBimbel>()));
+          expect(t.berkas, {'alumni/a1/lama.jpg'});
+        } else {
+          server.complete();
+          await hasil;
+          expect(t.berkas, {'alumni/a1/foto-1.jpg'});
         }
       }
     });
