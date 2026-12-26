@@ -550,6 +550,13 @@ bool formulirSama(FormulirKabar? a, FormulirKabar? b) {
   return isi(a) == isi(b);
 }
 
+/// Pertanyaan [a] dan [b] sama: label tombol konfirmasi dan syarat sertifikat tidak ikut dibandingkan, karena tidak mengubah yang
+/// dijawab anggota.
+bool pertanyaanSama(FormulirKabar? a, FormulirKabar? b) {
+  String isi(FormulirKabar? f) => jsonEncode([for (final p in f?.pertanyaan ?? const <PertanyaanKabar>[]) p.keMapSimpan()]);
+  return isi(a) == isi(b);
+}
+
 /// Isi [a] dan [b] sama menurut yang disimpan server: judul, isi, jenis, popup, waktu, sasaran, dan formulirnya. Status, jumlah
 /// jawaban, dan stempel waktu tidak dibandingkan, jadi Terbitkan, Tarik, dan jawaban baru bukan perubahan isi.
 bool isiKabarSama(Kabar? a, Kabar? b) {
