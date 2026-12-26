@@ -87,6 +87,9 @@ class PapanPenempatan {
   /// Isian admin ini belum tersimpan.
   bool berubah(String slotId, String peran) => _beda(_isi[slotId], _dasar[slotId], peran);
 
+  /// Ada isian admin ini yang belum tersimpan.
+  bool get adaBerubah => _isi.keys.any((id) => peranStaf.any((peran) => berubah(id, peran)));
+
   /// Isian yang belum tersimpan itu juga sudah diubah orang lain di server menjadi isi yang berbeda.
   bool bentrok(String slotId, String peran) => berubah(slotId, peran) && _beda(_server[slotId], _dasar[slotId], peran);
 

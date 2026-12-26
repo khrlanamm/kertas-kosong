@@ -771,8 +771,28 @@ void main() {
     group('jawaban simpan hilang (A-203)', () {
       const terputus = GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
       const ternyata = 'Penempatan yang tadi dikirim ternyata sudah tersimpan.';
+      const belum = 'Perubahan sesudahnya belum, jadi simpan lagi.';
       final galat = find.byKey(const ValueKey('galat-simpan'));
       List<Slot> denganDedi() => semuaSlot(tentor: {'A_pk': ('dedi', 'Dedi Contoh')});
+
+      /// Dedi dikirim dan jawabannya hilang, lalu selnya diganti Budi.
+      Future<Pemasangan> gantiSesudahHilang(WidgetTester tester) async {
+        final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+        p.fungsi.aturGalat(Kontrak.callableKelolaPendaftar, terputus, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+        await pilihOrang(tester, 'A_pk', 'dedi');
+        await ketukDi(tester, find.text('Simpan penempatan'));
+        await tutupPesan(tester);
+        await ketukDi(tester, find.byKey(const ValueKey('hapus-A_pk-dedi')));
+        await pilihOrang(tester, 'A_pk', 'budi');
+        return p;
+      }
+
+      const selnyaBerubah = GalatBimbel(
+        kode: 'failed-precondition',
+        pesan: 'Penempatan PK kelas A baru diubah orang lain. Periksa lagi, lalu simpan ulang.',
+        rincian: {'alasan': 'berubah'},
+      );
+      const belumDiterima = GalatBimbel(kode: 'failed-precondition', pesan: 'Budi Contoh belum diterima sebagai tentor.');
 
       testWidgets('simpanannya ternyata masuk: spanduk merahnya hilang, diberi tahu, dan kesiapan diperiksa ulang', (tester) async {
         final fungsi = fungsiKesiapan()..aturGalat(Kontrak.callableKelolaPendaftar, terputus, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
@@ -813,7 +833,7 @@ void main() {
         await pilihOrang(tester, 'A_pk', 'budi');
         p.repo.isiSlot(pid, denganDedi());
         await tester.pumpAndSettle();
-        expect(find.text(ternyata), findsOneWidget);
+        expect(find.text('$ternyata $belum'), findsOneWidget);
         expect(find.textContaining('orang lain'), findsNothing);
         expect(aktif(tester, 'Simpan penempatan'), isTrue);
         await tutupPesan(tester);
@@ -821,6 +841,70 @@ void main() {
         expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot).last.data['slot'], [
           {'slotId': 'A_pk', 'tentor': ['budi'], 'dasar': {'tentor': ['dedi']}},
         ]);
+      });
+
+      for (final dataDulu in [true, false]) {
+        final kapan = dataDulu ? 'data sampai sebelum penolakannya' : 'data sampai sesudah penolakannya';
+
+        /// Kiriman kedua (Budi) dijawab [tolak].
+        Future<Pemasangan> kirimLagi(WidgetTester tester, GalatBimbel tolak) async {
+          final p = await gantiSesudahHilang(tester);
+          final tahan = p.fungsi.tahan(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+          await tester.tap(find.text('Simpan penempatan'));
+          await tester.pump();
+          if (dataDulu) {
+            p.repo.isiSlot(pid, denganDedi());
+            await tester.pump();
+          }
+          tahan.completeError(tolak);
+          await tester.pumpAndSettle();
+          if (!dataDulu) {
+            await tutupPesan(tester);
+            p.repo.isiSlot(pid, denganDedi());
+            await tester.pumpAndSettle();
+          }
+          return p;
+        }
+
+        testWidgets('kiriman berikutnya ditolak karena simpanan itu, $kapan: disebut belum tersimpan, dan bisa disimpan lagi', (tester) async {
+          final p = await kirimLagi(tester, selnyaBerubah);
+          expect(find.text('$ternyata $belum'), findsOneWidget);
+          expect(galat, findsNothing);
+          expect(find.textContaining('orang lain'), findsNothing);
+          expect(find.text('Belum disimpan (1 sel)'), findsOneWidget);
+          expect(find.byKey(const ValueKey('orang-A_pk-budi')), findsOneWidget);
+          await tutupPesan(tester);
+          p.fungsi.atur(Kontrak.callableKelolaPendaftar, {'diperbarui': 1, 'peringatan': <Object?>[]}, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+          await ketukDi(tester, find.text('Simpan penempatan'));
+          expect(p.fungsi.panggilanUntuk(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot).last.data['slot'], [
+            {'slotId': 'A_pk', 'tentor': ['budi'], 'dasar': {'tentor': ['dedi']}},
+          ]);
+        });
+
+        testWidgets('kiriman berikutnya ditolak karena sebab lain, $kapan: sebabnya tetap terbaca', (tester) async {
+          await kirimLagi(tester, belumDiterima);
+          expect(find.text('$ternyata Perubahan sesudahnya belum tersimpan: ${belumDiterima.pesan}'), findsOneWidget);
+          expect(find.descendant(of: galat, matching: find.text(belumDiterima.pesan)), findsOneWidget);
+          expect(find.text('Belum disimpan (1 sel)'), findsOneWidget);
+        });
+      }
+
+      testWidgets('kiriman yang sama diulang lalu ditolak, padahal yang pertama sudah masuk: tidak ada galat yang tertinggal', (tester) async {
+        final p = await pasang(tester, _widget, siapkan: isi(), tinggi: 3000);
+        p.fungsi.aturGalat(Kontrak.callableKelolaPendaftar, terputus, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+        await pilihOrang(tester, 'A_pk', 'dedi');
+        await ketukDi(tester, find.text('Simpan penempatan'));
+        await tutupPesan(tester);
+        final tahan = p.fungsi.tahan(Kontrak.callableKelolaPendaftar, aksi: Kontrak.aksiKelolaPendaftarAturSlot);
+        await tester.tap(find.text('Simpan penempatan'));
+        await tester.pump();
+        p.repo.isiSlot(pid, denganDedi());
+        await tester.pump();
+        tahan.completeError(const GalatBimbel(kode: 'aborted', pesan: 'Server sedang sibuk. Coba lagi.'));
+        await tester.pumpAndSettle();
+        expect(find.text(ternyata), findsOneWidget);
+        expect(galat, findsNothing);
+        expect(find.textContaining('Belum disimpan'), findsNothing);
       });
 
       testWidgets('perubahannya dibuang admin sendiri: tidak dikira tersimpan', (tester) async {

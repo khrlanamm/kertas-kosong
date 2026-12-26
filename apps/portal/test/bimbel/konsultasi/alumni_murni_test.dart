@@ -256,6 +256,15 @@ void main() {
         ('M.Rizky Pratama', 'Rizky'),
         ('Moh Ali', 'Ali'),
         ('I Made Wirawan', 'Made'),
+        // Gelar yang menempel di belakang koma bukan bagian namanya.
+        ('Budi,S.Pd', 'Budi'),
+        ('Budi,S.Pd.', 'Budi'),
+        ('Dr. Andi,M.Kom', 'Andi'),
+        ('Dr.Andi,M.Kom', 'Andi'),
+        ('Rina Wati,S.Si', 'Rina'),
+        ('drg Maya Sari', 'Maya'),
+        ('drh. Tono', 'Tono'),
+        ('drh Tono', 'Tono'),
         // Tidak ada kata lain: namanya dipakai utuh.
         ('Dr.', 'Dr.'),
         ('A. B.', 'A. B.'),

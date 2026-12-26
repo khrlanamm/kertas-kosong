@@ -59,14 +59,16 @@ class _PanelSertifikatTambahanState extends ConsumerState<PanelSertifikatTambaha
   }
 
   /// Buka dialog, simpan, dan ulangi selama admin menekan **Simpan dan tambah lagi** atau server menolak isiannya. Hasil kiriman
-  /// sebelumnya ditampilkan di dalam dialog yang terbuka lagi: pesan di bawah layar tertutup dialog itu. Penanda sibuk hanya tampil
-  /// selama menunggu server, bukan selama dialog terbuka.
+  /// sebelumnya ditampilkan di dalam dialog yang terbuka lagi: pesan di bawah layar tertutup dialog itu. Penanda sibuk tampil selama
+  /// menunggu server, juga selama daftarnya dimuat ulang sebelum dialog itu terbuka, bukan selama dialog terbuka.
   Future<void> _tambah() async {
     HasilSertifikatTambahan? gagal;
     ({String? galat, String? sukses}) hasil = (galat: null, sukses: null);
     while (mounted) {
+      setState(() => _sibuk = true);
       final dipakai = await _nomorDipakai();
       if (!mounted) return;
+      setState(() => _sibuk = false);
       final templat = widget.templat();
       final h = await bukaDialogSertifikatTambahan(
         context,

@@ -353,7 +353,7 @@ void main() {
         ..physicalSize = const Size(390 * 3, 2400 * 3);
       await tester.pumpAndSettle();
       final gambar = tester.widget<Image>(find.byType(Image)).image;
-      expect(gambar, isA<ResizeImage>().having((g) => g.width, 'width', 56 * 3).having((g) => g.height, 'height', isNull));
+      expect(gambar, isA<ResizeImage>().having((g) => g.width, 'width', 56 * 3).having((g) => g.height, 'height', 56 * 3));
     });
   });
 

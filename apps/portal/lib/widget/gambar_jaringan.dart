@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,15 +12,16 @@ import '../tema.dart';
 /// Di web, gambar yang gagal dimuat tetap dipegang cache gambar Flutter: dipasang lagi pun ia langsung gagal, walau koneksinya sudah
 /// kembali. Karena itu yang gagal dibuang dari cache, lalu dicoba lagi, sendiri ([jedaUlang]) atau lewat tombolnya.
 class GambarJaringan extends StatefulWidget {
-  const GambarJaringan(this.url, {super.key, this.lebar, this.tinggi, this.fit = BoxFit.contain, this.lebarDekode, this.alt, this.cadangan});
+  const GambarJaringan(this.url, {super.key, this.lebar, this.tinggi, this.fit = BoxFit.contain, this.sisiDekode, this.alt, this.cadangan});
 
   final String url;
   final double? lebar;
   final double? tinggi;
   final BoxFit fit;
 
-  /// Lebar gambar di memori dalam piksel layar, untuk gambar yang tampil jauh lebih kecil daripada berkasnya. Null: sebesar berkasnya.
-  final int? lebarDekode;
+  /// Sisi terpendek gambar di memori dalam piksel layar, untuk gambar yang menutup kotak persegi jauh lebih kecil daripada berkasnya.
+  /// Null: sebesar berkasnya.
+  final int? sisiDekode;
 
   /// Nama gambar bagi pembaca layar.
   final String? alt;
@@ -61,7 +64,9 @@ class _GambarJaringanState extends State<GambarJaringan> {
   @override
   Widget build(BuildContext context) {
     final cadangan = widget.cadangan;
-    final gambar = ResizeImage.resizeIfNeeded(widget.lebarDekode, null, GambarJaringan.penyedia(widget.url));
+    final asli = GambarJaringan.penyedia(widget.url);
+    final sisi = widget.sisiDekode;
+    final ImageProvider gambar = sisi == null ? asli : _GambarSebesarKotak(asli, sisi);
     return Image(
       // Kunci baru untuk tiap percobaan: Image yang sudah gagal tidak meminta gambarnya lagi.
       key: ValueKey((widget.url, _gagal)),
@@ -79,6 +84,21 @@ class _GambarJaringanState extends State<GambarJaringan> {
       ),
     );
   }
+}
+
+/// Gambar yang didekode sampai sisi terpendeknya sebesar sisi kotaknya, tanpa dibesarkan. [ResizeImage] biasa membatasi satu sisi yang
+/// sama untuk semua gambar, jadi foto mendatar menjadi lebih pendek daripada kotaknya dan tampak buram di [BoxFit.cover].
+class _GambarSebesarKotak extends ResizeImage {
+  const _GambarSebesarKotak(super.imageProvider, int sisi) : super(width: sisi, height: sisi);
+
+  @override
+  ImageStreamCompleter loadImage(ResizeImageKey key, ImageDecoderCallback decode) => super.loadImage(
+    key,
+    (buffer, {getTargetSize}) => decode(
+      buffer,
+      getTargetSize: (lebar, tinggi) => lebar < tinggi ? ui.TargetImageSize(width: math.min(width!, lebar)) : ui.TargetImageSize(height: math.min(height!, tinggi)),
+    ),
+  );
 }
 
 /// Kotak keterangan selama gambarnya belum ada: pembaca tahu di sini ada gambar.

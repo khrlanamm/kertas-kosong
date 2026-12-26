@@ -281,33 +281,36 @@ class _DialogCabutState extends State<_DialogCabut> {
   }
 }
 
-/// Hasil [bukaDialogTempelTautan]: pasangan yang cocok, baris yang tidak cocok, dan seluruh teks tempelannya.
-typedef HasilDialogTempel = ({List<TautanCocok> cocok, List<TautanTidakCocok> tidakCocok, String teks});
+/// Hasil [bukaDialogTempelTautan]: uraian tempelannya dan seluruh teksnya.
+typedef HasilDialogTempel = ({HasilTempelTautan urai, String teks});
 
 /// Catatan di puncak dialog Tempel tautan sesudah sebagian tautan tersimpan.
 typedef CatatanTempel = ({String pesan, Nada nada});
 
 /// Dialog **Tempel tautan**: tempelan `nomor-atau-kode,url` per baris, pratinjau cocok dan tidak cocok, lalu kembalikan
 /// pasangan yang cocok beserta sisanya. Null bila dibatalkan. [awal]: teks yang belum tersimpan dari percobaan sebelumnya;
-/// [catatan]: hasil kiriman sebelumnya, dan teksnya tinggal baris yang belum masuk; [galat]: pesan penolakan server.
+/// [catatan]: hasil kiriman sebelumnya, dan teksnya tinggal baris yang belum masuk; [tertahan]: baris kembar yang pasangannya sudah
+/// tersimpan ([uraiTempelTautan]); [galat]: pesan penolakan server.
 Future<HasilDialogTempel?> bukaDialogTempelTautan(
   BuildContext context,
   List<SertifikatAdmin> daftar, {
   String awal = '',
   CatatanTempel? catatan,
+  Set<PasanganTautan> tertahan = const {},
   String? galat,
 }) => showDialog<HasilDialogTempel>(
   context: context,
   barrierDismissible: false,
-  builder: (context) => _DialogTempel(daftar: daftar, awal: awal, catatan: catatan, galat: galat),
+  builder: (context) => _DialogTempel(daftar: daftar, awal: awal, catatan: catatan, tertahan: tertahan, galat: galat),
 );
 
 class _DialogTempel extends StatefulWidget {
-  const _DialogTempel({required this.daftar, required this.awal, required this.catatan, required this.galat});
+  const _DialogTempel({required this.daftar, required this.awal, required this.catatan, required this.tertahan, required this.galat});
 
   final List<SertifikatAdmin> daftar;
   final String awal;
   final CatatanTempel? catatan;
+  final Set<PasanganTautan> tertahan;
   final String? galat;
 
   @override
@@ -324,7 +327,7 @@ class _DialogTempelState extends State<_DialogTempel> {
     super.dispose();
   }
 
-  HasilTempelTautan _uraian() => uraiTempelTautan(_teks.text, widget.daftar, barisJudul: widget.catatan == null);
+  HasilTempelTautan _uraian() => uraiTempelTautan(_teks.text, widget.daftar, barisJudul: widget.catatan == null, tertahan: widget.tertahan);
 
   @override
   Widget build(BuildContext context) {
@@ -380,7 +383,7 @@ class _DialogTempelState extends State<_DialogTempel> {
         // Yang sudah tersimpan tidak ikut batal.
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(widget.catatan == null ? 'Batal' : 'Tutup')),
         FilledButton(
-          onPressed: h.cocok.isEmpty ? null : () => Navigator.of(context).pop((cocok: h.cocok, tidakCocok: h.tidakCocok, teks: _teks.text)),
+          onPressed: h.cocok.isEmpty ? null : () => Navigator.of(context).pop((urai: h, teks: _teks.text)),
           child: Text('Simpan ${h.cocok.length} tautan'),
         ),
       ],

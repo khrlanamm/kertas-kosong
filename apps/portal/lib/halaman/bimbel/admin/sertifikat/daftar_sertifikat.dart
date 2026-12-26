@@ -130,14 +130,14 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     return null;
   });
 
-  /// Simpan [cocok]. Mengembalikan catatan dan teks baris yang belum masuk untuk dialog lanjutan ([tidakCocok] dan yang dilewati
-  /// server); teksnya kosong bila semuanya masuk.
-  Future<({CatatanTempel catatan, String sisa})> _kirimTautan(List<TautanCocok> cocok, List<TautanTidakCocok> tidakCocok) async {
-    final h = await ref.read(fungsiBimbelProvider).sertifikatTautanSemua([for (final c in cocok) (kode: c.sertifikat.kode, url: c.url)]);
+  /// Simpan baris [urai] yang cocok. Mengembalikan catatan dan teks baris yang belum masuk untuk dialog lanjutan (yang tidak cocok
+  /// dan yang dilewati server), dan baris kembar yang pasangannya baru saja tersimpan; teksnya kosong bila semuanya masuk.
+  Future<({CatatanTempel catatan, String sisa, Set<PasanganTautan> tertahan})> _kirimTautan(HasilTempelTautan urai) async {
+    final h = await ref.read(fungsiBimbelProvider).sertifikatTautanSemua([for (final c in urai.cocok) (kode: c.sertifikat.kode, url: c.url)]);
     final lewat = {for (final d in h.dilewati) d.id};
     final sisa = [
-      for (final t in tidakCocok) t.teks,
-      for (final c in cocok)
+      for (final t in urai.tidakCocok) t.teks,
+      for (final c in urai.cocok)
         if (lewat.contains(c.sertifikat.kode)) '${c.sertifikat.nomor},${c.url}',
     ];
     return (
@@ -146,6 +146,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
         nada: h.disimpan == 0 ? Nada.peringatan : Nada.sukses,
       ),
       sisa: sisa.join('\n'),
+      tertahan: {for (final k in urai.kembar) if (!lewat.contains(k.kode)) k},
     );
   }
 
@@ -155,13 +156,14 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     var daftar = awal;
     var teks = '';
     CatatanTempel? catatan;
+    final tertahan = <PasanganTautan>{};
     String? galat;
     while (true) {
-      final h = await bukaDialogTempelTautan(context, daftar, awal: teks, catatan: catatan, galat: galat);
+      final h = await bukaDialogTempelTautan(context, daftar, awal: teks, catatan: catatan, tertahan: tertahan, galat: galat);
       if (h == null || !mounted) return;
-      final hasil = <({CatatanTempel catatan, String sisa})>[];
+      final hasil = <({CatatanTempel catatan, String sisa, Set<PasanganTautan> tertahan})>[];
       galat = await _jalankan(() async {
-        hasil.add(await _kirimTautan(h.cocok, h.tidakCocok));
+        hasil.add(await _kirimTautan(h.urai));
         return hasil.single.sisa.isEmpty ? hasil.single.catatan.pesan : null;
       }, dialog: true);
       if (hasil.isEmpty) {
@@ -170,6 +172,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
         if (hasil.single.sisa.isEmpty || !mounted) return;
         catatan = hasil.single.catatan;
         teks = hasil.single.sisa;
+        tertahan.addAll(hasil.single.tertahan);
       }
       if (!mounted) return;
       setState(() => _sibuk = true);
@@ -199,6 +202,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
       );
       if (h == null || !mounted) return;
       if (terakhir != null) {
+        setState(() => _sibuk = true);
         for (final x in await _daftarTerbaru(daftar)) {
           if (x.kode == s.kode) s = x;
         }

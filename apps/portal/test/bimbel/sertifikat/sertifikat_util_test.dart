@@ -239,6 +239,24 @@ void main() {
       expect([for (final c in h.cocok) c.baris], [2]);
     });
 
+    test('baris kembar dilaporkan, dan ditolak lagi sesudah pasangannya tersimpan kecuali diubah (A-203)', () {
+      const a = 'https://drive.google.com/a', b = 'https://drive.google.com/b';
+      expect(uraiTempelTautan('001/KK/2027,$a\n002/KK/2027,$b', daftar).kembar, isEmpty);
+      final kembar = uraiTempelTautan('001/KK/2027,$a\n7k3m-9qx2-hc5v,$b', daftar).kembar;
+      expect(kembar, {(kode: '7K3M9QX2HC5V', url: b)});
+      HasilTempelTautan lagi(String teks) => uraiTempelTautan(teks, daftar, barisJudul: false, tertahan: kembar);
+      // Cara menulis nomornya tidak mengubah barisnya.
+      for (final kiri in ['7k3m-9qx2-hc5v', '001/kk/2027']) {
+        final h = lagi('$kiri,$b');
+        expect(h.cocok, isEmpty, reason: kiri);
+        expect(h.tidakCocok.single.alasan, startsWith('Tautan sertifikat ini baru saja disimpan'), reason: kiri);
+      }
+      expect(lagi('002/KK/2027,$b').cocok.single.sertifikat.kode, '0A1B2C3D4E5F');
+      // Pembetulan di atasnya tidak dikira kembar dengan baris yang tertahan.
+      final h = lagi('001/KK/2027,$b\n001/KK/2027,${a}2');
+      expect([for (final c in h.cocok) (c.baris, c.url)], [(2, '${a}2')]);
+    });
+
     test('baris yang tidak bisa dipakai diberi alasan', () {
       final h = uraiTempelTautan(
         '001/KK/2027;https://drive.google.com/a\n'
