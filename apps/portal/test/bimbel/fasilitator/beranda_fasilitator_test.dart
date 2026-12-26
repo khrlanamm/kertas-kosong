@@ -115,6 +115,18 @@ void main() {
       expect(find.text('Pasang rekaman'), findsOneWidget);
     });
 
+    testWidgets('abstrak milik peserta yang sudah tercatat hadir tidak dihitung menunggu (b1-15)', (tester) async {
+      final env = _dasar();
+      env.isiPertemuanSaya(
+        'A_pu_1',
+        absen: [buatAbsen('uid-peserta-1'), buatAbsen('uid-peserta-2')],
+        abstrak: [buatAbstrak('uid-peserta-1')],
+      );
+      await env.pasang(tester, lokasi: '/beranda');
+      expect(find.textContaining('abstrak menunggu tinjauan'), findsNothing);
+      expect(find.textContaining('Tidak ada yang menunggu'), findsNWidgets(2));
+    });
+
     testWidgets('pertemuan belum berjadwal', (tester) async {
       final env = _dasar();
       env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(jadwal: false)]);

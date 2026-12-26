@@ -9,18 +9,19 @@ import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart' show fungsiBimbelProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../tema.dart';
+import '../../../util/bimbel/abstrak.dart' show batasAbstrakLewat;
 import '../../../util/bimbel/peringkat.dart' show labelNama;
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bimbel/bersama/komponen_umum.dart' show JudulBagian;
-import '../../../widget/bimbel/bersama/provider_bersama.dart' show pantauNama, skorSemuaProvider;
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show pantauNama, sekarangMenitProvider, skorSemuaProvider;
 import '../../../widget/umum.dart';
 import 'penyedia_fasilitator.dart';
 
 /// Abstrak pada satu pertemuan: yang masih menunggu tinjauan (teks, tautan, catatan peninjau, tombol Terima atau Tolak),
-/// dan di seksi "Sudah ditinjau" yang diterima atau ditolak, dengan tombol "Ubah keputusan" (server mengembalikan atau
-/// memberikan poinnya, dan menolak menerima abstrak peserta yang sudah hadir). Hanya untuk fasilitator slot dan admin
-/// (rules membatasi pembacaan abstrak).
+/// lalu yang tidak perlu ditinjau karena pesertanya sudah tercatat hadir, dan di seksi "Sudah ditinjau" yang diterima atau
+/// ditolak, dengan tombol "Ubah keputusan" (server memberikan atau mengurangkan poinnya, dan menolak menerima abstrak peserta
+/// yang sudah hadir). Hanya untuk fasilitator slot dan admin (rules membatasi pembacaan abstrak).
 class DaftarAbstrak extends ConsumerStatefulWidget {
   const DaftarAbstrak({
     super.key,
@@ -53,21 +54,28 @@ class DaftarAbstrak extends ConsumerStatefulWidget {
 class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
   KunciPertemuan get _kunci => (programId: widget.program.id, pertemuanId: widget.pertemuan.id);
 
-  /// Buang catatan yang tidak bisa dikirim lagi (abstraknya sudah tidak ada, atau programnya berakhir) atau yang sudah tersimpan,
+  /// Buang catatan yang tidak bisa dikirim lagi (abstraknya sudah tidak ada, tidak perlu ditinjau, atau programnya berakhir) atau yang sudah tersimpan,
   /// supaya halaman tidak bertanya tentang tulisan yang tidak terlihat di mana pun. Abstrak yang baru ditinjau bisa sampai
   /// sebelum jawaban server; kartunya lalu pindah ke "Sudah ditinjau" yang terlipat, dan tidak sempat mengeluarkan catatannya.
-  void _buangCatatanUsang(List<Abstrak> daftar) {
-    final tersimpan = {if (!widget.bacaSaja) for (final a in daftar) a.id: a.catatan.trim()};
+  void _buangCatatanUsang(List<Abstrak> daftar, Set<String> hadir) {
+    final tersimpan = {for (final a in daftar) if (!_hanyaBaca(a, hadir)) a.id: a.catatan.trim()};
     final semula = widget.catatanDitulis.length;
     widget.catatanDitulis.removeWhere((id, tulisan) => !tersimpan.containsKey(id) || tersimpan[id] == tulisan.trim());
     if (widget.catatanDitulis.length != semula) widget.padaCatatan();
   }
+
+  /// Tanpa kolom catatan dan tombol: programnya berakhir, atau pesertanya sudah tercatat hadir sehingga abstraknya tidak bisa
+  /// diterima. Yang terlanjur diterima masih bisa ditolak.
+  bool _hanyaBaca(Abstrak a, Set<String> hadir) => widget.bacaSaja || (a.status != StatusAbstrak.diterima && hadir.contains(a.uid));
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final abstrak = ref.watch(abstrakPertemuanProvider(_kunci));
     final skor = ref.watch(skorSemuaProvider(widget.program.id));
+    // Daftar hadir yang belum atau gagal dimuat dibaca kosong: server yang memutuskan.
+    final hadir = {for (final a in ref.watch(absenPertemuanProvider(_kunci)).value ?? const <Absen>[]) a.uid};
+    final batasLewat = batasAbstrakLewat(widget.program, widget.pertemuan, ref.watch(sekarangMenitProvider));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -77,13 +85,29 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
           error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(abstrakPertemuanProvider(_kunci))),
           data: (semua) {
             final nama = pantauNama(ref, widget.program.id, skor, [for (final a in semua) a.uid], bedakan: !widget.berakhir).nama;
-            _buangCatatanUsang(semua);
-            final menunggu = [for (final a in semua) if (a.status == StatusAbstrak.diajukan) a]
-              ..sort((a, b) => (a.dibuat?.millisecondsSinceEpoch ?? 0).compareTo(b.dibuat?.millisecondsSinceEpoch ?? 0));
+            _buangCatatanUsang(semua, hadir);
+            int terlama(Abstrak a, Abstrak b) => (a.dibuat?.millisecondsSinceEpoch ?? 0).compareTo(b.dibuat?.millisecondsSinceEpoch ?? 0);
+            final menunggu = abstrakMenunggu(semua, hadir)..sort(terlama);
+            final tidakPerlu = [for (final a in semua) if (a.status == StatusAbstrak.diajukan && hadir.contains(a.uid)) a]..sort(terlama);
             // Yang paling baru ditinjau di atas: salah tekan paling mungkin terjadi pada yang barusan.
             final ditinjau = [for (final a in semua) if (a.status != StatusAbstrak.diajukan) a]
               ..sort((a, b) => (b.ditinjauPada?.millisecondsSinceEpoch ?? 0).compareTo(a.ditinjauPada?.millisecondsSinceEpoch ?? 0));
             final selesai = ditinjau.length;
+            Widget kartu(Abstrak a) => Padding(
+              key: ValueKey(a.id),
+              padding: const EdgeInsets.only(bottom: Jarak.s2),
+              child: _KartuAbstrak(
+                abstrak: a,
+                nama: labelNama(nama[a.uid] ?? ''),
+                program: widget.program,
+                pertemuanId: widget.pertemuan.id,
+                catatanDitulis: widget.catatanDitulis,
+                padaCatatan: widget.padaCatatan,
+                bacaSaja: _hanyaBaca(a, hadir),
+                sudahHadir: hadir.contains(a.uid),
+                batasLewat: batasLewat,
+              ),
+            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -92,7 +116,8 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
-                      selesai == 0 ? '${menunggu.length} abstrak menunggu.' : '${menunggu.length} abstrak menunggu, $selesai sudah ditinjau.',
+                      '${menunggu.length} abstrak menunggu${selesai == 0 ? '' : ', $selesai sudah ditinjau'}.'
+                      '${tidakPerlu.isEmpty ? '' : ' ${tidakPerlu.length} tidak perlu ditinjau.'}',
                       style: tema.textTheme.bodyMedium?.copyWith(color: Warna.teksRedup),
                     ),
                   ),
@@ -106,20 +131,8 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                 if (menunggu.isEmpty)
                   const Kosong(ikon: Icons.task_alt_outlined, judul: 'Tidak ada abstrak menunggu', pesan: 'Abstrak dari peserta yang tidak hadir akan muncul di sini.')
                 else
-                  for (final a in menunggu)
-                    Padding(
-                      key: ValueKey(a.id),
-                      padding: const EdgeInsets.only(bottom: Jarak.s2),
-                      child: _KartuAbstrak(
-                        abstrak: a,
-                        nama: labelNama(nama[a.uid] ?? ''),
-                        program: widget.program,
-                        pertemuanId: widget.pertemuan.id,
-                        catatanDitulis: widget.catatanDitulis,
-                        padaCatatan: widget.padaCatatan,
-                        bacaSaja: widget.bacaSaja,
-                      ),
-                    ),
+                  for (final a in menunggu) kartu(a),
+                for (final a in tidakPerlu) kartu(a),
                 if (ditinjau.isNotEmpty)
                   // Tertutup bawaan supaya antrean yang menunggu tetap yang utama.
                   ExpansionTile(
@@ -127,22 +140,7 @@ class _DaftarAbstrakState extends ConsumerState<DaftarAbstrak> {
                     childrenPadding: EdgeInsets.zero,
                     expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                     title: Text('Sudah ditinjau ($selesai)', style: tema.textTheme.titleMedium),
-                    children: [
-                      for (final a in ditinjau)
-                        Padding(
-                          key: ValueKey(a.id),
-                          padding: const EdgeInsets.only(bottom: Jarak.s2),
-                          child: _KartuAbstrak(
-                            abstrak: a,
-                            nama: labelNama(nama[a.uid] ?? ''),
-                            program: widget.program,
-                            pertemuanId: widget.pertemuan.id,
-                            catatanDitulis: widget.catatanDitulis,
-                            padaCatatan: widget.padaCatatan,
-                            bacaSaja: widget.bacaSaja,
-                          ),
-                        ),
-                    ],
+                    children: [for (final a in ditinjau) kartu(a)],
                   ),
               ],
             );
@@ -162,6 +160,8 @@ class _KartuAbstrak extends ConsumerStatefulWidget {
     required this.catatanDitulis,
     required this.padaCatatan,
     required this.bacaSaja,
+    required this.sudahHadir,
+    required this.batasLewat,
   });
 
   final Abstrak abstrak;
@@ -171,6 +171,12 @@ class _KartuAbstrak extends ConsumerStatefulWidget {
   final Map<String, String> catatanDitulis;
   final VoidCallback padaCatatan;
   final bool bacaSaja;
+
+  /// Pesertanya sudah tercatat hadir di pertemuan ini.
+  final bool sudahHadir;
+
+  /// Batas kirimnya lewat, jadi abstrak yang ditolak tidak bisa dikirim ulang.
+  final bool batasLewat;
 
   @override
   ConsumerState<_KartuAbstrak> createState() => _KartuAbstrakState();
@@ -217,11 +223,14 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
   /// Balikkan keputusan (diterima menjadi ditolak dan sebaliknya) setelah konfirmasi, karena poin peserta ikut berubah.
   Future<void> _ubahKeputusan() async {
     final jadiTolak = widget.abstrak.status == StatusAbstrak.diterima;
+    if (jadiTolak && !await _bolehTolak()) return;
+    if (!mounted) return;
+    final poin = widget.abstrak.poin;
     final ya = await konfirmasi(
       context,
       judul: 'Ubah keputusan?',
       isi: jadiTolak
-          ? 'Abstrak ${widget.nama} akan ditolak dan poin abstraknya dikembalikan.'
+          ? 'Abstrak ${widget.nama} akan ditolak${poin > 0 ? ' dan $poin poinnya dikurangkan' : ''}.'
           : 'Abstrak ${widget.nama} akan diterima dan peserta mendapat +${widget.program.poin.abstrak} poin.',
       ya: jadiTolak ? 'Tolak' : 'Terima',
       bahaya: jadiTolak,
@@ -230,20 +239,24 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
     await _tinjau(jadiTolak ? StatusAbstrak.ditolak : StatusAbstrak.diterima);
   }
 
-  /// Peserta diminta memperbaiki dan mengirim ulang, jadi penolakan tanpa catatan ditanyakan dulu.
+  /// Penolakan tanpa catatan ditanyakan dulu: peserta hanya tahu alasannya dari catatan itu.
+  Future<bool> _bolehTolak() async {
+    if (_catatan.text.trim().isNotEmpty) return true;
+    final ya = await konfirmasi(
+      context,
+      judul: 'Tolak tanpa catatan?',
+      isi: widget.batasLewat
+          ? '${widget.nama} tidak akan tahu alasannya, dan batas kirimnya sudah lewat.'
+          : '${widget.nama} tidak akan tahu apa yang harus diperbaiki. Tulis alasannya di kolom catatan supaya abstraknya bisa dikirim ulang.',
+      ya: 'Tolak tanpa catatan',
+      tidak: 'Tulis catatan',
+      bahaya: true,
+    );
+    return ya && mounted;
+  }
+
   Future<void> _tolak() async {
-    if (_catatan.text.trim().isEmpty) {
-      final ya = await konfirmasi(
-        context,
-        judul: 'Tolak tanpa catatan?',
-        isi: '${widget.nama} tidak akan tahu apa yang harus diperbaiki. Tulis alasannya di kolom catatan supaya abstraknya bisa dikirim ulang.',
-        ya: 'Tolak tanpa catatan',
-        tidak: 'Tulis catatan',
-        bahaya: true,
-      );
-      if (!ya || !mounted) return;
-    }
-    await _tinjau(StatusAbstrak.ditolak);
+    if (await _bolehTolak()) await _tinjau(StatusAbstrak.ditolak);
   }
 
   Future<void> _tinjau(StatusAbstrak status) async {
@@ -252,7 +265,8 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
       tampilkanPesan(context, 'Catatan terlalu panjang (maksimal ${Kontrak.batasCatatanAbstrakMaks} karakter).', galat: true);
       return;
     }
-    final sebelumnya = widget.abstrak.status;
+    // Dibaca sebelum menunggu server: abstraknya di layar bisa sudah berganti saat jawabannya sampai.
+    final poinSemula = widget.abstrak.poin;
     setState(() => _memproses = status);
     try {
       final poin = await ref.read(fungsiBimbelProvider).tinjauAbstrak(
@@ -269,9 +283,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
         context,
         status == StatusAbstrak.diterima
             ? 'Abstrak ${widget.nama} diterima (+$poin poin).'
-            : sebelumnya == StatusAbstrak.diterima
-            ? 'Abstrak ${widget.nama} ditolak. Poinnya dikembalikan.'
-            : 'Abstrak ${widget.nama} ditolak.',
+            : 'Abstrak ${widget.nama} ditolak.${poinSemula > 0 ? ' $poinSemula poinnya dikurangkan.' : ''}',
       );
     } on GalatBimbel catch (e) {
       if (!mounted) return;
@@ -302,12 +314,14 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(widget.nama, style: tema.textTheme.titleSmall),
-            if (_sudahDitinjau)
+            if (_sudahDitinjau || widget.sudahHadir)
               Padding(
                 padding: const EdgeInsets.only(top: Jarak.s1),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: Label(a.status.label, nada: a.status == StatusAbstrak.diterima ? Nada.sukses : Nada.bahaya),
+                  child: _sudahDitinjau
+                      ? Label(a.status.label, nada: a.status == StatusAbstrak.diterima ? Nada.sukses : Nada.bahaya)
+                      : const Label('Sudah tercatat hadir', nada: Nada.info),
                 ),
               ),
             if (a.dibuat != null)
@@ -339,7 +353,15 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                 ),
               ],
             ],
+            if (!_sudahDitinjau && widget.sudahHadir) ...[
+              const SizedBox(height: Jarak.s3),
+              Text('Peserta ini sudah tercatat hadir, jadi abstraknya tidak perlu ditinjau.', style: tema.textTheme.bodyMedium),
+            ],
             if (!widget.bacaSaja) ...[
+              if (!_sudahDitinjau && widget.batasLewat) ...[
+                const SizedBox(height: Jarak.s3),
+                Text('Batas kirim abstrak pertemuan ini sudah lewat, jadi abstrak yang ditolak tidak bisa diperbaiki peserta.', style: tema.textTheme.bodySmall),
+              ],
               const SizedBox(height: Jarak.s3),
               // Simpul sendiri, supaya pembaca layar tidak membacakan seluruh abstrak sebagai nama kolomnya.
               Semantics(

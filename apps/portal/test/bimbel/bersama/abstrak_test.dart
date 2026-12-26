@@ -8,7 +8,7 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
-import 'package:portal/util/bimbel/abstrak.dart' show batasKirimAbstrak;
+import 'package:portal/util/bimbel/abstrak.dart';
 import 'package:portal/widget/bimbel/bersama/kartu_abstrak.dart';
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart';
 
@@ -20,8 +20,16 @@ import 'bantu_bersama.dart';
 // A_pu_1 selesai 2 Maret 2027 11.30 WIB (04.30 UTC) dengan rekaman; abstrakHari 14 jadi batas kirim 16 Maret 2027 04.30 UTC.
 final DateTime _selesai = DateTime.utc(2027, 3, 2, 4, 30);
 
-Pertemuan _a1({String rekaman = rekamanYoutube, DateTime? selesai}) =>
-    pertemuanUji('A', 'pu', 1, mulai: DateTime.utc(2027, 3, 2, 3), selesai: selesai ?? _selesai, rekaman: rekaman);
+Pertemuan _a1({String rekaman = rekamanYoutube, DateTime? selesai, bool absenTerbuka = false}) => pertemuanUji(
+  'A',
+  'pu',
+  1,
+  mulai: DateTime.utc(2027, 3, 2, 3),
+  selesai: selesai ?? _selesai,
+  rekaman: rekaman,
+  absenDibuka: absenTerbuka,
+  absenSampai: absenTerbuka ? _selesai.add(const Duration(hours: 1)) : null,
+);
 
 TampilProgram _tampil({
   PeranProgram peran = PeranProgram.peserta,
@@ -38,7 +46,15 @@ TampilProgram _tampil({
 );
 
 bool _berhak({TampilProgram? tampil, Pertemuan? pertemuan, List<String> hadir = const [], DateTime? sekarang}) =>
-    berhakKirimAbstrak(tampil: tampil ?? _tampil(), pertemuan: pertemuan ?? _a1(), pertemuanDihadiri: hadir, sekarang: sekarang ?? waktuAktif);
+    _alasan(tampil: tampil, pertemuan: pertemuan, hadir: hadir, sekarang: sekarang) == null;
+
+SebabTidakBisaKirim? _alasan({TampilProgram? tampil, Pertemuan? pertemuan, List<String> hadir = const [], DateTime? sekarang}) {
+  final t = tampil ?? _tampil();
+  final (p, w) = (pertemuan ?? _a1(), sekarang ?? waktuAktif);
+  final alasan = alasanTidakBisaKirim(program: t.program, kelas: t.kelas, pertemuan: p, pertemuanDihadiri: hadir, sekarang: w);
+  expect(bolehKirimAbstrak(program: t.program, kelas: t.kelas, pertemuan: p, pertemuanDihadiri: hadir, sekarang: w), alasan == null);
+  return alasan;
+}
 
 Future<Lingkungan> _pasang(
   WidgetTester tester, {
@@ -103,16 +119,8 @@ Future<void> _tekan(WidgetTester tester, String label) async {
 void main() {
   setUpAll(siapkanLokal);
 
-  group('berhakKirimAbstrak', () {
+  group('bolehKirimAbstrak', () {
     test('semua syarat terpenuhi', () => expect(_berhak(), isTrue));
-
-    test('hanya peserta diterima', () {
-      expect(_berhak(tampil: _tampil(diterima: false)), isFalse, reason: 'menunggu');
-      expect(_berhak(tampil: _tampil(peran: PeranProgram.tentor, kelas: null)), isFalse, reason: 'tentor');
-      expect(_berhak(tampil: _tampil(peran: PeranProgram.fasilitator, kelas: null)), isFalse, reason: 'fasilitator');
-      expect(_berhak(tampil: _tampil(admin: true, tanpaAnggota: true)), isFalse, reason: 'admin');
-      expect(_berhak(tampil: _tampil(tanpaAnggota: true)), isFalse, reason: 'bukan anggota');
-    });
 
     test('hanya kelas pertemuan sendiri', () {
       expect(_berhak(tampil: _tampil(kelas: 'B')), isFalse);
@@ -146,6 +154,26 @@ void main() {
       expect(_berhak(tampil: _tampil(program: programUji(status: StatusProgram.selesai))), isFalse);
       expect(_berhak(tampil: _tampil(program: programUji(berakhir: DateTime.utc(2027, 3, 10)))), isFalse);
     });
+
+    test('batasnya tidak pernah sesudah program berakhir, karena server menolaknya', () {
+      final berakhir = DateTime.utc(2027, 3, 10);
+      expect(batasKirimAbstrak(programUji(berakhir: berakhir), _a1()), berakhir);
+      expect(batasAbstrakLewat(programUji(berakhir: berakhir), _a1(), berakhir.subtract(const Duration(minutes: 1))), isFalse);
+      expect(batasAbstrakLewat(programUji(berakhir: berakhir), _a1(), berakhir), isTrue);
+      expect(batasAbstrakLewat(programUji(status: StatusProgram.selesai), _a1(), waktuAktif), isTrue);
+      expect(batasAbstrakLewat(programUji(), pertemuanUji('A', 'pu', 1), waktuAktif), isFalse, reason: 'tanpa jadwal belum ada batasnya');
+    });
+
+    test('sebabnya yang paling menetap; rekaman kosong hanya bila syarat lain terpenuhi', () {
+      final kosong = _a1(rekaman: '');
+      expect(_alasan(pertemuan: kosong), SebabTidakBisaKirim.rekamanKosong);
+      expect(_alasan(pertemuan: kosong, sekarang: _selesai.subtract(const Duration(minutes: 1))), SebabTidakBisaKirim.belumSelesai);
+      expect(_alasan(pertemuan: kosong, sekarang: DateTime.utc(2027, 3, 17)), SebabTidakBisaKirim.batasLewat);
+      final selesai = _tampil(program: programUji(status: StatusProgram.selesai));
+      expect(_alasan(tampil: selesai, pertemuan: kosong, sekarang: DateTime.utc(2027, 3, 17)), SebabTidakBisaKirim.programBerakhir);
+      expect(_alasan(tampil: selesai, pertemuan: kosong, hadir: ['A_pu_1']), SebabTidakBisaKirim.sudahHadir);
+      expect(_alasan(tampil: _tampil(kelas: 'B'), hadir: ['A_pu_1']), SebabTidakBisaKirim.kelasLain);
+    });
   });
 
   group('kartu tampil hanya bagi yang berhak', () {
@@ -162,7 +190,6 @@ void main() {
     final tidakBerhak = <String, Future<void> Function(WidgetTester)>{
       'kelas lain': (t) => _pasang(t, anggota: anggotaUji(PeranProgram.peserta, kelas: 'B')),
       'belum selesai': (t) => _pasang(t, sekarang: _selesai.subtract(const Duration(minutes: 30))),
-      'tanpa rekaman': (t) => _pasang(t, pertemuan: _a1(rekaman: '')),
       'sudah absen': (t) => _pasang(t, absenSaya: [absenUji('A_pu_1', uidPesertaContoh)]),
       'lewat batas hari': (t) => _pasang(t, sekarang: DateTime.utc(2027, 3, 17)),
       'program selesai': (t) => _pasang(t, program: programUji(status: StatusProgram.selesai)),
@@ -178,6 +205,41 @@ void main() {
         expect(find.text(_judulKartu), findsNothing);
         expect(find.text('Abstrakmu'), findsNothing);
         expect(find.byType(FormAbstrak), findsNothing);
+      });
+    });
+
+    group('rekaman belum dipasang (b1-48)', () {
+      const petunjuk = 'Rekaman kelas ini belum dipasang. Setelah ada, kamu bisa menulis ringkasannya di sini. Kalau diterima, kamu dapat 5 poin. '
+          'Batas kirim 16 Mar 2027, 11.30 WIB.';
+
+      testWidgets('peserta yang tidak hadir tahu caranya mendapat poin, lalu formulirnya tampil begitu rekaman ada', (tester) async {
+        final l = await _pasang(tester, pertemuan: _a1(rekaman: ''));
+        await _lihat(tester, find.text(_judulKartu));
+        expect(find.text(petunjuk), findsOneWidget);
+        expect(find.byType(FormAbstrak), findsNothing);
+        l.repo.isiPertemuan(idProgramContoh, [_a1()]);
+        await tester.pumpAndSettle();
+        expect(find.text(petunjuk), findsNothing);
+        expect(find.byType(FormAbstrak), findsOneWidget);
+      });
+
+      final tanpaPetunjuk = <String, Future<void> Function(WidgetTester)>{
+        'sudah hadir': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), absenSaya: [absenUji('A_pu_1', uidPesertaContoh)]),
+        'lewat batas': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), sekarang: DateTime.utc(2027, 3, 17)),
+        'kelas lain': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), anggota: anggotaUji(PeranProgram.peserta, kelas: 'B')),
+        'kelas belum selesai': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), sekarang: _selesai.subtract(const Duration(minutes: 30))),
+        'program berakhir': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), program: programUji(status: StatusProgram.selesai)),
+        'absen masih terbuka': (t) => _pasang(t, pertemuan: _a1(rekaman: '', absenTerbuka: true), sekarang: _selesai.add(const Duration(minutes: 5))),
+        'abstrak tidak berpoin': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), program: programUji(poin: const PengaturanPoin(abstrak: 0))),
+        'tentor': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), anggota: anggotaUji(PeranProgram.tentor)),
+        'fasilitator': (t) => _pasang(t, pertemuan: _a1(rekaman: ''), anggota: anggotaUji(PeranProgram.fasilitator)),
+      };
+      tanpaPetunjuk.forEach((nama, pasang) {
+        testWidgets('tanpa petunjuk: $nama', (tester) async {
+          await pasang(tester);
+          expect(find.text(_judulKartu), findsNothing);
+          expect(find.byType(FormAbstrak), findsNothing);
+        });
       });
     });
 
@@ -364,12 +426,68 @@ void main() {
       expect(f.panggilanUntuk(Kontrak.callableKelolaAbstrak), hasLength(1));
     });
 
-    testWidgets('lewat batas waktu: tampil tetapi tidak bisa diubah', (tester) async {
-      await _pasang(tester, abstrak: [_abstrak()], sekarang: DateTime.utc(2027, 3, 17));
-      await _lihat(tester, find.text('Abstrakmu'));
-      expect(find.text('Abstrakmu'), findsOneWidget);
-      expect(find.text('Ubah abstrak'), findsNothing);
-      expect(find.text('Batas waktu mengubah abstrak sudah lewat.'), findsOneWidget);
+    testWidgets('batas mengubahnya tertulis selama masih bisa diubah (r3-12)', (tester) async {
+      await _pasang(tester, abstrak: [_abstrak()]);
+      expect(find.text('Bisa diubah sampai 16 Mar 2027, 11.30 WIB.'), findsOneWidget);
+      await _pasang(tester, abstrak: [_abstrak(status: StatusAbstrak.ditolak)]);
+      expect(find.text('Bisa diubah sampai 16 Mar 2027, 11.30 WIB.'), findsOneWidget);
+      await _pasang(tester, abstrak: [_abstrak(status: StatusAbstrak.diterima, poin: 5)]);
+      expect(find.textContaining('Bisa diubah sampai'), findsNothing);
+      // Program yang berakhir lebih dulu ikut memotong batasnya, karena server menolaknya.
+      await _pasang(tester, abstrak: [_abstrak()], program: programUji(berakhir: DateTime.utc(2027, 3, 10)), sekarang: DateTime.utc(2027, 3, 4));
+      expect(find.text('Bisa diubah sampai 10 Mar 2027, 07.00 WIB.'), findsOneWidget);
+    });
+
+    group('sebab abstrak tidak bisa diubah (r3-13)', () {
+      final hadir = [absenUji('A_pu_1', uidPesertaContoh)];
+      const kalimatHadir = 'Kamu sudah tercatat hadir di pertemuan ini, jadi abstrak ini tidak dinilai.';
+      final kasus = <String, (Future<void> Function(WidgetTester), String)>{
+        'lewat batas waktu': ((t) => _pasang(t, abstrak: [_abstrak()], sekarang: DateTime.utc(2027, 3, 17)), 'Batas waktu mengubah abstrak sudah lewat.'),
+        'sudah tercatat hadir': ((t) => _pasang(t, abstrak: [_abstrak()], absenSaya: hadir), kalimatHadir),
+        'sudah tercatat hadir dan rekamannya ditarik': ((t) => _pasang(t, abstrak: [_abstrak()], absenSaya: hadir, pertemuan: _a1(rekaman: '')), kalimatHadir),
+        'ditolak lalu tercatat hadir': (
+          (t) => _pasang(t, abstrak: [_abstrak(status: StatusAbstrak.ditolak)], absenSaya: hadir),
+          'Kamu sudah tercatat hadir di pertemuan ini, jadi abstrak ini tidak perlu diperbaiki.',
+        ),
+        'rekaman ditarik': (
+          (t) => _pasang(t, abstrak: [_abstrak()], pertemuan: _a1(rekaman: '')),
+          'Rekaman pertemuan ini sedang tidak tersedia, jadi abstrak belum bisa diubah.',
+        ),
+        'rekaman ditarik dan batas lewat': (
+          (t) => _pasang(t, abstrak: [_abstrak()], pertemuan: _a1(rekaman: ''), sekarang: DateTime.utc(2027, 3, 17)),
+          'Batas waktu mengubah abstrak sudah lewat.',
+        ),
+        'jadwal dipindah ke depan': (
+          (t) => _pasang(t, abstrak: [_abstrak()], pertemuan: _a1(selesai: waktuAktif.add(const Duration(days: 2)))),
+          'Jadwal pertemuan ini berubah. Abstrak bisa diubah lagi setelah kelasnya selesai.',
+        ),
+        'program berakhir': (
+          (t) => _pasang(t, abstrak: [_abstrak()], program: programUji(status: StatusProgram.selesai)),
+          'Program sudah berakhir, jadi abstrak tidak bisa diubah lagi.',
+        ),
+      };
+      kasus.forEach((nama, isi) {
+        testWidgets(nama, (tester) async {
+          final (pasang, kalimat) = isi;
+          await pasang(tester);
+          await _lihat(tester, find.text('Abstrakmu'));
+          expect(find.text(kalimat), findsOneWidget);
+          for (final (_, lain) in kasus.values) {
+            if (lain != kalimat) expect(find.text(lain), findsNothing);
+          }
+          expect(find.text('Ubah abstrak'), findsNothing);
+          expect(find.text('Perbaiki dan kirim ulang'), findsNothing);
+          expect(find.textContaining('Bisa diubah sampai'), findsNothing);
+        });
+      });
+
+      testWidgets('yang menunggu tetapi sudah hadir tidak lagi tertulis menunggu tinjauan (b1-15)', (tester) async {
+        await _pasang(tester, abstrak: [_abstrak()], absenSaya: hadir);
+        expect(find.text('Tidak perlu ditinjau'), findsOneWidget);
+        expect(find.text('Diajukan, menunggu tinjauan'), findsNothing);
+        await _pasang(tester, abstrak: [_abstrak(status: StatusAbstrak.ditolak)], absenSaya: hadir);
+        expect(find.text('Ditolak'), findsOneWidget);
+      });
     });
 
     testWidgets('tautan abstrak dibuka setelah peringatan', (tester) async {

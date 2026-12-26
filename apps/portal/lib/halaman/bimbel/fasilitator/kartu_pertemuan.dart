@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_kelas.dart' show Meet, Pertemuan, StatusPertemuan;
-import '../../../data/bimbel/model_presensi.dart' show StatusAbstrak;
+import '../../../data/bimbel/model_presensi.dart' show Absen;
 import '../../../data/bimbel/model_program.dart' show ProgramBimbel;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
@@ -90,7 +90,11 @@ class KartuPertemuan extends ConsumerWidget {
 
     final hadir = absen.value?.length;
     final diBonus = absen.value?.where((a) => a.poinBonus > 0).length;
-    final menunggu = abstrak.value?.where((a) => a.status == StatusAbstrak.diajukan).length;
+    final uidHadir = {for (final a in absen.value ?? const <Absen>[]) a.uid};
+    final menunggu = switch (abstrak.value) {
+      final semua? => abstrakMenunggu(semua, uidHadir).length,
+      null => null,
+    };
 
     final hostMeet = meet != null && meet!.ada ? hostDari(meet!.tautan) : null;
     final hostRekaman = p.adaRekaman ? hostDari(p.linkRekaman) : null;
