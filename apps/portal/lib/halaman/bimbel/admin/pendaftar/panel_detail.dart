@@ -170,7 +170,16 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta,
       dariStatus: d.status,
     );
-    return _putuskan(d, p, k, 'Terima', lanjut: lanjut);
+    // Tombol Simpan kelas memakai keputusan yang sama, tetapi penerimaannya sudah lama.
+    final hanyaKelas = d.status == StatusPendaftar.diterima;
+    return _putuskan(
+      d,
+      p,
+      k,
+      'Terima',
+      lanjut: lanjut,
+      berhasil: !hanyaKelas ? null : (pilih == null ? '${d.nama} sekarang belum dibagi kelas.' : 'Kelas ${d.nama} diubah ke $pilih.'),
+    );
   }
 
   /// Untuk dialog Tolak dan Kembalikan: kehadiran seminar yang sudah tercatat tidak ikut terhapus (A-115). Langkah Absen hanya

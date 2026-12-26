@@ -1062,6 +1062,23 @@ void main() {
       expect(putusan(p.fungsi).data, payloadPutuskan([
         {'uid': 'p2', 'status': 'diterima', 'kelas': 'B', 'dasar': {'status': 'diterima'}},
       ]));
+      // Penerimaannya sudah lama; yang baru saja terjadi hanya kelasnya yang berganti (A7-u03).
+      expect(find.text('Kelas Rudi Hartono diubah ke B.'), findsOneWidget);
+      expect(find.textContaining('Terima:'), findsNothing);
+    });
+
+    testWidgets('kelas peserta yang sudah diterima dikosongkan (A7-u03)', (tester) async {
+      final p = await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      programPutuskan(p.fungsi);
+      await bukaDetail(tester, 'p2');
+      await ketukDi(tester, dalamDialog(find.byType(DropdownButtonFormField<String?>)));
+      await tester.tap(find.text('Belum dibagi').last);
+      await tester.pumpAndSettle();
+      await ketukDi(tester, find.text('Simpan kelas'));
+      expect(putusan(p.fungsi).data, payloadPutuskan([
+        {'uid': 'p2', 'status': 'diterima', 'kelas': null, 'dasar': {'status': 'diterima'}},
+      ]));
+      expect(find.text('Rudi Hartono sekarang belum dibagi kelas.'), findsOneWidget);
     });
 
     testWidgets('catatan server sesudah keputusan menyebut mapel dan kelas, bukan id slot', (tester) async {
