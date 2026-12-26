@@ -407,9 +407,9 @@ class _LangkahPendaftaranState extends ConsumerState<LangkahPendaftaran> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(onPressed: () => _salinTautan(teks), icon: const Icon(Icons.copy), label: Text('Salin tautan ${peran.label.toLowerCase()}')),
         ),
-        if (_p.status != StatusProgram.terbit) ...[
+        if (_p.status == StatusProgram.draf) ...[
           const SizedBox(height: Jarak.s1),
-          Text('Tautan baru bisa dipakai peserta setelah program diterbitkan.', style: Theme.of(context).textTheme.bodySmall),
+          Text('Tautan ini baru bisa dipakai setelah program diterbitkan.', style: Theme.of(context).textTheme.bodySmall),
         ],
       ],
     );

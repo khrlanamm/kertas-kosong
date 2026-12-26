@@ -813,10 +813,15 @@ class _DaftarPertemuanTerbuka extends ConsumerWidget {
         final terpilih = dipilih ?? (terbuka.length == 1 ? terbuka.first.id : null);
         padaEfektif(terpilih);
         if (terbuka.isEmpty) {
-          return Spanduk(
-            pesan: 'Belum ada absen yang dibuka. Pertemuan akan muncul di sini begitu fasilitator membukanya.',
-            ikon: Icons.hourglass_empty_rounded,
-          );
+          return program?.status == StatusProgram.selesai
+              ? const Spanduk(
+                  pesan: 'Program ini sudah selesai, jadi absen tidak dibuka lagi. Kalau kamu hadir tetapi belum tercatat, hubungi panitia.',
+                  ikon: Icons.flag_outlined,
+                )
+              : const Spanduk(
+                  pesan: 'Belum ada absen yang dibuka. Pertemuan akan muncul di sini begitu fasilitator membukanya.',
+                  ikon: Icons.hourglass_empty_rounded,
+                );
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
