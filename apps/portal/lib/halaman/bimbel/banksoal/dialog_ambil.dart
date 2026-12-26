@@ -16,8 +16,6 @@ import 'panel_bank.dart';
 import 'penyedia_bank.dart';
 import 'tampilan_bank.dart';
 
-const double _lebar = 620;
-
 /// Isi jendela "Ambil dari bank soal" saat Lanjut ditekan: soal terpilih beserta mapel dan filter yang sedang dibuka.
 typedef PilihanAmbil = ({List<SoalBernomor> soal, String? mapel, bool hanyaBelum});
 
@@ -27,7 +25,8 @@ Future<void> bukaAmbilBank(BuildContext context, {required Ujian ujian, required
   // Tab soal berganti susunan saat jendela melebar atau layar diputar, dan [context] pembukanya ikut dilepas. Navigator tetap ada.
   final navigator = Navigator.of(context, rootNavigator: true);
   PilihanAmbil? pilihan;
-  while (navigator.mounted) {
+  while (true) {
+    if (!navigator.mounted) return;
     final awal = pilihan;
     final baru = await showDialog<PilihanAmbil>(
       context: navigator.context,
@@ -150,7 +149,7 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
     final lihat = tampil.where((s) => s.id == _lihat).firstOrNull;
     final target = widget.subtes.targetSoal;
     return IsiDialogBerkaki(
-      lebar: _lebar,
+      lebar: 620,
       isi: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,7 +252,7 @@ class _DialogAmbilState extends ConsumerState<_DialogAmbil> {
       insetPadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s6),
       title: const Text('Ambil dari bank soal'),
       content: SizedBox(
-        width: _lebar,
+        width: 620,
         child: data.when(
           loading: () => const SingleChildScrollView(
             padding: EdgeInsets.all(Jarak.s6),
@@ -289,7 +288,7 @@ class _DialogSoalLengkap extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: Jarak.s4, vertical: Jarak.s6),
       title: Text('$namaMapel nomor ${soal.nomor}'),
       content: SizedBox(
-        width: _lebar,
+        width: 620,
         child: SingleChildScrollView(
           child: PratinjauSoal.selebarHalaman(soal: butir.soal, stimulus: butir.stimulus?.keStimulus()),
         ),
