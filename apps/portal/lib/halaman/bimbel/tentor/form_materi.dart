@@ -14,6 +14,7 @@ import '../../../util/bimbel/validasi.dart' show hitungKarakterTeks;
 import '../../../util/waktu.dart' show formatAngka;
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
+import '../../../widget/umum.dart' show IsiDialogBergulir;
 import 'providers_tentor.dart';
 
 /// Bentuk isian materi.
@@ -171,7 +172,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
       _dicoba = true;
       _galat = null;
     });
-    // Pesannya tampil di bawah kolomnya masing-masing.
+    // Pesannya tampil di bawah kolomnya masing-masing, dan di atas tombol.
     if ((_salahJudul ?? _salahIsi) != null) return;
     final tulis = ref.read(tulisMateriProvider);
     final terpakai = [for (final m in ref.read(materiTentorProvider(_kunci)).value ?? const <Materi>[]) ?m.nomor];
@@ -241,6 +242,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
     final judulDialog = _mengubah ? 'Ubah ${widget.ubah!.jenis.label.toLowerCase()}' : widget.mode.judul;
     final host = widget.mode == ModeMateri.tautan ? hostDari(_isi.text.trim()) : null;
     final tampilSalah = _dicoba;
+    final galat = _galat ?? (tampilSalah && (_salahJudul ?? _salahIsi) != null ? 'Periksa lagi isian yang ditandai.' : null);
     final rapat = widget.mode == ModeMateri.catatan && _isi.text.isNotEmpty && !bukanTautanRapat(_isi.text);
     return PopScope(
       canPop: !_sibuk && !_berubah,
@@ -248,12 +250,12 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
         if (!didPop && !_sibuk) unawaited(_batal());
       },
       child: AlertDialog(
-        scrollable: true,
         insetPadding: const EdgeInsets.all(Jarak.s4),
         title: Text(judulDialog),
         // Lebar tetap: AlertDialog mengikuti lebar isi, sehingga kotak tulis hanya selebar 280 dan melompat mengikuti teks.
-        content: SizedBox(
-          width: 520,
+        content: IsiDialogBergulir(
+          lebar: 520,
+          galat: galat,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -356,10 +358,6 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
                 ],
               ],
               if (_mengubah && widget.mode == ModeMateri.berkas) Text('Berkas tidak bisa diganti. Hapus materi ini lalu unggah berkas baru bila perlu.', style: tema.bodySmall),
-              if (_galat != null) ...[
-                const SizedBox(height: Jarak.s3),
-                Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: _galat!, umumkan: true),
-              ],
             ],
           ),
         ),

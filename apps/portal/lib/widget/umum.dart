@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/semantics.dart' show SemanticsBinding;
@@ -488,8 +489,8 @@ Widget pembungkusJam(BuildContext context, Widget? child) =>
     MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: pembungkusTanggal(context, child));
 
 /// Isi AlertDialog yang bergulir, dengan pesan galat yang tetap terlihat tepat di atas tombol. Pakai dengan `scrollable: false`.
-/// Pesannya paling tinggi seperempat ruang isi, selebihnya bergulir sendiri: di ponsel mendatar dengan teks besar satu pesan bisa
-/// lebih tinggi daripada layarnya.
+/// Pesannya paling tinggi setengah ruang isi, selebihnya bergulir sendiri: di ponsel dengan papan ketik terbuka atau teks besar satu
+/// pesan bisa hampir setinggi ruang yang tersisa. Ruang yang tidak dipakai pesannya tetap untuk isinya.
 class IsiDialogBergulir extends StatelessWidget {
   const IsiDialogBergulir({super.key, required this.lebar, this.galat, required this.child});
 
@@ -499,22 +500,26 @@ class IsiDialogBergulir extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
+    // Lebar tetap: AlertDialog menanyakan lebar bawaan isinya, dan LayoutBuilder tidak bisa menjawabnya.
     width: lebar,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Flexible(flex: 3, child: SingleChildScrollView(child: child)),
-        if (galat != null) ...[
-          const SizedBox(height: Jarak.s3),
-          Flexible(
-            child: SingleChildScrollView(
-              primary: false,
-              child: Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: galat, umumkan: true),
+    child: LayoutBuilder(
+      builder: (context, ruang) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(child: SingleChildScrollView(child: child)),
+          if (galat != null) ...[
+            const SizedBox(height: Jarak.s3),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: max(0, ruang.maxHeight - Jarak.s3) / 2),
+              child: SingleChildScrollView(
+                primary: false,
+                child: Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: galat, umumkan: true),
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     ),
   );
 }
