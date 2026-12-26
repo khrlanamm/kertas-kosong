@@ -63,7 +63,7 @@ class _PengelolaKabarState extends ConsumerState<PengelolaKabar> {
       k.labelStatus(ref.watch(sekarangMenitProvider)),
       if (mulai != null) 'Mulai ${formatTanggalSingkat(mulai)}',
       if (k.sampai case final sampai?) 'Selesai ${formatTanggalSingkat(sampai)}',
-      if (!k.umum) ringkasSasaran(k.sasaran),
+      if (!k.umum) ringkasPenerima(k, seminar: widget.program?.bimbel == false),
       if (k.berformulir) '${k.jumlahJawaban} jawaban',
       if (k.berformulir && k.formulir!.syaratSertifikat) 'Syarat sertifikat',
       if (k.popup) 'Popup',

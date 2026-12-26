@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -436,6 +437,18 @@ void main() {
       await ketuk(tester, _diDialog('Tutup'));
       expect(find.byType(AlertDialog), findsNothing);
       semantik.dispose();
+    });
+
+    testWidgets('Escape menutup Riwayat poin dan Koreksi poin yang isinya belum disentuh', (tester) async {
+      await _pasang(tester, repo: repoRiwayat());
+      for (final (tombol, fokus) in [('Riwayat poin', 'Tutup'), ('Koreksi poin', 'Batal')]) {
+        await ketuk(tester, _diBaris(uid, tombol));
+        // Di browser, Escape baru sampai ke dialog bila ada isinya yang berfokus.
+        expect(Focus.of(tester.element(_diDialog(fokus))).hasPrimaryFocus, isTrue, reason: tombol);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing, reason: tombol);
+      }
     });
 
     testWidgets('catatan panjang dibuka bertahap, dan yang kosong dikatakan', (tester) async {

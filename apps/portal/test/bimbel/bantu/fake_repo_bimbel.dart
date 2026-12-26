@@ -258,8 +258,14 @@ class FakeRepoBimbel implements RepoBimbel {
   @override
   Future<List<PendaftarProgram>> ambilPendaftarProgram(String pid) => _ambilNilai<List<PendaftarProgram>>(KunciRepo.pendaftarProgram(pid), const []);
 
+  /// Uid yang pendaftarannya dipantau sendiri-sendiri lewat [pantauPendaftarSaya], urut waktu.
+  final List<String> pendaftarDipantau = [];
+
   @override
-  Stream<PendaftarProgram?> pantauPendaftarSaya(String pid, String uid) => _alir(KunciRepo.pendaftarSaya(pid, uid));
+  Stream<PendaftarProgram?> pantauPendaftarSaya(String pid, String uid) {
+    pendaftarDipantau.add(uid);
+    return _alir(KunciRepo.pendaftarSaya(pid, uid));
+  }
 
   @override
   Future<PendaftarProgram?> ambilPendaftarSaya(String pid, String uid) => _ambilNilai<PendaftarProgram?>(KunciRepo.pendaftarSaya(pid, uid), null);

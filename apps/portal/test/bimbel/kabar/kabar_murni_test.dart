@@ -121,7 +121,7 @@ void main() {
     final sampai = DateTime.utc(2026, 12, 22, 8);
     String label(DateTime sekarang, {StatusKabar status = StatusKabar.terbit}) => labelStatusKabar(status, mulai, sekarang, sampai: sampai);
     expect(label(sampai.subtract(const Duration(seconds: 1))), 'Terbit');
-    expect(label(sampai), 'Berakhir', reason: 'tepat di waktu selesainya kabar sudah tidak tampil');
+    expect(label(sampai), 'Berakhir', reason: 'tepat di waktu selesainya popup, lonceng, dan formulirnya berhenti');
     expect(label(sampai.add(const Duration(days: 1))), 'Berakhir');
     expect(label(sampai.add(const Duration(days: 1)), status: StatusKabar.ditarik), 'Ditarik');
     expect(label(sampai.add(const Duration(days: 1)), status: StatusKabar.draf), 'Draf');
@@ -413,6 +413,14 @@ void main() {
       expect(kabarTampil(jadwal, tentor, _sekarang), isTrue);
       expect(kabarTampil(jadwal, _anggota(kelas: 'B'), _sekarang), isFalse);
       expect(kabarTampil(_info('umum'), null, _sekarang), isTrue);
+    });
+
+    test('kabar yang waktu selesainya lewat tetap terbaca di halaman Kabar, tanpa lonceng dan popup', () {
+      final habis = _info('habis', sampai: DateTime.utc(2027, 3, 26));
+      final keadaan = susunKeadaanKabar(anggota: const [], kabarUmum: [habis], kabarProgram: const {}, jawaban: const {}, bacaan: null, sekarang: _sekarang);
+      expect(keadaan.butir.single.kabar.id, 'habis');
+      expect(keadaan.belumDibaca, 0);
+      expect(keadaan.antreanPopup(), isEmpty);
     });
 
     test('formulirTerbuka: hanya terbit, berformulir, kabar program, dan di dalam jendela waktu', () {
