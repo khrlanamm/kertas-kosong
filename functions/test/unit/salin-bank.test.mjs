@@ -193,7 +193,7 @@ describe("klasifikasiGambar", () => {
 
   test("alasanDitolak memakai pesan yang sesuai", () => {
     assert.equal(G.alasanDitolak("tautan"), "Gambar harus memakai tautan https.");
-    assert.equal(G.alasanDitolak("jalur"), "Gambar harus diunggah ulang di editor tryout.");
+    assert.equal(G.alasanDitolak("jalur"), "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi.");
     assert.equal(G.alasanDitolak("luar"), "Gambar dari situs luar tidak tampil di portal. Unggah gambarnya.");
   });
 });
@@ -812,7 +812,7 @@ describe("susunRencana: gambar", () => {
 
   test("gambar bank tanpa salinan melewati butir dengan pesan kontrak; butir lain tetap disalin", () => {
     const r = R.susunRencana(masukan({ a: pg({ teks: `![g](${url1})` }), b: pg() }, { gambarBaru: () => null }));
-    assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar harus diunggah ulang di editor tryout." }]);
+    assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi." }]);
     assert.deepEqual(r.soal.map((s) => [s.bankId, s.dok.urutan]), [["b", 1]]);
   });
 
@@ -828,7 +828,7 @@ describe("susunRencana: gambar", () => {
     for (const path of ["foto/prog1/uid1/formal", "soal/ujian1/a.png", "bank/../foto/prog1/uid1/formal"]) {
       const u = `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(path)}?alt=media`;
       const r = R.susunRencana(masukan({ a: pg({ teks: `![g](${u})` }) }, { gambarBaru: () => "https://baru.id/x.png" }));
-      assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar harus diunggah ulang di editor tryout." }], path);
+      assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi." }], path);
     }
   });
 

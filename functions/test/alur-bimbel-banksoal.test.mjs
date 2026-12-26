@@ -18,7 +18,7 @@ const BUCKET = process.env.STORAGE_BUCKET_URL || `${PROYEK}.appspot.com`;
 const JAM = 3_600_000;
 
 const SUDAH = "Sudah disalin ke tryout ini.";
-const GAMBAR_ULANG = "Gambar harus diunggah ulang di editor tryout.";
+const GAMBAR_ULANG = "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi.";
 const GAMBAR_HTTPS = "Gambar harus memakai tautan https.";
 const KOLOM_SOAL = ["kunci", "labelBs", "opsi", "pembahasan", "pernyataan", "stimulusId", "subtesId", "teks", "tipe", "urutan"];
 

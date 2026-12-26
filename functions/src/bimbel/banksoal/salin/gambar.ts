@@ -8,7 +8,7 @@
 //  - `ditolak` https dari host lain (atau bucket lain) yang tidak ditampilkan portal, bukan https (atau berkredensial), atau berkas
 //              bucket sendiri di luar `bank/` (termasuk `..`): butir dilewati.
 
-export const GALAT_GAMBAR_SALIN = "Gambar harus diunggah ulang di editor tryout.";
+export const GALAT_GAMBAR_SALIN = "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi.";
 export const GALAT_GAMBAR_HTTPS = "Gambar harus memakai tautan https.";
 export const GALAT_GAMBAR_LUAR = "Gambar dari situs luar tidak tampil di portal. Unggah gambarnya.";
 
