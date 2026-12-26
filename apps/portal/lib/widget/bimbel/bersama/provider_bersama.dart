@@ -35,9 +35,9 @@ final urlUnduhMateriProvider = Provider<Future<String> Function(String path)>((r
   return (path) => repo.storage.ref(path).getDownloadURL();
 });
 
-/// Materi satu pertemuan (maks. 100). Dimuat hanya saat ada yang menonton.
+/// Materi satu pertemuan (maks. 100), urut seperti di halaman Kelola materi. Dimuat hanya saat ada yang menonton.
 final materiPertemuanProvider = StreamProvider.autoDispose.family<List<Materi>, KunciPertemuan>(
-  (ref, k) => ref.watch(repoBimbelProvider).pantauMateri(k.pid, k.pertemuanId),
+  (ref, k) => ref.watch(repoBimbelProvider).pantauMateri(k.pid, k.pertemuanId).map(urutkanMateri),
   retry: _tanpaUlang,
 );
 
