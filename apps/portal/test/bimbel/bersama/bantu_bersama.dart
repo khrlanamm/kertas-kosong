@@ -263,6 +263,7 @@ Future<Lingkungan> _pasang(
   bool tunggu = true,
   Future<String> Function(String path)? urlUnduh,
   List<Pendaftar> pendaftaranKabar = const [],
+  List<Override> overrideLain = const [],
 }) async {
   final dibuka = <String>[];
   final diminta = <String>[];
@@ -281,6 +282,7 @@ Future<Lingkungan> _pasang(
       diminta.add(path);
       return urlUnduh != null ? urlUnduh(path) : Future.value('https://berkas.contoh.id/unduh?p=${Uri.encodeComponent(path)}');
     }),
+    ...overrideLain,
   ];
   await tester.pumpWidget(
     ProviderScope(
@@ -405,6 +407,7 @@ Future<Lingkungan> pasangPertemuan(
   bool tunggu = true,
   Future<String> Function(String path)? urlUnduh,
   void Function(RepoPengintai repo)? siapkan,
+  List<Override> overrideLain = const [],
 }) {
   final uid = anggota?.uid ?? (admin ? uidAdminContoh : uidPesertaContoh);
   final repo = repoLain ?? RepoPengintai();
@@ -419,7 +422,10 @@ Future<Lingkungan> pasangPertemuan(
         GoRoute(
           path: '/pertemuan/:programId/:id',
           builder: (context, state) => bangun(state.pathParameters['programId']!, state.pathParameters['id']!),
-          routes: [GoRoute(path: 'qr', builder: (context, state) => Scaffold(appBar: AppBar(leading: const BackButton()), body: Text('qr ${state.pathParameters['id']}')))],
+          routes: [
+            for (final r in ['qr', 'materi'])
+              GoRoute(path: r, builder: (context, state) => Scaffold(appBar: AppBar(leading: const BackButton()), body: Text('$r ${state.pathParameters['id']}'))),
+          ],
         ),
         GoRoute(path: '/jadwal', builder: (context, state) => const Scaffold(body: Text('tujuan /jadwal'))),
         GoRoute(path: '/absen', builder: (context, state) => Scaffold(body: Text('tujuan absen ${state.uri.query}'))),
@@ -435,6 +441,7 @@ Future<Lingkungan> pasangPertemuan(
     skala: skala,
     tunggu: tunggu,
     urlUnduh: urlUnduh,
+    overrideLain: overrideLain,
   );
 }
 

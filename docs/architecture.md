@@ -81,7 +81,7 @@ Matriks lengkap (delapan aktor dikali semua jalur) ada di bagian 6 kontrak dan d
 |---|---|---|---|---|---|---|
 | Program terbit atau selesai | tidak | baca | baca | baca | baca | baca semua |
 | Tautan Meet (`meet`), untuk anggota hanya selama program berjalan | tidak | tidak | baca (diterima) | baca (diterima) | baca dan tulis slot sendiri | baca dan tulis |
-| Pertemuan, slot, materi, absen, skor | tidak | baca | baca | baca; tulis materi slot sendiri | baca; tulis rekaman dan catatan slot sendiri | baca |
+| Pertemuan, slot, materi, absen, skor | tidak | baca | baca | baca; tulis materi slot sendiri | baca; tulis rekaman dan catatan slot sendiri | baca; tulis rekaman, catatan, dan semua materi |
 | Foto profil dan berkas jawaban pendaftaran | tidak | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | lewat fungsi |
 | Soal bank | tidak | tidak | tidak | milik sendiri | tidak | semua |
 | Soal dan kunci tryout | tidak | tidak | tidak, hanya lewat fungsi saat sesi berjalan | tidak | tidak | semua |

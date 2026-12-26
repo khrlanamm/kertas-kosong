@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_kelas.dart';
 import '../../../data/bimbel/model_presensi.dart' show StatusAbstrak;
+import '../../../data/bimbel/model_program.dart' show StatusProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -20,12 +21,14 @@ import '../../../widget/kartu_bagian.dart';
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/umum.dart';
+import '../fasilitator/dialog_pertemuan.dart' show ubahMeetPertemuan, ubahRekamanPertemuan;
 import '../peserta/widget_peserta.dart' show aksiAbsen;
 
 /// Detail satu pertemuan (`/pertemuan/:programId/:id`, di luar cangkang anggota): judul, mapel, kelas, fase, jadwal, status,
 /// catatan, rekaman, materi (dimuat saat halaman dibuka), daftar hadir, dan, bagi peserta yang berhak, kartu abstrak.
 /// Tautan Meet hanya untuk anggota diterima dan admin. Peserta mendapat tombol Absen selama absen terbuka. Fasilitator slot dan admin mendapat tombol ke layar QR; meninjau
-/// abstrak dilakukan di layar QR, bukan di sini.
+/// abstrak dilakukan di layar QR, bukan di sini. Admin memasang tautan Meet, rekaman, catatan, dan materi dari sini: ia tidak
+/// punya beranda fasilitator atau tentor.
 class HalamanPertemuan extends StatelessWidget {
   const HalamanPertemuan({super.key, required this.programId, required this.pertemuanId});
 
@@ -115,6 +118,8 @@ class _Isi extends ConsumerWidget {
     final lintas = programAktif && tampil.peserta && tampil.kelas != null && tampil.kelas != p.kelas;
     final catatan = p.catatan.trim();
 
+    final adminMengurus = tampil.admin && program.status != StatusProgram.dihapus;
+
     final bolehMeet = tampil.bolehMeetPada(sekarang);
     final Widget meetBagian;
     if (bolehMeet) {
@@ -125,7 +130,18 @@ class _Isi extends ConsumerWidget {
           ? GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetPertemuanProvider(kunciMeet)))
           : !meet.hasValue
           ? const SizedBox.shrink()
-          : TombolMeet(pertemuan: p, meet: meet.value, sekarang: sekarang);
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TombolMeet(pertemuan: p, meet: meet.value, sekarang: sekarang),
+                if (adminMengurus)
+                  TextButton.icon(
+                    onPressed: () => ubahMeetPertemuan(context, program: program, pertemuan: p, uid: tampil.uid, tautanAwal: meet.value?.tautan ?? ''),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: Text(meet.value?.ada ?? false ? 'Ubah Meet' : 'Pasang Meet'),
+                  ),
+              ],
+            );
     } else {
       meetBagian = const SizedBox.shrink();
     }
@@ -213,10 +229,38 @@ class _Isi extends ConsumerWidget {
                 judul: 'Rekaman',
                 ikon: Icons.smart_display_outlined,
                 jarakBawah: Jarak.s3,
-                child: TombolRekaman(url: p.linkRekaman),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TombolRekaman(url: p.linkRekaman),
+                    if (adminMengurus) ...[
+                      const SizedBox(height: Jarak.s2),
+                      TextButton.icon(
+                        onPressed: () => ubahRekamanPertemuan(context, program: program, pertemuan: p, uid: tampil.uid),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(p.adaRekaman || catatan.isNotEmpty ? 'Ubah rekaman dan catatan' : 'Pasang rekaman dan catatan'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               KartuAbstrak(tampil: tampil, pertemuan: p),
-              _Seksi(child: DaftarMateri(pid: program.id, pertemuanId: p.id)),
+              _Seksi(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DaftarMateri(pid: program.id, pertemuanId: p.id),
+                    if (adminMengurus) ...[
+                      const SizedBox(height: Jarak.s2),
+                      TextButton.icon(
+                        onPressed: () => context.push(Rute.kelolaMateri(program.id, p.id)),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Kelola materi'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
               const SizedBox(height: Jarak.s3),
               KartuBagian(
                 judul: 'Kehadiran',

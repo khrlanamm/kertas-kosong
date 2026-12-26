@@ -70,6 +70,16 @@ void main() {
       expect(pertemuanLolosRules(d, uid), isTrue);
     });
 
+    test('kolom yang tidak diubah tidak ikut ditulis, supaya isian orang lain tidak terhapus (r3-21)', () {
+      final catatan = perubahanPertemuan(catatan: ' Bab 1 ', uid: uid);
+      expect(catatan.keys.toSet(), {'catatan', 'diperbarui', 'diperbaruiOleh'});
+      expect(catatan['catatan'], 'Bab 1');
+      expect(pertemuanLolosRules(catatan, uid), isTrue);
+      final rekaman = perubahanPertemuan(linkRekaman: '', uid: uid);
+      expect(rekaman.keys.toSet(), {'linkRekaman', 'diperbarui', 'diperbaruiOleh'});
+      expect(rekaman['linkRekaman'], '', reason: 'dikosongkan dengan sengaja tetap ditulis');
+    });
+
     test('tidak pernah memuat kolom jadwal atau absen', () {
       final d = perubahanPertemuan(linkRekaman: '', catatan: 'x', uid: uid);
       for (final k in ['mulai', 'selesai', 'absenDibuka', 'absenSampai', 'bukaKe', 'judul', 'kelas', 'mapel', 'fase']) {
@@ -94,6 +104,13 @@ void main() {
       expect(galatTautanMeet('https://meet.google.com/abc-defg-hij'), isNull);
       expect(galatTautanMeet(' https://zoom.us/j/123456789 '), isNull);
     });
+
+    test('tanpa kode ruang: pesannya menyebut yang kurang (b1-03)', () {
+      for (final u in ['https://meet.google.com', 'https://meet.google.com/', 'https://meet.google.com/new', 'https://meet.google.com/?authuser=0', 'https://zoom.us']) {
+        expect(galatTautanMeet(u), startsWith('Tautan ini belum memuat kode ruangnya.'), reason: u);
+        expect(tautanMeetValid(u), isTrue, reason: 'yang sudah tersimpan tetap bisa dibuka peserta');
+      }
+    });
   });
 
   group('pesan galat tautan rekaman', () {
@@ -115,6 +132,12 @@ void main() {
       expect(galatTautanRekaman('https://drive.google.com/file/d/1/view'), isNull);
       expect(galatTautanRekaman('https://www.youtube.com/watch?v=abc'), isNull);
       expect(galatTautanRekaman('https://youtu.be/abc'), isNull);
+    });
+
+    test('tanpa berkas atau video: pesannya menyebut yang kurang (b1-03)', () {
+      for (final u in ['https://drive.google.com', 'https://drive.google.com/', 'https://www.youtube.com/']) {
+        expect(galatTautanRekaman(u), startsWith('Tautan ini belum menuju satu rekaman.'), reason: u);
+      }
     });
   });
 

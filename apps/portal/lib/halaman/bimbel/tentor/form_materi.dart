@@ -88,6 +88,11 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
   bool _dicoba = false;
   bool _pratinjau = false;
   double? _kemajuan;
+
+  /// Unggahan luring dicoba ulang SDK tanpa galat dan tanpa kabar. Habis bila kemajuannya tidak bertambah selama [_batasDiam].
+  Timer? _penghitungDiam;
+  static const Duration _batasDiam = Duration(seconds: 15);
+  bool _diam = false;
   String? _galat;
   TokenBatal? _token;
 
@@ -121,6 +126,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
 
   @override
   void dispose() {
+    _penghitungDiam?.cancel();
     _judul.dispose();
     _isi.dispose();
     super.dispose();
@@ -173,6 +179,14 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
     }
   }
 
+  void _hitungDiam() {
+    _diam = false;
+    _penghitungDiam?.cancel();
+    _penghitungDiam = Timer(_batasDiam, () {
+      if (mounted) setState(() => _diam = true);
+    });
+  }
+
   Future<void> _tulis(List<int> terpakai, TokenBatal token) {
     final tulis = ref.read(tulisMateriProvider);
     if (widget.ubah case final lama?) return tulis.ubah(widget.programId, lama, judul: _judul.text, url: _isi.text, teks: _isi.text);
@@ -202,7 +216,11 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
         namaBerkas: _berkas!.nama,
         data: _berkas!.data!,
         kemajuan: (p) {
-          if (mounted) setState(() => _kemajuan = p);
+          if (!mounted) return;
+          setState(() {
+            if (p > (_kemajuan ?? 0)) _hitungDiam();
+            _kemajuan = p;
+          });
         },
         batal: token,
       ),
@@ -223,12 +241,14 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
       _galat = null;
       _kemajuan = null;
       _token = token;
+      if (widget.mode == ModeMateri.berkas && !_mengubah) _hitungDiam();
     });
     try {
       await tungguTulis(
         () => _tulis(terpakai, token),
         tertunda: () {
           if (!mounted) return;
+          _penghitungDiam?.cancel();
           setState(() => _tertunda = true);
           _lapor();
         },
@@ -238,8 +258,9 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
     } catch (e) {
       if (!mounted) return;
       final g = GalatBimbel.dari(e);
+      _penghitungDiam?.cancel();
       setState(() {
-        _sibuk = _tertunda = false;
+        _sibuk = _tertunda = _diam = false;
         _kemajuan = null;
         _token = null;
         _galat = g.kode == 'canceled' ? 'Unggahan dibatalkan. Kamu bisa mencobanya lagi.' : g.pesan;
@@ -363,6 +384,14 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
                   ),
                   const SizedBox(height: Jarak.s1),
                   Text(_kemajuan == null ? 'Mengunggah...' : 'Mengunggah ${(_kemajuan! * 100).round()}%', style: tema.bodySmall),
+                  if (_diam)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Unggahan belum bergerak. Periksa koneksimu. Unggahan lanjut sendiri setelah tersambung, atau tekan Batalkan unggahan.',
+                        style: tema.bodySmall?.copyWith(color: Nada.peringatan.teks),
+                      ),
+                    ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(onPressed: () => _token?.batalkan(), icon: const Icon(Icons.cancel_outlined), label: const Text('Batalkan unggahan')),

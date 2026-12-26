@@ -21,14 +21,20 @@ final RegExp _polaIdMeet = RegExp(r'^[A-Za-z0-9]{1,10}_[a-z0-9]{1,12}_([1-9]|1[0
 String? galatTautanMeet(String tautan) {
   final t = tautan.trim();
   if (t.isEmpty) return 'Tautan Meet belum diisi.';
-  if (tautanMeetValid(t)) return null;
+  if (tautanMeetValid(t)) {
+    if (meetPunyaRuang(t)) return null;
+    return 'Tautan ini belum memuat kode ruangnya. Salin tautan lengkap dari Google Meet atau Zoom, misalnya https://meet.google.com/abc-defg-hij.';
+  }
   return 'Tautan harus diawali https:// dan berasal dari Google Meet (meet.google.com) atau Zoom (zoom.us).';
 }
 
 /// Pesan galat tautan rekaman, atau null bila sah (kosong boleh). Tautan Meet ditolak dengan pesan tersendiri.
 String? galatTautanRekaman(String tautan) {
   final t = tautan.trim();
-  if (t.isEmpty || tautanRekamanValid(t)) return null;
+  if (t.isEmpty) return null;
+  if (tautanRekamanValid(t)) {
+    return rekamanPunyaBerkas(t) ? null : 'Tautan ini belum menuju satu rekaman. Salin tautan berbagi dari berkas atau videonya.';
+  }
   if (tautanMeetValid(t)) {
     return 'Itu tautan rapat, bukan rekaman. Tempel tautan rekaman dari Google Drive, YouTube, atau Zoom (alamat /rec/).';
   }
@@ -50,10 +56,10 @@ Json dokumenMeet({required String tautan, required String uid}) => {
   'diperbaruiOleh': uid,
 };
 
-/// Perubahan `pertemuan` oleh fasilitator: hanya kunci yang diizinkan rules.
-Json perubahanPertemuan({required String linkRekaman, required String catatan, required String uid}) => {
-  'linkRekaman': linkRekaman.trim(),
-  'catatan': catatan.trim(),
+/// Perubahan `pertemuan` oleh fasilitator atau admin: hanya kunci yang diizinkan rules. Kolom yang null tidak ikut ditulis.
+Json perubahanPertemuan({String? linkRekaman, String? catatan, required String uid}) => {
+  'linkRekaman': ?linkRekaman?.trim(),
+  'catatan': ?catatan?.trim(),
   'diperbarui': FieldValue.serverTimestamp(),
   'diperbaruiOleh': uid,
 };
@@ -63,16 +69,20 @@ GalatBimbel _tolak(String pesan) => GalatBimbel(kode: 'invalid-argument', pesan:
 /// Penulis `pertemuan` dan `meet`. Galat apa pun dibungkus [GalatBimbel] (pesan Indonesia). Dipisahkan dari Firestore
 /// supaya layar bisa diuji dengan penulis palsu.
 abstract interface class PenulisPertemuan {
-  /// Pasang atau ubah tautan Meet: dibuat bila belum ada, diperbarui bila sudah. Pertemuan harus ada.
+  /// Pasang atau ubah tautan Meet: dibuat bila belum ada, diganti bila sudah. Pertemuannya harus ada (diperiksa rules).
   Future<void> simpanMeet({required String programId, required String pertemuanId, required String uid, required String tautan});
 
-  /// Ubah tautan rekaman (kosong = hapus) dan catatan pertemuan.
+  /// Hapus tautan Meet.
+  Future<void> hapusMeet({required String programId, required String pertemuanId});
+
+  /// Ubah tautan rekaman (kosong = hapus) dan catatan pertemuan. Yang null dibiarkan: orang lain, atau orang yang sama di perangkat
+  /// lain, bisa mengubah kolom itu selagi dialognya terbuka.
   Future<void> simpanRekamanCatatan({
     required String programId,
     required String pertemuanId,
     required String uid,
-    required String linkRekaman,
-    required String catatan,
+    String? linkRekaman,
+    String? catatan,
   });
 }
 
@@ -92,17 +102,17 @@ class PenulisPertemuanFirestore implements PenulisPertemuan {
     if (galat != null) throw _tolak(galat);
     if (!_polaIdMeet.hasMatch(pertemuanId)) throw _tolak('Pertemuan tidak dikenal.');
     try {
-      final pertemuan = _dokumen(programId, Kontrak.koleksiPertemuan, pertemuanId);
-      if (!(await pertemuan.get()).exists) {
-        throw const GalatBimbel(kode: 'not-found', pesan: 'Pertemuan tidak ditemukan.');
-      }
-      final meet = _dokumen(programId, Kontrak.koleksiMeet, pertemuanId);
-      final data = dokumenMeet(tautan: tautan, uid: uid);
-      if ((await meet.get()).exists) {
-        await batasiTulis(meet.update(data));
-      } else {
-        await batasiTulis(meet.set(data));
-      }
+      // Langsung ditulis tanpa membaca dulu, supaya `batasiTulis` menghitung seluruh lamanya menunggu di koneksi lambat.
+      await batasiTulis(_dokumen(programId, Kontrak.koleksiMeet, pertemuanId).set(dokumenMeet(tautan: tautan, uid: uid)));
+    } catch (e, st) {
+      Error.throwWithStackTrace(GalatBimbel.dari(e), st);
+    }
+  }
+
+  @override
+  Future<void> hapusMeet({required String programId, required String pertemuanId}) async {
+    try {
+      await batasiTulis(_dokumen(programId, Kontrak.koleksiMeet, pertemuanId).delete());
     } catch (e, st) {
       Error.throwWithStackTrace(GalatBimbel.dari(e), st);
     }
@@ -113,10 +123,10 @@ class PenulisPertemuanFirestore implements PenulisPertemuan {
     required String programId,
     required String pertemuanId,
     required String uid,
-    required String linkRekaman,
-    required String catatan,
+    String? linkRekaman,
+    String? catatan,
   }) async {
-    final galat = galatTautanRekaman(linkRekaman) ?? galatCatatan(catatan);
+    final galat = galatTautanRekaman(linkRekaman ?? '') ?? galatCatatan(catatan ?? '');
     if (galat != null) throw _tolak(galat);
     try {
       await batasiTulis(

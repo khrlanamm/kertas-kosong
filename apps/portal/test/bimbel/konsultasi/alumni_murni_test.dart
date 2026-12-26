@@ -297,15 +297,19 @@ void main() {
       }
     });
 
-    test('hapus alumni: dokumen lalu berkas foto; gagal hapus berkas menjadi peringatan', () async {
+    test('hapus alumni: berkas foto lalu dokumen; foto yang belum bisa dihapus membiarkan datanya (r8-31)', () async {
       final a = orang('a1', 'Rina', foto: 'f.jpg');
       final t = TulisAlumniPalsu(awal: [a]);
-      expect(await hapusAlumni(t, a), isNull);
-      expect(t.log, ['hapus:a1', 'hapusFoto:alumni/a1/f.jpg']);
+      await hapusAlumni(t, a);
+      expect(t.log, ['hapusFoto:alumni/a1/f.jpg', 'hapus:a1']);
       final t2 = TulisAlumniPalsu(awal: [a])..galat['hapusFoto'] = Exception('x');
-      expect(await hapusAlumni(t2, a), pesanFotoTertinggalSaatHapus);
+      await expectLater(
+        hapusAlumni(t2, a),
+        throwsA(isA<GalatBimbel>().having((g) => g.pesan, 'pesan', 'Foto belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.')),
+      );
+      expect(t2.log, ['hapusFoto:alumni/a1/f.jpg']);
       final tanpaFoto = TulisAlumniPalsu(awal: [orang('a2', 'Budi')]);
-      expect(await hapusAlumni(tanpaFoto, orang('a2', 'Budi')), isNull);
+      await hapusAlumni(tanpaFoto, orang('a2', 'Budi'));
       expect(tanpaFoto.log, ['hapus:a2']);
     });
   });

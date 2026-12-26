@@ -47,6 +47,7 @@ class BarisPertemuan extends StatelessWidget {
     required this.padaReset,
     required this.padaBukaQr,
     required this.padaLihat,
+    required this.padaKelolaMateri,
   });
 
   final ProgramBimbel program;
@@ -66,6 +67,7 @@ class BarisPertemuan extends StatelessWidget {
 
   /// Buka halaman pertemuannya.
   final VoidCallback padaLihat;
+  final VoidCallback padaKelolaMateri;
 
   String _ringkas() => switch (muatan) {
     null => 'Hitungan belum dimuat',
@@ -126,6 +128,7 @@ class BarisPertemuan extends StatelessWidget {
                 else
                   OutlinedButton.icon(onPressed: padaBukaQr, icon: const Icon(Icons.qr_code_2), label: const Text('Buka layar QR')),
               TextButton.icon(onPressed: padaLihat, icon: const Icon(Icons.open_in_new), label: const Text('Lihat pertemuan')),
+              TextButton.icon(onPressed: padaKelolaMateri, icon: const Icon(Icons.folder_open_outlined), label: const Text('Kelola materi')),
               if (muatan is MuatanSiap)
                 TextButton.icon(onPressed: sibuk ? null : padaMuatUlang, icon: const Icon(Icons.refresh), label: const Text('Muat ulang hitungan')),
               OutlinedButton.icon(

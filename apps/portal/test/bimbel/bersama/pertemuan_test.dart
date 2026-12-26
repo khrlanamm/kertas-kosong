@@ -9,10 +9,12 @@ import 'package:portal/data/bimbel/model_presensi.dart';
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/model.dart' show StatusPendaftar;
 import 'package:portal/halaman/bimbel/bersama/halaman_pertemuan.dart';
+import 'package:portal/layanan/bimbel/tulis_pertemuan.dart' show penulisPertemuanProvider;
 import 'package:portal/widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../fasilitator/bantu_fasilitator.dart' show PenulisPalsu;
 import 'bantu_bersama.dart';
 import '../bantu/bantu_telusur.dart';
 
@@ -51,6 +53,7 @@ Future<Lingkungan> _pasang(
   Meet? meet,
   List<Skor> skor = const [],
   void Function(RepoPengintai repo)? tambahan,
+  PenulisPalsu? penulis,
 }) {
   final a = anggota ?? (admin ? null : anggotaUji(PeranProgram.peserta));
   return pasangPertemuan(
@@ -70,6 +73,7 @@ Future<Lingkungan> _pasang(
     tunggu: tunggu,
     urlUnduh: urlUnduh,
     repoLain: repoLain,
+    overrideLain: [if (penulis != null) penulisPertemuanProvider.overrideWithValue(penulis)],
     siapkan: isiDasarPertemuan(pertemuanId, materi: materi, absen: absen, meet: meet, skor: skor, uid: a?.uid ?? (admin ? uidAdminContoh : uidPesertaContoh), tambahan: tambahan),
   );
 }
@@ -233,6 +237,13 @@ void main() {
       expect(find.textContaining('rumus', findRichText: true), findsOneWidget);
     });
 
+    testWidgets('urut menurut waktu dibuat: nomor bekas materi yang dihapus tidak menaikkan materi baru (b1-18)', (tester) async {
+      Materi m(int n, DateTime? dibuat) => Materi(id: Materi.buatId('A_pu_1', n), pertemuanId: 'A_pu_1', jenis: JenisMateri.catatan, judul: 'Materi nomor $n', teks: 'x', dibuat: dibuat);
+      await _pasang(tester, materi: [m(1, DateTime.utc(2027, 3, 1)), m(2, DateTime.utc(2027, 3, 9)), m(3, DateTime.utc(2027, 3, 2))]);
+      final y = [for (final n in [1, 3, 2]) tester.getTopLeft(find.text('Materi nomor $n')).dy];
+      expect(y, orderedEquals([...y]..sort()));
+    });
+
     testWidgets('tidak ada materi: keterangan ramah', (tester) async {
       await _pasang(tester);
       expect(find.text('Belum ada materi untuk pertemuan ini.'), findsOneWidget);
@@ -276,6 +287,20 @@ void main() {
       expect(l.dibuka.single, startsWith('https://berkas.contoh.id/unduh'));
     });
 
+    // Safari di iPhone menahan tab yang dibuka sesudah menunggu; `launchUrl` tetap melaporkan berhasil.
+    testWidgets('berkas: Buka lagi membuka tautan yang sama langsung dari ketukan (r5-25)', (tester) async {
+      final l = await _pasang(tester, materi: materi);
+      await _lihat(tester, find.text('Buka berkas'));
+      await tester.tap(find.text('Buka berkas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Berkas dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Buka lagi'));
+      await tester.pump();
+      expect(l.dibuka, hasLength(2));
+      expect(l.dibuka.last, l.dibuka.first);
+      expect(l.diminta, hasLength(1), reason: 'alamatnya tidak diminta lagi, jadi tidak ada yang ditunggu');
+    });
+
     testWidgets('berkas: tombol dinonaktifkan selama proses', (tester) async {
       final c = Completer<String>();
       final l = await _pasang(tester, materi: materi, urlUnduh: (_) => c.future);
@@ -296,6 +321,7 @@ void main() {
       await tester.tap(find.text('Buka berkas'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Berkas tidak bisa dibuka.'), findsOneWidget);
+      expect(find.text('Buka lagi'), findsNothing);
       expect(l.dibuka, isEmpty);
       expect(find.text('Buka berkas'), findsOneWidget);
     });
@@ -391,6 +417,17 @@ void main() {
       await tester.tap(find.text('Buka Google Meet'));
       await tester.pump();
       expect(l.dibuka, [tautanMeet]);
+    });
+
+    testWidgets('tautan Zoom disebut Zoom (b1-06)', (tester) async {
+      const zoom = Meet(id: 'A_pu_2', tautan: 'https://us05web.zoom.us/j/123456789');
+      final l = await _pasang(tester, pertemuanId: 'A_pu_2', meet: zoom, sekarang: sekarang);
+      expect(find.text('Buka Google Meet'), findsNothing);
+      await tester.tap(find.text('Buka Zoom'));
+      await tester.pump();
+      expect(l.dibuka, [zoom.tautan]);
+      await _pasang(tester, pertemuanId: 'A_pu_2', meet: zoom, sekarang: DateTime.utc(2027, 3, 15, 5));
+      expect(find.text('Zoom aktif pukul 12.15 WIB'), findsOneWidget);
     });
 
     testWidgets('anggota yang menunggu tidak melihat Meet', (tester) async {
@@ -543,6 +580,87 @@ void main() {
       await _pasang(tester, admin: true);
       expect(find.textContaining('Tinjau'), findsNothing);
       expect(find.text('Tidak sempat hadir? Kirim abstrak'), findsNothing);
+    });
+  });
+
+  group('admin mengurus tautan, rekaman, dan materi dari halaman pertemuan (c2-22, r3-22)', () {
+    final sekarang = DateTime.utc(2027, 3, 15, 5, 20);
+    const meet = Meet(id: 'A_pu_2', tautan: tautanMeet);
+
+    testWidgets('Pasang Meet menyimpan atas nama admin', (tester) async {
+      final penulis = PenulisPalsu();
+      await _pasang(tester, pertemuanId: 'A_pu_2', admin: true, sekarang: sekarang, penulis: penulis);
+      await _lihat(tester, find.text('Pasang Meet'));
+      await tester.tap(find.text('Pasang Meet'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tautan Meet: Penalaran Umum, kelas A'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), tautanMeet);
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(penulis.meet, [(programId: idProgramContoh, pertemuanId: 'A_pu_2', uid: uidAdminContoh, tautan: tautanMeet)]);
+      expect(find.text('Tautan Meet disimpan.'), findsOneWidget);
+    });
+
+    testWidgets('Ubah Meet memuat tautan yang terpasang, dan bisa menghapusnya', (tester) async {
+      final penulis = PenulisPalsu();
+      await _pasang(tester, pertemuanId: 'A_pu_2', admin: true, meet: meet, sekarang: sekarang, penulis: penulis);
+      expect(find.text('Pasang Meet'), findsNothing);
+      await _lihat(tester, find.text('Ubah Meet'));
+      await tester.tap(find.text('Ubah Meet'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, tautanMeet), findsWidgets);
+      await tester.tap(find.text('Hapus tautan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle();
+      expect(penulis.hapus, [(programId: idProgramContoh, pertemuanId: 'A_pu_2')]);
+      expect(find.text('Tautan Meet dihapus.'), findsOneWidget);
+    });
+
+    testWidgets('selama Meet belum terbaca, tombol pasangnya tidak ada: tautan yang ada akan tertimpa', (tester) async {
+      await _pasang(
+        tester,
+        pertemuanId: 'A_pu_2',
+        admin: true,
+        sekarang: sekarang,
+        tambahan: (r) => r.gagal(KunciRepo.meetPertemuan(idProgramContoh, 'A_pu_2'), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')),
+      );
+      expect(find.text('Tautan Meet belum bisa dimuat.'), findsOneWidget);
+      expect(find.text('Pasang Meet'), findsNothing);
+    });
+
+    testWidgets('rekaman bisa diturunkan dari satu pertemuan, juga sesudah program selesai', (tester) async {
+      for (final program in [programUji(), programUji(status: StatusProgram.selesai)]) {
+        final penulis = PenulisPalsu();
+        await _pasang(tester, admin: true, program: program, penulis: penulis);
+        await _lihat(tester, find.text('Ubah rekaman dan catatan'));
+        await tester.tap(find.text('Ubah rekaman dan catatan'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.widgetWithText(TextField, 'Tautan rekaman'), '');
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pumpAndSettle();
+        expect(penulis.rekaman, [(programId: idProgramContoh, pertemuanId: 'A_pu_1', uid: uidAdminContoh, linkRekaman: '', catatan: null)]);
+        expect(find.text('Rekaman dan catatan disimpan.'), findsOneWidget);
+      }
+      await _pasang(tester, pertemuanId: 'A_pk_1', admin: true);
+      expect(find.text('Pasang rekaman dan catatan'), findsOneWidget);
+    });
+
+    testWidgets('Kelola materi membuka halaman materinya', (tester) async {
+      final l = await _pasang(tester, admin: true);
+      await _lihat(tester, find.text('Kelola materi'));
+      await tester.tap(find.text('Kelola materi'));
+      await tester.pumpAndSettle();
+      expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_1/materi');
+    });
+
+    testWidgets('selain admin tidak melihatnya di sini', (tester) async {
+      for (final peran in PeranProgram.values) {
+        await _pasang(tester, pertemuanId: 'A_pu_2', anggota: anggotaUji(peran), slot: [slotUji('A', 'pu', tentor: [uidPesertaContoh], fasilitator: [uidPesertaContoh])], meet: meet, sekarang: sekarang);
+        for (final teks in ['Ubah Meet', 'Pasang rekaman dan catatan', 'Kelola materi']) {
+          expect(find.text(teks), findsNothing, reason: '$peran: $teks');
+        }
+      }
     });
   });
 

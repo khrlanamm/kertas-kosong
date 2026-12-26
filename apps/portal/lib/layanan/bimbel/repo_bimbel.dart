@@ -166,10 +166,9 @@ class RepoBimbel {
   /// Tautan rapat satu pertemuan; null bila belum diisi.
   Stream<Meet?> pantauMeetPertemuan(String pid, String pertemuanId) => _pantauDokumen(_dokumenAnak(pid, Kontrak.koleksiMeet, pertemuanId), Meet.dariDok);
 
-  /// Materi satu pertemuan (maks. 100), menurut nomor.
-  Stream<List<Materi>> pantauMateri(String pid, String pertemuanId) => _kueri
-      .pantau(Kontrak.kueriMateriPertemuan, Materi.dariDok, parameter: {'pid': pid}, nilai: [pertemuanId])
-      .map((d) => [...d]..sort((a, b) => (a.nomor ?? 0).compareTo(b.nomor ?? 0)));
+  /// Materi satu pertemuan (maks. 100). Diurutkan pemakainya ([urutkanMateri]).
+  Stream<List<Materi>> pantauMateri(String pid, String pertemuanId) =>
+      _kueri.pantau(Kontrak.kueriMateriPertemuan, Materi.dariDok, parameter: {'pid': pid}, nilai: [pertemuanId]);
 
   // ---------------------------------------------------------------------------------------------
   // Absen, skor, koreksi, abstrak

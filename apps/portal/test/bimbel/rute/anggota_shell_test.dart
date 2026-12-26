@@ -545,7 +545,11 @@ void main() {
       await _buka(tester, _kasus[3]);
       await tester.tap(find.byTooltip('Akun'));
       await tester.pumpAndSettle();
+      final menu = find.byType(PopupMenuItem<String>);
+      // Beranda admin adalah panel admin (A-174), jadi satu butir di tempat Beranda (c2-22).
       expect(find.text('Panel admin'), findsOneWidget);
+      expect(find.descendant(of: menu, matching: find.text('Beranda')), findsNothing);
+      expect(tester.getTopLeft(find.text('Panel admin')).dy, lessThan(tester.getTopLeft(find.descendant(of: menu, matching: find.text('Tryout'))).dy));
       expect(find.text('Tampilan anggota'), findsNothing);
       expect(find.text('Data saya'), findsOneWidget);
     });
