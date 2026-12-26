@@ -138,7 +138,9 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
       final ya = await konfirmasi(
         context,
         judul: 'Ajukan soal ini?',
-        isi: 'Setelah diajukan, soal tidak bisa diubah sampai panitia selesai memeriksanya.',
+        isi:
+            '${butir.soal.pembahasan.trim().isEmpty ? 'Pembahasan belum diisi, jadi peserta tidak akan melihat penjelasan soal ini. ' : ''}'
+            'Setelah diajukan, soal tidak bisa diubah sampai panitia selesai memeriksanya.',
         ya: 'Ajukan',
       );
       if (!ya || !mounted) return;
@@ -285,7 +287,8 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
             Text(akses.namaMapel(lama.mapel), style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.tinta700)),
           ],
         ),
-      if (lama != null && lama.status == StatusBank.perluRevisi && lama.catatanAdmin.isNotEmpty) ...[
+      // Juga sesudah Simpan draf: statusnya menjadi draf, tetapi yang diminta panitia belum tentu selesai dikerjakan.
+      if (lama != null && lama.bisaDiubahPenulis && lama.catatanAdmin.isNotEmpty) ...[
         const SizedBox(height: Jarak.s3),
         KotakCatatanAdmin(lama.catatanAdmin),
       ],
@@ -293,7 +296,9 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         const SizedBox(height: Jarak.s3),
         _Banner(
           lama.bisaDiubahPenulis
-              ? 'Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'
+              ? akses.berakhir
+                    ? 'Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'
+                    : 'Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk mengubah soal ini.'
               : lama.status == StatusBank.disetujui
               ? 'Soal ini sudah disetujui panitia dan tidak bisa diubah.'
               : 'Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.',
@@ -311,7 +316,11 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         ),
       ],
       if (lama == null && !akses.bisaMenulis) ...[
-        _Banner(akses.berakhir ? 'Program sudah selesai, jadi soal baru tidak bisa dibuat.' : 'Kamu belum punya mapel di slot mana pun.'),
+        _Banner(
+          akses.berakhir
+              ? 'Program sudah selesai, jadi soal baru tidak bisa dibuat.'
+              : 'Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk menulis soal.',
+        ),
       ],
       if (lama == null && akses.bisaMenulis) ...[_PilihMapel(akses: akses, nilai: _mapel, ubah: _sibuk ? null : (m) => setState(() => _mapel = m))],
       if (bisaUbah) const SizedBox(height: Jarak.s5),

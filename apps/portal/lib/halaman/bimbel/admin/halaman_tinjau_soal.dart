@@ -22,6 +22,7 @@ import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bilah_nomor.dart';
 import '../../../widget/editor_konten.dart' show PemilihGambar, TungguGambar;
+import '../../../widget/spanduk.dart';
 import '../../../widget/spanduk_tertunda.dart';
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
@@ -72,6 +73,10 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   /// Bertambah tiap kali soal yang dibuka berganti. Tulisan yang baru selesai sesudah itu tidak boleh menyentuh soal yang baru.
   int _giliran = 0;
 
+  /// Soal baru saja berganti, dan "Setujui & berikutnya" ada di tempat yang sama. Selama pewaktu ini berjalan, ketukan pada
+  /// tombol setujui dianggap ketukan kedua untuk soal sebelumnya: belum ada yang sempat membaca soal yang baru.
+  Timer? _baruPindah;
+
   /// Penerima tombol panah keyboard.
   final _fokus = FocusNode(debugLabel: 'pindah soal');
 
@@ -112,6 +117,8 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     _kontrol = null;
     _sibuk = _tertunda = false;
     _giliran++;
+    _baruPindah?.cancel();
+    _baruPindah = Timer(const Duration(milliseconds: 700), () => _baruPindah = null);
     _mapel = widget.mapel;
     _siapkan();
     _fokusNanti();
@@ -120,6 +127,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   @override
   void dispose() {
     _penanda.lepas(this);
+    _baruPindah?.cancel();
     _kontrol?.dispose();
     _fokus.dispose();
     super.dispose();
@@ -287,6 +295,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 
   /// Setujui [soal]. [lanjut] true: pindah ke soal berikutnya yang menunggu keputusan. Bila tidak ada lagi, kembali ke daftar.
   Future<void> _setujui(SoalBank soal, {bool lanjut = false}) async {
+    if (_baruPindah != null) return;
     final masalah = soal.periksa() ?? masalahGambarLuar(soal.semuaIsi);
     if (masalah != null) {
       _pesan('Soal ini belum bisa disetujui. $masalah', galat: true);
@@ -295,6 +304,10 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     final susunan = ref.read(susunanBankProvider).value;
     final berikutnya = susunan?.berikutnyaDitinjau(soal.id, _filter);
     final habis = susunan != null && berikutnya == null;
+    // Halamannya langsung berganti: sebut soal mana yang disetujui, supaya yang keliru mudah dicari.
+    final nomor = susunan?.cari(soal.id)?.nomor;
+    final program = ref.read(programAdminProvider).value ?? const <ProgramBimbel>[];
+    final disetujui = '${nomor == null ? 'Soal' : '${singkatanMapelBank(soal.mapel, program)} $nomor'} disetujui.';
     final uid = await _uidAdmin();
     if (!mounted) return;
     if (uid == null) {
@@ -303,9 +316,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     }
     final ok = await _jalankan(
       () => ref.read(tulisBankProvider).setujui(soal.id, uid),
-      habis
-          ? 'Soal disetujui. Tidak ada lagi soal yang menunggu${_filter.kosong ? '' : ' di filter ini'}.'
-          : 'Soal disetujui.',
+      habis ? '$disetujui Tidak ada lagi soal yang menunggu${_filter.kosong ? '' : ' di filter ini'}.' : disetujui,
       'Gagal menyetujui',
       pergi: habis,
     );
@@ -329,8 +340,12 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     await _jalankan(() => ref.read(tulisBankProvider).mintaRevisi(soal.id, uid, catatan), 'Permintaan revisi dikirim ke penulis.', 'Gagal meminta revisi');
   }
 
+  /// Banyaknya tryout yang memakai [soal], tanpa tryout yang sudah dihapus. Selama daftar tryout belum termuat, semua catatan
+  /// pemakaian dihitung.
+  int _pakai(SoalBank soal) => ref.read(susunanBankProvider).value?.cari(soal.id)?.dipakai.length ?? soal.dipakaiDi.length;
+
   Future<void> _kembalikan(SoalBank soal) async {
-    final pakai = ref.read(susunanBankProvider).value?.cari(soal.id)?.dipakai.length ?? soal.dipakaiDi.length;
+    final pakai = _pakai(soal);
     final ya = await konfirmasi(
       context,
       judul: 'Kembalikan ke antrean?',
@@ -352,7 +367,12 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
       _pesan(masalah, galat: true);
       return;
     }
-    final ok = await _jalankan(() => ref.read(tulisBankProvider).ubahAdmin(soal.id, butir), 'Perubahan soal tersimpan.', 'Gagal menyimpan');
+    final pakai = _pakai(soal);
+    final ok = await _jalankan(
+      () => ref.read(tulisBankProvider).ubahAdmin(soal.id, butir),
+      'Perubahan soal tersimpan.${pakai > 0 ? ' Salinan di $pakai tryout belum berubah.' : ''}',
+      'Gagal menyimpan',
+    );
     if (ok && mounted) _akhiriUbah();
   }
 
@@ -401,7 +421,21 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   }
 
   Future<void> _hapus(SoalBank soal) async {
-    final ya = await konfirmasi(context, judul: 'Hapus soal ini?', isi: 'Soal yang dihapus tidak bisa dikembalikan.', ya: 'Hapus', bahaya: true);
+    final pakai = _pakai(soal);
+    if (pakai > 0) {
+      _pesan('Soal ini sudah dipakai di $pakai tryout, jadi tidak bisa dihapus.', galat: true);
+      return;
+    }
+    final penulis = soal.penulisNama.trim().isEmpty ? 'tentor' : soal.penulisNama.trim();
+    final ya = await konfirmasi(
+      context,
+      judul: 'Hapus soal ini?',
+      isi: soal.adaTentor
+          ? 'Soal ini ditulis $penulis. Soal juga hilang dari Soal saya miliknya dan tidak bisa dikembalikan.'
+          : 'Soal yang dihapus tidak bisa dikembalikan.',
+      ya: 'Hapus',
+      bahaya: true,
+    );
     if (!ya || !mounted) return;
     final ok = await _jalankan(() => ref.read(tulisBankProvider).hapus(soal.id), 'Soal dihapus.', 'Gagal menghapus', pergi: true);
     if (!ok || !mounted) return;
@@ -466,7 +500,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
         },
       ),
       aksi: [
-        if (tampil != null && tampil.drafAdmin)
+        if (tampil != null && tampil.bisaDihapusAdmin)
           IconButton(tooltip: 'Hapus soal', icon: const Icon(Icons.delete_outline), onPressed: _sibuk ? null : () => _hapus(tampil)),
       ],
     );
@@ -552,18 +586,24 @@ class _Isi extends StatelessWidget {
     final tema = Theme.of(context);
     final penulis = soal.penulisNama.trim().isEmpty ? 'Penulis tidak diketahui' : soal.penulisNama;
     final asal = asalSoal(soal.id);
+    final jenis = JenisSoal.dari(soal);
+    final pemakaian = bernomor ?? SoalBernomor(nomor: 0, butir: soal, dipakai: soal.dipakaiDi);
     return [
       Wrap(
         spacing: Jarak.s2,
         runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          LabelStatusBank(soal.status),
+          Label(jenis.label, nada: nadaJenis(jenis), ikon: ikonJenis(jenis)),
           Text(namaMapelBank(soal.mapel, program), style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           Text('· ${soal.tipe.label}', style: tema.textTheme.bodySmall),
         ],
       ),
       const SizedBox(height: Jarak.s2),
+      if (jenis == JenisSoal.drafTentor) ...[
+        Text('Belum diajukan. Kamu bisa menyetujuinya sesudah penulisnya menekan Ajukan.', style: tema.textTheme.bodySmall),
+        const SizedBox(height: Jarak.s2),
+      ],
       Text('Penulis: $penulis', style: tema.textTheme.bodyMedium),
       if (soal.diperbarui != null) Text('Diperbarui ${formatTanggalSingkat(soal.diperbarui!)}', style: tema.textTheme.bodySmall),
       if (soal.ditinjauPada != null) Text('Ditinjau ${formatTanggalSingkat(soal.ditinjauPada!)}', style: tema.textTheme.bodySmall),
@@ -574,7 +614,15 @@ class _Isi extends StatelessWidget {
         ),
       if (asal != null) Text('Asal: $asal', style: tema.textTheme.bodySmall),
       const SizedBox(height: Jarak.s3),
-      BagianPemakaian(bernomor ?? SoalBernomor(nomor: 0, butir: soal, dipakai: soal.dipakaiDi)),
+      BagianPemakaian(pemakaian),
+      if (state._kontrol != null && pemakaian.sudahDipakai) ...[
+        const SizedBox(height: Jarak.s3),
+        const Spanduk(
+          nada: Nada.peringatan,
+          labelIkon: 'Peringatan',
+          pesan: 'Salinan soal ini di tryout tidak ikut berubah. Sesudah menyimpan di sini, buka tiap tryout di atas dan betulkan juga di sana.',
+        ),
+      ],
       if (soal.catatanAdmin.isNotEmpty) ...[const SizedBox(height: Jarak.s3), KotakCatatanAdmin(soal.catatanAdmin)],
       const SizedBox(height: Jarak.s4),
     ];
@@ -599,14 +647,26 @@ class _Isi extends StatelessWidget {
     const SizedBox(height: Jarak.s5),
   ];
 
+  /// Peringatan di bawah soal yang belum punya pembahasan; null bila sudah ada, atau bila tentornya masih menulis.
+  String? _tanpaPembahasan(SoalBank s) {
+    final jenis = JenisSoal.dari(s);
+    if (s.soal.pembahasan.trim().isNotEmpty || jenis == JenisSoal.drafTentor) return null;
+    return 'Belum ada pembahasan. ${!jenis.bisaDisetujui
+        ? 'Kamu bisa menambahkannya lewat Ubah isi.'
+        : s.adaTentor
+        ? 'Kamu tetap bisa menyetujui soal ini, atau minta revisi supaya penulisnya melengkapi.'
+        : 'Kamu tetap bisa menyetujui soal ini, atau menambahkannya lewat Ubah isi.'}';
+  }
+
   /// Tombol tinjau. Di ponsel hanya Ubah isi dan satu tombol utama yang tampil; sisanya di menu, supaya bilah tetap satu baris.
   Widget _aksiTinjau(BuildContext context, SoalBank s) {
     final sibuk = state._sibuk;
-    final bisaSetujui = s.status == StatusBank.diajukan || s.drafAdmin;
+    final bisaSetujui = JenisSoal.dari(s).bisaDisetujui;
     final lain = <({String teks, VoidCallback tekan})>[
       if (s.status == StatusBank.perluRevisi || s.status == StatusBank.disetujui)
         (teks: 'Kembalikan ke diajukan', tekan: () => state._kembalikan(s)),
-      if (s.status == StatusBank.diajukan || s.status == StatusBank.disetujui) (teks: 'Minta revisi', tekan: () => state._mintaRevisi(s)),
+      if (s.adaTentor && (s.status == StatusBank.diajukan || s.status == StatusBank.disetujui))
+        (teks: 'Minta revisi', tekan: () => state._mintaRevisi(s)),
       if (bisaSetujui && adaBerikutnya) (teks: 'Setujui', tekan: () => state._setujui(s)),
     ];
     final ubah = OutlinedButton.icon(
@@ -731,6 +791,10 @@ class _Isi extends StatelessWidget {
               children: [
                 ...kepala,
                 PratinjauSoal.selebarHalaman(soal: butir.soal, stimulus: stimulus),
+                if (_tanpaPembahasan(butir) case final teks?) ...[
+                  const SizedBox(height: Jarak.s4),
+                  Spanduk(nada: Nada.peringatan, labelIkon: 'Peringatan', pesan: teks),
+                ],
                 const SizedBox(height: Jarak.s6),
               ],
             ),

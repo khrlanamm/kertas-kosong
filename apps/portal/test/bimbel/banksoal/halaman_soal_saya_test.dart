@@ -102,6 +102,20 @@ void main() {
       expect(y, orderedEquals([...y]..sort()));
     });
 
+    testWidgets('catatan panitia tetap di draf yang baru disimpan, tidak di soal yang diajukan lagi (A-228)', (tester) async {
+      await _pasang(
+        tester,
+        soal: [
+          _butir('s5', StatusBank.draf, 'Soal draf', 5, catatan: 'Perbaiki pilihan C.'),
+          _butir('s6', StatusBank.diajukan, 'Soal diajukan', 4, catatan: 'Catatan lama.'),
+          _butir('s7', StatusBank.draf, 'Soal draf lain', 3),
+        ],
+      );
+      expect(find.text('Perbaiki pilihan C.'), findsOneWidget);
+      expect(find.text('Catatan lama.'), findsNothing);
+      expect(find.text('Catatan dari panitia'), findsOneWidget);
+    });
+
     testWidgets('saringan status dan mapel', (tester) async {
       await _pasang(tester, soal: _contoh());
       expect(find.text('Semua (4)'), findsOneWidget);

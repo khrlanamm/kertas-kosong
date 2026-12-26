@@ -32,7 +32,18 @@ class BagianPemakaian extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
-    final ujian = {for (final u in ref.watch(semuaUjianProvider).value ?? const <Ujian>[]) u.id: u};
+    final daftar = ref.watch(semuaUjianProvider);
+    if (soal.sudahDipakai && !daftar.hasValue) {
+      if (!daftar.hasError) return Text('Memuat pemakaian di tryout', style: tema.textTheme.bodySmall);
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text('Daftar tryout belum bisa dimuat, jadi pemakaian soal ini belum diketahui.', style: tema.textTheme.bodySmall),
+          TextButton(onPressed: () => ref.invalidate(semuaUjianProvider), child: const Text('Coba lagi')),
+        ],
+      );
+    }
+    final ujian = {for (final u in daftar.value ?? const <Ujian>[]) u.id: u};
     final sekarang = ref.watch(sekarangMenitProvider);
     final baris = <({PemakaianBank p, Ujian ujian, String letak})>[];
     var dikeluarkan = false;

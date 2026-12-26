@@ -490,13 +490,17 @@ Menu **Bank soal** menampilkan satu kartu per mapel, juga untuk mapel yang belum
 
 Nomor diurutkan menurut waktu soal dibuat dan tidak disimpan di soalnya. Bila sebuah soal dihapus, nomor soal sesudahnya di mapel itu maju satu. Jadi jangan memakai nomor sebagai rujukan tetap di catatan panitia.
 
+Soal yang belum dipakai di tryout bisa dihapus dengan ikon **Hapus soal** di halaman tinjau, kecuali draf milik tentor. Soal yang ditulis tentor juga hilang dari **Soal saya** miliknya.
+
 Bank soal memuat paling banyak 1000 soal yang terakhir diubah. Bila batas itu tercapai, halaman menampilkan peringatan karena nomor dan jumlahnya belum tentu lengkap.
 
 ### 15.2 Memeriksa soal
 
 Halaman **Tinjau soal** menunjukkan soal seperti yang dilihat peserta, ditambah kunci dan pembahasannya. Di atasnya ada status, mapel, penulis, asal soal bila soal itu diimpor dari tryout tahun lalu (misalnya "Tryout 1 tahun lalu, nomor 5"), dan pemakaiannya.
 
-Bagian "Dipakai di" menyebut setiap tryout yang memakai soal ini, beserta subtes, nomor, dan status tryoutnya. Ketuk satu baris untuk membuka soal itu di editor tryout. Bila belum ada, tertulis "Belum dipakai di tryout mana pun." Soal yang dikeluarkan dari tryout sebelum fitur ini ada bisa tetap bertitik; halamannya menulis "Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya."
+Bagian "Dipakai di" menyebut setiap tryout yang memakai soal ini, beserta subtes, nomor, dan status tryoutnya. Ketuk satu baris untuk membuka soal itu di editor tryout. Bila belum ada, tertulis "Belum dipakai di tryout mana pun." Soal yang dikeluarkan dari tryout sebelum fitur ini ada bisa tetap bertitik; halamannya menulis "Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya." Bila daftar tryout gagal dimuat, halamannya mengatakan pemakaiannya belum diketahui; tekan **Coba lagi**.
+
+Soal yang belum punya pembahasan diberi peringatan di bawahnya, tetapi tetap bisa disetujui.
 
 Berpindah soal:
 
@@ -507,9 +511,9 @@ Berpindah soal:
 Memutuskan:
 
 - **Setujui**. Soal yang belum lolos pemeriksaan di atas tidak bisa disetujui.
-- **Setujui & berikutnya**, untuk soal yang diajukan dan draf buatan admin: menyetujui soal ini lalu langsung membuka soal berikutnya yang masih menunggu keputusan dan cocok dengan filter, juga di mapel lain. Dari soal terakhir, urutannya kembali ke soal pertama yang masih menunggu. Bila tidak ada lagi, halaman kembali ke bank soal dengan pesan "Soal disetujui. Tidak ada lagi soal yang menunggu."
-- **Minta revisi**, untuk soal yang diajukan atau sudah disetujui: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya dan bisa mengajukan lagi.
-- **Ubah isi**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar, lalu menekan **Simpan perubahan**. Untuk draf buatan admin tombolnya **Simpan draf** dan **Simpan dan setujui**. Di layar lebar, formulir dan pratinjau tampil berdampingan.
+- **Setujui & berikutnya**, untuk soal yang diajukan dan draf buatan admin: menyetujui soal ini lalu langsung membuka soal berikutnya yang masih menunggu keputusan dan cocok dengan filter, juga di mapel lain. Dari soal terakhir, urutannya kembali ke soal pertama yang masih menunggu. Bila tidak ada lagi, halaman kembali ke bank soal dengan pesan yang menyebut soalnya, misalnya "PU 13 disetujui. Tidak ada lagi soal yang menunggu." Sesaat setelah soal berganti, tombol ini belum menanggapi ketukan, supaya klik ganda tidak menyetujui soal yang belum dibaca.
+- **Minta revisi**, untuk soal tentor yang diajukan atau sudah disetujui: tulis **Catatan revisi** (wajib) lalu **Kirim revisi**. Penulis membaca catatannya, juga setelah menyimpan perbaikannya sebagai draf, dan bisa mengajukan lagi. Soal buatan admin dan soal impor diperbaiki lewat **Ubah isi**.
+- **Ubah isi**: admin bebas mengubah isi, termasuk menambah atau mengganti gambar, lalu menekan **Simpan perubahan**. Untuk draf buatan admin tombolnya **Simpan draf** dan **Simpan dan setujui**. Di layar lebar, formulir dan pratinjau tampil berdampingan. Bila soalnya sudah dipakai di tryout, salinannya tidak ikut berubah: buka tiap tryout di bagian "Dipakai di" dan betulkan juga di sana.
 - **Kembalikan ke diajukan** untuk soal yang sudah diputuskan.
 
 Di ponsel hanya tombol utama dan ikon **Ubah isi** yang tampil; sisanya ada di menu **Tindakan lain**.

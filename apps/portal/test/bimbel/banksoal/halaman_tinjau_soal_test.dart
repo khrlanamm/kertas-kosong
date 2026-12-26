@@ -12,6 +12,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/bilah_nomor.dart';
 import 'package:portal/widget/editor_konten.dart';
 import 'package:portal/widget/kotak_nomor.dart';
+import 'package:portal/widget/umum.dart' show Label;
 
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -37,6 +38,7 @@ Future<HasilPasang> _pasang(
   bool tunggu = true,
   PemilihGambar? pemilih,
   List<Ujian>? ujian,
+  Stream<List<Ujian>> Function()? aliranUjian,
   Map<String, List<Soal>> soalUjian = const {},
 }) => pasangBank(
   tester,
@@ -49,6 +51,7 @@ Future<HasilPasang> _pasang(
   skala: skala,
   tunggu: tunggu,
   ujian: ujian,
+  aliranUjian: aliranUjian,
   soalUjian: soalUjian,
   isi: (r) {
     if (soal != null) r.isiBankSoalSemua(soal);
@@ -206,6 +209,75 @@ void main() {
     }
   });
 
+  testWidgets('label status membedakan draf tentor, dan menjelaskan mengapa belum bisa disetujui (A-228)', (tester) async {
+    const penjelasan = 'Belum diajukan. Kamu bisa menyetujuinya sesudah penulisnya menekan Ajukan.';
+    Finder label(String teks) => find.widgetWithText(Label, teks);
+    await _pasang(tester, 'f1', soal: _semua, lebar: 390, tinggi: 844);
+    expect(label('Draf tentor'), findsOneWidget);
+    expect(find.text(penjelasan), findsOneWidget);
+    expect(tombolBank('Setujui'), findsNothing);
+    await _pasang(tester, 'a1', soal: _semua, lebar: 390, tinggi: 844);
+    expect(label('Draf'), findsOneWidget);
+    expect(find.text(penjelasan), findsNothing);
+    expect(tombolBank('Setujui & berikutnya'), findsOneWidget);
+    await _pasang(tester, 'd1', soal: _semua, lebar: 390, tinggi: 844);
+    expect(label('Diajukan'), findsOneWidget);
+    expect(find.text(penjelasan), findsNothing);
+  });
+
+  testWidgets('Minta revisi hanya untuk soal yang penulisnya tentor (A-228)', (tester) async {
+    final soal = [
+      _n('admin', StatusBank.disetujui, 1),
+      butirLengkap('anonim', StatusBank.diajukan, timpa: {'penulisUid': null, 'penulisNama': null}),
+      _n('tentor', StatusBank.disetujui, 2, admin: false),
+    ];
+    for (final (id, ada) in [('admin', false), ('anonim', false), ('tentor', true)]) {
+      await _pasang(tester, id, soal: soal);
+      expect(tombolBank('Minta revisi'), ada ? findsOneWidget : findsNothing, reason: id);
+      expect(tombolBank('Ubah isi'), findsOneWidget, reason: id);
+      if (id != 'anonim') expect(tombolBank('Kembalikan ke diajukan'), findsOneWidget, reason: id);
+      await _pasang(tester, id, soal: soal, lebar: 390, tinggi: 844);
+      if (id != 'anonim') {
+        await tester.tap(find.byTooltip('Tindakan lain'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kembalikan ke diajukan'), findsOneWidget, reason: id);
+      } else {
+        expect(find.byTooltip('Tindakan lain'), findsNothing);
+      }
+      expect(find.text('Minta revisi'), ada ? findsOneWidget : findsNothing, reason: id);
+    }
+  });
+
+  group('tanpa pembahasan (A-228)', () {
+    SoalBank tanpa(String id, StatusBank status, {bool admin = false}) =>
+        butirLengkap(id, status, timpa: {'pembahasan': '', if (admin) 'programId': null});
+
+    testWidgets('diingatkan sebelum menyetujui, dan tetap bisa disetujui', (tester) async {
+      for (final (soal, pesan) in [
+        (
+          tanpa('t', StatusBank.diajukan),
+          'Belum ada pembahasan. Kamu tetap bisa menyetujui soal ini, atau minta revisi supaya penulisnya melengkapi.',
+        ),
+        (tanpa('a', StatusBank.draf, admin: true), 'Belum ada pembahasan. Kamu tetap bisa menyetujui soal ini, atau menambahkannya lewat Ubah isi.'),
+        (tanpa('s', StatusBank.disetujui), 'Belum ada pembahasan. Kamu bisa menambahkannya lewat Ubah isi.'),
+      ]) {
+        await _pasang(tester, soal.id, soal: [soal]);
+        expect(find.text(pesan), findsOneWidget);
+        if (soal.status != StatusBank.disetujui) expect(tester.widget<ButtonStyleButton>(tombolBank('Setujui')).onPressed, isNotNull);
+        await tester.tap(tombolBank('Ubah isi'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Belum ada pembahasan'), findsNothing, reason: 'kolomnya sedang terbuka');
+      }
+    });
+
+    testWidgets('ada pembahasan, atau masih draf tentor: tanpa peringatan', (tester) async {
+      await _pasang(tester, 'd1', soal: _semua);
+      expect(find.textContaining('Belum ada pembahasan'), findsNothing);
+      await _pasang(tester, 'd', soal: [tanpa('d', StatusBank.draf)]);
+      expect(find.textContaining('Belum ada pembahasan'), findsNothing);
+    });
+  });
+
   group('setujui', () {
     testWidgets('menulis status disetujui dengan peninjau dan waktu server', (tester) async {
       final h = await _pasang(tester, 'd1', soal: _semua);
@@ -219,7 +291,7 @@ void main() {
       expect(t.payload['ditinjauPada'], isA<FieldValue>());
       expect(t.payload['diperbarui'], isA<FieldValue>());
       // Masih ada soal lain yang menunggu: tetap di halaman.
-      expect(find.text('Soal disetujui.'), findsOneWidget);
+      expect(find.text('PK 2 disetujui.'), findsOneWidget);
       expect(h.lokasi, '/admin/bank-soal/d1');
     });
 
@@ -283,9 +355,10 @@ void main() {
       expect(h.tulis.tulisan.single.id, 'n1');
       expect(h.lokasi, '/admin/bank-soal/n3', reason: 'n2 sudah disetujui, dilewati');
       expect(find.text('Isi soal n3'), findsOneWidget);
-      expect(find.text('Soal disetujui.'), findsOneWidget);
+      expect(find.text('PK 1 disetujui.'), findsOneWidget);
       // Dari n3: draf tentor n4 dilewati, lanjut ke soal diajukan di mapel berikutnya.
-      // Pesan "Soal disetujui." masih tampil dan tidak menutupi tombol.
+      // Pesan "PK 1 disetujui." masih tampil dan tidak menutupi tombol.
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.tap(tombolBank('Setujui & berikutnya'));
       await tester.pumpAndSettle();
       expect(h.lokasi, '/admin/bank-soal/m1');
@@ -313,7 +386,7 @@ void main() {
       await tester.tap(tombolBank('Setujui'));
       await tester.pumpAndSettle();
       expect(h.tulis.tulisan.single.id, 'd1');
-      expect(find.text('Soal disetujui. Tidak ada lagi soal yang menunggu.'), findsOneWidget);
+      expect(find.text('PK 1 disetujui. Tidak ada lagi soal yang menunggu.'), findsOneWidget);
       expect(h.lokasi, '/admin/bank-soal');
     });
 
@@ -321,7 +394,47 @@ void main() {
       await _pasang(tester, 'm1?status=diajukan', soal: _bernomor());
       await tester.tap(tombolBank('Setujui'));
       await tester.pumpAndSettle();
-      expect(find.text('Soal disetujui. Tidak ada lagi soal yang menunggu di filter ini.'), findsOneWidget);
+      expect(find.text('PM 1 disetujui. Tidak ada lagi soal yang menunggu di filter ini.'), findsOneWidget);
+    });
+
+    for (final jeda in [150, 250, 400]) {
+      testWidgets('ketukan kedua sesudah $jeda ms tidak menyetujui soal yang belum dibaca (A-228)', (tester) async {
+        final h = await _pasang(tester, 'n1', soal: _bernomor());
+        final tombol = tester.getCenter(tombolBank('Setujui & berikutnya'));
+        await tester.tapAt(tombol);
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: jeda));
+        expect(find.text('Isi soal n3'), findsOneWidget);
+        await tester.tapAt(tombol);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect([for (final t in h.tulis.tulisan) t.id], ['n1']);
+        expect(find.text('Isi soal n3'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.tapAt(tombol);
+        await tester.pumpAndSettle();
+        expect([for (final t in h.tulis.tulisan) t.id], ['n1', 'n3']);
+      });
+    }
+
+    testWidgets('halaman yang ditutup segera sesudah pindah nomor tidak menyisakan pewaktu (A-228)', (tester) async {
+      final h = await _pasang(tester, 'n1', soal: _bernomor());
+      await tester.tap(tombolBank('Setujui & berikutnya'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(h.lokasi, '/admin/bank-soal/n3');
+      // Pewaktu yang tertinggal menggagalkan tes ini saat selesai.
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('soal di luar batas daftar: pesannya tanpa nomor', (tester) async {
+      final h = await _pasang(tester, 'lama', soal: _bernomor(), tunggu: false);
+      h.repo.isiBankSoalSatu('lama', butirLengkap('lama', StatusBank.diajukan));
+      await tester.pumpAndSettle();
+      await tester.tap(tombolBank('Setujui & berikutnya'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Soal disetujui.'), findsOneWidget);
     });
 
     testWidgets('soal yang tidak menunggu tidak punya tombol Setujui', (tester) async {
@@ -463,7 +576,7 @@ void main() {
       tulis.tahan!.complete();
       await tester.pumpAndSettle();
       expect(tulis.tulisan.single.id, 'n1');
-      expect(find.text('Soal disetujui.'), findsOneWidget);
+      expect(find.text('PK 1 disetujui.'), findsOneWidget);
       expect(h.lokasi, '/admin/bank-soal/m2');
     });
 
@@ -614,6 +727,55 @@ void main() {
       // Catatan lama tanpa satu pun tryout yang masih memuatnya: titik di kotak nomor dijelaskan.
       await _pasang(tester, 'n1', soal: soal, ujian: [u('u1', 'Tryout Satu')], soalUjian: {'u1': [isi('lain')]});
       expect(find.text('Pernah dipakai, tetapi sudah dikeluarkan dari tryoutnya.'), findsOneWidget);
+    });
+
+    testWidgets('mengubah soal yang sudah dipakai: diingatkan bahwa salinannya tidak ikut berubah (A-228)', (tester) async {
+      const peringatan =
+          'Salinan soal ini di tryout tidak ikut berubah. Sesudah menyimpan di sini, buka tiap tryout di atas dan betulkan juga di sana.';
+      final ujian = [u('u1', 'Tryout Satu'), u('u2', 'Tryout Dua')];
+      await _pasang(tester, 'n1', soal: soal, ujian: ujian);
+      expect(find.text(peringatan), findsNothing);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      expect(find.text(peringatan), findsOneWidget);
+      await ketuk(tester, tombolBank('Simpan perubahan'));
+      expect(find.text('Perubahan soal tersimpan. Salinan di 2 tryout belum berubah.'), findsOneWidget, reason: 'tryout yang sudah dihapus tidak dihitung');
+
+      await _pasang(tester, 'n2', soal: soal, ujian: ujian);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      expect(find.text(peringatan), findsNothing);
+      await ketuk(tester, tombolBank('Simpan perubahan'));
+      expect(find.text('Perubahan soal tersimpan.'), findsOneWidget);
+    });
+
+    testWidgets('daftar tryout belum termuat atau gagal: tidak mengaku belum dipakai (A-228)', (tester) async {
+      const belum = 'Belum dipakai di tryout mana pun.';
+      const gagal = 'Daftar tryout belum bisa dimuat, jadi pemakaian soal ini belum diketahui.';
+      final datang = StreamController<List<Ujian>>();
+      addTearDown(datang.close);
+      await _pasang(tester, 'n1', soal: soal, aliranUjian: () => datang.stream);
+      expect(find.text('Memuat pemakaian di tryout'), findsOneWidget);
+      expect(find.text(belum), findsNothing);
+      datang.add([u('u1', 'Tryout Satu')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Tryout Satu'), findsOneWidget);
+
+      var putus = true;
+      Stream<List<Ujian>> aliran() => putus ? Stream.error(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')) : Stream.value([u('u1', 'Tryout Satu')]);
+      await _pasang(tester, 'n1', soal: soal, aliranUjian: aliran, tunggu: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(gagal), findsOneWidget);
+      expect(find.text(belum), findsNothing);
+      putus = false;
+      await ketuk(tester, find.text('Coba lagi'));
+      expect(find.text('Tryout Satu'), findsOneWidget);
+      expect(find.text(gagal), findsNothing);
+
+      final tidakDatang = StreamController<List<Ujian>>();
+      addTearDown(tidakDatang.close);
+      await _pasang(tester, 'n2', soal: soal, aliranUjian: () => tidakDatang.stream);
+      expect(find.text(belum), findsOneWidget, reason: 'soal ini memang tidak punya catatan pemakaian');
     });
 
     testWidgets('belum dipakai; asal impor ditulis', (tester) async {
@@ -1067,6 +1229,59 @@ void main() {
       expect(h.tulis.tulisan.single.aksi, 'hapus');
       expect(h.tulis.tulisan.single.id, 'a1');
       expect(h.lokasi, '/admin/bank-soal');
+    });
+  });
+
+  group('hapus soal selain draf admin (A-228)', () {
+    Future<void> tekanHapus(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Hapus soal'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('disetujui dan belum dipakai: terhapus sesudah konfirmasi; soal tentor menyebut penulisnya', (tester) async {
+      for (final (soal, isi) in [
+        (_n('n2', StatusBank.disetujui, 1), 'Soal yang dihapus tidak bisa dikembalikan.'),
+        (
+          _n('n3', StatusBank.diajukan, 1, admin: false),
+          'Soal ini ditulis Budi Contoh. Soal juga hilang dari Soal saya miliknya dan tidak bisa dikembalikan.',
+        ),
+        (
+          butirLengkap('n4', StatusBank.disetujui, penulisNama: ' '),
+          'Soal ini ditulis tentor. Soal juga hilang dari Soal saya miliknya dan tidak bisa dikembalikan.',
+        ),
+        (butirLengkap('n5', StatusBank.disetujui, timpa: {'penulisUid': null, 'penulisNama': null}), 'Soal yang dihapus tidak bisa dikembalikan.'),
+      ]) {
+        final h = await _pasang(tester, soal.id, soal: [soal]);
+        await tekanHapus(tester);
+        expect(find.text(isi), findsOneWidget, reason: soal.id);
+        await tester.tap(tombolBank('Hapus'));
+        await tester.pumpAndSettle();
+        expect([for (final t in h.tulis.tulisan) (t.aksi, t.id)], [('hapus', soal.id)]);
+        expect(h.lokasi, '/admin/bank-soal');
+      }
+    });
+
+    testWidgets('yang dipakai di tryout ditolak, juga selama daftar tryout belum termuat', (tester) async {
+      final soal = _n('n1', StatusBank.disetujui, 1, dipakai: ['ujian-1', 'hilang']);
+      final h = await _pasang(tester, 'n1', soal: [soal]);
+      await tekanHapus(tester);
+      expect(find.text('Soal ini sudah dipakai di 1 tryout, jadi tidak bisa dihapus.'), findsOneWidget);
+      expect(tombolBank('Hapus'), findsNothing);
+      expect(h.tulis.percobaan, 0);
+
+      final tidakDatang = StreamController<List<Ujian>>();
+      addTearDown(tidakDatang.close);
+      final t = await _pasang(tester, 'n1', soal: [soal], aliranUjian: () => tidakDatang.stream);
+      await tekanHapus(tester);
+      expect(find.text('Soal ini sudah dipakai di 2 tryout, jadi tidak bisa dihapus.'), findsOneWidget);
+      expect(t.tulis.percobaan, 0);
+
+      // Semua tryout yang memakainya sudah dihapus: boleh dihapus.
+      final b = await _pasang(tester, 'n1', soal: [soal], ujian: const []);
+      await tekanHapus(tester);
+      await tester.tap(tombolBank('Hapus'));
+      await tester.pumpAndSettle();
+      expect(b.tulis.tulisan.single.aksi, 'hapus');
     });
   });
 

@@ -219,7 +219,8 @@ GoRouter routerBank({required String awal}) => GoRouter(
   ],
 );
 
-/// Pasang layar bank soal pada [awal]. [anggota] null berarti akun admin.
+/// Pasang layar bank soal pada [awal]. [anggota] null berarti akun admin. [aliranUjian] menggantikan daftar tryout [ujian] dengan
+/// aliran buatan tes, mis. yang belum datang atau gagal.
 Future<HasilPasang> pasangBank(
   WidgetTester tester, {
   required String awal,
@@ -230,6 +231,7 @@ Future<HasilPasang> pasangBank(
   FakeFungsiBimbel? fungsi,
   FakeTulisBank? tulis,
   List<Ujian>? ujian,
+  Stream<List<Ujian>> Function()? aliranUjian,
   Map<String, List<Soal>> soalUjian = const {},
   PemilihGambar? pemilih,
   double lebar = 390,
@@ -258,7 +260,7 @@ Future<HasilPasang> pasangBank(
     ...overrideBimbel(repo: r, fungsi: f, uid: uid, sekarang: waktu ?? waktuAktif),
     penggunaPalsu(penggunaContoh(admin: admin, uid: uid, nama: anggota?.nama ?? 'Admin Contoh')),
     tulisBankProvider.overrideWithValue(t),
-    semuaUjianProvider.overrideWith((ref) => Stream.value(ujian ?? [ujianContoh()])),
+    semuaUjianProvider.overrideWith((ref) => aliranUjian?.call() ?? Stream.value(ujian ?? [ujianContoh()])),
     // Tryout tanpa isi di sini gagal dimuat, seperti saat jaringan putus: letak soal tidak diketahui.
     soalProvider.overrideWith((ref, id) => soalUjian[id] == null ? Stream.error(StateError('soal $id tidak disiapkan')) : Stream.value(soalUjian[id]!)),
     if (pemilih != null) pemilihGambarBankProvider.overrideWithValue(pemilih),

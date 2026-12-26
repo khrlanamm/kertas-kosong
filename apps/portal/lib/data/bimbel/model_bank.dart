@@ -111,6 +111,13 @@ class SoalBank {
   /// bukan melepasnya. Admin boleh menyetujui dan menghapusnya.
   bool get drafAdmin => status == StatusBank.draf && programId == null;
 
+  /// Admin boleh menghapus soal ini, selama tidak dipakai di tryout (A-228). Draf tentor bukan urusan admin.
+  bool get bisaDihapusAdmin => status != StatusBank.draf || drafAdmin;
+
+  /// Ada tentor yang membaca catatan revisinya: soal admin dan soal impor tidak punya program, dan akun penulisnya bisa sudah
+  /// dihapus.
+  bool get adaTentor => penulisUid != null && programId != null;
+
   factory SoalBank.dariDok(DocumentSnapshot<Json> d) => SoalBank.dariMap(d.id, d.data());
 
   /// Membaca dokumen secara lunak. Kunci dibaca menurut `tipe` seperti `Soal.dariDok`; tipe tidak dikenal menjadi pilihan ganda.

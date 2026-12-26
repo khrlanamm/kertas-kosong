@@ -440,6 +440,50 @@ void main() {
       });
     }
 
+    testWidgets('sesudah Simpan draf, catatan panitia tetap terbaca di draf; tidak di soal yang sudah diajukan lagi (A-228)', (tester) async {
+      SoalBank bercatatan(StatusBank status) => butirLengkap('s8', status, timpa: {'catatanAdmin': 'Pembahasan kurang lengkap.'});
+      await _pasang(tester, 's8', soal: [bercatatan(StatusBank.draf)]);
+      expect(find.text('Pembahasan kurang lengkap.'), findsOneWidget);
+      await _pasang(tester, 's8', soal: [bercatatan(StatusBank.diajukan)]);
+      expect(find.text('Pembahasan kurang lengkap.'), findsNothing);
+      await _pasang(tester, 's1', soal: [_draf()]);
+      expect(find.text('Catatan dari panitia'), findsNothing);
+    });
+
+    testWidgets('ajukan tanpa pembahasan: akibatnya disebut, dan tetap bisa diajukan (A-228)', (tester) async {
+      const kalimat = 'Pembahasan belum diisi, jadi peserta tidak akan melihat penjelasan soal ini.';
+      final h = await _pasang(tester, 's9', soal: [butirLengkap('s9', StatusBank.draf, timpa: {'pembahasan': ''})]);
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.textContaining(kalimat), findsOneWidget);
+      await tester.tap(tombolBank('Ajukan').last);
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.payload['status'], 'diajukan');
+
+      await _pasang(tester, 's9', soal: [butirLengkap('s9', StatusBank.draf)]);
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.text('Ajukan soal ini?'), findsOneWidget);
+      expect(find.textContaining(kalimat), findsNothing);
+    });
+
+    testWidgets('tentor tanpa mapel di slot: alasannya bukan program selesai (A-228)', (tester) async {
+      final tanpaMapel = Keanggotaan(
+        uid: uidTentorContoh,
+        programId: idProgramContoh,
+        peran: PeranProgram.tentor,
+        status: StatusPendaftar.diterima,
+        nama: 'Budi Contoh',
+      );
+      await _pasang(tester, 's1', soal: [_draf()], anggota: tanpaMapel);
+      expect(find.text('Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk mengubah soal ini.'), findsOneWidget);
+      expect(find.textContaining('Program sudah selesai'), findsNothing);
+      expect(tombolBank('Simpan draf'), findsNothing);
+      await _pasang(tester, 'baru', soal: const [], anggota: tanpaMapel);
+      expect(find.text('Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk menulis soal.'), findsOneWidget);
+      final diajukan = _diajukan();
+      await _pasang(tester, diajukan.id, soal: [diajukan], anggota: tanpaMapel);
+      expect(find.text('Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.'), findsOneWidget);
+    });
+
     testWidgets('program selesai membekukan draf juga', (tester) async {
       await _pasang(tester, 's1', soal: [_draf()], programContohNama: 'tampilNama lengkap dan rekaman diturunkan');
       expect(find.text('Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'), findsOneWidget);
