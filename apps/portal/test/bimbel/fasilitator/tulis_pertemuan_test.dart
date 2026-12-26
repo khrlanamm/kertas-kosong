@@ -94,6 +94,13 @@ void main() {
       expect(galatTautanMeet('https://meet.google.com/abc-defg-hij'), isNull);
       expect(galatTautanMeet(' https://zoom.us/j/123456789 '), isNull);
     });
+
+    test('tanpa kode ruang: pesannya menyebut yang kurang (b1-03)', () {
+      for (final u in ['https://meet.google.com', 'https://meet.google.com/', 'https://meet.google.com/new', 'https://meet.google.com/?authuser=0', 'https://zoom.us']) {
+        expect(galatTautanMeet(u), startsWith('Tautan ini belum memuat kode ruangnya.'), reason: u);
+        expect(tautanMeetValid(u), isTrue, reason: 'yang sudah tersimpan tetap bisa dibuka peserta');
+      }
+    });
   });
 
   group('pesan galat tautan rekaman', () {
@@ -115,6 +122,12 @@ void main() {
       expect(galatTautanRekaman('https://drive.google.com/file/d/1/view'), isNull);
       expect(galatTautanRekaman('https://www.youtube.com/watch?v=abc'), isNull);
       expect(galatTautanRekaman('https://youtu.be/abc'), isNull);
+    });
+
+    test('tanpa berkas atau video: pesannya menyebut yang kurang (b1-03)', () {
+      for (final u in ['https://drive.google.com', 'https://drive.google.com/', 'https://www.youtube.com/']) {
+        expect(galatTautanRekaman(u), startsWith('Tautan ini belum menuju satu rekaman.'), reason: u);
+      }
     });
   });
 

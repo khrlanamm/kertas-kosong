@@ -12,6 +12,13 @@ final RegExp _hostAngka = RegExp(Kontrak.polaHostSemuaAngka);
 final RegExp _punycode = RegExp(Kontrak.polaHostPunycode);
 final RegExp _rapat = RegExp(Kontrak.polaTautanRapatAbaikanKapital, caseSensitive: false);
 final RegExp _pemisahHost = RegExp(r'[/?#]');
+final RegExp _queryAtauFragmen = RegExp(r'[?#]');
+
+// Untuk [rapikanTautan]: yang biasa mengapit tautan di dalam kalimat.
+final RegExp _spasi = RegExp(r'\s+');
+final RegExp _pembuka = RegExp(r'''^[<(\["'“‘]+''');
+final RegExp _penutup = RegExp(r'''[>)\]"'”’.,;:!?]+$''');
+final RegExp _skema = RegExp('^https?://', caseSensitive: false);
 
 /// Label terakhir berupa angka (desimal atau oktal) atau berawalan `0x`.
 final RegExp _labelAkhirAngka = RegExp(r'(^|\.)(0x[0-9a-f]*|[0-9]+)$', caseSensitive: false);
@@ -72,6 +79,34 @@ bool tautanRekamanValid(Object? v) {
   return zoom &&
       u.jalur.startsWith(Kontrak.hostRekamanZoomAwalanJalur) &&
       u.jalur.length > Kontrak.hostRekamanZoomAwalanJalur.length;
+}
+
+/// Jalur tautan https yang sah, tanpa query dan fragmen; kosong bila tautannya tidak sah.
+String _jalurSaja(Object? url) => (uraiTautanHttps(url)?.jalur ?? '').split(_queryAtauFragmen).first;
+
+/// Tautan rapat yang sah menuju satu ruang, bukan halaman depan Google Meet atau Zoom. Hanya diperiksa saat tautannya disimpan:
+/// server menerima keduanya, dan tautan lama tanpa ruang tetap bisa dibuka.
+bool meetPunyaRuang(Object? url) => !const {'', '/', '/new', '/landing'}.contains(_jalurSaja(url));
+
+/// Tautan rekaman yang sah menuju satu berkas atau video, bukan halaman depan situsnya. Diperiksa seperti [meetPunyaRuang].
+bool rekamanPunyaBerkas(Object? url) => _jalurSaja(url).length > 1;
+
+/// Tempelan [masukan] yang dirapikan menjadi tautan yang lolos [sah]. Aplikasi Google Meet menyalin tautannya tanpa `https://`,
+/// undangan Kalender dan Zoom berupa satu paragraf, dan browser ponsel memberi alamat `m.youtube.com`.
+///
+/// Potongan pertama yang lolos [sah] yang dipakai. Bila tidak ada, masukannya dikembalikan (dipangkas), jadi tetap ditolak seperti
+/// biasa. Tidak untuk tautan yang host-nya bebas (materi): di sana kata apa saja akan menjadi tautan.
+String rapikanTautan(String masukan, {required bool Function(Object?) sah}) {
+  final utuh = masukan.trim();
+  if (sah(utuh)) return utuh;
+  for (final potongan in utuh.split(_spasi)) {
+    final isi = potongan.replaceFirst(_pembuka, '').replaceFirst(_penutup, '').replaceFirst(_skema, '');
+    final batas = isi.indexOf(_pemisahHost);
+    final host = (batas < 0 ? isi : isi.substring(0, batas)).toLowerCase();
+    final tautan = 'https://${host == 'm.youtube.com' ? 'www.youtube.com' : host}${batas < 0 ? '' : isi.substring(batas)}';
+    if (sah(tautan)) return tautan;
+  }
+  return utuh;
 }
 
 /// Catatan pertemuan serta judul, tautan, dan teks materi ditolak bila memuat tautan rapat (pengurangan risiko, bukan jaminan).

@@ -21,14 +21,20 @@ final RegExp _polaIdMeet = RegExp(r'^[A-Za-z0-9]{1,10}_[a-z0-9]{1,12}_([1-9]|1[0
 String? galatTautanMeet(String tautan) {
   final t = tautan.trim();
   if (t.isEmpty) return 'Tautan Meet belum diisi.';
-  if (tautanMeetValid(t)) return null;
+  if (tautanMeetValid(t)) {
+    if (meetPunyaRuang(t)) return null;
+    return 'Tautan ini belum memuat kode ruangnya. Salin tautan lengkap dari Google Meet atau Zoom, misalnya https://meet.google.com/abc-defg-hij.';
+  }
   return 'Tautan harus diawali https:// dan berasal dari Google Meet (meet.google.com) atau Zoom (zoom.us).';
 }
 
 /// Pesan galat tautan rekaman, atau null bila sah (kosong boleh). Tautan Meet ditolak dengan pesan tersendiri.
 String? galatTautanRekaman(String tautan) {
   final t = tautan.trim();
-  if (t.isEmpty || tautanRekamanValid(t)) return null;
+  if (t.isEmpty) return null;
+  if (tautanRekamanValid(t)) {
+    return rekamanPunyaBerkas(t) ? null : 'Tautan ini belum menuju satu rekaman. Salin tautan berbagi dari berkas atau videonya.';
+  }
   if (tautanMeetValid(t)) {
     return 'Itu tautan rapat, bukan rekaman. Tempel tautan rekaman dari Google Drive, YouTube, atau Zoom (alamat /rec/).';
   }

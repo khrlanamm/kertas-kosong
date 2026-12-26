@@ -304,7 +304,7 @@ void main() {
       final env = _dasar();
       await env.pasang(tester, lokasi: '/beranda');
       await ketuk(tester, find.text('Pasang Meet').first);
-      for (final salah in ['https://example.com/rapat', 'meet.google.com/abc', 'http://meet.google.com/abc-defg-hij']) {
+      for (final salah in ['https://example.com/rapat', 'https://meet.google.com.evil.example/x', 'https://evilzoom.us/j/1', 'https://meet.google.com@evil.example']) {
         await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), salah);
         await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
         await tester.pumpAndSettle();
@@ -312,6 +312,54 @@ void main() {
       }
       expect(env.penulis.meet, isEmpty);
       expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
+    // Kolom satu baris di browser menerima tempelan berbaris-baris dengan spasi sebagai ganti barisnya.
+    for (final (nama, tempel) in [
+      ('tanpa https', 'meet.google.com/abc-defg-hij'),
+      ('http', 'http://meet.google.com/abc-defg-hij'),
+      ('huruf besar', 'Https://Meet.google.com/abc-defg-hij'),
+      ('undangan Kalender', 'Untuk bergabung ke rapat video, klik link ini: $_meetSah Atau panggil: (US) +1 234-567-8901 PIN: 123 456 789#'),
+    ]) {
+      testWidgets('tempelan $nama dirapikan lalu disimpan (b1-05)', (tester) async {
+        final env = _dasar();
+        env.penulis.tahan = Completer<void>();
+        await env.pasang(tester, lokasi: '/beranda');
+        await ketuk(tester, find.text('Pasang Meet').first);
+        await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), tempel);
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pump();
+        expect(env.penulis.meet.single.tautan, _meetSah);
+        expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Tautan Meet')).controller!.text, _meetSah, reason: 'yang tampil sama dengan yang disimpan');
+        env.penulis.tahan!.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Tautan Meet disimpan.'), findsOneWidget);
+      });
+    }
+
+    testWidgets('sesudah ditolak, tempelan yang bisa dirapikan tidak lagi ditandai salah (b1-05)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      final kolom = find.widgetWithText(TextField, 'Tautan Meet');
+      await tester.enterText(kolom, 'https://example.com');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(kolom).decoration!.errorText, isNotNull);
+      await tester.enterText(kolom, 'meet.google.com/abc-defg-hij');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(kolom).decoration!.errorText, isNull);
+    });
+
+    testWidgets('tautan tanpa kode ruang ditolak dengan contoh (b1-03)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), 'https://meet.google.com');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Tautan ini belum memuat kode ruangnya.'), findsOneWidget);
+      expect(env.penulis.meet, isEmpty);
     });
 
     testWidgets('kosong ditolak', (tester) async {
@@ -465,17 +513,22 @@ void main() {
       expect(env.penulis.rekaman.single.catatan, 'Lama');
     });
 
-    testWidgets('galat server ditampilkan', (tester) async {
+    testWidgets('alamat YouTube dari browser ponsel disimpan sebagai www.youtube.com; Drive tanpa berkas ditolak (b1-13, b1-03)', (tester) async {
       final env = _dasar();
-      env.penulis.galat = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
       await env.pasang(tester, lokasi: '/beranda');
       await ketuk(tester, find.text('Pasang rekaman').first);
-      await tester.enterText(find.widgetWithText(TextField, 'Catatan pertemuan'), 'Halo');
+      final kolom = find.widgetWithText(TextField, 'Tautan rekaman');
+      await tester.enterText(kolom, 'https://drive.google.com');
       await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
       await tester.pumpAndSettle();
-      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining('Tautan ini belum menuju satu rekaman.'), findsOneWidget);
+      expect(env.penulis.rekaman, isEmpty);
+      await tester.enterText(kolom, 'https://m.youtube.com/watch?v=abc&t=10s');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(env.penulis.rekaman.single.linkRekaman, 'https://www.youtube.com/watch?v=abc&t=10s');
     });
+
   });
 
   group('ukuran layar dan skala teks', () {

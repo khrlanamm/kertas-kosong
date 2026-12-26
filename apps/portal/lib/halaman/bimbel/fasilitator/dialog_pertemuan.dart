@@ -8,6 +8,7 @@ import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_pertemuan.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../../util/bimbel/tautan.dart';
 
 /// Dialog pasang atau ubah tautan Meet satu pertemuan. Menutup dengan true bila tersimpan.
 class DialogUbahMeet extends ConsumerStatefulWidget {
@@ -31,6 +32,9 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
   bool _sudahCoba = false;
   String? _galatServer;
 
+  /// Isi kolom seperti yang akan disimpan.
+  String get _rapi => rapikanTautan(_tautan.text, sah: tautanMeetValid);
+
   @override
   void dispose() {
     _tautan.dispose();
@@ -42,7 +46,8 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
       _sudahCoba = true;
       _galatServer = null;
     });
-    if (galatTautanMeet(_tautan.text) != null) return;
+    if (galatTautanMeet(_rapi) != null) return;
+    _tautan.text = _rapi;
     setState(() => _menyimpan = true);
     try {
       await ref.read(penulisPertemuanProvider).simpanMeet(
@@ -64,7 +69,7 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final galat = _sudahCoba ? galatTautanMeet(_tautan.text) : null;
+    final galat = _sudahCoba ? galatTautanMeet(_rapi) : null;
     return AlertDialog(
       title: Text('Tautan Meet: ${widget.judul}'),
       scrollable: true,
@@ -87,7 +92,7 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> {
                 helperText: 'Boleh Google Meet (meet.google.com) atau Zoom (zoom.us).',
                 helperMaxLines: 4,
                 errorText: galat,
-                errorMaxLines: 3,
+                errorMaxLines: 6,
               ),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _menyimpan ? null : _simpan(),
@@ -140,6 +145,9 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> with Lapo
   bool _sudahCoba = false;
   String? _galatServer;
 
+  /// Tautan seperti yang akan disimpan.
+  String get _rekamanRapi => rapikanTautan(_rekaman.text, sah: tautanRekamanValid);
+
   /// Spasi di ujung tidak ikut tersimpan, jadi bukan perubahan.
   bool get _berubah => _rekaman.text.trim() != widget.rekamanAwal.trim() || _catatan.text.trim() != widget.catatanAwal.trim();
 
@@ -170,7 +178,8 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> with Lapo
       _sudahCoba = true;
       _galatServer = null;
     });
-    if (galatTautanRekaman(_rekaman.text) != null || galatCatatan(_catatan.text) != null) return;
+    if (galatTautanRekaman(_rekamanRapi) != null || galatCatatan(_catatan.text) != null) return;
+    _rekaman.text = _rekamanRapi;
     setState(() => _menyimpan = true);
     try {
       await ref.read(penulisPertemuanProvider).simpanRekamanCatatan(
@@ -222,7 +231,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> with Lapo
                 hintText: 'https://drive.google.com/...',
                 helperText: 'Google Drive, YouTube, atau rekaman Zoom. Kosongkan untuk menghapus.',
                 helperMaxLines: 3,
-                errorText: _sudahCoba ? galatTautanRekaman(_rekaman.text) : null,
+                errorText: _sudahCoba ? galatTautanRekaman(_rekamanRapi) : null,
                 errorMaxLines: 4,
               ),
               onChanged: (_) => setState(() {}),
