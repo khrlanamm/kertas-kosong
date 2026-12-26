@@ -97,7 +97,7 @@ Negatif:
 - Akun peserta mencoba mendaftar sebagai tentor di program yang sama: ditolak dengan pesan "Kamu sudah mendaftar sebagai peserta di program ini."
 - Dua tab dengan akun yang sama menekan kirim hampir bersamaan (misalnya sebagai peserta dan sebagai tentor): tepat satu pendaftaran tersimpan, yang lain ditolak (dengan pesan peran lain atau "Server sedang sibuk. Coba lagi."). Periksa di **Pendaftar** bahwa hanya ada satu dokumen dan kuota hanya bertambah satu.
 - Berkas PDF dipilih sebagai Foto Profil, atau gambar dipilih untuk pertanyaan **Unggah PDF**: ditolak saat dipilih.
-- Berkas PDF lebih dari 2 MB ditolak saat dipilih.
+- Berkas PDF lebih dari 2 MB ditolak saat dipilih, dengan pesan yang menyebut ukurannya.
 - Mendaftar sebelum **Buka** atau sesudah **Tutup**: "Pendaftaran peserta belum dibuka." dan "Pendaftaran peserta sudah ditutup."
 - Mengirim tanpa mencentang persetujuan atau tanpa jawaban wajib: formulir menolak, menggulir ke isian pertama yang salah, dan menulis daftarnya di atas tombol kirim. Mengetuk satu baris daftar itu membawa ke isiannya. Sebelum tombol kirim ditekan, isian yang masih kosong tidak ditandai merah.
 - Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: dialognya menyebut bahwa jawaban dan berkasnya ikut terhapus, dan sampai kapan ia bisa mendaftar lagi. Setelah **Ya, batalkan**: berhasil, dan bisa mendaftar lagi.
@@ -455,7 +455,7 @@ Langkah:
 2. Peserta kelas A membuka `/beranda`, lalu menekan **Mengerti**, pindah ke `/jadwal`, dan memuat ulang halaman.
 3. Admin membuat kabar **Formulir** "Pendataan SNBP" untuk peran peserta dan kelas A saja, dengan popup. Pertanyaan: pilihan "Status SNBP" (**Pakai Ya/Tidak**, **Wajib diisi**), teks "Kampus" (wajib, tampil hanya bila "Status SNBP" dijawab Ya), dan unggah berkas "Bukti" (tampil hanya bila Ya). Tekan **Sisipkan peringkat tryout** untuk tryout program uji (bila ada skornya), lalu **Terbitkan**.
 4. Peserta kelas A membuka portal: tekan **Nanti**, pindah ke `/jadwal`, lalu buka halaman tryout. Muat ulang portal sesudahnya.
-5. Peserta kelas A menekan **Kirim jawaban** tanpa mengisi, memilih Ya, mencoba berkas `.txt`, lalu memilih PDF, mengisi kampus, dan mengirim.
+5. Peserta kelas A menekan **Kirim jawaban** tanpa mengisi, memilih Ya, mencoba berkas `.txt`, memilih foto dari kamera ponsel, menggantinya dengan PDF, mengisi kampus, dan mengirim.
 6. Peserta kelas B, tentor, dan akun berprofil yang bukan anggota program membuka portal dan lonceng.
 7. Admin membuka kabar "Pendataan SNBP": mencoba menghapus pertanyaan lama, menambah pertanyaan teks baru, lalu tab **Hasil**, **Lihat berkas**, dan **Unduh CSV**.
 8. Peserta kelas A membuka `/kabar` dan menekan **Ubah jawaban**, mengganti kampus tanpa mengganti berkas, lalu mengirim.
@@ -466,9 +466,9 @@ Hasil yang diharapkan:
 
 - Langkah 2: popup "Libur akhir pekan" muncul sekali di beranda dan tidak muncul lagi setelah **Mengerti**, juga setelah dimuat ulang dan di ponsel lain dengan akun yang sama.
 - Langkah 4: popup formulir hilang setelah **Nanti** selama sesi itu, tidak muncul di halaman tryout, dan muncul lagi setelah portal dimuat ulang.
-- Langkah 5: muncul "Wajib diisi." di bawah "Status SNBP"; "Kampus" dan "Bukti" baru tampil setelah memilih Ya; berkas `.txt` tidak bisa dipilih atau ditolak dengan pesan jenis berkas; kiriman berhasil dan popup formulir tidak muncul lagi.
+- Langkah 5: muncul "Wajib diisi." di bawah "Status SNBP"; "Kampus" dan "Bukti" baru tampil setelah memilih Ya; berkas `.txt` tidak bisa dipilih atau ditolak dengan pesan jenis berkas; foto lebih dari 2 MB diterima karena diperkecil dulu; kiriman berhasil dan popup formulir tidak muncul lagi.
 - Langkah 6: peserta kelas B, tentor, dan akun bukan anggota tidak melihat formulir itu di `/kabar`, di hitungan lonceng, maupun sebagai popup. Lonceng menghitung kabar baru dan kembali nol setelah `/kabar` dibuka.
-- Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban, dan daftar **Belum mengisi** memuat peserta kelas A lain.
+- Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban dan satu baris per peserta yang belum mengisi beserta nomor WhatsApp-nya, dan daftar **Belum mengisi** memuat peserta kelas A lain.
 - Langkah 8: jawaban lama terisi, berkas lama tetap tersimpan, dan hasil admin menampilkan kampus baru.
 - Langkah 9: formulir hilang dari `/kabar` anggota tetapi jawaban tetap ada di hasil admin. Kabar umum tampil untuk semua akun berprofil, termasuk yang bukan anggota program.
 - Langkah 10: popup "Libur akhir pekan" muncul sekali lagi dengan isi yang baru, walau peserta itu sudah pernah menekan **Mengerti**, dan lonceng menghitungnya lagi.
