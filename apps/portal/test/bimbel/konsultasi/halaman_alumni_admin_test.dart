@@ -595,14 +595,19 @@ void main() {
       expect(find.text('Menampilkan 2 dari 2 orang.'), findsOneWidget);
     });
 
-    testWidgets('berkas foto gagal dihapus: peringatan tampil, data tetap hilang dari daftar', (tester) async {
+    testWidgets('berkas foto belum bisa dihapus: datanya tetap ada supaya bisa dihapus lagi (r8-31)', (tester) async {
       final u = await _pasang(tester);
       u.tulis.galat['hapusFoto'] = Exception('storage');
       await _ketukDiBaris(tester, 'a2', 'Hapus');
       expect(find.textContaining('beserta fotonya'), findsOneWidget);
       await ketuk(tester, find.widgetWithText(FilledButton, 'Hapus'));
-      expect(u.tulis.log, ['hapus:a2', 'hapusFoto:alumni/a2/foto-1.jpg']);
-      expect(find.text(pesanFotoTertinggalSaatHapus), findsOneWidget);
+      expect(u.tulis.log, ['hapusFoto:alumni/a2/foto-1.jpg']);
+      expect(find.text('Foto belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
+      expect(find.text('Citra Lestari'), findsOneWidget);
+      u.tulis.galat.clear();
+      await _ketukDiBaris(tester, 'a2', 'Hapus');
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      expect(find.text('Data dihapus.'), findsOneWidget);
       expect(find.text('Citra Lestari'), findsNothing);
     });
 

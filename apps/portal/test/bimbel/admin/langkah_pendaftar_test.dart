@@ -20,6 +20,7 @@ import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/hasil_fungsi.dart' show HasilPutuskan;
 import 'package:portal/layanan/bimbel/repo_bimbel.dart' show CatatanInternal;
+import 'package:portal/widget/bimbel/berkas_pendaftaran.dart';
 
 import '../bantu/bantu_seminar.dart';
 import '../bantu/bantu_siklus.dart';
@@ -504,6 +505,7 @@ void main() {
         'uid': 'p9',
       });
       expect(find.text('bukti.pdf berupa PDF. Unduh untuk membukanya.'), findsOneWidget);
+      expect(tester.widget<DialogBerkasPendaftaran>(find.byType(DialogBerkasPendaftaran)).pengirim, dasarP.data.nama);
     });
 
     testWidgets('tentor: data staf, nama mapel, dan pengalaman', (tester) async {

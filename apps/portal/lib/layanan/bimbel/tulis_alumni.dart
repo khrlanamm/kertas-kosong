@@ -210,17 +210,16 @@ Future<HasilSimpanAlumni> simpanAlumni(
   return HasilSimpanAlumni(id: id);
 }
 
-const String pesanFotoTertinggalSaatHapus = 'Data terhapus, tetapi berkas fotonya gagal dihapus dari penyimpanan.';
-
-/// Hapus satu alumni: dokumen dulu, lalu berkas fotonya. Mengembalikan peringatan bila hanya berkas foto yang gagal dihapus.
-Future<String?> hapusAlumni(TulisAlumni tulis, Alumni alumni) async {
-  await tulis.hapus(alumni.id);
+/// Hapus satu alumni: berkas fotonya dulu, lalu dokumennya. Foto yang belum bisa dihapus membiarkan datanya, supaya bisa dihapus
+/// lagi: tanpa dokumen tidak ada yang menunjuk ke fotonya, padahal alamatnya masih bisa dibuka.
+Future<void> hapusAlumni(TulisAlumni tulis, Alumni alumni) async {
   final path = alumni.fotoPath;
-  if (path == null || path.isEmpty) return null;
-  try {
-    await tulis.hapusFoto(path);
-    return null;
-  } catch (_) {
-    return pesanFotoTertinggalSaatHapus;
+  if (path != null && path.isNotEmpty) {
+    try {
+      await tulis.hapusFoto(path).timeout(batasTulis);
+    } catch (_) {
+      throw const GalatBimbel(kode: 'berkas', pesan: 'Foto belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.');
+    }
   }
+  await tulis.hapus(alumni.id);
 }

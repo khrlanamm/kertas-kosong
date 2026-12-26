@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
@@ -46,9 +47,13 @@ class PenyimpanBerpemilikPemeriksa extends PenyimpanBerpemilik implements Pemeri
   /// Dilempar oleh pemeriksaan bila tidak null (mis. jaringan putus).
   Object? galatPeriksa;
 
+  /// Bila diisi, pemeriksaan menunggu sampai selesai (koneksi yang terputus tanpa galat).
+  Completer<void>? tahanPeriksa;
+
   @override
   Future<bool> berkasAda(String path) async {
     diperiksa.add(path);
+    if (tahanPeriksa case final t?) await t.future;
     final g = galatPeriksa;
     if (g != null) throw g;
     return berkas.containsKey(path);

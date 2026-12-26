@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_kelas.dart' show Meet, Pertemuan;
@@ -8,6 +9,7 @@ import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/fasilitator/beranda_fasilitator.dart' show urutPertemuanBeranda;
 import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart';
 import 'package:portal/halaman/bimbel/konsultasi/kartu_konsultasi.dart';
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show Jarak, buatTema;
 import 'package:portal/util/waktu.dart' show dariWib;
@@ -304,7 +306,7 @@ void main() {
       final env = _dasar();
       await env.pasang(tester, lokasi: '/beranda');
       await ketuk(tester, find.text('Pasang Meet').first);
-      for (final salah in ['https://example.com/rapat', 'meet.google.com/abc', 'http://meet.google.com/abc-defg-hij']) {
+      for (final salah in ['https://example.com/rapat', 'https://meet.google.com.evil.example/x', 'https://evilzoom.us/j/1', 'https://meet.google.com@evil.example']) {
         await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), salah);
         await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
         await tester.pumpAndSettle();
@@ -312,6 +314,155 @@ void main() {
       }
       expect(env.penulis.meet, isEmpty);
       expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
+    // Kolom satu baris di browser menerima tempelan berbaris-baris dengan spasi sebagai ganti barisnya.
+    for (final (nama, tempel) in [
+      ('tanpa https', 'meet.google.com/abc-defg-hij'),
+      ('http', 'http://meet.google.com/abc-defg-hij'),
+      ('huruf besar', 'Https://Meet.google.com/abc-defg-hij'),
+      ('undangan Kalender', 'Untuk bergabung ke rapat video, klik link ini: $_meetSah Atau panggil: (US) +1 234-567-8901 PIN: 123 456 789#'),
+    ]) {
+      testWidgets('tempelan $nama dirapikan lalu disimpan (b1-05)', (tester) async {
+        final env = _dasar();
+        env.penulis.tahan = Completer<void>();
+        await env.pasang(tester, lokasi: '/beranda');
+        await ketuk(tester, find.text('Pasang Meet').first);
+        await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), tempel);
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pump();
+        expect(env.penulis.meet.single.tautan, _meetSah);
+        expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Tautan Meet')).controller!.text, _meetSah, reason: 'yang tampil sama dengan yang disimpan');
+        env.penulis.tahan!.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Tautan Meet disimpan.'), findsOneWidget);
+      });
+    }
+
+    testWidgets('sesudah ditolak, tempelan yang bisa dirapikan tidak lagi ditandai salah (b1-05)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      final kolom = find.widgetWithText(TextField, 'Tautan Meet');
+      await tester.enterText(kolom, 'https://example.com');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(kolom).decoration!.errorText, isNotNull);
+      await tester.enterText(kolom, 'meet.google.com/abc-defg-hij');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(kolom).decoration!.errorText, isNull);
+    });
+
+    testWidgets('tautan tanpa kode ruang ditolak dengan contoh (b1-03)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), 'https://meet.google.com');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Tautan ini belum memuat kode ruangnya.'), findsOneWidget);
+      expect(env.penulis.meet, isEmpty);
+    });
+
+    group('hapus tautan (b1-04)', () {
+      String isi(WidgetTester tester) => tester.widget<TextField>(find.widgetWithText(TextField, 'Tautan Meet')).controller!.text;
+
+      Future<LingkunganUji> buka(WidgetTester tester) async {
+        final env = _dasar(meet: [const Meet(id: 'A_pu_1', tautan: _meetSah)]);
+        await env.pasang(tester, lokasi: '/beranda');
+        await ketuk(tester, find.text('Ubah Meet'));
+        await ketuk(tester, find.widgetWithText(TextButton, 'Hapus tautan'));
+        expect(find.text('Hapus tautan Meet?'), findsOneWidget);
+        return env;
+      }
+
+      testWidgets('tidak ditawarkan saat memasang pertama kali', (tester) async {
+        final env = _dasar();
+        await env.pasang(tester, lokasi: '/beranda');
+        await ketuk(tester, find.text('Pasang Meet').first);
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Hapus tautan'), findsNothing);
+      });
+
+      testWidgets('Batal di pertanyaannya tidak menghapus apa pun', (tester) async {
+        final env = await buka(tester);
+        await ketuk(tester, find.widgetWithText(TextButton, 'Batal').last);
+        expect(env.penulis.hapus, isEmpty);
+        expect(isi(tester), _meetSah, reason: 'dialognya masih terbuka');
+      });
+
+      testWidgets('Hapus menghapus sekali, lalu kartunya kembali belum dipasang', (tester) async {
+        final env = await buka(tester);
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Hapus'));
+        expect(env.penulis.hapus, [(programId: idProgramContoh, pertemuanId: 'A_pu_1')]);
+        expect(env.penulis.meet, isEmpty);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Tautan Meet dihapus.'), findsOneWidget);
+        env.repo.isiMeet(idProgramContoh, const []);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Belum dipasang'), findsNWidgets(2));
+      });
+
+      testWidgets('ditolak server: pesannya di dialog, tautannya masih ada', (tester) async {
+        final env = await buka(tester);
+        env.penulis.galat = const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Hapus'));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+        expect(isi(tester), _meetSah);
+      });
+    });
+
+    group('koneksi terputus saat menyimpan (c4-05)', () {
+      Future<Completer<void>> simpan(WidgetTester tester, LingkunganUji env) async {
+        final server = Completer<void>();
+        env.penulis.galat = GalatTertunda(server.future);
+        await env.pasang(tester, lokasi: '/beranda');
+        await ketuk(tester, find.text('Pasang Meet').first);
+        await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), _meetSah);
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pump(const Duration(seconds: 1));
+        return server;
+      }
+
+      testWidgets('spanduknya menetap dan tombolnya hanya Tutup; dialog menutup sendiri begitu tersimpan', (tester) async {
+        final env = _dasar();
+        final server = await simpan(tester, env);
+        for (final detik in [0, 20]) {
+          await tester.pump(Duration(seconds: detik));
+          expect(find.textContaining('terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini.'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, 'Simpan'), findsNothing);
+          expect(find.text('Batal'), findsNothing);
+          expect(find.widgetWithText(TextButton, 'Tutup'), findsOneWidget);
+        }
+        server.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Tautan Meet disimpan.'), findsOneWidget);
+        expect(env.penulis.meet, hasLength(1));
+      });
+
+      testWidgets('akhirnya ditolak: pesan Indonesia dan Simpan menyala lagi', (tester) async {
+        final server = await simpan(tester, _dasar());
+        server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+        expect(find.textContaining('terkirim sendiri'), findsNothing);
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan')).onPressed, isNotNull);
+        expect(find.text('Batal'), findsOneWidget);
+      });
+
+      testWidgets('Tutup menutup dialognya tanpa mengaku tersimpan', (tester) async {
+        final env = _dasar();
+        final server = await simpan(tester, env);
+        await tester.tap(find.widgetWithText(TextButton, 'Tutup'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Tautan Meet disimpan.'), findsNothing);
+        server.complete();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
     });
 
     testWidgets('kosong ditolak', (tester) async {
@@ -462,7 +613,88 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
       await tester.pumpAndSettle();
       expect(env.penulis.rekaman.single.linkRekaman, '');
-      expect(env.penulis.rekaman.single.catatan, 'Lama');
+      expect(env.penulis.rekaman.single.catatan, isNull, reason: 'catatannya tidak disentuh');
+    });
+
+    group('hanya kolom yang diubah yang dikirim (r3-21)', () {
+      Future<LingkunganUji> buka(WidgetTester tester, {String rekaman = 'https://youtu.be/abc123'}) async {
+        final env = _dasar();
+        env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(linkRekaman: rekaman, catatan: 'Lama')]);
+        await env.pasang(tester, lokasi: '/beranda');
+        await ketuk(tester, find.text(rekaman.isEmpty ? 'Pasang rekaman' : 'Ubah rekaman'));
+        return env;
+      }
+
+      testWidgets('menulis catatan tidak menyentuh rekaman yang baru dipasang orang lain', (tester) async {
+        final env = await buka(tester, rekaman: '');
+        env.repo.isiPertemuan(idProgramContoh, [buatPertemuan(linkRekaman: 'https://youtu.be/dariorang', catatan: 'Lama')]);
+        await tester.pumpAndSettle();
+        await isiTeks(tester, find.widgetWithText(TextField, 'Catatan pertemuan'), 'Bab 2');
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(env.penulis.rekaman.single.catatan, 'Bab 2');
+        expect(env.penulis.rekaman.single.linkRekaman, isNull);
+        expect(find.text('Rekaman dan catatan disimpan.'), findsOneWidget);
+      });
+
+      testWidgets('tanpa perubahan, dialog tertutup tanpa menulis', (tester) async {
+        final env = await buka(tester);
+        await isiTeks(tester, find.widgetWithText(TextField, 'Catatan pertemuan'), 'Lama ');
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(env.penulis.rekaman, isEmpty);
+        expect(find.text('Rekaman dan catatan disimpan.'), findsNothing);
+      });
+
+      testWidgets('tautan lama tanpa berkas tidak menghalangi catatan disimpan (b1-03)', (tester) async {
+        final env = await buka(tester, rekaman: 'https://drive.google.com');
+        await isiTeks(tester, find.widgetWithText(TextField, 'Catatan pertemuan'), 'Bab 2');
+        await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+        expect(env.penulis.rekaman.single.catatan, 'Bab 2');
+      });
+    });
+
+    testWidgets('alamat YouTube dari browser ponsel disimpan sebagai www.youtube.com; Drive tanpa berkas ditolak (b1-13, b1-03)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang rekaman').first);
+      final kolom = find.widgetWithText(TextField, 'Tautan rekaman');
+      await tester.enterText(kolom, 'https://drive.google.com');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Tautan ini belum menuju satu rekaman.'), findsOneWidget);
+      expect(env.penulis.rekaman, isEmpty);
+      await tester.enterText(kolom, 'https://m.youtube.com/watch?v=abc&t=10s');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+      await tester.pumpAndSettle();
+      expect(env.penulis.rekaman.single.linkRekaman, 'https://www.youtube.com/watch?v=abc&t=10s');
+    });
+
+    testWidgets('koneksi terputus: spanduk menetap, Tutup tidak bertanya, dan dialog menutup sendiri begitu tersimpan (c4-05)', (tester) async {
+      final env = _dasar();
+      final server = Completer<void>();
+      env.penulis.galat = GalatTertunda(server.future);
+      await env.pasang(tester, lokasi: '/beranda');
+      Future<void> simpan() async {
+        await ketuk(tester, find.text('Pasang rekaman').first);
+        await tester.enterText(find.widgetWithText(TextField, 'Catatan pertemuan'), 'Bab 1');
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.textContaining('Rekaman dan catatan ini terkirim sendiri begitu tersambung lagi.'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Simpan'), findsNothing);
+        expect(find.text('Batal'), findsNothing);
+      }
+
+      await simpan();
+      await tester.tap(find.widgetWithText(TextButton, 'Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Buang perubahan?'), findsNothing);
+
+      await simpan();
+      server.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Rekaman dan catatan disimpan.'), findsOneWidget);
     });
 
     testWidgets('galat server ditampilkan', (tester) async {

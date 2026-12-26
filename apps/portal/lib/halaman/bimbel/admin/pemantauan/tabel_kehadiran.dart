@@ -427,6 +427,7 @@ class _TabelKehadiranState extends ConsumerState<TabelKehadiran> {
               padaReset: () => _reset(p),
               padaBukaQr: () => _bukaQr(p),
               padaLihat: () => context.push(Rute.pertemuan(_pid, p.id)),
+              padaKelolaMateri: () => context.push(Rute.kelolaMateri(_pid, p.id)),
             ),
       ],
     );

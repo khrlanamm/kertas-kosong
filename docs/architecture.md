@@ -81,7 +81,7 @@ Matriks lengkap (delapan aktor dikali semua jalur) ada di bagian 6 kontrak dan d
 |---|---|---|---|---|---|---|
 | Program terbit atau selesai | tidak | baca | baca | baca | baca | baca semua |
 | Tautan Meet (`meet`), untuk anggota hanya selama program berjalan | tidak | tidak | baca (diterima) | baca (diterima) | baca dan tulis slot sendiri | baca dan tulis |
-| Pertemuan, slot, materi, absen, skor | tidak | baca | baca | baca; tulis materi slot sendiri | baca; tulis rekaman dan catatan slot sendiri | baca |
+| Pertemuan, slot, materi, absen, skor | tidak | baca | baca | baca; tulis materi slot sendiri | baca; tulis rekaman dan catatan slot sendiri | baca; tulis rekaman, catatan, dan semua materi |
 | Foto profil dan berkas jawaban pendaftaran | tidak | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | pemilik lewat fungsi | lewat fungsi |
 | Soal bank | tidak | tidak | tidak | milik sendiri | tidak | semua |
 | Soal dan kunci tryout | tidak | tidak | tidak, hanya lewat fungsi saat sesi berjalan | tidak | tidak | semua |
@@ -308,7 +308,7 @@ Tetap pasang peringatan anggaran di Google Cloud Billing, karena Blaze tidak pun
 
 1. Admin menulis kabar lewat `kelolaKabar` aksi `simpan` (draf), lalu `terbit`. Kabar program bisa berupa info atau formulir, dengan sasaran peran dan kelas; kabar umum (`kabar/{id}`) hanya info untuk semua akun.
 2. Portal membaca kabar terbit (`limit` 100), menyaring sasaran dan waktu tayang di layar, menampilkan lonceng dengan jumlah kabar sejak `bacaanKabar.terakhirDilihat` (kabar yang terbit sebelum orangnya diterima dihitung sejak ia diterima), dan menampilkan kabar `popup` sekali per terbitan sampai dikonfirmasi (`bacaanKabar.dikonfirmasi`).
-3. Anggota diterima mengisi formulir lewat aksi `jawab` selama terbuka. Berkas (PDF atau gambar, paling besar 2 MB) dikirim sebagai base64 dan ditulis server ke berkas baru `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` sebelum transaksi. Transaksi membaca ulang kabarnya dan menolak kiriman bila formulir baru saja diubah. Berkas lama yang diganti baru dihapus setelah jawaban tersimpan, dan transaksi yang gagal hanya membuang berkas baru, jadi berkas yang dirujuk jawaban tidak pernah hilang. Jawaban boleh diubah sampai formulir ditutup.
+3. Anggota diterima mengisi formulir lewat aksi `jawab` selama terbuka. Berkas (PDF atau gambar yang diperkecil dulu di browser, paling besar 2 MB) dikirim sebagai base64 dan ditulis server ke berkas baru `jawaban/{pid}/{uid}/{kabarId}_{qid}_{acak}` sebelum transaksi. Transaksi membaca ulang kabarnya dan menolak kiriman bila formulir baru saja diubah. Berkas lama yang diganti baru dihapus setelah jawaban tersimpan, dan transaksi yang gagal hanya membuang berkas baru, jadi berkas yang dirujuk jawaban tidak pernah hilang. Jawaban boleh diubah sampai formulir ditutup.
 4. Admin melihat rekap (`hasil`: jawaban beserta daftar yang belum menjawab) dan mengambil berkas lewat `ambilBerkasJawaban`, lalu menarik kabar (`tarik`) bila perlu.
 
 ### Sertifikat terverifikasi

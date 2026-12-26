@@ -18,6 +18,7 @@ import '../../../util/bimbel/sertifikat.dart';
 import '../../../util/bimbel/tautan.dart' show tautanHttps;
 import '../../../util/waktu.dart' show formatTanggal;
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show bukaDenganCadangan;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/spanduk.dart';
@@ -155,25 +156,6 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
     ];
   }
 
-  void _buka(String url) {
-    final buka = ref.read(pembukaTautanProvider);
-    unawaited(buka(url).catchError((Object _) => false));
-    if (!mounted) return;
-    // Peramban bisa menahan tab baru yang dibuka setelah menunggu server (terutama Safari di iPhone); "Buka lagi" adalah
-    // ketukan baru yang selalu diizinkan.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text('Sertifikat dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi.'),
-          duration: const Duration(seconds: 10),
-          // SnackBar beraksi bawaannya menetap sampai ditutup, dan ikut ke semua halaman.
-          persist: false,
-          action: SnackBarAction(label: 'Buka lagi', onPressed: () => unawaited(buka(url).catchError((Object _) => false))),
-        ),
-      );
-  }
-
   Future<void> _ambil() async {
     setState(() => _sibuk = true);
     try {
@@ -182,7 +164,8 @@ class _KartuSertifikatState extends ConsumerState<KartuSertifikat> {
       if (!tautanHttps(url)) {
         tampilkanPesan(context, pesanSertifikatBelumAdaBerkas, galat: true);
       } else {
-        _buka(url);
+        final buka = ref.read(pembukaTautanProvider);
+        bukaDenganCadangan(context, () => buka(url), benda: 'Sertifikat');
       }
     } catch (e) {
       if (!mounted) return;

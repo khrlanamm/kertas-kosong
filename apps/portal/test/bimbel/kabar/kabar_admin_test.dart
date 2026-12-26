@@ -1,16 +1,23 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
+import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/halaman/bimbel/admin/halaman_kabar_admin.dart';
+import 'package:portal/halaman/bimbel/admin/kabar/hasil_kabar.dart';
 import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart' show opsiSkala5, opsiYaMungkinTidak, opsiYaTidak;
 import 'package:portal/halaman/bimbel/admin/langkah_kabar.dart';
-import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pembuatIdKabarProvider;
+import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pembuatIdKabarProvider, pengunduhProvider;
 import 'package:portal/halaman/bimbel/admin/widget_program.dart' show SaluranBerubah;
+import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
 import 'package:portal/widget/kepala_halaman.dart';
+import 'package:portal/widget/spanduk.dart';
 
 import '../admin/bantu_langkah.dart' show isi, ketuk, programUbah;
 import '../bantu/bantu_telusur.dart' show tutupPesan;
@@ -551,6 +558,284 @@ void main() {
     expect(find.widgetWithText(TextField, 'Judul'), findsOneWidget);
     await ketuk(tester, find.byKey(const ValueKey('tab-kabar-hasil')));
     expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarHasil), hasLength(1));
+  });
+
+  group('hasil formulir (A-218)', () {
+    /// Tab Hasil dari [kabar] dengan jawaban server [hasil].
+    Future<FakeFungsiBimbel> bukaHasil(WidgetTester tester, Kabar kabar, Map<String, Object?> hasil) async {
+      final fungsi = FakeFungsiBimbel()
+        ..atur(Kontrak.callableKelolaKabar, {'jumlahJawaban': (hasil['jawaban'] as List?)?.length ?? 0, 'terpotong': false, ...hasil}, aksi: Kontrak.aksiKelolaKabarHasil);
+      await _pasang(tester, fungsi: fungsi, kabar: [kabar]);
+      await ketuk(tester, find.text(kabar.judul));
+      await ketuk(tester, find.byKey(const ValueKey('tab-kabar-hasil')));
+      return fungsi;
+    }
+
+    testWidgets('yang menanggapi tanpa menjawab disebut terpisah', (tester) async {
+      await bukaHasil(tester, _survei(), {
+        'jawaban': [
+          _jawabanHasil('u1', 'skala5', 'ya'),
+          {..._jawabanHasil('u2', 'skala4', null), 'isian': <String, Object?>{}},
+        ],
+        'belum': [
+          {'uid': 'u3', 'nama': 'Anggota u3', 'peran': 'peserta', 'kelas': 'B'},
+        ],
+      });
+      expect(find.text('Sudah menanggapi, belum menjawab pertanyaan (1)'), findsOneWidget);
+      expect(find.text('Anggota u2 · Peserta · A'), findsOneWidget);
+      expect(find.text('Belum mengisi (1)'), findsOneWidget);
+    });
+
+    /// [HasilKabarAdmin] sendirian, dengan [kabar] yang bisa berganti seperti dari alirannya. [jawab] = jawaban server per panggilan.
+    Future<({List<(String, String)> unduhan, ValueNotifier<Kabar> kabar, FakeFungsiBimbel fungsi})> pasang(
+      WidgetTester tester,
+      Kabar kabar,
+      Map<String, Object?> Function() jawab, {
+      List<PendaftarProgram> pendaftar = const [],
+      Object? galatPendaftar,
+      double lebar = 1280,
+      double tinggi = 1000,
+      double skala = 1,
+      List<Override> tambahan = const [],
+    }) async {
+      aturLayar(tester, lebar, tinggi);
+      tester.platformDispatcher.textScaleFactorTestValue = skala;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final repo = FakeRepoBimbel()..isiPendaftarProgram(idProgramContoh, pendaftar);
+      if (galatPendaftar != null) repo.gagal(KunciRepo.pendaftarProgram(idProgramContoh), galatPendaftar);
+      addTearDown(repo.tutup);
+      final fungsi = FakeFungsiBimbel()
+        ..aturDengan(Kontrak.callableKelolaKabar, (_) {
+          final h = jawab();
+          return {'jumlahJawaban': (h['jawaban']! as List).length, 'terpotong': false, 'belum': <Object?>[], ...h};
+        }, aksi: Kontrak.aksiKelolaKabarHasil);
+      final kini = ValueNotifier(kabar);
+      addTearDown(kini.dispose);
+      final unduhan = <(String, String)>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...overrideBimbel(repo: repo, fungsi: fungsi, uid: uidAdminContoh, sekarang: sekarangKabar),
+            pengunduhProvider.overrideWithValue((nama, isi, {String mime = 'text/plain'}) async => unduhan.add((nama, isi))),
+            ...tambahan,
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ValueListenableBuilder(valueListenable: kini, builder: (_, k, _) => HasilKabarAdmin(programId: idProgramContoh, kabar: k)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (unduhan: unduhan, kabar: kini, fungsi: fungsi);
+    }
+
+    /// Kabar terbit dengan [formulir] dan [jumlah] jawaban.
+    Kabar terbit(FormulirKabar formulir, {int jumlah = 0}) => Kabar(
+      id: 'survei',
+      programId: idProgramContoh,
+      judul: 'Survei kepuasan',
+      jenis: JenisKabar.formulir,
+      status: StatusKabar.terbit,
+      formulir: formulir,
+      jumlahJawaban: jumlah,
+    );
+    Map<String, Object?> jawaban(String uid, Map<String, Object?> isian, {String nama = 'Alya Rahmawati', String? kelas}) => {
+      'uid': uid,
+      'nama': nama,
+      'peran': 'peserta',
+      'kelas': kelas,
+      'isian': isian,
+      'dikirimMs': sekarangKabar.millisecondsSinceEpoch,
+    };
+    const saran = FormulirKabar(pertanyaan: [PertanyaanKabar(id: 'saran', label: 'Saran', jenis: JenisPertanyaan.teks, maks: 1000)]);
+
+    for (final (lebar, skala) in [(1280.0, 1.0), (360.0, 2.0)]) {
+      testWidgets('jawaban teks terbaca utuh: yang sedang meninggikan barisnya, yang panjang lewat Baca lengkap ($lebar px, ${skala * 100}%)', (tester) async {
+        final sedang = 'Kata demi kata ' * 10;
+        final panjang = 'Kalimat yang panjang sekali ' * 22;
+        await pasang(tester, terbit(saran), () => {
+          'jawaban': [
+            jawaban('u1', {'saran': {'teks': sedang}}),
+            jawaban('u2', {'saran': {'teks': panjang}}, nama: 'Budi'),
+          ],
+        }, lebar: lebar, skala: skala);
+        expect(tester.widget<Text>(find.text(sedang)).maxLines, isNull);
+        final tinggi = tester.getSize(find.text(sedang)).height;
+        expect(tinggi, greaterThan(48));
+        expect(tester.getSize(find.ancestor(of: find.text(sedang), matching: find.byType(Padding)).first).height, greaterThanOrEqualTo(tinggi + 16));
+        expect(find.text('Baca lengkap'), findsOneWidget);
+        await tester.ensureVisible(find.text('Baca lengkap'));
+        await tester.pumpAndSettle();
+        await ketuk(tester, find.text('Baca lengkap'));
+        final dialog = find.byType(AlertDialog);
+        expect(find.descendant(of: dialog, matching: find.text('Budi · Saran')), findsOneWidget);
+        expect(tester.widget<SelectableText>(find.descendant(of: dialog, matching: find.byType(SelectableText))).data, panjang);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('tabel lebar punya batang gulir yang selalu tampil; kolom Kelas hanya bila ada yang berkelas', (tester) async {
+      final lima = FormulirKabar(pertanyaan: [for (var i = 1; i <= 5; i++) PertanyaanKabar(id: 'q$i', label: 'Pertanyaan yang cukup panjang nomor $i', jenis: JenisPertanyaan.teks)]);
+      final isian = {for (var i = 1; i <= 5; i++) 'q$i': {'teks': 'Jawaban nomor $i yang lebarnya wajar'}};
+      String? kelas;
+      final h = await pasang(tester, terbit(lima), () => {
+        'jawaban': [jawaban('u1', isian), jawaban('u2', isian, kelas: kelas)],
+      });
+      final batang = tester.widget<Scrollbar>(find.ancestor(of: find.byType(DataTable), matching: find.byType(Scrollbar)).first);
+      expect(batang.thumbVisibility, isTrue);
+      batang.controller!.jumpTo(batang.controller!.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('Dikirim').hitTestable(), findsOneWidget);
+      expect(find.text('Kelas'), findsNothing);
+      kelas = 'B';
+      await ketuk(tester, find.text('Muat ulang'));
+      expect(find.text('Kelas'), findsOneWidget);
+      expect(h.fungsi.panggilan, hasLength(2));
+    });
+
+    final belum = [
+      {'uid': 'u2', 'nama': 'Budi Santoso', 'peran': 'peserta', 'kelas': null},
+      {'uid': 'u3', 'nama': 'Citra', 'peran': 'peserta', 'kelas': null},
+    ];
+    PendaftarProgram pendaftar(String uid, String noHp) => PendaftarProgram.dariMap(uid, {
+      'uid': uid,
+      'peran': 'peserta',
+      'data': {'nama': uid, 'noHp': noHp},
+    }, programIdInduk: idProgramContoh);
+
+    testWidgets('pengumuman penerimaan: kata menanggapi, dan CSV memuat yang belum dengan nomor WhatsApp-nya', (tester) async {
+      final h = await pasang(
+        tester,
+        terbit(const FormulirKabar(labelKonfirmasi: 'Sudah bergabung'), jumlah: 1),
+        () => {
+          'jawaban': [jawaban('u1', const {})],
+          'belum': belum,
+        },
+        pendaftar: [pendaftar('u1', '081111111111'), pendaftar('u2', '081234567890')],
+      );
+      expect(find.text('Tanggapan'), findsOneWidget);
+      expect(find.text('1 sudah menanggapi, 2 belum'), findsOneWidget);
+      expect(find.text('Belum menanggapi (2)'), findsOneWidget);
+      expect(find.textContaining(RegExp('formulir|mengisi', caseSensitive: false)), findsNothing);
+      await ketuk(tester, find.text('Unduh CSV'));
+      final baris = h.unduhan.single.$2.split('\n').map((b) => b.split(';')).toList();
+      expect(baris.first.take(5), ['Nama', 'Status', 'Peran', 'Nomor WhatsApp', 'Kelas']);
+      expect(baris.skip(1).map((b) => b.take(4).join(';')), [
+        'Alya Rahmawati;Sudah;Peserta;',
+        'Budi Santoso;Belum;Peserta;0812 3456 7890',
+        'Citra;Belum;Peserta;',
+      ]);
+    });
+
+    testWidgets('belum ada satu pun jawaban: CSV tetap bisa diunduh, dan formulir biasa tetap memakai kata mengisi', (tester) async {
+      final h = await pasang(tester, terbit(saran), () => {'jawaban': <Object?>[], 'belum': belum});
+      expect(find.text('0 jawaban · 2 belum mengisi'), findsOneWidget);
+      expect(find.text('Belum ada jawaban'), findsOneWidget);
+      await ketuk(tester, find.text('Unduh CSV'));
+      expect(h.unduhan.single.$2.split('\n'), hasLength(3));
+    });
+
+    testWidgets('daftar pendaftar gagal dimuat: CSV tetap diunduh tanpa nomor', (tester) async {
+      final h = await pasang(
+        tester,
+        terbit(saran),
+        () => {'jawaban': <Object?>[], 'belum': belum},
+        galatPendaftar: StateError('putus'),
+      );
+      await ketuk(tester, find.text('Unduh CSV'));
+      expect(h.unduhan.single.$2, contains('Budi Santoso;Belum;Peserta;;'));
+    });
+
+    testWidgets('pertanyaan yang boleh dijawab lebih dari satu ikut diringkas, dan CSV memisahkannya dengan titik koma', (tester) async {
+      const minat = FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(
+            id: 'minat',
+            label: 'Minat',
+            jenis: JenisPertanyaan.pilihan,
+            banyak: true,
+            opsi: [OpsiKabar(id: 'a', label: 'Tryout'), OpsiKabar(id: 'b', label: 'Seminar, daring'), OpsiKabar(id: 'c', label: 'Konsultasi')],
+          ),
+        ],
+      );
+      Map<String, Object?> pilih(String uid, List<String> id) => jawaban(uid, {'minat': {'pilihan': id}});
+      final h = await pasang(tester, terbit(minat), () => {
+        'jawaban': [pilih('u1', ['a', 'b']), pilih('u2', ['a']), pilih('u3', ['c'])],
+      });
+      final kartu = find.byKey(const ValueKey('ringkasan-minat'));
+      expect(find.descendant(of: kartu, matching: find.text('3 orang menjawab, boleh pilih lebih dari satu')), findsOneWidget);
+      expect(find.descendant(of: kartu, matching: find.text('2 (67%)')), findsOneWidget);
+      await ketuk(tester, find.text('Unduh CSV'));
+      expect(h.unduhan.single.$2, contains('"Tryout; Seminar, daring"'));
+    });
+
+    testWidgets('jawaban yang masuk belakangan ditandai; Muat ulang dan Unduh CSV mengambil yang terbaru', (tester) async {
+      var jumlah = 3;
+      List<Map<String, Object?>> semua() => [for (var i = 1; i <= jumlah; i++) jawaban('u$i', {'saran': {'teks': 'Saran $i'}})];
+      final h = await pasang(tester, terbit(saran, jumlah: 5), () => {'jawaban': semua()});
+      final baru = find.text('Ada jawaban baru.');
+      expect(baru, findsNothing, reason: 'hitungan kabar yang sejak awal berbeda bukan jawaban baru');
+      jumlah = 4;
+      h.kabar.value = terbit(saran, jumlah: 6);
+      await tester.pumpAndSettle();
+      expect(baru, findsOneWidget);
+      await ketuk(tester, find.descendant(of: find.byType(Spanduk), matching: find.text('Muat ulang')));
+      expect(baru, findsNothing);
+      expect(find.text('Saran 4'), findsOneWidget);
+      jumlah = 5;
+      await ketuk(tester, find.text('Unduh CSV'));
+      expect(h.unduhan.single.$2, contains('Saran 5'));
+      expect(h.fungsi.panggilan, hasLength(3));
+    });
+
+    testWidgets('Unduh CSV yang gagal memuat: tidak ada unduhan, sebabnya tampil, dan tabelnya tetap ada', (tester) async {
+      var gagal = false;
+      final h = await pasang(
+        tester,
+        terbit(saran),
+        () => gagal
+            ? throw const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau)
+            : {'jawaban': [jawaban('u1', {'saran': {'teks': 'Bagus'}})]},
+      );
+      gagal = true;
+      await ketuk(tester, find.text('Unduh CSV'));
+      expect(h.unduhan, isEmpty);
+      expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
+      expect(find.text('Bagus'), findsOneWidget);
+    });
+
+    testWidgets('berkas diunduh dengan nama pengirimnya', (tester) async {
+      final unduhan = <String>[];
+      final h = await pasang(
+        tester,
+        terbit(const FormulirKabar(pertanyaan: [PertanyaanKabar(id: 'kartu', label: 'Kartu pelajar', jenis: JenisPertanyaan.berkas)])),
+        () => {
+          'jawaban': [
+            jawaban('u1', {'kartu': {'berkas': {'nama': 'kartu pelajar.pdf', 'tipe': 'application/pdf', 'ukuran': 9}}}),
+          ],
+        },
+        tambahan: [pengunduhByteProvider.overrideWithValue((nama, data, {mime = ''}) async => unduhan.add(nama))],
+      );
+      h.fungsi.atur(
+        Kontrak.callableKelolaKabar,
+        {'nama': 'kartu pelajar.pdf', 'tipe': 'application/pdf', 'base64': base64Encode('%PDF-1.7'.codeUnits)},
+        aksi: Kontrak.aksiKelolaKabarAmbilBerkasJawaban,
+      );
+      await ketuk(tester, find.text('Lihat berkas'));
+      await ketuk(tester, find.text('Unduh'));
+      expect(unduhan, ['Alya Rahmawati - kartu pelajar.pdf']);
+    });
+
+    testWidgets('semua sudah menjawab: tanpa kelompok itu', (tester) async {
+      await bukaHasil(tester, _survei(), {
+        'jawaban': [_jawabanHasil('u1', 'skala5', 'ya')],
+        'belum': <Object?>[],
+      });
+      expect(find.textContaining('belum menjawab pertanyaan'), findsNothing);
+    });
   });
 
   group('pembangun formulir: yang tampil sama dengan yang tersimpan (A-217)', () {

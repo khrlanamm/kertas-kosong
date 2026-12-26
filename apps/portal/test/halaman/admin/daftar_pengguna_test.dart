@@ -317,7 +317,7 @@ void main() {
       find.text(
         'Budi Siswa (budi@contoh.id) akan bisa melihat dan mengunduh data pribadi dan foto semua akun, mengelola semua program, pendaftar, '
         'tryout, bank soal, dan kabar, serta mengubah peran akun lain. Jadikan admin hanya panitia yang memerlukannya.\n\n'
-        'Berandanya menjadi panel admin. Bila ia juga memegang kelas, tombol untuk tautan Meet, rekaman, dan materinya tidak lagi ada di berandanya.',
+        'Berandanya menjadi panel admin. Bila ia juga memegang kelas, tautan Meet, rekaman, dan materinya diatur dari halaman pertemuan lewat langkah Pemantauan.',
       ),
       findsOneWidget,
     );

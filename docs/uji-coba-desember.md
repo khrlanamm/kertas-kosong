@@ -97,7 +97,7 @@ Negatif:
 - Akun peserta mencoba mendaftar sebagai tentor di program yang sama: ditolak dengan pesan "Kamu sudah mendaftar sebagai peserta di program ini."
 - Dua tab dengan akun yang sama menekan kirim hampir bersamaan (misalnya sebagai peserta dan sebagai tentor): tepat satu pendaftaran tersimpan, yang lain ditolak (dengan pesan peran lain atau "Server sedang sibuk. Coba lagi."). Periksa di **Pendaftar** bahwa hanya ada satu dokumen dan kuota hanya bertambah satu.
 - Berkas PDF dipilih sebagai Foto Profil, atau gambar dipilih untuk pertanyaan **Unggah PDF**: ditolak saat dipilih.
-- Berkas PDF lebih dari 2 MB ditolak saat dipilih.
+- Berkas PDF lebih dari 2 MB ditolak saat dipilih, dengan pesan yang menyebut ukurannya.
 - Mendaftar sebelum **Buka** atau sesudah **Tutup**: "Pendaftaran peserta belum dibuka." dan "Pendaftaran peserta sudah ditutup."
 - Mengirim tanpa mencentang persetujuan atau tanpa jawaban wajib: formulir menolak, menggulir ke isian pertama yang salah, dan menulis daftarnya di atas tombol kirim. Mengetuk satu baris daftar itu membawa ke isiannya. Sebelum tombol kirim ditekan, isian yang masih kosong tidak ditandai merah.
 - Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: dialognya menyebut bahwa jawaban dan berkasnya ikut terhapus, dan sampai kapan ia bisa mendaftar lagi. Setelah **Ya, batalkan**: berhasil, dan bisa mendaftar lagi.
@@ -196,17 +196,24 @@ Centang:
 
 Langkah:
 
-1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan).
+1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan). Ulangi lewat **Ubah Meet** dengan menempel `meet.google.com/abc-defg-hij` tanpa `https://`, lalu seluruh teks undangan dari Google Kalender.
 2. Peserta memeriksa tombol **Buka Google Meet** pada tiga keadaan: sebelum 15 menit sebelum mulai, selama jendela aktif, dan setelah pertemuan selesai.
 3. Fasilitator menekan **Pasang rekaman** dan menempel tautan Google Drive, YouTube, atau rekaman Zoom, serta catatan pertemuan.
 4. Akun lain yang sudah memverifikasi email tetapi bukan anggota program membuka halaman pertemuan.
+5. Fasilitator membuka **Ubah Meet** pada pertemuan yang belum dimulai, menekan **Hapus tautan**, lalu **Hapus**.
+6. Admin membuka langkah **Pemantauan**, mengetuk pertemuan itu, menekan **Lihat pertemuan**, lalu memasang lagi tautannya lewat **Pasang Meet**, dengan tautan Zoom seperti `https://us05web.zoom.us/j/123456789`. Di halaman yang sama, buka **Ubah rekaman dan catatan** pada pertemuan yang sudah punya rekaman, ubah catatannya saja, lalu simpan.
+7. Di ponsel, putuskan internet, tekan **Simpan** di dialog **Ubah Meet**, tunggu 15 detik, lalu sambungkan lagi.
 
 Hasil yang diharapkan:
 
 - Tombol Meet aktif mulai 15 menit sebelum mulai sampai selesai, dengan keterangan "Tombol aktif 15 menit sebelum kelas dimulai." dan "Kelas ini sudah selesai." di luar jendela itu.
 - Rekaman terlihat oleh akun yang bukan anggota; tautan Meet tidak.
-- Negatif, tautan Meet yang ditolak: yang berawalan `http://`, `https://meet.google.com.evil.example/x`, `https://evilzoom.us/j/1`, `https://meet.google.com@evil.example`, dan alamat dengan spasi atau tanda kutip.
-- Negatif, tautan rekaman yang ditolak: tautan Meet atau Zoom rapat (bukan rekaman), host `docs.google.com`, dan `http://`. Yang diterima: `drive.google.com`, `youtube.com`, `youtu.be`, dan `us02web.zoom.us` dengan jalur rekaman.
+- Tempelan di langkah 1 tersimpan sebagai `https://meet.google.com/abc-defg-hij`.
+- Sesudah langkah 5, kartu fasilitator menulis "Belum dipasang" dan peserta membaca "Tautan belum dipasang fasilitator."
+- Sesudah langkah 6, tombol peserta bernama **Buka Zoom**, dan rekaman pertemuan yang catatannya diubah tetap ada.
+- Pada langkah 7 dialog menulis "Koneksi terputus. Perubahan ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini." dengan tombol **Tutup**; sesudah tersambung perubahannya tersimpan.
+- Negatif, tautan Meet yang ditolak: `https://meet.google.com` dan `https://zoom.us` tanpa ruang, `https://meet.google.com.evil.example/x`, `https://evilzoom.us/j/1`, dan `https://meet.google.com@evil.example`. Tautan yang berawalan `http://` tidak ditolak, tetapi disimpan sebagai `https://`.
+- Negatif, tautan rekaman yang ditolak: tautan Meet atau Zoom rapat (bukan rekaman), host `docs.google.com`, dan halaman depan seperti `https://drive.google.com`. Yang diterima: `drive.google.com`, `youtube.com`, `youtu.be`, dan `us02web.zoom.us` dengan jalur rekaman.
 - Catatan pertemuan yang memuat tautan Meet atau Zoom ditolak.
 
 Centang:
@@ -215,6 +222,8 @@ Centang:
 - [ ] Rekaman dipasang dan terlihat oleh non-anggota
 - [ ] Tautan Meet tidak terlihat oleh non-anggota
 - [ ] Semua tautan tidak sah ditolak
+- [ ] Tautan yang ditempel tanpa `https://` dirapikan, dan tautan bisa dihapus
+- [ ] Admin memasang tautan dan mengubah catatan dari halaman pertemuan
 - [ ] Catatan dengan tautan rapat ditolak
 
 ### S6. Absen QR
@@ -296,11 +305,17 @@ Langkah:
 1. Tentor membuka kartu slotnya di `/beranda`, menekan **Kelola materi**, lalu menambahkan satu **Tambah tautan** (https), satu **Tambah catatan** (Markdown), dan satu **Unggah berkas** (PDF).
 2. Peserta membuka `/perpustakaan` dan halaman pertemuan: materi tampil dan berkas bisa diunduh.
 3. Tentor lain (atau akun lain) mencoba mengubah materi itu.
+4. Di iPhone dengan Safari, peserta menekan **Buka berkas** pada PDF itu. Bila tab baru tidak muncul, tekan **Buka lagi**.
+5. Tentor mengunggah berkas yang agak besar, memutus internet di tengahnya, menunggu 15 detik, lalu menekan **Batalkan unggahan**.
+6. Admin membuka langkah **Pemantauan**, mengetuk pertemuan itu, menekan **Kelola materi**, lalu mengubah judul satu materi tentor dan menghapus materi berkasnya.
 
 Hasil yang diharapkan:
 
 - Materi tampil di perpustakaan dan halaman pertemuan semua akun yang sudah masuk, dengan nama tentor penulisnya.
-- Tentor hanya bisa mengubah dan menghapus materinya sendiri, dan hanya pada slotnya.
+- Tentor hanya bisa mengubah dan menghapus materinya sendiri, dan hanya pada slotnya. Admin bisa mengubah dan menghapus semua materi.
+- Urutan materi di halaman pertemuan sama dengan di **Kelola materi**: yang ditambahkan lebih dulu di atas.
+- Pada langkah 4 berkasnya terbuka, paling lambat sesudah **Buka lagi**.
+- Pada langkah 5 formulir menulis "Unggahan belum bergerak. Periksa koneksimu." dan pembatalannya langsung berlaku tanpa menunggu tersambung.
 - Kembali di browser atau ponsel selagi menulis catatan memunculkan "Buang perubahan?"; **Batal** mempertahankan tulisannya. Tanpa tulisan, Kembali dari **Kelola materi** membuka `/beranda` lagi.
 - Negatif: catatan yang memuat tautan Meet atau Zoom ditolak ("Catatan tidak boleh memuat tautan rapat"); tautan materi ke Meet atau Zoom rapat ditolak ("Tautan rapat (Meet atau Zoom) tidak bisa dijadikan materi."); tautan `http://` ditolak; pertemuan yang sudah punya 20 materi menolak yang ke-21; berkas di atas 20 MB atau berjenis HTML atau SVG ditolak.
 
@@ -309,6 +324,9 @@ Centang:
 - [ ] Tautan, catatan, dan berkas ditambahkan
 - [ ] Materi terlihat dan berkas terunduh oleh peserta
 - [ ] Tentor lain tidak bisa mengubah
+- [ ] Berkas terbuka di Safari iPhone
+- [ ] Unggahan yang terputus bisa dibatalkan
+- [ ] Admin mengubah dan menghapus materi tentor
 - [ ] Semua penolakan di atas benar
 
 ### S9. Bank soal
@@ -458,7 +476,7 @@ Langkah:
 2. Peserta kelas A membuka `/beranda`, lalu menekan **Mengerti**, pindah ke `/jadwal`, dan memuat ulang halaman.
 3. Admin membuat kabar **Formulir** "Pendataan SNBP" untuk peran peserta dan kelas A saja, dengan popup. Pertanyaan: pilihan "Status SNBP" (**Pakai Ya/Tidak**, **Wajib diisi**), teks "Kampus" (wajib, tampil hanya bila "Status SNBP" dijawab Ya), dan unggah berkas "Bukti" (tampil hanya bila Ya). Tekan **Sisipkan peringkat tryout** untuk tryout program uji (bila ada skornya), lalu **Terbitkan**.
 4. Peserta kelas A membuka portal: tekan **Nanti**, pindah ke `/jadwal`, lalu buka halaman tryout. Muat ulang portal sesudahnya.
-5. Peserta kelas A menekan **Kirim jawaban** tanpa mengisi, memilih Ya, mencoba berkas `.txt`, lalu memilih PDF, mengisi kampus, dan mengirim.
+5. Peserta kelas A menekan **Kirim jawaban** tanpa mengisi, memilih Ya, mencoba berkas `.txt`, memilih foto dari kamera ponsel, menggantinya dengan PDF, mengisi kampus, dan mengirim.
 6. Peserta kelas B, tentor, dan akun berprofil yang bukan anggota program membuka portal dan lonceng.
 7. Admin membuka kabar "Pendataan SNBP": mencoba menghapus pertanyaan lama, menambah pertanyaan teks baru, lalu tab **Hasil**, **Lihat berkas**, dan **Unduh CSV**.
 8. Peserta kelas A membuka `/kabar` dan menekan **Ubah jawaban**, mengganti kampus tanpa mengganti berkas, lalu mengirim.
@@ -469,9 +487,9 @@ Hasil yang diharapkan:
 
 - Langkah 2: popup "Libur akhir pekan" muncul sekali di beranda dan tidak muncul lagi setelah **Mengerti**, juga setelah dimuat ulang dan di ponsel lain dengan akun yang sama.
 - Langkah 4: popup formulir hilang setelah **Nanti** selama sesi itu, tidak muncul di halaman tryout, dan muncul lagi setelah portal dimuat ulang.
-- Langkah 5: muncul "Wajib diisi." di bawah "Status SNBP"; "Kampus" dan "Bukti" baru tampil setelah memilih Ya; berkas `.txt` tidak bisa dipilih atau ditolak dengan pesan jenis berkas; kiriman berhasil dan popup formulir tidak muncul lagi.
+- Langkah 5: muncul "Wajib diisi." di bawah "Status SNBP"; "Kampus" dan "Bukti" baru tampil setelah memilih Ya; berkas `.txt` tidak bisa dipilih atau ditolak dengan pesan jenis berkas; foto lebih dari 2 MB diterima karena diperkecil dulu; kiriman berhasil dan popup formulir tidak muncul lagi.
 - Langkah 6: peserta kelas B, tentor, dan akun bukan anggota tidak melihat formulir itu di `/kabar`, di hitungan lonceng, maupun sebagai popup. Lonceng menghitung kabar baru dan kembali nol setelah `/kabar` dibuka.
-- Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban, dan daftar **Belum mengisi** memuat peserta kelas A lain.
+- Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban dan satu baris per peserta yang belum mengisi beserta nomor WhatsApp-nya, dan daftar **Belum mengisi** memuat peserta kelas A lain.
 - Langkah 8: jawaban lama terisi, berkas lama tetap tersimpan, dan hasil admin menampilkan kampus baru.
 - Langkah 9: formulir hilang dari `/kabar` anggota tetapi jawaban tetap ada di hasil admin. Kabar umum tampil untuk semua akun berprofil, termasuk yang bukan anggota program.
 - Langkah 10: popup "Libur akhir pekan" muncul sekali lagi dengan isi yang baru, walau peserta itu sudah pernah menekan **Mengerti**, dan lonceng menghitungnya lagi.

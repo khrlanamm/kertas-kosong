@@ -115,7 +115,8 @@ void main() {
       expect(find.text('Berkas saya'), findsOneWidget);
       expect(find.text('Catatan tentor lain'), findsOneWidget);
       expect(find.text('oleh Budi Contoh'), findsNWidgets(2));
-      expect(find.text('oleh Tentor'), findsOneWidget);
+      expect(find.text('oleh tentor lain atau panitia'), findsOneWidget);
+      expect(find.textContaining('Untuk mengubah atau menghapus materi tentor lain, hubungi panitia.'), findsOneWidget);
       expect(find.text('3 dari 20 materi'), findsOneWidget);
       expect(find.text('Tautan ke contoh.id'), findsOneWidget);
       expect(find.text('modul.pdf (2,0 MB)'), findsOneWidget);
@@ -174,6 +175,14 @@ void main() {
       expect(u.penyimpan.log, contains('url:materi/$_pid/A_pk_1/A_pk_1_2.pdf'));
       expect(u.pembuka.dibuka.single.scheme, 'https');
       expect(u.pembuka.dibuka.single.host, 'firebasestorage.googleapis.com');
+      // Safari di iPhone menahan tab yang dibuka sesudah menunggu (r5-25).
+      expect(find.text('Berkas dibuka di tab baru. Bila tidak terbuka, tekan Buka lagi.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Buka lagi'));
+      await tester.pump();
+      expect(u.pembuka.dibuka, hasLength(2));
+      expect(u.pembuka.dibuka.toSet(), hasLength(1));
+      expect(u.penyimpan.log.where((l) => l.startsWith('url:')), hasLength(1));
     });
 
     testWidgets('berkas: galat unduh menampilkan pesan', (tester) async {
@@ -482,6 +491,34 @@ void main() {
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Unggah')).onPressed, isNotNull);
     });
 
+    testWidgets('unggahan yang diam 15 detik memberi tahu sebabnya, dan pesannya hilang begitu bergerak lagi (b1-39)', (tester) async {
+      final tahan = Completer<void>();
+      final u = await _buka(tester, pemilih: _pemilih('modul.pdf'), atur: (p) => p.tahanUnggah = tahan);
+      await _bukaForm(tester, 'Unggah berkas');
+      await sentuh(tester, find.text('Pilih berkas'));
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Unggah'));
+      final diam = find.textContaining('Unggahan belum bergerak. Periksa koneksimu.');
+      await tester.pump(const Duration(seconds: 14));
+      expect(diam, findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expect(diam, findsOneWidget);
+      // Kabar ulang dengan angka yang sama bukan kemajuan.
+      u.penyimpan.kemajuanUnggah!(0.4);
+      await tester.pump();
+      expect(diam, findsOneWidget);
+      u.penyimpan.kemajuanUnggah!(0.5);
+      await tester.pump();
+      expect(diam, findsNothing);
+      await tester.pump(const Duration(seconds: 15));
+      expect(diam, findsOneWidget);
+      await sentuh(tester, find.text('Batalkan unggahan'));
+      await tunggu(tester);
+      expect(find.byType(FormMateri), findsOneWidget);
+      expect(diam, findsNothing);
+      await _batalBuang(tester);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('selesai unggah menutup dialog setelah kemajuan', (tester) async {
       final tahan = Completer<void>();
       final u = await _buka(tester, pemilih: _pemilih('modul.pdf'), atur: (p) => p.tahanUnggah = tahan);
@@ -540,6 +577,7 @@ void main() {
         expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t)).onPressed, isNull, reason: t);
       }
       expect(find.textContaining('batas maksimal'), findsOneWidget);
+      expect(find.textContaining('minta panitia menghapus materi tentor lain'), findsOneWidget);
     });
 
     testWidgets('19 materi: masih bisa menambah nomor 20', (tester) async {
@@ -578,14 +616,14 @@ void main() {
       expect(find.text('Pilih berkas'), findsNothing);
     });
 
-    testWidgets('hapus: konfirmasi, dokumen lalu berkas terhapus', (tester) async {
+    testWidgets('hapus: konfirmasi, berkas lalu dokumen terhapus', (tester) async {
       final u = await _buka(tester);
       await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
       expect(find.text('Hapus materi ini?'), findsOneWidget);
       await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
       await tunggu(tester, 4);
       expect(find.text('Materi dihapus.'), findsOneWidget);
-      expect(u.penyimpan.log.where((l) => l.startsWith('hapus')).toList(), ['hapusDokumen:A_pk_1_2', 'hapusBerkas:materi/$_pid/A_pk_1/A_pk_1_2.pdf']);
+      expect(u.penyimpan.log.where((l) => l.startsWith('hapus')).toList(), ['hapusBerkas:materi/$_pid/A_pk_1/A_pk_1_2.pdf', 'hapusDokumen:A_pk_1_2']);
       expect(find.text('Berkas saya'), findsNothing);
     });
 
@@ -598,13 +636,22 @@ void main() {
       expect(find.text('Tautan saya'), findsOneWidget);
     });
 
-    testWidgets('galat Storage saat hapus tidak menghalangi: dokumen hilang dengan peringatan', (tester) async {
-      final u = await _buka(tester, atur: (p) => p.galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'unauthorized'));
-      await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
-      await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
-      await tunggu(tester, 4);
-      expect(find.textContaining('berkasnya belum bisa dibersihkan'), findsOneWidget);
-      expect(u.penyimpan.dokumen.keys, isNot(contains('$_pid/A_pk_1_2')));
+    testWidgets('berkas belum bisa dihapus: materinya tetap ada supaya bisa dihapus lagi (r8-31)', (tester) async {
+      final u = await _buka(tester, atur: (p) => p.galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded'));
+      Future<void> hapus() async {
+        await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
+        await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
+        await tunggu(tester, 4);
+      }
+
+      await hapus();
+      expect(find.text('Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
+      expect(find.text('Berkas saya'), findsOneWidget);
+      expect(u.penyimpan.dokumen.keys, contains('$_pid/A_pk_1_2'));
+      u.penyimpan.galatHapusBerkas = null;
+      await hapus();
+      expect(find.text('Berkas saya'), findsNothing);
+      expect(find.text('Materi dihapus.'), findsOneWidget);
     });
 
     testWidgets('galat hapus dokumen: pesan galat dan materi tetap ada', (tester) async {
@@ -690,6 +737,33 @@ void main() {
       await langsung(tester, admin: true);
       expect(find.widgetWithText(FilledButton, 'Tambah catatan'), findsOneWidget);
       expect(find.text('Tautan saya'), findsOneWidget);
+    });
+
+    testWidgets('admin mengubah dan menghapus materi buatan tentor (r3-22)', (tester) async {
+      final u = await langsung(tester, admin: true);
+      expect(find.textContaining('Sebagai admin, kamu bisa mengubah dan menghapus semua materi.'), findsOneWidget);
+      expect(find.textContaining('hubungi panitia'), findsNothing);
+      expect(find.text('Buatanmu'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Ubah'), findsNWidgets(3));
+      expect(find.widgetWithText(TextButton, 'Hapus'), findsNWidgets(3));
+      await sentuh(tester, find.widgetWithText(TextButton, 'Ubah').first);
+      await tunggu(tester, 4);
+      await _isi(tester, 'Judul materi', 'Judul dari admin');
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Simpan perubahan'));
+      await tunggu(tester, 4);
+      expect(u.penyimpan.dokumen['$_pid/A_pk_1_1']!['judul'], 'Judul dari admin');
+      expect(u.penyimpan.dokumen['$_pid/A_pk_1_1']!['penulisUid'], uidTentorContoh, reason: 'penulisnya tetap');
+      await tutupPesan(tester);
+      await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      await tunggu(tester, 4);
+      expect(u.penyimpan.dokumen.keys, isNot(contains('$_pid/A_pk_1_3')));
+    });
+
+    testWidgets('admin masih bisa mengubah dan menghapus sesudah program selesai (r3-22)', (tester) async {
+      await langsung(tester, admin: true, program: programSelesaiUji());
+      expect(find.textContaining('hanya bisa dilihat'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Hapus'), findsNWidgets(3));
     });
 
     testWidgets('program yang sudah selesai: baca saja', (tester) async {

@@ -453,6 +453,10 @@ void main() {
         await ketuk(tester, tombolDi('B_pu_2', 'Lihat pertemuan'));
         expect(router.state.uri.path, Rute.pertemuan(_pid, 'B_pu_2'));
         expect(find.text('Pertemuan palsu B_pu_2'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        await ketuk(tester, tombolDi('B_pu_2', 'Kelola materi'));
+        expect(router.state.uri.path, Rute.kelolaMateri(_pid, 'B_pu_2'));
       });
 
       for (final lewatBrowser in [false, true]) {

@@ -5,11 +5,13 @@ import '../../../../data/bimbel/model_kabar.dart';
 import '../../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../../data/model.dart' show Sesi;
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
-import '../../../../util/bimbel/kabar.dart' show tabelPeringkatMarkdown, ukuranBerkasTeks;
+import '../../../../util/bimbel/kabar.dart' show nilaiSkala5, opsiSkala5, tabelPeringkatMarkdown, ukuranBerkasTeks;
 import '../../../../util/bimbel/validasi.dart' show namaTampil;
 import '../../../../util/csv.dart' show nomorUntukCsv;
 import '../../../../util/peringkat_tryout.dart';
 import '../../../../util/waktu.dart';
+
+export '../../../../util/bimbel/kabar.dart' show nilaiSkala5, opsiSkala5;
 
 // Susunan editor kabar admin: id pertanyaan dan opsi baru, batas pembangun formulir, baris CSV hasil, dan tabel peringkat
 // tryout. Semuanya murni supaya bisa dites tanpa widget.
@@ -24,16 +26,6 @@ const List<OpsiKabar> opsiYaMungkinTidak = [
   OpsiKabar(id: 'tidak', label: 'Tidak'),
 ];
 
-/// Opsi siap pakai "Skala 1-5" untuk penilaian. Id tetap `skala1` sampai `skala5` (nilai 1 sampai 5) supaya rata-rata di
-/// hasil tetap benar walau label opsinya diubah.
-const List<OpsiKabar> opsiSkala5 = [
-  OpsiKabar(id: 'skala1', label: '1 - Sangat kurang'),
-  OpsiKabar(id: 'skala2', label: '2 - Kurang'),
-  OpsiKabar(id: 'skala3', label: '3 - Cukup'),
-  OpsiKabar(id: 'skala4', label: '4 - Baik'),
-  OpsiKabar(id: 'skala5', label: '5 - Sangat baik'),
-];
-
 /// [opsi] belum ditulis sendiri oleh admin: semua labelnya kosong, atau tepat salah satu susunan siap pakai. Selain itu admin
 /// ditanya dulu sebelum opsinya diganti.
 bool opsiSiapPakai(List<OpsiKabar> opsi) =>
@@ -41,16 +33,6 @@ bool opsiSiapPakai(List<OpsiKabar> opsi) =>
 
 /// [p] menjadi pertanyaan pilihan tunggal dengan opsi [opsiSkala5] (jenis lain diubah ke pilihan lebih dulu).
 PertanyaanKabar jadikanSkala5(PertanyaanKabar p) => gantiJenisPertanyaan(p, JenisPertanyaan.pilihan).salin(banyak: false, opsi: opsiSkala5);
-
-/// Nilai 1 sampai 5 per id opsi bila [p] pertanyaan Skala 1-5: pilihan tunggal yang id opsinya tepat [opsiSkala5] menurut
-/// urutan (labelnya boleh diubah). Null bila bukan.
-Map<String, int>? nilaiSkala5(PertanyaanKabar p) {
-  if (p.jenis != JenisPertanyaan.pilihan || p.banyak || p.opsi.length != opsiSkala5.length) return null;
-  for (var i = 0; i < opsiSkala5.length; i++) {
-    if (p.opsi[i].id != opsiSkala5[i].id) return null;
-  }
-  return {for (var i = 0; i < opsiSkala5.length; i++) opsiSkala5[i].id: i + 1};
-}
 
 /// Id baru berpola `^[a-z0-9]{1,12}$` yang belum dipakai: [awalan] diikuti angka terkecil yang kosong.
 String idBaruKabar(String awalan, Iterable<String> ada) {
@@ -114,8 +96,8 @@ String ringkasSasaran(SasaranKabar s) {
   return s.kelas.isEmpty ? peran : '$peran · Kelas ${s.kelas.join(', ')}';
 }
 
-/// Isian sebagai teks untuk tabel hasil: teks apa adanya, pilihan menjadi label opsinya, berkas menjadi nama dan
-/// ukurannya.
+/// Isian sebagai teks untuk tabel hasil: teks apa adanya, pilihan menjadi label opsinya (dipisah titik koma, karena label boleh
+/// memuat koma), berkas menjadi nama dan ukurannya.
 String teksIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
   if (isian == null) return '';
   final teks = isian.teks;
@@ -124,7 +106,7 @@ String teksIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
   if (pilihan != null) {
     return [
       for (final id in pilihan) p.opsi.where((o) => o.id == id).firstOrNull?.label ?? id,
-    ].join(', ');
+    ].join('; ');
   }
   final b = isian.berkas;
   return b == null ? '' : '${b.nama} (${ukuranBerkasTeks(b.ukuran)})';
@@ -139,29 +121,34 @@ String _selIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
   return teks == null ? teksIsianKabar(p, isian) : nomorUntukCsv(teks);
 }
 
-/// Baris CSV hasil formulir: kepala lalu satu baris per jawaban (urutan seperti dari server).
-List<List<Object?>> barisCsvHasilKabar(FormulirKabar f, HasilKabar h) => [
-  ['Nama', 'Peran', 'Kelas', 'Dikirim', 'Diperbarui', for (final p in f.pertanyaan) p.label],
+/// Baris CSV hasil formulir: kepala, satu baris per jawaban (urutan seperti dari server), lalu satu baris per orang yang belum
+/// menanggapi. [nomor] = nomor WhatsApp per uid; hanya ditulis untuk yang belum, karena gunanya untuk mengingatkan.
+List<List<Object?>> barisCsvHasilKabar(FormulirKabar f, HasilKabar h, {Map<String, String> nomor = const {}}) => [
+  ['Nama', 'Status', 'Peran', 'Nomor WhatsApp', 'Kelas', 'Dikirim', 'Diperbarui', for (final p in f.pertanyaan) p.label],
   for (final j in h.jawaban)
     [
       j.nama,
+      'Sudah',
       labelPeranKabar(j.peran),
+      '',
       j.kelas ?? '',
       j.dikirim == null ? '' : formatTanggalJam(j.dikirim!),
       j.diperbarui == null ? '' : formatTanggalJam(j.diperbarui!),
       for (final p in f.pertanyaan) _selIsianKabar(p, j.isian[p.id]),
     ],
+  for (final b in h.belum)
+    [b.nama, 'Belum', labelPeranKabar(b.peran), nomorUntukCsv(nomor[b.uid] ?? ''), b.kelas ?? '', '', '', for (final _ in f.pertanyaan) ''],
 ];
 
-/// Ringkasan satu pertanyaan pilihan tunggal di hasil formulir: banyak jawaban per opsi (urutan opsi), banyak orang yang
+/// Ringkasan satu pertanyaan pilihan di hasil formulir: banyak jawaban per opsi (urutan opsi), banyak orang yang
 /// memilih salah satu opsi ([jumlah]), dan rata-rata untuk pertanyaan Skala 1-5 (null bila bukan skala atau belum dijawab).
 typedef RingkasanPilihan = ({PertanyaanKabar pertanyaan, List<({OpsiKabar opsi, int jumlah})> hitungan, int jumlah, double? rataRata});
 
-/// Ringkasan semua pertanyaan pilihan tunggal [f] dari jawaban yang dimuat [h]. Pilihan ganda, teks, dan berkas dilewati;
+/// Ringkasan semua pertanyaan pilihan [f] dari jawaban yang dimuat [h]. Teks dan berkas dilewati;
 /// id opsi yang tidak dikenal tidak dihitung.
 List<RingkasanPilihan> ringkasanPilihanKabar(FormulirKabar f, HasilKabar h) => [
   for (final p in f.pertanyaan)
-    if (p.jenis == JenisPertanyaan.pilihan && !p.banyak) _ringkasPilihan(p, h),
+    if (p.jenis == JenisPertanyaan.pilihan) _ringkasPilihan(p, h),
 ];
 
 RingkasanPilihan _ringkasPilihan(PertanyaanKabar p, HasilKabar h) {

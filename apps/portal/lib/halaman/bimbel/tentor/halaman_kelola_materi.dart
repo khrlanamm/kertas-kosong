@@ -5,14 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_kelas.dart';
-import '../../../data/bimbel/model_program.dart' show Fase, ProgramBimbel;
+import '../../../data/bimbel/model_program.dart' show Fase, ProgramBimbel, StatusProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
+import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_materi.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart' show formatTanggalSingkat;
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show bukaDenganCadangan;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
@@ -80,6 +82,7 @@ class HalamanMateriPertemuan extends ConsumerWidget {
   }
 
   Widget _kelola(WidgetRef ref, ProgramBimbel program, Pertemuan p) {
+    final admin = ref.watch(penggunaProvider).value?.admin ?? false;
     final slot = ref.watch(slotProgramProvider(programId)).value?.where((s) => s.id == slotDari(p)).firstOrNull;
     return HalamanKelolaMateri(
       programId: programId,
@@ -87,7 +90,9 @@ class HalamanMateriPertemuan extends ConsumerWidget {
       judulPertemuan: 'Kelas ${p.kelas} · ${program.namaMapel(p.mapel)} · ${Fase.label(p.fase, program.faseNomor(p.fase)?.nama ?? '')}',
       uid: ref.watch(uidAktifProvider) ?? '',
       penulis: penulisDariSlot(slot),
-      bacaSaja: program.sudahBerakhir(ref.watch(sekarangMenitProvider)),
+      admin: admin,
+      // Sama dengan firestore.rules: tentor hanya selama program berjalan, admin juga sesudahnya (mis. menghapus materi yang diminta turun).
+      bacaSaja: admin ? program.status == StatusProgram.dihapus : program.sudahBerakhir(ref.watch(sekarangMenitProvider)),
     );
   }
 }
@@ -109,8 +114,8 @@ Map<String, String> penulisDariSlot(Slot? slot) => {
       if (o.uid.isNotEmpty) o.uid: o.nama,
 };
 
-/// Kelola materi satu pertemuan: daftar materi, tambah tautan, catatan, atau berkas, serta ubah dan hapus materi milik sendiri.
-/// [bacaSaja] (program selesai) menyembunyikan semua aksi tulis; unduh dan buka tetap ada.
+/// Kelola materi satu pertemuan: daftar materi, tambah tautan, catatan, atau berkas, serta ubah dan hapus materi milik sendiri
+/// ([admin]: semua materi). [bacaSaja] (program selesai) menyembunyikan semua aksi tulis; unduh dan buka tetap ada.
 class HalamanKelolaMateri extends ConsumerStatefulWidget {
   const HalamanKelolaMateri({
     super.key,
@@ -119,6 +124,7 @@ class HalamanKelolaMateri extends ConsumerStatefulWidget {
     required this.judulPertemuan,
     required this.uid,
     this.penulis = const {},
+    this.admin = false,
     this.bacaSaja = false,
   });
 
@@ -127,6 +133,7 @@ class HalamanKelolaMateri extends ConsumerStatefulWidget {
   final String judulPertemuan;
   final String uid;
   final Map<String, String> penulis;
+  final bool admin;
   final bool bacaSaja;
 
   @override
@@ -168,13 +175,8 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
     if (!ya || !mounted) return;
     setState(() => _sibuk.add(m.id));
     try {
-      final hasil = await ref.read(tulisMateriProvider).hapus(widget.programId, m);
-      if (!mounted) return;
-      if (hasil.peringatanBerkas) {
-        tampilkanPesan(context, 'Materi dihapus, tetapi berkasnya belum bisa dibersihkan dari penyimpanan. Panitia akan membersihkannya nanti.', galat: true);
-      } else {
-        tampilkanPesan(context, 'Materi dihapus.');
-      }
+      await ref.read(tulisMateriProvider).hapus(widget.programId, m);
+      if (mounted) tampilkanPesan(context, 'Materi dihapus.');
     } catch (e) {
       if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
     } finally {
@@ -188,7 +190,9 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
       final url = await ref.read(tulisMateriProvider).urlUnduh(m.path);
       final uri = Uri.tryParse(url);
       if (uri == null || uri.scheme != 'https') throw const GalatBimbel(kode: 'unknown', pesan: 'Alamat unduhan tidak valid.');
-      await ref.read(pembukaTautanProvider)(uri);
+      if (!mounted) return;
+      final buka = ref.read(pembukaTautanProvider);
+      bukaDenganCadangan(context, () => buka(uri));
     } catch (e) {
       if (mounted) tampilkanPesan(context, 'Berkas belum bisa diunduh. ${GalatBimbel.dari(e).pesan}', galat: true);
     } finally {
@@ -222,6 +226,7 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
           uid: widget.uid,
           penulis: widget.penulis,
           judul: widget.judulPertemuan,
+          admin: widget.admin,
           bacaSaja: widget.bacaSaja,
           sibuk: _sibuk,
           onTambah: _tambah,
@@ -241,6 +246,7 @@ class _Isi extends StatelessWidget {
     required this.daftar,
     required this.uid,
     required this.penulis,
+    required this.admin,
     required this.bacaSaja,
     required this.sibuk,
     required this.onTambah,
@@ -255,6 +261,7 @@ class _Isi extends StatelessWidget {
   final List<Materi> daftar;
   final String uid;
   final Map<String, String> penulis;
+  final bool admin;
   final bool bacaSaja;
   final Set<String> sibuk;
   final void Function(ModeMateri) onTambah;
@@ -281,7 +288,8 @@ class _Isi extends StatelessWidget {
               Text(
                 bacaSaja
                     ? 'Program sudah selesai, jadi materi hanya bisa dilihat.'
-                    : 'Bagikan tautan, catatan, atau berkas untuk peserta pertemuan ini. Kamu hanya bisa mengubah dan menghapus materi buatanmu sendiri.',
+                    : 'Bagikan tautan, catatan, atau berkas untuk peserta pertemuan ini. '
+                          '${admin ? 'Sebagai admin, kamu bisa mengubah dan menghapus semua materi.' : 'Untuk mengubah atau menghapus materi tentor lain, hubungi panitia.'}',
                 style: tema.bodyMedium?.copyWith(color: Warna.teksRedup),
               ),
               if (!bacaSaja) ...[
@@ -299,7 +307,8 @@ class _Isi extends StatelessWidget {
                   Spanduk(
                     nada: Nada.peringatan,
                     pesan:
-                        'Pertemuan ini sudah punya ${Kontrak.batasMateriPerPertemuanMaks} materi, batas maksimal. Hapus materi lama untuk menambah yang baru.',
+                        'Pertemuan ini sudah punya ${Kontrak.batasMateriPerPertemuanMaks} materi, batas maksimal. '
+                        '${admin ? 'Hapus materi lama untuk menambah yang baru.' : 'Hapus materi lamamu untuk menambah yang baru, atau minta panitia menghapus materi tentor lain.'}',
                   ),
                 ],
               ],
@@ -322,8 +331,8 @@ class _Isi extends StatelessWidget {
                         _BarisMateri(
                           materi: m,
                           milikSaya: m.penulisUid == uid,
-                          bacaSaja: bacaSaja,
-                          namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? 'Tentor'),
+                          bolehUbah: (admin || m.penulisUid == uid) && !bacaSaja,
+                          namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? 'tentor lain atau panitia'),
                           sibuk: sibuk.contains(m.id),
                           onUbah: () => onUbah(m),
                           onHapus: () => onHapus(m),
@@ -350,7 +359,7 @@ class _BarisMateri extends StatelessWidget {
   const _BarisMateri({
     required this.materi,
     required this.milikSaya,
-    required this.bacaSaja,
+    required this.bolehUbah,
     required this.namaPenulis,
     required this.sibuk,
     required this.onUbah,
@@ -361,7 +370,7 @@ class _BarisMateri extends StatelessWidget {
 
   final Materi materi;
   final bool milikSaya;
-  final bool bacaSaja;
+  final bool bolehUbah;
   final String namaPenulis;
   final bool sibuk;
   final VoidCallback onUbah;
@@ -445,7 +454,7 @@ class _BarisMateri extends StatelessWidget {
                         icon: const Icon(Icons.download_outlined),
                         label: Text(sibuk ? 'Menyiapkan...' : 'Unduh'),
                       ),
-                    if (milikSaya && !bacaSaja) ...[
+                    if (bolehUbah) ...[
                       TextButton.icon(
                         onPressed: sibuk ? null : onUbah,
                         style: TextButton.styleFrom(padding: _bantalAksi),

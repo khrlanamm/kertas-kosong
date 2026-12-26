@@ -413,14 +413,14 @@ void main() {
 
   group('BlokPertanyaan', () {
     Widget blok({required bool salah}) => BlokPertanyaan(label: 'Asal sekolah', wajib: true, salah: salah, child: const Text('isian'));
-    Color? warna(WidgetTester tester) => tester.widget<Text>(find.text('Asal sekolah *')).style?.color;
+    Color? warna(WidgetTester tester) => tester.widget<Text>(find.text('Asal sekolah\u00A0*')).style?.color;
 
     testWidgets('salah: labelnya merah dengan ikon galat; ikonnya tidak dibacakan', (tester) async {
       await _pasang(tester, blok(salah: true));
       expect(warna(tester), Warna.salah);
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
-      expect(tester.getTopLeft(find.byIcon(Icons.error_outline)).dx, lessThan(tester.getTopLeft(find.text('Asal sekolah *')).dx));
-      expect(find.semantics.byLabel(RegExp('^Asal sekolah \\*')), findsOne);
+      expect(tester.getTopLeft(find.byIcon(Icons.error_outline)).dx, lessThan(tester.getTopLeft(find.text('Asal sekolah\u00A0*')).dx));
+      expect(find.semantics.byLabel(RegExp('^Asal sekolah\u00A0\\*')), findsOne);
     });
 
     testWidgets('bawaan: tanpa tanda', (tester) async {

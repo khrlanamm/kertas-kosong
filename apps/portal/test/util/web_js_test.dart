@@ -28,4 +28,17 @@ void main() {
     }
     expect(masalah, isEmpty, reason: 'Pendengar JS tidak boleh async; jalankan pekerjaan async lewat unawaited(...).');
   });
+
+  // Safari di iPhone baru membaca berkasnya sesudah pengguna menyetujui unduhannya; alamat yang langsung dicabut tidak mengunduh apa pun (r5-26).
+  test('alamat blob dicabut belakangan, tidak langsung sesudah diklik', () {
+    final cabut = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('_web.dart'))) {
+      if (!f.readAsStringSync().contains('..download = ')) continue;
+      for (final (i, b) in f.readAsLinesSync().indexed) {
+        if (b.contains('revokeObjectURL')) cabut.add('${f.path}:${i + 1}: ${b.trim()}');
+      }
+    }
+    expect(cabut, isNotEmpty);
+    expect(cabut.where((b) => !b.contains('Timer(')), isEmpty);
+  });
 }

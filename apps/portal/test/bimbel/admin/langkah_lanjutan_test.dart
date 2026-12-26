@@ -454,6 +454,7 @@ void main() {
     await _pasang(tester, programUbah(), fungsi: fungsi);
     await ketuk(tester, _tombol('Turunkan rekaman'));
     expect(find.textContaining('tidak bisa lagi menontonnya'), findsOneWidget);
+    expect(dalamDialog('Untuk satu rekaman, buka pertemuannya dari langkah Pemantauan lalu tekan Ubah rekaman dan catatan.'), findsOneWidget);
     await ketuk(tester, find.text('Batal'));
     expect(fungsi.panggilanUntuk(Kontrak.callableKelolaProgram, aksi: Kontrak.aksiKelolaProgramTurunkanRekaman), isEmpty);
     await ketuk(tester, _tombol('Turunkan rekaman'));

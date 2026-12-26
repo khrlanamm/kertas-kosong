@@ -68,7 +68,6 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
   Future<void> _ubah(Kabar? lama) async {
     final tersimpan = await showDialog<bool>(
       context: context,
-      barrierDismissible: false,
       builder: (_) => DialogPesanPenerimaan(programId: _pid, peran: widget.peran, lama: lama),
     );
     if (tersimpan == true && mounted) tampilkanPesan(context, 'Pesan penerimaan disimpan.');
@@ -116,7 +115,16 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
     builder: (context) => AlertDialog(
       title: Text('Tanggapan: ${k.judul}'),
       scrollable: true,
-      content: SizedBox(width: 720, child: HasilKabarAdmin(programId: _pid, kabar: k)),
+      content: SizedBox(
+        width: 1040,
+        child: Consumer(
+          // Dipantau supaya tanggapan yang baru masuk ketahuan.
+          builder: (context, ref, _) => HasilKabarAdmin(
+            programId: _pid,
+            kabar: ref.watch(kabarProgramAdminProvider(_pid)).value?.where((x) => x.id == k.id).firstOrNull ?? k,
+          ),
+        ),
+      ),
       actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup'))],
     ),
   );
@@ -492,6 +500,18 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
             ),
             if (_pengumumanTerkunci)
               Text('Formulir ini sudah ditanggapi, jadi tidak bisa diubah menjadi pengumuman.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
+            if (_mode == _Mode.formulir && _dijawab && _pertanyaan.length > _terkunci)
+              Padding(
+                padding: const EdgeInsets.only(top: Jarak.s3),
+                child: Spanduk(
+                  nada: Nada.peringatan,
+                  umumkan: true,
+                  pesan:
+                      '${_terkini?.jumlahJawaban ?? 0} orang sudah menanggapi pesan ini. Popup tidak muncul lagi untuk mereka, jadi pertanyaan '
+                      'baru hanya terlihat bila mereka membuka pesan ini sendiri. Bila semua orang harus menjawab, buat kabar formulir di '
+                      'langkah Kabar.',
+                ),
+              ),
             SizedBox(key: _jangkar[_mode == _Mode.pengumuman ? 'label' : 'formulir'], height: Jarak.s3),
             if (_mode == _Mode.pengumuman)
               TextField(
@@ -522,7 +542,8 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
         ),
       ),
       actions: [
-        TextButton(onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
+        // Fokus awal supaya Escape langsung sampai ke dialog.
+        TextButton(autofocus: true, onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
         FilledButton(key: const ValueKey('simpan-penerimaan'), onPressed: _sibuk ? null : _simpan, child: Text(_sibuk ? 'Menyimpan' : 'Simpan')),
       ],
     );

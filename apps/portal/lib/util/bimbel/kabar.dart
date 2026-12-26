@@ -20,6 +20,33 @@ const int sisiMaksGambarJawaban = 1600;
 /// Pesan server untuk berkas jawaban yang ditolak (kontrak 8.13).
 const String pesanGalatBerkasKabar = 'Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
 
+/// Nama unduhan berkas milik [pengirim] untuk admin, mis. "Alya Rahmawati - kartu pelajar.pdf": nama asli dari puluhan orang sering
+/// sama. [pengirim] kosong berarti nama berkasnya saja. Ekstensinya di ujung, jadi tidak pernah terpotong.
+String namaUnduhBerkas(String pengirim, String nama) {
+  String bersih(String s) => s.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f\x7f]'), '-').trim();
+  final orang = bersih(pengirim);
+  final berkas = bersih(nama);
+  return orang.isEmpty ? berkas : '${String.fromCharCodes(orang.runes.take(60)).trim()} - $berkas';
+}
+
+/// Pemilih berkas gagal membaca isinya, mis. berkas di Google Drive atau iCloud saat jaringan putus.
+const String pesanBerkasTidakTerbaca = 'Berkas tidak bisa dibaca. Coba pilih ulang.';
+
+const String pesanBukanPdf = 'Berkas ini bukan PDF. Buka berkasnya, simpan sebagai PDF, lalu pilih lagi.';
+
+const String pesanJenisBerkasKabar = 'Berkas harus PDF atau foto JPG, PNG, atau WebP.';
+
+/// PDF yang ditolak karena ukurannya [byte]; hanya gambar yang bisa diperkecil portal sendiri.
+String pesanBerkasTerlaluBesar(int byte) {
+  final ukuran = ukuranBerkasTeks(byte);
+  final sebab = ukuran == '2,0 MB' ? 'sedikit di atas 2 MB' : '$ukuran, padahal paling besar 2 MB';
+  return 'Ukuran berkas ini $sebab. Perkecil dulu, misalnya dengan mengurangi halamannya.';
+}
+
+/// Pengganti yang ditolak karena [alasan] selagi berkas yang sah masih ada: hanya catatan, bukan galat yang menahan kiriman.
+String catatanBerkasDitolak(String alasan, {String? nama, String benda = 'Berkas'}) =>
+    '${nama == null ? '' : '$nama tidak dipakai. '}$alasan $benda sebelumnya tetap dipakai.';
+
 /// Pesan server saat formulir diubah admin di tengah pengiriman (`aborted`).
 const String pesanFormulirBerubah = 'Formulir baru saja diubah. Kirim ulang jawabanmu.';
 
@@ -141,6 +168,9 @@ class ButirKabar {
 
   bool get sudahDiisi => jawaban != null;
 
+  /// Sudah menanggapi, tetapi belum satu pertanyaan pun terjawab, mis. pertanyaannya ditambahkan sesudah ia menekan tombol konfirmasi.
+  bool get tanpaJawaban => sudahDiisi && jawabanKosong(kabar.formulir ?? const FormulirKabar(), jawaban!.isian);
+
   /// Pesan penerimaan program yang sudah selesai (A-199): tidak muncul dan tidak dihitung lagi, tetapi tetap bisa dibaca di halaman
   /// Kabar.
   bool get penerimaanLewat => kabar.penerimaan && programSelesai;
@@ -256,6 +286,38 @@ List<String> rapikanDikonfirmasi(Iterable<String> daftar) {
 
 // ---------------------------------------------------------------------------------------------
 // Isian formulir anggota
+
+/// Opsi siap pakai "Skala 1-5" untuk penilaian. Id tetap `skala1` sampai `skala5` (nilai 1 sampai 5) supaya rata-rata di
+/// hasil tetap benar walau label opsinya diubah.
+const List<OpsiKabar> opsiSkala5 = [
+  OpsiKabar(id: 'skala1', label: '1 - Sangat kurang'),
+  OpsiKabar(id: 'skala2', label: '2 - Kurang'),
+  OpsiKabar(id: 'skala3', label: '3 - Cukup'),
+  OpsiKabar(id: 'skala4', label: '4 - Baik'),
+  OpsiKabar(id: 'skala5', label: '5 - Sangat baik'),
+];
+
+/// Nilai 1 sampai 5 per id opsi bila [p] pertanyaan Skala 1-5: pilihan tunggal yang id opsinya tepat [opsiSkala5] menurut
+/// urutan (labelnya boleh diubah). Null bila bukan.
+Map<String, int>? nilaiSkala5(PertanyaanKabar p) {
+  if (p.jenis != JenisPertanyaan.pilihan || p.banyak || p.opsi.length != opsiSkala5.length) return null;
+  for (var i = 0; i < opsiSkala5.length; i++) {
+    if (p.opsi[i].id != opsiSkala5[i].id) return null;
+  }
+  return {for (var i = 0; i < opsiSkala5.length; i++) opsiSkala5[i].id: i + 1};
+}
+
+bool _isianKosong(IsianKabar? i) => i == null || (i.teks ?? '').trim().isEmpty && (i.pilihan ?? const []).isEmpty && i.berkas == null;
+
+/// Formulir [f] berpertanyaan, dan tidak satu pun terjawab di [isian] yang tersimpan.
+bool jawabanKosong(FormulirKabar f, Map<String, IsianKabar> isian) => f.pertanyaan.isNotEmpty && isian.values.every(_isianKosong);
+
+/// Banyak pertanyaan [f] yang tampil menurut pilihan tersimpan [j] tetapi belum terjawab di sana.
+int belumDijawab(FormulirKabar f, JawabanKabar? j) {
+  final isian = j?.isian ?? const <String, IsianKabar>{};
+  final tampil = pertanyaanTampil(f, {for (final e in isian.entries) e.key: ?e.value.pilihan});
+  return tampil.where((id) => _isianKosong(isian[id])).length;
+}
 
 /// Id pertanyaan yang tampil untuk jawaban pilihan [pilihan] (sama dengan `pertanyaanTampil` server).
 Set<String> pertanyaanTampil(FormulirKabar f, Map<String, List<String>> pilihan) {
@@ -482,11 +544,16 @@ List<String> galatPerubahanTerkunci(
   return g;
 }
 
+/// Pertanyaan dan label konfirmasi [a] dan [b] sama menurut yang disimpan server.
+bool formulirSama(FormulirKabar? a, FormulirKabar? b) {
+  String? isi(FormulirKabar? f) => f == null ? null : jsonEncode({...f.keMapSimpan(), 'labelKonfirmasi': f.labelKonfirmasi.trim()});
+  return isi(a) == isi(b);
+}
+
 /// Isi [a] dan [b] sama menurut yang disimpan server: judul, isi, jenis, popup, waktu, sasaran, dan formulirnya. Status, jumlah
 /// jawaban, dan stempel waktu tidak dibandingkan, jadi Terbitkan, Tarik, dan jawaban baru bukan perubahan isi.
 bool isiKabarSama(Kabar? a, Kabar? b) {
   if (a == null || b == null) return a == null && b == null;
-  String? formulir(FormulirKabar? f) => f == null ? null : jsonEncode({...f.keMapSimpan(), 'labelKonfirmasi': f.labelKonfirmasi.trim()});
   return a.judul.trim() == b.judul.trim() &&
       normalTeksPanjang(a.isi) == normalTeksPanjang(b.isi) &&
       a.jenis == b.jenis &&
@@ -495,7 +562,7 @@ bool isiKabarSama(Kabar? a, Kabar? b) {
       keMs(a.sampai) == keMs(b.sampai) &&
       setEquals(a.sasaran.peran.toSet(), b.sasaran.peran.toSet()) &&
       setEquals(a.sasaran.kelas.toSet(), b.sasaran.kelas.toSet()) &&
-      formulir(a.formulir) == formulir(b.formulir);
+      formulirSama(a.formulir, b.formulir);
 }
 
 /// Teks dari orang lain sebagai isi Markdown: tampil persis seperti diketik. Kurung biasa dan `[` TIDAK diberi garis miring

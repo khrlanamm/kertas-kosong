@@ -146,6 +146,16 @@ void main() {
     expect(perekam.dibuka.map((u) => u.toString()), [meetA]);
   });
 
+  testWidgets('tautan Zoom: tombolnya bernama Zoom (b1-06)', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo, meet: const [Meet(id: 'A_pu_1', tautan: 'https://us05web.zoom.us/j/123456789')]);
+    final perekam = PerekamTautan();
+    await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 2, 30), pembuka: perekam);
+    expect(_tombol('Buka Google Meet'), findsNothing);
+    await ketuk(tester, _tombol('Buka Zoom'));
+    expect(perekam.dibuka.map((u) => u.toString()), ['https://us05web.zoom.us/j/123456789']);
+  });
+
   testWidgets('Meet belum aktif satu menit sebelum jendela dan nonaktif setelah selesai', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo);

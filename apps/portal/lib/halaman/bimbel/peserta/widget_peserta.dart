@@ -11,7 +11,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/jendela_meet.dart';
 import '../../../util/bimbel/tautan.dart';
 import '../../../util/waktu.dart';
-import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris;
+import '../../../widget/bimbel/bersama/komponen_umum.dart' show GalatSebaris, namaRapat;
 import '../../../widget/umum.dart';
 import 'logika_peserta.dart';
 import 'provider_peserta.dart';
@@ -87,16 +87,18 @@ Future<void> bukaTautanAman(BuildContext context, WidgetRef ref, String url, {re
   if (!berhasil && context.mounted) tampilkanPesan(context, '$nama tidak bisa dibuka. Salin tautannya atau coba lagi.', galat: true);
 }
 
-/// Tombol "Buka Google Meet" satu pertemuan. Aktif hanya di dalam jendela Meet (`jendelaMeet`: dari 15 menit sebelum mulai
+/// Tombol "Buka Google Meet" (atau "Buka Zoom", menurut tautannya) satu pertemuan. Aktif hanya di dalam jendela Meet (`jendelaMeet`: dari 15 menit sebelum mulai
 /// sampai selesai) dan bila tautannya ada dan sah; selain itu dinonaktifkan dengan keterangan alasannya. Tautan yang gagal
 /// dimuat dibedakan dari tautan yang belum dipasang: ada tombol "Coba lagi" yang membaca ulang daftar Meet program.
 class TombolMeet extends ConsumerWidget {
-  const TombolMeet({super.key, required this.programId, required this.pertemuan, required this.sekarang, this.label = 'Buka Google Meet'});
+  const TombolMeet({super.key, required this.programId, required this.pertemuan, required this.sekarang, this.label});
 
   final String programId;
   final Pertemuan pertemuan;
   final DateTime sekarang;
-  final String label;
+
+  /// Pengganti teks tombolnya.
+  final String? label;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -131,7 +133,7 @@ class TombolMeet extends ConsumerWidget {
         FilledButton.tonalIcon(
           onPressed: url == null ? null : () => bukaTautanAman(context, ref, url, sah: tautanMeetValid, nama: 'Tautan Meet'),
           icon: const Icon(Icons.videocam_outlined),
-          label: Text(label),
+          label: Text(label ?? 'Buka ${namaRapat(url)}'),
         ),
         if (keterangan != null) Padding(padding: const EdgeInsets.only(top: Jarak.s1), child: Text(keterangan, style: Theme.of(context).textTheme.bodySmall)),
         if (gagalMemuat) GalatSebaris('Tautan Meet belum bisa dimuat.', ulangi: () => ref.invalidate(meetProgramProvider(programId))),

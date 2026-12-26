@@ -96,7 +96,33 @@ void main() {
     const saran = PertanyaanKabar(id: 'saran', label: 'Saran', maks: 300);
     final formulir = FormulirKabar(pertanyaan: [skala, rekomen, minat, saran]);
 
-    test('hanya pilihan tunggal; hitungan per opsi, jumlah penjawab, dan rata-rata skala', () {
+    test('pilihan ganda: tiap opsi dihitung, jumlahnya banyak orang yang menjawab, tanpa rata-rata (A-218)', () {
+      const f = FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(
+            id: 'minat',
+            label: 'Minat',
+            jenis: JenisPertanyaan.pilihan,
+            banyak: true,
+            opsi: [OpsiKabar(id: 'a', label: 'A'), OpsiKabar(id: 'b', label: 'B'), OpsiKabar(id: 'c', label: 'C')],
+          ),
+        ],
+      );
+      final h = HasilKabar(
+        jawaban: [
+          _jawaban('a', {'minat': const IsianKabar.pilihan(['a', 'b'])}),
+          _jawaban('b', {'minat': const IsianKabar.pilihan(['a'])}),
+          _jawaban('c', {'minat': const IsianKabar.pilihan(['b', 'c'])}),
+          _jawaban('d', const {}),
+        ],
+      );
+      final r = ringkasanPilihanKabar(f, h).single;
+      expect(r.jumlah, 3);
+      expect(r.hitungan.map((x) => x.jumlah), [2, 2, 1]);
+      expect(r.rataRata, isNull);
+    });
+
+    test('hanya pertanyaan pilihan; hitungan per opsi, jumlah penjawab, dan rata-rata skala', () {
       final h = HasilKabar(
         jumlahJawaban: 4,
         jawaban: [
@@ -108,7 +134,7 @@ void main() {
         ],
       );
       final r = ringkasanPilihanKabar(formulir, h);
-      expect(r.map((x) => x.pertanyaan.id), ['puas', 'rekomen']);
+      expect(r.map((x) => x.pertanyaan.id), ['puas', 'rekomen', 'minat']);
       expect(r[0].hitungan.map((x) => x.jumlah), [0, 0, 0, 2, 1]);
       expect(r[0].jumlah, 3);
       expect(r[0].rataRata, closeTo(13 / 3, 1e-9));

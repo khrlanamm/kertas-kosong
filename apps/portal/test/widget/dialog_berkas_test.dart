@@ -16,9 +16,16 @@ import '../bimbel/rute/bantu_rute.dart' show aturLayar, skalaBuilder;
 // tertutup tirai dialog.
 
 void main() {
-  for (final (nama, callable, aksi, susun) in <(String, String, String, Widget Function(String judul))>[
-    ('berkas pendaftaran', Kontrak.callableAmbilFoto, Kontrak.aksiAmbilFotoJawaban, (judul) => DialogBerkasPendaftaran(programId: 'p1', qid: 'bukti', judul: judul)),
-    ('berkas formulir', Kontrak.callableKelolaKabar, Kontrak.aksiKelolaKabarAmbilBerkasJawaban, (judul) => DialogBerkasJawaban(programId: 'p1', kabarId: 'f1', uid: 'u1', qid: 'bukti', judul: judul)),
+  for (final (nama, callable, aksi, susun, unduh) in <(String, String, String, Widget Function(String judul), String)>[
+    ('berkas pendaftaran', Kontrak.callableAmbilFoto, Kontrak.aksiAmbilFotoJawaban, (judul) => DialogBerkasPendaftaran(programId: 'p1', qid: 'bukti', judul: judul), 'bukti.pdf'),
+    (
+      'berkas pendaftaran milik orang lain',
+      Kontrak.callableAmbilFoto,
+      Kontrak.aksiAmbilFotoJawaban,
+      (judul) => DialogBerkasPendaftaran(programId: 'p1', qid: 'bukti', judul: judul, uid: 'u1', pengirim: 'Alya'),
+      'Alya - bukti.pdf',
+    ),
+    ('berkas formulir', Kontrak.callableKelolaKabar, Kontrak.aksiKelolaKabarAmbilBerkasJawaban, (judul) => DialogBerkasJawaban(programId: 'p1', kabarId: 'f1', uid: 'u1', qid: 'bukti', judul: judul), 'bukti.pdf'),
   ]) {
     testWidgets('$nama: pertanyaan yang panjang di ponsel sempit dengan teks besar ikut bergulir, tombolnya tetap terlihat (A-227)', (tester) async {
       final pertanyaan = List.filled(25, 'follow dan bagikan').join(' ').substring(0, 200);
@@ -77,7 +84,7 @@ void main() {
       galat = null;
       await tester.tap(find.text('Unduh'));
       await tester.pumpAndSettle();
-      expect(unduhan, ['bukti.pdf']);
+      expect(unduhan, [unduh]);
       expect(find.text('Unduh berkas hanya tersedia di versi web.'), findsNothing);
     });
   }

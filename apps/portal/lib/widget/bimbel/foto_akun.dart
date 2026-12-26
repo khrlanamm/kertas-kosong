@@ -30,7 +30,9 @@ Duration? _tanpaUlang(int percobaan, Object galat) => null;
 final fotoAkunProvider = FutureProvider.autoDispose<FotoAkun>((ref) => ref.watch(fungsiBimbelProvider).ambilFotoAkun(), retry: _tanpaUlang);
 
 const String _pesanFormat = 'Berkas harus berupa gambar JPEG, PNG, atau WebP.';
-const String _pesanTerlaluBesar = 'Berkas terlalu besar. Pilih foto yang ukurannya di bawah 20 MB.';
+
+/// Berkas di atas [masukanMaksByte]: isinya tidak dibaca.
+const String pesanFotoTerlaluBesar = 'Berkas terlalu besar. Pilih foto yang ukurannya di bawah 20 MB.';
 
 /// Pesan Foto Profil yang tetap di atas 1,5 MB setelah diperkecil.
 const String pesanFotoProfilBesar = 'Foto masih terlalu besar (maksimal 1,5 MB) meski sudah diperkecil. Coba foto lain yang lebih sederhana.';
@@ -45,7 +47,7 @@ Future<BerkasFoto?> _pilihBerkasGambar(PemilihFoto pilih) async {
     throw const GalatFoto('Memilih foto belum bisa di perangkat ini. Buka portal lewat browser.', tahap: Kontrak.tahapFotoPilih, kode: 'tidak-didukung');
   } on BerkasFotoTerlaluBesar catch (e) {
     // Pemilih menolak berkas besar sebelum membacanya ke memori.
-    throw GalatFoto(_pesanTerlaluBesar, tahap: Kontrak.tahapFotoPilih, kode: 'terlalu-besar', ukuran: e.ukuran);
+    throw GalatFoto(pesanFotoTerlaluBesar, tahap: Kontrak.tahapFotoPilih, kode: 'terlalu-besar', ukuran: e.ukuran);
   } catch (_) {
     throw const GalatFoto('Berkas tidak bisa dibaca. Coba pilih foto lain.', tahap: Kontrak.tahapFotoPilih, kode: 'tidak-terbaca');
   }
@@ -55,7 +57,7 @@ Future<BerkasFoto?> _pilihBerkasGambar(PemilihFoto pilih) async {
     throw GalatFoto(_pesanFormat, tahap: Kontrak.tahapFotoPilih, kode: 'format', ukuran: bytes.length);
   }
   if (bytes.length > masukanMaksByte) {
-    throw GalatFoto(_pesanTerlaluBesar, tahap: Kontrak.tahapFotoPilih, kode: 'terlalu-besar', ukuran: bytes.length);
+    throw GalatFoto(pesanFotoTerlaluBesar, tahap: Kontrak.tahapFotoPilih, kode: 'terlalu-besar', ukuran: bytes.length);
   }
   return berkas;
 }
@@ -86,9 +88,20 @@ Future<({FotoSiap foto, String nama})?> pilihGambar(
   final berkas = await _pilihBerkasGambar(ref.read(pilihFotoProvider));
   if (berkas == null) return null;
   mulai?.call();
-  final hasil = await _olahFoto(() => perkecil(berkas.bytes), ukuran: berkas.bytes.length);
+  return (foto: await perkecilGambar(perkecil, berkas.bytes, pesanBesar: pesanBesar, maksByte: maksByte), nama: berkas.nama);
+}
+
+/// Perkecil isi gambar [bytes] dengan [perkecil]. Melempar [FormatException] dengan pesan untuk pengguna; hasil di atas
+/// [maksByte] ditolak dengan [pesanBesar].
+Future<FotoSiap> perkecilGambar(
+  Future<FotoSiap> Function(Uint8List bytes) perkecil,
+  Uint8List bytes, {
+  required String pesanBesar,
+  int maksByte = Kontrak.batasFotoMaksByte,
+}) async {
+  final hasil = await _olahFoto(() => perkecil(bytes), ukuran: bytes.length);
   if (hasil.bytes.length > maksByte) throw FormatException(pesanBesar);
-  return (foto: hasil, nama: berkas.nama);
+  return hasil;
 }
 
 /// Pilih foto lalu potong persegi (Foto Profil dan foto alumni): berkas diperiksa, dibuat pratinjau, pengguna memotongnya di

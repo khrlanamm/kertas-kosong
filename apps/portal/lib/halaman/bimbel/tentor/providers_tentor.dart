@@ -30,25 +30,6 @@ final materiTentorProvider = StreamProvider.autoDispose.family<List<Materi>, Kun
   retry: _tanpaUlang,
 );
 
-/// Urut menurut `dibuat` (null terakhir), lalu nomor id.
-List<Materi> urutkanMateri(List<Materi> daftar) {
-  final salinan = [...daftar];
-  salinan.sort((a, b) {
-    final da = a.dibuat;
-    final db = b.dibuat;
-    if (da != null && db != null) {
-      final c = da.compareTo(db);
-      if (c != 0) return c;
-    } else if (da != null) {
-      return -1;
-    } else if (db != null) {
-      return 1;
-    }
-    return (a.nomor ?? 0).compareTo(b.nomor ?? 0);
-  });
-  return salinan;
-}
-
 /// Absen satu pertemuan (hanya dipakai bila pertemuan sudah mulai).
 final hadirTentorProvider = StreamProvider.autoDispose.family<List<Absen>, KunciPertemuan>(
   (ref, k) => ref.watch(repoBimbelProvider).pantauAbsenPertemuan(k.programId, k.pertemuanId),

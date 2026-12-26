@@ -310,3 +310,23 @@ class Materi {
     },
   };
 }
+
+/// Urutan materi di semua layar: menurut `dibuat` (yang belum punya waktu server paling akhir), lalu nomor. Bukan menurut nomor
+/// saja: nomor materi yang dihapus dipakai lagi oleh materi berikutnya.
+List<Materi> urutkanMateri(List<Materi> daftar) {
+  final salinan = [...daftar];
+  salinan.sort((a, b) {
+    final da = a.dibuat;
+    final db = b.dibuat;
+    if (da != null && db != null) {
+      final c = da.compareTo(db);
+      if (c != 0) return c;
+    } else if (da != null) {
+      return -1;
+    } else if (db != null) {
+      return 1;
+    }
+    return (a.nomor ?? 0).compareTo(b.nomor ?? 0);
+  });
+  return salinan;
+}
