@@ -253,6 +253,13 @@ AksesMeet aksesMeet(Pertemuan p, Meet? meet, DateTime sekarang) {
 
 /// Tombol Meet. Pemanggil hanya memasangnya untuk anggota diterima dan admin.
 class TombolMeet extends ConsumerWidget {
+/// Nama layanan rapat [tautan] untuk tombolnya: tautan Meet pertemuan boleh Google Meet atau Zoom. Yang belum terbaca disebut
+/// Google Meet, layanan yang biasa dipakai.
+String namaRapat(String? tautan) {
+  final host = hostDari(tautan) ?? '';
+  return host == Kontrak.hostRekamanZoom || host.endsWith('.${Kontrak.hostRekamanZoom}') ? 'Zoom' : 'Google Meet';
+}
+
   const TombolMeet({super.key, required this.pertemuan, required this.meet, required this.sekarang});
 
   final Pertemuan pertemuan;
@@ -282,7 +289,7 @@ class TombolMeet extends ConsumerWidget {
         return OutlinedButton.icon(
           onPressed: null,
           icon: const Icon(Icons.videocam_outlined),
-          label: Text('Meet aktif pukul ${formatJam(buka)}'),
+          label: Text('${namaRapat(meet?.tautan) == 'Zoom' ? 'Zoom' : 'Meet'} aktif pukul ${formatJam(buka)}'),
         );
       case AksesMeet.aktif:
         return FilledButton.icon(
@@ -294,7 +301,7 @@ class TombolMeet extends ConsumerWidget {
             }
           },
           icon: const Icon(Icons.videocam),
-          label: const Text('Buka Google Meet'),
+          label: Text('Buka ${namaRapat(meet!.tautan)}'),
         );
     }
   }

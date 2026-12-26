@@ -237,6 +237,13 @@ void main() {
       await _pasang(tester);
       expect(find.text('Belum ada materi untuk pertemuan ini.'), findsOneWidget);
     });
+    testWidgets('urut menurut waktu dibuat: nomor bekas materi yang dihapus tidak menaikkan materi baru (b1-18)', (tester) async {
+      Materi m(int n, DateTime? dibuat) => Materi(id: Materi.buatId('A_pu_1', n), pertemuanId: 'A_pu_1', jenis: JenisMateri.catatan, judul: 'Materi nomor $n', teks: 'x', dibuat: dibuat);
+      await _pasang(tester, materi: [m(1, DateTime.utc(2027, 3, 1)), m(2, DateTime.utc(2027, 3, 9)), m(3, DateTime.utc(2027, 3, 2))]);
+      final y = [for (final n in [1, 3, 2]) tester.getTopLeft(find.text('Materi nomor $n')).dy];
+      expect(y, orderedEquals([...y]..sort()));
+    });
+
 
     testWidgets('tautan: peringatan dengan nama host lalu dibuka di tab baru', (tester) async {
       final l = await _pasang(tester, materi: materi);
@@ -410,6 +417,17 @@ void main() {
       );
       expect(find.text('Buka Google Meet'), findsNothing);
       expect(find.text(labelLintasKelas), findsNothing);
+    });
+
+    testWidgets('tautan Zoom disebut Zoom (b1-06)', (tester) async {
+      const zoom = Meet(id: 'A_pu_2', tautan: 'https://us05web.zoom.us/j/123456789');
+      final l = await _pasang(tester, pertemuanId: 'A_pu_2', meet: zoom, sekarang: sekarang);
+      expect(find.text('Buka Google Meet'), findsNothing);
+      await tester.tap(find.text('Buka Zoom'));
+      await tester.pump();
+      expect(l.dibuka, [zoom.tautan]);
+      await _pasang(tester, pertemuanId: 'A_pu_2', meet: zoom, sekarang: DateTime.utc(2027, 3, 15, 5));
+      expect(find.text('Zoom aktif pukul 12.15 WIB'), findsOneWidget);
     });
 
     testWidgets('program selesai: Meet tidak dimuat dan tidak ada galat (A-222)', (tester) async {
