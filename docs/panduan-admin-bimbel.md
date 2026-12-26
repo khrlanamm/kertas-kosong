@@ -472,6 +472,10 @@ Soal diperiksa dengan cara yang sama saat diajukan, disetujui, dan disimpan di e
 - Kunci isian angka harus jelas artinya. "1.250" ditolak karena bisa berarti 1250 atau 1,25: tulis ribuan tanpa titik, atau desimal dengan koma. Di bawah kolom kunci tertulis bagaimana tiap baris terbaca. Cara portal membaca jawaban peserta ada di [portal.md](portal.md) bagian 6.
 - **Toleransi** harus berupa angka 0 atau lebih, juga di draf. Isi 0 atau kosongkan bila jawabannya harus persis.
 - Gambar dari situs lain ditolak, juga di draf dan di bacaan, dengan pesan "Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar." Simpan dulu gambarnya di perangkatmu, lalu tekan **Gambar**.
+- Gambarnya harus JPEG, PNG, atau WebP. Foto dari kamera ponsel diperkecil otomatis. Bila gambarnya ditolak atau gagal diunggah, sebabnya tertulis di bawah tombol **Gambar**. Selama gambar masih diunggah, tombol simpannya menunggu, supaya soalnya tidak tersimpan tanpa gambar.
+- Bacaan harus punya judul dan isi sebelum soalnya diajukan atau disetujui. Draf boleh belum lengkap.
+
+Beberapa soal untuk satu bacaan tidak perlu mengulang bacaannya. Di **Soal saya**, buka soal yang sudah tersimpan lalu tekan **Soal lain dengan bacaan ini**: mapel, bacaan, dan kelompoknya terisi. Di editor tryout, **Simpan & tambah lagi** membuka soal baru dengan bacaan dan tipe yang sama; ganti bila perlu.
 
 ### 15.1 Melihat semua soal
 
@@ -515,7 +519,7 @@ Tryout harus sudah dibuat di menu **Tryout**.
 1. Di **Bank soal**, ketuk nama mapel atau **Daftar** pada kartunya. Daftar soal mapel itu tampil urut nomor.
 2. Centang soal yang sudah disetujui, atau tekan **Pilih yang disetujui** untuk mencentang semua yang sedang tampil sesudah filter dan pencarian. Filter **Belum dipakai** membantu menghindari soal yang pernah keluar. Centang tetap ada saat membuka mapel lain, jadi soal dari beberapa mapel bisa disalin sekaligus. **Kosongkan** menghapus semua centang.
 3. Tekan **Salin ke tryout**, lalu pilih **Tryout tujuan**. **Subtes tujuan** tiap mapel terisi sendiri bila tryout punya subtes yang sama; ganti bila perlu, atau pilih **Jangan salin mapel ini**. Jendela itu menunjukkan isi subtes sebelum dan sesudah disalin terhadap targetnya, dan memperingatkan bila soal pernah dipakai di tryout lain atau tryoutnya sudah terbit.
-4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis; soal yang gambarnya gagal disalin dilewati, begitu juga soal lama yang gambarnya masih dari situs lain ("Gambar dari situs luar tidak tampil di portal. Unggah gambarnya."). Soal yang sudah ada di tryout itu juga dilewati, begitu pula soal isian angka lama yang kuncinya tidak terbaca atau bisa berarti dua angka, misalnya "1.250"; perbaiki kuncinya di bank soal, lalu salin lagi. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
+4. Tekan **Salin ke tryout** lagi. Hasilnya menyebut yang disalin dan yang dilewati beserta alasannya. Gambar disalin otomatis. Soal yang gambarnya gagal disalin dilewati dengan pesan "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi."; begitu juga soal lama yang gambarnya masih dari situs lain ("Gambar dari situs luar tidak tampil di portal. Unggah gambarnya."). Soal yang sudah ada di tryout itu juga dilewati, begitu pula soal isian angka lama yang kuncinya tidak terbaca atau bisa berarti dua angka, misalnya "1.250"; perbaiki kuncinya di bank soal, lalu salin lagi. Bila koneksi putus di tengah, tekan **Salin ke tryout** lagi: hanya sisanya yang dikirim.
 
 Soal di tryout adalah salinan: mengubah soal di bank soal sesudahnya tidak mengubah salinan di tryout, dan sebaliknya.
 
@@ -527,9 +531,10 @@ Buka tryout di menu **Tryout**, tab **Subtes & soal**, lalu pilih subtesnya. Di 
 - Di editor soal, **Sebelumnya**, **Berikutnya**, dan letak soal di atas (misalnya "Penalaran Umum, nomor 3 dari 35") membuka soal lain di subtes yang sama. **Simpan & berikutnya** menyimpan lalu membuka soal sesudahnya; di ponsel tombol itu ada di akhir formulir.
 - Menghapus soal yang berasal dari bank soal juga menghapus catatan pemakaiannya, sehingga soal itu kembali terhitung belum dipakai bila tidak ada di tryout lain.
 
-Mengubah soal di tryout yang sudah terbit berakibat ke peserta. Tab ini, konfirmasi hapus, dan jendela salin mengingatkannya:
+Mengubah soal di tryout yang sudah terbit berakibat ke peserta. Tab ini, editor soal, konfirmasi hapus, dan jendela salin mengingatkannya. Editor soal juga menyebut bila soalnya salinan dari bank soal; **Buka soal di bank** membuka aslinya.
 
 - Soal tambahan tidak muncul bagi peserta yang sudah memulai subtesnya. Pada metode **Bobot kesulitan (cara lama)**, soal itu tetap dihitung di nilainya sebagai soal yang tidak dijawab benar. Pada metode **Estimasi skala UTBK (IRT)**, soal itu tidak dihitung untuk mereka, tetapi pratinjaunya menampilkan peringatan. Lengkapi soal sebelum tryout dibuka. Pada **Bobot kesulitan (cara lama)**, soal yang ditambahkan sesudah tryout ditutup dihitung tidak dijawab bagi semua peserta, sehingga nilainya bisa turun.
+- Soal yang diubah baru terlihat oleh peserta yang sedang mengerjakan setelah halamannya dimuat ulang. Pilihan yang kamu tambahkan tampil paling akhir bagi mereka. Bila pilihan yang mereka jawab kamu hapus, soalnya kembali belum dijawab. Kunci baru dipakai untuk semua jawaban saat skor dihitung.
 - Soal yang dihapus tidak ikut dinilai saat skor dihitung, termasuk bagi yang sudah menjawabnya. Peserta yang sedang mengerjakan masih melihatnya sampai halamannya dimuat ulang.
 - Bila skor sudah dihitung, tekan **Hitung ulang skor** di tab **Hasil** supaya perubahan itu masuk ke nilai.
 - Menambah subtes sesudah tryout dibuka, atau memindah subtes dan mengubah durasinya selama tryout berjalan, meminta konfirmasi yang menyebut akibatnya. Peserta yang sudah selesai harus membuka tryout lagi untuk mengerjakan subtes baru; yang tidak mengerjakannya dihitung 200 untuk subtes itu. Pada **Estimasi skala UTBK (IRT)**, bila yang mengerjakan subtes baru itu kurang dari 50 orang, skor rata-rata tidak tersedia untuk semua peserta. Durasi baru hanya berlaku bagi yang belum memulai subtesnya.
@@ -647,6 +652,7 @@ gcloud logging read 'resource.labels.service_name="ambilfoto" AND jsonPayload.me
 | Kode baru belum bisa diambil. (di layar QR) | QR dan kode di layar tetap berganti dan bisa dipakai sampai pukul yang disebut, jadi peserta masih bisa absen. Kode 6 digit yang dicatat atau ditempel di chat tetap hanya berlaku 1 sampai 2 menit. Periksa Wi-Fi laptopnya; portal mencoba lagi sendiri. Selama itu daftar hadirnya mungkin belum terbaru. |
 | Kode belum bisa dimuat. (di layar QR) | Tidak ada kode yang masih berlaku: yang tadi tampil sudah habis, atau kode pertamanya belum sempat diambil. Sambungkan lagi internetnya, lalu tekan **Coba lagi**. Bila Wi-Fi-nya belum pulih, buka layar QR yang sama di perangkat lain, misalnya ponsel dengan data seluler: kodenya sama. |
 | Koneksi terputus. Perubahan ini terkirim sendiri setelah tersambung lagi. Jangan simpan ulang dan jangan tutup tab ini. | Biarkan tab terbuka sampai muncul "Perubahan yang tadi tertunda sudah tersimpan." Browser bertanya dulu bila tabnya ditutup sebelum itu. Bila yang muncul "Perubahan yang tadi tertunda ditolak server.", buka lagi layarnya, periksa isinya, lalu simpan ulang. |
+| Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini. (di formulir soal, bacaan, materi, dan alumni) | Formulirnya terkunci supaya tidak tersimpan dua kali. Biarkan tab terbuka; membuka halaman lain di portal boleh. Kuncinya lepas sendiri begitu server menjawab. |
 
 ### Lain-lain
 
