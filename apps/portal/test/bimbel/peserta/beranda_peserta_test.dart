@@ -1,13 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_anggota.dart';
 import 'package:portal/data/bimbel/model_kelas.dart';
-import 'package:portal/data/bimbel/model_presensi.dart' show Hadiah;
+import 'package:portal/data/bimbel/model_presensi.dart' show Absen, Abstrak, Hadiah, StatusAbstrak;
 import 'package:portal/data/bimbel/model_program.dart' show ProgramBimbel;
 import 'package:portal/data/model.dart' show Pengguna;
 import 'package:portal/data/providers.dart' show penggunaProvider;
+import 'package:portal/halaman/bimbel/peserta/kartu_kejar.dart';
 import 'package:portal/halaman/bimbel/peserta/kartu_poin.dart' show KartuPoin;
 import 'package:portal/halaman/bimbel/peserta/beranda_peserta.dart';
 import 'package:portal/halaman/bimbel/peserta/provider_peserta.dart' show agenPenggunaProvider;
@@ -24,6 +27,15 @@ import '../bantu/bantu_telusur.dart';
 Finder _tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
 
 bool _aktif(WidgetTester tester, Finder f) => tester.widget<ButtonStyleButton>(f.first).onPressed != null;
+
+/// Repo yang daftar absen sendirinya tidak pernah selesai dimuat.
+class _RepoAbsenTertahan extends FakeRepoBimbel {
+  @override
+  Stream<List<Absen>> pantauAbsenSaya(String pid, String uid) => StreamController<List<Absen>>().stream;
+}
+
+Abstrak _abstrak(String pertemuanId, StatusAbstrak status, {int poin = 0, String catatan = ''}) =>
+    Abstrak(id: Abstrak.buatId(pertemuanId, uidPesertaContoh), uid: uidPesertaContoh, pertemuanId: pertemuanId, teks: 'Ringkasan pertemuan.', status: status, poin: poin, catatan: catatan);
 
 void main() {
   setUpAll(siapkanLokal);
@@ -179,7 +191,7 @@ void main() {
 
   testWidgets('tombol Absen muncul saat absen terbuka dan membawa ke /absen dengan pertemuan itu', (tester) async {
     final repo = FakeRepoBimbel();
-    isiBeranda(repo, pertemuan: [pertemuanHari('A', 'pu', 1, 0, absenDibuka: true)]);
+    isiBeranda(repo, pertemuan: [pertemuanHari('A', 'pu', 1, 0, absenDibuka: true)], absen: const []);
     final router = await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 2, 30));
     expect(find.text('Absen terbuka'), findsWidgets);
     await ketuk(tester, _tombol('Absen'));
@@ -189,7 +201,7 @@ void main() {
 
   testWidgets('tombol Absen tidak ada saat absen tertutup', (tester) async {
     final repo = FakeRepoBimbel();
-    isiBeranda(repo, pertemuan: [pertemuanHari('A', 'pu', 1, 0)]);
+    isiBeranda(repo, pertemuan: [pertemuanHari('A', 'pu', 1, 0)], absen: const []);
     await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 2, 30));
     expect(_tombol('Absen'), findsNothing);
   });
@@ -197,9 +209,176 @@ void main() {
   testWidgets('absen yang sudah lewat absenSampai dianggap tertutup', (tester) async {
     final repo = FakeRepoBimbel();
     // absenDibuka true tetapi absenSampai (selesai + 1 jam = 05.30Z) sudah lewat pada 06.00Z.
-    isiBeranda(repo, pertemuan: [pertemuanHari('A', 'pu', 1, 0, absenDibuka: true)]);
+    isiBeranda(repo, pertemuan: [pertemuanHari('A', 'pu', 1, 0, absenDibuka: true)], absen: const []);
     await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 6));
     expect(_tombol('Absen'), findsNothing);
+  });
+
+  group('kartu pertemuan mengikuti absen sendiri (A-199)', () {
+    // PU kelas A 09.00 sampai 10.30 WIB, absennya terbuka sampai 11.30 WIB.
+    final pu = pertemuanHari('A', 'pu', 1, 0, absenDibuka: true);
+    Pertemuan ppuMulai(DateTime mulai, {bool absenDibuka = false}) => pertemuanUji(
+      'A',
+      'ppu',
+      1,
+      mulai: mulai,
+      selesai: mulai.add(const Duration(minutes: 90)),
+      absenDibuka: absenDibuka,
+      absenSampai: absenDibuka ? mulai.add(const Duration(minutes: 120)) : null,
+    );
+    final sudahPu = absenUji('pu', 1, 'A', waktu: DateTime.utc(2027, 3, 2, 2, 5));
+    final tengahKelas = DateTime.utc(2027, 3, 2, 2, 30);
+    const teksSudah = 'Kamu sudah absen, 2 Mar 2027, 09.05 WIB';
+    const teksAbstrak = 'Poin sudah didapat dari abstrak';
+
+    double y(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
+
+    testWidgets('kartu utama: sudah absen tampil sebagai keterangan tanpa tombol Absen, dan Meet tetap bisa dibuka', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [pu], absen: [sudahPu]);
+      await pasangBeranda(tester, repo: repo, sekarang: tengahKelas);
+      expect(find.text(teksSudah), findsOneWidget);
+      expect(_tombol('Absen'), findsNothing);
+      expect(_aktif(tester, _tombol('Buka Google Meet')), isTrue);
+      expect(find.text('Absen terbuka'), findsNothing);
+      expect(find.text('Sedang berlangsung'), findsOneWidget);
+    });
+
+    testWidgets('absen sendiri yang masih dimuat atau gagal dimuat tidak menghilangkan tombol Absen', (tester) async {
+      for (final gagal in [false, true]) {
+        final repo = gagal ? FakeRepoBimbel() : _RepoAbsenTertahan();
+        isiBeranda(repo, pertemuan: [pu]);
+        if (gagal) repo.gagal(KunciRepo.absenSaya(idProgramContoh, uidPesertaContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+        await pasangBeranda(tester, repo: repo, sekarang: tengahKelas, tunggu: false);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(_tombol('Absen'), findsOneWidget, reason: gagal ? 'gagal' : 'memuat');
+        expect(find.text('Absen terbuka'), findsOneWidget);
+      }
+    });
+
+    testWidgets('kelas lain: yang sudah diabsen tanpa tombol Absen, dan hilang begitu kelasnya selesai', (tester) async {
+      // 08.00 WIB: PU kelas B sedang berlangsung, PPU kelas B sudah selesai; absen keduanya masih terbuka.
+      final puB = pertemuanLengkap().firstWhere((p) => p.id == 'B_pu_1');
+      final ppuB = pertemuanUji('B', 'ppu', 1, mulai: DateTime.utc(2027, 3, 1, 22), selesai: DateTime.utc(2027, 3, 1, 23, 30), absenDibuka: true, absenSampai: DateTime.utc(2027, 3, 2, 2));
+      final daftar = [pertemuanHari('A', 'pu', 1, 0), puB, ppuB];
+      final sudahPpu = absenUji('ppu', 1, 'B', lintas: true, waktu: DateTime.utc(2027, 3, 1, 22, 10));
+      final sudahPuB = absenUji('pu', 1, 'B', lintas: true, waktu: DateTime.utc(2027, 3, 2, 0, 40));
+
+      var repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: daftar, absen: [sudahPpu]);
+      await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      expect(find.text('1 kelas, absen terbuka'), findsOneWidget);
+      await ketuk(tester, find.text('Kelas lain sedang berlangsung'));
+      expect(find.text('Pengetahuan dan Pemahaman Umum · Kelas B'), findsNothing);
+      expect(_tombol('Absen'), findsOneWidget);
+
+      repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: daftar, absen: [sudahPpu, sudahPuB]);
+      await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      expect(find.text('1 kelas'), findsOneWidget);
+      await ketuk(tester, find.text('Kelas lain sedang berlangsung'));
+      expect(find.text('Penalaran Umum · Kelas B'), findsOneWidget);
+      expect(find.text('Kamu sudah absen, 2 Mar 2027, 07.40 WIB'), findsOneWidget);
+      expect(_tombol('Absen'), findsNothing);
+      expect(_aktif(tester, _tombol('Ikut kelas ini')), isTrue);
+    });
+
+    testWidgets('jadwal terdekat: yang sudah diabsen berketerangan, yang belum tetap bertombol', (tester) async {
+      // 09.30 WIB: PU berlangsung; absen PPU (10.45) sudah dibuka fasilitator lebih awal.
+      final daftar = [pertemuanHari('A', 'pu', 1, 0), ppuMulai(DateTime.utc(2027, 3, 2, 3, 45), absenDibuka: true)];
+      for (final sudah in [true, false]) {
+        final repo = FakeRepoBimbel();
+        isiBeranda(repo, pertemuan: daftar, absen: [if (sudah) absenUji('ppu', 1, 'A', waktu: DateTime.utc(2027, 3, 2, 2, 20))]);
+        await pasangBeranda(tester, repo: repo, sekarang: tengahKelas, tinggi: tinggiPenuh);
+        expect(find.text('Pengetahuan dan Pemahaman Umum, Fase 1'), findsOneWidget);
+        expect(find.text('Kamu sudah absen, 2 Mar 2027, 09.20 WIB'), sudah ? findsOneWidget : findsNothing);
+        expect(_tombol('Absen'), sudah ? findsNothing : findsOneWidget);
+        expect(find.text('Absen terbuka'), sudah ? findsNothing : findsOneWidget);
+      }
+    });
+
+    testWidgets('kelas berikutnya sebentar lagi: kartu utama pindah ke sana, kelas yang selesai turun ke jadwal terdekat dengan tombol Absen', (tester) async {
+      // 10.35 WIB: PU selesai 10.30 dengan absen terbuka, PPU mulai 10.45.
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [pu, ppuMulai(DateTime.utc(2027, 3, 2, 3, 45))], absen: const [], meet: const [Meet(id: 'A_ppu_1', tautan: meetA)]);
+      await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 3, 35), tinggi: tinggiPenuh);
+      expect(find.text('Pertemuan berikutnya'), findsOneWidget);
+      expect(find.text('Mulai dalam 10:00'), findsOneWidget);
+      expect(_aktif(tester, _tombol('Buka Google Meet')), isTrue);
+      expect(y(tester, find.text('Penalaran Umum, Fase 1')), greaterThan(y(tester, find.text('Jadwal terdekat'))));
+      expect(_tombol('Absen'), findsOneWidget);
+      expect(y(tester, _tombol('Absen')), greaterThan(y(tester, find.text('Jadwal terdekat'))));
+    });
+
+    testWidgets('kelas berikutnya masih lama: kelas yang selesai tetap di kartu utama selama belum diabsen', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [pu, ppuMulai(DateTime.utc(2027, 3, 2, 4, 35))], absen: const []);
+      await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 3, 35), tinggi: tinggiPenuh);
+      expect(find.text('Kelas sudah selesai, absen masih dibuka'), findsOneWidget);
+      expect(y(tester, _tombol('Absen')), lessThan(y(tester, find.text('Jadwal terdekat'))));
+      expect(y(tester, find.text('Pengetahuan dan Pemahaman Umum, Fase 1')), greaterThan(y(tester, find.text('Jadwal terdekat'))));
+    });
+
+    testWidgets('kelas yang selesai dan sudah diabsen tidak tampil lagi', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [pu, ppuMulai(DateTime.utc(2027, 3, 2, 4, 35))], absen: [sudahPu], slot: const []);
+      await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 3, 35), tinggi: tinggiPenuh);
+      expect(find.text('Mulai dalam 1:00:00'), findsOneWidget);
+      expect(find.text('Penalaran Umum, Fase 1'), findsNothing);
+      expect(_tombol('Absen'), findsNothing);
+      expect(find.text('Belum ada pertemuan lain yang dijadwalkan.'), findsOneWidget);
+    });
+
+    testWidgets('semua kelas selesai dan sudah diabsen: kartu utama menyebut semuanya selesai', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [pu], absen: [sudahPu]);
+      await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 3, 35), tinggi: tinggiPenuh);
+      expect(find.textContaining('Semua pertemuan kelasmu sudah selesai.'), findsOneWidget);
+      expect(_tombol('Absen'), findsNothing);
+    });
+
+    testWidgets('abstrak yang sudah diterima: kelas yang absennya dibuka lagi tidak mengajak absen', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [pu, ppuMulai(DateTime.utc(2027, 3, 2, 4, 35))], absen: const [], abstrak: [_abstrak('A_pu_1', StatusAbstrak.diterima, poin: 5)], slot: const []);
+      await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 3, 35), tinggi: tinggiPenuh);
+      expect(find.text('Mulai dalam 1:00:00'), findsOneWidget);
+      expect(find.text('Penalaran Umum, Fase 1'), findsNothing);
+      expect(_tombol('Absen'), findsNothing);
+    });
+
+    testWidgets('abstrak yang sudah diterima dan kelasnya dijadwalkan lagi: keterangannya menyebut abstrak', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [pu], absen: const [], abstrak: [_abstrak('A_pu_1', StatusAbstrak.diterima, poin: 5)]);
+      await pasangBeranda(tester, repo: repo, sekarang: tengahKelas);
+      expect(find.text(teksAbstrak), findsOneWidget);
+      expect(_tombol('Absen'), findsNothing);
+      expect(_tombol('Buka Google Meet'), findsOneWidget);
+    });
+
+    testWidgets('abstrak yang diajukan atau ditolak: tombol Absen tetap ada', (tester) async {
+      for (final status in [StatusAbstrak.diajukan, StatusAbstrak.ditolak]) {
+        final repo = FakeRepoBimbel();
+        isiBeranda(repo, pertemuan: [pu], absen: const [], abstrak: [_abstrak('A_pu_1', status)]);
+        await pasangBeranda(tester, repo: repo, sekarang: DateTime.utc(2027, 3, 2, 3, 35), tinggi: tinggiPenuh);
+        expect(_tombol('Absen'), findsOneWidget, reason: status.name);
+        expect(find.text(teksAbstrak), findsNothing);
+      }
+    });
+
+    testWidgets('judul kartu utama mengikuti keadaannya', (tester) async {
+      for (final (sekarang, judul) in [
+        (sekarangUji, 'Pertemuan berikutnya'),
+        (tengahKelas, 'Pertemuan sekarang'),
+        (DateTime.utc(2027, 3, 2, 3, 35), 'Absen masih dibuka'),
+      ]) {
+        final repo = FakeRepoBimbel();
+        isiBeranda(repo, pertemuan: [pu], absen: const []);
+        await pasangBeranda(tester, repo: repo, sekarang: sekarang);
+        for (final j in ['Pertemuan berikutnya', 'Pertemuan sekarang', 'Absen masih dibuka']) {
+          expect(find.text(j), j == judul ? findsOneWidget : findsNothing, reason: '$j pada $sekarang');
+        }
+      }
+    });
   });
 
   testWidgets('kelas lain: Ikut kelas ini, Absen, dan keterangan lintas kelas', (tester) async {
@@ -248,7 +427,7 @@ void main() {
     expect(find.text('30'), findsWidgets);
     // Rani dan Dito sama-sama 30 poin di belakang Ayu (50): peringkat 2, seri.
     expect(find.text('2'), findsWidgets);
-    expect(find.text('dari 4 peserta'), findsOneWidget);
+    expect(find.text('dari 4 peserta di papan'), findsOneWidget);
     // Kelas A (60 poin) di belakang kelas B (70 poin). Klasemen lengkap hanya di halaman Peringkat.
     expect(find.text('Urutan kelas A'), findsOneWidget);
     expect(find.text('dari 2 kelas · 60 poin'), findsOneWidget);
@@ -263,13 +442,13 @@ void main() {
     isiBeranda(repo, peringkat: banyak);
     await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
     expect(find.text('300+'), findsOneWidget);
-    expect(find.text('dari 300+ peserta'), findsOneWidget);
+    expect(find.text('dari 300+ peserta di papan'), findsOneWidget);
     expect(find.text('Dihitung dari 300 skor teratas.'), findsOneWidget);
     // Segarkan: nilai baru diambil.
     repo.isiPeringkat(idProgramContoh, [skorUji('u1', 'Ayu P.', 'B', 50), skorUji(uidPesertaContoh, 'Rani C.', 'A', 60)]);
     await ketuk(tester, find.byTooltip('Segarkan peringkat'));
     expect(find.text('300+'), findsNothing);
-    expect(find.text('dari 2 peserta'), findsOneWidget);
+    expect(find.text('dari 2 peserta di papan'), findsOneWidget);
   });
 
   group('peringkat dipakai lagi selama 5 menit (A-215)', () {
@@ -297,7 +476,7 @@ void main() {
     testWidgets('kembali ke beranda tidak membaca ulang semua skor; sesudah 5 menit dibaca lagi', (tester) async {
       final (repo, pergiLaluKembali) = await buka(tester);
       await pergiLaluKembali();
-      expect(find.text('dari 4 peserta'), findsOneWidget);
+      expect(find.text('dari 4 peserta di papan'), findsOneWidget);
       expect(dibaca(repo), 1);
       await tester.pump(const Duration(minutes: 5));
       expect(dibaca(repo), 1, reason: 'selama beranda terbuka tidak dibaca ulang sendiri');
@@ -311,7 +490,7 @@ void main() {
       await ketuk(tester, find.byTooltip('Segarkan peringkat'));
       expect(dibaca(repo), 2);
       await pergiLaluKembali();
-      expect(find.text('dari 2 peserta'), findsOneWidget);
+      expect(find.text('dari 2 peserta di papan'), findsOneWidget);
       expect(dibaca(repo), 2);
     });
 
@@ -342,7 +521,7 @@ void main() {
       expect(find.text(GalatBimbel.pesanTakTerjangkau), findsOneWidget);
       repo.isiPeringkat(idProgramContoh, [skorUji(uidPesertaContoh, 'Rani C.', 'A', 60)]);
       await pergiLaluKembali();
-      expect(find.text('dari 1 peserta'), findsOneWidget);
+      expect(find.text('dari 1 peserta di papan'), findsOneWidget);
     });
   });
 
@@ -380,15 +559,72 @@ void main() {
     expect(router.state.uri.path, '/peringkat');
   });
 
+  testWidgets('lencana abstrak dihitung dari abstrak yang diterima, juga bila poinnya 0 (A-199)', (tester) async {
+    for (final (status, diraih) in [(StatusAbstrak.diterima, 5), (StatusAbstrak.diajukan, 4), (StatusAbstrak.ditolak, 4)]) {
+      final repo = FakeRepoBimbel();
+      // Poin abstrak program diatur 0: skornya tidak bertambah walau abstraknya diterima.
+      isiBeranda(repo, abstrak: [_abstrak('A_pbm_1', status)]);
+      await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      expect(find.text('$diraih dari 7 lencana diraih.'), findsOneWidget, reason: status.name);
+    }
+  });
+
+  testWidgets('lencana: abstrak yang gagal dimuat tampil sebagai galat dengan Coba lagi, bukan hitungan yang kurang (A-199)', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo);
+    repo.gagal(KunciRepo.abstrakSaya(idProgramContoh, uidPesertaContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    expect(find.textContaining('lencana diraih'), findsNothing);
+    // Lencana dan Poin terbaru sama-sama membutuhkannya; bagian lain tetap tampil.
+    expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNWidgets(2));
+    expect(find.text('Coba lagi'), findsNWidgets(2));
+    expect(find.text('Poin kamu'), findsOneWidget);
+    repo.isiAbstrakSaya(idProgramContoh, uidPesertaContoh, const []);
+    await tester.pumpAndSettle();
+    expect(find.text('4 dari 7 lencana diraih.'), findsOneWidget);
+    expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+  });
+
   testWidgets('tim pengajar kelas sendiri: tentor dan fasilitator, dan yang belum ditentukan', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo);
     await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
     expect(find.textContaining('Budi Contoh'), findsOneWidget);
     expect(find.textContaining('Citra Contoh'), findsOneWidget);
-    expect(find.textContaining('belum ditentukan'), findsWidgets);
+    // Slot PPU belum punya siapa pun: satu baris di akhir, bukan "Tentor: belum ditentukan" dan "Fasilitator: belum ditentukan".
+    expect(find.text('Belum ditentukan: PPU.'), findsOneWidget);
+    expect(find.textContaining('belum ditentukan'), findsNothing);
     // Slot kelas B tidak tampil.
     expect(find.textContaining('Dewi Lain'), findsNothing);
+  });
+
+  testWidgets('tim pengajar menurut urutan mapel program, dan mapel yang kosong digabung di baris terakhir (A-199)', (tester) async {
+    final repo = FakeRepoBimbel();
+    const orang = Orang(uid: 't1', nama: 'Budi Contoh');
+    // Urutan dokumen menurut kode slot, seperti dari Firestore.
+    isiBeranda(repo, slot: const [
+      Slot(id: 'A_lbe', kelas: 'A', mapel: 'lbe', tentor: [orang], tentorUid: ['t1']),
+      Slot(id: 'A_pbm', kelas: 'A', mapel: 'pbm'),
+      Slot(id: 'A_pk', kelas: 'A', mapel: 'pk', fasilitator: [Orang(uid: 'f1', nama: 'Citra Contoh')], fasilitatorUid: ['f1']),
+      Slot(id: 'A_ppu', kelas: 'A', mapel: 'ppu'),
+      Slot(id: 'A_pu', kelas: 'A', mapel: 'pu', tentor: [orang], tentorUid: ['t1']),
+    ]);
+    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    final awal = tester.getTopLeft(find.text('Tim pengajar kelas A')).dy;
+    double baris(String teks) => [for (final e in find.text(teks).evaluate()) tester.getTopLeft(find.byWidget(e.widget)).dy].firstWhere((y) => y > awal);
+    final urutan = [baris('Penalaran Umum'), baris('Pengetahuan Kuantitatif'), baris('Literasi dalam Bahasa Inggris'), baris('Belum ditentukan: PPU, PBM.')];
+    expect(urutan, orderedEquals([...urutan]..sort()));
+    // Yang baru punya salah satunya tetap satu bagian dengan keterangan untuk yang kosong.
+    expect(find.textContaining('Tentor: belum ditentukan'), findsOneWidget);
+    expect(find.textContaining('Fasilitator: belum ditentukan'), findsNWidgets(2));
+  });
+
+  testWidgets('tim pengajar: semua slot masih kosong ditulis belum diumumkan (A-199)', (tester) async {
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo, slot: const [Slot(id: 'A_pu', kelas: 'A', mapel: 'pu'), Slot(id: 'A_ppu', kelas: 'A', mapel: 'ppu')]);
+    await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+    expect(find.text('Tim pengajar kelasmu belum diumumkan.'), findsOneWidget);
+    expect(find.textContaining('elum ditentukan'), findsNothing);
   });
 
   testWidgets('tim pengajar kosong', (tester) async {
@@ -511,6 +747,128 @@ void main() {
     await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: program), tinggi: tinggiPenuh);
     await ketuk(tester, find.text('Panduan program'));
     expect(find.text('Panitia belum menulis panduan untuk peserta.'), findsOneWidget);
+  });
+
+  group('panduan di atas sampai kelas pertama selesai (A-199)', () {
+    const keterangan = 'Baca sebelum kelas pertamamu.';
+    for (final lebar in [390.0, 1280.0]) {
+      testWidgets('lebar ${lebar.toInt()}', (tester) async {
+        double y(String teks) => tester.getTopLeft(find.text(teks)).dy;
+        // PU kelas A, kelas pertamanya, 2 Maret 09.00 sampai 10.30 WIB.
+        for (final (sekarang, diAtas) in [(sekarangUji, true), (DateTime.utc(2027, 3, 2, 3, 29), true), (DateTime.utc(2027, 3, 2, 3, 30), false)]) {
+          final repo = FakeRepoBimbel();
+          isiBeranda(repo);
+          await pasangBeranda(tester, repo: repo, sekarang: sekarang, lebar: lebar, tinggi: tinggiPenuh);
+          expect(find.text('Panduan program'), findsOneWidget, reason: '$sekarang');
+          expect(find.text(keterangan), diAtas ? findsOneWidget : findsNothing, reason: '$sekarang');
+          expect(y('Panduan program'), diAtas ? lessThan(y('Poin dan peringkat')) : greaterThan(y('Cara absen')), reason: '$sekarang');
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+
+    testWidgets('panduan yang kosong tetap di bawah tanpa keterangan', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo);
+      final program = programTimpaUji({
+        'panduan': {'peserta': ' ', 'tentor': '', 'fasilitator': ''},
+      });
+      await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: program), tinggi: tinggiPenuh);
+      expect(find.text(keterangan), findsNothing);
+      expect(tester.getTopLeft(find.text('Panduan program')).dy, greaterThan(tester.getTopLeft(find.text('Cara absen')).dy));
+    });
+  });
+
+  group('kelas yang bisa dikejar (A-199)', () {
+    const judul = 'Kelas yang bisa kamu kejar';
+    // Kelas A pekan lalu 09.00 sampai 10.30 WIB, rekamannya sudah ada; abstraknya bisa dikirim 14 hari sesudah selesai.
+    Pertemuan lewat(String mapel, int hari, {int fase = 1}) => pertemuanHari('A', mapel, fase, hari, linkRekaman: 'https://youtu.be/rekaman$mapel');
+    final empat = [lewat('pu', -7), lewat('ppu', -6), lewat('pbm', -5), lewat('pk', -4)];
+    final pkDitolak = [_abstrak('A_pk_1', StatusAbstrak.ditolak, catatan: 'Ringkasannya terlalu umum.')];
+    Finder di(String teks) => find.descendant(of: find.byType(KartuKejar), matching: find.text(teks));
+
+    testWidgets('abstrak yang ditolak lebih dulu, tiga teratas dengan batas kirimnya, sisanya dibuka di kartu itu juga (A-200)', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: empat, absen: const [], abstrak: pkDitolak);
+      final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      expect(di(judul), findsOneWidget);
+      final urutan = [
+        'Pengetahuan Kuantitatif, Fase 1',
+        'Abstrakmu perlu diperbaiki. Kirim ulang sebelum 12 Mar 2027, 10.30 WIB.',
+        'Penalaran Umum, Fase 1',
+        'Tonton rekamannya, lalu kirim abstrak sebelum 9 Mar 2027, 10.30 WIB.',
+        'Pengetahuan dan Pemahaman Umum, Fase 1',
+        'Tonton rekamannya, lalu kirim abstrak sebelum 10 Mar 2027, 10.30 WIB.',
+        'Tampilkan semua (4)',
+      ];
+      final y = [for (final t in urutan) tester.getTopLeft(di(t)).dy];
+      expect(y, orderedEquals([...y]..sort()));
+      expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsNothing);
+      // Jadwal tidak menandai kelas yang terlewat, jadi sisanya tampil di sini lengkap dengan batas kirimnya.
+      await ketuk(tester, di('Tampilkan semua (4)'));
+      expect(router.state.uri.path, '/beranda');
+      expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsOneWidget);
+      expect(di('Tonton rekamannya, lalu kirim abstrak sebelum 11 Mar 2027, 10.30 WIB.'), findsOneWidget);
+      await ketuk(tester, di('Tampilkan lebih sedikit'));
+      expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsNothing);
+    });
+
+    testWidgets('baris membuka halaman pertemuannya, dan kartunya hilang begitu abstraknya dikirim ulang', (tester) async {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [empat.last], absen: const [], abstrak: pkDitolak);
+      final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      expect(find.textContaining('Tampilkan'), findsNothing);
+      await ketuk(tester, di('Pengetahuan Kuantitatif, Fase 1'));
+      expect(router.state.uri.path, '/pertemuan/$idProgramContoh/A_pk_1');
+      router.pop();
+      await tester.pumpAndSettle();
+      repo.isiAbstrakSaya(idProgramContoh, uidPesertaContoh, [_abstrak('A_pk_1', StatusAbstrak.diajukan)]);
+      await tester.pumpAndSettle();
+      expect(find.text(judul), findsNothing);
+      expect(find.text('Rekaman terbaru'), findsOneWidget);
+    });
+
+    testWidgets('tidak tampil bila tidak ada yang bisa dikejar, dan selama abstraknya belum atau gagal dimuat', (tester) async {
+      for (final (nama, isi) in <(String, void Function(FakeRepoBimbel))>[
+        ('tidak ada yang terlewat', (r) => isiBeranda(r)),
+        ('semuanya sudah diabsen', (r) => isiBeranda(r, pertemuan: [empat.first], absen: [absenUji('pu', 1, 'A')])),
+        ('gagal dimuat', (r) {
+          isiBeranda(r, pertemuan: empat, absen: const []);
+          r.gagal(KunciRepo.abstrakSaya(idProgramContoh, uidPesertaContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+        }),
+      ]) {
+        final repo = FakeRepoBimbel();
+        isi(repo);
+        await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+        expect(find.text(judul), findsNothing, reason: nama);
+      }
+    });
+
+    testWidgets('letaknya: sebelum kelas lain di ponsel, puncak kolom kiri di layar lebar', (tester) async {
+      for (final lebar in [390.0, 1280.0]) {
+        final repo = FakeRepoBimbel();
+        isiBeranda(repo, pertemuan: [...pertemuanLengkap(), lewat('pm', -4)]);
+        await pasangBeranda(tester, repo: repo, lebar: lebar, tinggi: tinggiPenuh);
+        final kartu = tester.getTopLeft(find.text(judul));
+        expect(kartu.dy, greaterThan(tester.getTopLeft(find.text('Pertemuan berikutnya')).dy));
+        expect(kartu.dy, lessThan(tester.getTopLeft(find.text('Kelas lain sedang berlangsung')).dy));
+        if (lebar > 900) expect(kartu.dx, lessThan(tester.getTopLeft(find.text('Poin dan peringkat')).dx));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('muat di semua ukuran layar dan skala teks', (tester) async {
+      for (final (lebar, _) in ukuranLayar) {
+        for (final skala in skalaTeks) {
+          final repo = FakeRepoBimbel();
+          isiBeranda(repo, pertemuan: empat, absen: const [], abstrak: pkDitolak);
+          await pasangBeranda(tester, repo: repo, lebar: lebar, tinggi: tinggiPenuh, skala: skala);
+          await ketuk(tester, di('Tampilkan semua (4)'));
+          expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: '$lebar skala $skala');
+        }
+      }
+    });
   });
 
   testWidgets('tanpa pertemuan sama sekali: pesan kosong tanpa galat', (tester) async {

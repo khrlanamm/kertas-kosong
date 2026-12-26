@@ -131,6 +131,31 @@ void main() {
       expect(find.text('Program ini sudah tidak membuka pendaftaran.'), findsOneWidget);
       expect(find.text('Pendaftaran sudah ditutup.'), findsNWidgets(3));
       expect(find.textContaining('Daftar sebagai'), findsNothing);
+      expect(find.text('Selesai'), findsOneWidget);
+      expect(find.byKey(const ValueKey('spanduk-draf')), findsNothing);
+    });
+
+    testWidgets('draf (dibuka admin): ditandai draf, keadaan peran menurut tanggalnya, dan tombol daftarnya mati (A-199)', (tester) async {
+      // Status admin tidak ada hubungannya dengan pratinjau: tanpa ajakan memperbarui profil di kartu mana pun.
+      final p = await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(timpa: {'status': 'draf'})), pengguna: penggunaLengkap(jenjang: Kontrak.jenjangSma));
+      expect(find.text('Draf. Siswa belum bisa melihat halaman ini.'), findsOneWidget);
+      expect(find.textContaining('Dibuka sampai'), findsNWidgets(3));
+      expect(find.textContaining('sudah ditutup'), findsNothing);
+      expect(find.textContaining('tidak membuka pendaftaran'), findsNothing);
+      expect(find.text('Buka profil'), findsNothing);
+      for (final peran in ['Peserta', 'Tentor', 'Fasilitator']) {
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Daftar sebagai $peran')).onPressed, isNull, reason: peran);
+      }
+      expect(find.byKey(const ValueKey('aksi-bawah-pilih-peran')), findsNothing);
+      await ketuk(tester, find.textContaining('Terbuka untuk siswa kelas 12 dan alumni.', findRichText: true));
+      expect(p.lokasi, '/program/$_pid', reason: 'kartunya tidak bisa ditekan');
+    });
+
+    testWidgets('terbit: tanpa tanda draf atau selesai, dan tombol daftarnya hidup', (tester) async {
+      await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programSemuaJenjang()));
+      expect(find.byKey(const ValueKey('spanduk-draf')), findsNothing);
+      expect(find.text('Selesai'), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Daftar sebagai Peserta')).onPressed, isNotNull);
     });
 
     testWidgets('menunggu: status, Buka beranda, Ubah data hanya di kartu perannya, dan Batalkan pendaftaran', (tester) async {
@@ -161,6 +186,17 @@ void main() {
       expect(find.text('Pendaftaran dibatalkan.'), findsOneWidget);
     });
 
+    for (final (nama, waktu, akhir) in [
+      ('selama dibuka', waktuBuka, 'Kamu bisa mendaftar lagi sampai 20 Feb 2027, 23.59 WIB.'),
+      ('sesudah ditutup', waktuSesudahTutup, 'Pendaftaran sudah ditutup, jadi kamu tidak bisa mendaftar lagi di program ini.'),
+    ]) {
+      testWidgets('dialog batal $nama: menyebut yang ikut terhapus dan apakah bisa mendaftar lagi', (tester) async {
+        await pasangDaftar(tester, lokasi: '/program/$_pid', repo: _repo(programDaftar(), saya: pendaftarStatus('menunggu')), sekarang: waktu);
+        await ketuk(tester, find.text('Batalkan pendaftaran'));
+        expect(find.text('Pendaftaranmu beserta jawaban dan berkas yang sudah kamu kirim akan dihapus. $akhir'), findsOneWidget);
+      });
+    }
+
     testWidgets('Batalkan pendaftaran yang sudah diputuskan: pesan server tampil', (tester) async {
       final fungsi = FakeFungsiBimbel()
         ..aturGalat(Kontrak.callableBatalDaftarProgram, const GalatBimbel(kode: 'failed-precondition', pesan: 'Pendaftaran ini sudah diputuskan panitia. Untuk mundur, buka halaman Data saya.'));
@@ -175,6 +211,37 @@ void main() {
       expect(find.text('Kamu diterima di Kelas A.'), findsOneWidget);
       expect(find.text('Batalkan pendaftaran'), findsNothing);
       expect(find.text('Buka beranda'), findsOneWidget);
+    });
+
+    group('program selesai dan keanggotaannya (A-199)', () {
+      Future<void> pasang(WidgetTester tester, {required Keanggotaan? anggota, String status = 'diterima'}) => pasangDaftar(
+        tester,
+        lokasi: '/program/$_pid',
+        repo: _repo(programDaftar(timpa: {'status': 'selesai'}), saya: pendaftarStatus(status, kelas: status == 'diterima' ? 'A' : null))
+          ..isiKeanggotaan(uidPesertaContoh, anggota),
+      );
+
+      testWidgets('masih menunjuk program ini: Buka beranda', (tester) async {
+        await pasang(tester, anggota: keanggotaanPesertaContoh());
+        expect(find.text('Buka beranda'), findsOneWidget);
+        expect(find.text('Peringkat akhir'), findsNothing);
+      });
+
+      testWidgets('sudah pindah atau hilang: peringkat akhir dan perpustakaan program ini, bukan beranda program lain', (tester) async {
+        for (final anggota in [null, const Keanggotaan(uid: uidPesertaContoh, programId: 'prog-baru')]) {
+          await pasang(tester, anggota: anggota);
+          expect(find.text('Buka beranda'), findsNothing);
+          expect(find.widgetWithText(FilledButton, 'Peringkat akhir'), findsOneWidget);
+          expect(find.widgetWithText(OutlinedButton, 'Perpustakaan'), findsOneWidget);
+        }
+      });
+
+      testWidgets('yang tidak sempat diputuskan: tanpa keduanya', (tester) async {
+        await pasang(tester, anggota: null, status: 'menunggu');
+        expect(find.text('Buka beranda'), findsNothing);
+        expect(find.text('Peringkat akhir'), findsNothing);
+        expect(find.text('Perpustakaan'), findsNothing);
+      });
     });
 
     testWidgets('ditolak: alasan tampil, tanpa tombol beranda, ubah, atau daftar', (tester) async {
@@ -201,6 +268,27 @@ void main() {
       expect(find.text('Tentor'), findsNothing);
       expect(find.text('Struktur program'), findsNothing);
       expect(find.text('Daftar seminar'), findsOneWidget);
+    });
+
+    testWidgets('seminar selesai: berlabel Selesai, tanpa sisa kuota, dan tidak lagi berkata sampai jumpa (A-199)', (tester) async {
+      final s = seminar({'status': 'selesai'});
+      await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s, saya: pendaftarStatus('diterima')));
+      expect(find.text('Selesai'), findsOneWidget);
+      expect(find.text('Seminar ini sudah selesai.'), findsOneWidget);
+      expect(find.textContaining('Sampai jumpa'), findsNothing);
+      expect(find.textContaining('Kuota'), findsNothing);
+      expect(find.text('Daftar seminar'), findsNothing);
+    });
+
+    testWidgets('seminar draf: ditandai draf, sedang dibuka menurut tanggalnya, dan tombolnya mati (A-199)', (tester) async {
+      final s = seminar({'status': 'draf'});
+      await pasangDaftar(tester, lokasi: '/program/${s.id}', repo: _repo(s));
+      expect(find.byKey(const ValueKey('spanduk-draf')), findsOneWidget);
+      expect(find.textContaining('Dibuka sampai'), findsOneWidget);
+      expect(find.text('Kuota 1000 orang, tersisa 997.'), findsOneWidget);
+      expect(find.textContaining('sudah ditutup'), findsNothing);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Daftar seminar')).onPressed, isNull);
+      expect(find.byKey(const ValueKey('aksi-bawah-daftar')), findsNothing);
     });
 
     testWidgets('Daftar seminar membuka formulir seminar', (tester) async {

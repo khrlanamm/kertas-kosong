@@ -190,7 +190,8 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
                   label: const Text('Ubah'),
                 ),
                 if (k.status == StatusKabar.terbit)
-                  OutlinedButton.icon(onPressed: aktif ? _nonaktifkan : null, icon: const Icon(Icons.visibility_off_outlined), label: const Text('Nonaktifkan'))
+                  // Tetap bisa sesudah program selesai: hanya ini cara menarik pesan yang masih terbaca di halaman Kabar.
+                  OutlinedButton.icon(onPressed: _sibuk || widget.program.status == StatusProgram.dihapus ? null : _nonaktifkan, icon: const Icon(Icons.visibility_off_outlined), label: const Text('Nonaktifkan'))
                 else
                   FilledButton.icon(
                     key: ValueKey('aktifkan-penerimaan-${widget.peran.nilai}'),

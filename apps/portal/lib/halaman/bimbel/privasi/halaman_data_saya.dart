@@ -297,6 +297,16 @@ class _HalamanDataSayaState extends ConsumerState<HalamanDataSaya> {
                       for (var i = 0; i < lain.length; i++) ...[
                         if (i > 0) const Divider(height: Jarak.s8),
                         IsiPendaftaran(pendaftar: lain[i], program: d.programLain[lain[i].programId], tampilJudul: true),
+                        // Jalan ke peringkat akhir dan perpustakaan bimbel lama. Program yang tidak terbaca tidak punya halaman.
+                        if (d.programLain.containsKey(lain[i].programId))
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              key: ValueKey('buka-program-${lain[i].programId}'),
+                              onPressed: () => context.push(Rute.program(lain[i].programId)),
+                              child: const Text('Buka halaman program'),
+                            ),
+                          ),
                         AksiHapusPendaftaran(
                           key: ValueKey('hapus-pendaftaran-${lain[i].programId}'),
                           pendaftar: lain[i],

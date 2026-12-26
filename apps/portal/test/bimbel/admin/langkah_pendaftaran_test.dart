@@ -120,11 +120,29 @@ void main() {
     expect(y, inInclusiveRange(0, 844), reason: 'daftar galat digulir ke layar');
   });
 
+  testWidgets('di bawah editor panduan tertulis tempat panduannya tampil, menurut perannya (A-199)', (tester) async {
+    await _pasang(tester, programUbah());
+    const letak = {
+      'peserta': 'Tampil di halaman program dan di beranda peserta: di atas sampai pertemuan pertamanya selesai, sesudah itu di bawah.',
+      'tentor': 'Tampil di halaman program dan di bagian bawah beranda tentor.',
+      'fasilitator': 'Tampil di halaman program dan di bagian atas beranda fasilitator.',
+    };
+    for (final peran in letak.keys) {
+      await _bukaTab(tester, peran);
+      for (final e in letak.entries) {
+        expect(find.text(e.value), e.key == peran ? findsOneWidget : findsNothing, reason: '${e.key} di tab $peran');
+      }
+      final kolom = find.widgetWithText(TextField, 'Panduan $peran');
+      expect(tester.getTopLeft(find.text(letak[peran]!)).dy, greaterThan(tester.getBottomLeft(kolom).dy));
+    }
+  });
+
   testWidgets('seminar: hanya kartu peserta, tanpa panduan, kuota boleh lebih dari 300', (tester) async {
     final r = await _pasang(tester, programSeminar());
     expect(find.text('Pendaftaran Peserta'), findsOneWidget);
     expect(find.text('Pendaftaran Tentor'), findsNothing);
     expect(find.textContaining('Panduan peserta'), findsNothing);
+    expect(find.textContaining('Tampil di halaman program'), findsNothing);
     expect(tester.widget<TextField>(_kolom('Kuota peserta')).controller!.text, '1000');
     await isi(tester, _kolom('Kuota peserta'), '1200');
     await ketuk(tester, find.byKey(const ValueKey('jenjang-peserta-sma')));

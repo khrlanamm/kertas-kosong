@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/kontrak.dart';
 import '../../../data/bimbel/model_kelas.dart';
+import '../../../layanan/batas_tulis.dart' show tungguTulis;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../layanan/bimbel/tulis_materi.dart';
 import '../../../tema.dart';
@@ -14,6 +15,7 @@ import '../../../util/bimbel/validasi.dart' show hitungKarakterTeks;
 import '../../../util/waktu.dart' show formatAngka;
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
+import '../../../widget/spanduk_tertunda.dart';
 import '../../../widget/umum.dart' show IsiDialogBergulir;
 import 'providers_tentor.dart';
 
@@ -80,6 +82,9 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
   late final TextEditingController _isi;
   BerkasPilihan? _berkas;
   bool _sibuk = false;
+
+  /// Simpanannya menunggu koneksi. Formulirnya tetap terkunci ([_sibuk]), tetapi boleh ditutup.
+  bool _tertunda = false;
   bool _dicoba = false;
   bool _pratinjau = false;
   double? _kemajuan;
@@ -121,15 +126,16 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
     super.dispose();
   }
 
-  /// Ada ketikan yang hilang bila dialog ditutup.
+  /// Ada ketikan yang hilang bila dialog ditutup. Yang tertunda tidak hilang: terkirim sendiri.
   bool get _berubah =>
-      _judul.text != (widget.ubah?.judul ?? '') ||
-      _berkas != null ||
-      switch (widget.mode) {
-        ModeMateri.tautan => _isi.text != (widget.ubah?.url ?? ''),
-        ModeMateri.catatan => _isi.text != (widget.ubah?.teks ?? ''),
-        ModeMateri.berkas => false,
-      };
+      !_tertunda &&
+      (_judul.text != (widget.ubah?.judul ?? '') ||
+          _berkas != null ||
+          switch (widget.mode) {
+            ModeMateri.tautan => _isi.text != (widget.ubah?.url ?? ''),
+            ModeMateri.catatan => _isi.text != (widget.ubah?.teks ?? ''),
+            ModeMateri.berkas => false,
+          });
 
   Future<void> _batal() async {
     if (_berubah && !await tanyaBuangIsian()) return;
@@ -167,6 +173,42 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
     }
   }
 
+  Future<void> _tulis(List<int> terpakai, TokenBatal token) {
+    final tulis = ref.read(tulisMateriProvider);
+    if (widget.ubah case final lama?) return tulis.ubah(widget.programId, lama, judul: _judul.text, url: _isi.text, teks: _isi.text);
+    return switch (widget.mode) {
+      ModeMateri.tautan => tulis.tambahTautan(
+        programId: widget.programId,
+        pertemuanId: widget.pertemuanId,
+        uid: widget.uid,
+        terpakai: terpakai,
+        judul: _judul.text,
+        url: _isi.text,
+      ),
+      ModeMateri.catatan => tulis.tambahCatatan(
+        programId: widget.programId,
+        pertemuanId: widget.pertemuanId,
+        uid: widget.uid,
+        terpakai: terpakai,
+        judul: _judul.text,
+        teks: _isi.text,
+      ),
+      ModeMateri.berkas => tulis.tambahBerkas(
+        programId: widget.programId,
+        pertemuanId: widget.pertemuanId,
+        uid: widget.uid,
+        terpakai: terpakai,
+        judul: _judul.text,
+        namaBerkas: _berkas!.nama,
+        data: _berkas!.data!,
+        kemajuan: (p) {
+          if (mounted) setState(() => _kemajuan = p);
+        },
+        batal: token,
+      ),
+    };
+  }
+
   Future<void> _simpan() async {
     setState(() {
       _dicoba = true;
@@ -174,7 +216,6 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
     });
     // Pesannya tampil di bawah kolomnya masing-masing, dan di atas tombol.
     if ((_salahJudul ?? _salahIsi) != null) return;
-    final tulis = ref.read(tulisMateriProvider);
     final terpakai = [for (final m in ref.read(materiTentorProvider(_kunci)).value ?? const <Materi>[]) ?m.nomor];
     final token = TokenBatal();
     setState(() {
@@ -184,55 +225,26 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
       _token = token;
     });
     try {
-      final lama = widget.ubah;
-      if (lama != null) {
-        await tulis.ubah(widget.programId, lama, judul: _judul.text, url: _isi.text, teks: _isi.text);
-      } else {
-        switch (widget.mode) {
-          case ModeMateri.tautan:
-            await tulis.tambahTautan(
-              programId: widget.programId,
-              pertemuanId: widget.pertemuanId,
-              uid: widget.uid,
-              terpakai: terpakai,
-              judul: _judul.text,
-              url: _isi.text,
-            );
-          case ModeMateri.catatan:
-            await tulis.tambahCatatan(
-              programId: widget.programId,
-              pertemuanId: widget.pertemuanId,
-              uid: widget.uid,
-              terpakai: terpakai,
-              judul: _judul.text,
-              teks: _isi.text,
-            );
-          case ModeMateri.berkas:
-            await tulis.tambahBerkas(
-              programId: widget.programId,
-              pertemuanId: widget.pertemuanId,
-              uid: widget.uid,
-              terpakai: terpakai,
-              judul: _judul.text,
-              namaBerkas: _berkas!.nama,
-              data: _berkas!.data!,
-              kemajuan: (p) {
-                if (mounted) setState(() => _kemajuan = p);
-              },
-              batal: token,
-            );
-        }
-      }
+      await tungguTulis(
+        () => _tulis(terpakai, token),
+        tertunda: () {
+          if (!mounted) return;
+          setState(() => _tertunda = true);
+          _lapor();
+        },
+        disampaikan: () => mounted,
+      );
       _tutup(true);
     } catch (e) {
       if (!mounted) return;
       final g = GalatBimbel.dari(e);
       setState(() {
-        _sibuk = false;
+        _sibuk = _tertunda = false;
         _kemajuan = null;
         _token = null;
         _galat = g.kode == 'canceled' ? 'Unggahan dibatalkan. Kamu bisa mencobanya lagi.' : g.pesan;
       });
+      _lapor();
     }
   }
 
@@ -245,7 +257,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
     final galat = _galat ?? (tampilSalah && (_salahJudul ?? _salahIsi) != null ? 'Periksa lagi isian yang ditandai.' : null);
     final rapat = widget.mode == ModeMateri.catatan && _isi.text.isNotEmpty && !bukanTautanRapat(_isi.text);
     return PopScope(
-      canPop: !_sibuk && !_berubah,
+      canPop: _tertunda || (!_sibuk && !_berubah),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_sibuk) unawaited(_batal());
       },
@@ -342,7 +354,7 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
                 // Berkas yang salah langsung ditandai saat dipilih, tidak menunggu tombol Unggah.
                 if (_salahIsi != null && (tampilSalah || _berkas != null))
                   Semantics(liveRegion: true, child: Text(_salahIsi!, style: tema.bodySmall?.copyWith(color: Warna.salah))),
-                if (_sibuk) ...[
+                if (_sibuk && !_tertunda) ...[
                   const SizedBox(height: Jarak.s3),
                   Semantics(
                     label: 'Kemajuan unggahan',
@@ -358,12 +370,16 @@ class _FormMateriState extends ConsumerState<FormMateri> with LaporIsianDialog {
                 ],
               ],
               if (_mengubah && widget.mode == ModeMateri.berkas) Text('Berkas tidak bisa diganti. Hapus materi ini lalu unggah berkas baru bila perlu.', style: tema.bodySmall),
+              if (_tertunda) ...[
+                const SizedBox(height: Jarak.s3),
+                const SpandukTertunda('Materi ini'),
+              ],
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
-          if (_sibuk && widget.mode != ModeMateri.berkas)
+          TextButton(onPressed: _sibuk && !_tertunda ? null : _batal, child: Text(_tertunda ? 'Tutup' : 'Batal')),
+          if (_sibuk && !_tertunda && widget.mode != ModeMateri.berkas)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: Jarak.s2),
               child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: 'Menyimpan')),

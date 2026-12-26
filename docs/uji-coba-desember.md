@@ -100,7 +100,7 @@ Negatif:
 - Berkas PDF lebih dari 2 MB ditolak saat dipilih.
 - Mendaftar sebelum **Buka** atau sesudah **Tutup**: "Pendaftaran peserta belum dibuka." dan "Pendaftaran peserta sudah ditutup."
 - Mengirim tanpa mencentang persetujuan atau tanpa jawaban wajib: formulir menolak, menggulir ke isian pertama yang salah, dan menulis daftarnya di atas tombol kirim. Mengetuk satu baris daftar itu membawa ke isiannya. Sebelum tombol kirim ditekan, isian yang masih kosong tidak ditandai merah.
-- Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: berhasil, dan bisa mendaftar lagi.
+- Peserta menekan **Batalkan pendaftaran** saat masih Menunggu: dialognya menyebut bahwa jawaban dan berkasnya ikut terhapus, dan sampai kapan ia bisa mendaftar lagi. Setelah **Ya, batalkan**: berhasil, dan bisa mendaftar lagi.
 
 Centang:
 
@@ -147,13 +147,15 @@ Langkah:
 2. Langkah **Penempatan**: tekan **Saran penempatan** atau pilih manual (tentor di kelas A mapel PU, fasilitator mapel PU), lalu **Simpan penempatan**.
 3. Masuk sebagai tiap peran dan buka `/beranda`: peserta melihat kelasnya, tentor melihat "Slot mengajarmu", fasilitator melihat "Beranda fasilitator".
 4. Admin menekan **Tolak** pada fasilitator yang sudah ditempatkan, lalu cek langkah **Penempatan**: slotnya kosong lagi. Terima kembali dan tempatkan lagi.
-5. Uji kuota: turunkan kuota peserta sama dengan jumlah pendaftar, lalu minta akun lain mendaftar dan satu pendaftar lama menekan **Ubah data**.
-6. Uji "ditolak lengket": **Tolak** satu peserta, biarkan akun itu mendaftar ulang. Lalu admin menekan **Hapus pendaftar** (ketik HAPUS) dan akun itu mendaftar ulang.
+5. Uji catatan: sebelum memutuskan satu pendaftar peserta, admin mengisi **Catatan untuk pendaftar** dan menyimpannya. Lalu terima pendaftar itu tanpa kelas, buka berandanya, dan baru tempatkan di kelas.
+6. Uji kuota: turunkan kuota peserta sama dengan jumlah pendaftar, lalu minta akun lain mendaftar dan satu pendaftar lama menekan **Ubah data**.
+7. Uji "ditolak lengket": **Tolak** satu peserta, biarkan akun itu mendaftar ulang. Lalu admin menekan **Hapus pendaftar** (ketik HAPUS) dan akun itu mendaftar ulang.
 
 Hasil yang diharapkan:
 
 - Peserta berkelas melihat kelasnya; tentor dan fasilitator melihat slotnya.
 - Menolak orang yang sudah ditempatkan mengeluarkannya dari slot dan dari akses kelas.
+- Catatan panitia tampil di beranda pendaftar tanpa memuat ulang, dan **Ubah data** ada di bawahnya. Sesudah diterima tanpa kelas, berandanya menulis "Kamu diterima!" dengan catatan yang sama; begitu kelasnya terisi, beranda lengkap tampil.
 - Kuota penuh menolak pendaftar baru dengan "Kuota pendaftaran sudah penuh." Pendaftar lama tetap bisa menyimpan perubahannya.
 - Peserta yang ditolak mendapat "Pendaftaranmu di program ini tidak diterima." saat mendaftar ulang; setelah **Hapus pendaftar** ia bisa mendaftar lagi.
 - Bagian "Kesiapan program" mengurangi peringatan seiring penempatan selesai.
@@ -226,14 +228,14 @@ Langkah dan hasil:
 | Kamera ponsel, sudah login | Peserta memindai QR dengan kamera bawaan ponsel | Halaman absen terbuka dan langsung mengirim: "Absen berhasil", poin bertambah sebanyak poin hadir, dan peringkat tampil. Memindai lagi menghasilkan "Kamu sudah absen". |
 | Belum login | Buka tautan QR di peramban baru tanpa sesi login | Diarahkan ke halaman masuk dengan kalimat "Masuk untuk absen.", bukan di mode membuat akun. Setelah masuk, kembali ke halaman absen dan absen terkirim otomatis. |
 | Browser dalam aplikasi | Kirim tautan absen ke diri sendiri lewat Instagram atau WhatsApp, lalu buka di dalam aplikasi | Muncul peringatan "Buka di Chrome atau Safari bila gagal masuk". Setelah tautan disalin dan dibuka di Chrome atau Safari, absen berhasil. |
-| Kode 6 digit | Peserta membuka tombol **Absen** di berandanya (atau `/absen`), memilih pertemuan, dan mengetik kode dengan spasi atau strip | Absen berhasil. |
+| Kode 6 digit | Peserta membuka tombol **Absen** di berandanya (atau `/absen`), memilih pertemuan, dan mengetik kode dengan spasi atau strip | Absen berhasil. Di berandanya tombol **Absen** pertemuan itu berganti menjadi "Kamu sudah absen" beserta waktunya. |
 | Kode kedaluwarsa | Simpan tangkapan layar kode, tunggu lebih dari 2 menit, lalu pindai atau ketik | "Kode tidak valid atau sudah kedaluwarsa." |
 | Absen ditutup | Fasilitator menekan **Tutup absen**; peserta lain mencoba | "Absen belum dibuka atau sudah ditutup." Setelah **Buka absen lagi**, peserta lain bisa absen. |
 | Lintas kelas | Peserta kelas A memindai pertemuan kelas B | Berhasil, ditandai "lintas kelas", poin sebesar poin hadir ditambah tambahan lintas kelas, dan lencana Lintas kelas terbuka. |
-| Kunci percobaan | Ketik 5 kode 6 digit yang salah berturut-turut | "Terlalu banyak percobaan. Coba lagi dalam 5 menit." Kode yang benar pun ditolak selama kunci. Admin menekan **Reset kunci percobaan** di langkah **Pemantauan**, dan peserta bisa absen lagi. |
+| Kunci percobaan | Ketik 5 kode 6 digit yang salah berturut-turut | "Terlalu banyak percobaan. Coba lagi dalam 5 menit." Kode yang benar pun ditolak selama kunci. Admin menekan **Reset kunci percobaan** di langkah **Pemantauan**, dan peserta bisa langsung menekan **Kirim** lagi tanpa menunggu hitung mundurnya. |
 | Fasilitator berhalangan | Tutup absennya. Admin membuka baris pertemuan itu di langkah **Pemantauan**, menekan **Buka layar QR**, lalu **Buka absen lagi** | Absen terbuka dari akun admin dan peserta bisa memindai. Sepulang dari layar QR, hitungan hadir di barisnya terbaru. |
 | Kunci menetap | Ulangi 5 tebakan salah sebanyak tiga kali pada satu pembukaan, menunggu tiap jeda kunci 5 menit (sekitar 10 menit) | "Terlalu banyak percobaan. Minta fasilitator membuka ulang absen." Fasilitator menekan **Putar ulang kode**, dan peserta bisa absen lagi. |
-| Bukan peserta | Akun tentor atau fasilitator, atau akun tanpa kelas, mencoba absen | "Hanya peserta program ini yang bisa absen." dan "Kelasmu belum ditentukan panitia." |
+| Bukan peserta | Akun tentor atau fasilitator membuka `/absen`; akun peserta tanpa kelas mengirim kode | Tentor dan fasilitator langsung membaca "Absen hanya untuk peserta", tanpa kolom kode. Peserta tanpa kelas membaca "Kelasmu belum ditentukan panitia." |
 | Disiapkan lebih awal | Fasilitator membuka layar QR pertemuan yang mulai sekitar 65 menit lagi, lalu membiarkannya terbuka tanpa disentuh | **Buka absen** dan **Tambah hadir manual** mati, dengan kalimat mulai kapan bisa dipakai. **Buka absen** menyala sendiri 60 menit sebelum kelas, dan **Tambah hadir manual** saat kelas dimulai. |
 | Mode layar bersama | Fasilitator menekan **Mode layar bersama** dan berbagi layar di Meet. Ulangi di laptop yang tersambung ke proyektor, tekan F11 (di Mac: Control + Command + F), lalu minta seorang peserta memindai dari kursi paling belakang | Layar hanya menampilkan QR dan kode, tanpa daftar hadir dan tombol. Di laptop kodenya ada di samping QR, keduanya terlihat tanpa menggulir, dan QR membesar sesudah F11. Kembali di browser atau ponsel hanya menutup mode ini; layar QR tetap terbuka. |
 | Sambungan putus | Selama absen dibuka, matikan Wi-Fi laptop fasilitator, biarkan sekitar 8 menit, lalu nyalakan lagi | Paling lama sekitar 3 menit kemudian tampil "Kode baru belum bisa diambil." dengan jam berlakunya, dan peserta masih bisa absen dengan kode yang tampil. Sesudah jam itu QR diganti "Kode belum bisa dimuat." dan **Coba lagi**. Begitu tersambung, QR dan daftar hadir kembali sendiri. |
@@ -341,11 +343,11 @@ Langkah:
 1. Pilih pertemuan yang sudah selesai (sebelum hari ini) dan pasang rekamannya lewat **Pasang rekaman**.
 2. Peserta yang tidak hadir di pertemuan itu membuka halamannya: bagian "Tidak sempat hadir? Kirim abstrak". Isi ringkasan (paling sedikit 100 karakter) dan tekan **Kirim abstrak**.
 3. Fasilitator membuka layar QR pertemuan itu, bagian **Abstrak menunggu tinjauan**, lalu menekan **Terima**.
-4. Uji **Tolak** dengan catatan pada abstrak lain, lalu peserta menekan **Perbaiki dan kirim ulang**.
+4. Uji **Tolak** dengan catatan pada abstrak lain. Peserta membuka berandanya, mengetuk pertemuan itu di kartu **Kelas yang bisa kamu kejar**, lalu menekan **Perbaiki dan kirim ulang**.
 
 Hasil yang diharapkan:
 
-- Setelah diterima, status peserta menjadi "Diterima, +5 poin" dan total poin bertambah 5. Abstrak yang ditolak bisa diperbaiki dan dikirim ulang.
+- Setelah diterima, status peserta menjadi "Diterima, +5 poin" dan total poin bertambah 5. Abstrak yang ditolak bisa diperbaiki dan dikirim ulang, dan pertemuannya hilang dari kartu di beranda selama menunggu tinjauan lagi.
 - Negatif: ringkasan di bawah 100 karakter ditolak; peserta yang hadir di pertemuan itu tidak ditawari abstrak; sesudah masa abstrak lewat tombol kirim hilang ("Batas waktu mengubah abstrak sudah lewat."). Untuk menguji batas waktu, ubah **Masa abstrak (hari)** menjadi 1 pada program uji dan pakai pertemuan yang selesai lebih dari sehari lalu.
 
 Centang:
@@ -556,6 +558,11 @@ Lakukan di perangkat sungguhan dengan akun peserta dan fasilitator:
 - [ ] Ponsel, seminar uji dengan absen dibuka dan pendaftaran sudah ditutup: tekan **Daftar seminar** lalu segera nyalakan mode pesawat. Sesudah tersambung lagi, layarnya menawarkan **Absen sekarang** bila pendaftarannya tersimpan, atau formulirnya masih terisi dan bisa dikirim lagi
 - [ ] Buka Profil di dua perangkat dengan akun yang sama. Ganti nomor WhatsApp di perangkat pertama dan simpan, lalu ganti alamat di perangkat kedua dan simpan: nomor yang baru tetap tersimpan
 - [ ] TalkBack atau VoiceOver menyala: nama dan isi dialog terbaca, dan satu ketukan pada nomor di halaman pembahasan menggulir ke soalnya
+- [ ] Ponsel, tryout uji: buat soal dengan pecahan yang panjang, tabel berisi kalimat, dan pilihan `- 5`, `> 5`, serta `$\frac{1}{4}$`. Rumusnya terlipat atau mengecil di dalam layar, semua kolom tabel terlihat, tanda pada pilihan tampil apa adanya, dan pembaca layar membaca pecahannya "1 per 4"
+- [ ] Laptop, tryout uji sedang dikerjakan: matikan jaringan, pilih satu jawaban, lalu muat ulang tabnya: browser bertanya dulu. Sesudah tersambung lagi dan jawabannya tersimpan, muat ulang tidak bertanya
+- [ ] Ponsel, tryout uji dengan pengawasan: buka satu soal dan biarkan 2 menit tanpa menyentuh layar. Layarnya tetap menyala, dan tidak ada catatan baru di tab Hasil. Ulangi dengan mode hemat baterai, lalu catat bila layarnya mati
+- [ ] Laptop, akun admin: di editor soal tryout matikan jaringan, tekan **Simpan**, dan tunggu sampai formulirnya terkunci dengan tulisan "Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi." Sesudah tersambung, soalnya tersimpan satu kali dan jumlah soal subtesnya benar
+- [ ] TalkBack atau VoiceOver menyala, di **Soal baru**: isi pilihan A, gulir sampai pratinjau, lalu kembali. Isinya masih ada
 - [ ] Biarkan tab portal terbuka saat rilis berikutnya dipasang, lalu buka lagi tabnya: tampil "Versi baru portal tersedia." Tekan **Nanti**, lalu di tab lain tekan **Muat ulang**: versinya di Profil berganti
 - [ ] Ponsel yang pernah membuka portal lama: setelah rilis, buka portal dan periksa **Versi portal** di Profil sudah versi baru (muat ulang paksa bila masih lama)
 

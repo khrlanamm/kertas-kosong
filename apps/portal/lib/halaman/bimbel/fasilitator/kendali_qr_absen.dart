@@ -95,18 +95,19 @@ mixin KendaliQrAbsen<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final k = keadaan(c, sekarang);
     if (!k.terbuka) return;
     final ms = sekarang.millisecondsSinceEpoch;
-    final gagal = _gagalMs;
-    if (!paksa && gagal != null && ms - gagal < jedaUlangKode.inMilliseconds) return;
+    // Jeda negatif: jam perangkat dimundurkan sesudah pengambilan terakhir. Itu bukan alasan menahan, karena daftar kodenya bisa
+    // tidak berlaku lagi menurut jam itu dan pengambilan berikutnya yang membetulkannya.
+    bool barusan(int? sejak, int jeda) => sejak != null && ms >= sejak && ms - sejak < jeda;
+    if (!paksa && barusan(_gagalMs, jedaUlangKode.inMilliseconds)) return;
     // Sesudah gagal tetap dicoba walau daftarnya masih baru (pengambilan paksa saat kembali ke tab), supaya peringatannya hilang
     // begitu sambungan pulih.
     final alasan = paksa || galatKode != null
         ? AlasanAmbilKode.usang
         : alasanAmbilKode(kode: kodeAbsen, diambilMs: _diambilMs, sekarangMs: ms, bukaKePertemuan: k.bukaKe);
     if (alasan == null) return;
-    final diambil = _diambilMs;
     // Cegah putaran tanpa akhir bila server memberi daftar pendek atau bukaKe yang tidak menyusul.
     if (alasan == AlasanAmbilKode.bukaKeBeda && _bukaKeSudahDiambil == k.bukaKe) return;
-    if ((alasan == AlasanAmbilKode.hampirHabis || alasan == AlasanAmbilKode.usang) && !paksa && diambil != null && ms - diambil < 3000) return;
+    if ((alasan == AlasanAmbilKode.hampirHabis || alasan == AlasanAmbilKode.usang) && !paksa && barusan(_diambilMs, 3000)) return;
     unawaited(ambilKode(k.bukaKe));
   }
 

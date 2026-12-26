@@ -215,9 +215,9 @@ void main() {
       expect(find.text('Klasemen kelas'), findsOneWidget);
       expect(find.text('240 poin'), findsOneWidget);
       expect(find.text('160 poin'), findsOneWidget);
-      expect(find.text('3 peserta'), findsOneWidget);
-      expect(find.text('2 peserta'), findsOneWidget);
-      expect(find.text('Rata-rata 80,0 poin'), findsNWidgets(2));
+      expect(find.text('3 peserta di papan peringkat'), findsOneWidget);
+      expect(find.text('2 peserta di papan peringkat'), findsOneWidget);
+      expect(find.text('Rata-rata 80,0 poin per peserta di papan'), findsNWidgets(2));
       expect(find.text('Memimpin'), findsOneWidget);
       expect(find.text('Kelasmu'), findsOneWidget);
     });
@@ -230,8 +230,8 @@ void main() {
 
     testWidgets('kelas tanpa peserta tetap tampil dengan nol', (tester) async {
       await _pasang(tester, semua: [skorUji('u1', 'Andi Satu', 50)]);
-      expect(find.text('0 peserta'), findsOneWidget);
-      expect(find.text('Rata-rata 0,0 poin'), findsOneWidget);
+      expect(find.text('0 peserta di papan peringkat'), findsOneWidget);
+      expect(find.text('Rata-rata 0,0 poin per peserta di papan'), findsOneWidget);
       expect(find.text('Memimpin'), findsOneWidget);
     });
 
@@ -315,6 +315,37 @@ void main() {
       expect(find.text('Andi S.'), findsOneWidget);
       expect(find.text('Kamu'), findsNothing);
       expect(find.text('Lencanamu'), findsNothing);
+    });
+
+    testWidgets('admin tanpa keanggotaan: yang terbuka program asli yang terbit, dan pilihannya menyebut statusnya (A-200)', (tester) async {
+      ProgramBimbel buat(String id, int hari, {StatusProgram status = StatusProgram.terbit, bool uji = false}) =>
+          ProgramBimbel(id: id, judul: 'Bimbel 2027', status: status, uji: uji, dibuat: DateTime.utc(2026, 12, hari));
+      Future<List<(String, String)>> buka(List<ProgramBimbel> daftar) async {
+        final repo = RepoPengintai();
+        for (final p in daftar) {
+          repo
+            ..isiProgram(p.id, p)
+            ..isiPeringkat(p.id, [skorUji('u-${p.id}', 'Skor ${p.id}', 10)]);
+        }
+        await pasangHalaman(tester, const HalamanPeringkat(), admin: true, repoLain: repo, siapkan: (r) => r.isiProgramAdmin(daftar));
+        final pemilih = tester.widget<DropdownButton<String>>(find.byType(DropdownButton<String>).first);
+        return [
+          for (final o in pemilih.items!) (o.value == pemilih.value ? 'dipilih' : '', (o.child as Text).data!),
+        ];
+      }
+
+      final draf = buat('draf', 20, status: StatusProgram.draf);
+      final uji = buat('uji', 15, uji: true);
+      final asli = buat('asli', 10);
+      final selesai = buat('selesai', 5, status: StatusProgram.selesai);
+      expect(await buka([draf, uji, asli, selesai]), [
+        ('', 'Bimbel 2027 (draf)'),
+        ('', 'Bimbel 2027 (uji coba)'),
+        ('dipilih', 'Bimbel 2027'),
+        ('', 'Bimbel 2027 (selesai)'),
+      ]);
+      expect(find.textContaining('Skor A.'), findsOneWidget);
+      expect((await buka([draf, buat('draf-lama', 1, status: StatusProgram.draf)])).first, ('dipilih', 'Bimbel 2027 (draf)'));
     });
 
     testWidgets('peserta yang masih menunggu tidak punya baris kamu', (tester) async {

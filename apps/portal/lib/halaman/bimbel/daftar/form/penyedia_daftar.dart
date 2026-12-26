@@ -106,19 +106,37 @@ String ringkasanStruktur(ProgramBimbel program) {
   return bagian.join(', ');
 }
 
-/// Program bimbel yang terbit dan masih berjalan, yang terbaru lebih dulu. Program uji coba hanya muncul bagi admin
-/// ([sertakanUji]); penguji membukanya lewat tautan pendaftaran langsung supaya pendaftar asli tidak tersasar ke sana.
-List<ProgramBimbel> programBimbelTerbuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false}) {
-  final hasil = [for (final p in semua) if (p.bimbel && p.terbit && p.aktif(sekarang) && (sertakanUji || !p.uji)) p];
+/// Yang terbaru lebih dulu menurut tanggal dibuat.
+int _terbaru(ProgramBimbel a, ProgramBimbel b) {
   final nol = DateTime.fromMillisecondsSinceEpoch(0);
-  hasil.sort((a, b) => (b.dibuat ?? nol).compareTo(a.dibuat ?? nol));
+  return (b.dibuat ?? nol).compareTo(a.dibuat ?? nol);
+}
+
+/// Program bimbel yang terbit dan masih berjalan: yang didaftar sendiri ([milik], id program) lebih dulu, lalu yang terbaru. Program
+/// uji coba hanya muncul bagi admin ([sertakanUji]) dan orang yang mendaftar di sana; penguji membukanya lewat tautan pendaftaran
+/// langsung supaya pendaftar asli tidak tersasar ke sana.
+List<ProgramBimbel> programBimbelTerbuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false, Set<String> milik = const {}}) {
+  final hasil = [for (final p in semua) if (p.bimbel && p.terbit && p.aktif(sekarang) && (sertakanUji || !p.uji || milik.contains(p.id))) p];
+  hasil.sort((a, b) {
+    final sendiri = milik.contains(a.id);
+    return sendiri == milik.contains(b.id) ? _terbaru(a, b) : (sendiri ? -1 : 1);
+  });
   return hasil;
 }
 
+/// Program bimbel yang sudah berakhir dan pernah diikuti sendiri (pendaftarannya diterima), yang terbaru lebih dulu.
+List<ProgramBimbel> programPernahDiikuti(List<ProgramBimbel> semua, List<Pendaftar> milik, DateTime sekarang) {
+  final diterima = {for (final d in milik) if (d.status == StatusPendaftar.diterima) d.programId};
+  return [for (final p in semua) if (p.bimbel && p.sudahBerakhir(sekarang) && diterima.contains(p.id)) p]..sort(_terbaru);
+}
+
 /// Seminar terbit yang absennya sedang dibuka pada [sekarang], yang absennya paling cepat ditutup lebih dulu. Seminar uji
-/// coba hanya muncul bagi admin ([sertakanUji]).
-List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false}) {
-  final hasil = [for (final p in semua) if (!p.bimbel && p.terbit && p.absenSeminarTerbukaPada(sekarang) && (sertakanUji || !p.uji)) p];
+/// coba hanya muncul bagi admin ([sertakanUji]) dan yang sudah mendaftar di sana ([milik], id program).
+List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false, Set<String> milik = const {}}) {
+  final hasil = [
+    for (final p in semua)
+      if (!p.bimbel && p.terbit && p.absenSeminarTerbukaPada(sekarang) && (sertakanUji || !p.uji || milik.contains(p.id))) p,
+  ];
   hasil.sort((a, b) => a.absenSampai!.compareTo(b.absenSampai!));
   return hasil;
 }
@@ -126,25 +144,27 @@ List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekar
 /// Satu seminar di beranda: programnya, dan status pendaftaran sendiri (null bila belum mendaftar).
 typedef SeminarRumah = ({ProgramBimbel program, StatusPendaftar? status});
 
-/// Seminar untuk beranda (A-171), dari program terbit yang masih berjalan. Yang sudah didaftar selalu ikut, apa pun statusnya
-/// (termasuk seminar uji coba). Yang belum didaftar hanya bila pendaftarannya dibuka, akan dibuka, atau penuh; seminar uji
-/// coba hanya bagi admin ([sertakanUji]). Milik sendiri lebih dulu, lalu yang terbaru.
+/// Seminar untuk beranda (A-171). Dari program terbit yang masih berjalan: yang sudah didaftar selalu ikut, apa pun statusnya
+/// (termasuk seminar uji coba), dan yang belum didaftar hanya bila pendaftarannya dibuka, akan dibuka, atau penuh; seminar uji
+/// coba hanya bagi admin ([sertakanUji]). Seminar yang sudah ditandai selesai ikut hanya bagi pesertanya yang tercatat hadir,
+/// karena sertifikat dan surveinya justru dibuka sesudah acara (A-199). Urutannya: milik sendiri yang masih berjalan, milik sendiri
+/// yang selesai, lalu yang belum didaftar; di tiap kelompok yang terbaru lebih dulu.
 List<SeminarRumah> seminarRumah(List<ProgramBimbel> semua, List<Pendaftar> milik, DateTime sekarang, {bool sertakanUji = false}) {
-  final status = {for (final d in milik) d.programId: d.status};
+  final saya = {for (final d in milik) d.programId: d};
   bool tampil(ProgramBimbel p) {
-    if (p.bimbel || !p.terbit || !p.aktif(sekarang)) return false;
-    if (status.containsKey(p.id)) return true;
+    if (p.bimbel) return false;
+    final d = saya[p.id];
+    if (p.status == StatusProgram.selesai) return d != null && d.status == StatusPendaftar.diterima && d.sudahHadir;
+    if (!p.terbit || !p.aktif(sekarang)) return false;
+    if (d != null) return true;
     if (p.uji && !sertakanUji) return false;
     final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang);
     return keadaan != KeadaanPeran.belumDiatur && keadaan != KeadaanPeran.ditutup;
   }
 
-  final hasil = <SeminarRumah>[for (final p in semua) if (tampil(p)) (program: p, status: status[p.id])];
-  final nol = DateTime.fromMillisecondsSinceEpoch(0);
-  hasil.sort((a, b) {
-    if ((a.status == null) != (b.status == null)) return a.status == null ? 1 : -1;
-    return (b.program.dibuat ?? nol).compareTo(a.program.dibuat ?? nol);
-  });
+  int kelompok(SeminarRumah s) => s.status == null ? 2 : (s.program.status == StatusProgram.selesai ? 1 : 0);
+  final hasil = <SeminarRumah>[for (final p in semua) if (tampil(p)) (program: p, status: saya[p.id]?.status)];
+  hasil.sort((a, b) => kelompok(a) != kelompok(b) ? kelompok(a).compareTo(kelompok(b)) : _terbaru(a.program, b.program));
   return hasil;
 }
 
@@ -156,7 +176,7 @@ final seminarRumahProvider = Provider.autoDispose<KeadaanSeminarRumah>((ref) {
   const kosong = (daftar: <SeminarRumah>[], memuat: false, galat: false);
   final semua = ref.watch(programTerbitBimbelProvider).value;
   // Tanpa seminar tidak perlu membuka pendengar pendaftaran.
-  if (semua == null || !semua.any((p) => !p.bimbel && p.terbit)) return kosong;
+  if (semua == null || !semua.any((p) => !p.bimbel && (p.terbit || p.status == StatusProgram.selesai))) return kosong;
   final milik = ref.watch(pendaftaranKabarSayaProvider);
   if (!milik.hasValue && !milik.hasError) return (daftar: const <SeminarRumah>[], memuat: true, galat: false);
   final sekarang = ref.watch(sekarangMenitProvider);

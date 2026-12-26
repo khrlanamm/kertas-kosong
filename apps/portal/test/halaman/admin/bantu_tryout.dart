@@ -43,8 +43,17 @@ class RepoTryoutPalsu implements Repo {
   Future<void>? jawabanPerbarui;
 
   final List<Soal> disimpan = [];
+
+  /// Galat yang dilempar [simpanSoal] sesudah percobaannya dicatat di [disimpan] (null = berhasil).
+  Object? galatSoal;
   final List<Map<String, Object?>> pembaruan = [];
-  final List<({String ujianId, String nama, String mime, int ukuran})> unggahan = [];
+  final List<({String ujianId, String tipe, int ukuran})> unggahan = [];
+
+  /// Bila diisi, [unggahGambar] menunggu ini dulu: gambar yang masih dikirim.
+  Completer<void>? tahanUnggah;
+
+  /// Galat yang dilempar [unggahGambar] (null = berhasil).
+  Object? galatUnggah;
   final StreamController<Ujian?> _ujianBaru = StreamController<Ujian?>.broadcast();
 
   /// Kirim [u] ke pemantau tryout (mis. setelah disimpan).
@@ -62,6 +71,7 @@ class RepoTryoutPalsu implements Repo {
   @override
   Future<String> simpanSoal(String ujianId, Soal s) async {
     disimpan.add(s);
+    if (galatSoal case final g?) throw g;
     return s.id.isEmpty ? 'baru' : s.id;
   }
 
@@ -126,8 +136,14 @@ class RepoTryoutPalsu implements Repo {
   /// Bacaan yang disimpan lewat [simpanStimulus].
   final List<Stimulus> stimulusTersimpan = [];
 
+  /// Galat yang dilempar [simpanStimulus] (null = berhasil).
+  Object? galatStimulus;
+  int percobaanStimulus = 0;
+
   @override
   Future<String> simpanStimulus(String ujianId, Stimulus s) async {
+    percobaanStimulus++;
+    if (galatStimulus case final g?) throw g;
     stimulusTersimpan.add(s);
     return s.id.isEmpty ? 'baru' : s.id;
   }
@@ -139,9 +155,12 @@ class RepoTryoutPalsu implements Repo {
   Stream<List<Sesi>> pantauSesiUjian(String ujianId) => Stream.fromFuture(sesi == null ? Completer<List<Sesi>>().future : Future.value(sesi));
 
   @override
-  Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {
-    unggahan.add((ujianId: ujianId, nama: namaBerkas, mime: tipeMime, ukuran: data.length));
-    return 'https://contoh.id/soal/$ujianId/$namaBerkas';
+  Future<String> unggahGambar(String ujianId, Uint8List data, String tipe) async {
+    unggahan.add((ujianId: ujianId, tipe: tipe, ukuran: data.length));
+    final alamat = 'https://kertaskosong.id/soal/$ujianId/gambar-${unggahan.length}.png';
+    await tahanUnggah?.future;
+    if (galatUnggah case final g?) throw g;
+    return alamat;
   }
 
   Future<void> tutup() => _ujianBaru.close();

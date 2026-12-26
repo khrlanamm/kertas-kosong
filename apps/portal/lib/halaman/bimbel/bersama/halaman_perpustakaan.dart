@@ -33,9 +33,13 @@ class HalamanPerpustakaan extends StatelessWidget {
 
 /// Isi perpustakaan untuk satu program yang sudah dimuat.
 class IsiPerpustakaan extends ConsumerStatefulWidget {
-  const IsiPerpustakaan({super.key, required this.tampil});
+  const IsiPerpustakaan({super.key, required this.tampil, this.arsip = false});
 
   final TampilProgram tampil;
+
+  /// Perpustakaan program lama (`HalamanArsipProgram`): judulnya nama program, dan kartunya tidak membuka halaman pertemuan, yang
+  /// khusus anggota. Rekaman dan materinya tetap ada di kartu.
+  final bool arsip;
 
   @override
   ConsumerState<IsiPerpustakaan> createState() => _IsiPerpustakaanState();
@@ -80,7 +84,11 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
     ];
 
     final anak = <Widget>[
-      const KepalaHalaman(judul: 'Perpustakaan', keterangan: 'Rekaman dan materi dari semua kelas. Kamu boleh belajar dari kelas mana pun.', jarakBawah: Jarak.s4),
+      KepalaHalaman(
+        judul: widget.arsip ? program.judul : 'Perpustakaan',
+        keterangan: 'Rekaman dan materi dari semua kelas. Kamu boleh belajar dari kelas mana pun.',
+        jarakBawah: Jarak.s4,
+      ),
       BarisFilter(
         rapat: true,
         anak: [
@@ -197,7 +205,15 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
       hasil.add(JudulBagian('${judul[k]} (${baris.length})', ikon: _kelompok == KelompokPerpustakaan.mapel ? Icons.menu_book_outlined : Icons.calendar_month_outlined));
       hasil.add(const SizedBox(height: Jarak.s3));
       for (final p in baris) {
-        hasil.add(BarisPerpustakaan(key: ValueKey(p.id), program: program, pertemuan: p, tampilkanMapel: _kelompok == KelompokPerpustakaan.fase));
+        hasil.add(
+          BarisPerpustakaan(
+            key: ValueKey(p.id),
+            program: program,
+            pertemuan: p,
+            tampilkanMapel: _kelompok == KelompokPerpustakaan.fase,
+            bukaPertemuan: !widget.arsip,
+          ),
+        );
         hasil.add(const SizedBox(height: Jarak.s3));
       }
       hasil.add(const SizedBox(height: Jarak.s3));
@@ -208,13 +224,16 @@ class _IsiPerpustakaanState extends ConsumerState<IsiPerpustakaan> {
 
 /// Satu pertemuan di perpustakaan. Bagian materi dan kehadiran baru memuat data setelah dibuka.
 class BarisPerpustakaan extends ConsumerStatefulWidget {
-  const BarisPerpustakaan({super.key, required this.program, required this.pertemuan, required this.tampilkanMapel});
+  const BarisPerpustakaan({super.key, required this.program, required this.pertemuan, required this.tampilkanMapel, this.bukaPertemuan = true});
 
   final ProgramBimbel program;
   final Pertemuan pertemuan;
 
   /// Tampilkan nama mapel di keterangan (saat dikelompokkan per fase).
   final bool tampilkanMapel;
+
+  /// Judulnya membuka halaman pertemuan.
+  final bool bukaPertemuan;
 
   @override
   ConsumerState<BarisPerpustakaan> createState() => _BarisPerpustakaanState();
@@ -241,7 +260,7 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
-            onTap: () => context.push(Rute.pertemuan(program.id, p.id)),
+            onTap: widget.bukaPertemuan ? () => context.push(Rute.pertemuan(program.id, p.id)) : null,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s3, Jarak.s2),
               child: Row(
@@ -257,7 +276,7 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
                       ],
                     ),
                   ),
-                  const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
+                  if (widget.bukaPertemuan) const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
                 ],
               ),
             ),

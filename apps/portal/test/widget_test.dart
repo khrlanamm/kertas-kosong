@@ -33,6 +33,13 @@ void main() {
     );
   });
 
+  test('memperbarui soal tidak ikut menulis urutannya (A-227)', () {
+    const soal = Soal(id: 's1', subtesId: 'pu', urutan: 7, tipe: TipeSoal.pg, teks: 'Soal', opsi: [Opsi('a', '1'), Opsi('b', '2')], kunciPg: 'b');
+    expect(soal.keMap()['urutan'], 7);
+    expect(soal.keMapUbah(), {...soal.keMap()}..remove('urutan'));
+    expect(soal.keMapUbah().containsKey('urutan'), isFalse);
+  });
+
   group('pemeriksaan soal menyebut letaknya (A-221)', () {
     String? pilihan(List<String> teks, {TipeSoal tipe = TipeSoal.pg}) => Soal(
       id: '',

@@ -103,6 +103,9 @@ class _LayananAuthPalsu implements LayananAuth {
   Future<void> keluar() async => _dunia.keluarLewatTombol();
 
   @override
+  Future<void> keluarTetapKeTujuan() async => _dunia.keluar();
+
+  @override
   final ValueNotifier<KirimVerifikasi> kirimVerifikasiStatus = ValueNotifier(KirimVerifikasi.belumTahu);
 
   @override
@@ -659,6 +662,26 @@ void main() {
       expect(_lokasi(tester), '/pertemuan/prog-uji-2027/A_pu_1');
     });
 
+    testWidgets('tautan pertemuan dibuka dengan akun tanpa program: dijelaskan, lalu Ganti akun membawa akun anggotanya ke pertemuan itu (A-199)', (tester) async {
+      const pertemuan = '/pertemuan/prog-uji-2027/A_pu_1';
+      final dunia = await _mulai(tester);
+      await _ke(tester, pertemuan);
+      dunia.siapkan(_tentor);
+      dunia.masuk(_tentor);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/daftar?ke=${Uri.encodeComponent(pertemuan)}');
+      expect(find.text('Halaman tadi hanya untuk peserta, tentor, dan fasilitator program'), findsOneWidget);
+
+      await tester.tap(find.text('Ganti akun'));
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), '/masuk?ke=${Uri.encodeComponent(pertemuan)}');
+      dunia.siapkan(_peserta, anggota: anggotaDiterima(PeranProgram.peserta));
+      dunia.masuk(_peserta);
+      await tester.pumpAndSettle();
+      expect(_lokasi(tester), pertemuan);
+      expect(find.byType(HalamanPertemuan), findsOneWidget);
+    });
+
     testWidgets('tujuan jahat di ke diabaikan: ke //evil.com berakhir di beranda', (tester) async {
       final dunia = await _mulai(tester);
       await _ke(tester, '/masuk?ke=${Uri.encodeComponent('//evil.com')}');
@@ -943,14 +966,14 @@ void main() {
         await _ke(tester, '/jadwal');
         dunia.repo.isiKeanggotaan(uidPesertaContoh, null);
         await tester.pumpAndSettle();
-        expect(riwayat.alamat, ['/beranda', '/perpustakaan', '/data-saya', '/daftar']);
+        expect(riwayat.alamat, ['/beranda', '/perpustakaan', '/data-saya', '/daftar?ke=%2Fjadwal']);
 
         // Data saya boleh dibuka tanpa program, tetapi halaman Perpustakaan di bawahnya tidak.
         await kembali(tester, riwayat);
-        expect(_lokasi(tester), '/daftar');
-        expect(riwayat.alamat, ['/beranda', '/perpustakaan', '/daftar']);
+        expect(_lokasi(tester), '/daftar?ke=%2Fperpustakaan');
+        expect(riwayat.alamat, ['/beranda', '/perpustakaan', '/daftar?ke=%2Fperpustakaan']);
         await kembali(tester, riwayat);
-        expect(riwayat.alamat, ['/beranda', '/daftar']);
+        expect(riwayat.alamat, ['/beranda', '/daftar?ke=%2Fperpustakaan']);
         await kembali(tester, riwayat);
         expect(_lokasi(tester), '/daftar');
         expect(riwayat.alamat, ['/daftar'], reason: 'Kembali berikutnya meninggalkan portal');

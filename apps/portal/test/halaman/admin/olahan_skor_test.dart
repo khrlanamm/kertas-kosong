@@ -307,6 +307,19 @@ void main() {
       expect(find.textContaining('terbawah'), findsNothing);
     });
 
+    testWidgets('yang skor dan jumlah benarnya sama berbagi nomor, seperti di tabel hasil (A-226)', (tester) async {
+      Map<String, Object?> peserta(int i, double rata, int benar) => {...pesertaContoh(i), 'rata': rata, 'benar': benar};
+      final skor = [peserta(1, 700, 50), peserta(2, 650, 45), peserta(3, 650, 45), peserta(4, 650, 44), for (var i = 5; i <= 23; i++) pesertaContoh(i), peserta(24, 300, 9), peserta(25, 300, 9)];
+      await _pasang(tester, olahan: olahanContoh(lain: {'skor': skor}));
+      for (final t in ['1. Peserta 1', '2. Peserta 2', '2. Peserta 3', '4. Peserta 4', '24. Peserta 24', '24. Peserta 25']) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      await _ketuk(tester, find.byKey(const ValueKey('semua-peserta-olahan')));
+      await tester.enterText(find.byKey(const ValueKey('cari-peserta-olahan')), 'p003');
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('2. Peserta 3')), findsOneWidget);
+    });
+
     testWidgets('semua peserta: cari nama atau kode, urutan tetap peringkat', (tester) async {
       await _pasang(tester, olahan: olahanContoh());
       await _ketuk(tester, find.byKey(const ValueKey('semua-peserta-olahan')));
@@ -527,6 +540,22 @@ void main() {
       expect(akibatUbahSoal(ujianIrt(), tutup, tambah: true), contains('tidak memengaruhi skor'));
       expect(akibatUbahSoal(ujianIrt(), DateTime.utc(2027, 5, 1, 12), tambah: true), contains('tidak dihitung di skor mereka'));
       expect(akibatUbahSoal(ujianIrt(skorDihitung: _waktuTerbit), tutup, hapus: true), contains('terbitkan lagi'));
+    });
+
+    test('mengubah soal: versi lama selama belum ditutup, kunci baru, dan hitung ulang bila sudah berskor (A-227)', () {
+      const lama = 'Peserta yang sedang mengerjakan melihat versi lama sampai halamannya dimuat ulang.';
+      const kunci = 'Kunci baru dipakai untuk semua jawaban, termasuk yang sudah dikumpulkan, saat skor dihitung.';
+      final buka = DateTime.utc(2027, 5, 1, 12);
+      final bobot = Ujian(id: 'u', judul: 'T', terbit: true, buka: DateTime.utc(2027, 5, 1), tutup: DateTime.utc(2027, 5, 2));
+      expect(bobot.pengaturan.metodeSkor, MetodeSkor.bobot);
+      for (final u in [ujianIrt(), bobot]) {
+        expect(akibatUbahSoal(u, buka, ubah: true), '$lama $kunci');
+        expect(akibatUbahSoal(u, tutup, ubah: true), kunci);
+      }
+      expect(
+        akibatUbahSoal(ujianIrt(skorDihitung: _waktuTerbit), tutup, ubah: true),
+        '$kunci Skor sudah terbit: tekan "Hitung ulang skor" di tab Hasil, lalu terbitkan lagi supaya perubahan ini masuk ke skor peserta.',
+      );
     });
 
     test('belum ada skor: langkah berikutnya menurut metode', () {

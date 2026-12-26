@@ -19,6 +19,7 @@ import '../../../util/waktu.dart' show formatTanggal;
 import '../../../widget/bimbel/foto_akun.dart' show pilihFotoPersegi;
 import '../../../widget/bimbel/panduan_foto.dart';
 import '../../../widget/spanduk.dart';
+import '../../../widget/spanduk_tertunda.dart';
 import 'avatar_alumni.dart';
 
 /// Buka isian alumni sebagai dialog. [ubah] mengisi ulang data yang sudah ada; null berarti tambah orang baru. [semua] =
@@ -72,6 +73,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
   bool _memprosesFoto = false;
   String? _galatFoto;
   bool _sibuk = false;
+
+  /// Simpanannya menunggu koneksi. Formulirnya tetap terkunci ([_sibuk]), tetapi boleh ditutup.
+  bool _tertunda = false;
   bool _dicoba = false;
   String? _galat;
 
@@ -85,8 +89,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
   bool get _mengubah => _lama != null;
   bool get _nonaktif => _sibuk || _memprosesFoto;
 
-  /// Ada isian yang hilang bila dialog ditutup.
+  /// Ada isian yang hilang bila dialog ditutup. Yang tertunda tidak hilang: terkirim sendiri.
   bool get _berubah {
+    if (_tertunda) return false;
     for (final (i, c) in _kolom.indexed) {
       if (c.text.trim() != _isiAwal[i]) return true;
     }
@@ -256,12 +261,22 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
       konselor: _konselor,
     );
     try {
-      final hasil = await simpanAlumni(ref.read(tulisAlumniProvider), uid: uid, isi: isi, foto: _foto, lama: _lama);
+      final hasil = await simpanAlumni(
+        ref.read(tulisAlumniProvider),
+        uid: uid,
+        isi: isi,
+        foto: _foto,
+        lama: _lama,
+        tertunda: () {
+          if (mounted) _ubahIsian(() => _tertunda = true);
+        },
+        disampaikan: () => mounted,
+      );
       if (mounted) tutupIsian(hasil);
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _sibuk = false;
+      _ubahIsian(() {
+        _sibuk = _tertunda = false;
         _galat = GalatBimbel.dari(e).pesan;
       });
     }
@@ -432,7 +447,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_berubah && !_sibuk,
+      canPop: _tertunda || (!_berubah && !_sibuk),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_sibuk) unawaited(_batal());
       },
@@ -564,6 +579,9 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
               if (_dicoba && _adaSalah) ...[
                 const SizedBox(height: Jarak.s3),
                 const Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: 'Periksa lagi isian yang ditandai.', umumkan: true),
+              ] else if (_tertunda) ...[
+                const SizedBox(height: Jarak.s3),
+                const SpandukTertunda('Data ini'),
               ] else if (_galat != null) ...[
                 const SizedBox(height: Jarak.s3),
                 Spanduk(nada: Nada.bahaya, ikon: Icons.error_outline, pesan: _galat!, umumkan: true),
@@ -572,7 +590,7 @@ class _FormAlumniState extends ConsumerState<FormAlumni> with LaporIsianDialog {
           ),
         ),
         actions: [
-          TextButton(onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
+          TextButton(onPressed: _sibuk && !_tertunda ? null : _batal, child: Text(_tertunda ? 'Tutup' : 'Batal')),
           FilledButton(onPressed: _nonaktif ? null : _simpan, child: Text(_sibuk ? 'Menyimpan' : (_mengubah ? 'Simpan perubahan' : 'Simpan'))),
         ],
       ),

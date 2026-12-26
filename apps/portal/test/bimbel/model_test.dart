@@ -125,6 +125,12 @@ void main() {
       expect(judul(StatusProgram.dihapus), 'Bimbel 2027 (sedang dihapus)');
     });
 
+    test('judulDenganStatus: program uji coba ditandai, dan tanpa judul memakai id-nya (A-200)', () {
+      expect(judulDenganStatus(const ProgramBimbel(id: 'p', judul: 'Bimbel 2027', status: StatusProgram.terbit, uji: true)), 'Bimbel 2027 (uji coba)');
+      expect(judulDenganStatus(const ProgramBimbel(id: 'p', judul: 'Bimbel 2027', uji: true)), 'Bimbel 2027 (draf, uji coba)');
+      expect(judulDenganStatus(const ProgramBimbel(id: 'p-1', judul: '  ')), 'p-1 (draf)');
+    });
+
     test('semua fixture tidak sah tetap terbaca tanpa melempar', () {
       for (final berkas in ['program', 'pendaftar', 'pertemuan', 'slot', 'keanggotaan', 'absen', 'skor', 'abstrak', 'koreksi', 'kampanye', 'hadiah', 'materi', 'meet', 'bank-soal']) {
         expect(tidakSah(berkas), isNotEmpty, reason: berkas);

@@ -162,7 +162,8 @@ class FotoBaru extends PilihanFotoAlumni {
 
 /// Simpan satu alumni. [lama] null berarti tambah baru (persetujuan dicatat saat itu). Urutan:
 /// 1. unggah foto baru (bila ada);
-/// 2. tulis dokumen; bila gagal, berkas yang baru diunggah dihapus lagi lalu galat diteruskan;
+/// 2. tulis dokumen; bila ditolak, berkas yang baru diunggah dihapus lagi lalu galat diteruskan. Selama tulisannya hanya tertunda
+///    ([tertunda] dipanggil sekali, lihat [tungguTulis]) berkasnya dibiarkan, karena dokumen yang terkirim nanti menunjuk ke sana;
 /// 3. hapus berkas foto lama yang diganti atau dibuang; kegagalan di langkah ini hanya menjadi [HasilSimpanAlumni.peringatan].
 Future<HasilSimpanAlumni> simpanAlumni(
   TulisAlumni tulis, {
@@ -170,6 +171,8 @@ Future<HasilSimpanAlumni> simpanAlumni(
   required IsiAlumni isi,
   required PilihanFotoAlumni foto,
   Alumni? lama,
+  required void Function() tertunda,
+  required bool Function() disampaikan,
 }) async {
   final id = lama?.id ?? tulis.idBaru();
   final fotoLama = lama != null && lama.berfoto ? FotoAlumni(path: lama.fotoPath!, url: lama.fotoUrl!) : null;
@@ -181,11 +184,11 @@ Future<HasilSimpanAlumni> simpanAlumni(
     FotoTetap() => fotoLama,
   };
   try {
-    if (lama == null) {
-      await tulis.buat(id, isi, uid: uid, foto: fotoDisimpan);
-    } else {
-      await tulis.ubah(id, isi, uid: uid, foto: fotoDisimpan);
-    }
+    await tungguTulis(
+      () => lama == null ? tulis.buat(id, isi, uid: uid, foto: fotoDisimpan) : tulis.ubah(id, isi, uid: uid, foto: fotoDisimpan),
+      tertunda: tertunda,
+      disampaikan: disampaikan,
+    );
   } catch (_) {
     if (fotoBaru != null) {
       try {

@@ -579,6 +579,18 @@ class Soal {
     'pembahasan': pembahasan,
   };
 
+  /// Isi untuk memperbarui soal yang sudah ada, tanpa `urutan`: urutannya diatur di daftar soal, dan formulir yang lama terbuka
+  /// membawa urutan yang sudah berubah.
+  Json keMapUbah() => keMap()..remove('urutan');
+
+  /// Semua isi yang tersimpan bersama soal ini dan bisa memuat gambar; pilihan atau pernyataan dari tipe lain tidak ikut tersimpan.
+  List<String> get semuaIsi => [
+    teks,
+    if (tipe == TipeSoal.pg || tipe == TipeSoal.pgk) for (final o in opsi) o.teks,
+    if (tipe == TipeSoal.bs) for (final p in pernyataan) p.teks,
+    pembahasan,
+  ];
+
   /// Pesan kesalahan jika soal belum lengkap, atau null jika siap disimpan.
   String? periksa() {
     if (teks.trim().isEmpty) return 'Teks soal masih kosong.';
@@ -646,6 +658,9 @@ class Stimulus {
       teks: m['teks'] as String? ?? '',
     );
   }
+
+  /// Nama bacaan di layar admin. Bacaan lama bisa tersimpan tanpa judul.
+  String get judulTampil => judul.trim().isEmpty ? 'Bacaan tanpa judul' : judul;
 
   Json keMap() => {'subtesId': subtesId, 'judul': judul, 'teks': teks};
 }

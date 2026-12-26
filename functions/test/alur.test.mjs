@@ -410,3 +410,47 @@ test("pengumpulan otomatis yang datang sedikit sebelum batas tetap menutup (A-22
   const hasil = await p.panggil("kumpulkanSubtes", { ujianId: "sedikit", subtesId: "pu", otomatis: true });
   assert.deepEqual(hasil, { semuaSelesai: false, benar: 0, jumlah: 1, kosong: 1 });
 });
+
+// Pilihan yang ditambah atau dihapus admin selagi subtesnya dikerjakan (A-227).
+
+/** Isi dokumen soal di server. */
+const ubahSoal = (ujianId, soalId, data) => seed((db) => setDoc(doc(db, `ujian/${ujianId}/soal/${soalId}`), data, { merge: true }));
+const pilihan = (...id) => id.map((o) => ({ id: o, teks: o.toUpperCase() }));
+const urutanPilihan = (data, soalId) => data.soal.find((s) => s.id === soalId).opsi.map((o) => o.id);
+
+test("pilihan yang ditambah sesudah peserta mulai tampil paling akhir, dan urutan lainnya tetap (A-227)", async () => {
+  await semaiTryout("tambah", { acakOpsi: true });
+  await ubahSoal("tambah", "pu1", { opsi: pilihan("a", "b", "c", "d") });
+  await ubahSoal("tambah", "pu2", { subtesId: "pu", urutan: 2, tipe: "pgk", teks: "?", opsi: pilihan("a", "b", "c"), kunci: ["a"] });
+  const p = await peserta("tambah", "peserta");
+  const awal = await p.mulai("pu");
+
+  await ubahSoal("tambah", "pu1", { opsi: pilihan("e", "a", "b", "c", "d"), kunci: "e" });
+  const lagi = await p.mulai("pu");
+  assert.equal(lagi.status, "lanjut");
+  assert.deepEqual(urutanPilihan(lagi, "pu1"), [...urutanPilihan(awal, "pu1"), "e"]);
+  assert.deepEqual(urutanPilihan(lagi, "pu2"), urutanPilihan(awal, "pu2"));
+  await p.jawab("pu", "e");
+  assert.equal((await p.kumpul("pu")).benar, 1);
+});
+
+test("jawaban yang pilihannya sudah dihapus tidak dikirim, jadi soalnya kembali belum dijawab (A-227)", async () => {
+  await semaiTryout("hapus", { acakOpsi: true });
+  await ubahSoal("hapus", "pu1", { opsi: pilihan("a", "b", "c") });
+  await ubahSoal("hapus", "pu2", { subtesId: "pu", urutan: 2, tipe: "pgk", teks: "?", opsi: pilihan("a", "b", "c"), kunci: ["a"] });
+  await ubahSoal("hapus", "pu3", { subtesId: "pu", urutan: 3, tipe: "pgk", teks: "?", opsi: pilihan("a", "b", "c"), kunci: ["a"] });
+  await ubahSoal("hapus", "pu4", { subtesId: "pu", urutan: 4, tipe: "isian", teks: "?", kunci: { jawaban: ["c"], numerik: false } });
+  await ubahSoal("hapus", "pu5", { subtesId: "pu", urutan: 5, tipe: "pg", teks: "?", opsi: pilihan("a", "b"), kunci: "a" });
+  const p = await peserta("hapus", "peserta");
+  await p.mulai("pu");
+  const jawaban = { pu1: "c", pu2: ["a", "c"], pu3: ["a"], pu4: "c", pu5: "b" };
+  await seed((db) => updateDoc(doc(db, `sesi/hapus_${p.uid}/pengerjaan/pu`), { jawaban, "ragu.pu1": true }));
+  assert.deepEqual((await p.mulai("pu")).jawaban, jawaban);
+
+  for (const id of ["pu1", "pu2"]) await ubahSoal("hapus", id, { opsi: pilihan("a", "b") });
+  const lagi = await p.mulai("pu");
+  // Pilihan ganda kompleks tidak dikirim sebagian: yang tersisa tetap dinilai bersama pilihan yang terhapus sampai peserta menjawab lagi.
+  assert.deepEqual(lagi.jawaban, { pu3: ["a"], pu4: "c", pu5: "b" });
+  assert.deepEqual(lagi.ragu, { pu1: true });
+  assert.deepEqual((await dokumenKerja("hapus", p.uid, "pu")).kerja.jawaban, jawaban, "melanjutkan tidak menulis apa pun");
+});

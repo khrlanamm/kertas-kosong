@@ -43,7 +43,7 @@ class TulisanBank {
 /// bisa dibuat gagal ([galat]) atau ditahan ([tahan]).
 class FakeTulisBank implements TulisBank {
   final List<TulisanBank> tulisan = [];
-  final List<({String uid, String nama, int ukuran})> unggahan = [];
+  final List<({String uid, int ukuran})> unggahan = [];
 
   /// Dilempar oleh semua tulisan bila tidak null.
   Object? galat;
@@ -51,10 +51,17 @@ class FakeTulisBank implements TulisBank {
   /// Bila diisi, tulisan menunggu sampai selesai.
   Completer<void>? tahan;
 
+  /// Bila diisi, unggahan gambar menunggu sampai selesai (tulisan lain tidak ikut tertahan).
+  Completer<void>? tahanUnggah;
+
   /// URL yang dikembalikan unggahan gambar.
-  String urlGambar = 'https://contoh.id/bank/gambar.png';
+  String urlGambar = 'https://kertaskosong.id/bank/gambar.png';
+
+  /// Banyaknya panggilan tulis, termasuk yang ditolak.
+  int percobaan = 0;
 
   Future<void> _lalu() async {
+    percobaan++;
     final t = tahan;
     if (t != null) await t.future;
     final g = galat;
@@ -90,9 +97,10 @@ class FakeTulisBank implements TulisBank {
   }
 
   @override
-  Future<String> unggahGambar(String uid, Uint8List data, String nama) async {
+  Future<String> unggahGambar(String uid, Uint8List data) async {
+    await tahanUnggah?.future;
     await _lalu();
-    unggahan.add((uid: uid, nama: nama, ukuran: data.length));
+    unggahan.add((uid: uid, ukuran: data.length));
     return urlGambar;
   }
 
@@ -173,7 +181,14 @@ GoRouter routerBank({required String awal}) => GoRouter(
   routes: [
     GoRoute(path: '/profil', builder: (context, state) => const Scaffold(body: Text('halaman profil'))),
     // Editor di luar cangkang, daftar di dalam cangkang (di tes: Scaffold sederhana), seperti lib/rute.dart.
-    GoRoute(path: '/soal-saya/:soalId', builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!)),
+    GoRoute(
+      path: '/soal-saya/:soalId',
+      builder: (context, state) => HalamanEditorSoalSaya(
+        key: ValueKey(state.uri.toString()),
+        soalId: state.pathParameters['soalId']!,
+        dari: state.uri.queryParameters['dari'],
+      ),
+    ),
     GoRoute(path: '/soal-saya', builder: (context, state) => const Scaffold(body: HalamanSoalSaya())),
     // Navigator bersarang seperti kerangka admin: popup yang dibuka di sini tidak ikut tertutup kecuali memakai navigator akar.
     ShellRoute(

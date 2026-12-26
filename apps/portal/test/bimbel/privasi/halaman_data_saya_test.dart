@@ -156,6 +156,22 @@ void main() {
       expect(find.textContaining('jejak tindakan pengurus', findRichText: true, skipOffstage: false), findsWidgets);
     });
 
+    testWidgets('pendaftaran di program lain mengantar ke halaman programnya, kecuali program yang tidak terbaca (A-199)', (tester) async {
+      await _pasangLengkap(tester);
+      await _tekan(tester, _tombol('Buka halaman program'));
+      expect(find.text('program seminar-1'), findsOneWidget);
+      await pasangDataSaya(
+        tester,
+        isi: (repo) {
+          _isiSemua(repo);
+          repo.isiProgram('seminar-1', null);
+        },
+        pendaftaranLama: [pendaftarLama('seminar-1'), pendaftarLama(idProgramContoh)],
+      );
+      expect(find.text('Hapus pendaftaran ini'), findsOneWidget);
+      expect(find.text('Buka halaman program'), findsNothing);
+    });
+
     testWidgets('dibuka dari tombol hapus akun di Profil (?bagian=hapus-akun): blok Hapus akun saya langsung terlihat', (tester) async {
       await pasangDataSaya(tester, isi: _isiSemua, sesi: [sesiContoh()], ujian: [ujianContoh()], awal: '/data-saya?bagian=hapus-akun');
       await tester.pumpAndSettle();

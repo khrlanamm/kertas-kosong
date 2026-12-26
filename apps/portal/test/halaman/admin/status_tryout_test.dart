@@ -28,9 +28,16 @@ void main() {
     });
 
     test('sedang dibuka', () {
-      for (final metode in MetodeSkor.values) {
+      for (final (metode, akhir) in const [
+        (MetodeSkor.bobot, 'dihitung 200 untuk subtes itu, sehingga skor rata-ratanya turun.'),
+        (
+          MetodeSkor.irt,
+          'dihitung 200 untuk subtes itu, sehingga skor rata-ratanya turun. Bila yang mengerjakannya kurang dari 50 orang, skor rata-rata '
+              'tidak tersedia untuk semua peserta.',
+        ),
+      ]) {
         final u = _tryout(metode: metode);
-        expect(akibatUbahSubtes(u, sekarang, tambah: true), contains('dihitung 200 untuk subtes itu, sehingga skor rata-ratanya turun.'));
+        expect(akibatUbahSubtes(u, sekarang, tambah: true), endsWith(akhir), reason: metode.name);
         expect(akibatUbahSubtes(u, sekarang, pindah: true), startsWith('Urutan baru langsung berlaku.'));
         expect(akibatUbahSubtes(u, sekarang, durasi: true), 'Durasi baru hanya berlaku bagi peserta yang belum memulai subtes ini.');
         expect(akibatUbahSubtes(u, sekarang), isNull, reason: 'mengganti nama, singkatan, atau target tidak berakibat apa-apa');

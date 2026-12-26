@@ -149,8 +149,18 @@ class SoalBank {
     );
   }
 
-  /// Pesan galat bila isi soal belum lengkap, atau null bila siap diajukan (lihat `Soal.periksa`).
-  String? periksa() => soal.periksa();
+  /// Lihat `Soal.semuaIsi`; di bank, bacaannya tersimpan bersama soalnya.
+  List<String> get semuaIsi => [...soal.semuaIsi, if (stimulus case final s?) s.teks];
+
+  /// Pesan galat bila isi soal belum lengkap, atau null bila siap diajukan (lihat `Soal.periksa`). Bacaan boleh tidak ada, tetapi
+  /// yang ada harus berjudul dan berisi, sama dengan dialog bacaan di editor tryout.
+  String? periksa() {
+    if (stimulus case final s?) {
+      if (s.judul.trim().isEmpty) return 'Judul bacaan masih kosong.';
+      if (s.teks.trim().isEmpty) return 'Isi bacaan masih kosong. Isi, atau kosongkan juga judulnya.';
+    }
+    return soal.periksa();
+  }
 
   /// Kolom isi saja (kontrak bagian 4.14): `tipe, teks, opsi, pernyataan, labelBs, kunci, pembahasan, stimulus, kelompok, tingkat`.
   /// `mapel`, `programId`, `penulisUid`, `penulisNama`, `status`, `dibuat`, dan `diperbarui` ditambahkan repo; kolom khusus admin

@@ -457,11 +457,19 @@ class _Pratinjau extends StatelessWidget {
   /// Baris bentrok yang disebut; sisanya terlihat di daftar peringatan langkah Jadwal sesudah diterapkan.
   static const int _maksBentrok = 3;
 
+  List<UsulanJadwal> _menurutWaktu(List<UsulanJadwal> usulan) => [...usulan]
+    ..sort((a, b) {
+      final c = a.mulai.compareTo(b.mulai);
+      return c != 0 ? c : namaSel(program, a.pertemuanId).compareTo(namaSel(program, b.pertemuanId));
+    });
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
-    final ada = [for (final u in hasil.usulan) if (idAda.contains(u.pertemuanId)) u];
-    final tanpa = [for (final u in hasil.usulan) if (!idAda.contains(u.pertemuanId)) u];
+    // Menurut waktu, bukan menurut kode pertemuannya, supaya urutannya bisa diperiksa sebelum diterapkan.
+    final usulan = _menurutWaktu(hasil.usulan);
+    final ada = [for (final u in usulan) if (idAda.contains(u.pertemuanId)) u];
+    final tanpa = [for (final u in usulan) if (!idAda.contains(u.pertemuanId)) u];
     final sekarang = {for (final j in jadwal) j.pertemuanId: j};
     final diganti = ada.where((u) {
       final j = sekarang[u.pertemuanId];
@@ -508,7 +516,7 @@ class _Pratinjau extends StatelessWidget {
             const SizedBox(height: Jarak.s3),
             Text('Tidak diisi (${hasil.diLuarRentang.length + tanpa.length})', key: const Key('judul-tidak-diisi'), style: tema.titleSmall),
             const SizedBox(height: Jarak.s1),
-            for (final u in hasil.diLuarRentang)
+            for (final u in _menurutWaktu(hasil.diLuarRentang))
               _BarisTidakDiisi(teks: '${namaSel(program, u.pertemuanId)}: ${teksTanggalSel(u.mulai)} jatuh di luar rentang fase.'),
             for (final u in tanpa) _BarisTidakDiisi(teks: '${namaSel(program, u.pertemuanId)}: pertemuan belum dibuat.'),
           ],

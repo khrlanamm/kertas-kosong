@@ -5,10 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/model.dart';
 import '../../../data/olahan_skor.dart';
 import '../../../tema.dart';
+import '../../../util/peringkat_tryout.dart';
 import '../../../util/saring.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/saringan.dart';
 import 'teks_olahan.dart';
+
+/// Nomor tiap peserta di [skor], yang sudah diurutkan server: sama dengan kolom peringkat di tabel hasil.
+List<int> _nomor(List<PesertaOlahan> skor) => nomorPeringkat(skor, (p) => (skorRata: p.rata, benar: p.benar));
 
 /// Sepuluh peserta teratas dan terbawah di pratinjau, dengan tombol untuk melihat semuanya.
 class PesertaTepi extends StatelessWidget {
@@ -22,6 +26,7 @@ class PesertaTepi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final semua = olahan.skor;
+    final nomor = _nomor(semua);
     final n = semua.length;
     final atas = math.min(jumlah, n);
     // Daftar bawah tidak mengulang peserta yang sudah ada di daftar atas.
@@ -30,7 +35,7 @@ class PesertaTepi extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(judul, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Warna.tinta900)),
-        for (var i = mulai; i < mulai + banyak; i++) BarisPesertaOlahan(urutan: i + 1, peserta: semua[i]),
+        for (var i = mulai; i < mulai + banyak; i++) BarisPesertaOlahan(urutan: nomor[i], peserta: semua[i]),
       ],
     );
     final daftarAtas = daftar('$atas teratas', 0, atas);
@@ -74,7 +79,7 @@ class PesertaTepi extends StatelessWidget {
   }
 }
 
-/// Satu peserta di pratinjau: urutan, nama, sekolah, skor rata-rata, dan jumlah benar.
+/// Satu peserta di pratinjau: nomor peringkat, nama, sekolah, skor rata-rata, dan jumlah benar.
 class BarisPesertaOlahan extends StatelessWidget {
   const BarisPesertaOlahan({super.key, required this.urutan, required this.peserta, this.rincian});
 
@@ -149,9 +154,10 @@ class _DialogPesertaState extends State<_DialogPeserta> {
   @override
   Widget build(BuildContext context) {
     final semua = widget.olahan.skor;
+    final nomor = _nomor(semua);
     final tampil = [
       for (final (i, p) in semua.indexed)
-        if (cocokCari([p.nama, p.sekolah, p.kode], _cari.text)) (urutan: i + 1, peserta: p),
+        if (cocokCari([p.nama, p.sekolah, p.kode], _cari.text)) (urutan: nomor[i], peserta: p),
     ];
     return AlertDialog(
       title: const Text('Semua peserta di pratinjau'),

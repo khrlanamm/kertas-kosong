@@ -104,14 +104,25 @@ describe("klasifikasiGambar", () => {
     assert.deepEqual(G.klasifikasiGambar(u, KONTEKS_EMULATOR), { jenis: "ditolak", alasan: "jalur" });
   });
 
-  test("https dari host lain dibiarkan", () => {
-    for (const u of ["https://contoh.id/gambar.png", "https://cdn.contoh.id/a/b.jpg?x=1", "https://firebasestorage.googleapis.com.evil.id/v0/b/x/o/y"]) {
-      assert.deepEqual(G.klasifikasiGambar(u, KONTEKS), { jenis: "luar" }, u);
+  test("situs sendiri dibiarkan; https dari host lain ditolak karena portal tidak menampilkannya (A-226)", () => {
+    for (const u of ["https://kertaskosong.id/gambar/grafik.png", "https://KertasKosong.id/a.png", "https://kertas-kosong.web.app/a.png"]) {
+      assert.deepEqual(G.klasifikasiGambar(u, KONTEKS), { jenis: "situs" }, u);
+    }
+    for (const u of [
+      "https://contoh.id/gambar.png",
+      "https://cdn.contoh.id/a/b.jpg?x=1",
+      "https://firebasestorage.googleapis.com.evil.id/v0/b/x/o/y",
+      "https://kertaskosong.id.evil.id/a.png",
+      "https://portal.kertaskosong.id/a.png",
+      "https://kertaskosong.id:8443/a.png",
+      "https://kertaskosong.id./a.png",
+    ]) {
+      assert.deepEqual(G.klasifikasiGambar(u, KONTEKS), { jenis: "ditolak", alasan: "luar" }, u);
     }
   });
 
   test("bucket proyek lain di host Storage diperlakukan sebagai luar", () => {
-    assert.deepEqual(G.klasifikasiGambar(unduhan("bank/uid1/a.png", { bucket: "proyek-lain.appspot.com" }), KONTEKS), { jenis: "luar" });
+    assert.deepEqual(G.klasifikasiGambar(unduhan("bank/uid1/a.png", { bucket: "proyek-lain.appspot.com" }), KONTEKS), { jenis: "ditolak", alasan: "luar" });
   });
 
   test("bukan https ditolak: http, javascript:, data:, relatif, kosong, gs:", () => {
@@ -177,12 +188,13 @@ describe("klasifikasiGambar", () => {
     }
     const tanpaBucket = G.buatKonteksGambar(null, {});
     assert.deepEqual(G.klasifikasiGambar(unduhan("bank/uid1/a.png"), tanpaBucket), { jenis: "ditolak", alasan: "jalur" });
-    assert.deepEqual(G.klasifikasiGambar("https://contoh.id/a.png", tanpaBucket), { jenis: "luar" });
+    assert.deepEqual(G.klasifikasiGambar("https://kertaskosong.id/a.png", tanpaBucket), { jenis: "situs" });
   });
 
   test("alasanDitolak memakai pesan yang sesuai", () => {
     assert.equal(G.alasanDitolak("tautan"), "Gambar harus memakai tautan https.");
-    assert.equal(G.alasanDitolak("jalur"), "Gambar harus diunggah ulang di editor tryout.");
+    assert.equal(G.alasanDitolak("jalur"), "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi.");
+    assert.equal(G.alasanDitolak("luar"), "Gambar dari situs luar tidak tampil di portal. Unggah gambarnya.");
   });
 });
 
@@ -771,16 +783,36 @@ describe("susunRencana: gambar", () => {
     assert.equal(r.soal[0].dok.pernyataan[0].teks, "![x](https://baru.id/1.png)");
   });
 
-  test("gambar https dari host luar dibiarkan dan tidak dihitung sebagai salinan", () => {
-    const luar = "https://contoh.id/gambar.png";
-    const r = R.susunRencana(masukan({ a: pg({ teks: `![g](${luar})` }) }, { gambarBaru: () => assert.fail("tidak boleh dipanggil") }));
-    assert.equal(r.soal[0].dok.teks, `![g](${luar})`);
+  test("gambar dari situs sendiri dibiarkan dan tidak dihitung sebagai salinan", () => {
+    const situs = "https://kertaskosong.id/gambar/grafik.png";
+    const r = R.susunRencana(masukan({ a: pg({ teks: `![g](${situs})` }) }, { gambarBaru: () => assert.fail("tidak boleh dipanggil") }));
+    assert.equal(r.soal[0].dok.teks, `![g](${situs})`);
     assert.equal(r.gambarDipakai.size, 0);
+  });
+
+  test("gambar dari situs luar, di bagian mana pun, melewati butir; butir lain tetap disalin (A-226)", () => {
+    const luar = "![grafik](https://i.imgur.com/contoh.png)";
+    const r = R.susunRencana(
+      masukan(
+        {
+          a: pg({ teks: `Lihat ${luar}` }),
+          b: pg({ opsi: [{ id: "A", teks: luar }, { id: "B", teks: "Dua" }] }),
+          c: pg({ pembahasan: luar }),
+          d: pg({ stimulus: bacaan("J", luar), kelompok: "g1" }),
+          e: pg(),
+        },
+        { gambarBaru: () => assert.fail("tidak boleh dipanggil") },
+      ),
+    );
+    const alasan = "Gambar dari situs luar tidak tampil di portal. Unggah gambarnya.";
+    assert.deepEqual(r.dilewati, ["a", "b", "c", "d"].map((id) => ({ id, alasan })));
+    assert.deepEqual(r.soal.map((s) => [s.bankId, s.dok.urutan]), [["e", 1]]);
+    assert.equal(r.stimulus.length, 0);
   });
 
   test("gambar bank tanpa salinan melewati butir dengan pesan kontrak; butir lain tetap disalin", () => {
     const r = R.susunRencana(masukan({ a: pg({ teks: `![g](${url1})` }), b: pg() }, { gambarBaru: () => null }));
-    assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar harus diunggah ulang di editor tryout." }]);
+    assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi." }]);
     assert.deepEqual(r.soal.map((s) => [s.bankId, s.dok.urutan]), [["b", 1]]);
   });
 
@@ -796,7 +828,7 @@ describe("susunRencana: gambar", () => {
     for (const path of ["foto/prog1/uid1/formal", "soal/ujian1/a.png", "bank/../foto/prog1/uid1/formal"]) {
       const u = `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(path)}?alt=media`;
       const r = R.susunRencana(masukan({ a: pg({ teks: `![g](${u})` }) }, { gambarBaru: () => "https://baru.id/x.png" }));
-      assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar harus diunggah ulang di editor tryout." }], path);
+      assert.deepEqual(r.dilewati, [{ id: "a", alasan: "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi." }], path);
     }
   });
 

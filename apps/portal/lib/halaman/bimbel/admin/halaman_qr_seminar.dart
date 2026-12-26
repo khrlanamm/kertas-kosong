@@ -10,7 +10,7 @@ import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
-import '../../../util/bimbel/layar_nyala.dart' show LayarNyala;
+import '../../../util/bimbel/layar_nyala.dart' show LayarNyala, layarNyalaProvider;
 import '../../../util/bimbel/suntingan_belum_disimpan.dart' show LapisanTerbuka, lapisanTerbukaProvider;
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
@@ -303,8 +303,10 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         ? 'Absen terbuka${sampai == null ? '' : ' sampai ${formatJam(sampai)}'}.'
         : p.status == StatusProgram.draf
         ? 'Program belum terbit. Layar ini hanya untuk dilihat.'
-        : !bisaBuka
+        : p.dataDihapus != null
         ? 'Program sudah selesai. Layar ini hanya untuk dilihat.'
+        : !bisaBuka
+        ? 'Program sudah selesai. Absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki.'
         : k.bukaKe > 0
         ? 'Absen ditutup.'
         : 'Absen belum dibuka.';

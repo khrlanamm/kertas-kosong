@@ -39,9 +39,13 @@ class _Muatan {
 
 /// Isi peringkat untuk satu program yang sudah dimuat.
 class IsiPeringkat extends ConsumerStatefulWidget {
-  const IsiPeringkat({super.key, required this.tampil});
+  const IsiPeringkat({super.key, required this.tampil, this.arsip = false});
 
   final TampilProgram tampil;
+
+  /// Peringkat akhir program lama (`HalamanArsipProgram`): judulnya nama program, dan tanpa **Riwayat poin saya**, yang mengikuti
+  /// keanggotaan sekarang.
+  final bool arsip;
 
   @override
   ConsumerState<IsiPeringkat> createState() => _IsiPeringkatState();
@@ -118,10 +122,10 @@ class _IsiPeringkatState extends ConsumerState<IsiPeringkat> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               KepalaHalaman(
-                judul: 'Peringkat',
+                judul: widget.arsip ? program.judul : 'Peringkat',
                 keterangan: muatan.diperbarui == null ? null : 'Diperbarui pukul ${formatJam(muatan.diperbarui!)}',
                 aksi: [
-                  if (tampil.peserta)
+                  if (tampil.peserta && !widget.arsip)
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
                       onPressed: () => context.go(Rute.riwayatPoin),

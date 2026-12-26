@@ -51,11 +51,17 @@ class HalamanDaftarTryout extends ConsumerWidget {
                         ? PesanGalat(GalatBimbel.dari(sesiAsync.error!).pesan, ulangi: () => ref.invalidate(sesiSayaProvider))
                         : const Padding(padding: EdgeInsets.all(Jarak.s10), child: Memuat(pesan: 'Memuat tryout'));
                   }
-                  final pernahIkut = {for (final s in sesi) s.ujianId};
-                  final daftar = urutanTryoutSiswa([
-                    for (final u in semua)
-                      if (u.programId == null || u.programId == programDiterima || pernahIkut.contains(u.id)) u,
-                  ], sekarang);
+                  final sesiMenurutUjian = {for (final s in sesi) s.ujianId: s};
+                  // Tentor, fasilitator, dan yang bukan peserta programnya lagi tidak bisa mengerjakannya.
+                  bool hanyaMelihat(Ujian u) => u.programId != null && (u.programId != programDiterima || (konteks?.stafDiterima ?? false));
+                  final daftar = urutanTryoutSiswa(
+                    [
+                      for (final u in semua)
+                        if (u.programId == null || u.programId == programDiterima || sesiMenurutUjian.containsKey(u.id)) u,
+                    ],
+                    sekarang,
+                    perluDikumpulkan: (u) => !hanyaMelihat(u) && _perluDikumpulkan(u, sesiMenurutUjian[u.id], sekarang),
+                  );
                   return daftar.isEmpty
                       ? const Kosong(
                           ikon: Icons.event_note_outlined,
@@ -69,9 +75,9 @@ class HalamanDaftarTryout extends ConsumerWidget {
                                 padding: const EdgeInsets.only(bottom: Jarak.s3),
                                 child: _KartuUjian(
                                   ujian: u,
-                                  sesi: sesi.where((s) => s.ujianId == u.id).firstOrNull,
+                                  sesi: sesiMenurutUjian[u.id],
                                   sekarang: sekarang,
-                                  hanyaMelihat: u.programId != null && (konteks?.stafDiterima ?? false),
+                                  hanyaMelihat: hanyaMelihat(u),
                                 ),
                               ),
                           ],
@@ -93,7 +99,7 @@ class _KartuUjian extends StatelessWidget {
   final Sesi? sesi;
   final DateTime sekarang;
 
-  /// Tentor atau fasilitator tidak bisa mengerjakan tryout program.
+  /// Pembacanya tidak bisa mengerjakan tryout ini.
   final bool hanyaMelihat;
 
   @override
@@ -141,10 +147,16 @@ class _KartuUjian extends StatelessWidget {
   }
 }
 
-/// [daftar] menurut yang paling dekat: yang sedang dibuka (paling cepat ditutup dulu), yang akan dibuka (paling cepat dibuka dulu),
-/// lalu yang sudah ditutup (terakhir ditutup dulu).
-List<Ujian> urutanTryoutSiswa(List<Ujian> daftar, DateTime sekarang) {
-  (int, int) kunci(Ujian u) => u.sudahTutup(sekarang)
+/// Tryout sudah ditutup, tetapi subtes yang sedang ia kerjakan belum dikumpulkan. Subtes itu berjalan sampai batasnya sendiri bila
+/// waktu tutupnya dimajukan (A-220).
+bool _perluDikumpulkan(Ujian u, Sesi? s, DateTime sekarang) => u.sudahTutup(sekarang) && u.subtes.any((t) => t.id == s?.subtesAktif);
+
+/// [daftar] menurut yang paling dekat: yang sudah ditutup tetapi [perluDikumpulkan], yang sedang dibuka (paling cepat ditutup dulu),
+/// yang akan dibuka (paling cepat dibuka dulu), lalu yang sudah ditutup (terakhir ditutup dulu).
+List<Ujian> urutanTryoutSiswa(List<Ujian> daftar, DateTime sekarang, {bool Function(Ujian)? perluDikumpulkan}) {
+  (int, int) kunci(Ujian u) => perluDikumpulkan?.call(u) ?? false
+      ? (-1, 0)
+      : u.sudahTutup(sekarang)
       ? (2, -u.tutup.millisecondsSinceEpoch)
       : u.belumDibuka(sekarang)
       ? (1, u.buka.millisecondsSinceEpoch)
@@ -162,6 +174,7 @@ List<Ujian> urutanTryoutSiswa(List<Ujian> daftar, DateTime sekarang) {
 (String, Nada?) statusUjianSiswa(Ujian u, Sesi? s, DateTime sekarang, {bool hanyaMelihat = false}) {
   if (u.selesaiOleh(s)) return ('Selesai dikerjakan', Nada.sukses);
   if (u.belumDibuka(sekarang)) return ('Dibuka ${formatTanggalSingkat(u.buka)}', Nada.info);
+  if (!hanyaMelihat && _perluDikumpulkan(u, s, sekarang)) return ('Ditutup, ada subtes yang belum dikumpulkan', Nada.peringatan);
   if (u.sudahTutup(sekarang)) return (s == null ? 'Ditutup' : 'Ditutup, sebagian dikerjakan', null);
   if (s != null) return ('Sedang dikerjakan', Nada.peringatan);
   if (hanyaMelihat) return ('Sedang berlangsung', Nada.sukses);

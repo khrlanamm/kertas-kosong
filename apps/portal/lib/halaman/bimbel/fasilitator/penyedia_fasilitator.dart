@@ -6,7 +6,6 @@ import '../../../data/bimbel/model_presensi.dart';
 import '../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/providers.dart' show penggunaProvider;
-import '../../../util/bimbel/layar_nyala.dart';
 
 // Provider milik layar fasilitator (beranda dan layar QR). Semua dapat di-override di tes.
 
@@ -36,9 +35,6 @@ final asalAplikasiProvider = Provider<String>((ref) {
     return '';
   }
 });
-
-/// Pengunci layar nyala; diganti dengan palsu di tes.
-final layarNyalaProvider = Provider<LayarNyala>((ref) => buatLayarNyala());
 
 /// Akun ini admin. Memuat selama profil belum terbaca.
 final adminSayaProvider = Provider<AsyncValue<bool>>((ref) => ref.watch(penggunaProvider).whenData((p) => p?.admin ?? false));

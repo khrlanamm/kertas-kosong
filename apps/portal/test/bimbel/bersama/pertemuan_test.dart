@@ -463,6 +463,34 @@ void main() {
       }
     });
 
+    testWidgets('sudah absen: keterangan berjam menggantikan tombol Absen (A-199)', (tester) async {
+      for (final (waktu, teks) in [(DateTime.utc(2027, 3, 15, 3, 20), 'Kamu sudah absen, 15 Mar 2027, 10.20 WIB'), (null, 'Kamu sudah absen')]) {
+        const id = 'B_pk_2';
+        final absen = Absen(id: Absen.buatId(id, uidPesertaContoh), uid: uidPesertaContoh, pertemuanId: id, mapel: 'pk', fase: 2, kelasAsal: 'A', kelasPertemuan: 'B', lintasKelas: true, waktu: waktu);
+        await _pasang(tester, pertemuanId: id, sekarang: sekarang, tambahan: (r) => r.isiAbsenSaya(idProgramContoh, uidPesertaContoh, [absen]));
+        expect(find.text(teks), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Absen'), findsNothing);
+      }
+    });
+
+    testWidgets('abstrak sudah diterima dan absen dibuka lagi: keterangan poin, bukan tombol Absen; selain diterima tombolnya tetap ada (A-199)', (tester) async {
+      // A_pu_1 selesai 2 Maret; admin membuka lagi absennya sampai 15 Maret 13.00 WIB.
+      final a1 = pertemuanUji('A', 'pu', 1, mulai: DateTime.utc(2027, 3, 2, 3), selesai: DateTime.utc(2027, 3, 2, 4, 30), rekaman: rekamanYoutube, absenDibuka: true, absenSampai: DateTime.utc(2027, 3, 15, 6));
+      const teks = 'Poin sudah didapat dari abstrak';
+      for (final status in StatusAbstrak.values) {
+        final abstrak = Abstrak(id: Abstrak.buatId('A_pu_1', uidPesertaContoh), uid: uidPesertaContoh, pertemuanId: 'A_pu_1', teks: 'Ringkasan pertemuan.', status: status, poin: status == StatusAbstrak.diterima ? 5 : 0);
+        final diterima = status == StatusAbstrak.diterima;
+        await _pasang(tester, pertemuan: [a1], sekarang: sekarang, tambahan: (r) => r.isiAbstrakSaya(idProgramContoh, uidPesertaContoh, [abstrak]));
+        expect(find.text(teks), diterima ? findsOneWidget : findsNothing, reason: status.name);
+        expect(find.widgetWithText(FilledButton, 'Absen'), diterima ? findsNothing : findsOneWidget, reason: status.name);
+      }
+      // Sesudah absennya ditutup, keterangannya tidak perlu lagi: kartu Abstrakmu sudah menyebut poinnya.
+      final abstrak = Abstrak(id: Abstrak.buatId('A_pu_1', uidPesertaContoh), uid: uidPesertaContoh, pertemuanId: 'A_pu_1', teks: 'Ringkasan pertemuan.', status: StatusAbstrak.diterima, poin: 5);
+      await _pasang(tester, sekarang: sekarang, tambahan: (r) => r.isiAbstrakSaya(idProgramContoh, uidPesertaContoh, [abstrak]));
+      expect(find.text(teks), findsNothing);
+      expect(find.text('Diterima, +5 poin'), findsOneWidget);
+    });
+
     testWidgets('meninjau abstrak tidak ada di layar ini', (tester) async {
       await _pasang(tester, admin: true);
       expect(find.textContaining('Tinjau'), findsNothing);

@@ -424,19 +424,41 @@ void main() {
   });
 
   group('lonceng dan antrean popup', () {
+    final terima = Kabar(
+      id: 'penerimaan-peserta',
+      programId: idProgramContoh,
+      judul: 'Selamat',
+      jenis: JenisKabar.formulir,
+      popup: true,
+      mulai: DateTime.utc(2027, 3, 1),
+      status: StatusKabar.terbit,
+      sasaran: const SasaranKabar(peran: ['peserta']),
+      formulir: const FormulirKabar(labelKonfirmasi: 'Sudah bergabung'),
+      sumber: Kontrak.sumberKabarPenerimaan,
+    );
+
+    test('pesan penerimaan program yang sudah selesai tidak muncul dan tidak dihitung, tetapi tetap terbaca; kabar lain tidak terpengaruh (A-199)', () {
+      for (final bacaan in [null, BacaanKabar(terakhirDilihat: _sekarang)]) {
+        KeadaanKabar k(Set<String> selesai) => susunKeadaanKabar(
+          anggota: [_anggota()],
+          kabarUmum: const [],
+          kabarProgram: {
+            idProgramContoh: [terima, _form('survei')],
+          },
+          jawaban: const {},
+          bacaan: bacaan,
+          sekarang: _sekarang,
+          selesai: selesai,
+        );
+        final selesai = k({idProgramContoh});
+        expect(selesai.antreanPopup().map((b) => b.kabar.id), ['survei']);
+        expect(selesai.butir.map((b) => b.kabar.id), containsAll(['penerimaan-peserta', 'survei']));
+        expect(k({'program-lain'}).antreanPopup().map((b) => b.kabar.id), ['penerimaan-peserta', 'survei']);
+        expect(k({'program-lain'}).belumDibaca - selesai.belumDibaca, 1);
+      }
+    });
+
     test('pesan penerimaan (A-183): tetap dihitung baru dan tetap popup sampai dijawab, tanpa memicu tulisan terakhirDilihat', () {
-      final terima = Kabar(
-        id: 'penerimaan-peserta',
-        programId: idProgramContoh,
-        judul: 'Selamat',
-        jenis: JenisKabar.formulir,
-        popup: true,
-        mulai: DateTime.utc(2027, 3, 1),
-        status: StatusKabar.terbit,
-        sasaran: const SasaranKabar(peran: ['peserta']),
-        formulir: const FormulirKabar(labelKonfirmasi: 'Sudah bergabung'),
-        sumber: Kontrak.sumberKabarPenerimaan,
-      );
       expect(terima.penerimaan, isTrue);
       expect(terima.peranPenerimaan, 'peserta');
       expect(terima.formulir!.konfirmasiSaja, isTrue);

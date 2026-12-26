@@ -38,6 +38,8 @@ final Map<String, String?> _tabel = {
   Rute.daftar: 'Pendaftaran',
   Rute.daftarPeran(PeranProgram.tentor): 'Pendaftaran',
   Rute.program(_id): 'Program',
+  Rute.programPeringkat(_id): 'Peringkat akhir',
+  Rute.programPerpustakaan(_id): 'Perpustakaan',
   Rute.formDaftar(_id, PeranProgram.peserta, ke: Rute.absen(programId: _id)): 'Pendaftaran',
   Rute.absen(programId: _id, pertemuanId: _id, token: _id): 'Absen',
   Rute.pertemuan(_id, _id): 'Pertemuan',

@@ -19,10 +19,11 @@ import '../../kabar/tombol_pesan_penerimaan.dart';
 import 'form/penyedia_daftar.dart';
 
 /// Seminar di beranda (`/daftar` dan beranda anggota, A-171): spanduk absen yang sedang dibuka, lalu kartu **Seminar** berisi
-/// seminar yang didaftar sendiri dan yang pendaftarannya terbuka atau akan dibuka ([seminarRumah]). Mengetuk baris membuka
-/// halaman program, tempat mendaftar, mengubah data, dan absen. Tidak tampil sama sekali (tanpa jarak) bila tidak ada isinya.
+/// seminar yang didaftar sendiri (juga yang sudah selesai, bagi yang hadir) dan yang pendaftarannya terbuka atau akan dibuka
+/// ([seminarRumah]). Mengetuk baris membuka halaman program, tempat mendaftar, mengubah data, absen, dan mengambil sertifikat. Tidak
+/// tampil sama sekali (tanpa jarak) bila tidak ada isinya.
 ///
-/// Beranda anggota memecahnya: [BagianSeminar.spanduk] paling atas (absen seminar mendesak) dan `BagianSeminar(spanduk: false)`
+/// Kedua beranda memecahnya: [BagianSeminar.spanduk] paling atas (absen seminar mendesak) dan `BagianSeminar(spanduk: false)`
 /// di tempat kartu Seminar biasa. Beberapa seminar yang absennya dibuka bersamaan digabung dalam satu spanduk.
 class BagianSeminar extends ConsumerWidget {
   const BagianSeminar({super.key, this.jarakAtas = 0, this.jarakBawah = 0, this.spanduk = true}) : kartu = true;
@@ -51,14 +52,13 @@ class BagianSeminar extends ConsumerWidget {
       for (final d in ref.watch(pendaftaranKabarSayaProvider).value ?? const <Pendaftar>[])
         if (d.sudahHadir) d.programId,
     };
-    // Spanduk seminar uji coba hanya untuk admin dan untuk yang sudah mendaftar di sana.
     final absen = [
-      for (final p in seminarAbsenDibuka(semua, sekarang, sertakanUji: true))
-        if (!hadir.contains(p.id) && (admin || !p.uji || milik.contains(p.id))) p,
+      for (final p in seminarAbsenDibuka(semua, sekarang, sertakanUji: admin, milik: milik))
+        if (!hadir.contains(p.id)) p,
     ];
     final isi = <Widget>[
-      if (spanduk && absen.length == 1) _SpandukAbsenSeminar(program: absen.single),
-      if (spanduk && absen.length > 1) _SpandukAbsenGabungan(daftar: absen),
+      if (spanduk && absen.length == 1) _SpandukAbsenSeminar(program: absen.single, admin: admin),
+      if (spanduk && absen.length > 1) _SpandukAbsenGabungan(daftar: absen, admin: admin),
       if (kartu && seminar.galat)
         GalatSebaris('Status pendaftaran seminarmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftaranKabarSayaProvider)),
       if (kartu && seminar.daftar.isNotEmpty)
@@ -89,11 +89,31 @@ class BagianSeminar extends ConsumerWidget {
   }
 }
 
-/// Spanduk seminar yang absennya sedang dibuka, dengan tombol **Absen** ke halaman absen seminar.
-class _SpandukAbsenSeminar extends StatelessWidget {
-  const _SpandukAbsenSeminar({required this.program});
+/// Tombol di spanduk absen seminar: **Absen** ke halaman absennya. Admin di seminar asli tidak bisa absen, jadi baginya
+/// **Buka layar QR**.
+class _TombolAbsenSeminar extends StatelessWidget {
+  const _TombolAbsenSeminar({required this.program, required this.admin});
 
   final ProgramBimbel program;
+  final bool admin;
+
+  @override
+  Widget build(BuildContext context) {
+    final keLayarQr = admin && !program.uji;
+    return FilledButton.icon(
+      onPressed: () => context.push(keLayarQr ? Rute.adminProgramQr(program.id) : Rute.absen(programId: program.id)),
+      icon: Icon(keLayarQr ? Icons.qr_code_2 : Icons.how_to_reg_outlined),
+      label: Text(keLayarQr ? 'Buka layar QR' : 'Absen'),
+    );
+  }
+}
+
+/// Spanduk seminar yang absennya sedang dibuka, dengan tombolnya ([_TombolAbsenSeminar]).
+class _SpandukAbsenSeminar extends StatelessWidget {
+  const _SpandukAbsenSeminar({required this.program, required this.admin});
+
+  final ProgramBimbel program;
+  final bool admin;
 
   @override
   Widget build(BuildContext context) {
@@ -104,21 +124,18 @@ class _SpandukAbsenSeminar extends StatelessWidget {
       ikon: Icons.qr_code_2,
       judul: 'Absen ${program.judul.isEmpty ? 'seminar' : program.judul} sedang dibuka',
       pesan: '${sampai == null ? '' : 'Sampai ${formatJam(sampai)}. '}Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
-      aksi: FilledButton.icon(
-        onPressed: () => context.push(Rute.absen(programId: program.id)),
-        icon: const Icon(Icons.how_to_reg_outlined),
-        label: const Text('Absen'),
-      ),
+      aksi: _TombolAbsenSeminar(program: program, admin: admin),
     );
   }
 }
 
-/// Satu spanduk untuk beberapa seminar yang absennya dibuka bersamaan: satu baris per seminar dengan tombol **Absen** sendiri,
+/// Satu spanduk untuk beberapa seminar yang absennya dibuka bersamaan: satu baris per seminar dengan tombolnya sendiri,
 /// supaya beranda tidak dipenuhi spanduk hijau bertumpuk.
 class _SpandukAbsenGabungan extends StatelessWidget {
-  const _SpandukAbsenGabungan({required this.daftar});
+  const _SpandukAbsenGabungan({required this.daftar, required this.admin});
 
   final List<ProgramBimbel> daftar;
+  final bool admin;
 
   @override
   Widget build(BuildContext context) {
@@ -150,11 +167,7 @@ class _SpandukAbsenGabungan extends StatelessWidget {
                       Text('Sampai ${formatJam(sampai)}', style: tema.bodySmall?.copyWith(color: Nada.sukses.teks)),
                   ],
                 ),
-                FilledButton.icon(
-                  onPressed: () => context.push(Rute.absen(programId: p.id)),
-                  icon: const Icon(Icons.how_to_reg_outlined),
-                  label: const Text('Absen'),
-                ),
+                _TombolAbsenSeminar(program: p, admin: admin),
               ],
             ),
           ],
@@ -164,7 +177,8 @@ class _SpandukAbsenGabungan extends StatelessWidget {
   }
 }
 
-/// Satu seminar: judul, waktu dan tempat acara, lalu status pendaftaran sendiri atau keadaan pendaftarannya.
+/// Satu seminar: judul, waktu dan tempat acara, lalu status pendaftaran sendiri atau keadaan pendaftarannya. Seminar yang sudah selesai
+/// (hanya yang dihadiri) mengantar ke sertifikatnya.
 class _BarisSeminar extends StatelessWidget {
   const _BarisSeminar({super.key, required this.seminar, required this.sekarang});
 
@@ -176,6 +190,7 @@ class _BarisSeminar extends StatelessWidget {
     final tema = Theme.of(context).textTheme;
     final p = seminar.program;
     final status = seminar.status;
+    final selesai = p.sudahBerakhir(sekarang);
     final acara = [p.waktuAcara, p.tempat].where((e) => e.isNotEmpty).join(' · ');
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: Jarak.s2),
@@ -185,7 +200,14 @@ class _BarisSeminar extends StatelessWidget {
         children: [
           if (acara.isNotEmpty) Text(acara),
           const SizedBox(height: Jarak.s1),
-          if (status == null)
+          if (selesai) ...[
+            const Label('Selesai', nada: Nada.info),
+            const SizedBox(height: Jarak.s1),
+            Text(
+              p.sertifikat?.terbuka == true ? 'Acaranya sudah selesai. Buka untuk mengambil sertifikatmu.' : 'Acaranya sudah selesai.',
+              style: tema.bodySmall?.copyWith(color: Warna.teksRedup),
+            ),
+          ] else if (status == null)
             Text(teksKeadaanPeran(p, PeranProgram.peserta, sekarang), style: tema.bodySmall?.copyWith(color: Warna.teksRedup))
           else
             Label(
@@ -196,7 +218,7 @@ class _BarisSeminar extends StatelessWidget {
                 StatusPendaftar.ditolak => Nada.bahaya,
               },
             ),
-          if (status == StatusPendaftar.diterima) TombolPesanPenerimaan(programId: p.id, jarakAtas: Jarak.s2),
+          if (status == StatusPendaftar.diterima && !selesai) TombolPesanPenerimaan(programId: p.id, jarakAtas: Jarak.s2),
           // Konsultasi Jurusan (A-179): pendaftar diterima seminar yang membukanya.
           if (status == StatusPendaftar.diterima && p.konsultasiTerbuka) ...[
             const SizedBox(height: Jarak.s2),

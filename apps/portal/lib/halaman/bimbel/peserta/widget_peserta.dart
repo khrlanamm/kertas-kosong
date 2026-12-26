@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_presensi.dart' show Absen;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -151,6 +152,44 @@ class TombolAbsen extends StatelessWidget {
     onPressed: () => context.push(Rute.absen(programId: programId, pertemuanId: pertemuanId)),
     icon: const Icon(Icons.how_to_reg_outlined),
     label: const Text('Absen'),
+  );
+}
+
+/// Yang tampil di tempat tombol Absen satu pertemuan, di beranda dan halaman pertemuan: keterangan bila peserta sudah absen ([absen],
+/// miliknya di pertemuan itu) atau poinnya sudah didapat dari abstrak ([abstrakDiterima], server menolak absennya), [TombolAbsen] bila
+/// absennya terbuka, atau null bila tidak ada apa-apa. Dengan [programAktif] false tombolnya tidak ada, karena server menolak absen di
+/// program yang sudah berakhir.
+Widget? aksiAbsen({
+  required String programId,
+  required Pertemuan pertemuan,
+  required DateTime sekarang,
+  required Absen? absen,
+  required bool abstrakDiterima,
+  bool programAktif = true,
+}) {
+  if (absen != null) {
+    final waktu = absen.waktu;
+    return _KeteranganAbsen(waktu == null ? 'Kamu sudah absen' : 'Kamu sudah absen, ${formatTanggalSingkat(waktu)}');
+  }
+  if (!programAktif || !pertemuan.absenTerbuka(sekarang)) return null;
+  if (abstrakDiterima) return const _KeteranganAbsen('Poin sudah didapat dari abstrak');
+  return TombolAbsen(programId: programId, pertemuanId: pertemuan.id);
+}
+
+/// Pil keterangan setinggi tombol, supaya sebaris dengan tombol Meet di sebelahnya.
+class _KeteranganAbsen extends StatelessWidget {
+  const _KeteranganAbsen(this.teks);
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Label(teks, nada: Nada.sukses, ikon: Icons.check_circle_outline),
+    ),
   );
 }
 

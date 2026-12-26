@@ -126,6 +126,19 @@ void main() {
       expect(find.text('3. Absen'), findsOneWidget);
     });
 
+    // Pertemuan bimbel bukan tautan pendaftaran, jadi tanpa langkahnya; kalimatnya tetap menyebut absen.
+    testWidgets('lewat QR kelas atau halaman absen: kalimatnya juga "untuk absen", tanpa langkah pendaftaran', (tester) async {
+      for (final ke in ['/absen?p=p1&s=s1&k=abc', '/absen']) {
+        await _pasang(tester, HalamanMasuk(key: ValueKey(ke), ke: ke, browserDalamAplikasi: false));
+        expect(find.text('Masuk dengan Google'), findsOneWidget, reason: ke);
+        expect(find.text('Masuk untuk absen.'), findsOneWidget, reason: ke);
+        await tester.tap(find.text('Belum punya akun? Daftar'));
+        await tester.pumpAndSettle();
+        expect(find.text('Buat akun dulu untuk absen.'), findsOneWidget, reason: ke);
+        expect(langkah, findsNothing, reason: ke);
+      }
+    });
+
     testWidgets('lewat QR absen seminar sesudah "Salah email? Keluar dan daftar lagi": mode buat akun', (tester) async {
       await _pasang(tester, const HalamanMasuk(ke: '/absen?p=p1&k=abc', browserDalamAplikasi: false), auth: _AuthPalsu(daftarLagi: true));
       expect(find.text('Daftar dengan Google'), findsOneWidget);
@@ -136,6 +149,7 @@ void main() {
       await _pasang(tester, const HalamanMasuk(browserDalamAplikasi: false));
       expect(langkah, findsNothing);
       expect(find.text('Masuk dengan Google'), findsOneWidget);
+      expect(find.text('Masuk untuk mengikuti seminar, bimbel, dan tryout.'), findsOneWidget);
     });
 
     testWidgets('menyebut pengelola serta tautan privasi, bantuan, dan website', (tester) async {

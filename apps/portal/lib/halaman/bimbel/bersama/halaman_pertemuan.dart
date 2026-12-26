@@ -3,11 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_kelas.dart';
+import '../../../data/bimbel/model_presensi.dart' show StatusAbstrak;
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
-import '../../../util/waktu.dart' show formatTanggalSingkat;
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bimbel/bersama/baris_jadwal.dart' show labelLintasKelas;
 import '../../../widget/bimbel/bersama/daftar_kehadiran.dart';
@@ -20,7 +20,7 @@ import '../../../widget/kartu_bagian.dart';
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/umum.dart';
-import '../peserta/widget_peserta.dart' show TombolAbsen;
+import '../peserta/widget_peserta.dart' show aksiAbsen;
 
 /// Detail satu pertemuan (`/pertemuan/:programId/:id`, di luar cangkang anggota): judul, mapel, kelas, fase, jadwal, status,
 /// catatan, rekaman, materi (dimuat saat halaman dibuka), daftar hadir, dan, bagi peserta yang berhak, kartu abstrak.
@@ -136,8 +136,18 @@ class _Isi extends ConsumerWidget {
     final slotGagal = !bolehQr && (slotAsync?.hasError ?? false);
 
     final programAktif = program.aktif(sekarang);
-    final absenTerbuka = tampil.peserta && programAktif && p.absenTerbuka(sekarang);
-    final absenku = tampil.peserta ? ref.watch(absenSayaProvider((pid: program.id, uid: tampil.uid))).value?.where((a) => a.pertemuanId == p.id).firstOrNull : null;
+    // Peserta yang membuka pertemuan saat absen terbuka langsung bisa absen dari sini, seperti di beranda.
+    final kunciSaya = (pid: program.id, uid: tampil.uid);
+    final absensi = !tampil.peserta
+        ? null
+        : aksiAbsen(
+            programId: program.id,
+            pertemuan: p,
+            sekarang: sekarang,
+            programAktif: programAktif,
+            absen: ref.watch(absenSayaProvider(kunciSaya)).value?.where((a) => a.pertemuanId == p.id).firstOrNull,
+            abstrakDiterima: ref.watch(abstrakSayaProvider(kunciSaya)).value?.any((a) => a.pertemuanId == p.id && a.status == StatusAbstrak.diterima) ?? false,
+          );
 
     final tema = Theme.of(context).textTheme;
     return ListView(
@@ -171,21 +181,7 @@ class _Isi extends ConsumerWidget {
                       Text('$namaFase: ${rentangFase(fase)}', style: tema.bodySmall),
                     ],
                     if (bolehMeet) ...[const SizedBox(height: Jarak.s3), Align(alignment: Alignment.centerLeft, child: meetBagian)],
-                    // Peserta yang membuka pertemuan saat absen terbuka langsung bisa absen dari sini, seperti di beranda.
-                    if (absenku != null) ...[
-                      const SizedBox(height: Jarak.s3),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Label(
-                          absenku.waktu == null ? 'Kamu sudah absen' : 'Kamu sudah absen, ${formatTanggalSingkat(absenku.waktu!)}',
-                          nada: Nada.sukses,
-                          ikon: Icons.check_circle_outline,
-                        ),
-                      ),
-                    ] else if (absenTerbuka) ...[
-                      const SizedBox(height: Jarak.s2),
-                      Align(alignment: Alignment.centerLeft, child: TombolAbsen(programId: program.id, pertemuanId: p.id)),
-                    ],
+                    if (absensi != null) ...[const SizedBox(height: Jarak.s2), Align(alignment: Alignment.centerLeft, child: absensi)],
                     if (bolehQr) ...[
                       const SizedBox(height: Jarak.s2),
                       Align(

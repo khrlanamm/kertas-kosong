@@ -10,6 +10,7 @@ import 'package:portal/util/bimbel/draf_form.dart';
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
+import '../daftar/bantu_daftar.dart' show programDaftar, seminarDaftar;
 import 'bantu_privasi.dart';
 
 // Pendaftar yang ditolak dan peserta seminar tidak punya keanggotaan, jadi tombol "Keluar dari program" tidak ada untuknya.
@@ -288,6 +289,37 @@ void main() {
         findsOneWidget,
       );
     });
+
+    // Kalimat terakhir menjawab yang paling ingin diketahui orangnya: masih bisa kembali atau tidak. Yang ditolak membaca di kartu
+    // statusnya bahwa ia tidak bisa mendaftar lagi di program itu, jadi dialognya tidak menyebut mendaftar lagi (A-200).
+    for (final (nama, seminar) in [('bimbel', false), ('seminar', true)]) {
+      for (final (keadaan, timpa, akhir) in <(String, Map<String, Object?>, String)>[
+        ('masih dibuka', {'tutup': DateTime.utc(2027, 3, 20, 16, 59)}, 'Kamu bisa mendaftar lagi sampai 20 Mar 2027, 23.59 WIB.'),
+        ('sudah ditutup', {'tutup': DateTime.utc(2027, 3, 1, 16, 59)}, 'Pendaftaran sudah ditutup, jadi kamu tidak bisa mendaftar lagi di program ini.'),
+      ]) {
+        for (final status in StatusPendaftar.values) {
+          testWidgets('dialog $nama, pendaftaran $keadaan, status ${status.name}: kalimat terakhirnya mengikuti', (tester) async {
+            final program = seminar ? seminarDaftar(timpa: timpa) : programDaftar(id: _pidTolak, timpa: timpa);
+            await pasangDataSaya(
+              tester,
+              isi: (repo) => repo
+                ..isiKeanggotaan(uidSaya, null)
+                ..isiProgram(program.id, program)
+                ..isiPendaftarSaya(program.id, uidSaya, _pendaftar(program.id, status, jenis: program.jenis)),
+              pendaftaranLama: [pendaftarLama(program.id)],
+            );
+            await _tekan(tester, _tombol('Hapus pendaftaran ini'));
+            Finder dialog(String teks) => find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(teks));
+            if (status == StatusPendaftar.ditolak) {
+              expect(dialog('Akunmu dan data di profilmu tetap ada.'), findsOneWidget);
+              expect(dialog('mendaftar lagi'), findsNothing);
+            } else {
+              expect(dialog('Akunmu dan data di profilmu tetap ada. $akhir'), findsOneWidget);
+            }
+          });
+        }
+      }
+    }
 
     testWidgets('dialog seminar muat di layar terkecil dengan teks terbesar', (tester) async {
       await pasangDataSaya(

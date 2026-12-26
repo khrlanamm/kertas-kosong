@@ -10,6 +10,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/lencana.dart';
 import '../../../util/bimbel/peringkat.dart';
 import '../../../util/waktu.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show abstrakSayaProvider;
 import '../../../widget/bimbel/bersama/riwayat_poin.dart';
 import '../../../widget/kartu_bagian.dart';
 import 'provider_peserta.dart';
@@ -187,7 +188,7 @@ class _IsiPeringkat extends StatelessWidget {
           kiri: _Angka(
             label: 'Posisimu',
             nilai: posisi.peringkat == null && posisi.tampil == '-' ? 'Belum ada' : posisi.tampil,
-            keterangan: posisi.total == 0 ? 'belum ada peserta berpoin' : 'dari ${terpotong ? '$batasPeringkat+' : posisi.total} peserta',
+            keterangan: posisi.total == 0 ? 'belum ada peserta berpoin' : 'dari ${terpotong ? '$batasPeringkat+' : posisi.total} peserta di papan',
           ),
           kanan: urutanKelas == null
               ? null
@@ -214,8 +215,9 @@ class _BagianLencana extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final kunci = (programId: konteks.programId, uid: konteks.keanggotaan.uid);
     final absen = ref.watch(absenSayaProvider(kunci));
+    final kunciAbstrak = (pid: konteks.programId, uid: konteks.keanggotaan.uid);
+    final abstrak = ref.watch(abstrakSayaProvider(kunciAbstrak));
     final pertemuan = ref.watch(pertemuanProgramProvider(konteks.programId));
-    final skor = ref.watch(skorSayaProvider(kunci)).value;
     final tema = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -227,34 +229,39 @@ class _BagianLencana extends ConsumerWidget {
           pesanMemuat: 'Memuat lencana',
           ulangi: () => ref.invalidate(absenSayaProvider(kunci)),
           data: (daftarAbsen) => tampilAsync(
-            pertemuan,
+            abstrak,
             pesanMemuat: 'Memuat lencana',
-            ulangi: () => ref.invalidate(pertemuanProgramProvider(konteks.programId)),
-            data: (daftarPertemuan) {
-              final lencana = hitungLencana(
-                [for (final a in daftarAbsen) (pertemuanId: a.pertemuanId, mapel: a.mapel, fase: a.fase, lintas: a.lintasKelas, bonus: a.poinBonus)],
-                pertemuan: [for (final p in daftarPertemuan) (id: p.id, mapel: p.mapel, fase: p.fase, kelas: p.kelas)],
-                kelasSaya: konteks.kelas ?? '',
-                // Poin abstrak lebih dari nol hanya ada bila ada abstrak yang diterima.
-                abstrakDiterima: (skor?.abstrak ?? 0) > 0 ? 1 : 0,
-              );
-              final diraih = lencana.where((l) => l.diraih).length;
-              final belum = lencana.where((l) => !l.diraih && l.kemajuan > 0).toList()..sort((a, b) => b.kemajuan.compareTo(a.kemajuan));
-              final dekat = belum.firstOrNull;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('$diraih dari ${lencana.length} lencana diraih.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
-                  const SizedBox(height: Jarak.s2),
-                  Wrap(spacing: Jarak.s2, runSpacing: Jarak.s2, children: [for (final l in lencana) _IkonLencana(lencana: l)]),
-                  if (dekat != null) ...[
+            ulangi: () => ref.invalidate(abstrakSayaProvider(kunciAbstrak)),
+            data: (daftarAbstrak) => tampilAsync(
+              pertemuan,
+              pesanMemuat: 'Memuat lencana',
+              ulangi: () => ref.invalidate(pertemuanProgramProvider(konteks.programId)),
+              data: (daftarPertemuan) {
+                final lencana = hitungLencana(
+                  [for (final a in daftarAbsen) (pertemuanId: a.pertemuanId, mapel: a.mapel, fase: a.fase, lintas: a.lintasKelas, bonus: a.poinBonus)],
+                  pertemuan: [for (final p in daftarPertemuan) (id: p.id, mapel: p.mapel, fase: p.fase, kelas: p.kelas)],
+                  kelasSaya: konteks.kelas ?? '',
+                  // Dihitung dari abstraknya, sama dengan panel Lencanamu: poin abstrak program boleh 0.
+                  abstrakDiterima: daftarAbstrak.where((a) => a.status == StatusAbstrak.diterima).length,
+                );
+                final diraih = lencana.where((l) => l.diraih).length;
+                final belum = lencana.where((l) => !l.diraih && l.kemajuan > 0).toList()..sort((a, b) => b.kemajuan.compareTo(a.kemajuan));
+                final dekat = belum.firstOrNull;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$diraih dari ${lencana.length} lencana diraih.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup)),
                     const SizedBox(height: Jarak.s2),
-                    Text('Paling dekat: ${dekat.judul}, kemajuan ${(dekat.kemajuan * 100).round()}%.', style: tema.bodySmall),
+                    Wrap(spacing: Jarak.s2, runSpacing: Jarak.s2, children: [for (final l in lencana) _IkonLencana(lencana: l)]),
+                    if (dekat != null) ...[
+                      const SizedBox(height: Jarak.s2),
+                      Text('Paling dekat: ${dekat.judul}, kemajuan ${(dekat.kemajuan * 100).round()}%.', style: tema.bodySmall),
+                    ],
+                    TextButton(style: gayaTombolTeks, onPressed: () => context.go(Rute.peringkat), child: const Text('Lihat semua lencana')),
                   ],
-                  TextButton(style: gayaTombolTeks, onPressed: () => context.go(Rute.peringkat), child: const Text('Lihat semua lencana')),
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ],

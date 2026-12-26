@@ -11,6 +11,7 @@ import 'package:portal/halaman/bimbel/admin/halaman_qr_seminar.dart';
 import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
+import 'package:portal/util/bimbel/layar_nyala.dart' show layarNyalaProvider;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
 
@@ -340,7 +341,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(KodeQr), findsNothing);
       expect(find.text('Absen ditutup'), findsOneWidget);
-      expect(find.text('Program sudah selesai. Layar ini hanya untuk dilihat.'), findsOneWidget);
+      expect(find.text('Program sudah selesai. Absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki.'), findsOneWidget);
     });
 
     testWidgets('belum pernah dibuka: Buka absen memanggil bukaSeminar lalu QR tampil', (tester) async {
@@ -356,11 +357,18 @@ void main() {
       expect(find.text('Absen dibuka.'), findsOneWidget);
     });
 
-    testWidgets('program selesai: hanya dilihat, tanpa tombol buka', (tester) async {
+    testWidgets('program selesai: tanpa tombol buka, dan disebut bahwa daftar hadir masih bisa diperbaiki (A-200)', (tester) async {
       final env = _Env(program: seminarContoh(timpa: {'status': 'selesai', 'absenDibuka': false}));
       await env.pasang(tester);
-      expect(find.text('Program sudah selesai. Layar ini hanya untuk dilihat.'), findsOneWidget);
+      expect(find.text('Program sudah selesai. Absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki.'), findsOneWidget);
+      expect(find.textContaining('hanya untuk dilihat'), findsNothing);
       expect(_tombol('Buka absen'), findsNothing);
+    });
+
+    testWidgets('data peserta sudah dibersihkan: hanya untuk dilihat', (tester) async {
+      final env = _Env(program: seminarContoh(timpa: {'status': 'selesai', 'absenDibuka': false, 'dataDihapus': Timestamp.fromDate(sekarangSeminar)}));
+      await env.pasang(tester);
+      expect(find.text('Program sudah selesai. Layar ini hanya untuk dilihat.'), findsOneWidget);
     });
 
     testWidgets('dibuka langsung tanpa riwayat: tombol kembali ke langkah Absen di editor', (tester) async {

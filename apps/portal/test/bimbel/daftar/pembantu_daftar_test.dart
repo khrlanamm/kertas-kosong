@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show TextSelection;
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -5,12 +7,14 @@ import 'package:portal/data/bimbel/model_anggota.dart' show PendaftarProgram;
 import 'package:portal/data/bimbel/model_kabar.dart' show OpsiKabar;
 import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/teks_persetujuan.dart';
-import 'package:portal/data/model.dart' show Pengguna;
+import 'package:portal/data/model.dart' show Pendaftar, Pengguna, StatusPendaftar;
 import 'package:portal/halaman/bimbel/daftar/form/isian_form.dart';
 import 'package:portal/halaman/bimbel/daftar/form/penyedia_daftar.dart';
+import 'package:portal/layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/profil.dart' show teksJenjang;
 
+import '../bantu/bantu_seminar.dart' show idSeminar, pendaftaranSemuaJenjang, sekarangSeminar, seminarBelumAbsen, seminarContoh;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
 
@@ -36,6 +40,15 @@ IsianForm _peserta({DateTime? sekarang, Pengguna? akun}) =>
     IsianForm(peran: PeranProgram.peserta, seminar: false, sekarang: () => sekarang ?? DateTime.utc(2027, 2, 1, 5), akun: akun);
 
 const Pertanyaan _asal = Pertanyaan(id: 'asal', label: 'Asal', wajib: false, maks: 100);
+
+/// Seminar contoh ber-id [id] yang dibuat pada tanggal [dibuat] Desember 2026; pendaftarannya dibuka pada [waktuBuka].
+ProgramBimbel _seminar(String id, {required int dibuat, String status = 'terbit'}) {
+  final kasus = kasusSah('program').firstWhere((k) => k.nama.startsWith('seminar'));
+  return ProgramBimbel.dariMap(id, {...kasus.data, 'pendaftaran': pendaftaranSemuaJenjang, 'status': status, 'dibuat': DateTime.utc(2026, 12, dibuat)});
+}
+
+Pendaftar _pendaftaranSaya(String programId, StatusPendaftar status, {bool hadir = false}) =>
+    Pendaftar(uid: uidPesertaContoh, programId: programId, email: 'rani@contoh.id', status: status, data: penggunaLengkap(), sudahHadir: hadir);
 
 void main() {
   group('draf_form', () {
@@ -169,6 +182,85 @@ void main() {
       expect([for (final p in programBimbelTerbuka([programDaftar(), uji], waktuBuka)) p.id], [idProgramContoh]);
       expect([for (final p in programBimbelTerbuka([programDaftar(), uji], waktuBuka, sertakanUji: true)) p.id], unorderedEquals([idProgramContoh, 'prog-uji']));
       expect(programBimbelTerbuka([uji], waktuBuka), isEmpty);
+    });
+
+    test('program yang didaftar sendiri paling atas walau lebih lama, juga program uji miliknya (A-199)', () {
+      ProgramBimbel buat(String id, int dibuat, {bool uji = false, String status = 'terbit'}) =>
+          programDaftar(id: id, timpa: {'dibuat': DateTime.utc(2026, 12, dibuat), 'uji': uji, 'status': status});
+      final semua = [buat('uji-lain', 20, uji: true), buat('lama', 5), buat('baru', 10), buat('uji-ku', 1, uji: true), buat('selesai-ku', 2, status: 'selesai')];
+      List<String> urutan(Set<String> milik) => [for (final p in programBimbelTerbuka(semua, waktuBuka, milik: milik)) p.id];
+      expect(urutan(const {}), ['baru', 'lama']);
+      expect(urutan({'lama'}), ['lama', 'baru']);
+      expect(urutan({'uji-ku', 'lama', 'selesai-ku'}), ['lama', 'uji-ku', 'baru'], reason: 'yang sudah selesai tetap tidak ikut');
+    });
+  });
+
+  test('seminarAbsenDibuka: seminar uji coba hanya bagi admin dan yang mendaftar di sana (A-200)', () {
+    final uji = seminarContoh(timpa: {'uji': true});
+    List<String> tampil(List<ProgramBimbel> semua, {bool admin = false, Set<String> milik = const {}}) =>
+        [for (final p in seminarAbsenDibuka(semua, sekarangSeminar, sertakanUji: admin, milik: milik)) p.id];
+    expect(tampil([uji]), isEmpty);
+    expect(tampil([uji], milik: {'seminar-lain'}), isEmpty);
+    expect(tampil([uji], milik: {idSeminar}), [idSeminar]);
+    expect(tampil([uji], admin: true), [idSeminar]);
+    expect(tampil([seminarContoh()]), [idSeminar]);
+    expect(tampil([seminarBelumAbsen()], admin: true, milik: {idSeminar}), isEmpty);
+  });
+
+  test('programPernahDiikuti: bimbel yang sudah berakhir dan pendaftarannya diterima, yang terbaru dulu (A-199)', () {
+    ProgramBimbel buat(String id, int dibuat, [Map<String, Object?> timpa = const {'status': 'selesai'}]) =>
+        programDaftar(id: id, timpa: {'dibuat': DateTime.utc(2026, 12, dibuat), ...timpa});
+    final semua = [
+      buat('selesai-lama', 1),
+      buat('selesai-baru', 9),
+      buat('lewat-berakhir', 5, {'berakhir': waktuBuka.subtract(const Duration(days: 1))}),
+      buat('berjalan', 6, const {}),
+      buat('ditolak', 7),
+      buat('menunggu', 8),
+      buat('tidak-ikut', 4),
+      _seminar('seminar', dibuat: 3, status: 'selesai'),
+    ];
+    final milik = [
+      for (final id in ['selesai-lama', 'selesai-baru', 'lewat-berakhir', 'berjalan', 'seminar']) _pendaftaranSaya(id, StatusPendaftar.diterima, hadir: true),
+      _pendaftaranSaya('ditolak', StatusPendaftar.ditolak),
+      _pendaftaranSaya('menunggu', StatusPendaftar.menunggu),
+    ];
+    expect([for (final p in programPernahDiikuti(semua, milik, waktuBuka)) p.id], ['selesai-baru', 'lewat-berakhir', 'selesai-lama']);
+    expect(programPernahDiikuti(semua, const [], waktuBuka), isEmpty);
+  });
+
+  group('seminarRumah sesudah seminar selesai (A-199)', () {
+    test('hanya bagi yang diterima dan tercatat hadir', () {
+      List<String> tampil(List<Pendaftar> milik) => [
+        for (final s in seminarRumah([_seminar('s', dibuat: 1, status: 'selesai')], milik, waktuSesudahTutup)) s.program.id,
+      ];
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.diterima, hadir: true)]), ['s']);
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.diterima)]), isEmpty, reason: 'tidak hadir: tidak ada sertifikat atau survei untuknya');
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.menunggu)]), isEmpty);
+      expect(tampil([_pendaftaranSaya('s', StatusPendaftar.ditolak, hadir: true)]), isEmpty);
+      expect(tampil([_pendaftaranSaya('seminar-lain', StatusPendaftar.diterima, hadir: true)]), isEmpty);
+      expect(tampil(const []), isEmpty);
+    });
+
+    test('urutan: milik sendiri yang berjalan, milik sendiri yang selesai, lalu yang belum didaftar; yang terbaru dulu', () {
+      final hasil = seminarRumah(
+        [
+          _seminar('dibuka-baru', dibuat: 20),
+          _seminar('selesai-lama', dibuat: 2, status: 'selesai'),
+          _seminar('ikut-lama', dibuat: 1),
+          _seminar('selesai-baru', dibuat: 15, status: 'selesai'),
+          _seminar('ikut-baru', dibuat: 10),
+          _seminar('dibuka-lama', dibuat: 5),
+        ],
+        [
+          _pendaftaranSaya('ikut-lama', StatusPendaftar.menunggu),
+          _pendaftaranSaya('ikut-baru', StatusPendaftar.diterima),
+          _pendaftaranSaya('selesai-lama', StatusPendaftar.diterima, hadir: true),
+          _pendaftaranSaya('selesai-baru', StatusPendaftar.diterima, hadir: true),
+        ],
+        waktuBuka,
+      );
+      expect([for (final s in hasil) s.program.id], ['ikut-baru', 'ikut-lama', 'selesai-baru', 'selesai-lama', 'dibuka-baru', 'dibuka-lama']);
     });
   });
 
@@ -320,6 +412,68 @@ void main() {
       expect(f.setujuData, isTrue);
       expect(kabar, greaterThan(0));
       f.dispose();
+    });
+
+    test('kembaliKe juga membatalkan tanda hapus berkas, berkas yang baru dipilih, dan pilihan berkas yang ditolak', () {
+      const bukti = Pertanyaan(id: 'bukti', label: 'Bukti', jenis: JenisPertanyaanDaftar.berkas, wajib: false);
+      const surat = Pertanyaan(id: 'surat', label: 'Surat', jenis: JenisPertanyaanDaftar.berkas, wajib: false);
+      final saya = PendaftarProgram.dariMap(uidPesertaContoh, {
+        'peran': 'peserta',
+        'data': {
+          'isian': {
+            'bukti': {
+              'berkas': {'path': 'foto/p1/u1/tanya_bukti_0123', 'nama': 'lama.pdf', 'tipe': 'application/pdf', 'ukuran': 1234},
+            },
+          },
+        },
+      });
+      final f = _peserta()
+        ..pertanyaan = const [bukti, surat]
+        ..isiDariPendaftar(saya)
+        ..hapusBerkas.add('bukti')
+        ..berkasBaru['surat'] = BerkasKirimKabar(nama: 'baru.pdf', tipe: 'application/pdf', bytes: Uint8List(8))
+        ..galatPilihBerkas['bukti'] = 'Berkas harus PDF.';
+      expect(f.buatHapusBerkas(), ['bukti']);
+
+      f.kembaliKe(saya);
+      expect(f.buatHapusBerkas(), isEmpty);
+      expect(f.dipertahankan(bukti)?.nama, 'lama.pdf');
+      expect(f.buatBerkas(), isEmpty);
+      expect(f.cekJawaban(bukti), isNull);
+      f.dispose();
+    });
+
+    test('draf mencatat pertanyaan yang berkasnya baru dipilih, tanpa nama dan isi berkasnya, sampai dipilih lagi', () {
+      const bukti = Pertanyaan(id: 'bukti', label: 'Bukti', jenis: JenisPertanyaanDaftar.berkas);
+      const pertanyaan = [_asal, bukti];
+      final berkas = BerkasKirimKabar(nama: 'rahasia.pdf', tipe: 'application/pdf', bytes: Uint8List(8));
+      final a = _peserta()..pertanyaan = pertanyaan;
+      a.jawaban('asal').text = 'Teman';
+      expect(a.keDraf()['berkas'], isEmpty);
+      a.berkasBaru['bukti'] = berkas;
+      final draf = a.keDraf();
+      expect(draf['berkas'], ['bukti']);
+      expect('$draf', isNot(contains('rahasia')));
+
+      final b = _peserta()..pertanyaan = pertanyaan;
+      expect(b.berkasPerluDipilihLagi, isFalse);
+      expect(b.daripadaDraf(draf), isTrue);
+      expect(b.berkasPerluDipilihLagi, isTrue);
+      expect(b.keDraf()['berkas'], ['bukti'], reason: 'draf yang ditulis lagi tetap ingat selama belum dipilih lagi');
+      b.berkasBaru['bukti'] = berkas;
+      expect(b.berkasPerluDipilihLagi, isFalse);
+      expect(b.keDraf()['berkas'], ['bukti']);
+
+      // Pertanyaannya sudah dibuang panitia, atau drafnya rusak: tidak ada yang diminta.
+      final c = _peserta()..pertanyaan = const [_asal];
+      expect(c.daripadaDraf(draf), isTrue);
+      expect(c.berkasPerluDipilihLagi, isFalse);
+      final d = _peserta()..pertanyaan = pertanyaan;
+      expect(d.daripadaDraf({...draf, 'berkas': 'bukti'}), isTrue);
+      expect(d.berkasPerluDipilihLagi, isFalse);
+      for (final f in [a, b, c, d]) {
+        f.dispose();
+      }
     });
 
     test('draf rusak atau bentuk lama diabaikan tanpa melempar', () {

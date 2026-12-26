@@ -22,6 +22,7 @@ import 'halaman/bimbel/anggota_shell.dart';
 import 'halaman/bimbel/banksoal/halaman_editor_soal_saya.dart';
 import 'halaman/bimbel/banksoal/halaman_soal_saya.dart';
 import 'halaman/bimbel/banksoal/modul_bank.dart' show FilterBank;
+import 'halaman/bimbel/bersama/halaman_arsip.dart';
 import 'halaman/bimbel/bersama/halaman_jadwal.dart';
 import 'halaman/bimbel/bersama/halaman_perpustakaan.dart';
 import 'halaman/bimbel/bersama/halaman_peringkat.dart';
@@ -67,7 +68,7 @@ import 'widget/umum.dart';
 /// - Gerbang: `/`, `/memuat`, `/masuk`, `/verifikasi-email`, `/lengkapi-profil`.
 /// - Publik tanpa login (tidak pernah dialihkan): `/v` dan `/v/:kode` (verifikasi sertifikat dari QR).
 /// - Tanpa shell: `/profil` (query `ke`), `/data-saya`, `/kabar`, `/sertifikat`, `/daftar`, `/daftar/:peran`, `/program/:id`, `/program/:id/daftar/:peran` (query
-///   `ke`), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` beserta `.../qr` dan `.../materi` (Kelola materi),
+///   `ke`), `/program/:id/peringkat` dan `/program/:id/perpustakaan` (arsip program lama), `/absen` (query `p`, `s`, `k`), `/pertemuan/:programId/:id` beserta `.../qr` dan `.../materi` (Kelola materi),
 ///   `/admin/program/:id/qr` (layar QR seminar untuk proyektor), `/soal-saya/:soalId` (editor soal butuh layar
 ///   penuh, jadi di luar shell), serta tryout `/ujian/:id`, `.../kerjakan/:subtes`, `.../pembahasan`.
 /// - `AnggotaShell`: `/beranda`, `/jadwal`, `/perpustakaan`, `/peringkat`, `/soal-saya`, `/konsultasi`, dan daftar tryout
@@ -186,7 +187,7 @@ List<RouteBase> tabelRute() => [
   GoRoute(
     path: Rute.daftar,
     onExit: tanyaBuangSuntingan,
-    builder: (context, state) => const HalamanDaftar(),
+    builder: (context, state) => HalamanDaftar(ke: keDariAlamat(state.uri)),
     routes: [
       GoRoute(path: ':peran', onExit: tanyaBuangSuntingan, builder: (context, state) => HalamanDaftarPeran(peran: state.pathParameters['peran']!)),
     ],
@@ -204,6 +205,19 @@ List<RouteBase> tabelRute() => [
           peran: state.pathParameters['peran']!,
           ke: state.uri.queryParameters['ke'],
         ),
+      ),
+      // Kabar pop-up boleh tampil di kedua halaman ini, jadi Back pertama menutup pop-upnya.
+      GoRoute(
+        path: 'peringkat',
+        onExit: tanyaBuangSuntingan,
+        builder: (context, state) =>
+            HalamanArsipProgram(programId: idProgramDariAlamat(state.pathParameters['id']!), isi: IsiArsip.peringkat),
+      ),
+      GoRoute(
+        path: 'perpustakaan',
+        onExit: tanyaBuangSuntingan,
+        builder: (context, state) =>
+            HalamanArsipProgram(programId: idProgramDariAlamat(state.pathParameters['id']!), isi: IsiArsip.perpustakaan),
       ),
     ],
   ),
@@ -250,7 +264,12 @@ List<RouteBase> tabelRute() => [
     path: '${Rute.soalSaya}/:soalId',
     // Back peramban dan go() tidak lewat PopScope; hanya onExit yang bisa menahan saat ada perubahan belum disimpan.
     onExit: tanyaBuangSuntingan,
-    builder: (context, state) => HalamanEditorSoalSaya(soalId: state.pathParameters['soalId']!),
+    // Kunci per alamat: dari satu soal ke soal baru dengan bacaan yang sama, formulirnya diisi dari awal.
+    builder: (context, state) => HalamanEditorSoalSaya(
+      key: ValueKey(state.uri.toString()),
+      soalId: state.pathParameters['soalId']!,
+      dari: state.uri.queryParameters['dari'],
+    ),
   ),
   ShellRoute(
     builder: (context, state, child) => AnggotaShell(lokasi: state.matchedLocation, child: child),
@@ -314,6 +333,8 @@ List<RouteBase> tabelRute() => [
                   ujianId: state.pathParameters['id']!,
                   soalId: state.pathParameters['soal']!,
                   subtesId: state.uri.queryParameters['subtes'],
+                  bacaanId: state.uri.queryParameters['bacaan'],
+                  tipe: state.uri.queryParameters['tipe'],
                 ),
               ),
             ],

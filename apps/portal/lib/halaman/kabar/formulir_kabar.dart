@@ -40,21 +40,8 @@ Future<BerkasPilihan?> pilihBerkasJawaban({List<String> ekstensi = ekstensiBerka
 /// Pemilih berkas jawaban; diganti di tes.
 final pemilihBerkasJawabanProvider = Provider<PemilihBerkasJawaban>((ref) => pilihBerkasJawaban);
 
-enum HasilFormulirKabar { terkirim, nanti }
-
-/// Pengguna menekan **Lewati semua** pada popup kabar: popup lain tidak tampil lagi selama sesi ini (sampai portal dimuat
-/// ulang atau akun berganti). Kabarnya tetap ada di halaman Kabar.
-final popupKabarDilewatiProvider = NotifierProvider<PopupKabarDilewati, bool>(PopupKabarDilewati.new);
-
-class PopupKabarDilewati extends Notifier<bool> {
-  @override
-  bool build() {
-    ref.watch(uidAktifProvider);
-    return false;
-  }
-
-  void lewati() => state = true;
-}
+/// Cara popup formulir ditutup. [lewati]: tombol **Lewati semua**, jadi popup lain yang sedang antre juga ditahan.
+enum HasilFormulirKabar { terkirim, nanti, lewati }
 
 /// Teks pemberitahuan setelah Lewati semua.
 const String pesanLewatiSemuaKabar = 'Pengumuman lain tetap bisa dibaca di halaman Kabar.';
@@ -219,15 +206,12 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     }
   }
 
-  /// Tutup dialog. Isian yang sudah diubah tidak dibuang tanpa konfirmasi. [lewati]: popup lain juga tidak tampil lagi.
+  /// Tutup dialog. Isian yang sudah diubah tidak dibuang tanpa konfirmasi. [lewati]: popup lain yang sedang antre juga ditahan.
   Future<void> _tutup({bool lewati = false}) async {
     if (_kotor && !await tanyaBuangIsian(judul: 'Tutup formulir?', isi: 'Jawaban yang sudah kamu isi belum dikirim dan akan hilang.', ya: 'Tutup')) return;
     if (!mounted) return;
-    if (lewati) {
-      ref.read(popupKabarDilewatiProvider.notifier).lewati();
-      tampilkanPesan(context, pesanLewatiSemuaKabar);
-    }
-    tutupIsian(widget.popup ? HasilFormulirKabar.nanti : null);
+    if (lewati) tampilkanPesan(context, pesanLewatiSemuaKabar);
+    tutupIsian(!widget.popup ? null : (lewati ? HasilFormulirKabar.lewati : HasilFormulirKabar.nanti));
   }
 
   @override
@@ -395,13 +379,13 @@ class DialogInfoKabar extends ConsumerWidget {
 
   final ButirKabar butir;
 
-  /// Masih ada popup lain di antrean: tombol **Lewati semua** menutup yang ini tanpa konfirmasi dan menahan sisanya.
+  /// Masih ada popup lain di antrean: tombol **Lewati semua** menutup yang ini tanpa konfirmasi (hasil dialog true) dan menahan
+  /// sisanya.
   final bool lewatiSemua;
 
-  void _lewati(BuildContext context, WidgetRef ref) {
-    ref.read(popupKabarDilewatiProvider.notifier).lewati();
+  void _lewati(BuildContext context) {
     tampilkanPesan(context, pesanLewatiSemuaKabar);
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   }
 
   void _mengerti(BuildContext context, WidgetRef ref) {
@@ -434,7 +418,7 @@ class DialogInfoKabar extends ConsumerWidget {
         ),
       ),
       actions: [
-        if (lewatiSemua) TextButton(key: const ValueKey('lewati-semua-kabar'), onPressed: () => _lewati(context, ref), child: const Text('Lewati semua')),
+        if (lewatiSemua) TextButton(key: const ValueKey('lewati-semua-kabar'), onPressed: () => _lewati(context), child: const Text('Lewati semua')),
         FilledButton(onPressed: () => _mengerti(context, ref), child: const Text('Mengerti')),
       ],
     );
@@ -442,11 +426,11 @@ class DialogInfoKabar extends ConsumerWidget {
 }
 
 /// Tampilkan satu popup kabar di [context] (konteks navigator akar) dan tunggu sampai ditutup. [sisa] = jumlah popup lain
-/// yang masih mengantre; bila ada, dialog memberi tombol **Lewati semua**.
-Future<void> tampilkanPopupKabar(BuildContext context, ButirKabar butir, {int sisa = 0}) async {
+/// yang masih mengantre; bila ada, dialog memberi tombol **Lewati semua**. Hasilnya true bila tombol itu yang ditekan.
+Future<bool> tampilkanPopupKabar(BuildContext context, ButirKabar butir, {int sisa = 0}) async {
   if (butir.kabar.jenis == JenisKabar.formulir) {
-    await bukaFormulirKabar(context, butir, popup: true, lewatiSemua: sisa > 0);
-  } else {
-    await showDialog<void>(context: context, barrierDismissible: false, builder: (context) => DialogInfoKabar(butir: butir, lewatiSemua: sisa > 0));
+    return await bukaFormulirKabar(context, butir, popup: true, lewatiSemua: sisa > 0) == HasilFormulirKabar.lewati;
   }
+  final lewati = await showDialog<bool>(context: context, barrierDismissible: false, builder: (context) => DialogInfoKabar(butir: butir, lewatiSemua: sisa > 0));
+  return lewati ?? false;
 }

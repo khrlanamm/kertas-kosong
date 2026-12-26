@@ -155,17 +155,25 @@ void main() {
       expect(periksaGambarBank('a.png', 'png', Uint8List.fromList([1, 2, 3, 4])), contains('bukan gambar'));
       final besar = Uint8List(batasGambarBankByte)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
       expect(periksaGambarBank('a.png', 'png', besar), 'Ukuran gambar harus kurang dari 2 MB.', reason: 'tepat 2 MiB ditolak');
+      expect(periksaGambarBank('a.jpg', 'jpg', Uint8List(batasGambarBankByte)), contains('bukan gambar'), reason: 'memperkecilnya tidak menolong');
       final cukup = Uint8List(batasGambarBankByte - 1)..setRange(0, 8, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
       expect(periksaGambarBank('a.png', 'png', cukup), isNull);
     });
   });
 
+  test('nama gambar dibuat portal: akhirannya menurut isinya, dan dua gambar bersamaan tidak bertabrakan (A-227)', () {
+    for (final (tipe, akhiran) in [('image/jpeg', 'jpg'), ('image/png', 'png'), ('image/webp', 'webp')]) {
+      expect(namaGambarSoal(tipe), matches(RegExp('^[0-9]+-[a-z0-9]{8}\\.$akhiran\$')));
+    }
+    expect({for (var i = 0; i < 50; i++) namaGambarSoal('image/png')}, hasLength(50));
+  });
+
   group('unggah gambar yang ditolak', () {
-    Future<String> unggah(_StoragePalsu storage) => TulisBank(_FirestorePalsu(), storage).unggahGambar('u1', pngKecil(), 'grafik 1.png');
+    Future<String> unggah(_StoragePalsu storage) => TulisBank(_FirestorePalsu(), storage).unggahGambar('u1', jpegKecil());
 
     test('sudah sampai, tetapi jawabannya hilang dan kiriman ulang SDK ditolak: gambarnya dipakai', () async {
       final storage = _StoragePalsu(tersimpan: true, galat: 'unauthorized');
-      expect(await unggah(storage), matches(RegExp(r'^https://contoh\.id/bank/u1/\d+-grafik_1\.png$')));
+      expect(await unggah(storage), matches(RegExp(r'^https://contoh\.id/bank/u1/\d+-[a-z0-9]{8}\.jpg$')));
     });
 
     test('tidak pernah sampai: galat aslinya', () async {
@@ -186,6 +194,16 @@ void main() {
       expect(periksaSebelumSimpanBank(tanpaKunci, lengkap: false), isNull);
       expect(periksaSebelumSimpanBank(tanpaKunci, lengkap: true), 'Pilih kunci jawaban.');
       expect(periksaSebelumSimpanBank(butirBank('pilihan ganda draf'), lengkap: true), isNull);
+    });
+
+    test('bacaan: boleh tidak ada, tetapi yang ada harus berjudul dan berisi (A-227)', () {
+      String? periksa(Map<String, Object?>? stimulus) =>
+          periksaSebelumSimpanBank(butirBank('pilihan ganda draf', timpa: {'stimulus': stimulus}), lengkap: true);
+      expect(periksa(null), isNull);
+      expect(periksa({'judul': 'Teks 1', 'teks': 'Isi bacaan.'}), isNull);
+      expect(periksa({'judul': ' ', 'teks': 'Isi bacaan.'}), 'Judul bacaan masih kosong.');
+      expect(periksa({'judul': 'Teks 1', 'teks': ''}), 'Isi bacaan masih kosong. Isi, atau kosongkan juga judulnya.');
+      expect(periksaSebelumSimpanBank(butirBank('pilihan ganda draf', timpa: {'stimulus': {'judul': '', 'teks': 'Isi.'}}), lengkap: false), isNull);
     });
 
     test('batas panjang kontrak', () {

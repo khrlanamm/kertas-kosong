@@ -10,22 +10,31 @@ import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/angka_isian.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
+import '../../util/teks_soal.dart';
 import '../../util/template.dart';
 import '../../widget/bilah_nomor.dart';
 import '../../widget/editor_konten.dart';
 import '../../widget/jawaban.dart';
+import '../../widget/kartu_bacaan.dart';
 import '../../widget/konten.dart';
+import '../../widget/spanduk.dart';
+import '../../widget/spanduk_tertunda.dart';
 import '../../widget/umum.dart';
 import 'dialog_stimulus.dart';
 import 'kisi_soal_tryout.dart';
+import 'status_tryout.dart';
 
 /// Tambah atau ubah satu soal. [soalId] "baru" untuk soal baru.
 class HalamanEditorSoal extends ConsumerStatefulWidget {
-  const HalamanEditorSoal({super.key, required this.ujianId, required this.soalId, this.subtesId});
+  const HalamanEditorSoal({super.key, required this.ujianId, required this.soalId, this.subtesId, this.bacaanId, this.tipe});
 
   final String ujianId;
   final String soalId;
   final String? subtesId;
+
+  /// Bacaan dan tipe untuk soal baru, terbawa dari soal yang baru disimpan dengan "Simpan & tambah lagi".
+  final String? bacaanId;
+  final String? tipe;
 
   @override
   ConsumerState<HalamanEditorSoal> createState() => _HalamanEditorSoalState();
@@ -55,8 +64,23 @@ class KontrolSoal extends ChangeNotifier {
   bool isianAngka = true;
   final toleransi = TextEditingController(text: '0');
 
-  /// Ada perubahan sejak dimuat atau terakhir disimpan.
-  bool berubah = false;
+  bool _disunting = false;
+  int _unggahan = 0;
+  bool _dibuang = false;
+
+  /// Ada perubahan sejak dimuat atau terakhir disimpan. Gambar yang masih dikirim ikut dihitung: ia belum ada di isi soal.
+  bool get berubah => _disunting || mengunggah;
+  set berubah(bool ya) => _disunting = ya;
+
+  /// Masih ada gambar yang dikirim dari salah satu kolomnya. Soal yang disimpan sekarang tidak memuat gambar itu.
+  bool get mengunggah => _unggahan > 0;
+
+  /// Untuk [EditorKonten.onUnggah]: satu gambar mulai atau selesai dikirim. Boleh dipanggil sesudah kontrolnya dibuang.
+  void catatUnggahan(bool mulai) {
+    if (_dibuang) return;
+    _unggahan += mulai ? 1 : -1;
+    notifyListeners();
+  }
 
   /// Isi kolom kosong untuk soal baru: lima pilihan A-E dan tiga pernyataan.
   void siapkanBaru() {
@@ -141,6 +165,7 @@ class KontrolSoal extends ChangeNotifier {
 
   @override
   void dispose() {
+    _dibuang = true;
     for (final c in [teks, pembahasan, isian, toleransi, ...opsi.map((o) => o.c), ...pernyataan.map((p) => p.c)]) {
       c.dispose();
     }
@@ -151,6 +176,9 @@ class KontrolSoal extends ChangeNotifier {
 class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   bool _siap = false;
   bool _sibuk = false;
+
+  /// Simpanannya menunggu koneksi. Formulirnya tetap terkunci ([_sibuk]), tetapi halamannya boleh ditinggalkan.
+  bool _tertunda = false;
   String? _galat;
 
   late String _subtesId;
@@ -161,7 +189,11 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
 
   bool get _baru => widget.soalId == 'baru';
 
+  /// Ada perubahan yang hilang bila halaman ini ditinggalkan. Yang tertunda tidak hilang: terkirim sendiri.
+  bool get _berubah => _kontrol.berubah && !_tertunda;
+
   static const _tidakDitemukan = 'Soal tidak ditemukan.';
+  static const _dihapus = 'Soal ini sudah dihapus admin lain. Salin isinya bila masih perlu, lalu tutup.';
 
   @override
   void initState() {
@@ -174,7 +206,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   void _perbarui() {
     // Penjaga rute (onExit di rute.dart) membaca tanda ini untuk Back peramban dan menu admin. Lingkupnya rute soal ini
     // (sama dengan matchedLocation-nya), supaya onExit editor tryout di rute induk tidak ikut bertanya.
-    _penanda.atur(this, _kontrol.berubah, lingkup: Rute.adminUjianSoal(widget.ujianId, widget.soalId));
+    _penanda.atur(this, _berubah, lingkup: Rute.adminUjianSoal(widget.ujianId, widget.soalId));
     if (mounted) setState(() {});
   }
 
@@ -195,7 +227,13 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         final semua = await ref.read(repoProvider).pantauSoal(widget.ujianId).first;
         final di = semua.where((s) => s.subtesId == _subtesId);
         _urutan = di.isEmpty ? 1 : di.map((s) => s.urutan).reduce((a, b) => a > b ? a : b) + 1;
+        final bacaanId = widget.bacaanId;
+        if (bacaanId != null) {
+          final bacaan = await ref.read(repoProvider).pantauStimulus(widget.ujianId).first;
+          if (bacaan.any((b) => b.id == bacaanId && b.subtesId == _subtesId)) _stimulusId = bacaanId;
+        }
         _kontrol.siapkanBaru();
+        if (widget.tipe case final tipe?) _kontrol.tipe = TipeSoal.dari(tipe);
       } else {
         final s = await ref.read(repoProvider).ambilSoal(widget.ujianId, widget.soalId);
         if (s == null) {
@@ -218,14 +256,22 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   /// Simpan soal. [lanjut] membuka soal baru berikutnya, [keSoal] membuka soal itu; selain itu kembali ke daftar soal.
   Future<void> _simpan({bool lanjut = false, String? keSoal}) async {
     final soal = _bentukSoal();
-    final masalah = soal.periksa() ?? _kontrol.galatToleransi;
+    final masalah = soal.periksa() ?? _kontrol.galatToleransi ?? masalahGambarLuar(soal.semuaIsi);
     if (masalah != null) {
       tampilkanPesan(context, masalah, galat: true);
       return;
     }
     setState(() => _sibuk = true);
     try {
-      await ref.read(repoProvider).simpanSoal(widget.ujianId, soal);
+      await tungguTulis(
+        () => ref.read(repoProvider).simpanSoal(widget.ujianId, soal),
+        tertunda: () {
+          if (!mounted) return;
+          _tertunda = true;
+          _perbarui();
+        },
+        disampaikan: () => mounted,
+      );
       if (!mounted) return;
       // Sudah tersimpan: penjaga rute tidak perlu bertanya saat kembali ke daftar soal.
       _kontrol.berubah = false;
@@ -236,7 +282,17 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         // dua alamat `soal/baru`, go_router tidak memanggil onExit dan isian hilang tanpa pertanyaan.
         Router.neglect(
           context,
-          () => context.go('/admin/ujian/${widget.ujianId}/soal/baru?subtes=$_subtesId&n=${DateTime.now().millisecondsSinceEpoch}'),
+          () => context.go(
+            Uri(
+              path: Rute.adminUjianSoal(widget.ujianId, 'baru'),
+              queryParameters: {
+                'subtes': _subtesId,
+                'tipe': soal.tipe.name,
+                'bacaan': ?soal.stimulusId,
+                'n': '${DateTime.now().millisecondsSinceEpoch}',
+              },
+            ).toString(),
+          ),
         );
       } else if (keSoal != null) {
         context.go(Rute.adminUjianSoal(widget.ujianId, keSoal));
@@ -245,8 +301,16 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _sibuk = false);
-        tampilkanPesan(context, pesanGagal('Gagal menyimpan', e), galat: true);
+        final sempatTertunda = _tertunda;
+        _sibuk = _tertunda = false;
+        _perbarui();
+        tampilkanPesan(
+          context,
+          GalatBimbel.dari(e).kode == 'not-found' ? _dihapus : pesanGagal('Gagal menyimpan', e),
+          galat: true,
+          // Jawabannya bisa datang saat halaman ini sedang tidak dilihat.
+          menetap: sempatTertunda,
+        );
       }
     }
   }
@@ -255,7 +319,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
 
   /// Pindah ke [alamat]. Perubahan yang belum disimpan ditanyakan dulu.
   Future<void> _tinggalkan(String alamat) async {
-    if (_kontrol.berubah) {
+    if (_berubah) {
       final ya = await _penanda.tanya(
         () => konfirmasi(
           context,
@@ -328,7 +392,19 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     final singkatan = subtes == null || subtes.singkatan.isEmpty ? namaSubtes : subtes.singkatan;
     void ke(String id) => _tinggalkan(Rute.adminUjianSoal(widget.ujianId, id));
 
-    final form = FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus));
+    final mati = _sibuk || _kontrol.mengunggah;
+    // Selama tertunda halaman ini boleh ditinggalkan, juga lewat tombol nomor.
+    final terkunci = _sibuk && !_tertunda;
+    final form = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ..._keterangan(ujian),
+        IsianTerkunci(
+          terkunci: _sibuk,
+          child: FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus)),
+        ),
+      ],
+    );
     final pratinjau = PratinjauSoal(soal: _bentukSoal(), stimulus: stimulus.where((s) => s.id == _stimulusId).firstOrNull);
 
     return Scaffold(
@@ -338,11 +414,11 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
           '${_baru ? 'Soal baru' : 'Ubah soal'}${subtes == null ? '' : ' · ${subtes.singkatan.isEmpty ? subtes.nama : subtes.singkatan}'}',
         ),
         actions: [
-          if (_baru) TextButton(onPressed: _sibuk ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi')),
+          if (_baru && !ponsel) TextButton(onPressed: mati ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi')),
           if (sesudah != null && !ponsel)
-            TextButton(onPressed: _sibuk ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya')),
+            TextButton(onPressed: mati ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya')),
           const SizedBox(width: 8),
-          FilledButton(onPressed: _sibuk ? null : _simpan, child: const Text('Simpan')),
+          FilledButton(onPressed: mati ? null : _simpan, child: const Text('Simpan')),
           const SizedBox(width: 16),
         ],
       ),
@@ -352,45 +428,87 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
             BilahNomor(
               letak: '$namaSubtes, nomor ${letak + 1} dari ${sesubtes.length}',
               letakPendek: '$singkatan ${letak + 1} dari ${sesubtes.length}',
-              sebelumnya: _sibuk || sebelum == null ? null : () => ke(sebelum),
-              berikutnya: _sibuk || sesudah == null ? null : () => ke(sesudah),
-              bukaPanel: _sibuk ? null : () => _bukaNomor(sesubtes, namaSubtes),
+              sebelumnya: terkunci || sebelum == null ? null : () => ke(sebelum),
+              berikutnya: terkunci || sesudah == null ? null : () => ke(sesudah),
+              bukaPanel: terkunci ? null : () => _bukaNomor(sesubtes, namaSubtes),
             ),
-          Expanded(child: _badan(form, pratinjau, lebar: lebar, sesudah: ponsel ? sesudah : null)),
+          if (_kontrol.mengunggah)
+            const Padding(padding: EdgeInsets.fromLTRB(Jarak.s4, Jarak.s2, Jarak.s4, 0), child: TungguGambar()),
+          Expanded(
+            child: HalamanTertunda(
+              tertunda: _tertunda,
+              isian: 'Soal ini',
+              child: _badan(
+                form,
+                pratinjau,
+                lebar: lebar,
+                // Bilah atas ponsel hanya muat satu tombol, jadi tombol simpan yang lain ada di akhir halaman.
+                akhir: !ponsel
+                    ? null
+                    : _baru
+                    ? OutlinedButton(onPressed: mati ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi'))
+                    : sesudah != null
+                    ? OutlinedButton(onPressed: mati ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya'))
+                    : null,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// Formulir dan pratinjau: berdampingan bila [lebar], selain itu bertumpuk. [sesudah] (ponsel) menambah tombol "Simpan &
-  /// berikutnya" di akhir, karena bilah atas hanya muat satu tombol.
-  Widget _badan(Widget form, Widget pratinjau, {required bool lebar, required String? sesudah}) => lebar
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: ListView(padding: const EdgeInsets.all(20), children: [form]),
-                ),
-                const VerticalDivider(width: 1),
-                SizedBox(
-                  width: 480,
-                  child: ListView(padding: const EdgeInsets.all(20), children: [pratinjau]),
-                ),
-              ],
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                form,
-                const SizedBox(height: 24),
-                pratinjau,
-                if (sesudah != null) ...[
-                  const SizedBox(height: 24),
-                  OutlinedButton(onPressed: _sibuk ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya')),
-                ],
-                const SizedBox(height: 40),
-              ],
-            );
+  /// Yang perlu diketahui sebelum menyunting: tryoutnya sudah terbit, atau soalnya salinan dari bank soal.
+  List<Widget> _keterangan(Ujian? ujian) {
+    final sekarang = ujian != null && ujian.terbit ? ref.watch(detakProvider).value ?? DateTime.now() : null;
+    return [
+      if (ujian != null && sekarang != null) ...[
+        Spanduk(
+          nada: Nada.peringatan,
+          judul: judulSudahTerbit(ujian, sekarang),
+          pesan: akibatUbahSoal(ujian, sekarang, tambah: _baru, ubah: !_baru),
+        ),
+        const SizedBox(height: Jarak.s4),
+      ],
+      if (widget.soalId.startsWith(awalanSoalBank)) ...[
+        Spanduk(
+          pesan: 'Salinan dari bank soal. Perubahan di sini tidak mengubah soal di bank.',
+          aksi: TextButton(
+            onPressed: _sibuk && !_tertunda ? null : () => _tinggalkan(Rute.adminBankSoalDetail(widget.soalId.substring(awalanSoalBank.length))),
+            child: const Text('Buka soal di bank'),
+          ),
+        ),
+        const SizedBox(height: Jarak.s4),
+      ],
+    ];
+  }
+
+  /// Formulir dan pratinjau: berdampingan bila [lebar], selain itu bertumpuk dengan [akhir] di bawahnya. Yang memuat isian memakai
+  /// [GulirIsian], bukan ListView.
+  Widget _badan(Widget form, Widget pratinjau, {required bool lebar, required Widget? akhir}) => lebar
+      ? Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: GulirIsian(padding: const EdgeInsets.all(20), children: [form]),
+            ),
+            const VerticalDivider(width: 1),
+            SizedBox(
+              width: 480,
+              child: ListView(padding: const EdgeInsets.all(20), children: [pratinjau]),
+            ),
+          ],
+        )
+      : GulirIsian(
+          padding: const EdgeInsets.all(16),
+          children: [
+            form,
+            const SizedBox(height: 24),
+            RepaintBoundary(child: pratinjau),
+            if (akhir != null) ...[const SizedBox(height: 24), akhir],
+            const SizedBox(height: 40),
+          ],
+        );
 
   /// Pilihan bacaan (stimulus) tryout; bagian yang hanya ada di editor tryout.
   Widget _bagianBacaan(BuildContext context, List<Stimulus> stimulus) {
@@ -407,13 +525,19 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
                 isExpanded: true,
                 style: Theme.of(context).textTheme.bodyLarge,
                 initialValue: stimulus.any((s) => s.id == _stimulusId) ? _stimulusId : null,
-                decoration: const InputDecoration(labelText: 'Bacaan yang dipakai soal ini'),
+                decoration: InputDecoration(
+                  labelText: 'Bacaan yang dipakai soal ini',
+                  helperText: _baru && _stimulusId != null && _stimulusId == widget.bacaanId
+                      ? 'Sama dengan soal sebelumnya. Ganti bila perlu.'
+                      : null,
+                  helperMaxLines: 3,
+                ),
                 items: [
                   const DropdownMenuItem<String?>(value: null, child: Text('Tanpa bacaan')),
                   for (final s in stimulus)
                     DropdownMenuItem<String?>(
                       value: s.id,
-                      child: Text(s.judul, overflow: TextOverflow.ellipsis),
+                      child: Text(s.judulTampil, overflow: TextOverflow.ellipsis),
                     ),
                 ],
                 onChanged: (v) {
@@ -475,6 +599,7 @@ class FormulirSoal extends StatelessWidget {
     minBaris: minBaris,
     ringkas: ringkas,
     onChanged: kontrol.tandai,
+    onUnggah: kontrol.catatUnggahan,
     unggah: unggah,
     periksa: periksaGambar,
     pemilih: pemilihGambar,
@@ -567,6 +692,8 @@ class FormulirSoal extends StatelessWidget {
     );
     final editor = _editor(k.pernyataan[i].c, 'Pernyataan ${i + 1}', 1, ringkas: true);
     return Padding(
+      // Baris lain bisa dihapus selagi gambarnya dikirim: editornya ikut pindah bersama isinya.
+      key: ObjectKey(k.pernyataan[i]),
       padding: const EdgeInsets.only(bottom: 10),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -620,6 +747,7 @@ class FormulirSoal extends StatelessWidget {
           const SizedBox(height: 8),
           for (var i = 0; i < k.opsi.length; i++)
             Padding(
+              key: ObjectKey(k.opsi[i]),
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -747,48 +875,54 @@ class FormulirSoal extends StatelessWidget {
 
 /// Pratinjau soal seperti dilihat peserta, lengkap dengan bacaan, kunci, dan pembahasan.
 class PratinjauSoal extends StatelessWidget {
-  const PratinjauSoal({super.key, required this.soal, required this.stimulus, this.judul = 'Pratinjau (seperti dilihat peserta, dengan kunci)'});
+  /// Di editor: selebar ponsel, supaya penulisnya melihat lipatan rumus dan tabel yang sama dengan peserta.
+  const PratinjauSoal({super.key, required this.soal, required this.stimulus}) : _judul = 'Pratinjau selebar ponsel (dengan kunci)', _lebar = 320;
+
+  /// Di halaman baca: selebar halamannya.
+  const PratinjauSoal.selebarHalaman({super.key, required this.soal, required this.stimulus})
+    : _judul = 'Tampilan peserta (dengan kunci dan pembahasan)',
+      _lebar = double.infinity;
 
   final Soal soal;
   final Stimulus? stimulus;
-  final String judul;
+  final String _judul;
+  final double _lebar;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final peserta = soalUntukPratinjau(soal);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(judul, style: tema.textTheme.titleSmall),
-        const SizedBox(height: 12),
-        if (stimulus != null)
-          Card(
-            child: ExpansionTile(
-              // Bacaan pendek rata kiri; bawaannya di tengah.
-              expandedAlignment: Alignment.centerLeft,
-              shape: const Border(),
-              title: Text(stimulus!.judul),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: [Konten(stimulus!.teks)],
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: _lebar),
+        // Urutannya sama dengan layar pengerjaan di ponsel: petunjuk, bacaan, lalu pertanyaan.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(_judul, style: tema.textTheme.titleSmall),
+            const SizedBox(height: Jarak.s3),
+            Text(
+              soal.tipe.petunjuk,
+              style: tema.textTheme.bodySmall?.copyWith(color: Warna.tinta, fontWeight: FontWeight.w600),
             ),
-          ),
-        if (stimulus != null) const SizedBox(height: 12),
-        Text(
-          soal.tipe.petunjuk,
-          style: tema.textTheme.bodySmall?.copyWith(color: Warna.tinta, fontWeight: FontWeight.w600),
+            if (stimulus != null) ...[
+              const SizedBox(height: Jarak.s3),
+              KartuBacaan(judul: stimulus!.judul, teks: stimulus!.teks),
+            ],
+            const SizedBox(height: Jarak.s4),
+            soal.teks.isEmpty ? const Text('(pertanyaan masih kosong)') : Konten(soal.teks, soal: true),
+            const SizedBox(height: Jarak.s4),
+            InputJawaban(soal: peserta, jawaban: null, kunci: soal.kunci),
+            if (soal.pembahasan.isNotEmpty) ...[
+              const SizedBox(height: Jarak.s4),
+              Text('Pembahasan', style: tema.textTheme.titleSmall),
+              const SizedBox(height: Jarak.s2),
+              Konten(soal.pembahasan, soal: true),
+            ],
+          ],
         ),
-        const SizedBox(height: 8),
-        soal.teks.isEmpty ? const Text('(pertanyaan masih kosong)') : Konten(soal.teks),
-        const SizedBox(height: 16),
-        InputJawaban(soal: peserta, jawaban: null, kunci: soal.kunci),
-        if (soal.pembahasan.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text('Pembahasan', style: tema.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          Konten(soal.pembahasan),
-        ],
-      ],
+      ),
     );
   }
 }

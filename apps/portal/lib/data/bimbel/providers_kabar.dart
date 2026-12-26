@@ -57,7 +57,8 @@ final menitKabarProvider = Provider.autoDispose<DateTime>((ref) {
 
 /// Semua kabar yang terlihat akun ini dan status bacanya. Memuat selama salah satu sumber belum datang. Galat pendaftaran,
 /// kabar umum, atau bacaan menjadi galat; galat kabar atau jawaban SATU program (mis. baru saja dikeluarkan) dilewati
-/// supaya kabar program lain tetap tampil.
+/// supaya kabar program lain tetap tampil. Daftar program hanya dibaca bila ada pesan penerimaan: pesan program yang sudah selesai
+/// berhenti muncul (A-199); bila daftarnya gagal dimuat, tidak ada yang dianggap selesai.
 final keadaanKabarProvider = Provider.autoDispose<AsyncValue<KeadaanKabar>>((ref) {
   final anggota = ref.watch(anggotaKabarSayaProvider);
   final umum = ref.watch(kabarUmumProvider);
@@ -81,6 +82,20 @@ final keadaanKabarProvider = Provider.autoDispose<AsyncValue<KeadaanKabar>>((ref
     jawaban[a.programId] = j.value ?? const <JawabanKabar>[];
   }
   if (memuat) return const AsyncLoading<KeadaanKabar>();
+  final sekarang = ref.watch(menitKabarProvider);
+  var selesai = const <String>{};
+  if (kabarProgram.values.any((k) => k.any((x) => x.penerimaan))) {
+    // Satu teks supaya perubahan lain di daftar program tidak menyusun ulang kabar. Id program tidak memuat spasi.
+    final id = ref.watch(
+      programTerbitBimbelProvider.select((a) {
+        final program = a.value;
+        if (program == null) return a.hasError ? '' : null;
+        return [for (final p in program) if (p.sudahBerakhir(sekarang)) p.id].join(' ');
+      }),
+    );
+    if (id == null) return const AsyncLoading<KeadaanKabar>();
+    selesai = id.split(' ').toSet();
+  }
   return AsyncData(
     susunKeadaanKabar(
       anggota: daftar,
@@ -88,13 +103,14 @@ final keadaanKabarProvider = Provider.autoDispose<AsyncValue<KeadaanKabar>>((ref
       kabarProgram: kabarProgram,
       jawaban: jawaban,
       bacaan: bacaan.requireValue,
-      sekarang: ref.watch(menitKabarProvider),
+      sekarang: sekarang,
+      selesai: selesai,
     ),
   );
 });
 
-/// Popup yang sudah ditutup selama sesi ini, mis. formulir dengan tombol **Nanti** ([Kabar.kunciTerbit]). Tidak autoDispose:
-/// bertahan selama tab terbuka, dan kosong lagi saat akun berganti.
+/// Popup yang sudah ditutup atau ditahan selama sesi ini, mis. dengan tombol **Nanti** atau **Lewati semua**
+/// ([Kabar.kunciTerbit]). Tidak autoDispose: bertahan selama tab terbuka, dan kosong lagi saat akun berganti.
 final kabarDitundaProvider = NotifierProvider<KabarDitunda, Set<String>>(KabarDitunda.new);
 
 class KabarDitunda extends Notifier<Set<String>> {
@@ -104,7 +120,9 @@ class KabarDitunda extends Notifier<Set<String>> {
     return const <String>{};
   }
 
-  void tunda(String kunci) => state = {...state, kunci};
+  void tunda(String kunci) => tundaSemua([kunci]);
+
+  void tundaSemua(Iterable<String> kunci) => state = {...state, ...kunci};
 }
 
 /// Tandai semua kabar sudah dilihat (waktu server). [bacaan] = dokumen bacaan yang sudah termuat (null bila belum ada).

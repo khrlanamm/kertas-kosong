@@ -18,7 +18,7 @@ const BUCKET = process.env.STORAGE_BUCKET_URL || `${PROYEK}.appspot.com`;
 const JAM = 3_600_000;
 
 const SUDAH = "Sudah disalin ke tryout ini.";
-const GAMBAR_ULANG = "Gambar harus diunggah ulang di editor tryout.";
+const GAMBAR_ULANG = "Gambar di soal ini tidak bisa disalin. Buka soalnya di bank soal, hapus gambarnya, lalu unggah lagi.";
 const GAMBAR_HTTPS = "Gambar harus memakai tautan https.";
 const KOLOM_SOAL = ["kunci", "labelBs", "opsi", "pembahasan", "pernyataan", "stimulusId", "subtesId", "teks", "tipe", "urutan"];
 
@@ -532,9 +532,9 @@ test("gambar bank pada teks, pilihan, pembahasan, dan bacaan disalin ke soal/{uj
   const g1 = await unggah(`bank/${uidTentor}/1700000001-grafik.png`, "image/png", PNG("g1"));
   const g2 = await unggah(`bank/${uidTentor}/1700000002-tabel.jpg`, "image/jpeg", JPEG("g2"));
   const g3 = await unggah(`bank/${uidTentor}/1700000003-bahas.webp`, "image/webp", WEBP("g3"));
-  const luar = "https://contoh.id/gambar-luar.png";
+  const situs = "https://kertaskosong.id/gambar/diagram.png";
   await seedBank("gb-1", "pg", {
-    teks: `Perhatikan grafik.\n![gambar](${g1.url})\nBerapakah nilainya? ![luar](${luar})`,
+    teks: `Perhatikan grafik.\n![gambar](${g1.url})\nBerapakah nilainya? ![situs](${situs})`,
     opsi: [{ id: "A", teks: `![a](${g2.url})` }, { id: "B", teks: "Dua" }, { id: "C", teks: "Tiga" }],
     kunci: "A",
     pembahasan: `Lihat ![b](${g3.url})`,
@@ -550,7 +550,7 @@ test("gambar bank pada teks, pilihan, pembahasan, dan bacaan disalin ke soal/{uj
   const stimulus = (await stimulusUjian(u))[soal.stimulusId];
   const urlTeks = urlGambar(soal.teks);
   assert.equal(urlTeks.length, 2);
-  assert.equal(urlTeks[1], luar, "gambar dari host luar dibiarkan");
+  assert.equal(urlTeks[1], situs, "gambar dari situs sendiri dibiarkan");
   const urlOpsi = urlGambar(soal.opsi[0].teks)[0];
   const urlBahas = urlGambar(soal.pembahasan)[0];
   const urlStim = urlGambar(stimulus.teks)[0];
@@ -625,6 +625,7 @@ test("gambar yang tidak bisa disalin membuat butir dilewati; butir lain tetap di
     "gg-materi": { teks: gambar(materi.url) },
     "gg-soal-lain": { teks: gambar(soalLain.url) },
     "gg-traversal": { teks: gambar(bankLain) },
+    "gg-luar": { teks: gambar("https://i.imgur.com/contoh.png") },
     "gg-http": { teks: gambar("http://contoh.id/gambar.png") },
     "gg-skrip": { teks: gambar("javascript:alert(1)") },
     "gg-data": { teks: gambar("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=") },
@@ -642,6 +643,7 @@ test("gambar yang tidak bisa disalin membuat butir dilewati; butir lain tetap di
   assert.equal(r.disalin, 2, "hanya butir sehat yang disalin");
   const dilewati = Object.fromEntries(r.dilewati.map((d) => [d.id, d.alasan]));
   const harapUlang = ["gg-hilang", "gg-sebagian", "gg-pdf", "gg-svg", "gg-gif", "gg-besar", "gg-foto", "gg-materi", "gg-soal-lain", "gg-traversal", "gg-bucket-lain", "gg-opsi", "gg-bacaan"];
+  assert.equal(dilewati["gg-luar"], "Gambar dari situs luar tidak tampil di portal. Unggah gambarnya.");
   for (const id of harapUlang) assert.equal(dilewati[id], GAMBAR_ULANG, id);
   for (const id of ["gg-http", "gg-skrip", "gg-data", "gg-relatif"]) assert.equal(dilewati[id], GAMBAR_HTTPS, id);
   assert.equal(Object.keys(dilewati).length, ids.length - 2);

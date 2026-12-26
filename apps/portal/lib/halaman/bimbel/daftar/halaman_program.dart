@@ -22,11 +22,13 @@ import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import '../sertifikat/halaman_sertifikat.dart' show SertifikatProgramSaya;
 import 'form/baris_peran.dart';
+import 'form/batal_daftar.dart';
 import 'form/kartu_status.dart';
 import 'form/penyedia_daftar.dart';
 
 /// Halaman satu program (rute /program/:id), bimbel atau seminar: deskripsi, struktur, kartu peran dengan info dan
-/// jendela pendaftaran, panduan peran, status pendaftaran sendiri, dan tombol daftar atau ubah data.
+/// jendela pendaftaran, panduan peran, status pendaftaran sendiri, dan tombol daftar atau ubah data. Program draf hanya bisa dibuka admin:
+/// halamannya menjadi pratinjau, dengan keadaan peran menurut tanggalnya dan tombol daftar yang mati.
 class HalamanProgram extends ConsumerStatefulWidget {
   const HalamanProgram({super.key, required this.programId});
 
@@ -44,15 +46,8 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
 
   void _kembali() => context.canPop() ? context.pop() : context.go(Rute.daftar);
 
-  Future<void> _batal() async {
-    final ya = await konfirmasi(
-      context,
-      judul: 'Batalkan pendaftaran?',
-      isi: 'Pendaftaranmu di program ini akan dihapus. Kamu bisa mendaftar lagi selama pendaftaran masih dibuka.',
-      ya: 'Ya, batalkan',
-      tidak: 'Tidak',
-      bahaya: true,
-    );
+  Future<void> _batal(ProgramBimbel p, PeranProgram peran) async {
+    final ya = await konfirmasiBatalDaftar(context, program: p, peran: peran, sekarang: ref.read(jamServerProvider).sekarang());
     if (!ya || !mounted) return;
     setState(() => _membatalkan = true);
     try {
@@ -118,7 +113,16 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ..._kepala(context, p),
+                    if (p.status == StatusProgram.draf) ...[
+                      const Spanduk(
+                        key: ValueKey('spanduk-draf'),
+                        nada: Nada.peringatan,
+                        judul: 'Draf. Siswa belum bisa melihat halaman ini.',
+                        pesan: 'Keadaan pendaftaran di bawah mengikuti tanggal yang sudah disimpan. Tombol daftar aktif setelah program diterbitkan.',
+                      ),
+                      const SizedBox(height: Jarak.s4),
+                    ],
+                    ..._kepala(context, p, sekarang),
                     // Status pendaftaran yang gagal dimuat bukan "belum mendaftar": diberi tahu dengan "Coba lagi".
                     if (sayaAsync.hasError) ...[
                       const SizedBox(height: Jarak.s4),
@@ -139,10 +143,17 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     );
   }
 
-  List<Widget> _kepala(BuildContext context, ProgramBimbel p) {
+  List<Widget> _kepala(BuildContext context, ProgramBimbel p, DateTime sekarang) {
     final tema = Theme.of(context);
     return [
-      Align(alignment: Alignment.centerLeft, child: Label(p.jenis.label, nada: Nada.info)),
+      Wrap(
+        spacing: Jarak.s2,
+        runSpacing: Jarak.s1,
+        children: [
+          Label(p.jenis.label, nada: Nada.info),
+          if (p.sudahBerakhir(sekarang)) const Label('Selesai', nada: Nada.info),
+        ],
+      ),
       const SizedBox(height: Jarak.s3),
       Semantics(header: true, child: TeksStabilo(p.judul, style: tema.textTheme.headlineSmall)),
       if (p.deskripsi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), _Deskripsi(teks: p.deskripsi)],
@@ -199,16 +210,25 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
     // Yang sudah tercatat hadir di seminar tidak bisa membatalkan (server menolak).
     final bisaBatal =
         aktif && saya.hadir == null && (saya.status == StatusPendaftar.menunggu || (saya.status == StatusPendaftar.diterima && !aturan.seleksiManual && dibuka));
-    final anggota = p.bimbel && saya.status != StatusPendaftar.ditolak;
+    // Beranda menampilkan program keanggotaan. Sesudah pendaftaran di program berikutnya, keanggotaan tidak lagi menunjuk program lama
+    // ini, juga bila pendaftaran barunya batal atau ditolak: yang tersisa peringkat akhir dan perpustakaannya.
+    final keanggotaan = ref.watch(keanggotaanSayaProvider);
+    final bukaBeranda = p.bimbel && saya.status != StatusPendaftar.ditolak && (!keanggotaan.hasValue || keanggotaan.value?.programId == p.id);
+    final bukaArsip = p.bimbel && !bukaBeranda && saya.status == StatusPendaftar.diterima && p.sudahBerakhir(sekarang);
     return KartuStatusDaftar(
       saya: saya,
       jenis: p.jenis,
-      aksi: (anggota || bisaUbah || bisaBatal)
+      selesai: p.sudahBerakhir(sekarang),
+      aksi: (bukaBeranda || bukaArsip || bisaUbah || bisaBatal)
           ? Wrap(
               spacing: Jarak.s2,
               runSpacing: Jarak.s2,
               children: [
-                if (anggota) FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Buka beranda')),
+                if (bukaBeranda) FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Buka beranda')),
+                if (bukaArsip) ...[
+                  FilledButton(onPressed: () => context.push(Rute.programPeringkat(p.id)), child: const Text('Peringkat akhir')),
+                  OutlinedButton(onPressed: () => context.push(Rute.programPerpustakaan(p.id)), child: const Text('Perpustakaan')),
+                ],
                 if (bisaUbah)
                   OutlinedButton.icon(
                     onPressed: () => context.push(Rute.formDaftar(p.id, saya.peran)),
@@ -217,7 +237,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
                   ),
                 if (bisaBatal)
                   TextButton(
-                    onPressed: _membatalkan ? null : _batal,
+                    onPressed: _membatalkan ? null : () => _batal(p, saya.peran),
                     style: TextButton.styleFrom(foregroundColor: Warna.salah),
                     child: const Text('Batalkan pendaftaran'),
                   ),
@@ -231,7 +251,8 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
   // Bimbel
 
   List<Widget> _isiBimbel(BuildContext context, ProgramBimbel p, PendaftarProgram? saya, DateTime sekarang) {
-    final aktif = p.terbit && p.aktif(sekarang);
+    final draf = p.status == StatusProgram.draf;
+    final aktif = draf || p.terbit && p.aktif(sekarang);
     return [
       KartuBagian(judul: 'Struktur program', ikon: Icons.view_module_outlined, child: _Struktur(program: p)),
       const SizedBox(height: Jarak.s8),
@@ -254,7 +275,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
             saya: saya,
             aktif: aktif,
             jenjang: ref.watch(penggunaProvider).value?.jenjang ?? '',
-            padaDaftar: () => context.push(Rute.formDaftar(p.id, peran)),
+            padaDaftar: draf ? null : () => context.push(Rute.formDaftar(p.id, peran)),
             keProfil: () => context.push(Rute.profilKe(Rute.program(p.id))),
           ),
         ),
@@ -265,16 +286,17 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
   // Seminar
 
   List<Widget> _isiSeminar(BuildContext context, ProgramBimbel p, PendaftarProgram? saya, DateTime sekarang) {
-    final aktif = p.terbit && p.aktif(sekarang);
+    final draf = p.status == StatusProgram.draf;
+    final aktif = draf || p.terbit && p.aktif(sekarang);
     final aturan = p.aturan(PeranProgram.peserta);
     final kuota = teksKuota(p, PeranProgram.peserta);
     final keadaan = keadaanPeran(p, PeranProgram.peserta, sekarang, baru: saya == null);
     final tema = Theme.of(context).textTheme;
     final untuk = teksUntukJenjang(p, PeranProgram.peserta);
-    final alasan = saya == null ? alasanJenjang(p, PeranProgram.peserta, ref.watch(penggunaProvider).value?.jenjang ?? '') : null;
+    final alasan = saya == null && !draf ? alasanJenjang(p, PeranProgram.peserta, ref.watch(penggunaProvider).value?.jenjang ?? '') : null;
     // Absen dibuka: pendaftar baru boleh daftar di tempat walau periode pendaftaran sudah lewat (kuota tetap berlaku), lalu
     // langsung kembali ke halaman absen.
-    final absenDibuka = aktif && p.absenSeminarTerbukaPada(sekarang);
+    final absenDibuka = aktif && !draf && p.absenSeminarTerbukaPada(sekarang);
     // Peran tanpa jenjang yang diterima tertutup, juga untuk daftar di tempat.
     final diTempat =
         saya == null &&
@@ -295,7 +317,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
               if (p.tempat.isNotEmpty) _Baris(Icons.place_outlined, p.tempat),
               if (aturan.periodeDiatur)
                 _Baris(Icons.how_to_reg_outlined, 'Pendaftaran ${formatRentangSingkat(aturan.buka!, aturan.tutup!)}'),
-              if (kuota.isNotEmpty) _Baris(Icons.groups_outlined, kuota),
+              if (kuota.isNotEmpty && aktif) _Baris(Icons.groups_outlined, kuota),
             ],
           ),
         ),
@@ -335,7 +357,7 @@ class _HalamanProgramState extends ConsumerState<HalamanProgram> {
               ] else if (bisaDaftar) ...[
                 const SizedBox(height: Jarak.s4),
                 FilledButton(
-                  onPressed: () => context.push(Rute.formDaftar(p.id, PeranProgram.peserta, ke: keAbsen)),
+                  onPressed: draf ? null : () => context.push(Rute.formDaftar(p.id, PeranProgram.peserta, ke: keAbsen)),
                   child: Text(diTempat ? 'Daftar di tempat' : 'Daftar seminar'),
                 ),
               ],
@@ -579,7 +601,9 @@ class _KartuPeran extends StatelessWidget {
 
   /// Status di profil akun ini.
   final String jenjang;
-  final VoidCallback padaDaftar;
+
+  /// Null pada pratinjau draf: tombolnya tampil mati, dan status di profil (milik admin) tidak diperiksa.
+  final VoidCallback? padaDaftar;
   final VoidCallback keProfil;
 
   @override
@@ -591,7 +615,7 @@ class _KartuPeran extends StatelessWidget {
     final milik = saya != null && saya.peran == peran;
     final keadaan = aktif ? keadaanPeran(program, peran, sekarang, baru: !milik) : KeadaanPeran.ditutup;
     final dibuka = aktif && keadaan == KeadaanPeran.dibuka;
-    final alasan = dibuka && saya == null ? alasanJenjang(program, peran, jenjang) : null;
+    final alasan = dibuka && saya == null && padaDaftar != null ? alasanJenjang(program, peran, jenjang) : null;
     final daftar = dibuka && saya == null && alasan == null;
     final ubah = dibuka && milik && saya.status != StatusPendaftar.ditolak;
     final untuk = teksUntukJenjang(program, peran);

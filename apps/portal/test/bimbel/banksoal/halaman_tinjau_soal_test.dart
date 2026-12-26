@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/model.dart' show Soal, Subtes, TipeSoal, Ujian;
+import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/bilah_nomor.dart';
 import 'package:portal/widget/editor_konten.dart';
@@ -128,6 +129,19 @@ void main() {
       expect(find.text('Tryout UTBK 1'), findsOneWidget);
     });
 
+    testWidgets('bacaan langsung terbuka, dengan urutan yang sama seperti di layar peserta (A-226)', (tester) async {
+      for (final (judul, tertulis) in [('Teks A', 'Teks A'), ('', 'Bacaan')]) {
+        final butir = butirLengkap('b1', StatusBank.diajukan, teks: 'Apa gagasan utamanya?', timpa: {
+          'stimulus': {'judul': judul, 'teks': 'Ruang terbuka hijau perlu ditambah.'},
+        });
+        await _pasang(tester, 'b1', soal: [butir]);
+        double atas(String teks) => tester.getTopLeft(find.text(teks)).dy;
+        expect(atas(TipeSoal.pg.petunjuk), lessThan(atas(tertulis)));
+        expect(atas(tertulis), lessThan(atas('Ruang terbuka hijau perlu ditambah.')));
+        expect(atas('Ruang terbuka hijau perlu ditambah.'), lessThan(atas('Apa gagasan utamanya?')));
+      }
+    });
+
     testWidgets('perlu revisi menampilkan catatan admin', (tester) async {
       await _pasang(tester, 'r1', soal: _semua);
       expect(find.text('Perlu revisi'), findsWidgets);
@@ -227,6 +241,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Soal ini belum bisa disetujui. Pilihan A dan C isinya sama. Ubah salah satunya.'), findsOneWidget);
       expect(h.tulis.tulisan, isEmpty);
+    });
+
+    testWidgets('soal bergambar dari situs luar tidak disetujui, juga bila gambarnya di bacaan (A-226)', (tester) async {
+      const luar = '![grafik](https://i.imgur.com/contoh.png)';
+      for (final timpa in [
+        {'teks': 'Lihat $luar'},
+        {'pembahasan': luar},
+        {
+          'stimulus': {'judul': 'Teks A', 'teks': luar},
+        },
+      ]) {
+        final h = await _pasang(tester, 'g1', soal: [butirLengkap('g1', StatusBank.diajukan, timpa: timpa)]);
+        await tester.tap(tombolBank('Setujui'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Soal ini belum bisa disetujui. Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.'),
+          findsOneWidget,
+          reason: '$timpa',
+        );
+        expect(h.tulis.tulisan, isEmpty, reason: '$timpa');
+      }
     });
 
     testWidgets('galat tulis: pesan Indonesia dan tombol aktif lagi', (tester) async {
@@ -741,6 +776,24 @@ void main() {
       expect(h.tulis.tulisan, isEmpty);
     });
 
+    testWidgets('gambar dari situs luar menahan semua tombol simpan (A-226)', (tester) async {
+      for (final (timpa, tombol) in [
+        (const {'status': 'diajukan'}, ['Simpan perubahan']),
+        ({'programId': null, 'penulisUid': uidAdminContoh, 'penulisNama': 'Admin Contoh'}, ['Simpan draf', 'Simpan dan setujui']),
+      ]) {
+        final h = await _pasang(tester, 'g1', soal: [butirBank('pilihan ganda draf', id: 'g1', timpa: timpa)]);
+        await tester.tap(tombolBank('Ubah isi'));
+        await tester.pumpAndSettle();
+        await isiKolom(tester, 'Pertanyaan', 'Lihat ![grafik](https://i.imgur.com/contoh.png)');
+        for (final t in tombol) {
+          await ketuk(tester, tombolBank(t));
+          expect(find.text('Ada gambar dari situs luar yang tidak akan tampil. Unggah gambarnya lewat tombol gambar.'), findsOneWidget, reason: t);
+          expect(h.tulis.tulisan, isEmpty, reason: t);
+          await tutupPesan(tester);
+        }
+      }
+    });
+
     testWidgets('toleransi yang tidak terbaca menahan semua tombol simpan (A-221)', (tester) async {
       const isian = {'tipe': 'isian', 'kunci': {'jawaban': ['12'], 'numerik': true, 'toleransi': 0}};
       final milikAdmin = {...isian, 'programId': null, 'penulisUid': uidAdminContoh, 'penulisNama': 'Admin Contoh'};
@@ -783,12 +836,49 @@ void main() {
       expect(h.tulis.tulisan.single.payload['teks'], contains(h.tulis.urlGambar));
     });
 
+    testWidgets('selama gambar dikirim semua tombol simpan mati, dan pindah nomor bertanya dulu (A-227)', (tester) async {
+      const tunggu = 'Tunggu gambar selesai diunggah.';
+      for (final (id, label) in [('n4', ['Simpan perubahan']), ('n1', ['Simpan draf', 'Simpan dan setujui']), ('baru', ['Simpan draf', 'Simpan dan setujui'])]) {
+        final tulis = FakeTulisBank()..tahanUnggah = Completer<void>();
+        final h = await _pasang(tester, id, soal: _bernomor(), tulis: tulis, pemilih: () async => (nama: 'a.png', ekstensi: 'png', data: pngKecil()));
+        if (id != 'baru') await ketuk(tester, find.text('Ubah isi'));
+        final tombol = find.text('Gambar').at(1);
+        await tester.ensureVisible(tombol);
+        await tester.pump();
+        await tester.tap(tombol);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(tunggu), findsOneWidget, reason: id);
+        bool aktif(String l) => tester.widget<ButtonStyleButton>(find.ancestor(of: find.text(l), matching: find.bySubtype<ButtonStyleButton>())).enabled;
+        for (final l in label) {
+          expect(aktif(l), isFalse, reason: '$id $l');
+        }
+        if (id == 'n4') {
+          await tester.tap(find.text('Sebelumnya'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.text('Buang perubahan?'), findsOneWidget);
+          await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+          await tester.pumpAndSettle();
+          expect(h.lokasi, startsWith('/admin/bank-soal/n3'));
+        }
+        tulis.tahanUnggah!.complete();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        if (id == 'n4') continue;
+        expect(find.text(tunggu), findsNothing);
+        for (final l in label) {
+          expect(aktif(l), isTrue, reason: '$id $l');
+        }
+      }
+    });
+
     testWidgets('layar lebar: formulir dan pratinjau berdampingan; ponsel bertumpuk', (tester) async {
       await _pasang(tester, 'd1', soal: _semua, lebar: 1280, tinggi: 800);
       await tester.tap(tombolBank('Ubah isi'));
       await tester.pumpAndSettle();
       expect(find.byType(VerticalDivider), findsOneWidget);
-      final pratinjau = tester.getTopLeft(find.text('Pratinjau (seperti dilihat peserta, dengan kunci)'));
+      final pratinjau = tester.getTopLeft(find.text('Pratinjau selebar ponsel (dengan kunci)'));
       expect(pratinjau.dx, greaterThan(tester.getTopLeft(find.text('Tipe soal')).dx + 400));
       expect(pratinjau.dy, lessThan(200), reason: 'pratinjau di atas, sejajar formulir');
 
@@ -869,6 +959,48 @@ void main() {
       expect(t.payload['ditinjauPada'], isA<FieldValue>());
       expect(t.payload['catatanAdmin'], '');
       expect(find.text('Soal disimpan dan disetujui.'), findsOneWidget);
+    });
+
+    testWidgets('koneksi terputus: terkunci sampai server menjawab, boleh ditinggalkan, dan tidak tersimpan dua kali (A-227)', (tester) async {
+      const pesan = 'Koneksi terputus. Soal ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini.';
+      bool aktif(String label) => tester.widget<ButtonStyleButton>(tombolBank(label)).enabled;
+      for (final akhir in ['tersimpan', 'ditolak', 'ditinggalkan']) {
+        final server = Completer<String>();
+        final tulis = FakeTulisBank()..galat = GalatTertunda(server.future);
+        final h = await _pasang(tester, 'baru', soal: const [], tulis: tulis);
+        await _pilihMapel(tester, 'Pengetahuan Kuantitatif');
+        await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 3?');
+        await ketuk(tester, tombolBank('Simpan draf'));
+        await tester.pump(const Duration(seconds: 10));
+        expect(find.text(pesan).hitTestable(), findsOneWidget, reason: 'menetap');
+        expect(aktif('Simpan draf'), isFalse);
+        expect(aktif('Simpan dan setujui'), isFalse);
+        expect(find.byType(TextField).hitTestable(), findsNothing, reason: 'isian terkunci');
+        switch (akhir) {
+          case 'tersimpan':
+            server.complete('baru-1');
+            await tester.pumpAndSettle();
+            expect(h.lokasi, '/admin/bank-soal');
+            expect(find.text('Draf tersimpan di bank soal.'), findsOneWidget);
+          case 'ditolak':
+            server.completeError(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
+            await tester.pumpAndSettle();
+            expect(find.text(pesan), findsNothing);
+            expect(find.text('Gagal menyimpan: Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+            expect(aktif('Simpan draf'), isTrue);
+            await tester.tap(find.byType(BackButton));
+            await tester.pumpAndSettle();
+            expect(find.text('Buang perubahan?'), findsOneWidget);
+          case 'ditinggalkan':
+            await tester.tap(find.byType(BackButton));
+            await tester.pumpAndSettle();
+            expect(h.lokasi, '/admin/bank-soal');
+            server.complete('baru-1');
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+        }
+        expect(tulis.percobaan, 1);
+      }
     });
 
     testWidgets('kembali dengan perubahan meminta konfirmasi', (tester) async {
@@ -987,7 +1119,7 @@ void main() {
             'Pilihan E',
             'Pengelompokan',
             'Tingkat kesulitan (opsional)',
-            'Pratinjau (seperti dilihat peserta, dengan kunci)',
+            'Pratinjau selebar ponsel (dengan kunci)',
             'Dua ditambah dua sama dengan empat.',
             'Batal',
             'Simpan perubahan',

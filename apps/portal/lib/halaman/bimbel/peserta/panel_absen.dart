@@ -103,12 +103,15 @@ class _BarisFakta extends StatelessWidget {
 
 /// Hasil absen yang berhasil (juga untuk `sudahAbsen`, yang dianggap sukses).
 class PanelBerhasilAbsen extends StatelessWidget {
-  const PanelBerhasilAbsen({super.key, required this.hasil, this.pertemuan});
+  const PanelBerhasilAbsen({super.key, required this.hasil, this.pertemuan, this.padaPeringkat});
 
   final HasilAbsen hasil;
 
   /// Nama pertemuan siap tampil (mis. "Penalaran Umum, Fase 1"), bila diketahui.
   final String? pertemuan;
+
+  /// Tombol **Lihat peringkat**; null berarti cukup membuka halaman peringkat.
+  final VoidCallback? padaPeringkat;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +123,7 @@ class PanelBerhasilAbsen extends StatelessWidget {
       judul: hasil.sudahAbsen ? 'Kamu sudah absen' : 'Absen berhasil',
       tombol: [
         FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')),
-        TextButton(style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)), onPressed: () => context.go(Rute.peringkat), child: const Text('Lihat peringkat')),
+        TextButton(style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)), onPressed: padaPeringkat ?? () => context.go(Rute.peringkat), child: const Text('Lihat peringkat')),
       ],
       children: [
         Text(
@@ -205,7 +208,8 @@ class PanelBerhasilAbsenSeminar extends StatelessWidget {
 /// Galat absen. [dariToken] true bila galat datang dari kiriman otomatis lewat QR; [dalamForm] true bila ditampilkan di
 /// atas formulir kode (tombol coba lagi dan pindah ke formulir tidak perlu karena formulirnya sudah ada). [seminar] true
 /// untuk absen seminar (kode di layar panitia, bukan fasilitator); [daftarDiTempat] (hanya selama absen seminar dibuka)
-/// memunculkan tombol **Daftar di tempat** untuk akun yang belum terdaftar.
+/// memunculkan tombol **Daftar di tempat** untuk akun yang belum terdaftar. [keLangkahAbsen] hanya diisi untuk admin yang ditolak di
+/// seminar asli yang sedang terbit: yang tidak boleh akunnya, bukan seminarnya.
 class PanelGalatAbsen extends StatelessWidget {
   const PanelGalatAbsen({
     super.key,
@@ -218,6 +222,7 @@ class PanelGalatAbsen extends StatelessWidget {
     this.bukaForm,
     this.seminar = false,
     this.daftarDiTempat,
+    this.keLangkahAbsen,
   });
 
   final GalatBimbel galat;
@@ -229,6 +234,9 @@ class PanelGalatAbsen extends StatelessWidget {
   /// Pindah ke formulir pendaftaran seminar (daftar di tempat).
   final VoidCallback? daftarDiTempat;
 
+  /// Buka langkah Absen di editor seminar (admin).
+  final VoidCallback? keLangkahAbsen;
+
   /// Sisa waktu kunci sementara (alasan `terkunci`); null atau nol berarti sudah boleh mencoba lagi.
   final Duration? sisaKunci;
 
@@ -237,6 +245,8 @@ class PanelGalatAbsen extends StatelessWidget {
 
   /// Pindah ke formulir kode 6 digit.
   final VoidCallback? bukaForm;
+
+  bool get _akunAdmin => galat.alasan == AlasanAbsen.programTidakAktif && keLangkahAbsen != null;
 
   bool get _masihTerkunci => sisaKunci != null && sisaKunci! > Duration.zero;
 
@@ -261,7 +271,10 @@ class PanelGalatAbsen extends StatelessWidget {
         final sisa = sisaKunci;
         return (
           judul: 'Terlalu banyak percobaan',
-          pesan: _masihTerkunci ? 'Terlalu banyak percobaan. Coba lagi dalam ${formatHitungMundur(sisa!)}.' : 'Waktu tunggu selesai. Kamu bisa mencoba lagi sekarang.',
+          pesan: !_masihTerkunci
+              ? 'Waktu tunggu selesai. Kamu bisa mencoba lagi sekarang.'
+              : 'Terlalu banyak percobaan. Coba lagi dalam ${formatHitungMundur(sisa!)}.'
+                    '${dalamForm ? ' Kalau $petugas sudah memutar ulang kodenya, ketik kode yang baru lalu tekan Kirim.' : ''}',
         );
       case AlasanAbsen.terlaluBanyak:
         return (
@@ -269,7 +282,14 @@ class PanelGalatAbsen extends StatelessWidget {
           pesan: seminar ? 'Terlalu banyak percobaan. Minta panitia di lokasi mencatat hadirmu.' : a!.pesan,
         );
       case AlasanAbsen.programTidakAktif:
-        return (judul: 'Program sudah tidak aktif', pesan: a!.pesan);
+        return _akunAdmin
+            ? (
+                judul: 'Akun admin tidak bisa absen',
+                pesan:
+                    'Absen seminar hanya untuk peserta, dan seminarnya tetap berjalan. Untuk mencoba alurnya, pakai seminar uji coba. '
+                    'Untuk mencatat hadir seseorang, buka langkah Absen di editor seminar.',
+              )
+            : (judul: 'Program sudah tidak aktif', pesan: a!.pesan);
       case AlasanAbsen.abstrakDiterima:
         return (judul: 'Abstrakmu sudah diterima', pesan: a!.pesan);
       case AlasanAbsen.belumDaftar:
@@ -280,7 +300,12 @@ class PanelGalatAbsen extends StatelessWidget {
               : 'Absen seminar hanya untuk pendaftar. Minta bantuan panitia di lokasi.',
         );
       case AlasanAbsen.belumDiterima:
-        return (judul: 'Pendaftaranmu belum diterima', pesan: a!.pesan);
+        return (
+          judul: 'Pendaftaranmu belum diterima',
+          pesan: seminar
+              ? a!.pesan
+              : 'Panitia belum memutuskan pendaftaranmu di program ini, jadi absenmu belum bisa dicatat. Hubungi panitia atau beri tahu fasilitator kelasmu.',
+        );
       case null:
         return (judul: 'Absen belum berhasil', pesan: galat.pesan);
     }
@@ -290,6 +315,8 @@ class PanelGalatAbsen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = _teks();
     final a = galat.alasan;
+    // Poinnya sudah didapat dari abstrak: keterangan biasa, bukan kesalahan.
+    final keterangan = a == AlasanAbsen.abstrakDiterima;
     final tombol = <Widget>[];
     final bisaUlang = a == null || a == AlasanAbsen.absenTutup || a == AlasanAbsen.terkunci;
     if (!dalamForm && bisaUlang && cobaLagi != null) {
@@ -312,6 +339,9 @@ class PanelGalatAbsen extends StatelessWidget {
     if (a == AlasanAbsen.belumDaftar && daftarDiTempat != null) {
       tombol.add(FilledButton(onPressed: mengirim ? null : daftarDiTempat, child: const Text('Daftar di tempat')));
       tombol.add(TextButton(style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)), onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')));
+    } else if (_akunAdmin) {
+      tombol.add(FilledButton(onPressed: keLangkahAbsen, child: const Text('Buka langkah Absen')));
+      tombol.add(TextButton(style: TextButton.styleFrom(minimumSize: const Size(_sasaranMin, _sasaranMin)), onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')));
     } else if (tampilBeranda) {
       tombol.add(FilledButton(onPressed: () => context.go(Rute.beranda), child: const Text('Ke beranda')));
       if (a == AlasanAbsen.bukanAnggota || a == AlasanAbsen.bukanPeserta || a == AlasanAbsen.programTidakAktif) {
@@ -322,7 +352,7 @@ class PanelGalatAbsen extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: Jarak.s3),
         child: Spanduk(
-          nada: Nada.bahaya,
+          nada: keterangan ? Nada.info : Nada.bahaya,
           umumkan: true,
           judul: t.judul,
           pesan: t.pesan,
@@ -336,8 +366,8 @@ class PanelGalatAbsen extends StatelessWidget {
       );
     }
     return _KartuHasil(
-      ikon: Icons.priority_high_rounded,
-      nada: Nada.bahaya,
+      ikon: keterangan ? Icons.info_outline : Icons.priority_high_rounded,
+      nada: keterangan ? Nada.info : Nada.bahaya,
       judul: t.judul,
       tombol: tombol,
       children: [Text(t.pesan, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teksRedup))],

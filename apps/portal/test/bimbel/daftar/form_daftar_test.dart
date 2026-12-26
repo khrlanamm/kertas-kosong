@@ -21,7 +21,7 @@ import 'package:portal/layanan/bimbel/pilih_foto.dart';
 import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
-import 'package:portal/util/bimbel/kabar.dart' show ButirKabar, KeadaanKabar, namaGambarJawaban;
+import 'package:portal/util/bimbel/kabar.dart' show ButirKabar, KeadaanKabar, namaGambarJawaban, sisiMaksGambarJawaban;
 import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/pertanyaan.dart';
 import 'package:portal/widget/spanduk.dart';
@@ -433,6 +433,14 @@ void main() {
       await pasangForm(tester, pengguna: penggunaLengkap(tanggalLahir: '2009-02-02'));
       expect(find.byKey(const ValueKey('setuju-izin-orang-tua')), findsOneWidget);
     });
+  });
+
+  testWidgets('program draf: formulirnya belum bisa dibuka, bukan "sudah ditutup" (A-199)', (tester) async {
+    await pasangForm(tester, program: programDaftar(timpa: {'status': 'draf'}));
+    expect(find.text('Program masih draf'), findsOneWidget);
+    expect(find.textContaining('buat program uji'), findsOneWidget);
+    expect(find.textContaining('sudah ditutup'), findsNothing);
+    expect(find.byKey(const ValueKey('tombol-kirim')), findsNothing);
   });
 
   group('syarat jenjang', () {
@@ -865,6 +873,22 @@ void main() {
       expect(_payload(p)['hapusBerkas'], ['bukti']);
       expect(_payload(p).containsKey('berkas'), isFalse);
       expect(find.text('Perubahan tersimpan'), findsWidgets);
+    });
+
+    testWidgets('Hapus draf juga membatalkan tanda hapus berkas dan berkas yang baru dipilih', (tester) async {
+      for (final pilihBaru in [false, true]) {
+        final p = await pasangForm(tester, program: opsionalPdf, saya: _sayaBerberkas(), tambahan: [_pdfPalsu(_pdf(80), nama: 'baru.pdf')]);
+        await ketuk(tester, hapus);
+        if (pilihBaru) await ketuk(tester, find.text('Pilih berkas'));
+        await ketuk(tester, find.text('Hapus draf'));
+        await tutupPesan(tester);
+        expect(find.textContaining('Berkas sudah diunggah: lama.pdf'), findsOneWidget, reason: 'memilih berkas baru: $pilihBaru');
+
+        await _lengkapiPeserta(tester);
+        await kirim(tester);
+        expect(_payload(p).containsKey('hapusBerkas'), isFalse, reason: 'memilih berkas baru: $pilihBaru');
+        expect(_payload(p).containsKey('berkas'), isFalse, reason: 'memilih berkas baru: $pilihBaru');
+      }
     });
 
     testWidgets('tanpa penghapusan kunci hapusBerkas tidak dikirim; pertanyaan wajib tidak punya tombol hapus', (tester) async {
@@ -1502,6 +1526,28 @@ void main() {
           await pasangAnggota(tester, program, lama: lama);
           expect(find.text(judulBlok), findsNothing, reason: '${program.judul}, lama: $lama');
           expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget, reason: '${program.judul}, lama: $lama');
+        }
+      });
+
+      testWidgets('program lamanya sudah berakhir: diberi tahu apa yang berpindah, tepat sebelum mengirim (A-199)', (tester) async {
+        final spanduk = find.byKey(const ValueKey('spanduk-pindah-program'));
+        await pasangAnggota(tester, tujuan, lama: const {'status': 'selesai'});
+        expect(
+          find.descendant(
+            of: spanduk,
+            matching: find.text(
+              'Sesudah mendaftar, beranda, jadwal, peringkat, dan perpustakaanmu berpindah ke program ini. '
+              'Peringkat akhir dan perpustakaan Bimbel Lama tetap bisa dibuka dari halaman programnya.',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getBottomLeft(spanduk).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('tombol-kirim'))).dy));
+        // Program lama yang tidak terbaca tidak punya halaman, dan seminar tidak memindahkan keanggotaan.
+        for (final (program, lama) in [(tujuan, null), (seminarDaftar(), <String, Object?>{'status': 'selesai'})]) {
+          await pasangAnggota(tester, program, lama: lama);
+          expect(find.byKey(const ValueKey('tombol-kirim')), findsOneWidget);
+          expect(spanduk, findsNothing, reason: '${program.judul}, lama: $lama');
         }
       });
 

@@ -159,6 +159,12 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
     return dariWib(tanggal, jam);
   }
 
+  /// Batas pelanggaran dinyalakan atau diturunkan dari [lama] ke [baru].
+  static bool _lebihKetat(PengaturanUjian lama, PengaturanUjian baru) {
+    int batas(PengaturanUjian p) => p.pengawasan ? p.batasPelanggaran : 0;
+    return batas(baru) > 0 && (batas(lama) == 0 || batas(baru) < batas(lama));
+  }
+
   Future<void> _simpan() async {
     if (_judul.text.trim().isEmpty) {
       _pesan('Judul tidak boleh kosong.', galat: true);
@@ -183,6 +189,19 @@ class _TabPengaturanState extends ConsumerState<TabPengaturan> with AutomaticKee
         judul: 'Tutup tryout sekarang?',
         isi: 'Peserta yang belum mulai tidak bisa mengerjakan lagi. $mengerjakan',
         ya: 'Tutup sekarang',
+        bahaya: true,
+      );
+      if (!ya || !mounted) return;
+    }
+    // Server memakai batas yang berlaku saat subtesnya dilanjutkan, jadi batas yang diperketat juga mengenai catatan yang sudah ada.
+    if (u.terbit && u.sedangBuka(sekarang) && _lebihKetat(u.pengaturan, _atur)) {
+      final ya = await konfirmasi(
+        context,
+        judul: 'Perketat batas pelanggaran sekarang?',
+        isi:
+            'Tryout sedang berjalan. Subtes peserta yang catatannya sudah mencapai ${_atur.batasPelanggaran} pelanggaran langsung '
+            'dikumpulkan saat dilanjutkan. Halaman soal yang sedang terbuka tetap memakai batas lama.',
+        ya: 'Perketat batas',
         bahaya: true,
       );
       if (!ya || !mounted) return;

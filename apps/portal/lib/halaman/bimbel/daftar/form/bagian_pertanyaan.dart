@@ -9,16 +9,13 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
 import '../../../../layanan/bimbel/pilih_foto.dart';
 import '../../../../tema.dart';
-import '../../../../util/bimbel/kabar.dart' show namaBerkasJawaban, namaGambarJawaban, tipeBerkasJawaban, ukuranBerkasTeks;
+import '../../../../util/bimbel/kabar.dart' show namaBerkasJawaban, namaGambarJawaban, sisiMaksGambarJawaban, tipeBerkasJawaban, ukuranBerkasTeks;
 import '../../../../widget/bimbel/berkas_pendaftaran.dart';
 import '../../../../widget/bimbel/foto_akun.dart' show pilihGambar;
 import '../../../../widget/pertanyaan.dart';
 import '../../../kabar/formulir_kabar.dart' show PemilihBerkasJawaban, pilihBerkasJawaban;
 import 'isian_form.dart';
 import 'kolom.dart';
-
-/// Sisi terpanjang gambar jawaban setelah diperkecil (piksel): cukup untuk membaca tangkapan layar atau dokumen.
-const int sisiMaksGambarJawaban = 1600;
 
 const String pesanGalatPdfDaftar = 'Berkas harus PDF dengan ukuran paling besar 2 MB.';
 const String pesanGalatGambarDaftar = 'Gambar harus JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
@@ -84,6 +81,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
   void _batalBerkas(Pertanyaan q) => _isian.ubah(() {
     _isian.berkasBaru.remove(q.id);
     _isian.galatPilihBerkas.remove(q.id);
+    _isian.berkasHilang.remove(q.id);
   });
 
   Widget _pratinjau(Uint8List bytes, String label) => ClipRRect(

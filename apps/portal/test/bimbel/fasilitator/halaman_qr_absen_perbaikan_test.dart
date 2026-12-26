@@ -292,6 +292,48 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('jam perangkat dimundurkan selagi QR tampil: QR kembali sendiri dalam beberapa detik (A-200)', (tester) async {
+      final env = _terbuka(jamAsli: true, selisih: const Duration(minutes: 10));
+      env.fungsi.aturGalat(Kontrak.callableWaktuServer, _galatJaringan);
+      await env.pasang(tester);
+      await sesudahKalibrasi(tester, env);
+      for (var i = 0; i < 20; i++) {
+        await env.maju(tester, const Duration(seconds: 1));
+      }
+      expect(find.byType(KodeQr), findsOneWidget);
+      final sebelum = env.panggilanKode;
+
+      // Sistem operasi menyelaraskan jamnya: mundur 10 menit.
+      env.selisihPerangkat = Duration.zero;
+      for (var i = 0; i < 3; i++) {
+        await env.maju(tester, const Duration(seconds: 1));
+      }
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.text('Menyiapkan kode...'), findsNothing);
+      expect(find.text('123 456'), findsOneWidget);
+      expect(env.panggilanKode, lessThanOrEqualTo(sebelum + 2), reason: 'jamnya sudah dikalibrasi lagi, jadi tidak berulang');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('jam perangkat dimundurkan sesudah kode gagal diambil: tetap dicoba lagi sendiri (A-200)', (tester) async {
+      final env = _terbuka(jamAsli: true, selisih: const Duration(minutes: 10));
+      env.fungsi
+        ..aturGalat(Kontrak.callableWaktuServer, _galatJaringan)
+        ..aturGalat(Kontrak.callableKodeAbsen, _galatJaringan);
+      await env.pasang(tester);
+      await env.maju(tester, const Duration(seconds: 1));
+      expect(find.byType(KodeQr), findsNothing);
+
+      env.selisihPerangkat = Duration.zero;
+      env.programKode(absenSampai: selesaiUji);
+      for (var i = 0; i < 9; i++) {
+        await env.maju(tester, const Duration(seconds: 1));
+      }
+      expect(find.byType(KodeQr), findsOneWidget);
+      expect(find.textContaining('belum bisa'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('jam sudah selaras: jawaban kodeAbsen tidak mengubah jam', (tester) async {
       final env = _terbuka(jamAsli: true);
       env.fungsi.atur(Kontrak.callableWaktuServer, {'sekarangMs': env.jam.ms});

@@ -38,6 +38,7 @@ Kabar _penerimaan({
   jumlahJawaban: jumlahJawaban,
 );
 
+/// [status] program selain terbit membuat kartunya hanya bisa dibaca, seperti di langkah Pendaftaran.
 Future<(FakeFungsiBimbel, FakeRepoBimbel)> _pasang(
   WidgetTester tester,
   List<Kabar> kabar, {
@@ -46,13 +47,14 @@ Future<(FakeFungsiBimbel, FakeRepoBimbel)> _pasang(
   double skala = 1.0,
   PeranProgram peran = PeranProgram.fasilitator,
   ProgramBimbel? program,
+  String? status,
 }) async {
   final repo = FakeRepoBimbel()..isiKabarProgramAdmin(idProgramContoh, kabar);
   final fungsi = FakeFungsiBimbel();
-  final p = program ?? programUbah();
+  final p = program ?? programUbah(timpa: {'status': ?status});
   await pasangLangkah(
     tester,
-    (r) => SingleChildScrollView(child: KartuPesanPenerimaan(program: p, peran: peran)),
+    (r) => SingleChildScrollView(child: KartuPesanPenerimaan(program: p, peran: peran, bacaSaja: status != null)),
     repo: repo,
     fungsi: fungsi,
     lebar: lebar,
@@ -175,6 +177,22 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Nonaktifkan'));
     await tester.pumpAndSettle();
     expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarTarik), hasLength(1));
+  });
+
+  testWidgets('program selesai: pesannya tetap bisa dinonaktifkan, tetapi tidak bisa diubah atau diaktifkan (A-199)', (tester) async {
+    VoidCallback? tekan(String teks) => tester.widget<ButtonStyleButton>(find.ancestor(of: find.text(teks), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton))).onPressed;
+    final (fungsi, repo) = await _pasang(tester, [_penerimaan(status: StatusKabar.terbit)], status: 'selesai');
+    expect(tekan('Ubah'), isNull);
+    expect(tekan('Hapus'), isNull);
+    fungsi.atur(Kontrak.callableKelolaKabar, {'status': 'ditarik'}, aksi: Kontrak.aksiKelolaKabarTarik);
+    await tester.tap(find.text('Nonaktifkan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Nonaktifkan'));
+    await tester.pumpAndSettle();
+    expect(fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarTarik), hasLength(1));
+    repo.isiKabarProgramAdmin(idProgramContoh, [_penerimaan(status: StatusKabar.ditarik)]);
+    await tester.pumpAndSettle();
+    expect(tekan('Aktifkan'), isNull);
   });
 
   testWidgets('formulir yang sudah ditanggapi tidak bisa kembali menjadi pengumuman', (tester) async {

@@ -17,6 +17,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/draf_form.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/kepala_halaman.dart';
 import '../../../widget/konten.dart';
 import '../../../widget/spanduk.dart';
@@ -255,6 +256,7 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       _buangMapelHilang();
     }
     hapusDrafForm(ref.read(penyimpanDrafProvider), _kunciDraf);
+    _isian.berkasHilang.clear();
     setState(() {
       _adaDraf = false;
       _drafDipulihkan = false;
@@ -416,6 +418,13 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
       );
     }
     if (saya != null && !_seminar && saya.peran != peran) return _peranLain(saya, sekarang);
+    if (p.status == StatusProgram.draf) {
+      return blok(
+        'Program masih draf',
+        'Formulir ini baru bisa dibuka setelah program diterbitkan. Untuk mencobanya lebih dulu, buat program uji.',
+        aksi: [keProgram],
+      );
+    }
     if (!(p.terbit && p.aktif(sekarang))) {
       return blok('Pendaftaran sudah ditutup', 'Program ini sudah tidak membuka pendaftaran.', aksi: [keProgram]);
     }
@@ -484,6 +493,14 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
         OutlinedButton(onPressed: () => context.push(Rute.dataSaya), child: const Text('Buka Data saya')),
       ],
     );
+  }
+
+  /// Judul program lama yang masih ditunjuk keanggotaan pendaftar baru bimbel, atau null. Begitu pendaftaran terkirim, keanggotaannya
+  /// berpindah ke program ini, juga bila pendaftarannya nanti batal atau ditolak, jadi ia diberi tahu sebelum mengirim.
+  String? _programSebelumnya() {
+    if (_seminar || widget.saya != null) return null;
+    final konteks = ref.watch(konteksSayaProvider).value;
+    return konteks == null || !konteks.diterima || konteks.programId == _program.id ? null : konteks.program?.judul;
   }
 
   /// Pendaftar yang membuka formulir peran lain. Ganti peran berarti melepas pendaftaran [saya] (dan datanya, bila sudah
@@ -571,7 +588,8 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
   @override
   Widget build(BuildContext context) {
     final p = _program;
-    final sekarang = ref.read(jamServerProvider).sekarang();
+    // Mengikuti jam server per menit: formulir yang menunggu waktu buka terbuka sendiri, dan ikut betul sesudah jam selaras.
+    final sekarang = ref.watch(sekarangMenitProvider);
     final hasil = _hasil;
     if (hasil != null) {
       return _kerangka(
@@ -598,14 +616,18 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
     final tema = Theme.of(context);
     final nonaktif = _sibuk;
     final saya = widget.saya;
+    final sebelumnya = _programSebelumnya();
     final tampil = _isian.bagianTampil;
     final galat = _sudahKirim ? _isian.ringkasanGalatPerBagian() : const <GalatBagian>[];
-    // Yang tidak pernah masuk draf harus diisi lagi sesudah isian dipulihkan.
+    // Yang tidak masuk draf harus diisi lagi sesudah isian dipulihkan; disebut hanya selama memang belum diisi lagi.
     final isiLagi = !_drafDipulihkan
         ? ''
-        : (_isian.pertanyaan.any((q) => q.jenis.unggahan)
-              ? 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. '
-              : 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ');
+        : switch ((_isian.berkasPerluDipilihLagi, !_isian.persetujuanLengkap)) {
+            (true, true) => 'Berkas yang tadi dipilih dan centang persetujuan tidak ikut tersimpan, jadi isi lagi. ',
+            (true, false) => 'Berkas yang tadi dipilih tidak ikut tersimpan, jadi pilih lagi. ',
+            (false, true) => 'Centang persetujuan tidak ikut tersimpan, jadi centang lagi. ',
+            (false, false) => '',
+          };
     final isiBagian = <BagianForm, Widget Function()>{
       BagianForm.akun: () => BagianDataAkun(isian: _isian, email: widget.email, keProfil: _keProfil, nonaktif: nonaktif),
       BagianForm.staf: () => BagianStaf(isian: _isian, program: p, mapelDibuang: _mapelSisa != null, nonaktif: nonaktif),
@@ -654,6 +676,15 @@ class _FormDaftarIsiState extends ConsumerState<_FormDaftarIsi> {
               child: KartuBagianForm(jangkar: _kunciBagian[b], nomor: tampil.indexOf(b) + 1, jumlah: tampil.length, child: isiBagian[b]!()),
             ),
           const SizedBox(height: Jarak.s2),
+          if (sebelumnya != null) ...[
+            Spanduk(
+              key: const ValueKey('spanduk-pindah-program'),
+              pesan:
+                  'Sesudah mendaftar, beranda, jadwal, peringkat, dan perpustakaanmu berpindah ke program ini. '
+                  'Peringkat akhir dan perpustakaan $sebelumnya tetap bisa dibuka dari halaman programnya.',
+            ),
+            const SizedBox(height: Jarak.s3),
+          ],
           if (galat.isNotEmpty) ...[_ringkasanGalat(context, galat), const SizedBox(height: Jarak.s3)],
           if (_galatServer != null) ...[_bannerGalat(context, _galatServer!), const SizedBox(height: Jarak.s3)],
           FilledButton(

@@ -1372,6 +1372,40 @@ void main() {
       expect(baris('Kelas A, Mapel PU, Fase 1'), findsNothing);
     });
 
+    testWidgets('pratinjau urut menurut waktu lalu nama kelas dan mapel, bukan menurut urutan dokumennya (A-199)', (tester) async {
+      // Dokumen datang menurut kode, seperti dari Firestore. Geseran 23 hari: hari ke-6 dan ke-7 jatuh sesudah 28 Maret.
+      const hari = {'A_pu_1': 1, 'B_pu_1': 1, 'A_ppu_1': 2, 'A_pbm_1': 3, 'A_pk_1': 4, 'A_lbi_1': 5, 'A_pm_1': 6, 'A_lbe_1': 7};
+      final daftar = [
+        for (final p in semuaPertemuan(isi: (id) => hari.containsKey(id) ? duaJam(hari[id]!) : null))
+          if (p.id != 'A_ppu_2' && p.id != 'A_pbm_2') p,
+      ]..sort((a, b) => a.id.compareTo(b.id));
+      final s = siapkan(daftar: daftar);
+      await tampil(tester, s);
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.byKey(const Key('fase-2')));
+      await ketuk(tester, find.byKey(const Key('isian-cepat')));
+      await ketuk(tester, find.text('Salin dari fase lain'));
+      await tester.enterText(find.widgetWithText(TextField, '14'), '23');
+      await tester.pumpAndSettle();
+      await ketuk(tester, find.text('Lihat pratinjau'));
+      final baris = [
+        for (final t in tester.widgetList<Text>(find.descendant(of: find.byType(Dialog), matching: find.textContaining('Kelas'))))
+          if (t.data!.contains(', Fase 2: ')) t.data!,
+      ];
+      expect([for (final b in baris) b.split(', Fase 2: ').first], [
+        'Kelas A, Mapel PU',
+        'Kelas B, Mapel PU',
+        'Kelas A, Mapel PK',
+        'Kelas A, Mapel LBI',
+        // Di luar rentang fase, lalu yang pertemuannya belum dibuat.
+        'Kelas A, Mapel PM',
+        'Kelas A, Mapel LBE',
+        'Kelas A, Mapel PPU',
+        'Kelas A, Mapel PBM',
+      ]);
+      expect(find.text('Tidak diisi (4)'), findsOneWidget);
+    });
+
     testWidgets('batal pada isian cepat tidak mengubah apa pun', (tester) async {
       final s = siapkan();
       await tampil(tester, s);

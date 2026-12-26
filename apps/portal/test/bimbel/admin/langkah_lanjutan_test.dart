@@ -10,7 +10,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
-import '../bantu/bantu_seminar.dart' show pendaftarSeminar;
+import '../bantu/bantu_seminar.dart' show pendaftarSeminar, seminarContoh;
 import '../bantu/fixture_bimbel.dart' show idProgramContoh;
 import 'bantu_langkah.dart';
 import '../bantu/bantu_telusur.dart';
@@ -557,6 +557,27 @@ void main() {
     // Daftar lengkap: satu pratinjau lalu satu hapus; tidak ada simpan, turunkan rekaman, atau callable lain.
     expect(fungsi.kunciPanggilan, ['${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramPratinjauHapus}', Kontrak.callableHapusProgram]);
     expect(find.text('Daftar program palsu'), findsOneWidget);
+  });
+
+  testWidgets('hapus seminar uji: yang ikut terhapus disebut dengan istilah seminar (A-200)', (tester) async {
+    final fungsi = FakeFungsiBimbel()
+      ..atur(Kontrak.callableKelolaProgram, {
+        'hitungan': {'pendaftar': 12, 'keanggotaan': 0, 'foto': 0, 'materi': 0, 'absen': 0},
+        'tryout': [],
+        'jumlahBankSoal': 0,
+        'sertifikat': {'jumlah': 2, 'ikutDihapus': true},
+      }, aksi: Kontrak.aksiKelolaProgramPratinjauHapus);
+    await _pasang(tester, seminarContoh(timpa: {'uji': true, 'absenDibuka': false}), fungsi: fungsi);
+    await ketuk(tester, _tombol('Hapus program'));
+    expect(find.text('Yang ikut terhapus'), findsOneWidget);
+    expect(dalamDialog('• 12 pendaftar beserta catatan hadirnya'), findsOneWidget);
+    expect(dalamDialog('• 2 sertifikat (program uji)'), findsOneWidget);
+    for (final kata in ['keanggotaan', 'foto', 'materi', 'catatan absen']) {
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(kata)), findsNothing, reason: kata);
+    }
+    await ketuk(tester, find.widgetWithText(FilledButton, 'Lanjut'));
+    expect(find.textContaining('termasuk pendaftar dan catatan hadirnya'), findsOneWidget);
+    expect(find.textContaining('anggota, foto, materi'), findsNothing);
   });
 
   testWidgets('hapus: batal di pratinjau tidak memanggil hapus; galat hapus ditampilkan', (tester) async {

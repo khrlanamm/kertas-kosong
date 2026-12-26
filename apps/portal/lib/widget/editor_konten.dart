@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -6,13 +8,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/providers.dart';
 import '../layanan/bimbel/galat_bimbel.dart';
+import '../layanan/bimbel/pilih_foto.dart' show PemerkecilFotoBersisi, siapkanFotoBersisiProvider;
+import '../layanan/bimbel/tulis_bank.dart' show batasGambarBankByte, jenisGambarBank, periksaGambarBank;
 import '../tema.dart';
+import '../util/bimbel/dimensi_gambar.dart' show bacaDimensiGambar;
+import '../util/bimbel/kabar.dart' show sisiMaksGambarJawaban;
 import 'konten.dart';
 import 'umum.dart';
 
-/// Mengunggah satu gambar dan mengembalikan URL yang disisipkan ke teks. Tanpa callback ini [EditorKonten] memakai
-/// `Repo.unggahGambar(ujianId, ...)` (gambar soal tryout).
-typedef UnggahGambar = Future<String> Function(Uint8List data, String nama, String mime);
+/// Mengunggah satu gambar bertipe [tipe] (dari isinya, bukan dari nama berkasnya) dan mengembalikan URL yang disisipkan ke teks.
+/// Tanpa callback ini [EditorKonten] memakai `Repo.unggahGambar(ujianId, ...)` (gambar soal tryout).
+typedef UnggahGambar = Future<String> Function(Uint8List data, String tipe);
 
 /// Memeriksa berkas gambar sebelum diunggah. Mengembalikan pesan galat Indonesia, atau null bila boleh diunggah.
 /// [ekstensi] apa adanya dari pemilih berkas (bisa berawalan titik, huruf besar, atau null).
@@ -32,10 +38,31 @@ Future<BerkasGambar?> pilihGambarDariPerangkat() async {
   return (nama: f.name, ekstensi: f.extension, data: await f.readAsBytes());
 }
 
-/// Kolom teks dengan dukungan Markdown, rumus LaTeX, tabel, dan gambar, lengkap dengan pratinjau.
+/// Pemilih berkas [EditorKonten] yang tidak diberi `pemilih`; diganti di tes.
+final pemilihGambarProvider = Provider<PemilihGambar>((ref) => pilihGambarDariPerangkat);
+
+/// Kenapa tombol simpan mati selama gambar masih dikirim ([EditorKonten.onUnggah]).
+class TungguGambar extends StatelessWidget {
+  const TungguGambar({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text('Tunggu gambar selesai diunggah.', style: Theme.of(context).textTheme.bodySmall),
+  );
+}
+
+/// Gambar yang tidak jadi diunggah, dengan sebabnya untuk pengguna.
+class _GambarDitolak implements Exception {
+  const _GambarDitolak(this.pesan);
+
+  final String pesan;
+}
+
+/// Kolom isi soal: tebal, miring, daftar, tabel, rumus LaTeX, dan gambar, lengkap dengan pratinjau.
 ///
-/// Dipakai editor tryout (tanpa parameter tambahan; gambar ke `soal/{ujianId}/`) dan editor bank soal (dengan [unggah],
-/// [periksa], dan [pemilih]).
+/// Dipakai editor tryout (gambar ke `soal/{ujianId}/`) dan editor bank soal (dengan [unggah], [periksa], dan [pemilih]). Foto yang
+/// besar diperkecil sebelum diunggah.
 class EditorKonten extends ConsumerStatefulWidget {
   const EditorKonten({
     super.key,
@@ -48,6 +75,7 @@ class EditorKonten extends ConsumerStatefulWidget {
     this.unggah,
     this.periksa,
     this.pemilih,
+    this.onUnggah,
     this.sasaranBesar = false,
   });
 
@@ -65,11 +93,15 @@ class EditorKonten extends ConsumerStatefulWidget {
   /// Pengunggah gambar pengganti; null memakai unggahan bawaan ke `soal/{ujianId}/`.
   final UnggahGambar? unggah;
 
-  /// Pemeriksa berkas pengganti; null memakai pemeriksa bawaan (maksimal 2 MB).
+  /// Pemeriksa berkas pengganti; null memakai [periksaGambarBank].
   final PeriksaGambar? periksa;
 
-  /// Pemilih berkas pengganti (untuk tes); null memakai dialog berkas sistem.
+  /// Pemilih berkas pengganti (untuk tes); null memakai [pemilihGambarProvider].
   final PemilihGambar? pemilih;
+
+  /// Dipanggil true saat sebuah gambar mulai diolah dan dikirim, lalu false sesudahnya, juga bila gagal atau editornya sudah ditutup.
+  /// Halaman mematikan tombol simpannya selama itu: isi yang disimpan belum memuat gambarnya.
+  final ValueChanged<bool>? onUnggah;
 
   /// True memberi tombol alat sasaran sentuh minimal 48 dp (editor baru); false mempertahankan tampilan padat editor tryout.
   final bool sasaranBesar;
@@ -79,8 +111,14 @@ class EditorKonten extends ConsumerStatefulWidget {
 }
 
 class _EditorKontenState extends ConsumerState<EditorKonten> {
+  /// Batas menunggu satu unggahan. Storage sendiri mencoba ulang sampai 10 menit, dan selama itu tombol simpan halamannya mati.
+  static const _batasUnggah = Duration(seconds: 90);
+
   bool _pratinjau = false;
   bool _mengunggah = false;
+
+  /// Sebab gambar terakhir tidak masuk. Ditulis di bawah tombolnya: di dalam dialog, snackbar tertutup tirainya.
+  String? _galatGambar;
 
   void _sisipkan(String teks) {
     final c = widget.controller;
@@ -92,37 +130,80 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
     widget.onChanged?.call();
   }
 
-  /// Pemeriksa bawaan editor tryout: maksimal 2 MB.
-  static String? _periksaBawaan(String nama, String? ekstensi, Uint8List data) =>
-      data.length > 2 * 1024 * 1024 ? 'Ukuran gambar maksimal 2 MB.' : null;
+  /// Tabel contoh, dengan satu baris kosong di atasnya bila ada tulisan sebelum kursor.
+  void _sisipkanTabel() {
+    final c = widget.controller;
+    final sebelum = c.selection.isValid ? c.selection.textBefore(c.text) : c.text;
+    final jarak = sebelum.trim().isEmpty || sebelum.endsWith('\n\n') ? '' : (sebelum.endsWith('\n') ? '\n' : '\n\n');
+    _sisipkan('$jarak| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n');
+  }
 
-  static String _mimeDari(String? ekstensi) => switch ((ekstensi ?? 'png').toLowerCase()) {
-    '.jpg' || 'jpg' || '.jpeg' || 'jpeg' => 'image/jpeg',
-    '.gif' || 'gif' => 'image/gif',
-    '.webp' || 'webp' => 'image/webp',
-    _ => 'image/png',
-  };
+  /// Foto (JPEG dan WebP) diperkecil bila sisinya lebih dari [sisiMaksGambarJawaban]. PNG biasanya diagram atau tangkapan layar, jadi
+  /// hanya yang 2 MB ke atas, supaya garis dan tulisannya tetap tajam.
+  static bool _perluDiperkecil(Uint8List data) {
+    final jenis = jenisGambarBank(data);
+    if (jenis == null) return false;
+    if (data.length >= batasGambarBankByte) return true;
+    final ukuran = bacaDimensiGambar(data);
+    return jenis != 'image/png' && ukuran != null && math.max(ukuran.lebar, ukuran.tinggi) > sisiMaksGambarJawaban;
+  }
+
+  /// Isi yang diunggah: foto besar diperkecil dulu, lalu hasilnya diperiksa. Melempar [_GambarDitolak] bila tidak bisa dipakai.
+  Future<Uint8List> _siapkan(BerkasGambar berkas, PemerkecilFotoBersisi perkecil) async {
+    final Uint8List data;
+    try {
+      data = _perluDiperkecil(berkas.data) ? (await perkecil(berkas.data, sisiMaks: sisiMaksGambarJawaban)).bytes : berkas.data;
+    } on FormatException catch (e) {
+      throw _GambarDitolak(e.message);
+    } catch (_) {
+      throw const _GambarDitolak('Gambar tidak bisa dibaca. Coba pilih gambar lain.');
+    }
+    final salah = (widget.periksa ?? periksaGambarBank)(berkas.nama, berkas.ekstensi, data);
+    if (salah != null) throw _GambarDitolak(salah);
+    return data;
+  }
+
+  UnggahGambar _unggahTryout() {
+    final repo = ref.read(repoProvider);
+    final ujianId = widget.ujianId;
+    return (data, tipe) => repo.unggahGambar(ujianId, data, tipe);
+  }
+
+  void _gagalGambar(String pesan) {
+    if (mounted) setState(() => _galatGambar = pesan);
+  }
 
   Future<void> _unggahGambar() async {
-    final berkas = await (widget.pemilih ?? pilihGambarDariPerangkat)();
-    if (berkas == null) return;
-    final salah = (widget.periksa ?? _periksaBawaan)(berkas.nama, berkas.ekstensi, berkas.data);
-    if (salah != null) {
-      if (mounted) tampilkanPesan(context, salah, galat: true);
+    setState(() => _galatGambar = null);
+    // Dibaca sebelum menunggu: editornya bisa ditutup selagi berkas dipilih atau dikirim.
+    final PemilihGambar pilih = widget.pemilih ?? ref.read(pemilihGambarProvider);
+    final perkecil = ref.read(siapkanFotoBersisiProvider);
+    final unggah = widget.unggah ?? _unggahTryout();
+    final lapor = widget.onUnggah;
+    final BerkasGambar? berkas;
+    try {
+      berkas = await pilih();
+    } catch (_) {
+      _gagalGambar('Berkas tidak bisa dibaca. Coba pilih ulang.');
       return;
     }
+    if (berkas == null || !mounted) return;
     setState(() => _mengunggah = true);
+    lapor?.call(true);
     try {
-      final mime = _mimeDari(berkas.ekstensi);
-      final unggah = widget.unggah;
-      final url = unggah != null
-          ? await unggah(berkas.data, berkas.nama, mime)
-          : await ref.read(repoProvider).unggahGambar(widget.ujianId, berkas.data, berkas.nama, mime);
-      _sisipkan('\n![gambar]($url)\n');
+      final data = await _siapkan(berkas, perkecil);
+      if (!mounted) return;
+      final url = await unggah(data, jenisGambarBank(data)!).timeout(_batasUnggah);
+      if (mounted) _sisipkan('\n![gambar]($url)\n');
+    } on _GambarDitolak catch (e) {
+      _gagalGambar(e.pesan);
+    } on TimeoutException {
+      _gagalGambar('Gambar belum terkirim. Periksa koneksi, lalu pilih gambarnya lagi.');
     } catch (e) {
-      if (mounted) tampilkanPesan(context, 'Gagal mengunggah gambar. ${GalatBimbel.dari(e).pesan}', galat: true);
+      _gagalGambar('Gagal mengunggah gambar. ${GalatBimbel.dari(e).pesan}');
     } finally {
       if (mounted) setState(() => _mengunggah = false);
+      lapor?.call(false);
     }
   }
 
@@ -164,12 +245,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
             children: [
               _Alat(besar: widget.sasaranBesar, ikon: Icons.image_outlined, label: _mengunggah ? 'Mengunggah...' : 'Gambar', onTap: _mengunggah ? null : _unggahGambar),
               _Alat(besar: widget.sasaranBesar, ikon: Icons.functions, label: 'Rumus', onTap: () => _sisipkan(r'$\frac{a}{b}$')),
-              _Alat(
-                besar: widget.sasaranBesar,
-                ikon: Icons.table_chart_outlined,
-                label: 'Tabel',
-                onTap: () => _sisipkan('\n| Kolom 1 | Kolom 2 |\n|---|---|\n| isi | isi |\n'),
-              ),
+              _Alat(besar: widget.sasaranBesar, ikon: Icons.table_chart_outlined, label: 'Tabel', onTap: _sisipkanTabel),
               _Alat(besar: widget.sasaranBesar, ikon: Icons.help_outline, label: 'Bantuan', onTap: () => bantuanFormat(context)),
               _Alat(
                 besar: widget.sasaranBesar,
@@ -186,6 +262,11 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
         kolom,
         if (!widget.ringkas) const SizedBox(height: Jarak.s1),
         alat,
+        if (_galatGambar case final galat?)
+          Padding(
+            padding: const EdgeInsets.only(top: Jarak.s1),
+            child: Semantics(liveRegion: true, child: Text(galat, style: const TextStyle(color: Warna.salah))),
+          ),
         if (_pratinjau)
           Container(
             margin: const EdgeInsets.only(top: Jarak.s2),
@@ -195,7 +276,7 @@ class _EditorKontenState extends ConsumerState<EditorKonten> {
               borderRadius: Sudut.rSedang,
               border: Border.all(color: Warna.garis),
             ),
-            child: widget.controller.text.trim().isEmpty ? const Text('(kosong)') : Konten(widget.controller.text),
+            child: widget.controller.text.trim().isEmpty ? const Text('(kosong)') : Konten(widget.controller.text, soal: true),
           ),
       ],
     );
@@ -226,17 +307,21 @@ class _Alat extends StatelessWidget {
 const String _teksBantuanFormat =
     'Tebal: **teks**\n'
     'Miring: *teks*\n'
-    'Daftar: baris diawali "- " atau "1. "\n'
-    'Baris baru: tekan Enter dua kali untuk paragraf baru.\n\n'
+    'Daftar: paling sedikit dua baris yang diawali "- " atau "1. ".\n'
+    'Baris baru: tekan Enter dua kali untuk paragraf baru.\n'
+    'Tanda lain tampil apa adanya, misalnya 2*3*4, > 5, - 5, dan (1)____.\n'
+    'Untuk menampilkan bintang di sekitar kata, tulis \\*kata\\*.\n\n'
     'Rumus dalam kalimat: \$\\frac{3}{4}\$, \$x^2\$, \$\\sqrt{2}\$, \$\\pi r^2\$\n'
     'Rumus di baris sendiri: \$\$x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\$\$\n'
     'Pangkat dan indeks: \$a^{n+1}\$, \$x_1\$\n'
-    'Lainnya: \\times \\div \\leq \\geq \\neq \\cdot \\angle \\degree\n\n'
+    'Lainnya: \\times \\div \\leq \\geq \\neq \\cdot \\angle \\degree\n'
+    'Kurung kurawal di dalam rumus: \$\\{1, 2, 3\\}\$. Persen dan pagar boleh ditulis biasa: \$25%\$.\n'
+    'Deret angka panjang ditulis sebagai teks biasa, bukan rumus.\n\n'
     'Tabel:\n'
     '| Tahun | Jumlah |\n'
     '|---|---|\n'
     '| 2024 | 120 |\n\n'
-    'Gambar (grafik, diagram): tekan tombol Gambar. Ukuran maksimal 2 MB.';
+    'Gambar (grafik, diagram): tekan tombol Gambar. Pakai JPEG, PNG, atau WebP. Foto yang besar diperkecil otomatis.';
 
 Future<void> bantuanFormat(BuildContext context) => showDialog<void>(
   context: context,
