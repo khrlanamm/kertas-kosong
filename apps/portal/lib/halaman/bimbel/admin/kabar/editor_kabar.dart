@@ -118,7 +118,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   }
 
   /// Terbitkan perlu menyimpan isian di layar lebih dulu.
-  bool get _perluSimpan => _berubah || !_tersimpan || _bentrok || _sasaranTakSampai;
+  bool get _perluSimpan => _berubah || !_tersimpan || _bentrok || _sasaranTakSampai || _kelasHilang.isNotEmpty;
 
   /// Banyak pertanyaan yang terkunci karena formulir sudah dijawab.
   int get _terkunci => _dijawab ? (widget.kabar?.formulir?.pertanyaan.length ?? 0) : 0;

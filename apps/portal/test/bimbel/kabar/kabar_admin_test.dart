@@ -1115,6 +1115,15 @@ void main() {
       expect(_simpanan(fungsi).single.data['sasaran'], {'peran': ['peserta'], 'kelas': ['A']});
     });
 
+    testWidgets('Terbitkan tanpa mengubah apa pun juga ditahan: tidak ada anggota yang akan menerimanya (A-203)', (tester) async {
+      final fungsi = await _pasang(tester, fungsi: _fungsiKabar(), kabar: [untukKelas(['C'])]);
+      await ketuk(tester, find.text('Info kelas'));
+      await ketuk(tester, find.text('Terbitkan'));
+      expect(find.text('Kabar belum bisa disimpan. Kelas C sudah tidak ada di program ini. Lepas centangnya, lalu pilih sasaran lagi.'), findsOneWidget);
+      expect(find.text('Terbitkan kabar?'), findsNothing);
+      expect(fungsi.panggilan, isEmpty);
+    });
+
     testWidgets('beberapa kelas hilang, dan programnya sudah tidak punya kelas sama sekali: semuanya tetap tampil', (tester) async {
       await _pasang(tester, fungsi: _fungsiKabar(), program: programUbah(id: idProgramContoh, timpa: {'kelas': <String>[]}), kabar: [untukKelas(['C', 'D'])]);
       await ketuk(tester, find.text('Info kelas'));
