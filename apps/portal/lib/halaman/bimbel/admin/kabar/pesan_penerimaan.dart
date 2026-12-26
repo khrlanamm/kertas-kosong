@@ -68,7 +68,6 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
   Future<void> _ubah(Kabar? lama) async {
     final tersimpan = await showDialog<bool>(
       context: context,
-      barrierDismissible: false,
       builder: (_) => DialogPesanPenerimaan(programId: _pid, peran: widget.peran, lama: lama),
     );
     if (tersimpan == true && mounted) tampilkanPesan(context, 'Pesan penerimaan disimpan.');
@@ -522,7 +521,8 @@ class _DialogPesanPenerimaanState extends ConsumerState<DialogPesanPenerimaan> w
         ),
       ),
       actions: [
-        TextButton(onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
+        // Fokus awal supaya Escape langsung sampai ke dialog.
+        TextButton(autofocus: true, onPressed: _sibuk ? null : _batal, child: const Text('Batal')),
         FilledButton(key: const ValueKey('simpan-penerimaan'), onPressed: _sibuk ? null : _simpan, child: Text(_sibuk ? 'Menyimpan' : 'Simpan')),
       ],
     );

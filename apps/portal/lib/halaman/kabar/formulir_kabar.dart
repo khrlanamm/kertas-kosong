@@ -107,6 +107,27 @@ class LabelProgramKabar extends ConsumerWidget {
   }
 }
 
+/// Label program asal kabar, dengan **Lewati semua** ([onLewati]) di seberangnya bila masih ada popup lain. Bukan di antara tombol
+/// dialog: di ponsel tombolnya menjadi tiga baris dan menghabiskan ruang isi.
+class _BarisLabelKabar extends StatelessWidget {
+  const _BarisLabelKabar({required this.programId, required this.lewatiSemua, required this.onLewati});
+
+  final String? programId;
+  final bool lewatiSemua;
+  final VoidCallback? onLewati;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: Jarak.s2,
+    children: [
+      LabelProgramKabar(programId: programId),
+      if (lewatiSemua) TextButton(key: const ValueKey('lewati-semua-kabar'), onPressed: onLewati, child: const Text('Lewati semua')),
+    ],
+  );
+}
+
 class DialogFormulirKabar extends ConsumerStatefulWidget {
   const DialogFormulirKabar({super.key, required this.butir, this.popup = false, this.lewatiSemua = false});
 
@@ -136,6 +157,9 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   bool _dicoba = false;
   bool _sibuk = false;
   String? _galatKirim;
+
+  /// Tempat bergulir ke tiap pertanyaan.
+  final Map<String, GlobalKey> _jangkar = {};
 
   /// Ada isian yang diubah sejak dialog dibuka; menutup dialog perlu konfirmasi supaya jawaban tidak hilang karena salah ketuk.
   bool _kotor = false;
@@ -259,6 +283,8 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     final tampil = pertanyaanTampil(_formulir, _pilihan);
     if (galat.isNotEmpty || _galatBerkas.keys.any(tampil.contains)) {
       setState(() => _galatKirim = _pesanPeriksa);
+      final pertama = _formulir.pertanyaan.firstWhere((p) => tampil.contains(p.id) && (galat.containsKey(p.id) || _galatBerkas.containsKey(p.id)));
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(tunjukkanDiLayar(_jangkar[pertama.id]?.currentContext)));
       return;
     }
     final isi = isianKirimKabar(_formulir, teks: teks, pilihan: _pilihan);
@@ -300,16 +326,20 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     final adaWajib = _formulir.pertanyaan.any((p) => p.wajib && tampil.contains(p.id));
     final tema = Theme.of(context).textTheme;
     final sampai = k.sampai;
+    // Judulnya ikut bergulir di dalam isi: di ponsel judul yang panjang mengambil tempat pertanyaannya.
     final dialog = AlertDialog(
-      title: Text(k.judul),
-      scrollable: true,
-      content: SizedBox(
-        width: 560,
+      semanticLabel: k.judul,
+      contentPadding: const EdgeInsets.all(Jarak.s6),
+      content: IsiDialogBergulir(
+        lebar: 560,
+        galat: _galatKirim != _pesanPeriksa || _masihSalah ? _galatKirim : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(alignment: Alignment.centerLeft, child: LabelProgramKabar(programId: k.programId)),
+            Semantics(header: true, child: Text(k.judul, style: Theme.of(context).dialogTheme.titleTextStyle ?? tema.titleLarge)),
+            const SizedBox(height: Jarak.s4),
+            _BarisLabelKabar(programId: k.programId, lewatiSemua: widget.lewatiSemua, onLewati: _sibuk ? null : () => _tutup(lewati: true)),
             const SizedBox(height: Jarak.s3),
             if (k.isi.trim().isNotEmpty) ...[Konten(k.isi), const SizedBox(height: Jarak.s3)],
             if (sampai != null)
@@ -334,27 +364,21 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
               ),
             if (adaWajib) Text('Tanda * berarti wajib diisi.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
             for (final p in _formulir.pertanyaan)
-              if (tampil.contains(p.id))
+              if (tampil.contains(p.id)) ...[
+                SizedBox(key: _jangkar.putIfAbsent(p.id, GlobalKey.new)),
                 Padding(
                   key: ValueKey('pertanyaan-${p.id}'),
                   padding: const EdgeInsets.only(top: Jarak.s4),
                   child: _pertanyaan(context, p, aktif: terbuka && !_sibuk),
                 ),
-            if (_galatKirim != null && (_galatKirim != _pesanPeriksa || _masihSalah)) ...[
-              const SizedBox(height: Jarak.s4),
-              Spanduk(nada: Nada.bahaya, pesan: _galatKirim!, umumkan: true),
-            ],
+              ],
           ],
         ),
       ),
       actions: [
-        if (widget.lewatiSemua)
-          TextButton(
-            key: const ValueKey('lewati-semua-kabar'),
-            onPressed: _sibuk ? null : () => _tutup(lewati: true),
-            child: const Text('Lewati semua'),
-          ),
         TextButton(
+          // Escape hanya sampai ke dialog yang memegang fokus. Popup tidak bisa ditutup dengan Escape, jadi fokusnya dibiarkan di awal.
+          autofocus: !widget.popup,
           onPressed: _sibuk ? null : _tutup,
           child: Text(widget.popup ? 'Nanti' : 'Tutup'),
         ),
@@ -420,6 +444,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     return BlokPertanyaan(
       label: p.label,
       wajib: p.wajib,
+      salah: galat != null,
       keterangan: p.keterangan.isEmpty ? null : Text(p.keterangan, style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
       child: isian,
     );
@@ -486,13 +511,12 @@ class DialogInfoKabar extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(alignment: Alignment.centerLeft, child: LabelProgramKabar(programId: k.programId)),
+            _BarisLabelKabar(programId: k.programId, lewatiSemua: lewatiSemua, onLewati: () => _lewati(context)),
             if (k.isi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(k.isi)],
           ],
         ),
       ),
       actions: [
-        if (lewatiSemua) TextButton(key: const ValueKey('lewati-semua-kabar'), onPressed: () => _lewati(context), child: const Text('Lewati semua')),
         FilledButton(onPressed: () => _mengerti(context, ref), child: const Text('Mengerti')),
       ],
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +23,7 @@ import 'package:portal/tema.dart' show Warna;
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
 import 'package:portal/util/bimbel/kabar.dart' show pesanBerkasTidakTerbaca, pesanJenisBerkasKabar, sisiMaksGambarJawaban;
 import 'package:portal/widget/bilah_atas.dart';
+import 'package:portal/widget/pertanyaan.dart' show BlokPertanyaan;
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -66,8 +68,13 @@ Future<_Pasangan> _pasang(
   FakeFungsiBimbel? fungsi,
   bool programGagal = false,
   ProgramBimbel? programnya,
+  double lebar = 1280,
+  double tinggi = 1000,
+  double skala = 1,
 }) async {
-  aturLayar(tester, 1280, 1000);
+  aturLayar(tester, lebar, tinggi);
+  tester.platformDispatcher.textScaleFactorTestValue = skala;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final repo = FakeRepoBimbel()
     ..isiProgram(idProgramContoh, programContoh())
     ..isiKabarUmum(umum)
@@ -104,7 +111,7 @@ Future<_Pasangan> _pasang(
         if (pemilih != null) pemilihBerkasJawabanProvider.overrideWithValue(pemilih),
         if (perkecil != null) siapkanFotoBersisiProvider.overrideWithValue(perkecil),
       ],
-      child: MaterialApp.router(routerConfig: router, builder: penjaga ? (context, child) => PenjagaKabar(router: router, child: child!) : null),
+      child: MaterialApp.router(theme: temaUji, routerConfig: router, builder: penjaga ? (context, child) => PenjagaKabar(router: router, child: child!) : null),
     ),
   );
   await tester.pumpAndSettle();
@@ -677,5 +684,120 @@ void main() {
       expect(terkirim(fungsi), isEmpty);
       expect(_dialog, findsNothing);
     });
+  });
+
+  group('yang salah dan yang gagal selalu terlihat (A-218)', () {
+    /// Delapan pertanyaan: lebih panjang daripada layar ponsel. Yang pertama wajib.
+    final panjang = Kabar(
+      id: 'f1',
+      programId: idProgramContoh,
+      judul: 'Survei pertengahan program',
+      isi: 'Kira-kira tiga menit.',
+      jenis: JenisKabar.formulir,
+      popup: true,
+      mulai: DateTime.utc(2027, 3, 25),
+      status: StatusKabar.terbit,
+      formulir: FormulirKabar(
+        pertanyaan: [
+          for (var i = 1; i <= 8; i++) PertanyaanKabar(id: 'q$i', label: 'Tanya $i', jenis: JenisPertanyaan.teks, wajib: i == 1, maks: 100),
+        ],
+      ),
+    );
+    final kirim = find.text('Kirim jawaban');
+    final gulir = find.descendant(of: _dialog, matching: find.byType(SingleChildScrollView)).first;
+    Finder kolom(int i) => find.descendant(of: find.byKey(ValueKey('pertanyaan-q$i')), matching: find.byType(TextField));
+
+    Future<void> buka(WidgetTester tester, {FakeFungsiBimbel? fungsi}) async {
+      await _pasang(tester, penjaga: false, awal: Rute.kabar, program: [panjang], fungsi: fungsi, lebar: 390, tinggi: 844);
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('kiriman gagal selagi isinya digulir ke atas: pesannya terlihat tepat di atas tombol', (tester) async {
+      final fungsi = FakeFungsiBimbel()
+        ..aturGalat(
+          Kontrak.callableKelolaKabar,
+          const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau),
+          aksi: Kontrak.aksiKelolaKabarJawab,
+        );
+      await buka(tester, fungsi: fungsi);
+      await tester.enterText(kolom(1), 'Isi');
+      await tester.pumpAndSettle();
+      expect(kolom(1).hitTestable(), findsOneWidget);
+      await tester.tap(kirim);
+      await tester.pumpAndSettle();
+      final pesan = find.text(GalatBimbel.pesanTakTerjangkau);
+      expect(pesan.hitTestable(), findsOneWidget);
+      expect(tester.getRect(pesan).bottom, lessThan(tester.getRect(kirim).top));
+      expect(kolom(1).hitTestable(), findsOneWidget, reason: 'galat server tidak memindahkan layar');
+    });
+
+    testWidgets('isian wajib di atas terlewat selagi layarnya di bawah: digulir ke sana, ditandai, dan pesannya hilang begitu diisi', (tester) async {
+      await buka(tester);
+      await tester.drag(gulir, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.text('Tanya 1 *').hitTestable(), findsNothing);
+      await tester.tap(kirim);
+      await tester.pumpAndSettle();
+      final pesan = find.text('Periksa lagi jawaban yang ditandai.');
+      expect(find.text('Tanya 1 *').hitTestable(), findsOneWidget);
+      expect(pesan.hitTestable(), findsOneWidget);
+      final blok = tester.widgetList<BlokPertanyaan>(find.byType(BlokPertanyaan)).toList();
+      expect([for (final b in blok) if (b.salah) b.label], ['Tanya 1']);
+      await tester.enterText(kolom(1), 'Isi');
+      await tester.pumpAndSettle();
+      expect(pesan, findsNothing);
+      expect(find.byWidgetPredicate((w) => w is BlokPertanyaan && w.salah), findsNothing);
+    });
+
+    testWidgets('judul kabar ikut bergulir, tetap menjadi nama dialog dan judul bagi pembaca layar', (tester) async {
+      final pegangan = tester.ensureSemantics();
+      await buka(tester);
+      expect(find.semantics.byPredicate((n) => n.label == panjang.judul && n.flagsCollection.namesRoute), findsOne);
+      expect(find.semantics.byPredicate((n) => n.label == panjang.judul && n.flagsCollection.isHeader), findsOne);
+      final judul = find.descendant(of: _dialog, matching: find.text(panjang.judul));
+      expect(judul.hitTestable(), findsOneWidget);
+      await tester.drag(gulir, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(judul.hitTestable(), findsNothing);
+      pegangan.dispose();
+    });
+
+    testWidgets('Escape menutup formulir yang belum disentuh, dan bertanya dulu bila sudah ada isian', (tester) async {
+      await buka(tester);
+      expect(Focus.of(tester.element(find.text('Tutup'))).hasPrimaryFocus, isTrue, reason: 'tanpa fokus di dalam dialog, browser tidak meneruskan Escape');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_dialog, findsNothing);
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      await tester.enterText(kolom(1), 'Isi');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Tutup formulir?'), findsOneWidget);
+    });
+
+    for (final (lebar, tinggi, skala) in [(360.0, 640.0, 1.0), (390.0, 844.0, 1.0), (360.0, 640.0, 2.0)]) {
+      testWidgets('popup beruntun di $lebar x $tinggi, teks ${skala * 100}%: Lewati semua di dekat judul, bukan di antara tombol kirim', (tester) async {
+        await _pasang(
+          tester,
+          program: [panjang, infoKabar('i1', popup: true)],
+          lebar: lebar,
+          tinggi: tinggi,
+          skala: skala,
+        );
+        expect(tester.takeException(), isNull);
+        final lewati = find.byKey(const ValueKey('lewati-semua-kabar'));
+        expect(lewati.hitTestable(), findsOneWidget);
+        expect(find.ancestor(of: lewati, matching: find.byType(OverflowBar)), findsNothing);
+        final info = find.text('Mengerti').evaluate().isNotEmpty;
+        if (!info && skala == 1) expect(tester.getCenter(find.text('Nanti')).dy, moreOrLessEquals(tester.getCenter(kirim).dy, epsilon: 1));
+        await tester.tap(lewati);
+        await tester.pumpAndSettle();
+        expect(_dialog, findsNothing);
+        expect(find.text(pesanLewatiSemuaKabar), findsOneWidget);
+      });
+    }
   });
 }

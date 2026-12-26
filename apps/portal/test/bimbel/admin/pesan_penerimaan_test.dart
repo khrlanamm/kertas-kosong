@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -201,6 +202,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ubah-penerimaan-fasilitator')));
     await tester.pumpAndSettle();
     expect(find.text('Formulir ini sudah ditanggapi, jadi tidak bisa diubah menjadi pengumuman.', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('Escape menutup dialog yang belum disentuh, dan bertanya dulu bila sudah ada isian (A-218)', (tester) async {
+    await _pasang(tester, const []);
+    await ketuk(tester, _buat);
+    expect(Focus.of(tester.element(_diDialog('Batal'))).hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    await ketuk(tester, _buat);
+    await isi(tester, _isi, 'Grup');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNWidgets(2));
+    await ketuk(tester, _diDialog('Batal'));
+    expect(tester.widget<TextField>(_isi).controller!.text, 'Grup');
   });
 
   testWidgets('tulisan yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {
