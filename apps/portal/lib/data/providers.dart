@@ -20,12 +20,16 @@ final fungsiProvider = Provider((ref) => LayananFungsi(FirebaseFunctions.instanc
 
 final authProvider = StreamProvider<User?>((ref) => ref.watch(layananAuthProvider).perubahan);
 
-/// Galat yang datang sebelum akun ini menerima isi apa pun, ditandai oleh [tandaiGalatPertama].
-final Expando<bool> _galatSebelumIsi = Expando<bool>();
+/// Diisi [tandaiGalatPertama]: uid pembaca galat yang datang sebelum ada isi, dan uid pemilik tiap isi.
+final Expando<String> _pembacaGalatPertama = Expando<String>();
+final Expando<String> _pemilikIsi = Expando<String>();
+
+/// Expando menolak String, angka, bool, dan record.
+bool _bisaDitandai(Object? o) => o != null && o is! String && o is! num && o is! bool && o is! Record;
 
 /// Data milik akun yang sedang masuk. Saat akun berganti di tab yang sama, provider yang dibangun ulang masih membawa isi akun
 /// sebelumnya, selama memuat (`isReloading`) dan sesudah bacaan pertamanya gagal; isi itu tidak boleh tampil sebagai milik akun yang
-/// baru. Galat sesudah ada isi, misalnya pendengar yang putus di tengah tryout, tetap membawa isinya, karena akunnya sama.
+/// baru. Isi milik akun yang sama tetap dibawa, misalnya saat pendengarnya putus di tengah tryout atau "Coba lagi" gagal juga.
 ///
 /// Riverpod tidak memberi tahu isi di sebuah galat berasal dari bacaan yang mana, jadi sumber provider seperti ini harus lewat
 /// `alirAkun` atau [tandaiGalatPertama].
@@ -33,21 +37,26 @@ extension AkunIni<T> on AsyncValue<T> {
   AsyncValue<T> get akunIni {
     if (isReloading) return AsyncLoading<T>();
     final galat = error;
-    return galat != null && (_galatSebelumIsi[galat] ?? false) ? AsyncError<T>(galat, stackTrace ?? StackTrace.empty) : this;
+    final pembaca = _bisaDitandai(galat) ? _pembacaGalatPertama[galat!] : null;
+    if (galat == null || pembaca == null) return this;
+    final isi = value;
+    final miliknya = _bisaDitandai(isi) && _pemilikIsi[isi as Object] == pembaca;
+    return miliknya ? this : AsyncError<T>(galat, stackTrace ?? StackTrace.empty);
   }
 }
 
-/// [sumber] yang galatnya ditandai selama belum ada isi, untuk [AkunIni.akunIni].
-Stream<T> tandaiGalatPertama<T>(Stream<T> sumber) {
+/// [sumber] yang dibaca akun [uid]: tiap isinya ditandai miliknya, dan galatnya ditandai selama belum ada isi, untuk
+/// [AkunIni.akunIni].
+Stream<T> tandaiGalatPertama<T>(Stream<T> sumber, {required String uid}) {
   var berisi = false;
   return sumber
       .map((isi) {
         berisi = true;
+        if (_bisaDitandai(isi)) _pemilikIsi[isi as Object] = uid;
         return isi;
       })
       .handleError((Object galat, StackTrace jejak) {
-        // Expando menolak String, angka, dan bool; galat Firestore dan GalatBimbel selalu Exception.
-        if (!berisi && (galat is Exception || galat is Error)) _galatSebelumIsi[galat] = true;
+        if (!berisi && _bisaDitandai(galat)) _pembacaGalatPertama[galat] = uid;
         Error.throwWithStackTrace(galat, jejak);
       });
 }
@@ -131,7 +140,7 @@ final semuaPenggunaProvider = StreamProvider.autoDispose<List<Pengguna>>((ref) {
 final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {
   final user = ref.watch(authProvider).value;
   if (user == null) return Stream.value(const []);
-  return tandaiGalatPertama(ref.watch(repoProvider).pantauSesiSaya(user.uid));
+  return tandaiGalatPertama(ref.watch(repoProvider).pantauSesiSaya(user.uid), uid: user.uid);
 });
 
 /// Sesi pengguna di satu tryout, `null` jika belum mulai.

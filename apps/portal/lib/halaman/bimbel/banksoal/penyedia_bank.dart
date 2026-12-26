@@ -19,7 +19,7 @@ final bankSoalSayaProvider = StreamProvider<List<SoalBank>>((ref) async* {
     yield const <SoalBank>[];
     return;
   }
-  yield* tandaiGalatPertama(ref.watch(repoBimbelProvider).pantauBankSoalSaya(user.uid));
+  yield* tandaiGalatPertama(ref.watch(repoBimbelProvider).pantauBankSoalSaya(user.uid), uid: user.uid);
 }, retry: _tanpaUlang);
 
 /// Semua butir (admin), terbaru dulu, paling banyak `Kontrak.batasLimitBankSoal`. Satu-satunya sumber layar bank soal admin
