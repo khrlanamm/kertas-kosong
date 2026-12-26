@@ -364,7 +364,7 @@ void main() {
 
     String jalur(int n, [String ekstensi = 'pdf']) => DokumenMateri.jalurBerkas(_pid, _pertemuan, 'A_pk_1_$n', ekstensi);
 
-    Future<String> tambah(TulisMateriNyata oleh, {Iterable<int> terpakai = const []}) => oleh.tambahBerkas(
+    Future<String> tambah(TulisMateriNyata oleh, {Iterable<int> terpakai = const [], TokenBatal? batal}) => oleh.tambahBerkas(
       programId: _pid,
       pertemuanId: _pertemuan,
       uid: _uid,
@@ -372,6 +372,7 @@ void main() {
       judul: 'Modul',
       namaBerkas: 'modul.pdf',
       data: Uint8List.fromList(List.filled(64, 7)),
+      batal: batal,
     );
 
     List<String> unggahan(PenyimpanPalsu s) => s.log.where((l) => l.startsWith('unggah:')).toList();
@@ -469,6 +470,32 @@ void main() {
       expect(sim.diperiksa, [jalur(1), jalur(2)]);
     });
 
+    test('dibatalkan selagi pemeriksaan menggantung: langsung berhenti, dan tidak ada yang diunggah (b1-39)', () async {
+      final tahan = sim.tahanPeriksa = Completer<void>();
+      final token = TokenBatal();
+      final hasil = _galat(() => tambah(penulis, batal: token));
+      await pumpEventQueue();
+      expect(sim.diperiksa, hasLength(1));
+      token.batalkan();
+      token.batalkan();
+      expect((await hasil).kode, 'canceled');
+      tahan.completeError(FirebaseException(plugin: 'firebase_storage', code: 'unknown'));
+      await pumpEventQueue();
+      expect(unggahan(sim), isEmpty);
+      expect(sim.dokumen, isEmpty);
+    });
+
+    testWidgets('pemeriksaan yang tidak dijawab berhenti sesudah 15 detik dengan pesan koneksi (b1-39)', (tester) async {
+      sim.tahanPeriksa = Completer<void>();
+      GalatBimbel? galat;
+      unawaited(_galat(() => tambah(penulis)).then((g) => galat = g));
+      await tester.pump(const Duration(seconds: 14));
+      expect(galat, isNull);
+      await tester.pump(const Duration(seconds: 1));
+      expect(galat?.pesan, GalatBimbel.pesanTakTerjangkau);
+      expect(unggahan(sim), isEmpty);
+    });
+
     test('pemeriksaan gagal (jaringan putus): galat Indonesia dan tidak ada yang diunggah', () async {
       sim.galatPeriksa = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded');
       final g = await _galat(() => tambah(penulis));
@@ -531,30 +558,60 @@ void main() {
       expect(simpan.dokumen['$_pid/${b.id}']!['path'], b.path);
     });
 
-    test('hapus: dokumen dulu lalu berkas', () async {
+    group('hapus materi berkas: berkasnya dulu, lalu dokumennya (r8-31)', () {
       final b = materiUji(n: 1, jenis: JenisMateri.berkas);
-      simpan.pasang(_pid, b.id, {...b.keMap(), 'penulisUid': _uid});
-      simpan.berkas[b.path] = Uint8List(4);
-      final hasil = await tulis.hapus(_pid, b);
-      expect(hasil.peringatanBerkas, isFalse);
-      expect(simpan.log.where((l) => l.startsWith('hapus')).toList(), ['hapusDokumen:${b.id}', 'hapusBerkas:${b.path}']);
-    });
+      late PenyimpanBerpemilikPemeriksa sim;
+      late TulisMateriNyata penulis;
 
-    test('hapus: galat Storage tidak menghalangi tetapi memberi peringatan', () async {
-      final b = materiUji(n: 1, jenis: JenisMateri.berkas);
-      simpan.pasang(_pid, b.id, {...b.keMap(), 'penulisUid': _uid});
-      simpan.galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'unauthorized');
-      final hasil = await tulis.hapus(_pid, b);
-      expect(hasil.peringatanBerkas, isTrue);
-      expect(simpan.dokumen, isEmpty);
-    });
+      setUp(() {
+        sim = PenyimpanBerpemilikPemeriksa()
+          ..pasang(_pid, b.id, {...b.keMap(), 'penulisUid': _uid})
+          ..pasangBerkas(b.path, uid: _uid);
+        penulis = TulisMateriNyata(sim);
+      });
 
-    test('hapus: galat dokumen diteruskan dan berkas tidak disentuh', () async {
-      final b = materiUji(n: 1, jenis: JenisMateri.berkas);
-      simpan.galatHapusDokumen = FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
-      final g = await _galat(() => tulis.hapus(_pid, b));
-      expect(g.kode, 'permission-denied');
-      expect(simpan.log.where((l) => l.startsWith('hapusBerkas')), isEmpty);
+      List<String> dihapus() => sim.log.where((l) => l.startsWith('hapus')).toList();
+
+      test('keduanya terhapus', () async {
+        await penulis.hapus(_pid, b);
+        expect(dihapus(), ['hapusBerkas:${b.path}', 'hapusDokumen:${b.id}']);
+        expect(sim.berkas, isEmpty);
+        expect(sim.dokumen, isEmpty);
+      });
+
+      test('berkasnya masih ada, atau tidak bisa dipastikan: dokumennya tidak disentuh', () async {
+        for (final periksa in [null, FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded')]) {
+          sim
+            ..galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded')
+            ..galatPeriksa = periksa;
+          final g = await _galat(() => penulis.hapus(_pid, b));
+          expect(g.pesan, 'Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.');
+          expect(sim.dokumen, hasLength(1));
+        }
+      });
+
+      // Storage menolak tentor menghapus berkas yang sudah tidak ada dengan `unauthorized`: pemiliknya tidak terbaca lagi.
+      test('berkasnya sudah tidak ada: dokumennya tetap terhapus', () async {
+        for (final kode in ['unauthorized', 'object-not-found']) {
+          sim
+            ..berkas.clear()
+            ..pasang(_pid, b.id, {...b.keMap(), 'penulisUid': _uid})
+            ..galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: kode);
+          await penulis.hapus(_pid, b);
+          expect(sim.dokumen, isEmpty, reason: kode);
+        }
+      });
+
+      test('dokumennya gagal dihapus sesudah berkasnya terhapus: menghapus lagi menyelesaikannya', () async {
+        sim.galatHapusDokumen = FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+        expect((await _galat(() => penulis.hapus(_pid, b))).kode, 'unavailable');
+        expect(sim.berkas, isEmpty);
+        sim
+          ..galatHapusDokumen = null
+          ..galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'unauthorized');
+        await penulis.hapus(_pid, b);
+        expect(sim.dokumen, isEmpty);
+      });
     });
 
     test('hapus materi tautan tidak menyentuh Storage', () async {

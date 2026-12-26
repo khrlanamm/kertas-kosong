@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -29,12 +30,16 @@ class BerkasPilihan {
   final Uint8List? data;
 }
 
-/// Pembatal unggahan: layar memanggil [batalkan]; penulis memasang aksinya lewat [pasang].
+/// Pembatal unggahan: layar memanggil [batalkan]; penulis memasang aksinya lewat [pasang], atau menunggu [saatBatal].
 class TokenBatal {
   bool _batal = false;
   void Function()? _aksi;
+  final Completer<void> _saatBatal = Completer<void>();
 
   bool get dibatalkan => _batal;
+
+  /// Selesai begitu dibatalkan. Untuk pekerjaan yang tidak punya pembatal sendiri.
+  Future<void> get saatBatal => _saatBatal.future;
 
   /// Dipanggil penulis untuk menghubungkan pembatalan dengan unggahan yang sedang berjalan.
   void pasang(void Function() aksi) {
@@ -44,15 +49,9 @@ class TokenBatal {
 
   void batalkan() {
     _batal = true;
+    if (!_saatBatal.isCompleted) _saatBatal.complete();
     _aksi?.call();
   }
-}
-
-/// Hasil menghapus materi. [peringatanBerkas] true bila dokumen terhapus tetapi berkas Storage-nya gagal dihapus.
-class HasilHapusMateri {
-  const HasilHapusMateri({this.peringatanBerkas = false});
-
-  final bool peringatanBerkas;
 }
 
 /// Jenis berkas yang diizinkan Storage (`contentType` di storage.rules) menurut ekstensi huruf kecil.
@@ -325,8 +324,9 @@ abstract class TulisMateri {
   /// Ubah materi milik sendiri. Tautan: [url]; catatan: [teks]; berkas: hanya [judul].
   Future<void> ubah(String programId, Materi materi, {required String judul, String? url, String? teks});
 
-  /// Hapus dokumen, lalu berkas Storage bila ada. Galat Storage tidak menggagalkan (lihat [HasilHapusMateri]).
-  Future<HasilHapusMateri> hapus(String programId, Materi materi);
+  /// Hapus berkas Storage bila ada, lalu dokumennya. Berkas yang belum bisa dihapus membiarkan dokumennya, supaya bisa dihapus lagi:
+  /// tanpa dokumen tidak ada yang menunjuk ke berkasnya, padahal masih bisa diunduh lewat alamat yang pernah dibuka.
+  Future<void> hapus(String programId, Materi materi);
 
   /// Alamat unduhan sementara untuk berkas materi.
   Future<String> urlUnduh(String path);
@@ -350,6 +350,8 @@ class TulisMateriNyata implements TulisMateri {
     pesan: 'Satu pertemuan paling banyak ${Kontrak.batasMateriPerPertemuanMaks} materi. Hapus materi lama dulu sebelum menambah.',
   );
 
+  static const GalatBimbel _galatDibatalkan = GalatBimbel(kode: 'canceled', pesan: 'Unggahan dibatalkan.');
+
   static const GalatBimbel _galatBalapan = GalatBimbel(
     kode: 'aborted',
     pesan: 'Materi lain baru saja ditambahkan bersamaan. Coba tambah lagi sebentar lagi.',
@@ -367,7 +369,7 @@ class TulisMateriNyata implements TulisMateri {
   static GalatBimbel _galat(Object e) {
     if (e is FirebaseException && e.plugin == 'firebase_storage') {
       return switch (e.code) {
-        'canceled' => const GalatBimbel(kode: 'canceled', pesan: 'Unggahan dibatalkan.'),
+        'canceled' => _galatDibatalkan,
         'unauthorized' || 'unauthenticated' => const GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak boleh mengunggah berkas ke pertemuan ini.'),
         'quota-exceeded' => const GalatBimbel(kode: 'resource-exhausted', pesan: 'Penyimpanan penuh. Hubungi panitia.'),
         'retry-limit-exceeded' || 'unknown' => const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau),
@@ -381,19 +383,43 @@ class TulisMateriNyata implements TulisMateri {
   /// pemilik metadata `pemilik`). Pada materi berarti nomor itu dipegang tentor lain, atau tidak boleh sama sekali.
   static bool _ditolakIzinStorage(Object e) => e is FirebaseException && e.plugin == 'firebase_storage' && e.code == 'unauthorized';
 
+  /// SDK Storage mencoba ulang pembacaan metadata selama dua menit saat luring, tanpa kabar.
+  static const Duration _batasPeriksa = Duration(seconds: 15);
+
+  static Future<bool> _periksa(PemeriksaBerkasMateri pemeriksa, String path) => pemeriksa
+      .berkasAda(path)
+      .timeout(_batasPeriksa, onTimeout: () => throw const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+
   /// Apakah jalur Storage [path] sudah berisi berkas. Penyimpan yang tidak bisa memeriksa dianggap tidak berisi.
   Future<bool> _berkasAda(String path) async {
-    if (_simpan case final PemeriksaBerkasMateri pemeriksa) return pemeriksa.berkasAda(path);
+    if (_simpan case final PemeriksaBerkasMateri pemeriksa) return _periksa(pemeriksa, path);
     return false;
   }
 
+  /// Apakah berkas yang gagal dihapus masih ada. Penolakan Storage saja tidak cukup: tentor yang menghapus berkas yang sudah tidak ada
+  /// ditolak dengan `unauthorized`, karena pemiliknya tidak terbaca lagi. Yang tidak bisa dipastikan dianggap masih ada.
+  Future<bool> _berkasMasihAda(String path) async {
+    if (_simpan case final PemeriksaBerkasMateri pemeriksa) {
+      try {
+        return await _periksa(pemeriksa, path);
+      } catch (_) {
+        return true;
+      }
+    }
+    return true;
+  }
+
+  /// [kerja], atau galat `canceled` begitu [batal] dibatalkan lebih dulu.
+  static Future<T> _sampaiBatal<T>(Future<T> kerja, TokenBatal? batal) =>
+      batal == null ? kerja : Future.any([kerja, batal.saatBatal.then((_) => throw _galatDibatalkan)]);
+
   /// Nomor bebas terkecil (dari dokumen) yang berkasnya juga belum ada di Storage, atau null bila penuh. Nomor yang berkasnya
   /// sudah ada ikut dimasukkan ke [dipakai]: mengunggah ke sana menimpa berkas tab lain atau ditolak Storage.
-  Future<int?> _pilihNomor(Set<int> dipakai, String pertemuanId, Future<bool> Function(String id)? berkasTerisi) async {
+  Future<int?> _pilihNomor(Set<int> dipakai, String pertemuanId, Future<bool> Function(String id)? berkasTerisi, TokenBatal? batal) async {
     while (true) {
       final n = nomorBebas(dipakai);
       if (n == null || berkasTerisi == null) return n;
-      if (!await _jalankan(() => berkasTerisi(Materi.buatId(pertemuanId, n)))) return n;
+      if (!await _jalankan(() => _sampaiBatal(berkasTerisi(Materi.buatId(pertemuanId, n)), batal))) return n;
       dipakai.add(n);
     }
   }
@@ -409,12 +435,13 @@ class TulisMateriNyata implements TulisMateri {
     required Future<({Json data, String? path})> Function(String id) siapkan,
     Future<void> Function(String path)? bersihkan,
     Future<bool> Function(String id)? berkasTerisi,
+    TokenBatal? batal,
   }) async {
     final dipakai = terpakai.toSet();
     if (nomorBebas(dipakai) == null) throw _galatPenuh;
     var galatAkhir = _galatBalapan;
     for (var percobaan = 0; percobaan < percobaanMaks; percobaan++) {
-      final n = await _pilihNomor(dipakai, pertemuanId, berkasTerisi);
+      final n = await _pilihNomor(dipakai, pertemuanId, berkasTerisi, batal);
       if (n == null) throw _galatPenuh;
       final id = Materi.buatId(pertemuanId, n);
       final ({Json data, String? path}) isi;
@@ -533,10 +560,11 @@ class TulisMateriNyata implements TulisMateri {
       programId: programId,
       pertemuanId: pertemuanId,
       terpakai: terpakai,
+      batal: batal,
       bersihkan: _simpan.hapusBerkas,
       berkasTerisi: (id) => _berkasAda(DokumenMateri.jalurBerkas(programId, pertemuanId, id, ekstensi)),
       siapkan: (id) async {
-        if (batal?.dibatalkan ?? false) throw const GalatBimbel(kode: 'canceled', pesan: 'Unggahan dibatalkan.');
+        if (batal?.dibatalkan ?? false) throw _galatDibatalkan;
         final path = DokumenMateri.jalurBerkas(programId, pertemuanId, id, ekstensi);
         await _simpan.unggah(path, data, tipe: tipe, uid: uid, kemajuan: kemajuan, batal: batal);
         return (
@@ -572,18 +600,20 @@ class TulisMateriNyata implements TulisMateri {
   }
 
   @override
-  Future<HasilHapusMateri> hapus(String programId, Materi materi) async {
+  Future<void> hapus(String programId, Materi materi) async {
+    if (materi.jenis == JenisMateri.berkas && materi.path.isNotEmpty) {
+      try {
+        await _simpan.hapusBerkas(materi.path).timeout(batasTulis);
+      } catch (_) {
+        if (await _berkasMasihAda(materi.path)) {
+          throw const GalatBimbel(kode: 'berkas', pesan: 'Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.');
+        }
+      }
+    }
     try {
       await _simpan.hapusDokumen(programId, materi.id);
     } catch (e) {
       throw _galat(e);
-    }
-    if (materi.jenis != JenisMateri.berkas || materi.path.isEmpty) return const HasilHapusMateri();
-    try {
-      await _simpan.hapusBerkas(materi.path);
-      return const HasilHapusMateri();
-    } catch (_) {
-      return const HasilHapusMateri(peringatanBerkas: true);
     }
   }
 

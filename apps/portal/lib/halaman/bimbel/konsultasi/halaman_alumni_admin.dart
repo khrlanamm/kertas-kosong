@@ -82,8 +82,8 @@ class _HalamanAlumniAdminState extends ConsumerState<HalamanAlumniAdmin> {
     if (!ya || !mounted) return;
     setState(() => _sibuk.add(a.id));
     try {
-      final peringatan = await hapusAlumni(ref.read(tulisAlumniProvider), a);
-      if (mounted) tampilkanPesan(context, peringatan ?? 'Data dihapus.', galat: peringatan != null);
+      await hapusAlumni(ref.read(tulisAlumniProvider), a);
+      if (mounted) tampilkanPesan(context, 'Data dihapus.');
     } catch (e) {
       if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
     } finally {

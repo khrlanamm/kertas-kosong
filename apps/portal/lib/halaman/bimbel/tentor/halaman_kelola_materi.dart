@@ -174,13 +174,8 @@ class _HalamanKelolaMateriState extends ConsumerState<HalamanKelolaMateri> {
     if (!ya || !mounted) return;
     setState(() => _sibuk.add(m.id));
     try {
-      final hasil = await ref.read(tulisMateriProvider).hapus(widget.programId, m);
-      if (!mounted) return;
-      if (hasil.peringatanBerkas) {
-        tampilkanPesan(context, 'Materi dihapus, tetapi berkasnya belum bisa dibersihkan dari penyimpanan. Panitia akan membersihkannya nanti.', galat: true);
-      } else {
-        tampilkanPesan(context, 'Materi dihapus.');
-      }
+      await ref.read(tulisMateriProvider).hapus(widget.programId, m);
+      if (mounted) tampilkanPesan(context, 'Materi dihapus.');
     } catch (e) {
       if (mounted) tampilkanPesan(context, GalatBimbel.dari(e).pesan, galat: true);
     } finally {

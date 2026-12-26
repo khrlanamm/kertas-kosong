@@ -65,6 +65,9 @@ class PenyimpanPalsu implements PenyimpanMateri {
   /// Bila diisi, unggahan menunggu sampai selesai (atau dibatalkan lewat token).
   Completer<void>? tahanUnggah;
 
+  /// Pelapor kemajuan unggahan yang sedang ditahan.
+  void Function(double)? kemajuanUnggah;
+
   /// Daftar id yang dicoba di `buat`, berurutan.
   final List<String> percobaanBuat = [];
 
@@ -152,6 +155,7 @@ class PenyimpanPalsu implements PenyimpanMateri {
       batal?.pasang(() {
         if (!tahan.isCompleted) tahan.completeError(FirebaseException(plugin: 'firebase_storage', code: 'canceled'));
       });
+      kemajuanUnggah = kemajuan;
       kemajuan?.call(0.4);
       await tahan.future;
     }

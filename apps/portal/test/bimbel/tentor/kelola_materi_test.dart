@@ -483,6 +483,34 @@ void main() {
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Unggah')).onPressed, isNotNull);
     });
 
+    testWidgets('unggahan yang diam 15 detik memberi tahu sebabnya, dan pesannya hilang begitu bergerak lagi (b1-39)', (tester) async {
+      final tahan = Completer<void>();
+      final u = await _buka(tester, pemilih: _pemilih('modul.pdf'), atur: (p) => p.tahanUnggah = tahan);
+      await _bukaForm(tester, 'Unggah berkas');
+      await sentuh(tester, find.text('Pilih berkas'));
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Unggah'));
+      final diam = find.textContaining('Unggahan belum bergerak. Periksa koneksimu.');
+      await tester.pump(const Duration(seconds: 14));
+      expect(diam, findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expect(diam, findsOneWidget);
+      // Kabar ulang dengan angka yang sama bukan kemajuan.
+      u.penyimpan.kemajuanUnggah!(0.4);
+      await tester.pump();
+      expect(diam, findsOneWidget);
+      u.penyimpan.kemajuanUnggah!(0.5);
+      await tester.pump();
+      expect(diam, findsNothing);
+      await tester.pump(const Duration(seconds: 15));
+      expect(diam, findsOneWidget);
+      await sentuh(tester, find.text('Batalkan unggahan'));
+      await tunggu(tester);
+      expect(find.byType(FormMateri), findsOneWidget);
+      expect(diam, findsNothing);
+      await _batalBuang(tester);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('selesai unggah menutup dialog setelah kemajuan', (tester) async {
       final tahan = Completer<void>();
       final u = await _buka(tester, pemilih: _pemilih('modul.pdf'), atur: (p) => p.tahanUnggah = tahan);
@@ -580,14 +608,14 @@ void main() {
       expect(find.text('Pilih berkas'), findsNothing);
     });
 
-    testWidgets('hapus: konfirmasi, dokumen lalu berkas terhapus', (tester) async {
+    testWidgets('hapus: konfirmasi, berkas lalu dokumen terhapus', (tester) async {
       final u = await _buka(tester);
       await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
       expect(find.text('Hapus materi ini?'), findsOneWidget);
       await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
       await tunggu(tester, 4);
       expect(find.text('Materi dihapus.'), findsOneWidget);
-      expect(u.penyimpan.log.where((l) => l.startsWith('hapus')).toList(), ['hapusDokumen:A_pk_1_2', 'hapusBerkas:materi/$_pid/A_pk_1/A_pk_1_2.pdf']);
+      expect(u.penyimpan.log.where((l) => l.startsWith('hapus')).toList(), ['hapusBerkas:materi/$_pid/A_pk_1/A_pk_1_2.pdf', 'hapusDokumen:A_pk_1_2']);
       expect(find.text('Berkas saya'), findsNothing);
     });
 
@@ -600,13 +628,22 @@ void main() {
       expect(find.text('Tautan saya'), findsOneWidget);
     });
 
-    testWidgets('galat Storage saat hapus tidak menghalangi: dokumen hilang dengan peringatan', (tester) async {
-      final u = await _buka(tester, atur: (p) => p.galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'unauthorized'));
-      await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
-      await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
-      await tunggu(tester, 4);
-      expect(find.textContaining('berkasnya belum bisa dibersihkan'), findsOneWidget);
-      expect(u.penyimpan.dokumen.keys, isNot(contains('$_pid/A_pk_1_2')));
+    testWidgets('berkas belum bisa dihapus: materinya tetap ada supaya bisa dihapus lagi (r8-31)', (tester) async {
+      final u = await _buka(tester, atur: (p) => p.galatHapusBerkas = FirebaseException(plugin: 'firebase_storage', code: 'retry-limit-exceeded'));
+      Future<void> hapus() async {
+        await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
+        await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
+        await tunggu(tester, 4);
+      }
+
+      await hapus();
+      expect(find.text('Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
+      expect(find.text('Berkas saya'), findsOneWidget);
+      expect(u.penyimpan.dokumen.keys, contains('$_pid/A_pk_1_2'));
+      u.penyimpan.galatHapusBerkas = null;
+      await hapus();
+      expect(find.text('Berkas saya'), findsNothing);
+      expect(find.text('Materi dihapus.'), findsOneWidget);
     });
 
     testWidgets('galat hapus dokumen: pesan galat dan materi tetap ada', (tester) async {
