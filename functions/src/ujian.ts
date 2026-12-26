@@ -120,11 +120,17 @@ export function bacaSoal(snap: FirebaseFirestore.QuerySnapshot): Soal[] {
   return urutkanSoal(snap.docs.map((d) => ({ ...(d.data() as Omit<Soal, "id">), id: d.id })));
 }
 
-/** Soal yang dikirim ke peserta: tanpa kunci dan pembahasan, opsi sesuai urutan acak peserta. */
+/**
+ * Soal yang dikirim ke peserta: tanpa kunci dan pembahasan, opsi sesuai urutan acak peserta. Opsi yang ditambah admin sesudah
+ * peserta mulai belum punya urutan, jadi ditaruh paling akhir (A-227).
+ */
 function soalUntukPeserta(soal: Soal, urutanOpsi?: string[]) {
   const opsi = soal.opsi ?? [];
   const opsiTerurut = urutanOpsi
-    ? urutanOpsi.map((id) => opsi.find((o) => o.id === id)).filter((o): o is NonNullable<typeof o> => !!o)
+    ? [
+        ...urutanOpsi.map((id) => opsi.find((o) => o.id === id)).filter((o): o is NonNullable<typeof o> => !!o),
+        ...opsi.filter((o) => !urutanOpsi.includes(o.id)),
+      ]
     : opsi;
   return {
     id: soal.id,
@@ -136,6 +142,13 @@ function soalUntukPeserta(soal: Soal, urutanOpsi?: string[]) {
     labelBs: soal.labelBs ?? ["Benar", "Salah"],
     isianAngka: soal.tipe === "isian" && (soal.kunci as { numerik?: boolean })?.numerik === true,
   };
+}
+
+/** Semua pilihan yang dijawab peserta masih ada di soalnya. Admin bisa menghapus pilihan selagi subtesnya dikerjakan (A-227). */
+function pilihanMasihAda(soal: Soal, jawaban: unknown): boolean {
+  if (soal.tipe !== "pg" && soal.tipe !== "pgk") return true;
+  const ada = new Set<unknown>((soal.opsi ?? []).map((o) => o.id));
+  return (Array.isArray(jawaban) ? jawaban : [jawaban]).every((id) => ada.has(id));
 }
 
 /** Field dokumen sesi yang diturunkan dari hasil dan pelanggaran per subtes. */
@@ -361,6 +374,14 @@ export const mulaiSubtes = onCall(async (req) => {
   ]);
   const kerja = snapKerja.data() as Pengerjaan;
   const peta = new Map(bacaSoal(snapSoal).map((s) => [s.id, s]));
+  // Jawaban yang memuat pilihan yang sudah dihapus tidak dikirim, jadi soalnya kembali "Belum dijawab" dan peserta tahu harus memilih
+  // lagi. Dokumennya tidak diubah: sampai peserta menjawab lagi, jawaban lamanya tetap yang dinilai (A-227).
+  const jawaban = Object.fromEntries(
+    Object.entries(kerja.jawaban ?? {}).filter(([id, j]) => {
+      const s = peta.get(id);
+      return s === undefined || pilihanMasihAda(s, j);
+    }),
+  );
   const soal = kerja.soalIds
     .map((id) => peta.get(id))
     .filter((s): s is Soal => !!s)
@@ -378,7 +399,7 @@ export const mulaiSubtes = onCall(async (req) => {
     subtes: { id: subtes.id, nama: subtes.nama, durasiDetik: subtes.durasiDetik },
     soal,
     stimulus,
-    jawaban: kerja.jawaban ?? {},
+    jawaban,
     ragu: kerja.ragu ?? {},
     pelanggaran: kerja.pelanggaran ?? 0,
     pelanggaranAwal: kerja.pelanggaranAwal ?? 0,
