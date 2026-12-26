@@ -33,6 +33,9 @@ const String pesanGeserSama = 'Jadwal baru sama dengan jadwal sekarang.';
 const String pesanGeserLampau = 'Jadwal baru harus setelah sekarang.';
 const String pesanGeserRiwayatPenuh = 'Jadwal pertemuan ini sudah digeser ${Kontrak.batasRiwayatJadwalMaks} kali. Hubungi panitia.';
 
+/// Ditambahkan ke pesan galat bila jawaban servernya tidak pernah sampai.
+const String pesanGeserMungkinTersimpan = 'Jadwal baru mungkin sudah tersimpan. Bila ya, dialog ini tertutup sendiri begitu jadwalnya terbaca.';
+
 /// Tombol "Geser jadwal" tampil untuk fasilitator (cermin batas server): program belum berakhir, pertemuan terjadwal,
 /// absennya belum pernah dibuka, belum ada absen ([jumlahAbsen] 0; null = belum dimuat), dan fase pertemuan belum lewat.
 bool bolehGeserFasilitator(ProgramBimbel program, Pertemuan p, DateTime sekarang, {required int? jumlahAbsen}) {
@@ -70,7 +73,8 @@ class DialogGeserJadwal extends ConsumerStatefulWidget {
 class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> with LaporIsianDialog {
   final TextEditingController _alasan = TextEditingController();
 
-  /// Jadwal yang tersimpan sekarang: awalnya dari pertemuan, lalu dari geser yang berhasil di dialog ini ("Geser lagi").
+  /// Jadwal yang tersimpan sekarang: awalnya dari pertemuan, lalu mengikuti pertemuan terbaru dan geser yang berhasil di dialog
+  /// ini ("Geser lagi").
   DateTime? _mulaiKini;
   DateTime? _selesaiKini;
   late int _jumlahRiwayat = _p.riwayatJadwal.length;
@@ -85,6 +89,9 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> with Lapo
   bool _selesaiDipilih = false;
   bool _menyimpan = false;
   String? _galatServer;
+
+  /// Jadwal yang sudah dikirim tetapi jawabannya tidak pernah sampai: gesernya mungkin sudah tersimpan dan kabarnya terkirim.
+  ({DateTime mulai, DateTime selesai})? _takTerjawab;
 
   /// Tanggal atau jam sudah dipilih ulang. Sebelum itu isian masih jadwal sekarang, jadi "sama" belum ditampilkan merah.
   bool _diubah = false;
@@ -141,6 +148,9 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> with Lapo
     final t = _hariBerikut ? DateTime.utc(_tanggal!.year, _tanggal!.month, _tanggal!.day + 1) : _tanggal!;
     return dariWib(t, _jamSelesai!);
   }
+
+  /// Isiannya masih jadwal yang jawabannya hilang.
+  bool get _mungkinTersimpan => _takTerjawab != null && samaWaktu(_mulai, _takTerjawab!.mulai) && samaWaktu(_selesai, _takTerjawab!.selesai);
 
   bool get _samaDenganKini => samaWaktu(_mulai, _mulaiKini) && samaWaktu(_selesai, _selesaiKini);
 
@@ -263,21 +273,50 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> with Lapo
       _ubah(() {
         _menyimpan = false;
         _hasil = _hasilTersimpan = hasil;
+        // Sudah dihitung bila jadwal barunya terbaca lebih dulu ([_ikutiPertemuan]).
+        if (!_samaDenganKini) _jumlahRiwayat++;
         _isiDari(hasil.mulai ?? mulai, hasil.selesai ?? selesai);
-        _jumlahRiwayat++;
       });
     } catch (e) {
       if (!mounted) return;
+      final galat = GalatBimbel.dari(e);
+      // Kiriman ulang sesudah jawaban yang hilang ditolak "sama" bila yang pertama sudah tersimpan.
+      final tersimpan = galat.jawabanHilang ? _samaDenganKini : _mungkinTersimpan && galat.pesan == pesanGeserSama;
+      if (tersimpan) return _tutupTersimpan(mulai, selesai);
       setState(() {
         _menyimpan = false;
-        _galatServer = GalatBimbel.dari(e).pesan;
+        if (galat.jawabanHilang) _takTerjawab = (mulai: mulai, selesai: selesai);
+        _galatServer = galat.jawabanHilang ? '${galat.pesan} $pesanGeserMungkinTersimpan' : galat.pesan;
       });
     }
   }
 
+  /// Geser yang jawabannya hilang ternyata tersimpan: dialog tertutup seperti geser yang berhasil.
+  void _tutupTersimpan(DateTime mulai, DateTime selesai) => tutupIsian(HasilGeserJadwal(mulai: mulai, selesai: selesai));
+
+  /// Pertemuan ini berganti di Firestore dari [lama] menjadi [baru]: oleh geser dari dialog ini yang jawabannya belum atau tidak
+  /// sampai, atau oleh orang lain. Isian yang belum disentuh ikut berganti.
+  void _ikutiPertemuan(Pertemuan? lama, Pertemuan? baru) {
+    if (baru == null || (lama != null && samaWaktu(lama.mulai, baru.mulai) && samaWaktu(lama.selesai, baru.selesai))) return;
+    if (samaWaktu(baru.mulai, _mulaiKini) && samaWaktu(baru.selesai, _selesaiKini)) return;
+    _ubah(() {
+      _jumlahRiwayat = baru.riwayatJadwal.length;
+      if (_diubah) {
+        _mulaiKini = baru.mulai;
+        _selesaiKini = baru.selesai;
+      } else {
+        _isiDari(baru.mulai, baru.selesai);
+      }
+    });
+    if (!_menyimpan && _mungkinTersimpan && _samaDenganKini) _tutupTersimpan(_takTerjawab!.mulai, _takTerjawab!.selesai);
+  }
+
   /// Batal, Tutup, dan tombol mundur. Isian yang belum tersimpan ditanyakan dulu.
   Future<void> _tutup() async {
-    if (_berubah && !await tanyaBuangIsian(isi: 'Jadwal baru dan alasannya belum disimpan.')) return;
+    final isi = _mungkinTersimpan
+        ? 'Jadwal baru mungkin sudah tersimpan. Periksa jadwalnya di kartu pertemuan sesudah dialog ini ditutup.'
+        : 'Jadwal baru dan alasannya belum disimpan.';
+    if (_berubah && !await tanyaBuangIsian(isi: isi)) return;
     if (mounted) tutupIsian(_hasilTersimpan);
   }
 
@@ -286,6 +325,8 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> with Lapo
   @override
   Widget build(BuildContext context) {
     final hasil = _hasil;
+    Pertemuan? milikIni(AsyncValue<List<Pertemuan>>? a) => a?.value?.where((p) => p.id == _p.id).firstOrNull;
+    ref.listen(pertemuanProgramProvider(widget.program.id), (lama, baru) => _ikutiPertemuan(milikIni(lama), milikIni(baru)));
     return PopScope(
       canPop: !_menyimpan && !_berubah && _hasilTersimpan == null,
       onPopInvokedWithResult: (sudah, _) {
@@ -355,7 +396,8 @@ class _DialogGeserJadwalState extends ConsumerState<DialogGeserJadwal> with Lapo
             padaTekan: terkunci ? null : _pilihSelesai,
           ),
           if (durasi != null) ...[const SizedBox(height: Jarak.s2), Text('Durasi: $durasi', key: const Key('geser-durasi'))],
-          if (galatWaktu != null && _diubah) _BarisGalat(galatWaktu, kunci: const Key('geser-galat-waktu')),
+          // Selama menyimpan, jadwal barunya sering terbaca lebih dulu daripada jawaban server.
+          if (galatWaktu != null && _diubah && !_menyimpan) _BarisGalat(galatWaktu, kunci: const Key('geser-galat-waktu')),
           if (bentrok.isNotEmpty) ...[
             const SizedBox(height: Jarak.s3),
             Spanduk(
