@@ -99,7 +99,7 @@ String csvPertemuan(ProgramBimbel program, List<Pertemuan> daftar, Map<String, H
       p.judul,
       p.mulai == null ? '' : waktuCsv(p.mulai!),
       p.selesai == null ? '' : waktuCsv(p.selesai!),
-      p.status(sekarang).label,
+      statusTampil(p, sekarang).label,
       absenPernahDibuka(p) ? 'Ya' : 'Tidak',
       h == null ? '' : teksJumlah(h.hadir, terpotong: h.terpotong),
       h?.lintas,

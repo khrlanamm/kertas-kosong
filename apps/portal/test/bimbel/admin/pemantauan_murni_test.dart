@@ -29,6 +29,15 @@ Pertemuan _p(num? jam, {String kelas = 'A', String mapel = 'pu', int fase = 1, b
 void main() {
   final program = programContoh();
 
+  test('CSV pertemuan: status kelas yang sedang berjalan sama dengan labelnya di layar (c3-21)', () {
+    String status(Pertemuan p) => csvPertemuan(program, [p], const {}, _sekarang).split('\n')[1].split(';')[6];
+    expect(status(_p(1)), 'Terjadwal');
+    expect(status(_p(-1)), 'Sedang berlangsung');
+    expect(status(_p(-1, terbuka: true)), 'Absen terbuka');
+    expect(status(_p(-2)), 'Selesai');
+    expect(status(_p(null)), 'Belum dijadwalkan');
+  });
+
   group('urutkanPemantauan', () {
     // Fase dipakai sebagai nama supaya urutannya mudah dibaca.
     List<int> urut(List<Pertemuan> daftar, {DateTime? sekarang}) => [for (final p in urutkanPemantauan(daftar, program, sekarang ?? _sekarang)) p.fase];
