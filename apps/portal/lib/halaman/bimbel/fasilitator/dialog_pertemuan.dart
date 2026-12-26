@@ -82,7 +82,9 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> with LaporIsian
   String? _galatServer;
 
   /// Isi kolom seperti yang akan disimpan.
-  String get _rapi => rapikanTautan(_tautan.text, sah: tautanMeetValid);
+  String get _rapi => rapikanTautan(_tautan.text, sah: tautanMeetValid, tepat: tautanMasukRuang);
+
+  String? get _galat => galatTautanMeet(_rapi) ?? galatSandiMeet(_tautan.text, _rapi);
 
   @override
   void dispose() {
@@ -95,7 +97,7 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> with LaporIsian
       _sudahCoba = true;
       _galatServer = null;
     });
-    if (galatTautanMeet(_rapi) != null) return;
+    if (_galat != null) return;
     _tautan.text = _rapi;
     await _kirim(
       (penulis) => penulis.simpanMeet(programId: widget.programId, pertemuanId: widget.pertemuanId, uid: widget.uid, tautan: _tautan.text),
@@ -140,7 +142,7 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> with LaporIsian
 
   @override
   Widget build(BuildContext context) {
-    final galat = _sudahCoba ? galatTautanMeet(_rapi) : null;
+    final galat = _sudahCoba ? _galat : null;
     return PopScope(
       canPop: _tertunda || !_menyimpan,
       child: AlertDialog(
@@ -165,7 +167,7 @@ class _DialogUbahMeetState extends ConsumerState<DialogUbahMeet> with LaporIsian
                   helperText: 'Boleh Google Meet (meet.google.com) atau Zoom (zoom.us).',
                   helperMaxLines: 4,
                   errorText: galat,
-                  errorMaxLines: 6,
+                  errorMaxLines: 20,
                 ),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _menyimpan ? null : _simpan(),
@@ -253,7 +255,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> with Lapo
   String? _galatServer;
 
   /// Tautan seperti yang akan disimpan, atau null bila tidak diubah. Spasi di ujung tidak ikut tersimpan, jadi bukan perubahan.
-  String? get _rekamanBaru => _rekaman.text.trim() == widget.rekamanAwal.trim() ? null : rapikanTautan(_rekaman.text, sah: tautanRekamanValid);
+  String? get _rekamanBaru => _rekaman.text.trim() == widget.rekamanAwal.trim() ? null : rapikanTautan(_rekaman.text, sah: tautanRekamanValid, tepat: rekamanPunyaBerkas);
 
   /// Sama dengan [_rekamanBaru], untuk catatan.
   String? get _catatanBaru => _catatan.text.trim() == widget.catatanAwal.trim() ? null : _catatan.text.trim();
@@ -262,7 +264,10 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> with Lapo
   bool get _berubah => !_tertunda && (_rekamanBaru != null || _catatanBaru != null);
 
   /// Hanya isian yang diubah yang diperiksa: tautan lama yang tidak lengkap tidak menghalangi catatannya disimpan.
-  String? get _galatRekaman => galatTautanRekaman(_rekamanBaru ?? '');
+  String? get _galatRekaman => switch (_rekamanBaru) {
+    final baru? => galatTautanRekaman(baru) ?? galatSandiRekaman(_rekaman.text, baru),
+    null => null,
+  };
   String? get _galatCatatan => galatCatatan(_catatanBaru ?? '');
 
   @override
@@ -352,7 +357,7 @@ class _DialogUbahRekamanState extends ConsumerState<DialogUbahRekaman> with Lapo
               helperText: 'Google Drive, YouTube, atau rekaman Zoom. Kosongkan untuk menghapus.',
               helperMaxLines: 3,
               errorText: _sudahCoba ? _galatRekaman : null,
-              errorMaxLines: 4,
+              errorMaxLines: 20,
             ),
             onChanged: (_) => setState(() {}),
           ),

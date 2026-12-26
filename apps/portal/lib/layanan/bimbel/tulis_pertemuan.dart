@@ -41,6 +41,17 @@ String? galatTautanRekaman(String tautan) {
   return 'Tautan rekaman harus diawali https:// dan berasal dari Google Drive, YouTube, atau rekaman Zoom (alamat /rec/).';
 }
 
+/// Pesan bila [tempelan] di kolom Meet memuat kode sandi yang tidak ikut ke [tautan] yang akan disimpan, atau null.
+String? galatSandiMeet(String tempelan, String tautan) => kodeSandiTerbuang(tempelan, tautan)
+    ? 'Kode sandi di undangan ini tidak ikut di tautannya. Aktifkan kode sandi di tautan undangan Zoom lalu salin lagi, atau sisakan '
+          'tautannya saja di sini bila peserta sudah tahu kodenya.'
+    : null;
+
+/// Seperti [galatSandiMeet], untuk kolom rekaman.
+String? galatSandiRekaman(String tempelan, String tautan) => kodeSandiTerbuang(tempelan, tautan)
+    ? 'Kode sandi di tempelan ini tidak ikut tersimpan. Tulis kodenya di Catatan pertemuan, lalu sisakan tautannya saja di sini.'
+    : null;
+
 /// Pesan galat catatan pertemuan, atau null bila sah (kosong boleh).
 String? galatCatatan(String catatan) {
   final c = catatan.trim();

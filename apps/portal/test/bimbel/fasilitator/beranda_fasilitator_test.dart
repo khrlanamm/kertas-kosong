@@ -360,11 +360,43 @@ void main() {
       final env = _dasar();
       await env.pasang(tester, lokasi: '/beranda');
       await ketuk(tester, find.text('Pasang Meet').first);
-      await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), 'https://meet.google.com');
+      for (final salah in ['https://meet.google.com', 'Weekly: https://us05web.zoom.us/meeting/tZ0contoh/ics?icsToken=98contoh']) {
+        await tester.enterText(find.widgetWithText(TextField, 'Tautan Meet'), salah);
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Tautan ini belum memuat kode ruangnya.'), findsOneWidget, reason: salah);
+      }
+      expect(env.penulis.meet, isEmpty);
+    });
+
+    testWidgets('undangan Zoom berulang: yang disimpan tautan ruangnya, bukan berkas kalendernya (A10-t01)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda');
+      await ketuk(tester, find.text('Pasang Meet').first);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Tautan Meet'),
+        'Weekly: https://us05web.zoom.us/meeting/tZ0contoh/ics?icsToken=98contoh  Join Zoom Meeting '
+        'https://us05web.zoom.us/j/12345678901?pwd=AbC123.1  Meeting ID: 123 4567 8901 Passcode: rahasia',
+      );
       await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Tautan ini belum memuat kode ruangnya.'), findsOneWidget);
+      expect(env.penulis.meet.single.tautan, 'https://us05web.zoom.us/j/12345678901?pwd=AbC123.1');
+    });
+
+    testWidgets('undangan Zoom dengan kode sandi di luar tautannya tidak disimpan diam-diam (A10-t03)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda', lebar: 360, tinggi: 740, skala: 2);
+      await ketuk(tester, find.text('Pasang Meet').first);
+      final kolom = find.widgetWithText(TextField, 'Tautan Meet');
+      await tester.enterText(kolom, 'Join Zoom Meeting https://us05web.zoom.us/j/12345678901 Meeting ID: 123 4567 8901 Passcode: rahasia');
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      final galat = find.textContaining('Kode sandi di undangan ini tidak ikut di tautannya');
+      expect(galat, findsOneWidget);
+      expect(paragraf(tester, galat).didExceedMaxLines, isFalse);
       expect(env.penulis.meet, isEmpty);
+      await tester.enterText(kolom, 'https://us05web.zoom.us/j/12345678901');
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(env.penulis.meet.single.tautan, 'https://us05web.zoom.us/j/12345678901');
     });
 
     group('hapus tautan (b1-04)', () {
@@ -670,6 +702,24 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Simpan'));
       await tester.pumpAndSettle();
       expect(env.penulis.rekaman.single.linkRekaman, 'https://www.youtube.com/watch?v=abc&t=10s');
+    });
+
+    testWidgets('rekaman Zoom dengan kode sandi terpisah: diminta menulisnya di catatan sebelum disimpan (A10-t03)', (tester) async {
+      final env = _dasar();
+      await env.pasang(tester, lokasi: '/beranda', lebar: 360, tinggi: 740, skala: 2);
+      await ketuk(tester, find.text('Pasang rekaman').first);
+      final kolom = find.widgetWithText(TextField, 'Tautan rekaman');
+      await tester.enterText(kolom, 'Rekaman kelas A https://us02web.zoom.us/rec/share/abc Passcode: x1y2');
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      final galat = find.textContaining('Kode sandi di tempelan ini tidak ikut tersimpan.');
+      expect(galat, findsOneWidget);
+      expect(paragraf(tester, galat).didExceedMaxLines, isFalse);
+      expect(env.penulis.rekaman, isEmpty);
+      await tester.enterText(find.widgetWithText(TextField, 'Catatan pertemuan'), 'Kode sandi rekaman: x1y2');
+      await tester.enterText(kolom, 'https://us02web.zoom.us/rec/share/abc');
+      await ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
+      expect(env.penulis.rekaman.single.linkRekaman, 'https://us02web.zoom.us/rec/share/abc');
+      expect(env.penulis.rekaman.single.catatan, 'Kode sandi rekaman: x1y2');
     });
 
     testWidgets('koneksi terputus: spanduk menetap, Tutup tidak bertanya, dan dialog menutup sendiri begitu tersimpan (c4-05)', (tester) async {
