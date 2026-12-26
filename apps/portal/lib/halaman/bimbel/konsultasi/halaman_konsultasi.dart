@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,11 +20,15 @@ import '../../../widget/bimbel/bersama/latar_program.dart';
 import '../../../widget/bimbel/bersama/provider_bersama.dart';
 import '../../../widget/kartu_bagian.dart';
 import '../../../widget/kepala_halaman.dart';
+import '../../../widget/saringan.dart' show KolomCari;
 import '../../../widget/umum.dart';
 import 'kartu_alumni.dart';
 
 const _judul = 'Konsultasi Jurusan';
 const _keterangan = 'Tanya langsung ke kakak alumni tentang kampus dan jurusan incaranmu.';
+
+/// Lebar isi halaman, juga untuk pemilih program admin di atasnya.
+const double _lebar = 1100;
 
 /// Halaman Konsultasi Jurusan untuk anggota (`/konsultasi`): konselor jurusan di atas, alumni di bawah (konselor tidak
 /// diulang), dengan pencarian dan saringan kampus dan jurusan. Terbuka untuk anggota DITERIMA (peserta, tentor, fasilitator)
@@ -62,7 +68,7 @@ class HalamanKonsultasi extends ConsumerWidget {
         );
       }
     }
-    return LatarProgram(pembangun: (context, tampil) => IsiKonsultasi(tampil: tampil));
+    return LatarProgram(lebar: _lebar, pembangun: (context, tampil) => IsiKonsultasi(tampil: tampil));
   }
 }
 
@@ -130,27 +136,39 @@ class IsiKonsultasi extends StatelessWidget {
   }
 }
 
-/// Kepala halaman dan isinya dalam satu daftar bergulir selebar konten beranda.
+/// Kepala halaman, [anak], lalu kartu tiap [bagian] dalam satu daftar bergulir selebar [_lebar].
 class _Bingkai extends StatelessWidget {
-  const _Bingkai({required this.anak});
+  const _Bingkai({required this.anak, this.bagian = const []});
 
   final List<Widget> anak;
+  final List<_Bagian> bagian;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    children: [
-      Lebar(
-        maks: 1100,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const KepalaHalaman(judul: _judul, keterangan: _keterangan, jarakBawah: Jarak.s4),
-            ...anak,
-          ],
-        ),
+  Widget build(BuildContext context) {
+    final tepi = Jarak.tepi(context);
+    // LayoutBuilder di luar daftarnya: SliverLayoutBuilder membangun ulang kartu di setiap langkah gulir.
+    return LayoutBuilder(
+      builder: (context, batas) => CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Lebar(
+              maks: _lebar,
+              padding: EdgeInsets.fromLTRB(tepi, tepi, tepi, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const KepalaHalaman(judul: _judul, keterangan: _keterangan, jarakBawah: Jarak.s4),
+                  ...anak,
+                ],
+              ),
+            ),
+          ),
+          for (final b in bagian) _SliverBagian(bagian: b, lebar: batas.maxWidth),
+          SliverPadding(padding: EdgeInsets.only(bottom: tepi + MediaQuery.paddingOf(context).bottom)),
+        ],
       ),
-    ],
-  );
+    );
+  }
 }
 
 /// Direktori alumni dengan pencarian dan saringan. Keadaan saringan hanya hidup selama halaman terbuka.
@@ -243,17 +261,7 @@ class _DirektoriAlumniState extends ConsumerState<DirektoriAlumni> {
 
     return _Bingkai(
       anak: [
-        TextField(
-          controller: _cari,
-          decoration: InputDecoration(
-            hintText: 'Cari nama, kampus, jurusan, atau prodi',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _cari.text.isEmpty
-                ? null
-                : IconButton(tooltip: 'Hapus pencarian', icon: const Icon(Icons.clear), onPressed: () => setState(_cari.clear)),
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
+        KolomCari(controller: _cari, label: 'Cari nama, kampus, jurusan', padaUbah: () => setState(() {})),
         const SizedBox(height: Jarak.s3),
         BarisFilter(
           anak: [
@@ -273,76 +281,95 @@ class _DirektoriAlumniState extends ConsumerState<DirektoriAlumni> {
         ),
         const SizedBox(height: Jarak.s6),
         // Bagian yang kosong setelah disaring disembunyikan selama bagian lain masih berisi; keduanya kosong = tidak ada yang cocok.
-        if (bagian.kosong)
-          KosongFilter(padaHapus: _hapusFilter)
-        else ...[
-          if (bagian.konselor.isNotEmpty)
-            KartuBagian(
-              judul: 'Konselor jurusan (${bagian.konselor.length})',
-              keterangan: 'Siap membantumu memilih kampus dan jurusan.',
-              ikon: Icons.verified_outlined,
-              jarakBawah: Jarak.s4,
-              child: _Kisi(anak: [for (final a in bagian.konselor) kartu(a)]),
-            ),
-          if (bagian.alumni.isNotEmpty)
-            KartuBagian(
-              judul: 'Alumni (${bagian.alumni.length})',
-              keterangan: 'Kakak alumni yang bisa kamu tanya tentang kampus dan jurusannya.',
-              ikon: Icons.groups_outlined,
-              jarakBawah: Jarak.s4,
-              child: _Kisi(anak: [for (final a in bagian.alumni) kartu(a)]),
-            ),
-        ],
+        if (bagian.kosong) KosongFilter(padaHapus: _hapusFilter),
+      ],
+      bagian: [
+        if (bagian.konselor.isNotEmpty)
+          (
+            judul: 'Konselor jurusan (${bagian.konselor.length})',
+            keterangan: 'Siap membantumu memilih kampus dan jurusan.',
+            ikon: Icons.verified_outlined,
+            kartu: [for (final a in bagian.konselor) kartu(a)],
+          ),
+        if (bagian.alumni.isNotEmpty)
+          (
+            judul: 'Alumni (${bagian.alumni.length})',
+            keterangan: 'Kakak alumni yang bisa kamu tanya tentang kampus dan jurusannya.',
+            ikon: Icons.groups_outlined,
+            kartu: [for (final a in bagian.alumni) kartu(a)],
+          ),
       ],
     );
   }
 }
 
-/// Kisi kartu yang menyesuaikan lebar: satu kolom di ponsel, dua mulai sekitar 720 dp layar, tiga mulai sekitar 1100 dp.
-/// Lebar kartu minimal ikut membesar bersama skala teks, jadi teks besar mendapat kolom lebih sedikit. Kartu dalam satu baris
-/// disamakan tingginya supaya tombol WhatsApp sejajar.
-class _Kisi extends StatelessWidget {
-  const _Kisi({required this.anak});
+/// Satu kartu bagian: kepalanya dan kartu orang di dalamnya.
+typedef _Bagian = ({String judul, String keterangan, IconData ikon, List<Widget> kartu});
 
-  final List<Widget> anak;
+/// Kartu [bagian] yang tampak seperti [KartuBagian], tetapi baris kartu orangnya baru dibangun saat mendekati layar: direktori bisa
+/// berisi ratusan orang, dan membangun kartunya berarti mengunduh fotonya.
+///
+/// Kisinya menyesuaikan lebar: satu kolom di ponsel, dua mulai sekitar 720 dp layar, tiga mulai sekitar 1100 dp. Lebar kartu minimal
+/// ikut membesar bersama skala teks, jadi teks besar mendapat kolom lebih sedikit. Kartu dalam satu baris disamakan tingginya supaya
+/// tombol WhatsApp sejajar.
+class _SliverBagian extends StatelessWidget {
+  const _SliverBagian({required this.bagian, required this.lebar});
+
+  final _Bagian bagian;
+
+  /// Lebar daftar bergulirnya.
+  final double lebar;
 
   static const double _jarak = Jarak.s3;
   static const double _lebarMin = 300;
 
   @override
   Widget build(BuildContext context) {
-    final skala = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
-    return LayoutBuilder(
-      builder: (context, batas) {
-        final lebarMin = _lebarMin * skala;
-        final kolom = ((batas.maxWidth + _jarak) / (lebarMin + _jarak)).floor().clamp(1, 3);
-        if (kolom == 1) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < anak.length; i++) ...[if (i > 0) const SizedBox(height: _jarak), anak[i]],
-            ],
-          );
-        }
-        final baris = <Widget>[];
-        for (var i = 0; i < anak.length; i += kolom) {
-          if (i > 0) baris.add(const SizedBox(height: _jarak));
-          baris.add(
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var j = 0; j < kolom; j++) ...[
-                    if (j > 0) const SizedBox(width: _jarak),
-                    Expanded(child: i + j < anak.length ? anak[i + j] : const SizedBox.shrink()),
-                  ],
-                ],
+    final sisi = Jarak.tepi(context) + math.max(0, lebar - _lebar) / 2;
+    final jarakIsi = KartuBagian.jarakIsi(context);
+    final lebarMin = _lebarMin * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
+    final kolom = ((lebar - 2 * (sisi + jarakIsi) + _jarak) / (lebarMin + _jarak)).floor().clamp(1, 3);
+    final kartu = bagian.kartu;
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(sisi, 0, sisi, Jarak.s4),
+      sliver: DecoratedSliver(
+        decoration: BoxDecoration(color: Colors.white, borderRadius: Sudut.rBesar, border: Border.all(color: Warna.garis)),
+        sliver: SliverPadding(
+          padding: EdgeInsets.all(jarakIsi),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: Jarak.s3),
+                  child: KepalaBagian(judul: bagian.judul, keterangan: bagian.keterangan, ikon: bagian.ikon),
+                ),
               ),
-            ),
-          );
-        }
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: baris);
-      },
+              SliverList.builder(
+                itemCount: (kartu.length / kolom).ceil(),
+                itemBuilder: (context, baris) {
+                  final awal = baris * kolom;
+                  return Padding(
+                    padding: EdgeInsets.only(top: baris == 0 ? 0 : _jarak),
+                    child: kolom == 1
+                        ? kartu[awal]
+                        : IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (var j = 0; j < kolom; j++) ...[
+                                  if (j > 0) const SizedBox(width: _jarak),
+                                  Expanded(child: awal + j < kartu.length ? kartu[awal + j] : const SizedBox.shrink()),
+                                ],
+                              ],
+                            ),
+                          ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

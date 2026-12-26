@@ -44,7 +44,16 @@ class AvatarAlumni extends StatelessWidget {
     final url = fotoUrl;
     final Widget isi = url == null || url.isEmpty || !KebijakanKonten.gambarTepercaya(url)
         ? inisial
-        : ClipOval(child: GambarJaringan(url, lebar: ukuran, tinggi: ukuran, fit: BoxFit.cover, cadangan: inisial));
+        : ClipOval(
+            child: GambarJaringan(
+              url,
+              lebar: ukuran,
+              tinggi: ukuran,
+              fit: BoxFit.cover,
+              lebarDekode: (ukuran * MediaQuery.devicePixelRatioOf(context)).round(),
+              cadangan: inisial,
+            ),
+          );
     return ExcludeSemantics(child: isi);
   }
 }
