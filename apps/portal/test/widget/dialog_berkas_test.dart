@@ -15,9 +15,16 @@ import '../bimbel/bantu/fake_fungsi_bimbel.dart';
 // tertutup tirai dialog.
 
 void main() {
-  for (final (nama, callable, aksi, dialog) in <(String, String, String, Widget)>[
-    ('berkas pendaftaran', Kontrak.callableAmbilFoto, Kontrak.aksiAmbilFotoJawaban, const DialogBerkasPendaftaran(programId: 'p1', qid: 'bukti', judul: 'Bukti')),
-    ('berkas formulir', Kontrak.callableKelolaKabar, Kontrak.aksiKelolaKabarAmbilBerkasJawaban, const DialogBerkasJawaban(programId: 'p1', kabarId: 'f1', uid: 'u1', qid: 'bukti', judul: 'Bukti')),
+  for (final (nama, callable, aksi, dialog, unduh) in <(String, String, String, Widget, String)>[
+    ('berkas pendaftaran', Kontrak.callableAmbilFoto, Kontrak.aksiAmbilFotoJawaban, const DialogBerkasPendaftaran(programId: 'p1', qid: 'bukti', judul: 'Bukti'), 'bukti.pdf'),
+    (
+      'berkas pendaftaran milik orang lain',
+      Kontrak.callableAmbilFoto,
+      Kontrak.aksiAmbilFotoJawaban,
+      const DialogBerkasPendaftaran(programId: 'p1', qid: 'bukti', judul: 'Bukti', uid: 'u1', pengirim: 'Alya'),
+      'Alya - bukti.pdf',
+    ),
+    ('berkas formulir', Kontrak.callableKelolaKabar, Kontrak.aksiKelolaKabarAmbilBerkasJawaban, const DialogBerkasJawaban(programId: 'p1', kabarId: 'f1', uid: 'u1', qid: 'bukti', judul: 'Bukti'), 'bukti.pdf'),
   ]) {
     testWidgets('$nama: unduhan yang gagal disebut di dalam dialog, lalu hilang saat dicoba lagi (A-227)', (tester) async {
       final jawaban = {'nama': 'bukti.pdf', 'tipe': 'application/pdf', 'base64': base64Encode('%PDF-1.7'.codeUnits)};
@@ -54,7 +61,7 @@ void main() {
       galat = null;
       await tester.tap(find.text('Unduh'));
       await tester.pumpAndSettle();
-      expect(unduhan, ['bukti.pdf']);
+      expect(unduhan, [unduh]);
       expect(find.text('Unduh berkas hanya tersedia di versi web.'), findsNothing);
     });
   }

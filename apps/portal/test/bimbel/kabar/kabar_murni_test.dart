@@ -614,6 +614,14 @@ void main() {
       expect(jawabanKosong(const FormulirKabar(labelKonfirmasi: 'Siap'), const {}), isFalse);
     });
 
+    test('nama unduhan berkas memuat pengirimnya, tanpa karakter terlarang, dan ekstensinya utuh (A-218)', () {
+      expect(namaUnduhBerkas('Alya Rahmawati', 'kartu pelajar.pdf'), 'Alya Rahmawati - kartu pelajar.pdf');
+      expect(namaUnduhBerkas('A/B: "C"', 'bukti\u0001*.jpg'), 'A-B- -C- - bukti--.jpg');
+      expect(namaUnduhBerkas('  ', 'bukti.pdf'), 'bukti.pdf');
+      final panjang = namaUnduhBerkas('n' * 100, 'bukti.pdf');
+      expect(panjang, '${'n' * 60} - bukti.pdf');
+    });
+
     test('sebab berkas ditolak: ukurannya disebut, dan pengganti yang ditolak tidak mengubah berkas sebelumnya (A-218)', () {
       const mb = 1024 * 1024;
       expect(pesanBerkasTerlaluBesar(3 * mb), 'Ukuran berkas ini 3,0 MB, padahal paling besar 2 MB. Perkecil dulu, misalnya dengan mengurangi halamannya.');
@@ -850,9 +858,9 @@ void main() {
         ],
       );
       final baris = barisCsvHasilKabar(_formulirSederhana, h);
-      expect(baris.first, ['Nama', 'Peran', 'Kelas', 'Dikirim', 'Diperbarui', 'Status SNBP', 'Kampus', 'Bukti', 'Saran', 'Minat']);
-      expect(baris[1].take(3), ['Siti Aminah', 'Peserta', 'A']);
-      expect(baris[1].skip(5), ['Ya', 'UI', 'b.pdf (${ukuranBerkasTeks(2048)})', '', 'Tryout, Konsultasi']);
+      expect(baris.first, ['Nama', 'Status', 'Peran', 'Nomor WhatsApp', 'Kelas', 'Dikirim', 'Diperbarui', 'Status SNBP', 'Kampus', 'Bukti', 'Saran', 'Minat']);
+      expect(baris[1].take(5), ['Siti Aminah', 'Sudah', 'Peserta', '', 'A']);
+      expect(baris[1].skip(7), ['Ya', 'UI', 'b.pdf (${ukuranBerkasTeks(2048)})', '', 'Tryout; Konsultasi']);
       expect(namaCsvHasilKabar('Formulir SNBP 2027!'), 'hasil-Formulir-SNBP-2027.csv');
     });
 
@@ -872,7 +880,7 @@ void main() {
         'gelombang': IsianKabar.pilihan(['g1']),
       };
       const h = HasilKabar(jumlahJawaban: 1, jawaban: [JawabanHasilKabar(uid: 'u1', nama: 'Siti Aminah', isian: isian)]);
-      expect(barisCsvHasilKabar(f, h)[1].skip(5), ['0812 3456 7890', '85', '08 dan catatan', '20270401']);
+      expect(barisCsvHasilKabar(f, h)[1].skip(7), ['0812 3456 7890', '85', '08 dan catatan', '20270401']);
       expect(teksIsianKabar(f.pertanyaan.first, isian['wa']), '081234567890');
     });
 

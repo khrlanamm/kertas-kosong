@@ -9,7 +9,7 @@ import '../../halaman/bimbel/admin/kabar/hasil_kabar.dart' show pengunduhBytePro
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/bimbel/hasil_fungsi.dart' show BerkasKabar;
 import '../../tema.dart';
-import '../../util/bimbel/kabar.dart' show namaBerkasJawaban;
+import '../../util/bimbel/kabar.dart' show namaBerkasJawaban, namaUnduhBerkas;
 import '../spanduk.dart';
 import '../umum.dart';
 
@@ -18,7 +18,15 @@ import '../umum.dart';
 
 /// Tombol yang membuka berkas satu jawaban unggahan. Berkas baru diminta dari server saat tombol ditekan.
 class TombolBerkasPendaftaran extends StatelessWidget {
-  const TombolBerkasPendaftaran({super.key, required this.programId, required this.qid, required this.judul, this.uid, this.label = 'Lihat berkas'});
+  const TombolBerkasPendaftaran({
+    super.key,
+    required this.programId,
+    required this.qid,
+    required this.judul,
+    this.uid,
+    this.pengirim = '',
+    this.label = 'Lihat berkas',
+  });
 
   final String programId;
   final String qid;
@@ -28,6 +36,9 @@ class TombolBerkasPendaftaran extends StatelessWidget {
 
   /// Pemilik berkas bila yang membuka admin; null untuk berkas sendiri.
   final String? uid;
+
+  /// Nama pemilik berkas untuk nama unduhannya bila yang membuka admin; kosong untuk berkas sendiri.
+  final String pengirim;
   final String label;
 
   @override
@@ -36,7 +47,7 @@ class TombolBerkasPendaftaran extends StatelessWidget {
     onPressed: () => unawaited(
       showDialog<void>(
         context: context,
-        builder: (context) => DialogBerkasPendaftaran(programId: programId, qid: qid, uid: uid, judul: judul),
+        builder: (context) => DialogBerkasPendaftaran(programId: programId, qid: qid, uid: uid, judul: judul, pengirim: pengirim),
       ),
     ),
     icon: const Icon(Icons.attach_file),
@@ -46,12 +57,13 @@ class TombolBerkasPendaftaran extends StatelessWidget {
 
 /// Dialog berkas jawaban: gambar dipratinjau, keduanya bisa diunduh.
 class DialogBerkasPendaftaran extends ConsumerStatefulWidget {
-  const DialogBerkasPendaftaran({super.key, required this.programId, required this.qid, required this.judul, this.uid});
+  const DialogBerkasPendaftaran({super.key, required this.programId, required this.qid, required this.judul, this.uid, this.pengirim = ''});
 
   final String programId;
   final String qid;
   final String judul;
   final String? uid;
+  final String pengirim;
 
   @override
   ConsumerState<DialogBerkasPendaftaran> createState() => _DialogBerkasPendaftaranState();
@@ -70,7 +82,7 @@ class _DialogBerkasPendaftaranState extends ConsumerState<DialogBerkasPendaftara
   Future<void> _unduh(BerkasKabar b, Uint8List data) async {
     setState(() => _galat = null);
     try {
-      await ref.read(pengunduhByteProvider)(namaBerkasJawaban(b.nama), data, mime: b.tipe);
+      await ref.read(pengunduhByteProvider)(namaUnduhBerkas(widget.pengirim, namaBerkasJawaban(b.nama)), data, mime: b.tipe);
     } on UnsupportedError {
       _gagal('Unduh berkas hanya tersedia di versi web.');
     } catch (_) {

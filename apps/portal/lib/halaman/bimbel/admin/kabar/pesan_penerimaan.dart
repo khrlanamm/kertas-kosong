@@ -115,7 +115,16 @@ class _KartuPesanPenerimaanState extends ConsumerState<KartuPesanPenerimaan> {
     builder: (context) => AlertDialog(
       title: Text('Tanggapan: ${k.judul}'),
       scrollable: true,
-      content: SizedBox(width: 720, child: HasilKabarAdmin(programId: _pid, kabar: k)),
+      content: SizedBox(
+        width: 1040,
+        child: Consumer(
+          // Dipantau supaya tanggapan yang baru masuk ketahuan.
+          builder: (context, ref, _) => HasilKabarAdmin(
+            programId: _pid,
+            kabar: ref.watch(kabarProgramAdminProvider(_pid)).value?.where((x) => x.id == k.id).firstOrNull ?? k,
+          ),
+        ),
+      ),
       actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Tutup'))],
     ),
   );

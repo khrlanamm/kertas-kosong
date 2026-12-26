@@ -96,8 +96,8 @@ String ringkasSasaran(SasaranKabar s) {
   return s.kelas.isEmpty ? peran : '$peran · Kelas ${s.kelas.join(', ')}';
 }
 
-/// Isian sebagai teks untuk tabel hasil: teks apa adanya, pilihan menjadi label opsinya, berkas menjadi nama dan
-/// ukurannya.
+/// Isian sebagai teks untuk tabel hasil: teks apa adanya, pilihan menjadi label opsinya (dipisah titik koma, karena label boleh
+/// memuat koma), berkas menjadi nama dan ukurannya.
 String teksIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
   if (isian == null) return '';
   final teks = isian.teks;
@@ -106,7 +106,7 @@ String teksIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
   if (pilihan != null) {
     return [
       for (final id in pilihan) p.opsi.where((o) => o.id == id).firstOrNull?.label ?? id,
-    ].join(', ');
+    ].join('; ');
   }
   final b = isian.berkas;
   return b == null ? '' : '${b.nama} (${ukuranBerkasTeks(b.ukuran)})';
@@ -121,29 +121,34 @@ String _selIsianKabar(PertanyaanKabar p, IsianKabar? isian) {
   return teks == null ? teksIsianKabar(p, isian) : nomorUntukCsv(teks);
 }
 
-/// Baris CSV hasil formulir: kepala lalu satu baris per jawaban (urutan seperti dari server).
-List<List<Object?>> barisCsvHasilKabar(FormulirKabar f, HasilKabar h) => [
-  ['Nama', 'Peran', 'Kelas', 'Dikirim', 'Diperbarui', for (final p in f.pertanyaan) p.label],
+/// Baris CSV hasil formulir: kepala, satu baris per jawaban (urutan seperti dari server), lalu satu baris per orang yang belum
+/// menanggapi. [nomor] = nomor WhatsApp per uid; hanya ditulis untuk yang belum, karena gunanya untuk mengingatkan.
+List<List<Object?>> barisCsvHasilKabar(FormulirKabar f, HasilKabar h, {Map<String, String> nomor = const {}}) => [
+  ['Nama', 'Status', 'Peran', 'Nomor WhatsApp', 'Kelas', 'Dikirim', 'Diperbarui', for (final p in f.pertanyaan) p.label],
   for (final j in h.jawaban)
     [
       j.nama,
+      'Sudah',
       labelPeranKabar(j.peran),
+      '',
       j.kelas ?? '',
       j.dikirim == null ? '' : formatTanggalJam(j.dikirim!),
       j.diperbarui == null ? '' : formatTanggalJam(j.diperbarui!),
       for (final p in f.pertanyaan) _selIsianKabar(p, j.isian[p.id]),
     ],
+  for (final b in h.belum)
+    [b.nama, 'Belum', labelPeranKabar(b.peran), nomorUntukCsv(nomor[b.uid] ?? ''), b.kelas ?? '', '', '', for (final _ in f.pertanyaan) ''],
 ];
 
-/// Ringkasan satu pertanyaan pilihan tunggal di hasil formulir: banyak jawaban per opsi (urutan opsi), banyak orang yang
+/// Ringkasan satu pertanyaan pilihan di hasil formulir: banyak jawaban per opsi (urutan opsi), banyak orang yang
 /// memilih salah satu opsi ([jumlah]), dan rata-rata untuk pertanyaan Skala 1-5 (null bila bukan skala atau belum dijawab).
 typedef RingkasanPilihan = ({PertanyaanKabar pertanyaan, List<({OpsiKabar opsi, int jumlah})> hitungan, int jumlah, double? rataRata});
 
-/// Ringkasan semua pertanyaan pilihan tunggal [f] dari jawaban yang dimuat [h]. Pilihan ganda, teks, dan berkas dilewati;
+/// Ringkasan semua pertanyaan pilihan [f] dari jawaban yang dimuat [h]. Teks dan berkas dilewati;
 /// id opsi yang tidak dikenal tidak dihitung.
 List<RingkasanPilihan> ringkasanPilihanKabar(FormulirKabar f, HasilKabar h) => [
   for (final p in f.pertanyaan)
-    if (p.jenis == JenisPertanyaan.pilihan && !p.banyak) _ringkasPilihan(p, h),
+    if (p.jenis == JenisPertanyaan.pilihan) _ringkasPilihan(p, h),
 ];
 
 RingkasanPilihan _ringkasPilihan(PertanyaanKabar p, HasilKabar h) {

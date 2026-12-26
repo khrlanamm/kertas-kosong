@@ -20,6 +20,15 @@ const int sisiMaksGambarJawaban = 1600;
 /// Pesan server untuk berkas jawaban yang ditolak (kontrak 8.13).
 const String pesanGalatBerkasKabar = 'Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
 
+/// Nama unduhan berkas milik [pengirim] untuk admin, mis. "Alya Rahmawati - kartu pelajar.pdf": nama asli dari puluhan orang sering
+/// sama. [pengirim] kosong berarti nama berkasnya saja. Ekstensinya di ujung, jadi tidak pernah terpotong.
+String namaUnduhBerkas(String pengirim, String nama) {
+  String bersih(String s) => s.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f\x7f]'), '-').trim();
+  final orang = bersih(pengirim);
+  final berkas = bersih(nama);
+  return orang.isEmpty ? berkas : '${String.fromCharCodes(orang.runes.take(60)).trim()} - $berkas';
+}
+
 /// Pemilih berkas gagal membaca isinya, mis. berkas di Google Drive atau iCloud saat jaringan putus.
 const String pesanBerkasTidakTerbaca = 'Berkas tidak bisa dibaca. Coba pilih ulang.';
 
