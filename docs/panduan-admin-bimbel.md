@@ -183,7 +183,7 @@ Buka langkah **Pendaftar**.
    - **Terima**, atau **Terima & berikutnya** untuk menerima lalu pindah ke pendaftar yang masih menunggu berikutnya.
    - **Tolak**. Pendaftar yang sudah diterima akan keluar dari kelas, peringkat, atau slot; peserta seminar tidak bisa lagi absen. Keputusannya masih bisa diubah: pilih filter Status "Tidak diterima", lalu buka orangnya.
    - **Kembalikan ke menunggu**.
-   - Untuk peserta, pilih **Kelas bimbel** lalu tekan **Simpan kelas** bila kelas diubah pada peserta yang sudah diterima.
+   - Untuk peserta, pilih **Kelas bimbel** lalu tekan **Simpan kelas** bila kelas diubah pada peserta yang sudah diterima. Tombol itu aktif sesudah kelasnya diganti.
    - Untuk seminar, panel ini menampilkan jam hadir peserta yang sudah absen. Menolak atau mengembalikannya ke menunggu tidak menghapus catatan hadirnya; bila ingin dihapus, lakukan dulu di langkah **Absen**.
    - Bila admin lain baru mengubah status orang itu, keputusanmu tidak dijalankan dan pesannya menyebut status barunya. Periksa lagi, lalu ulangi.
 5. Isi catatan bila perlu:
