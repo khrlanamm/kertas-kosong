@@ -431,6 +431,14 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         galat: galat,
         onUbah: (opsi, pilih) => _centang(p, opsi, pilih),
       ),
+      JenisPertanyaan.pilihan when nilaiSkala5(p) != null => IsianSkala5(
+        opsi: p.opsi,
+        dipilih: _pilihan[p.id]?.firstOrNull,
+        wajib: p.wajib,
+        aktif: aktif,
+        galat: galat,
+        onPilih: (v) => _pilihSatu(p, v),
+      ),
       JenisPertanyaan.pilihan => IsianSatuPilihan(
         opsi: p.opsi,
         dipilih: _pilihan[p.id]?.firstOrNull,

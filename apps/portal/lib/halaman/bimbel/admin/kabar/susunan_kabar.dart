@@ -5,11 +5,13 @@ import '../../../../data/bimbel/model_kabar.dart';
 import '../../../../data/bimbel/model_program.dart' show PeranProgram;
 import '../../../../data/model.dart' show Sesi;
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
-import '../../../../util/bimbel/kabar.dart' show tabelPeringkatMarkdown, ukuranBerkasTeks;
+import '../../../../util/bimbel/kabar.dart' show nilaiSkala5, opsiSkala5, tabelPeringkatMarkdown, ukuranBerkasTeks;
 import '../../../../util/bimbel/validasi.dart' show namaTampil;
 import '../../../../util/csv.dart' show nomorUntukCsv;
 import '../../../../util/peringkat_tryout.dart';
 import '../../../../util/waktu.dart';
+
+export '../../../../util/bimbel/kabar.dart' show nilaiSkala5, opsiSkala5;
 
 // Susunan editor kabar admin: id pertanyaan dan opsi baru, batas pembangun formulir, baris CSV hasil, dan tabel peringkat
 // tryout. Semuanya murni supaya bisa dites tanpa widget.
@@ -24,16 +26,6 @@ const List<OpsiKabar> opsiYaMungkinTidak = [
   OpsiKabar(id: 'tidak', label: 'Tidak'),
 ];
 
-/// Opsi siap pakai "Skala 1-5" untuk penilaian. Id tetap `skala1` sampai `skala5` (nilai 1 sampai 5) supaya rata-rata di
-/// hasil tetap benar walau label opsinya diubah.
-const List<OpsiKabar> opsiSkala5 = [
-  OpsiKabar(id: 'skala1', label: '1 - Sangat kurang'),
-  OpsiKabar(id: 'skala2', label: '2 - Kurang'),
-  OpsiKabar(id: 'skala3', label: '3 - Cukup'),
-  OpsiKabar(id: 'skala4', label: '4 - Baik'),
-  OpsiKabar(id: 'skala5', label: '5 - Sangat baik'),
-];
-
 /// [opsi] belum ditulis sendiri oleh admin: semua labelnya kosong, atau tepat salah satu susunan siap pakai. Selain itu admin
 /// ditanya dulu sebelum opsinya diganti.
 bool opsiSiapPakai(List<OpsiKabar> opsi) =>
@@ -41,16 +33,6 @@ bool opsiSiapPakai(List<OpsiKabar> opsi) =>
 
 /// [p] menjadi pertanyaan pilihan tunggal dengan opsi [opsiSkala5] (jenis lain diubah ke pilihan lebih dulu).
 PertanyaanKabar jadikanSkala5(PertanyaanKabar p) => gantiJenisPertanyaan(p, JenisPertanyaan.pilihan).salin(banyak: false, opsi: opsiSkala5);
-
-/// Nilai 1 sampai 5 per id opsi bila [p] pertanyaan Skala 1-5: pilihan tunggal yang id opsinya tepat [opsiSkala5] menurut
-/// urutan (labelnya boleh diubah). Null bila bukan.
-Map<String, int>? nilaiSkala5(PertanyaanKabar p) {
-  if (p.jenis != JenisPertanyaan.pilihan || p.banyak || p.opsi.length != opsiSkala5.length) return null;
-  for (var i = 0; i < opsiSkala5.length; i++) {
-    if (p.opsi[i].id != opsiSkala5[i].id) return null;
-  }
-  return {for (var i = 0; i < opsiSkala5.length; i++) opsiSkala5[i].id: i + 1};
-}
 
 /// Id baru berpola `^[a-z0-9]{1,12}$` yang belum dipakai: [awalan] diikuti angka terkecil yang kosong.
 String idBaruKabar(String awalan, Iterable<String> ada) {

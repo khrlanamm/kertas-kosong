@@ -606,7 +606,7 @@ void main() {
   group('pertanyaan dari panitia: teks dan pilihan', () {
     testWidgets('teks wajib, dengan batas karakter dari pertanyaan', (tester) async {
       final p = await pasangForm(tester, program: _programTanya([_q('asal', 'teks', label: 'Asal', wajib: true, lain: {'maks': 20})]));
-      expect(find.text('Asal *'), findsOneWidget);
+      expect(find.text('Asal\u00A0*'), findsOneWidget);
       expect(tester.widget<TextField>(_kolomJawaban('asal')).maxLength, 20);
       await _lengkapiPeserta(tester);
       await kirim(tester);
@@ -1171,7 +1171,7 @@ void main() {
       }
       await _lengkapiPeserta(tester);
       await ketuk(tester, find.byKey(const ValueKey('tombol-kirim')));
-      expect(tester.getRect(find.text('Tanya 10 *')).top - tester.getRect(find.byType(Scrollable).first).top, inInclusiveRange(0, 200));
+      expect(tester.getRect(find.text('Tanya 10\u00A0*')).top - tester.getRect(find.byType(Scrollable).first).top, inInclusiveRange(0, 200));
       expect([for (final b in tester.widgetList<BlokPertanyaan>(find.byType(BlokPertanyaan))) if (b.salah) b.label], ['Tanya 10']);
     });
 
@@ -1760,7 +1760,7 @@ void main() {
             pesanProfilBelumLengkap,
             'Lengkapi di profil',
             'Pertanyaan dari panitia',
-            'Ceritakan dirimu *',
+            'Ceritakan dirimu\u00A0*',
             'Pilih gambar',
             'Pilih berkas',
             'Persetujuan',

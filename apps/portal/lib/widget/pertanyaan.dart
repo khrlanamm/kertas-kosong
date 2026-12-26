@@ -30,7 +30,8 @@ class BlokPertanyaan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gaya = Theme.of(context).textTheme.titleSmall;
-    final judul = Text(wajib ? '$label *' : label, style: salah ? gaya?.copyWith(color: Warna.salah) : gaya);
+    // Spasi yang tidak bisa dipisah: bintangnya tidak pernah turun sendirian ke baris baru.
+    final judul = Text(wajib ? '$label\u00A0*' : label, style: salah ? gaya?.copyWith(color: Warna.salah) : gaya);
     return Semantics(
       container: true,
       child: Column(
@@ -152,6 +153,70 @@ class IsianSatuPilihan extends StatelessWidget {
             ),
           ),
         if (!wajib && nilai != null && aktif)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: () => onPilih(null), child: const Text('Kosongkan pilihan')),
+          ),
+        GalatPertanyaan(galat),
+      ],
+    );
+  }
+}
+
+/// Pilihan Skala 1-5 (`opsiSkala5`): lima angka sebaris dengan label kedua ujungnya. Radio biasa memakan lima baris per pertanyaan,
+/// jadi satu survei bisa lima layar ponsel.
+class IsianSkala5 extends StatelessWidget {
+  const IsianSkala5({super.key, required this.opsi, required this.dipilih, required this.wajib, this.aktif = true, this.galat, required this.onPilih});
+
+  final List<OpsiKabar> opsi;
+  final String? dipilih;
+  final bool wajib;
+  final bool aktif;
+  final String? galat;
+
+  /// Null = pilihan dikosongkan.
+  final ValueChanged<String?> onPilih;
+
+  /// Label tanpa angka di depannya; angkanya sudah tampil di tombol.
+  static String _tanpaAngka(OpsiKabar o) => o.label.replaceFirst(RegExp(r'^\s*[1-5]\s*[-–.:)]\s*'), '');
+
+  @override
+  Widget build(BuildContext context) {
+    final terpilih = opsi.where((o) => o.id == dipilih).firstOrNull;
+    final kecil = Theme.of(context).textTheme.bodySmall?.copyWith(color: Warna.teksRedup);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<String>(
+          segments: [for (final (i, o) in opsi.indexed) ButtonSegment(value: o.id, label: Text('${i + 1}', semanticsLabel: o.label))],
+          selected: {?terpilih?.id},
+          emptySelectionAllowed: true,
+          showSelectedIcon: false,
+          expandedInsets: EdgeInsets.zero,
+          style: const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Jarak.s1))),
+          onSelectionChanged: aktif
+              ? (v) {
+                  if (v.isNotEmpty || !wajib) onPilih(v.firstOrNull);
+                }
+              : null,
+        ),
+        const SizedBox(height: Jarak.s1),
+        ExcludeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(_tanpaAngka(opsi.first), style: kecil)),
+              const SizedBox(width: Jarak.s2),
+              Expanded(child: Text(_tanpaAngka(opsi.last), style: kecil, textAlign: TextAlign.end)),
+            ],
+          ),
+        ),
+        if (terpilih != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Jarak.s1),
+            child: Text('Pilihanmu: ${terpilih.label}'),
+          ),
+        if (!wajib && terpilih != null && aktif)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(onPressed: () => onPilih(null), child: const Text('Kosongkan pilihan')),

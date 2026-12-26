@@ -21,7 +21,7 @@ import 'package:portal/layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import 'package:portal/rute_bimbel/rute_path.dart';
 import 'package:portal/tema.dart' show Warna;
 import 'package:portal/util/bimbel/gambar.dart' show FotoSiap;
-import 'package:portal/util/bimbel/kabar.dart' show pesanBerkasTidakTerbaca, pesanJenisBerkasKabar, sisiMaksGambarJawaban;
+import 'package:portal/util/bimbel/kabar.dart' show opsiSkala5, pesanBerkasTidakTerbaca, pesanJenisBerkasKabar, sisiMaksGambarJawaban;
 import 'package:portal/widget/bilah_atas.dart';
 import 'package:portal/widget/pertanyaan.dart' show BlokPertanyaan;
 
@@ -422,7 +422,7 @@ void main() {
       );
       await tester.tap(find.text('Isi formulir'));
       await tester.pumpAndSettle();
-      expect(find.text('Kampus *'), findsNothing);
+      expect(find.text('Kampus\u00A0*'), findsNothing);
       await tester.tap(find.text('Kirim jawaban'));
       await tester.pumpAndSettle();
       Finder wajibDi(String id) => find.descendant(of: find.byKey(ValueKey('pertanyaan-$id')), matching: find.text('Wajib diisi.'));
@@ -431,7 +431,7 @@ void main() {
 
       await tester.tap(find.text('Ya'));
       await tester.pumpAndSettle();
-      expect(find.text('Kampus *'), findsOneWidget);
+      expect(find.text('Kampus\u00A0*'), findsOneWidget);
       expect(wajibDi('kampus'), findsOneWidget);
       await tester.enterText(find.descendant(of: _dialog, matching: find.byType(TextField)).first, '  UI  ');
       await tester.pumpAndSettle();
@@ -736,11 +736,11 @@ void main() {
       await buka(tester);
       await tester.drag(gulir, const Offset(0, -3000));
       await tester.pumpAndSettle();
-      expect(find.text('Tanya 1 *').hitTestable(), findsNothing);
+      expect(find.text('Tanya 1\u00A0*').hitTestable(), findsNothing);
       await tester.tap(kirim);
       await tester.pumpAndSettle();
       final pesan = find.text('Periksa lagi jawaban yang ditandai.');
-      expect(find.text('Tanya 1 *').hitTestable(), findsOneWidget);
+      expect(find.text('Tanya 1\u00A0*').hitTestable(), findsOneWidget);
       expect(pesan.hitTestable(), findsOneWidget);
       final blok = tester.widgetList<BlokPertanyaan>(find.byType(BlokPertanyaan)).toList();
       expect([for (final b in blok) if (b.salah) b.label], ['Tanya 1']);
@@ -799,5 +799,97 @@ void main() {
         expect(find.text(pesanLewatiSemuaKabar), findsOneWidget);
       });
     }
+  });
+
+  group('pertanyaan Skala 1-5 (A-218)', () {
+    /// [puas] wajib dengan opsi siap pakai; [tentor] tidak wajib, dan label opsi keempatnya sudah diubah admin.
+    final survei = Kabar(
+      id: 'f1',
+      programId: idProgramContoh,
+      judul: 'Survei',
+      jenis: JenisKabar.formulir,
+      mulai: DateTime.utc(2027, 3, 25),
+      status: StatusKabar.terbit,
+      formulir: FormulirKabar(
+        pertanyaan: [
+          const PertanyaanKabar(id: 'puas', label: 'Pengalaman keseluruhan', jenis: JenisPertanyaan.pilihan, wajib: true, opsi: opsiSkala5),
+          PertanyaanKabar(
+            id: 'tentor',
+            label: 'Tentor',
+            jenis: JenisPertanyaan.pilihan,
+            opsi: [for (final o in opsiSkala5) o.id == 'skala4' ? const OpsiKabar(id: 'skala4', label: 'Memuaskan') : o],
+          ),
+        ],
+      ),
+    );
+    Finder di(String id, Finder f) => find.descendant(of: find.byKey(ValueKey('pertanyaan-$id')), matching: f);
+
+    Future<FakeFungsiBimbel> buka(WidgetTester tester, {double lebar = 1280, double tinggi = 1000, double skala = 1}) async {
+      final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dikirim': true, 'diperbaruiMs': 1}, aksi: Kontrak.aksiKelolaKabarJawab);
+      await _pasang(tester, penjaga: false, awal: Rute.kabar, program: [survei], fungsi: fungsi, lebar: lebar, tinggi: tinggi, skala: skala);
+      await tester.ensureVisible(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Isi formulir'));
+      await tester.pumpAndSettle();
+      return fungsi;
+    }
+
+    Future<void> ketuk(WidgetTester tester, Finder f) async {
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('satu baris angka; yang terkirim tetap id opsinya', (tester) async {
+      final fungsi = await buka(tester);
+      expect(find.byType(RadioListTile<String>), findsNothing);
+      expect(di('puas', find.byType(SegmentedButton<String>)), findsOneWidget);
+      expect(di('puas', find.text('Sangat kurang')), findsOneWidget);
+      expect(di('puas', find.text('Sangat baik')), findsOneWidget);
+      await ketuk(tester, di('puas', find.text('4')));
+      expect(di('puas', find.text('Pilihanmu: 4 - Baik')), findsOneWidget);
+      await ketuk(tester, di('puas', find.text('5')));
+      expect(di('puas', find.text('Pilihanmu: 5 - Sangat baik')), findsOneWidget);
+      await ketuk(tester, di('puas', find.text('4')));
+      await ketuk(tester, find.text('Kirim jawaban'));
+      final d = fungsi.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarJawab).single.data;
+      expect((d['isian'] as Map)['puas'], {
+        'pilihan': ['skala4'],
+      });
+    });
+
+    testWidgets('yang wajib tidak bisa dikosongkan; yang tidak wajib bisa', (tester) async {
+      await buka(tester);
+      await ketuk(tester, di('puas', find.text('3')));
+      await ketuk(tester, di('puas', find.text('3')));
+      expect(di('puas', find.text('Pilihanmu: 3 - Cukup')), findsOneWidget);
+      expect(di('puas', find.text('Kosongkan pilihan')), findsNothing);
+      await ketuk(tester, di('tentor', find.text('3')));
+      await ketuk(tester, di('tentor', find.text('Kosongkan pilihan')));
+      expect(di('tentor', find.textContaining('Pilihanmu')), findsNothing);
+    });
+
+    testWidgets('pembaca layar mendengar label opsinya, juga yang sudah diubah admin; angka yang kosong ditandai saat wajib', (tester) async {
+      final pegangan = tester.ensureSemantics();
+      await buka(tester);
+      expect(find.semantics.byLabel('2 - Kurang'), findsNWidgets(2));
+      expect(find.semantics.byLabel('4 - Baik'), findsOne);
+      expect(find.semantics.byLabel('Memuaskan'), findsOne);
+      expect(find.semantics.byLabel('Sangat kurang'), findsNothing, reason: 'sudah terbaca bersama angkanya');
+      await ketuk(tester, find.text('Kirim jawaban'));
+      expect(di('puas', find.text('Wajib diisi.')), findsOneWidget);
+      pegangan.dispose();
+    });
+
+    testWidgets('ponsel 320 x 640 dengan teks 200%: tetap sebaris, bisa diketuk, tanpa luapan', (tester) async {
+      await buka(tester, lebar: 320, tinggi: 640, skala: 2);
+      await tester.ensureVisible(di('puas', find.text('5')));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(di('puas', find.text('1'))).dy, tester.getCenter(di('puas', find.text('5'))).dy);
+      final tombol = di('puas', find.byWidgetPredicate((w) => w is TextButton));
+      expect(tester.getSize(tombol.first).height, greaterThanOrEqualTo(48));
+      await ketuk(tester, di('puas', find.text('5')));
+      expect(di('puas', find.text('Pilihanmu: 5 - Sangat baik')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

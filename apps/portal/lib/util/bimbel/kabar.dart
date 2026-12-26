@@ -275,6 +275,26 @@ List<String> rapikanDikonfirmasi(Iterable<String> daftar) {
 // ---------------------------------------------------------------------------------------------
 // Isian formulir anggota
 
+/// Opsi siap pakai "Skala 1-5" untuk penilaian. Id tetap `skala1` sampai `skala5` (nilai 1 sampai 5) supaya rata-rata di
+/// hasil tetap benar walau label opsinya diubah.
+const List<OpsiKabar> opsiSkala5 = [
+  OpsiKabar(id: 'skala1', label: '1 - Sangat kurang'),
+  OpsiKabar(id: 'skala2', label: '2 - Kurang'),
+  OpsiKabar(id: 'skala3', label: '3 - Cukup'),
+  OpsiKabar(id: 'skala4', label: '4 - Baik'),
+  OpsiKabar(id: 'skala5', label: '5 - Sangat baik'),
+];
+
+/// Nilai 1 sampai 5 per id opsi bila [p] pertanyaan Skala 1-5: pilihan tunggal yang id opsinya tepat [opsiSkala5] menurut
+/// urutan (labelnya boleh diubah). Null bila bukan.
+Map<String, int>? nilaiSkala5(PertanyaanKabar p) {
+  if (p.jenis != JenisPertanyaan.pilihan || p.banyak || p.opsi.length != opsiSkala5.length) return null;
+  for (var i = 0; i < opsiSkala5.length; i++) {
+    if (p.opsi[i].id != opsiSkala5[i].id) return null;
+  }
+  return {for (var i = 0; i < opsiSkala5.length; i++) opsiSkala5[i].id: i + 1};
+}
+
 /// Id pertanyaan yang tampil untuk jawaban pilihan [pilihan] (sama dengan `pertanyaanTampil` server).
 Set<String> pertanyaanTampil(FormulirKabar f, Map<String, List<String>> pilihan) {
   final tampil = <String>{};
