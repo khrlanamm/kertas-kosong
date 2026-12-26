@@ -303,8 +303,10 @@ class _HalamanQrSeminarState extends ConsumerState<HalamanQrSeminar> with Widget
         ? 'Absen terbuka${sampai == null ? '' : ' sampai ${formatJam(sampai)}'}.'
         : p.status == StatusProgram.draf
         ? 'Program belum terbit. Layar ini hanya untuk dilihat.'
-        : !bisaBuka
+        : p.dataDihapus != null
         ? 'Program sudah selesai. Layar ini hanya untuk dilihat.'
+        : !bisaBuka
+        ? 'Program sudah selesai. Absen tidak bisa dibuka lagi, tetapi daftar hadir masih bisa diperbaiki.'
         : k.bukaKe > 0
         ? 'Absen ditutup.'
         : 'Absen belum dibuka.';

@@ -398,6 +398,15 @@ void main() {
     expect((pertanyaan.last as Map)['wajib'], isFalse);
   });
 
+  testWidgets('Sisipkan peringkat tryout hanya di kabar program bimbel: seminar tidak punya tryout (A-200)', (tester) async {
+    for (final (program, ada) in [(programContoh(), true), (programContoh(nama: 'seminar lama dengan kuota besar', id: idProgramContoh), false)]) {
+      await _pasang(tester, program: program);
+      await ketuk(tester, find.text('Buat kabar'));
+      expect(find.text('Isi kabar'), findsWidgets);
+      expect(find.text('Sisipkan peringkat tryout'), ada ? findsOneWidget : findsNothing, reason: program.judul);
+    }
+  });
+
   testWidgets('Pakai templat survei: seminar hanya menawarkan survei seminar untuk peserta', (tester) async {
     final fungsi = FakeFungsiBimbel()..atur(Kontrak.callableKelolaKabar, {'dibuat': true}, aksi: Kontrak.aksiKelolaKabarSimpan);
     await _pasang(tester, fungsi: fungsi, program: programContoh(nama: 'seminar lama dengan kuota besar', id: idProgramContoh));

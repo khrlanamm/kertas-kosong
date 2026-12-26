@@ -186,7 +186,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
     final ya = await konfirmasiKetik(
       context,
       judul: 'Hapus program "${_p.judul}"?',
-      isi: 'Program dan semua datanya dihapus permanen: pendaftar, anggota, foto, materi, dan absen. Tindakan ini tidak bisa dibatalkan.',
+      isi: _p.bimbel
+          ? 'Program dan semua datanya dihapus permanen: pendaftar, anggota, foto, materi, dan absen. Tindakan ini tidak bisa dibatalkan.'
+          : 'Program dan semua datanya dihapus permanen, termasuk pendaftar dan catatan hadirnya. Tindakan ini tidak bisa dibatalkan.',
       ya: 'Hapus program',
       kata: _p.judul,
     );
@@ -354,7 +356,9 @@ class _LangkahLanjutanState extends ConsumerState<LangkahLanjutan> {
       ikon: Icons.delete_outline,
       child: _blok(
         judul: p.status == StatusProgram.dihapus ? 'Lanjutkan penghapusan' : 'Hapus program beserta datanya',
-        keterangan: 'Menghapus program, pendaftar, anggota, foto, materi, dan absen secara permanen. Sebelum dihapus kamu akan melihat hitungannya dan harus mengetik judul program.',
+        keterangan:
+            'Menghapus program${p.bimbel ? ', pendaftar, anggota, foto, materi, dan absen' : ', pendaftar, dan catatan hadirnya'} secara permanen. '
+            'Sebelum dihapus kamu akan melihat hitungannya dan harus mengetik judul program.',
         alasan: alasan,
         tombol: alasan != null
             ? null
@@ -511,11 +515,14 @@ class _DialogPratinjauHapusState extends State<_DialogPratinjauHapus> {
           children: [
             Text('Program "${widget.program.judul}" akan dihapus bersama:'),
             const SizedBox(height: Jarak.s2),
-            Text('• ${h.pendaftar} pendaftar'),
-            Text('• ${h.keanggotaan} keanggotaan'),
-            Text('• ${h.foto} foto'),
-            Text('• ${h.materi} materi'),
-            Text('• ${h.absen} catatan absen'),
+            // Seminar tidak punya keanggotaan, materi, dan koleksi absen; hadirnya tercatat di pendaftarannya.
+            Text('• ${h.pendaftar} pendaftar${widget.program.bimbel ? '' : ' beserta catatan hadirnya'}'),
+            if (widget.program.bimbel) ...[
+              Text('• ${h.keanggotaan} keanggotaan'),
+              Text('• ${h.foto} foto'),
+              Text('• ${h.materi} materi'),
+              Text('• ${h.absen} catatan absen'),
+            ],
             if (widget.pratinjau.sertifikatIkutDihapus && widget.pratinjau.jumlahSertifikat > 0)
               Text('• ${widget.pratinjau.jumlahSertifikat} sertifikat (program uji)'),
             if (!widget.pratinjau.sertifikatIkutDihapus && widget.pratinjau.jumlahSertifikat > 0) ...[
