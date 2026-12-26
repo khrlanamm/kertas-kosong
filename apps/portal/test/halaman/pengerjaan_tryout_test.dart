@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -1147,6 +1148,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(fokus(), 'Soal 3   dari 3');
     });
+
+    for (final lebar in const [320.0, 360.0, 390.0, 640.0]) {
+      for (final skala in const [1.0, 1.3, 1.6, 2.0]) {
+        testWidgets('bilah bawah di layar ${lebar.toInt()}, skala $skala: tulisan di tombolnya utuh, juga di soal terakhir', (tester) async {
+          await pasangTryout(
+            tester,
+            lokasi: alamatKerjakan,
+            fungsi: FungsiTryoutPalsu(dataPengerjaan(soal: [soalPg(1), soalPg(2)])),
+            lebar: lebar,
+            tinggi: lebar == 640 ? 360 : 740,
+            skala: skala,
+          );
+          void periksa(List<String> tombol) {
+            expect(tester.takeException(), isNull);
+            for (final t in tombol) {
+              final p = tester.renderObject<RenderParagraph>(find.descendant(of: find.text(t), matching: find.byType(RichText)));
+              expect(p.size.width, greaterThanOrEqualTo(p.getMaxIntrinsicWidth(double.infinity) - 0.5), reason: t);
+              final kotak = tester.getRect(find.text(t));
+              expect(kotak.left >= 0 && kotak.right <= lebar, isTrue, reason: '$t $kotak');
+            }
+          }
+
+          periksa(const ['Ragu-ragu']);
+          await tester.tap(find.byTooltip('Soal berikutnya'));
+          await tester.pumpAndSettle();
+          periksa(const ['Ragu-ragu', 'Kumpulkan']);
+          await tester.tap(find.widgetWithText(FilledButton, 'Kumpulkan'));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsOneWidget);
+        });
+      }
+    }
 
     testWidgets('ponsel: pilihan jawaban lalu bilah bawah; pindah ke soal isian tidak membuka papan ketik', (tester) async {
       final soal = [

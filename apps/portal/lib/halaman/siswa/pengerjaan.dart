@@ -922,53 +922,86 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                         color: Colors.white,
                         border: Border(top: BorderSide(color: Warna.tintaMuda)),
                       ),
-                      child: Row(
-                        children: [
-                          lebar
-                              ? OutlinedButton.icon(
-                                  onPressed: _indeks == 0 ? null : () => _bukaSoal(_indeks - 1),
-                                  icon: const Icon(Icons.chevron_left),
-                                  label: const Text('Sebelumnya'),
-                                )
-                              : IconButton.outlined(
-                                  tooltip: 'Soal sebelumnya',
-                                  onPressed: _indeks == 0 ? null : () => _bukaSoal(_indeks - 1),
-                                  icon: const Icon(Icons.chevron_left),
-                                ),
-                          const SizedBox(width: Jarak.s2),
-                          Expanded(
-                            child: Center(
-                              heightFactor: 1,
-                              child: FilterChip(
-                                selected: _ragu[soal.id] ?? false,
-                                selectedColor: Warna.ragu.withValues(alpha: 0.35),
-                                label: const Text('Ragu-ragu'),
-                                onSelected: (_) => _ubahRagu(soal.id),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: Jarak.s2),
-                          _indeks == data.soal.length - 1
-                              ? FilledButton.icon(onPressed: () => _kumpulkan(_Pemicu.tombol), icon: const Icon(Icons.send), label: const Text('Kumpulkan'))
-                              : lebar
-                              ? FilledButton.icon(
-                                  onPressed: () => _bukaSoal(_indeks + 1),
-                                  iconAlignment: IconAlignment.end,
-                                  icon: const Icon(Icons.chevron_right),
-                                  label: const Text('Berikutnya'),
-                                )
-                              : IconButton.filled(
-                                  tooltip: 'Soal berikutnya',
-                                  onPressed: () => _bukaSoal(_indeks + 1),
-                                  icon: const Icon(Icons.chevron_right),
-                                ),
-                        ],
+                      child: _BilahSoal(
+                        lebar: lebar,
+                        ragu: _ragu[soal.id] ?? false,
+                        onRagu: () => _ubahRagu(soal.id),
+                        onSebelumnya: _indeks == 0 ? null : () => _bukaSoal(_indeks - 1),
+                        onBerikutnya: _indeks == data.soal.length - 1 ? null : () => _bukaSoal(_indeks + 1),
+                        onKumpulkan: () => _kumpulkan(_Pemicu.tombol),
                       ),
                     ),
                   ),
                 ),
         ),
       ),
+    );
+  }
+}
+
+/// Tombol di bawah soal. Di soal terakhir ([onBerikutnya] null) tombol lanjutnya menjadi Kumpulkan.
+class _BilahSoal extends StatelessWidget {
+  const _BilahSoal({
+    required this.lebar,
+    required this.ragu,
+    required this.onRagu,
+    required this.onSebelumnya,
+    required this.onBerikutnya,
+    required this.onKumpulkan,
+  });
+
+  final bool lebar;
+  final bool ragu;
+  final VoidCallback onRagu;
+  final VoidCallback? onSebelumnya;
+  final VoidCallback? onBerikutnya;
+  final VoidCallback onKumpulkan;
+
+  @override
+  Widget build(BuildContext context) {
+    final kumpulkan = onBerikutnya == null
+        ? FilledButton.icon(onPressed: onKumpulkan, icon: const Icon(Icons.send), label: const Text('Kumpulkan'))
+        : null;
+    // Di ponsel sempit atau dengan teks besar, Kumpulkan di baris yang sama memotong tulisan Ragu-ragu.
+    final diBawah = kumpulkan != null && MediaQuery.sizeOf(context).width < 200 + MediaQuery.textScalerOf(context).scale(155);
+    final baris = Row(
+      children: [
+        lebar
+            ? OutlinedButton.icon(onPressed: onSebelumnya, icon: const Icon(Icons.chevron_left), label: const Text('Sebelumnya'))
+            : IconButton.outlined(tooltip: 'Soal sebelumnya', onPressed: onSebelumnya, icon: const Icon(Icons.chevron_left)),
+        const SizedBox(width: Jarak.s2),
+        Expanded(
+          child: Center(
+            heightFactor: 1,
+            child: FilterChip(
+              selected: ragu,
+              selectedColor: Warna.ragu.withValues(alpha: 0.35),
+              label: const Text('Ragu-ragu'),
+              onSelected: (_) => onRagu(),
+            ),
+          ),
+        ),
+        if (!diBawah) ...[
+          const SizedBox(width: Jarak.s2),
+          if (kumpulkan != null)
+            kumpulkan
+          else if (lebar)
+            FilledButton.icon(
+              onPressed: onBerikutnya,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.chevron_right),
+              label: const Text('Berikutnya'),
+            )
+          else
+            IconButton.filled(tooltip: 'Soal berikutnya', onPressed: onBerikutnya, icon: const Icon(Icons.chevron_right)),
+        ],
+      ],
+    );
+    if (!diBawah) return baris;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [baris, const SizedBox(height: Jarak.s2), kumpulkan],
     );
   }
 }
