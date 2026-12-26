@@ -65,7 +65,8 @@ class JamUji {
 /// Penulis pertemuan palsu: mencatat panggilan, bisa gagal, dan bisa ditahan.
 class PenulisPalsu implements PenulisPertemuan {
   final List<({String programId, String pertemuanId, String uid, String tautan})> meet = [];
-  final List<({String programId, String pertemuanId, String uid, String linkRekaman, String catatan})> rekaman = [];
+  final List<({String programId, String pertemuanId, String uid, String? linkRekaman, String? catatan})> rekaman = [];
+  final List<({String programId, String pertemuanId})> hapus = [];
   Object? galat;
   Completer<void>? tahan;
 
@@ -81,10 +82,17 @@ class PenulisPalsu implements PenulisPertemuan {
     required String programId,
     required String pertemuanId,
     required String uid,
-    required String linkRekaman,
-    required String catatan,
+    String? linkRekaman,
+    String? catatan,
   }) async {
     rekaman.add((programId: programId, pertemuanId: pertemuanId, uid: uid, linkRekaman: linkRekaman, catatan: catatan));
+    if (tahan != null) await tahan!.future;
+    if (galat != null) throw galat!;
+  }
+
+  @override
+  Future<void> hapusMeet({required String programId, required String pertemuanId}) async {
+    hapus.add((programId: programId, pertemuanId: pertemuanId));
     if (tahan != null) await tahan!.future;
     if (galat != null) throw galat!;
   }

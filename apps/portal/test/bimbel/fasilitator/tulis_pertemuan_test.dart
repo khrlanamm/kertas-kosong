@@ -70,6 +70,16 @@ void main() {
       expect(pertemuanLolosRules(d, uid), isTrue);
     });
 
+    test('kolom yang tidak diubah tidak ikut ditulis, supaya isian orang lain tidak terhapus (r3-21)', () {
+      final catatan = perubahanPertemuan(catatan: ' Bab 1 ', uid: uid);
+      expect(catatan.keys.toSet(), {'catatan', 'diperbarui', 'diperbaruiOleh'});
+      expect(catatan['catatan'], 'Bab 1');
+      expect(pertemuanLolosRules(catatan, uid), isTrue);
+      final rekaman = perubahanPertemuan(linkRekaman: '', uid: uid);
+      expect(rekaman.keys.toSet(), {'linkRekaman', 'diperbarui', 'diperbaruiOleh'});
+      expect(rekaman['linkRekaman'], '', reason: 'dikosongkan dengan sengaja tetap ditulis');
+    });
+
     test('tidak pernah memuat kolom jadwal atau absen', () {
       final d = perubahanPertemuan(linkRekaman: '', catatan: 'x', uid: uid);
       for (final k in ['mulai', 'selesai', 'absenDibuka', 'absenSampai', 'bukaKe', 'judul', 'kelas', 'mapel', 'fase']) {

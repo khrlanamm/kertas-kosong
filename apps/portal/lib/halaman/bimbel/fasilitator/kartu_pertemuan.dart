@@ -49,12 +49,16 @@ class KartuPertemuan extends ConsumerWidget {
   String get _nama => '${program.namaMapel(pertemuan.mapel)}, kelas ${pertemuan.kelas}';
 
   Future<void> _ubahMeet(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final hasil = await showDialog<HasilUbahMeet>(
       context: context,
       barrierDismissible: false,
       builder: (_) => DialogUbahMeet(programId: program.id, pertemuanId: pertemuan.id, uid: uid, judul: _nama, tautanAwal: meet?.tautan ?? ''),
     );
-    if (ok == true && context.mounted) tampilkanPesan(context, 'Tautan Meet disimpan.');
+    if (hasil == null || !context.mounted) return;
+    tampilkanPesan(context, switch (hasil) {
+      HasilUbahMeet.disimpan => 'Tautan Meet disimpan.',
+      HasilUbahMeet.dihapus => 'Tautan Meet dihapus.',
+    });
   }
 
   Future<void> _ubahRekaman(BuildContext context) async {
