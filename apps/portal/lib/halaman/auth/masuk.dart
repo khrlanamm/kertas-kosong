@@ -2,7 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/bimbel/teks_persetujuan.dart';
 import '../../data/providers.dart';
@@ -11,6 +10,7 @@ import '../../layanan/auth.dart';
 import '../../rute_bimbel/tujuan_daftar.dart';
 import '../../tema.dart';
 import '../../util/peramban.dart';
+import '../../widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import '../../widget/ikon_google.dart';
 import '../../widget/latar.dart';
 import '../../widget/merek.dart';
@@ -296,23 +296,23 @@ class _HalamanMasukState extends ConsumerState<HalamanMasuk> {
 
 /// Di bawah formulir: siapa yang mengelola portal, lalu tautan ke kebijakan privasi, kontak, dan website. Bantuan menuju
 /// halaman kontak website supaya nomor dan alamatnya hanya diubah di satu tempat.
-class _KakiMasuk extends StatelessWidget {
+class _KakiMasuk extends ConsumerWidget {
   const _KakiMasuk({required this.lebar});
 
   final bool lebar;
 
-  Future<void> _buka(BuildContext context, String url) async {
+  Future<void> _buka(BuildContext context, WidgetRef ref, String url) async {
     var terbuka = false;
     try {
-      terbuka = await launchUrl(Uri.parse(url));
+      terbuka = await ref.read(pembukaTautanProvider)(url);
     } catch (_) {
       // Ditangani di bawah, sama seperti tautan yang ditolak browser.
     }
-    if (!terbuka && context.mounted) tampilkanPesan(context, 'Halaman tidak bisa dibuka. Coba lagi nanti.', galat: true);
+    if (!terbuka && context.mounted) tampilkanPesan(context, 'Tautan tidak bisa dibuka. Coba lagi.', galat: true);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tautan = {
       'Kebijakan Privasi': TeksPersetujuan.urlPrivasi,
       'Bantuan': '${Konfigurasi.urlWebsite}/kontak',
@@ -335,7 +335,7 @@ class _KakiMasuk extends StatelessWidget {
             for (final MapEntry(key: label, value: url) in tautan.entries)
               TextButton(
                 style: TextButton.styleFrom(padding: EdgeInsets.symmetric(horizontal: lebar ? 0 : Jarak.s2)),
-                onPressed: () => _buka(context, url),
+                onPressed: () => _buka(context, ref, url),
                 child: Text(label),
               ),
           ],

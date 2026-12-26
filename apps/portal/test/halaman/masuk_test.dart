@@ -2,9 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:portal/data/bimbel/teks_persetujuan.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/auth/masuk.dart';
+import 'package:portal/konfigurasi.dart';
 import 'package:portal/layanan/auth.dart';
+import 'package:portal/widget/bimbel/bersama/provider_bersama.dart' show pembukaTautanProvider;
 import 'package:portal/widget/spanduk.dart';
 
 // Halaman masuk dan daftar akun: pesan galat, berpindah mode, lupa kata sandi, dan isi otomatis browser. Mode awal menurut
@@ -54,7 +57,8 @@ final _sandi = find.widgetWithText(TextFormField, 'Kata sandi');
 final _keMasuk = find.text('Sudah punya akun? Masuk');
 final _keDaftar = find.text('Belum punya akun? Daftar');
 
-Future<void> _pasang(WidgetTester tester, _AuthPalsu auth, {double lebar = 390}) async {
+/// [buka]: pembuka tautan palsu untuk kaki halaman.
+Future<void> _pasang(WidgetTester tester, _AuthPalsu auth, {double lebar = 390, Future<bool> Function(String url)? buka}) async {
   tester.view.physicalSize = Size(lebar, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -63,6 +67,7 @@ Future<void> _pasang(WidgetTester tester, _AuthPalsu auth, {double lebar = 390})
       overrides: [
         authProvider.overrideWith((ref) => Stream<User?>.value(null)),
         layananAuthProvider.overrideWithValue(auth),
+        if (buka != null) pembukaTautanProvider.overrideWithValue(buka),
       ],
       child: const MaterialApp(home: HalamanMasuk(browserDalamAplikasi: false)),
     ),
@@ -230,5 +235,30 @@ void main() {
     expect(find.text('Satu akun untuk seminar, kelas bimbel, dan tryout.'), findsOneWidget);
     await _tekan(tester, _keDaftar);
     expect(find.text('Buat akun untuk mengikuti seminar, bimbel, dan tryout.'), findsOneWidget);
+  });
+
+  group('tautan di kaki halaman', () {
+    testWidgets('membuka halaman website di tab baru', (tester) async {
+      final dibuka = <String>[];
+      await _pasang(tester, _AuthPalsu(), buka: (url) async {
+        dibuka.add(url);
+        return true;
+      });
+      for (final label in ['Kebijakan Privasi', 'Bantuan', 'kertaskosong.id']) {
+        await tester.ensureVisible(find.text(label));
+        await _tekan(tester, find.text(label));
+      }
+      expect(dibuka, [TeksPersetujuan.urlPrivasi, '${Konfigurasi.urlWebsite}/kontak', Konfigurasi.urlWebsite]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    for (final (nama, buka) in <(String, Future<bool> Function(String))>[('ditolak browser', (_) async => false), ('gagal', (_) async => throw Exception('uji'))]) {
+      testWidgets('$nama: pesannya sama dengan tautan lain di portal', (tester) async {
+        await _pasang(tester, _AuthPalsu(), buka: buka);
+        await tester.ensureVisible(find.text('Bantuan'));
+        await _tekan(tester, find.text('Bantuan'));
+        expect(find.text('Tautan tidak bisa dibuka. Coba lagi.'), findsOneWidget);
+      });
+    }
   });
 }
