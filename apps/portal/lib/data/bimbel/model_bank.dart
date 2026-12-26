@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../layanan/aliran_dokumen.dart' show samaIsi;
 import '../model.dart' show Json, KunciIsian, Opsi, Soal, Stimulus, TipeSoal;
 import 'dasar.dart';
 import 'kontrak.dart';
@@ -187,4 +188,7 @@ class SoalBank {
     'kelompok': kelompok,
     'tingkat': tingkat,
   };
+
+  /// Isi kedua soal sama ([keMap]); status, catatan, dan pemakaiannya tidak dibandingkan.
+  bool isiSama(SoalBank lain) => samaIsi(keMap(), lain.keMap());
 }

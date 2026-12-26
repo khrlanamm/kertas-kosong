@@ -148,10 +148,25 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     _keluar();
   }
 
-  void _mulaiUbah(SoalBank soal) {
-    final k = KontrolBank()..isiDari(soal);
-    k.addListener(_perbarui);
-    setState(() => _kontrol = k);
+  KontrolBank _kontrolDari(SoalBank soal) => KontrolBank()
+    ..isiDari(soal)
+    ..addListener(_perbarui);
+
+  void _mulaiUbah(SoalBank soal) => setState(() => _kontrol = _kontrolDari(soal));
+
+  /// Formulir baru dari isi [soal] yang terbaru; isian yang lama dibuang.
+  void _muatUlang(SoalBank soal) {
+    _buangNanti(_kontrol?..removeListener(_perbarui));
+    _kontrol = _kontrolDari(soal);
+    _penanda.lepas(this);
+  }
+
+  /// Seperti [_muatUlang], atas permintaan admin yang masih punya isian sendiri.
+  Future<void> _pilihVersiTerbaru(SoalBank soal) async {
+    final ya = await _penanda.tanya(
+      () => konfirmasi(context, judul: 'Buang perubahan?', isi: 'Perubahan pada soal ini belum disimpan.', ya: 'Buang', bahaya: true),
+    );
+    if (ya && mounted && widget.soalId == soal.id) setState(() => _muatUlang(soal));
   }
 
   void _perbarui() {
@@ -159,6 +174,9 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     _penanda.atur(this, _berubah, lingkup: Rute.adminBankSoalDetail(widget.soalId));
     if (mounted) setState(() {});
   }
+
+  /// Isi soalnya berganti selagi diubah di sini. Selama menyimpan, yang datang adalah tulisan sendiri.
+  bool _usang(SoalBank soal) => !_sibuk && (_kontrol?.usang(soal) ?? false);
 
   void _pilihMapel(String? mapel) => setState(() => _mapel = mapel);
 
@@ -368,6 +386,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
       return;
     }
     final pakai = _pakai(soal);
+    k.catatKirim(butir);
     final ok = await _jalankan(
       () => ref.read(tulisBankProvider).ubahAdmin(soal.id, butir),
       'Perubahan soal tersimpan.${pakai > 0 ? ' Salinan di $pakai tryout belum berubah.' : ''}',
@@ -393,6 +412,7 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
       _pesan(masalah, galat: true);
       return;
     }
+    k.catatKirim(butir);
     final ok = await _jalankan(
       () async {
         final uid = await _uidAdmin();
@@ -476,6 +496,8 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     // Daftar dibatasi kuerinya; butir lama di luar batas dibaca sendiri supaya tetap bisa ditinjau (tanpa nomor).
     final satu = data.hasValue && bernomor == null ? ref.watch(bankSoalSatuProvider(widget.soalId)) : null;
     final tampil = bernomor?.butir ?? satu?.value;
+    // Selama belum ada isian sendiri, formulirnya mengikuti dokumen: admin lain bisa mengubah soal yang sama.
+    if (tampil != null && _usang(tampil) && !_kontrol!.berubah) _muatUlang(tampil);
     return _rangka(
       data.when(
         loading: () => const Memuat(pesan: 'Memuat soal'),
@@ -624,6 +646,10 @@ class _Isi extends StatelessWidget {
         ),
       ],
       if (soal.catatanAdmin.isNotEmpty) ...[const SizedBox(height: Jarak.s3), KotakCatatanAdmin(soal.catatanAdmin)],
+      if (state._usang(soal)) ...[
+        const SizedBox(height: Jarak.s3),
+        SpandukSoalUsang(muat: () => state._pilihVersiTerbaru(soal), pertahankan: () => state._kontrol?.pakaiDasar(soal)),
+      ],
       const SizedBox(height: Jarak.s4),
     ];
   }
@@ -727,7 +753,7 @@ class _Isi extends StatelessWidget {
       terkunci: sibuk,
       child: k == null
           ? const SizedBox.shrink()
-          : FormulirBank(kontrol: k, unggah: state._unggah, periksaGambar: periksaGambarBank, pemilihGambar: pemilih),
+          : FormulirBank(key: ObjectKey(k), kontrol: k, unggah: state._unggah, periksaGambar: periksaGambarBank, pemilihGambar: pemilih),
     );
 
     final Widget isi;
@@ -804,7 +830,8 @@ class _Isi extends StatelessWidget {
     }
 
     final Widget aksi;
-    final mati = sibuk || (k?.mengunggah ?? false);
+    final usang = soal != null && state._usang(soal);
+    final mati = sibuk || usang || (k?.mengunggah ?? false);
     if (mengubah) {
       aksi = Wrap(
         spacing: Jarak.s3,
@@ -841,6 +868,7 @@ class _Isi extends StatelessWidget {
                 children: [
                   if (sibuk && !state._tertunda) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
                   if (k?.mengunggah ?? false) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguGambar()),
+                  if (usang) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguVersi()),
                   aksi,
                 ],
               ),

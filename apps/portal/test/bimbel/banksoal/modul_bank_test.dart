@@ -27,6 +27,20 @@ SoalBank _s(String id, {String mapel = 'pu', StatusBank status = StatusBank.dise
 List<String> _id(Iterable<SoalBernomor> s) => [for (final x in s) x.id];
 
 void main() {
+  test('isiSama membandingkan isi soal saja, tanpa melihat urutan kunci peta (A-228)', () {
+    SoalBank bs(Map<String, bool> kunci, {String status = 'draf', String catatan = '', String teks = 'Tentukan benar atau salah.'}) =>
+        butirBank('benar-salah', id: 'x', timpa: {'kunci': kunci, 'status': status, 'catatanAdmin': catatan, 'teks': teks});
+    final a = bs({'p1': true, 'p2': false});
+    expect(a.isiSama(bs({'p2': false, 'p1': true}, status: 'diajukan', catatan: 'Perbaiki.')), isTrue);
+    expect(a.isiSama(bs({'p1': false, 'p2': false})), isFalse);
+    expect(a.isiSama(bs({'p1': true, 'p2': false}, teks: 'Lain')), isFalse);
+    final bacaan = butirLengkap('y', StatusBank.draf, timpa: {
+      'stimulus': {'teks': 'Isi', 'judul': 'Judul'},
+    });
+    expect(bacaan.isiSama(butirLengkap('y', StatusBank.draf, timpa: {'stimulus': {'judul': 'Judul', 'teks': 'Isi'}})), isTrue);
+    expect(bacaan.isiSama(butirLengkap('y', StatusBank.draf)), isFalse);
+  });
+
   group('susunBank', () {
     test('modul mengikuti urutan mapel, termasuk yang kosong; mapel lain di belakang', () {
       final b = susunBank([_s('a', mapel: 'pm'), _s('b', mapel: 'khusus'), _s('c')], urutanMapel: ['pu', 'pk', 'pm']);

@@ -1061,6 +1061,63 @@ void main() {
     });
   });
 
+  group('soal berubah di tempat lain selama Ubah isi (A-228)', () {
+    const spanduk = 'Soal ini diubah di tempat lain sesudah kamu membukanya.';
+    SoalBank soal(String teks, {StatusBank status = StatusBank.diajukan}) => butirLengkap('k1', status, teks: teks);
+    String pertanyaan(WidgetTester tester) => tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text;
+    Future<HasilPasang> ubah(WidgetTester tester, {FakeTulisBank? tulis}) async {
+      final h = await _pasang(tester, 'k1', soal: [soal('Teks lama')], tulis: tulis);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    testWidgets('belum menyunting: formulirnya memuat isi terbaru', (tester) async {
+      final h = await ubah(tester);
+      h.repo.isiBankSoalSemua([soal('Dibetulkan admin lain')]);
+      await tester.pumpAndSettle();
+      expect(pertanyaan(tester), 'Dibetulkan admin lain');
+      expect(find.text(spanduk), findsNothing);
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Simpan perubahan')).onPressed, isNotNull);
+    });
+
+    testWidgets('sedang menyunting: memilih dulu, lalu yang tersimpan sesuai pilihannya', (tester) async {
+      final h = await ubah(tester);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      h.repo.isiBankSoalSemua([soal('Dibetulkan admin lain')]);
+      await tester.pumpAndSettle();
+      expect(find.text(spanduk), findsOneWidget);
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Simpan perubahan')).onPressed, isNull);
+      await ketuk(tester, tombolBank('Muat versi terbaru'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(pertanyaan(tester), 'Dibetulkan admin lain');
+
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      h.repo.isiBankSoalSemua([soal('Versi ketiga')]);
+      await tester.pumpAndSettle();
+      await ketuk(tester, tombolBank('Tetap pakai isianku'));
+      expect(find.text(spanduk), findsNothing);
+      await ketuk(tester, tombolBank('Simpan perubahan'));
+      expect(h.tulis.tulisan.single.payload['teks'], 'Isian sendiri');
+    });
+
+    testWidgets('hanya statusnya yang berubah, atau simpanan sendiri: tanpa pemberitahuan', (tester) async {
+      final tulis = FakeTulisBank();
+      final h = await ubah(tester, tulis: tulis);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      h.repo.isiBankSoalSemua([soal('Teks lama', status: StatusBank.disetujui)]);
+      await tester.pumpAndSettle();
+      expect(find.text(spanduk), findsNothing);
+      tulis.galat = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      await ketuk(tester, tombolBank('Simpan perubahan'));
+      h.repo.isiBankSoalSemua([soal('Isian sendiri', status: StatusBank.disetujui)]);
+      await tester.pumpAndSettle();
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri diteruskan');
+      expect(find.text(spanduk), findsNothing);
+    });
+  });
+
   group('soal baru oleh admin', () {
     testWidgets('tampil tanpa menunggu daftar soal, tanpa tombol tinjau', (tester) async {
       await _pasang(tester, 'baru');

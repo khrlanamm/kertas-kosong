@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_bank.dart';
+import '../../../tema.dart';
 import '../../../widget/editor_konten.dart';
+import '../../../widget/spanduk.dart';
 import '../../admin/editor_soal.dart' show FormulirSoal, KontrolSoal;
 
 /// Keadaan formulir butir bank: isi soal ([soal], dipakai bersama editor tryout) ditambah bacaan, kelompok, dan tingkat yang
@@ -28,8 +30,28 @@ class KontrolBank extends ChangeNotifier {
 
   void siapkanBaru() => soal.siapkanBaru();
 
-  /// Isi dari butir yang sudah ada tanpa menandai perubahan.
+  /// Isi soal yang menjadi dasar suntingan ini; null untuk soal baru.
+  SoalBank? _dasar;
+
+  /// Isi yang pernah dikirim dari formulir ini. Firestore menampilkannya sebelum server menjawab, dan simpanan yang gagal karena
+  /// koneksi bisa sampai belakangan.
+  final List<SoalBank> _terkirim = [];
+
+  /// [kini] diubah di tempat lain sejak formulir ini diisi: menyimpan formulir ini akan mengembalikan isi yang lama.
+  bool usang(SoalBank kini) => _dasar != null && ![_dasar!, ..._terkirim].any(kini.isiSama);
+
+  /// Panggil sebelum menyimpan [isi].
+  void catatKirim(SoalBank isi) => _terkirim.add(isi);
+
+  /// Pertahankan isian ini walau soalnya sudah menjadi [kini].
+  void pakaiDasar(SoalBank kini) {
+    _dasar = kini;
+    notifyListeners();
+  }
+
+  /// Isi dari butir yang sudah ada tanpa menandai perubahan. Hanya sekali per kontrol: pilihannya ditambahkan, bukan diganti.
   void isiDari(SoalBank b) {
+    _dasar = b;
     soal.isiDari(b.soal);
     judulBacaan.text = b.stimulus?.judul ?? '';
     teksBacaan.text = b.stimulus?.teks ?? '';
@@ -70,6 +92,38 @@ class KontrolBank extends ChangeNotifier {
     }
     super.dispose();
   }
+}
+
+/// Pemberitahuan di atas formulir yang soalnya diubah di tempat lain ([KontrolBank.usang]) selagi ada isian yang belum disimpan.
+class SpandukSoalUsang extends StatelessWidget {
+  const SpandukSoalUsang({super.key, required this.muat, required this.pertahankan});
+
+  final VoidCallback muat;
+  final VoidCallback pertahankan;
+
+  @override
+  Widget build(BuildContext context) => Spanduk(
+    nada: Nada.peringatan,
+    labelIkon: 'Peringatan',
+    umumkan: true,
+    pesan: 'Soal ini diubah di tempat lain sesudah kamu membukanya.',
+    aksi: Wrap(
+      spacing: Jarak.s3,
+      runSpacing: Jarak.s2,
+      children: [
+        OutlinedButton(onPressed: muat, child: const Text('Muat versi terbaru')),
+        OutlinedButton(onPressed: pertahankan, child: const Text('Tetap pakai isianku')),
+      ],
+    ),
+  );
+}
+
+/// Kenapa tombol simpan mati selama [SpandukSoalUsang] tampil: spanduknya bisa sudah tergulir ke luar layar.
+class TungguVersi extends StatelessWidget {
+  const TungguVersi({super.key});
+
+  @override
+  Widget build(BuildContext context) => Text('Pilih dulu versi soalnya di atas formulir.', style: Theme.of(context).textTheme.bodySmall);
 }
 
 /// Formulir butir bank: formulir soal bersama ditambah bacaan, kelompok, dan tingkat.
