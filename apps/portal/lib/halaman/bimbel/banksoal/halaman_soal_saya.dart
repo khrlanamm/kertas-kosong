@@ -180,41 +180,47 @@ class _KartuSoal extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(Rute.soalSayaDetail(soal.id)),
-        child: Padding(
-          padding: const EdgeInsets.all(Jarak.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Baris atas: status di kiri, lalu mapel dan tipe sebagai keterangan redup.
-              Wrap(
-                spacing: Jarak.s2,
-                runSpacing: Jarak.s1,
-                crossAxisAlignment: WrapCrossAlignment.center,
+      child: MergeSemantics(
+        child: Semantics(
+          container: true,
+          button: true,
+          child: InkWell(
+            onTap: () => context.push(Rute.soalSayaDetail(soal.id)),
+            child: Padding(
+              padding: const EdgeInsets.all(Jarak.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  LabelStatusBank(soal.status),
-                  Text(namaMapel, style: tema.textTheme.labelLarge?.copyWith(color: Warna.tinta700)),
-                  Text('· ${soal.tipe.label}', style: tema.textTheme.bodySmall),
+                  // Baris atas: status di kiri, lalu mapel dan tipe sebagai keterangan redup.
+                  Wrap(
+                    spacing: Jarak.s2,
+                    runSpacing: Jarak.s1,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      LabelStatusBank(soal.status),
+                      Text(namaMapel, style: tema.textTheme.labelLarge?.copyWith(color: Warna.tinta700)),
+                      Text('· ${soal.tipe.label}', style: tema.textTheme.bodySmall),
+                    ],
+                  ),
+                  const SizedBox(height: Jarak.s3),
+                  Text(potonganSoal(soal.soal.teks), style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500, height: 1.4)),
+                  if (diperbarui != null) ...[
+                    const SizedBox(height: Jarak.s2),
+                    Row(
+                      children: [
+                        const ExcludeSemantics(child: Icon(Icons.schedule, size: 14, color: Warna.teksRedup)),
+                        const SizedBox(width: Jarak.s1),
+                        Expanded(child: Text('Diperbarui ${formatTanggalSingkat(diperbarui)}', style: tema.textTheme.bodySmall)),
+                      ],
+                    ),
+                  ],
+                  if (soal.bisaDiubahPenulis && soal.catatanAdmin.isNotEmpty) ...[
+                    const SizedBox(height: Jarak.s3),
+                    KotakCatatanAdmin(soal.catatanAdmin),
+                  ],
                 ],
               ),
-              const SizedBox(height: Jarak.s3),
-              Text(potonganSoal(soal.soal.teks), style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500, height: 1.4)),
-              if (diperbarui != null) ...[
-                const SizedBox(height: Jarak.s2),
-                Row(
-                  children: [
-                    const ExcludeSemantics(child: Icon(Icons.schedule, size: 14, color: Warna.teksRedup)),
-                    const SizedBox(width: Jarak.s1),
-                    Expanded(child: Text('Diperbarui ${formatTanggalSingkat(diperbarui)}', style: tema.textTheme.bodySmall)),
-                  ],
-                ),
-              ],
-              if (soal.bisaDiubahPenulis && soal.catatanAdmin.isNotEmpty) ...[
-                const SizedBox(height: Jarak.s3),
-                KotakCatatanAdmin(soal.catatanAdmin),
-              ],
-            ],
+            ),
           ),
         ),
       ),

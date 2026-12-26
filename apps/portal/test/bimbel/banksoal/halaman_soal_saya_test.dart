@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -114,6 +116,21 @@ void main() {
       expect(find.text('Perbaiki pilihan C.'), findsOneWidget);
       expect(find.text('Catatan lama.'), findsNothing);
       expect(find.text('Catatan dari panitia'), findsOneWidget);
+    });
+
+    testWidgets('pembaca layar: tiap kartu satu tombol, juga yang memuat catatan panitia (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final h = await _pasang(tester, soal: _contoh(), tinggi: 1600);
+      for (final teks in ['pecahan', 'aljabar', 'geometri', 'statistika']) {
+        final data = simpulTerbaca('tentang $teks').evaluate().single.getSemanticsData();
+        expect((data.flagsCollection.isButton, data.hasAction(SemanticsAction.tap)), (true, true), reason: teks);
+      }
+      final revisi = simpulTerbaca('Kunci jawaban keliru, periksa lagi.');
+      expect(revisi.evaluate().single.getSemanticsData().label, contains('tentang geometri'), reason: 'catatannya ikut dibacakan');
+      tester.semantics.tap(revisi);
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya/s3');
+      semantik.dispose();
     });
 
     testWidgets('saringan status dan mapel', (tester) async {

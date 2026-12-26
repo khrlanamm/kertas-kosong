@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
@@ -115,6 +116,41 @@ void main() {
     expect(find.text('Semula Senin, 1 Maret 2027, 09.00 sampai 10.30\u00a0WIB.'), findsOneWidget);
     expect(find.text('Alasan: Bentrok dengan ujian sekolah.'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pembaca layar: tiap baris Jadwal terdekat satu tombol, dengan tanda geser jadwalnya (A-205)', (tester) async {
+    final semantik = tester.ensureSemantics();
+    final daftar = pertemuanLengkap();
+    final p = daftar[1];
+    daftar[1] = Pertemuan(
+      id: p.id,
+      kelas: p.kelas,
+      mapel: p.mapel,
+      fase: p.fase,
+      mulai: p.mulai,
+      selesai: p.selesai,
+      riwayatJadwal: [
+        GeserJadwal(
+          mulaiLama: p.mulai!.subtract(const Duration(days: 1)),
+          selesaiLama: p.selesai!.subtract(const Duration(days: 1)),
+          mulaiBaru: p.mulai,
+          selesaiBaru: p.selesai,
+          alasan: 'Bentrok dengan ujian sekolah.',
+          olehPeran: 'admin',
+          pada: DateTime.utc(2027, 2, 25),
+        ),
+      ],
+    );
+    final repo = FakeRepoBimbel();
+    isiBeranda(repo, pertemuan: daftar);
+    final router = await pasangBeranda(tester, repo: repo, lebar: 1280, tinggi: 3000);
+    final baris = simpulTerbaca('Alasan: Bentrok dengan ujian sekolah.');
+    final data = baris.evaluate().single.getSemanticsData();
+    expect((data.flagsCollection.isButton, data.hasAction(SemanticsAction.tap)), (true, true));
+    tester.semantics.tap(baris);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/pertemuan/$idProgramContoh/${p.id}');
+    semantik.dispose();
   });
 
   testWidgets('sapaan melewati singkatan di depan nama (A-204)', (tester) async {

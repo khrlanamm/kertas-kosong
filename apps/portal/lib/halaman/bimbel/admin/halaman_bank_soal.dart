@@ -428,39 +428,45 @@ class _BarisSoal extends StatelessWidget {
                 : const SizedBox.square(dimension: 48),
           ),
           Expanded(
-            child: InkWell(
-              onTap: padaBuka,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(Jarak.s1, Jarak.s3, Jarak.s4, Jarak.s3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    KotakSoalBank(soal),
-                    const SizedBox(width: Jarak.s3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(potonganSoal(b.soal.teks, maks: 260), style: tema.textTheme.bodyLarge, maxLines: 3, overflow: TextOverflow.ellipsis),
-                          const SizedBox(height: Jarak.s2),
-                          Wrap(
-                            spacing: Jarak.s2,
-                            runSpacing: Jarak.s1,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+            child: MergeSemantics(
+              child: Semantics(
+                container: true,
+                button: true,
+                child: InkWell(
+                  onTap: padaBuka,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(Jarak.s1, Jarak.s3, Jarak.s4, Jarak.s3),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        KotakSoalBank(soal),
+                        const SizedBox(width: Jarak.s3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Label(soal.jenis.label, nada: nadaJenis(soal.jenis), ikon: ikonJenis(soal.jenis)),
-                              if (pemakaian != null) Label(pemakaian, warna: Warna.tintaTua),
-                              if (namaMapel != null) Text(namaMapel!, style: tema.textTheme.labelLarge),
-                              Text(
-                                '$penulis · ${b.tipe.label}${b.diperbarui == null ? '' : ' · ${formatTanggalSingkat(b.diperbarui!)}'}',
-                                style: tema.textTheme.bodySmall,
+                              Text(potonganSoal(b.soal.teks, maks: 260), style: tema.textTheme.bodyLarge, maxLines: 3, overflow: TextOverflow.ellipsis),
+                              const SizedBox(height: Jarak.s2),
+                              Wrap(
+                                spacing: Jarak.s2,
+                                runSpacing: Jarak.s1,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Label(soal.jenis.label, nada: nadaJenis(soal.jenis), ikon: ikonJenis(soal.jenis)),
+                                  if (pemakaian != null) Label(pemakaian, warna: Warna.tintaTua),
+                                  if (namaMapel != null) Text(namaMapel!, style: tema.textTheme.labelLarge),
+                                  Text(
+                                    '$penulis · ${b.tipe.label}${b.diperbarui == null ? '' : ' · ${formatTanggalSingkat(b.diperbarui!)}'}',
+                                    style: tema.textTheme.bodySmall,
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

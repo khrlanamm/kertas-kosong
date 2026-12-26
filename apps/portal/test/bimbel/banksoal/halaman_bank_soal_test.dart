@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,6 +149,20 @@ void main() {
       expect(find.bySemanticsLabel('Soal 5, Draf tentor, belum dipakai'), findsOneWidget);
       expect(_kotak(tester, 'k3').titik, isTrue);
       expect(_kotak(tester, 'k2').titik, isFalse);
+      semantik.dispose();
+    });
+
+    testWidgets('daftar satu mapel, pembaca layar: tiap baris satu tombol dengan nomor dan isinya, terpisah dari kotak centang (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final h = await _pasang(tester, mapel: 'pk', tinggi: 1600);
+      final baris = simpulTerbaca('Soal tentang logaritma');
+      final data = baris.evaluate().single.getSemanticsData();
+      expect(data.label, contains('Soal 3, Disetujui, sudah dipakai'), reason: 'kotak nomornya ikut dibacakan');
+      expect((data.flagsCollection.isButton, data.hasAction(SemanticsAction.tap)), (true, true));
+      expect(find.semantics.byLabel('Pilih soal 3'), findsOne);
+      tester.semantics.tap(baris);
+      await tester.pumpAndSettle();
+      expect(h.lokasi, startsWith('/admin/bank-soal/k3'));
       semantik.dispose();
     });
 

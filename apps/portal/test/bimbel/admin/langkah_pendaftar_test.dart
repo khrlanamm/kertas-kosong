@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show CheckedState, SemanticsAction;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -351,6 +353,32 @@ void main() {
         expect(find.bySemanticsLabel(RegExp(teks)), findsWidgets, reason: teks);
         expect(find.bySemanticsLabel(RegExp(teks == 'Tanpa batas kuota' ? 'Kuota belum diatur' : 'Tanpa batas kuota')), findsNothing);
       }
+      semantik.dispose();
+    });
+
+    testWidgets('pembaca layar: kotak centang dan isi barisnya dua kendali sendiri, dan isinya tombol (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await pasang(tester, _widget, siapkan: isiDasar(), tinggi: 1400);
+      final kotak = find.semantics.byLabel('Pilih Siti Aminah').evaluate().single;
+      final isi = find.semantics.byPredicate((n) => n.flagsCollection.isButton && n.label.startsWith('Siti Aminah'));
+      final simpulIsi = isi.evaluate().single;
+      expect(simpulIsi.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(kotak.getSemanticsData().flagsCollection.isButton, isFalse);
+      for (SemanticsNode? n = kotak.parent; n != null; n = n.parent) {
+        expect(n.id, isNot(simpulIsi.id), reason: 'kotak centang di luar tombolnya');
+        expect(n.getSemanticsData().hasAction(SemanticsAction.tap), isFalse, reason: 'tidak ada tombol yang memuat kotak centang');
+      }
+
+      // Kotaknya hanya memilih, juga tepat di bawahnya; isinya membuka detail.
+      await tester.tap(pilih('p1'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getBottomLeft(pilih('p1')) + const Offset(28, 6));
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelDetailPendaftar), findsNothing);
+      expect(find.semantics.byLabel('Pilih Siti Aminah').evaluate().single.flagsCollection.isChecked, CheckedState.isTrue);
+      tester.semantics.tap(isi);
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelDetailPendaftar), findsOneWidget);
       semantik.dispose();
     });
 

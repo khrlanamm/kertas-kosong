@@ -159,6 +159,23 @@ String namaKolomTerbaca(WidgetTester tester, Finder kolom) {
   return cocok.single;
 }
 
+/// Nama semua tombol di layar seperti dibacakan pembaca layar: labelnya, atau petunjuknya untuk tombol ikon.
+List<String> namaTombolTerbaca() => [
+  for (final n in find.semantics.byPredicate((n) => !n.isMergedIntoParent && n.getSemanticsData().flagsCollection.isButton).evaluate())
+    if (n.getSemanticsData() case final d) d.label.isEmpty ? d.tooltip : d.label,
+];
+
+/// Simpul yang bacaannya memuat [teks], dengan isi yang dilebur `MergeSemantics` terhitung sebagai satu simpul seperti di browser.
+SemanticsFinder simpulTerbaca(String teks) => find.semantics.byPredicate((n) => !n.isMergedIntoParent && n.getSemanticsData().label.contains(teks));
+
+/// Tiap nama di [nama] dipakai tepat satu tombol, jadi daftar tombol pembaca layar membedakannya.
+void periksaNamaTombol(Iterable<String> nama) {
+  final semua = namaTombolTerbaca();
+  for (final n in nama) {
+    expect(semua.where((x) => x == n), hasLength(1), reason: '"$n" di antara $semua');
+  }
+}
+
 /// Warna dan tebal garis tepi tombol ikon berpetunjuk [petunjuk] sesudah mendapat fokus lewat papan ketik.
 Future<(Color, double)> garisFokusTombol(WidgetTester tester, String petunjuk) async {
   FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;

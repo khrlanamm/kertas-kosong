@@ -358,30 +358,36 @@ class _BarisJadwal extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          borderRadius: Sudut.rKecil,
-          onTap: () => context.push(Rute.pertemuan(programId, p.id)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(judulPertemuan(p, program.namaMapel), style: tema.titleSmall),
-                        const SizedBox(height: 2),
-                        Text(teksJadwal(p), style: tema.bodySmall),
-                        const SizedBox(height: Jarak.s1),
-                        status,
-                        TandaJadwalDigeser(pertemuan: p, jarakAtas: Jarak.s1),
-                      ],
-                    ),
+        MergeSemantics(
+          child: Semantics(
+            container: true,
+            button: true,
+            child: InkWell(
+              borderRadius: Sudut.rKecil,
+              onTap: () => context.push(Rute.pertemuan(programId, p.id)),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(judulPertemuan(p, program.namaMapel), style: tema.titleSmall),
+                            const SizedBox(height: 2),
+                            Text(teksJadwal(p), style: tema.bodySmall),
+                            const SizedBox(height: Jarak.s1),
+                            status,
+                            TandaJadwalDigeser(pertemuan: p, jarakAtas: Jarak.s1),
+                          ],
+                        ),
+                      ),
+                      const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
+                    ],
                   ),
-                  const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
-                ],
+                ),
               ),
             ),
           ),
