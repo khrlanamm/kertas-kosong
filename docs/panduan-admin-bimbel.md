@@ -242,7 +242,7 @@ Perubahan tanggal fase yang membuat pertemuan terjadwal keluar dari rentang baru
 
 ### 8.1 Geser jadwal dengan alasan
 
-Geser jadwal memindahkan satu pertemuan yang sudah berjadwal sambil mencatat alasannya. Peserta, tentor, dan fasilitator lalu melihat tanda **Jadwal digeser** di kartu dan jadwal pertemuan itu, lengkap dengan jadwal semula dan alasannya. Tanda hilang sendiri bila jadwalnya diubah lagi tanpa geser, misalnya lewat **Simpan** di langkah **Jadwal**.
+Geser jadwal memindahkan satu pertemuan yang sudah berjadwal sambil mencatat alasannya. Peserta, tentor, dan fasilitator lalu melihat tanda **Jadwal digeser** di beranda, di **Jadwal**, dan di halaman pertemuan itu, lengkap dengan jadwal semula dan alasannya. Tanda hilang sendiri bila jadwalnya diubah lagi tanpa geser, misalnya lewat **Simpan** di langkah **Jadwal**.
 
 Tiap geser mengirim kabar ke lonceng kelas itu. Karena kabarnya menyebut jam yang baru, pertemuan yang pernah digeser mendapat kabar lagi tiap kali jamnya berubah, juga lewat **Simpan** biasa (tanpa alasan) dan saat jadwalnya dikosongkan. Mengubah pertemuan yang belum pernah digeser tidak mengirim kabar, jadi menyusun jadwal awal tidak memenuhi lonceng siapa pun.
 
@@ -255,7 +255,7 @@ Fasilitator menggeser dari **Beranda fasilitator**:
 3. Isi **Alasan (wajib)**, minimal 5 karakter.
 4. Tekan **Geser jadwal**. Jadwalnya langsung tersimpan dan kabarnya langsung sampai ke kelas itu.
 
-Bila jam yang dipilih bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jam ini bertabrakan" sebelum disimpan. Pilih jam lain, atau tekan **Tetap geser** bila memang disengaja. Sesudah tersimpan peringatannya tampil sekali lagi; **Geser lagi** memindahkan pertemuan itu sekali lagi, juga kembali ke jam semulanya. Menutup dialog selagi ada isian yang belum disimpan akan ditanyakan dulu.
+Bila jam yang dipilih bertabrakan dengan pertemuan lain di kelas yang sama atau dengan jadwal mengajar orang yang sama, layar menampilkan "Jam ini bertabrakan" sebelum disimpan. Pilih jam lain, atau tekan **Tetap geser** bila memang disengaja. Sesudah tersimpan peringatannya tampil sekali lagi; **Geser lagi** memindahkan pertemuan itu sekali lagi, juga kembali ke jam semulanya. Menutup dialog selagi ada isian yang belum disimpan akan ditanyakan dulu. Bila koneksi terputus saat menyimpan, dialog menulis bahwa jadwal baru mungkin sudah tersimpan, lalu tertutup sendiri begitu jadwalnya terbaca. Bila tidak tertutup, periksa jadwalnya di kartu pertemuan sebelum menggeser lagi.
 
 Riwayat geser satu pertemuan menyimpan paling banyak 20 geser (dari fasilitator dan admin). Bila riwayatnya sudah 20, atau absennya sudah pernah dibuka, fasilitator diminta menghubungi panitia.
 
@@ -271,7 +271,7 @@ Fasilitator mengerjakan sebagian besar langkah ini dari **Beranda fasilitator**.
 
 ### 9.1 Sebelum kelas: tautan Meet
 
-Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai.
+Di kartu pertemuan, fasilitator menekan **Pasang Meet** (atau **Ubah Meet**) dan menempelkan tautan Google Meet atau Zoom. Tautan hanya terlihat oleh admin, serta peserta, tentor, dan fasilitator yang sudah diterima di program itu selama programnya berjalan. Peserta melihat tombol **Buka Google Meet** yang aktif mulai 15 menit sebelum kelas dimulai sampai kelas selesai. Tentor melihat tombol yang sama di berandanya sejak 24 jam sebelum kelas; bila tautannya belum ada, berandanya menyuruh menghubungi fasilitator kelas itu.
 
 ### 9.2 Setelah kelas: rekaman dan catatan
 
@@ -304,7 +304,7 @@ Fasilitator bisa menambah hadir manual, memberi bonus, dan menghapus hadir dari 
 
 ### 9.5 Abstrak
 
-Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari). Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak bisa diterima, begitu juga abstrak orang yang pendaftarannya tidak lagi diterima; yang terakhir ini cukup ditolak supaya tidak menunggu terus. Hasil tinjauan tidak dikirim lewat kabar: abstrak yang ditolak, dan kelas terlewat yang rekamannya sudah ada, tampil di beranda peserta di kartu **Kelas yang bisa kamu kejar** sampai batas kirimnya lewat. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
+Peserta yang tidak sempat hadir boleh mengirim abstrak (ringkasan 100 sampai 1500 karakter, dan tautan pendukung bila perlu) setelah kelasnya selesai dan rekamannya terpasang, dalam masa abstrak (bawaan 14 hari) dan sebelum program berakhir. Selama rekamannya belum dipasang, halaman pertemuannya sudah menyebut poin dan batas kirimnya. Di layar QR, bagian **Abstrak menunggu tinjauan** menampilkannya. Tekan **Terima** (bernilai poin abstrak, bawaan 5) atau **Tolak**, dan tulis catatan untuk peserta bila perlu. Abstrak peserta yang ternyata sudah hadir di pertemuan itu tidak perlu ditinjau: ia bertanda "Sudah tercatat hadir" di luar antrean. Abstrak orang yang pendaftarannya tidak lagi diterima tidak bisa diterima; cukup ditolak supaya tidak menunggu terus. Peserta yang sudah mendaftar di program berikutnya tetap bisa mendapat poin abstrak program ini. Bila batas kirimnya sudah lewat, layar mengingatkan bahwa abstrak yang ditolak tidak bisa diperbaiki lagi. Mengubah keputusan dari **Terima** menjadi **Tolak** mengurangi poin peserta sebesar poin abstrak yang pernah diberikan. Hasil tinjauan tidak dikirim lewat kabar: abstrak yang ditolak, dan kelas terlewat yang rekamannya sudah ada, tampil di beranda peserta di kartu **Kelas yang bisa kamu kejar** sampai batas kirimnya lewat. Sesudah program selesai atau berakhir hanya admin yang bisa meninjaunya, dari layar QR yang sama (bagian 11.1).
 
 ### 9.6 Absen seminar
 
