@@ -15,6 +15,7 @@ import '../../../../layanan/bimbel/hasil_fungsi.dart' show HasilDaftarSertifikat
 import '../../../../tema.dart';
 import '../../../../util/bimbel/qr_sertifikat.dart';
 import '../../../../util/bimbel/sertifikat.dart';
+import '../../../../util/saring.dart';
 import '../../../../widget/kartu_bagian.dart';
 import '../../../../widget/saringan.dart';
 import '../../../../widget/spanduk.dart';
@@ -30,8 +31,8 @@ final akunTersambungProvider = StreamProvider.autoDispose.family<Pengguna?, Stri
 
 /// Bagian "Sertifikat yang sudah disiapkan" langkah Sertifikat (`sertifikatDaftar`): ringkasan, **Unduh CSV** untuk Canva
 /// Bulk Create, **Unduh QR (ZIP)**, **Tempel tautan** berkas, dan per baris **Ubah** atau **Cabut**. Sertifikat tambahan
-/// (A-157) mendapat lencana "Tambahan", **Sambungkan ke akun**, dan **Hapus**. Baris bisa disaring menurut keadaan berkas,
-/// tambahan, dan dicabut; daftar panjang tampil [barisPerHalaman] baris dulu. Unduhan dan Tempel tautan tetap untuk semua.
+/// (A-157) mendapat lencana "Tambahan", **Sambungkan ke akun**, dan **Hapus**. Baris bisa dicari, dan disaring menurut keadaan
+/// berkas, tambahan, dan dicabut; daftar panjang tampil [barisPerHalaman] baris dulu. Unduhan dan Tempel tautan tetap untuk semua.
 class PanelDaftarSertifikat extends ConsumerStatefulWidget {
   const PanelDaftarSertifikat({super.key, required this.program, this.aktif = true});
 
@@ -65,9 +66,21 @@ enum _Saring {
 class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
   bool _sibuk = false;
   _Saring _saring = _Saring.semua;
+  final TextEditingController _cari = TextEditingController();
   int _batas = barisPerHalaman;
 
   String get _pid => widget.program.id;
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
+
+  void _aturSaring([_Saring? saring]) => setState(() {
+    _saring = saring ?? _saring;
+    _batas = barisPerHalaman;
+  });
 
   void _muatUlang() {
     ref.invalidate(daftarSertifikatProvider(_pid));
@@ -282,10 +295,14 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
     if (daftar.isEmpty) return Text('Belum ada sertifikat yang disiapkan.', style: tema.bodyMedium?.copyWith(color: Warna.teksRedup));
     final sah = [for (final s in daftar) if (s.aktif) s];
     final tanpaBerkas = sah.where((s) => !s.adaBerkas).length;
-    final survei = sah.where((s) => s.syaratTerpenuhi).length;
+    // Dicatat server saat pemiliknya pertama kali membuka berkasnya, ada survei wajib atau tidak.
+    final dibuka = sah.where((s) => s.syaratTerpenuhi).length;
     final aktif = widget.aktif && !_sibuk;
     final saring = _saring == _Saring.semua || daftar.any(_saring.cocok) ? _saring : _Saring.semua;
-    final tampil = [for (final s in daftar) if (saring.cocok(s)) s];
+    final tampil = [
+      for (final s in daftar)
+        if (saring.cocok(s) && cocokCari([s.nama, s.nomor, s.kode, formatKodeSertifikat(s.kode)], _cari.text)) s,
+    ];
     final sekolah = ref.watch(sekolahPendaftarProvider(_pid));
     // Nama akun yang disambungkan ke sertifikat tambahan: hanya dokumen akun tersambung yang tampil yang dibaca.
     final akun = <String, Pengguna?>{
@@ -296,7 +313,7 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${sah.length} sah, ${daftar.length - sah.length} dicabut. $tanpaBerkas belum punya tautan berkas. $survei sudah lolos syarat survei.',
+          '${sah.length} sah, ${daftar.length - sah.length} dicabut. $tanpaBerkas belum punya tautan berkas. $dibuka sudah dibuka pemiliknya.',
           style: tema.titleSmall,
         ),
         if (h.terpotong) ...[
@@ -315,6 +332,8 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
           ],
         ),
         const SizedBox(height: Jarak.s3),
+        KolomCari(controller: _cari, label: 'Cari nama, nomor, atau kode', padaUbah: _aturSaring),
+        const SizedBox(height: Jarak.s2),
         ChipSaring<_Saring>(
           awalanKunci: 'saring-sertifikat',
           pilihan: [
@@ -323,15 +342,20 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
               if (p.index < _Saring.tambahan.index || daftar.any(p.cocok)) PilihanSaring(p, p.label, jumlah: daftar.where(p.cocok).length, kunci: p.name),
           ],
           terpilih: saring,
-          padaPilih: (p) => setState(() {
-            _saring = p;
-            _batas = barisPerHalaman;
-          }),
+          padaPilih: _aturSaring,
         ),
         const SizedBox(height: Jarak.s2),
         if (tampil.isEmpty)
-          KosongSaring(padaReset: () => setState(() => _saring = _Saring.semua), pesan: 'Tidak ada sertifikat dengan keadaan ini. Pilih Semua.'),
-        for (final s in tampil.take(_batas)) _baris(s, aktif, akun, sekolah[s.uid]),
+          KosongSaring(
+            padaReset: () {
+              _cari.clear();
+              _aturSaring(_Saring.semua);
+            },
+          )
+        else if (tampil.length < daftar.length)
+          RingkasanSaring(tampil: tampil.length, total: daftar.length, satuan: 'sertifikat'),
+        // Tiap baris simpul sendiri: tanpa ini teks semua sertifikat menyatu menjadi satu di pembaca layar.
+        for (final s in tampil.take(_batas)) Semantics(container: true, child: _baris(s, aktif, akun, sekolah[s.uid])),
         if (tampil.length > _batas)
           TombolTampilkanLagi(key: const ValueKey('tampilkan-lagi-sertifikat'), sisa: tampil.length - _batas, padaTekan: () => setState(() => _batas += barisPerHalaman)),
       ],
@@ -341,13 +365,15 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
   Widget _baris(SertifikatAdmin s, bool aktif, Map<String, Pengguna?> akun, String? sekolah) {
     final tema = Theme.of(context).textTheme;
     final pemilik = akun[s.uid];
+    // Nama tombol menyebut sertifikatnya: di pembaca layar semua baris berbunyi sama tanpa ini.
+    final sebutan = '${s.nomor}, ${s.nama}';
     final label = <Widget>[
       if (s.tambahan) const Label('Tambahan', nada: Nada.info),
       if (!s.aktif)
         const Label('Dicabut', nada: Nada.bahaya)
       else ...[
         s.adaBerkas ? const Label('Berkas ada', nada: Nada.sukses) : const Label('Belum ada berkas', nada: Nada.peringatan),
-        if (s.syaratTerpenuhi) const Label('Survei lolos', nada: Nada.info),
+        if (s.syaratTerpenuhi) const Label('Sudah dibuka', nada: Nada.info),
       ],
     ];
     return Padding(
@@ -380,18 +406,18 @@ class _PanelDaftarSertifikatState extends ConsumerState<PanelDaftarSertifikat> {
               ],
             ),
           ),
-          IconButton(tooltip: 'Salin tautan verifikasi', onPressed: () => unawaited(_salin(s)), icon: const Icon(Icons.link)),
+          IconButton(tooltip: 'Salin tautan verifikasi $sebutan', onPressed: () => unawaited(_salin(s)), icon: const Icon(Icons.link)),
           if (s.aktif) ...[
-            IconButton(tooltip: 'Ubah', onPressed: aktif ? () => _ubah(s) : null, icon: const Icon(Icons.edit_outlined)),
+            IconButton(tooltip: 'Ubah sertifikat $sebutan', onPressed: aktif ? () => _ubah(s) : null, icon: const Icon(Icons.edit_outlined)),
             if (s.tambahan)
               IconButton(
-                tooltip: s.tersambung ? 'Ganti atau putuskan akun' : 'Sambungkan ke akun',
+                tooltip: s.tersambung ? 'Ganti atau putuskan akun sertifikat $sebutan' : 'Sambungkan sertifikat $sebutan ke akun',
                 onPressed: aktif ? () => _sambung(s) : null,
                 icon: Icon(s.tersambung ? Icons.manage_accounts_outlined : Icons.person_add_alt_outlined),
               ),
-            IconButton(tooltip: 'Cabut', onPressed: aktif ? () => _cabut(s) : null, icon: const Icon(Icons.block, color: Warna.salah)),
+            IconButton(tooltip: 'Cabut sertifikat $sebutan', onPressed: aktif ? () => _cabut(s) : null, icon: const Icon(Icons.block, color: Warna.salah)),
           ],
-          if (s.tambahan) IconButton(tooltip: 'Hapus', onPressed: aktif ? () => _hapus(s) : null, icon: const Icon(Icons.delete_outline, color: Warna.salah)),
+          if (s.tambahan) IconButton(tooltip: 'Hapus sertifikat $sebutan', onPressed: aktif ? () => _hapus(s) : null, icon: const Icon(Icons.delete_outline, color: Warna.salah)),
         ],
       ),
     );

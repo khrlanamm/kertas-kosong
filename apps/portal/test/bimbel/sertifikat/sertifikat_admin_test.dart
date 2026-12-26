@@ -407,7 +407,7 @@ void main() {
     testWidgets('ringkasan dan Unduh CSV (berpemisah koma, tanpa yang dicabut)', (tester) async {
       final h = await _pasang(tester, _program());
       await _bukaTab(tester, 'daftar');
-      expect(find.text('2 sah, 1 dicabut. 1 belum punya tautan berkas. 1 sudah lolos syarat survei.'), findsOneWidget);
+      expect(find.text('2 sah, 1 dicabut. 1 belum punya tautan berkas. 1 sudah dibuka pemiliknya.'), findsOneWidget);
       await ketuk(tester, _tombol('Unduh CSV'));
       final (nama, isiCsv) = h.teks.single;
       expect(nama, endsWith('.csv'));
@@ -453,7 +453,7 @@ void main() {
         ..atur(Kontrak.callableKelolaKabar, {'disimpan': 1, 'dilewati': <Object?>[]}, aksi: Kontrak.aksiKelolaKabarSertifikatTautan);
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, find.byTooltip('Ubah').first);
+      await ketuk(tester, find.byTooltip(RegExp('^Ubah sertifikat')).first);
       final dialog = find.byType(AlertDialog);
       await isi(tester, find.descendant(of: dialog, matching: _kolom('Nama di sertifikat')), 'Citra Dewi Lestari');
       await isi(tester, find.descendant(of: dialog, matching: _kolom('Tautan berkas sertifikat')), '');
@@ -477,8 +477,8 @@ void main() {
       final f = _fungsi()..atur(Kontrak.callableKelolaKabar, {'status': 'dicabut'}, aksi: Kontrak.aksiKelolaKabarSertifikatCabut);
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
-      expect(find.byTooltip('Cabut'), findsNWidgets(2), reason: 'sertifikat yang sudah dicabut tidak bisa dicabut lagi');
-      await ketuk(tester, find.byTooltip('Cabut').last);
+      expect(find.byTooltip(RegExp('^Cabut sertifikat')), findsNWidgets(2), reason: 'sertifikat yang sudah dicabut tidak bisa dicabut lagi');
+      await ketuk(tester, find.byTooltip(RegExp('^Cabut sertifikat')).last);
       final dialog = find.byType(AlertDialog);
       await isi(tester, find.descendant(of: dialog, matching: _kolom('Alasan pencabutan')), 'salah');
       await ketuk(tester, find.descendant(of: dialog, matching: find.text('Cabut sertifikat')));
@@ -491,7 +491,7 @@ void main() {
       await _pasang(tester, _program(), fungsi: f);
 
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, find.byTooltip('Cabut').last);
+      await ketuk(tester, find.byTooltip(RegExp('^Cabut sertifikat')).last);
       await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Alasan pencabutan')), 'abc');
       await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Cabut sertifikat')));
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -524,7 +524,7 @@ void main() {
         expect(diBaris('0A1B2C3D4E5F', 'MA Contoh 2, Peserta, ${formatKodeSertifikat('0A1B2C3D4E5F')}'), findsOneWidget);
         expect(diBaris('Z9Y8X7W6V5T4', 'Pemateri, ${formatKodeSertifikat('Z9Y8X7W6V5T4')}'), findsOneWidget, reason: 'tambahan tanpa akun tidak punya sekolah');
 
-        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('sertifikat-0A1B2C3D4E5F')), matching: find.byTooltip('Cabut')));
+        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('sertifikat-0A1B2C3D4E5F')), matching: find.byTooltip(RegExp('^Cabut sertifikat'))));
         expect(
           find.descendant(of: find.byType(AlertDialog), matching: find.textContaining('Sertifikat 002/KK/2027 atas nama Gilang Prakoso (MA Contoh 2) akan tampil')),
           findsOneWidget,
@@ -537,7 +537,7 @@ void main() {
         await _bukaTab(tester, 'daftar');
         expect(diBaris('0A1B2C3D4E5F', 'Peserta, ${formatKodeSertifikat('0A1B2C3D4E5F')}'), findsOneWidget);
         expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
-        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('sertifikat-0A1B2C3D4E5F')), matching: find.byTooltip('Cabut')));
+        await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('sertifikat-0A1B2C3D4E5F')), matching: find.byTooltip(RegExp('^Cabut sertifikat'))));
         expect(find.textContaining('Sertifikat 002/KK/2027 atas nama Gilang Prakoso akan tampil'), findsOneWidget);
       });
     });
@@ -557,7 +557,7 @@ void main() {
       expect(_kolom('Templat nomor'), findsNothing);
       await ketuk(tester, find.byKey(const ValueKey('calon-p2')));
       await _bukaTab(tester, 'daftar');
-      expect(find.text('2 sah, 1 dicabut. 1 belum punya tautan berkas. 1 sudah lolos syarat survei.'), findsOneWidget);
+      expect(find.text('2 sah, 1 dicabut. 1 belum punya tautan berkas. 1 sudah dibuka pemiliknya.'), findsOneWidget);
       await _bukaTab(tester, 'siapkan');
       expect(_dicentang(tester, 'p2'), isTrue);
       expect(find.text('Dipilih 1 dari 3 calon yang bisa dipilih.'), findsOneWidget);
@@ -774,8 +774,8 @@ void main() {
       }
       expect(find.text('Tersambung ke akun Rahmat Hidayat (rahmat@contoh.id)'), findsOneWidget);
       expect(find.text('Tanpa akun portal'), findsOneWidget);
-      expect(find.byTooltip('Hapus'), findsNWidgets(2));
-      await ketuk(tester, find.byTooltip('Hapus').last);
+      expect(find.byTooltip(RegExp('^Hapus sertifikat')), findsNWidgets(2));
+      await ketuk(tester, find.byTooltip(RegExp('^Hapus sertifikat')).last);
       expect(find.text('Hapus sertifikat 005/KK/2027?'), findsOneWidget);
       await ketuk(tester, diDialog(find.text('Hapus sertifikat')));
       expect(f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatHapus).single.data, {
@@ -788,10 +788,10 @@ void main() {
       final f = _fungsi(daftar: daftarTambahan)..atur(Kontrak.callableKelolaKabar, {'diubah': true}, aksi: Kontrak.aksiKelolaKabarSertifikatSambung);
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, find.byTooltip('Sambungkan ke akun'));
+      await ketuk(tester, find.byTooltip(RegExp('^Sambungkan sertifikat')));
       await isi(tester, find.byKey(const ValueKey('cari-akun')), 'sinta');
       await ketuk(tester, find.byKey(const ValueKey('akun-uid-lain')));
-      await ketuk(tester, find.byTooltip('Ganti atau putuskan akun'));
+      await ketuk(tester, find.byTooltip(RegExp('^Ganti atau putuskan akun')));
       await ketuk(tester, diDialog(find.text('Putuskan sambungan')));
       expect([for (final p in f.panggilanUntuk(Kontrak.callableKelolaKabar, aksi: Kontrak.aksiKelolaKabarSertifikatSambung)) p.data], [
         {'aksi': Kontrak.aksiKelolaKabarSertifikatSambung, 'kode': '4P5Q6R7S8T9W', 'uid': 'uid-lain'},
@@ -824,7 +824,7 @@ void main() {
       gagalSekali(f, Kontrak.aksiKelolaKabarSertifikatCabut, putus, {'status': 'dicabut'});
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, find.byTooltip(RegExp('^Cabut')).last);
+      await ketuk(tester, find.byTooltip(RegExp('^Cabut sertifikat')).last);
       await isi(tester, diDialog(_kolom('Alasan pencabutan')), 'Tidak memenuhi syarat hadir');
       await ketuk(tester, diDialog(find.text('Cabut sertifikat')));
       expect(diDialog(find.text(GalatBimbel.pesanTakTerjangkau)), findsOneWidget);
@@ -839,7 +839,7 @@ void main() {
     testWidgets('Cabut: ketukan di luar dialog tidak membuang alasannya', (tester) async {
       await _pasang(tester, _program());
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, find.byTooltip(RegExp('^Cabut')).last);
+      await ketuk(tester, find.byTooltip(RegExp('^Cabut sertifikat')).last);
       await isi(tester, diDialog(_kolom('Alasan pencabutan')), 'Salah orang');
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
@@ -879,7 +879,7 @@ void main() {
       gagalSekali(f, Kontrak.aksiKelolaKabarSertifikatTautan, putus, {'disimpan': 1, 'dilewati': <Object?>[]});
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, find.byTooltip(RegExp('^Ubah')).first);
+      await ketuk(tester, find.byTooltip(RegExp('^Ubah sertifikat')).first);
       await isi(tester, diDialog(_kolom('Nama di sertifikat')), 'Gita Sari Dewi');
       await isi(tester, diDialog(_kolom('Tautan berkas sertifikat')), 'https://drive.google.com/file/d/B/view');
       await ketuk(tester, diDialog(find.text('Simpan')));
@@ -898,7 +898,7 @@ void main() {
       final f = _fungsi()..atur(Kontrak.callableKelolaKabar, {'diubah': true}, aksi: Kontrak.aksiKelolaKabarSertifikatUbah);
       await _pasang(tester, _program(), fungsi: f);
       await _bukaTab(tester, 'daftar');
-      await ketuk(tester, find.byTooltip(RegExp('^Ubah')).last);
+      await ketuk(tester, find.byTooltip(RegExp('^Ubah sertifikat')).last);
       for (final nomor in ['001/KK/2027', '003/KK/2027', '001 /kk/2027']) {
         await isi(tester, diDialog(_kolom('Nomor')), nomor);
         expect(diDialog(find.text('Nomor ini sudah dipakai sertifikat lain di program ini.')), findsOneWidget, reason: nomor);
@@ -1212,6 +1212,91 @@ void main() {
       expect(find.textContaining('pernah dicabut'), findsNothing);
       await isi(tester, _kolom('Minimal hadir'), '1');
       expect(_dicentang(tester, 'p1'), isTrue);
+    });
+  });
+
+  group('cari dan baca daftar (A-203)', () {
+    Finder baris(String kode) => find.byKey(ValueKey('sertifikat-$kode'));
+
+    testWidgets('cari nama, nomor, atau kode; unduhan tetap memuat semua', (tester) async {
+      final h = await _pasang(tester, _program());
+      await _bukaTab(tester, 'daftar');
+      final cari = _kolom('Cari nama, nomor, atau kode');
+      for (final (kata, kode) in [('gita', '0A1B2C3D4E5F'), ('002/kk', '0A1B2C3D4E5F'), ('0a1b-2c3d', '0A1B2C3D4E5F'), ('7K3M9QX2HC5V', '7K3M9QX2HC5V')]) {
+        await isi(tester, cari, kata);
+        expect(baris(kode), findsOneWidget, reason: kata);
+        expect(find.text('Menampilkan 1 dari 3 sertifikat.'), findsOneWidget, reason: kata);
+      }
+      await ketuk(tester, _tombol('Unduh CSV'));
+      expect(h.teks.single.$2.split('\n'), hasLength(3), reason: 'judul dan dua sertifikat sah');
+
+      await ketuk(tester, find.byKey(const ValueKey('saring-sertifikat-dicabut')));
+      expect(find.text('Coba kata lain atau pilih Semua.'), findsOneWidget);
+      await ketuk(tester, find.text('Tampilkan semua'));
+      expect(tester.widget<TextField>(cari).controller!.text, isEmpty);
+      for (final kode in ['7K3M9QX2HC5V', '0A1B2C3D4E5F', 'Z9Y8X7W6V5T4']) {
+        expect(baris(kode), findsOneWidget, reason: kode);
+      }
+    });
+
+    testWidgets('kata cari baru mulai lagi dari 50 baris', (tester) async {
+      final banyak = {
+        'terpotong': false,
+        'sertifikat': [for (var i = 1; i <= 75; i++) _sert('K${i.toString().padLeft(11, '0')}', '${i.toString().padLeft(3, '0')}/KK/2027', 'Pemegang $i')],
+      };
+      await _pasang(tester, _program(), fungsi: _fungsi(daftar: banyak));
+      await _bukaTab(tester, 'daftar');
+      final semua = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('sertifikat-'), skipOffstage: false);
+      await ketuk(tester, find.text('Tampilkan 25 lagi'));
+      expect(semua, findsNWidgets(75));
+      await isi(tester, _kolom('Cari nama, nomor, atau kode'), 'pemegang');
+      expect(semua, findsNWidgets(50));
+    });
+
+    testWidgets('tiap baris dibacakan sendiri, dan nama tombolnya menyebut sertifikatnya', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(
+        tester,
+        _program(),
+        fungsi: _fungsi(daftar: {
+          'terpotong': false,
+          'sertifikat': [_sert('0A1B2C3D4E5F', '002/KK/2027', 'Gita Sari'), _tambahan('4P5Q6R7S8T9V', '004/KK/2027', 'Dr. Andi Pratama', uid: 'uid-tamu'), _tambahan('4P5Q6R7S8T9W', '005/KK/2027', 'Nadia Putri')],
+        }),
+      );
+      await _bukaTab(tester, 'daftar');
+      for (final nama in [
+        'Salin tautan verifikasi 002/KK/2027, Gita Sari',
+        'Ubah sertifikat 002/KK/2027, Gita Sari',
+        'Cabut sertifikat 002/KK/2027, Gita Sari',
+        'Ganti atau putuskan akun sertifikat 004/KK/2027, Dr. Andi Pratama',
+        'Sambungkan sertifikat 005/KK/2027, Nadia Putri ke akun',
+        'Hapus sertifikat 005/KK/2027, Nadia Putri',
+      ]) {
+        expect(find.byTooltip(nama), findsOneWidget, reason: nama);
+      }
+      // Teks baris satu simpul per sertifikat: tidak menyatu dengan baris di sebelahnya.
+      final simpul = find.semantics.byPredicate((n) => n.label.contains('002/KK/2027  Gita Sari')).evaluate();
+      expect(simpul, hasLength(1));
+      expect(simpul.single.label, isNot(contains('Andi Pratama')));
+      semantik.dispose();
+    });
+
+    testWidgets('yang pernah dibuka pemiliknya diberi label Sudah dibuka', (tester) async {
+      await _pasang(tester, _program());
+      await _bukaTab(tester, 'daftar');
+      expect(find.text('2 sah, 1 dicabut. 1 belum punya tautan berkas. 1 sudah dibuka pemiliknya.'), findsOneWidget);
+      expect(find.descendant(of: baris('7K3M9QX2HC5V'), matching: find.text('Sudah dibuka')), findsOneWidget);
+      expect(find.textContaining('Survei lolos'), findsNothing);
+    });
+
+    testWidgets('Pengaturan meminta surveinya diterbitkan sebelum sertifikat bisa dibuka', (tester) async {
+      await _pasang(tester, _program());
+      expect(
+        find.textContaining(
+          'Terbitkan surveinya sebelum menyalakan sakelar di atas: orang yang sudah pernah membuka sertifikatnya tidak diminta mengisi survei yang terbit sesudahnya.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 
