@@ -487,6 +487,23 @@ test("putuskan terima: peserta berkelas, tanpa kelas, kelas tak dikenal, dan sta
   periksaKonsistensi(k2, P);
 });
 
+test("putuskan: pelaku dan waktu keputusan hanya dicatat saat statusnya berubah; peserta yang diterima otomatis lalu diberi kelas tetap tanpa keduanya (A-203)", async () => {
+  const P = "sel-waktu-putus";
+  await semai(P, { pendaftar: [{ uid: "wo1", status: "diterima" }, { uid: "wo2" }] });
+  await putuskan(P, [{ uid: "wo1", status: "diterima", kelas: "A" }, { uid: "wo2", status: "diterima" }]);
+  const k = await keadaan(P);
+  assert.equal(k.pendaftar.wo1.kelas, "A");
+  assert.equal(k.pendaftar.wo1.diputuskanPada, undefined, "diterima otomatis: hanya kelasnya yang ditentukan");
+  assert.equal(k.pendaftar.wo1.diputuskanOleh, undefined);
+  assert.ok(k.pendaftar.wo2.diputuskanPada);
+  assert.equal(k.pendaftar.wo2.diputuskanOleh, admin.uid);
+  // Memindahkan kelas sesudah keputusan tidak mengubah waktunya.
+  await putuskan(P, [{ uid: "wo2", status: "diterima", kelas: "B" }]);
+  const k2 = await keadaan(P);
+  assert.equal(k2.pendaftar.wo2.kelas, "B");
+  assert.equal(k2.pendaftar.wo2.diputuskanPada.toMillis(), k.pendaftar.wo2.diputuskanPada.toMillis());
+});
+
 test("putuskan terima peserta: skor dibangun ulang dari absen, koreksi, dan abstrak diterima; skor contoh tidak ditimpa", async () => {
   const P = "sel-skor";
   await semai(P, {
