@@ -101,7 +101,7 @@ Semua ada di `skema.ts`; angka di sini adalah nilai awal. Satuan: "MB" di seluru
 | kabar (A-130) | id `^[A-Za-z0-9][A-Za-z0-9-]{0,59}$` (tanpa `_`, dari klien; kunci idempoten `simpan`); judul 3..120 setelah dipangkas; isi Markdown ≤ 5000; `sampai` > `mulai` bila terisi |
 | formulir kabar (A-131) | 1..20 pertanyaan; id pertanyaan `^[a-z0-9]{1,12}$` unik; label 1..200 setelah dipangkas; keterangan ≤ 300; pilihan 2..10 opsi (id `^[a-z0-9]{1,12}$` unik, label 1..100); teks `maks` 1..2000 (bawaan 300); paling banyak 2 pertanyaan berkas; `tampilJika` satu tingkat |
 | berkas jawaban (A-130) | PDF, JPEG, PNG, WebP menurut tanda tangan byte; 1 byte..2 MiB setelah decode base64; nama tampilan 1..200; ≤ 2 berkas per panggilan `jawab` |
-| `bacaanKabar.dikonfirmasi` | ≤ 200 butir unik `{programId}/{kabarId}` (`_/{kabarId}` untuk kabar umum); klien membuang yang tertua |
+| `bacaanKabar.dikonfirmasi` | ≤ 200 butir unik `{programId}/{kabarId}@{detik terbitPada}` (`_` menggantikan id program untuk kabar umum); butir lama tanpa `@...` berlaku untuk semua terbitan (A-217); klien membuang yang tertua |
 | list klien kabar (A-130) | `kabar` (program dan umum) ≤ 100 untuk non-admin (`status == 'terbit'`); admin `kabarAdmin` ≤ 200; `jawaban` milik sendiri ≤ 300 di rules (kueri `jawabanSaya` memakai 100); admin `jawabanKabar` ≤ 900 |
 | kode sertifikat (A-149) | 12 karakter Crockford base32 `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (pola `^[0-9A-HJKMNP-TV-Z]{12}$`), dibuat server dari 8 byte `randomBytes` (60 bit); disimpan tanpa strip, tampil `XXXX-XXXX-XXXX`. Masukan yang diketik dinormalkan klien: huruf besar, tanpa spasi dan strip, `O` menjadi `0`, `I`/`L` menjadi `1` |
 | URL verifikasi sertifikat (A-149) | `URL_VERIFIKASI_SERTIFIKAT` = `https://kertas-kosong-portal.web.app/v/` + kode berstrip; diekspor ke `kontrak.dart`. Domain lama wajib tetap mengalihkan bila domain portal berganti (QR sudah tercetak) |
@@ -267,7 +267,7 @@ Kabar program (anak program, bimbel dan seminar) dan kabar umum (koleksi akar, u
 | `judul` | teks 3..120 | dipangkas |
 | `isi` | teks 0..5000 | Markdown (aturan konten tak tepercaya portal); `\r\n` menjadi `\n`, tepi dipangkas |
 | `jenis` | `'info'` atau `'formulir'` | kabar umum selalu `info` |
-| `popup` | bool | portal menampilkan kabar sebagai popup sekali sampai dikonfirmasi (`bacaanKabar.dikonfirmasi`) |
+| `popup` | bool | portal menampilkan kabar sebagai popup sekali sampai dikonfirmasi (`bacaanKabar.dikonfirmasi`); kabar yang ditarik lalu diterbitkan lagi tampil sekali lagi (A-217) |
 | `mulai` | Timestamp | kabar tampil dan formulir terbuka mulai saat ini |
 | `sampai` | Timestamp atau null | > `mulai`; formulir tertutup sejak saat ini (`mulai <= sekarang < sampai`); kabar info tidak lagi tampil sebagai baru; null = tanpa batas |
 | `status` | `'draf'`, `'terbit'`, `'ditarik'` | anggota hanya membaca `terbit` |
@@ -287,7 +287,7 @@ Kabar program (anak program, bimbel dan seminar) dan kabar umum (koleksi akar, u
 
 ### 4.19 `bacaanKabar/{uid}` (A-130)
 
-`terakhirDilihat, dikonfirmasi, diperbarui`. Ditulis KLIEN sendiri (satu pemilik, kunci tertutup): `terakhirDilihat` (Timestamp ≤ `request.time`) = kapan kotak kabar terakhir dibuka; lonceng menghitung kabar terbit dengan `terbitPada` (atau `mulai` bila lebih baru) setelahnya. `dikonfirmasi` = larik ≤ 200 kunci `{programId}/{kabarId}` (`_/{kabarId}` untuk kabar umum) dari popup yang sudah ditutup; rules hanya memeriksa larik dan ukurannya, bentuk butir diperiksa klien dan `skema.ts`. `diperbarui == request.time`. Satu dokumen per akun (bukan per program): `keluarProgram` membiarkannya, `hapusAkunSaya` menghapusnya.
+`terakhirDilihat, dikonfirmasi, diperbarui`. Ditulis KLIEN sendiri (satu pemilik, kunci tertutup): `terakhirDilihat` (Timestamp ≤ `request.time`) = kapan kotak kabar terakhir dibuka; lonceng menghitung kabar terbit dengan `terbitPada` (atau `mulai` bila lebih baru) setelahnya. Kabar program yang terbit sebelum orangnya diterima dihitung sejak ia diterima (`pendaftar.diputuskanPada`, atau `dibuat` untuk yang diterima otomatis), jadi tetap terhitung walau halaman Kabar pernah dibuka lebih dulu (A-217). `dikonfirmasi` = larik ≤ 200 kunci `{programId}/{kabarId}@{detik terbitPada}` (`_` menggantikan id program untuk kabar umum) dari popup yang sudah ditutup. Satu kabar memakai satu butir: konfirmasi terbitan baru menggantikan butir terbitan lama. Karena `terbitPada` berubah setiap kali diterbitkan, kabar yang ditarik, diperbaiki, lalu diterbitkan lagi tampil lagi sebagai popup dan dihitung lagi di lonceng. Butir tanpa `@...` (sebelum A-217) berlaku untuk semua terbitan kabar itu; rules hanya memeriksa larik dan ukurannya, bentuk butir diperiksa klien dan `skema.ts`. `diperbarui == request.time`. Satu dokumen per akun (bukan per program): `keluarProgram` membiarkannya, `hapusAkunSaya` menghapusnya.
 
 ### 4.19a `konsultasiSeminar/{uid}` (A-179)
 
@@ -627,7 +627,7 @@ Pemegang:
 - Geser jadwal (A-122): fasilitator slot (sebelum absen pernah dibuka dan hanya ke waktu yang akan datang) atau admin memanggil `geserJadwal` dengan alasan → `mulai`/`selesai` berubah dan `riwayatJadwal` bertambah satu entri → layar anggota menandai "Jadwal digeser" dengan waktu lama; peringatan bentrok tampil di dialog sebelum disimpan (dari data yang sudah termuat) dan sesudahnya (dari server).
 - Hari kelas: fasilitator `buka` → layar QR memanggil `kodeAbsen` dan memutar kode lokal → peserta `absen` → fasilitator memberi `bonus`, menambah/menghapus hadir → `tutup`.
 - Hari seminar (A-112, A-113): admin `bukaSeminar` → layar QR admin memanggil `kodeAbsen` tanpa `pertemuanId` → peserta `absen` tanpa `pertemuanId`; yang belum terdaftar mengisi formulir pendaftaran di lokasi lalu absen → admin menandai atau menghapus hadir manual → `tutupSeminar`.
-- Kabar (A-130): admin `simpan` (draf) → `terbit` → portal membaca kabar terbit (`kabarProgram` per program diterima, `kabarUmum`), menyaring sasaran dan waktu di layar, menghitung lonceng dari `bacaanKabar.terakhirDilihat`, menampilkan `popup` sekali sampai masuk `bacaanKabar.dikonfirmasi` → anggota mengisi formulir lewat `jawab` (boleh mengubah selama terbuka; `jawabanSaya` untuk status) → admin `hasil` dan `ambilBerkasJawaban` → `tarik`.
+- Kabar (A-130): admin `simpan` (draf) → `terbit` → portal membaca kabar terbit (`kabarProgram` per program diterima, `kabarUmum`), menyaring sasaran dan waktu di layar, menghitung lonceng dari `bacaanKabar.terakhirDilihat`, menampilkan `popup` sekali per terbitan sampai masuk `bacaanKabar.dikonfirmasi` → anggota mengisi formulir lewat `jawab` (boleh mengubah selama terbuka; `jawabanSaya` untuk status) → admin `hasil` dan `ambilBerkasJawaban` → `tarik`.
 - Penutupan: admin `simpan` status `selesai` (dengan konfirmasi) → program berakhir, keanggotaan tetap; tautan Meet dihapus, rekaman diturunkan, dan data pendaftar dihapus otomatis oleh `retensi`.
 
 ## 11. Indeks dan query

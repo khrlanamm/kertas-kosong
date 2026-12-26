@@ -706,7 +706,7 @@ Membuat kabar:
 6. Tekan **Simpan**. Kabar tersimpan sebagai draf dan belum terlihat anggota.
 7. Tekan **Terbitkan**. Bila ada perubahan yang belum disimpan, perubahan disimpan dulu.
 
-Popup info muncul sekali sampai anggota menekan **Mengerti**. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout, mengisi formulir pendaftaran, atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
+Popup info muncul sekali sampai anggota menekan **Mengerti**, dan muncul sekali lagi bila kabarnya ditarik lalu diterbitkan lagi. Popup formulir muncul setiap anggota membuka portal sampai formulirnya diisi; anggota bisa menekan **Nanti** untuk menundanya selama sesi itu. Popup hanya muncul di halaman anggota seperti beranda, jadwal, perpustakaan, peringkat, daftar program, dan halaman **Kabar**. Popup tidak muncul saat anggota mengerjakan tryout, mengisi formulir pendaftaran, atau absen, di halaman admin, dan di layar QR. Bila ada beberapa popup, popup tampil satu per satu, yang mulai paling awal lebih dulu.
 
 Menyusun formulir:
 
@@ -734,7 +734,7 @@ Sesudah formulir dijawab, jenis kabar, waktu mulai, syarat sertifikat, dan perta
 
 Melihat hasil: buka kabarnya lalu pilih tab **Hasil** (berisi jumlah jawaban). Tab **Isian** kembali ke formulir tanpa membuang perubahan yang belum disimpan. **Ringkasan pilihan** di atas tabel menghitung jawaban per opsi (jumlah dan persen) untuk setiap pertanyaan pilihan tunggal, dan untuk pertanyaan skala 1-5 juga rata-ratanya, misalnya "Rata-rata 4,3 dari 5 (27 jawaban)". Pilihan ganda, teks, dan berkas hanya tampil di tabel. Tabel menampilkan jawaban per anggota beserta peran, kelas, dan waktu kirim. **Lihat berkas** membuka berkas jawaban, **Unduh CSV** mengunduh tabelnya (tanpa berkas; jawaban yang seluruhnya angka ditulis berkelompok empat supaya utuh di Excel), dan **Belum mengisi** mendaftar anggota sasaran yang belum menjawab. Bila jawaban sangat banyak, layar memberi tahu bahwa hanya sebagian yang dimuat, dan ringkasan juga hanya menghitung jawaban yang dimuat.
 
-Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup formulirnya. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi. **Hapus** hanya bisa dipakai untuk kabar yang belum punya jawaban; kabar yang sudah dijawab cukup ditarik.
+Menarik dan menghapus: **Tarik** menyembunyikan kabar dari anggota dan menutup formulirnya. Jawaban yang sudah masuk tetap tersimpan, dan kabar bisa diterbitkan lagi. Untuk koreksi penting, tekan **Tarik**, perbaiki isinya, lalu **Terbitkan**: popup dan lonceng muncul lagi, juga untuk yang sudah membacanya. **Hapus** hanya bisa dipakai untuk kabar yang belum punya jawaban; kabar yang sudah dijawab cukup ditarik.
 
 Kabar otomatis: menggeser jadwal (bagian 8.1) menerbitkan kabar info untuk kelas pertemuan itu, tanpa popup. Begitu juga mengubah jam pertemuan yang pernah digeser lewat **Simpan** di langkah **Jadwal**. Kabar ini bertanda "Otomatis dari jadwal" di daftar kabar.
 

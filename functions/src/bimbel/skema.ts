@@ -538,8 +538,11 @@ export const POLA = {
   idKampanye: String.raw`^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
   /** Id kabar tanpa garis bawah (sama dengan id kampanye), supaya id jawaban `{kabarId}_{uid}` tidak ambigu (A-130). */
   idKabar: String.raw`^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
-  /** Butir `bacaanKabar.dikonfirmasi`: `{programId}/{kabarId}` untuk kabar program, `_/{kabarId}` untuk kabar umum. */
-  kunciBacaanKabar: String.raw`^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}$`,
+  /**
+   * Butir `bacaanKabar.dikonfirmasi`: `{programId}/{kabarId}` untuk kabar program, `_/{kabarId}` untuk kabar umum, diikuti
+   * `@{detik terbitPada}` supaya kabar yang diterbitkan ulang diberitahukan lagi (A-217). Kunci lama tanpa `@` tetap sah.
+   */
+  kunciBacaanKabar: String.raw`^(_|[A-Za-z0-9][A-Za-z0-9_-]{0,127})/[A-Za-z0-9][A-Za-z0-9-]{0,59}(@[0-9]{1,12})?$`,
   tanggalWib: String.raw`^\d{4}-\d{2}-\d{2}$`,
   noHp: String.raw`^08\d{7,12}$`,
   /** Nomor WhatsApp profil setelah dinormalkan: `08...`, atau `+<kode negara>...` untuk luar negeri (A-160). */
@@ -1217,7 +1220,10 @@ export interface DokJawaban {
 /** Status baca kabar `bacaanKabar/{uid}`: ditulis klien pemiliknya lewat rules (A-130). */
 export interface DokBacaanKabar {
   terakhirDilihat: Stempel;
-  /** `{programId}/{kabarId}` atau `_/{kabarId}` (kabar umum) yang sudah dikonfirmasi; paling banyak 200, klien membuang yang tertua. */
+  /**
+   * Kabar yang sudah dikonfirmasi: `{programId}/{kabarId}` atau `_/{kabarId}` (kabar umum), diikuti `@{detik terbitPada}`.
+   * Butir lama tanpa `@` berlaku untuk semua terbitan (A-217). Paling banyak 200, klien membuang yang tertua.
+   */
   dikonfirmasi: string[];
   diperbarui: Stempel;
 }
@@ -3247,7 +3253,7 @@ const SPEK_DOKUMEN: Record<NamaDokumen, Pemeriksa> = {
   }),
   bacaanKabar: objek({
     terakhirDilihat: waktu,
-    dikonfirmasi: larik(teks(3, 190, re("kunciBacaanKabar")), 0, BATAS.bacaanDikonfirmasiMaks, true),
+    dikonfirmasi: larik(teks(3, 203, re("kunciBacaanKabar")), 0, BATAS.bacaanDikonfirmasiMaks, true),
     diperbarui: waktu,
   }),
   konsultasiSeminar: objek({

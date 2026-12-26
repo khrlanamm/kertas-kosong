@@ -1039,8 +1039,10 @@ class Pendaftar {
     this.kelas,
     required this.data,
     this.dibuat,
+    this.diputuskanPada,
     this.catatanAdmin = '',
     this.peran = '',
+    this.seminar = false,
     this.sudahHadir = false,
   });
 
@@ -1051,10 +1053,16 @@ class Pendaftar {
   final String? kelas;
   final Pengguna data;
   final DateTime? dibuat;
+
+  /// Waktu statusnya terakhir diputuskan; null pada pendaftaran lama atau yang masih menunggu.
+  final DateTime? diputuskanPada;
   final String catatanAdmin;
 
   /// Teks `peran` pendaftar program bimbel atau seminar apa adanya; kosong bila tidak ada (dibaca peserta, kontrak 4.2).
   final String peran;
+
+  /// Pendaftaran program seminar.
+  final bool seminar;
 
   /// Kehadiran seminar sudah tercatat (`hadir` terisi, hanya ditulis server).
   final bool sudahHadir;
@@ -1071,8 +1079,10 @@ class Pendaftar {
       kelas: kelas == null || kelas.isEmpty ? null : kelas,
       data: Pengguna.dariMap(d.id, {...data, 'email': m['email'], 'peran': 'siswa'}),
       dibuat: _waktu(m['dibuat']),
+      diputuskanPada: _waktu(m['diputuskanPada']),
       catatanAdmin: m['catatanAdmin'] as String? ?? '',
       peran: m['peran'] is String ? m['peran'] as String : '',
+      seminar: m['jenis'] == 'seminar',
       sudahHadir: m['hadir'] is Map,
     );
   }

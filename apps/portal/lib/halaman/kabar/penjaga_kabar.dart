@@ -122,7 +122,7 @@ class _PenjagaKabarState extends ConsumerState<PenjagaKabar> {
     if (!mounted) return;
     // Formulir yang ditutup dengan Nanti, formulir yang baru terkirim (jawabannya belum tentu sudah terbaca), dan info yang
     // baru dikonfirmasi tidak ditampilkan lagi selama sesi ini.
-    ref.read(kabarDitundaProvider.notifier).tunda(butir.kabar.kunciBacaan);
+    ref.read(kabarDitundaProvider.notifier).tunda(butir.kabar.kunciTerbit);
     _jadwalkan();
   }
 

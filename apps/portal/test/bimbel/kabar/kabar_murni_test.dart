@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart' show DocumentSnapshot, Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
+import 'package:portal/data/bimbel/providers_kabar.dart' show konfirmasiKabar;
 import 'package:portal/data/model.dart';
 import 'package:portal/halaman/bimbel/admin/kabar/susunan_kabar.dart';
 import 'package:portal/halaman/kabar/penjaga_kabar.dart' show ruteBolehPopup;
@@ -11,6 +13,7 @@ import 'package:portal/layanan/bimbel/hasil_fungsi.dart';
 import 'package:portal/util/bimbel/kabar.dart';
 import 'package:portal/widget/konten.dart' show Konten;
 
+import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 
 // Logika murni kabar: model dari fixture bersama tes TypeScript (functions/test/fixtures/bimbel/kabar.json, jawaban.json,
@@ -26,8 +29,8 @@ const _snbp = 'formulir SNBP terbit untuk peserta kelas A dan B, pertanyaan bers
 const _libur = 'info draf tanpa sasaran';
 const _jadwal = 'kabar otomatis geser jadwal untuk kelas A';
 
-AnggotaKabar _anggota({String peran = 'peserta', String? kelas = 'A', String programId = idProgramContoh}) =>
-    (programId: programId, peran: peran, kelas: kelas);
+AnggotaKabar _anggota({String peran = 'peserta', String? kelas = 'A', String programId = idProgramContoh, DateTime? sejak, bool? hadirSeminar}) =>
+    (programId: programId, peran: peran, kelas: kelas, sejak: sejak, hadirSeminar: hadirSeminar);
 
 final _sekarang = DateTime.utc(2027, 3, 26, 3);
 
@@ -65,7 +68,16 @@ Kabar _form(String id, {DateTime? mulai, bool popup = true, int jumlahJawaban = 
   jumlahJawaban: jumlahJawaban,
 );
 
-Pendaftar _pendaftar(String programId, {StatusPendaftar status = StatusPendaftar.diterima, String peran = '', String? kelas, DateTime? dibuat}) => Pendaftar(
+Pendaftar _pendaftar(
+  String programId, {
+  StatusPendaftar status = StatusPendaftar.diterima,
+  String peran = '',
+  String? kelas,
+  DateTime? dibuat,
+  DateTime? diputuskanPada,
+  bool seminar = false,
+  bool sudahHadir = false,
+}) => Pendaftar(
   uid: uidPesertaContoh,
   programId: programId,
   email: 'p@contoh.id',
@@ -73,8 +85,27 @@ Pendaftar _pendaftar(String programId, {StatusPendaftar status = StatusPendaftar
   kelas: kelas,
   peran: peran,
   dibuat: dibuat,
+  diputuskanPada: diputuskanPada,
+  seminar: seminar,
+  sudahHadir: sudahHadir,
   data: const Pengguna(uid: uidPesertaContoh, nama: 'Siti Aminah', email: 'p@contoh.id', peran: Peran.siswa),
 );
+
+// ignore: subtype_of_sealed_class
+class _Dok implements DocumentSnapshot<Json> {
+  const _Dok(this._isi);
+
+  final Json _isi;
+
+  @override
+  String get id => uidPesertaContoh;
+
+  @override
+  Json? data() => _isi;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   test('labelStatusKabar: terbit yang belum mulai adalah Terjadwal', () {
@@ -157,8 +188,10 @@ void main() {
       final k = kasusSah('bacaan-kabar').first;
       final b = BacaanKabar.dariMap(k.data);
       expect(b.tertunda, isFalse);
-      expect(b.sudahDikonfirmasi('$idProgramContoh/snbp-2027'), isTrue);
-      expect(b.sudahDikonfirmasi('_/Pengumuman-1'), isTrue);
+      // Butir fixture ditulis tanpa nomor terbitan (sebelum A-217): berlaku untuk terbitan mana pun.
+      expect(b.sudahDikonfirmasi(_fixtureKabar(_snbp)), isTrue);
+      expect(b.sudahDikonfirmasi(_info('Pengumuman-1', terbitPada: DateTime.utc(2027, 3, 26))), isTrue);
+      expect(b.sudahDikonfirmasi(_info('Pengumuman-2')), isFalse);
       final penuh = BacaanKabar.dariMap(kasusSah('bacaan-kabar').firstWhere((x) => x.nama == 'tepat 200 butir').data);
       expect(penuh.dikonfirmasi, hasLength(200));
       final tambah = rapikanDikonfirmasi([...penuh.dikonfirmasi, '_/baru']);
@@ -169,6 +202,100 @@ void main() {
 
     test('rapikanDikonfirmasi: kunci rusak dibuang, duplikat menyisakan yang terakhir', () {
       expect(rapikanDikonfirmasi(['_/a', 'p1/b', 'rusak', '_/a', 'p_1/c', 'x/y_z']), ['p1/b', '_/a', 'p_1/c']);
+      expect(rapikanDikonfirmasi(['_/a@1806019200', '_/a@', 'p1/b@x', 'p1/b']), ['_/a@1806019200', 'p1/b']);
+    });
+  });
+
+  group('kabar yang ditarik lalu diterbitkan lagi (A-217)', () {
+    final awal = _info('popup', mulai: DateTime.utc(2027, 3, 20), terbitPada: DateTime.utc(2027, 3, 20, 1));
+    final ulang = _info('popup', mulai: DateTime.utc(2027, 3, 20), terbitPada: DateTime.utc(2027, 3, 26, 2));
+    KeadaanKabar k(Kabar kabar, BacaanKabar bacaan) =>
+        susunKeadaanKabar(anggota: const [], kabarUmum: [kabar], kabarProgram: const {}, jawaban: const {}, bacaan: bacaan, sekarang: _sekarang);
+    List<String> popup(Kabar kabar, BacaanKabar bacaan, {Set<String> ditunda = const {}}) =>
+        [for (final b in k(kabar, bacaan).antreanPopup(ditunda: ditunda)) b.kabar.id];
+
+    test('kunci memuat detik terbitnya; tanpa waktu terbit tetap kunci lama', () {
+      expect(awal.kunciTerbit, '_/popup@${DateTime.utc(2027, 3, 20, 1).millisecondsSinceEpoch ~/ 1000}');
+      expect(ulang.kunciTerbit, isNot(awal.kunciTerbit));
+      expect(_info('popup').kunciTerbit, '_/popup');
+      expect(rapikanDikonfirmasi([awal.kunciTerbit]), [awal.kunciTerbit]);
+    });
+
+    test('terbitan baru tampil lagi sebagai popup dan dihitung lonceng, sampai dikonfirmasi lagi', () {
+      final sudahBaca = BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 25), dikonfirmasi: [awal.kunciTerbit]);
+      expect(popup(awal, sudahBaca), isEmpty);
+      expect(k(awal, sudahBaca).belumDibaca, 0);
+      expect(popup(ulang, sudahBaca), ['popup']);
+      expect(k(ulang, sudahBaca).belumDibaca, 1);
+      final bacaLagi = BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 25), dikonfirmasi: [ulang.kunciTerbit]);
+      expect(popup(ulang, bacaLagi), isEmpty);
+      expect(k(ulang, bacaLagi).belumDibaca, 0);
+    });
+
+    test('konfirmasi lama tanpa nomor terbitan berlaku untuk semua terbitan', () {
+      final lama = BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 25), dikonfirmasi: [awal.kunciBacaan]);
+      for (final kabar in [awal, ulang]) {
+        expect(popup(kabar, lama), isEmpty);
+        expect(k(kabar, lama).belumDibaca, 0);
+      }
+    });
+
+    test('yang ditunda hanya terbitan yang ditutup: terbitan baru tampil lagi dalam sesi yang sama', () {
+      const kosong = BacaanKabar();
+      expect(popup(awal, kosong, ditunda: {awal.kunciTerbit}), isEmpty);
+      expect(popup(ulang, kosong, ditunda: {awal.kunciTerbit}), ['popup']);
+    });
+
+    test('konfirmasi terbitan baru menggantikan yang lama, jadi satu kabar memakai satu butir', () async {
+      final repo = FakeRepoBimbel();
+      addTearDown(repo.tutup);
+      final bacaan = BacaanKabar(terakhirDilihat: DateTime.utc(2027, 3, 25), dikonfirmasi: ['_/lain', awal.kunciTerbit, '_/popup-2@1806019200']);
+      await konfirmasiKabar(repo, uidPesertaContoh, bacaan, ulang);
+      expect(repo.bacaanDitulis.single.dikonfirmasi, ['_/lain', '_/popup-2@1806019200', ulang.kunciTerbit]);
+      expect(repo.bacaanDitulis.single.terakhirDilihat, DateTime.utc(2027, 3, 25));
+    });
+  });
+
+  group('kabar yang terbit sebelum orangnya diterima (A-217)', () {
+    final terbit = DateTime.utc(2027, 3, 20);
+    final dilihat = DateTime.utc(2027, 3, 21);
+    final diterima = DateTime.utc(2027, 3, 22);
+    final kabar = _info('kelas', mulai: terbit, terbitPada: terbit, popup: false, programId: idProgramContoh);
+    int baru(DateTime terakhirDilihat, {DateTime? sejak}) => susunKeadaanKabar(
+      anggota: [_anggota(sejak: sejak)],
+      kabarUmum: const [],
+      kabarProgram: {
+        idProgramContoh: [kabar],
+      },
+      jawaban: const {},
+      bacaan: BacaanKabar(terakhirDilihat: terakhirDilihat),
+      sekarang: _sekarang,
+    ).belumDibaca;
+
+    test('dihitung baru sampai halaman Kabar dibuka sesudah diterima', () {
+      expect(baru(dilihat, sejak: diterima), 1);
+      expect(baru(diterima.add(const Duration(hours: 1)), sejak: diterima), 0);
+      expect(baru(dilihat, sejak: DateTime.utc(2027, 3, 1)), 0, reason: 'sudah anggota saat halaman Kabar dibuka');
+      expect(baru(dilihat), 0, reason: 'waktu diterimanya tidak diketahui');
+    });
+
+    test('kabar umum tidak terpengaruh waktu diterima', () {
+      final keadaan = susunKeadaanKabar(
+        anggota: [_anggota(sejak: diterima)],
+        kabarUmum: [_info('umum', mulai: terbit, terbitPada: terbit, popup: false)],
+        kabarProgram: const {},
+        jawaban: const {},
+        bacaan: BacaanKabar(terakhirDilihat: dilihat),
+        sekarang: _sekarang,
+      );
+      expect(keadaan.belumDibaca, 0);
+    });
+
+    test('halaman Kabar yang kosong tidak menulis terakhirDilihat', () {
+      KeadaanKabar k(List<Kabar> umum) =>
+          susunKeadaanKabar(anggota: const [], kabarUmum: umum, kabarProgram: const {}, jawaban: const {}, bacaan: null, sekarang: _sekarang);
+      expect(k(const []).perluDitandai, isFalse);
+      expect(k([_info('u')]).perluDitandai, isTrue);
     });
   });
 
@@ -203,17 +330,32 @@ void main() {
 
     test('anggotaKabarDari: hanya diterima, peran kosong dibaca peserta, kelas hanya untuk peserta, terbaru dulu, satu per program', () {
       final daftar = [
-        _pendaftar('p-lama', kelas: 'A', dibuat: DateTime.utc(2026, 1, 1)),
+        _pendaftar('p-lama', kelas: 'A', dibuat: DateTime.utc(2026, 1, 1), diputuskanPada: DateTime.utc(2026, 1, 5)),
         _pendaftar('p-baru', peran: 'tentor', kelas: 'B', dibuat: DateTime.utc(2027, 1, 1)),
         _pendaftar('p-tunggu', status: StatusPendaftar.menunggu, dibuat: DateTime.utc(2027, 2, 1)),
         _pendaftar('p-rusak', peran: 'admin', dibuat: DateTime.utc(2027, 2, 1)),
         _pendaftar('p-lama', peran: 'fasilitator', dibuat: DateTime.utc(2025, 1, 1)),
       ];
       expect(anggotaKabarDari(daftar), [
-        (programId: 'p-baru', peran: 'tentor', kelas: null),
-        (programId: 'p-lama', peran: 'peserta', kelas: 'A'),
+        (programId: 'p-baru', peran: 'tentor', kelas: null, sejak: DateTime.utc(2027, 1, 1), hadirSeminar: null),
+        (programId: 'p-lama', peran: 'peserta', kelas: 'A', sejak: DateTime.utc(2026, 1, 5), hadirSeminar: null),
       ]);
       expect(anggotaKabarDari(daftar, maks: 1), hasLength(1));
+    });
+
+    test('Pendaftar.dariDok: waktu diputuskan dan jenis programnya terbaca; dokumen lama tanpa keduanya tetap terbaca (A-217)', () {
+      final waktu = DateTime.utc(2027, 1, 5);
+      final p = Pendaftar.dariDok(_Dok({'programId': 's1', 'status': 'diterima', 'jenis': 'seminar', 'diputuskanPada': Timestamp.fromDate(waktu)}));
+      expect(p.seminar, isTrue);
+      expect(p.diputuskanPada!.isAtSameMomentAs(waktu), isTrue);
+      final lama = Pendaftar.dariDok(_Dok({'programId': 'p1', 'status': 'diterima'}));
+      expect((lama.seminar, lama.diputuskanPada), (false, null));
+    });
+
+    test('anggotaKabarDari: seminar membawa catatan hadirnya (A-217)', () {
+      final waktu = DateTime.utc(2027, 1, 1);
+      expect(anggotaKabarDari([_pendaftar('s1', seminar: true, dibuat: waktu)]).single.hadirSeminar, isFalse);
+      expect(anggotaKabarDari([_pendaftar('s1', seminar: true, sudahHadir: true, dibuat: waktu)]).single.hadirSeminar, isTrue);
     });
 
     test('kabarTampil: terbit, sudah mulai, program dan sasaran cocok', () {

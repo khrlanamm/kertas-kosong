@@ -458,6 +458,7 @@ Langkah:
 7. Admin membuka kabar "Pendataan SNBP": mencoba menghapus pertanyaan lama, menambah pertanyaan teks baru, lalu tab **Hasil**, **Lihat berkas**, dan **Unduh CSV**.
 8. Peserta kelas A membuka `/kabar` dan menekan **Ubah jawaban**, mengganti kampus tanpa mengganti berkas, lalu mengirim.
 9. Admin menekan **Tarik** pada formulir, lalu membuat kabar umum di menu **Kabar** dan menerbitkannya.
+10. Admin membuka "Libur akhir pekan", menekan **Tarik**, mengubah satu kalimat di isinya, lalu menekan **Terbitkan**. Peserta kelas A membuka portal lagi.
 
 Hasil yang diharapkan:
 
@@ -468,6 +469,7 @@ Hasil yang diharapkan:
 - Langkah 7: tombol hapus pertanyaan lama mati, **Hapus** kabar mati, dan pertanyaan baru tidak bisa wajib. Hasil memuat jawaban peserta kelas A, berkas PDF terbuka, CSV berisi satu baris per jawaban, dan daftar **Belum mengisi** memuat peserta kelas A lain.
 - Langkah 8: jawaban lama terisi, berkas lama tetap tersimpan, dan hasil admin menampilkan kampus baru.
 - Langkah 9: formulir hilang dari `/kabar` anggota tetapi jawaban tetap ada di hasil admin. Kabar umum tampil untuk semua akun berprofil, termasuk yang bukan anggota program.
+- Langkah 10: popup "Libur akhir pekan" muncul sekali lagi dengan isi yang baru, walau peserta itu sudah pernah menekan **Mengerti**, dan lonceng menghitungnya lagi.
 
 Centang:
 
@@ -479,6 +481,7 @@ Centang:
 - [ ] Hasil, berkas, dan CSV benar
 - [ ] Ubah jawaban mempertahankan berkas lama
 - [ ] Tarik dan kabar umum
+- [ ] Kabar yang diterbitkan lagi sampai ke yang sudah membacanya
 
 ### S15. Sertifikat dan verifikasi QR tanpa login
 

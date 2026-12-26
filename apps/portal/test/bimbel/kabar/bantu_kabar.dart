@@ -32,8 +32,8 @@ const FormulirKabar formulirKabarContoh = FormulirKabar(
   ],
 );
 
-/// Kabar info terbit. [programId] null = kabar umum.
-Kabar infoKabar(String id, {DateTime? mulai, bool popup = true, String? programId}) => Kabar(
+/// Kabar info terbit. [programId] null = kabar umum; [terbitPada] bawaannya [mulai].
+Kabar infoKabar(String id, {DateTime? mulai, DateTime? terbitPada, bool popup = true, String? programId}) => Kabar(
   id: id,
   programId: programId,
   judul: 'Info $id',
@@ -41,11 +41,11 @@ Kabar infoKabar(String id, {DateTime? mulai, bool popup = true, String? programI
   popup: popup,
   mulai: mulai ?? DateTime.utc(2027, 3, 25),
   status: StatusKabar.terbit,
-  terbitPada: mulai ?? DateTime.utc(2027, 3, 25),
+  terbitPada: terbitPada ?? mulai ?? DateTime.utc(2027, 3, 25),
 );
 
 /// Kabar formulir terbit di program contoh.
-Kabar formulirKabar(String id, {DateTime? mulai, bool popup = true, int jumlahJawaban = 0}) => Kabar(
+Kabar formulirKabar(String id, {DateTime? mulai, DateTime? terbitPada, bool popup = true, int jumlahJawaban = 0}) => Kabar(
   id: id,
   programId: idProgramContoh,
   judul: 'Formulir $id',
@@ -56,6 +56,7 @@ Kabar formulirKabar(String id, {DateTime? mulai, bool popup = true, int jumlahJa
   status: StatusKabar.terbit,
   formulir: formulirKabarContoh,
   jumlahJawaban: jumlahJawaban,
+  terbitPada: terbitPada,
 );
 
 /// Jawaban milik peserta contoh untuk kabar [kabarId].

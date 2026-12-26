@@ -31,8 +31,9 @@ const String pesanSatuPilihanKabar = 'Pertanyaan ini hanya boleh dijawab satu pi
 // ---------------------------------------------------------------------------------------------
 // Anggota dan sasaran
 
-/// Keanggotaan diterima akun ini di satu program: peran efektif dan kelas (kelas hanya untuk peserta).
-typedef AnggotaKabar = ({String programId, String peran, String? kelas});
+/// Keanggotaan diterima akun ini di satu program: peran efektif dan kelas (kelas hanya untuk peserta). `sejak` = waktu diterima
+/// (waktu daftar bila tidak tercatat). `hadirSeminar` = kehadirannya di seminar sudah tercatat; null di program bimbel.
+typedef AnggotaKabar = ({String programId, String peran, String? kelas, DateTime? sejak, bool? hadirSeminar});
 
 /// Peran efektif dari teks peran pendaftar: kosong dibaca peserta, nilai tak dikenal null (sama dengan `peranPendaftar`).
 String? peranEfektif(String peran) {
@@ -61,7 +62,13 @@ List<AnggotaKabar> anggotaKabarDari(List<Pendaftar> daftar, {int maks = 10}) {
     if (hasil.length >= maks) break;
     if (!terlihat.add(p.programId)) continue;
     final peran = peranEfektif(p.peran)!;
-    hasil.add((programId: p.programId, peran: peran, kelas: peran == Kontrak.peranPeserta ? p.kelas : null));
+    hasil.add((
+      programId: p.programId,
+      peran: peran,
+      kelas: peran == Kontrak.peranPeserta ? p.kelas : null,
+      sejak: p.diputuskanPada ?? p.dibuat,
+      hadirSeminar: p.seminar ? p.sudahHadir : null,
+    ));
   }
   return hasil;
 }
@@ -124,21 +131,22 @@ class ButirKabar {
 }
 
 /// Kabar baru (dihitung lonceng): masih dalam jendela waktunya, formulir belum diisi, popup info belum dikonfirmasi, dan
-/// terbit atau mulai setelah `terakhirDilihat`. Tanpa dokumen bacaan semua kabar dihitung; selama `terakhirDilihat` masih
-/// menunggu waktu server (baru saja ditandai) tidak ada yang dihitung. Pesan penerimaan (A-183) terus dihitung selama belum
-/// dijawab, walau halaman Kabar sudah dibuka; [penerimaanTetap] false mengabaikan aturan itu (dipakai untuk memutuskan
-/// perlu-tidaknya menulis `terakhirDilihat`, supaya pesan yang belum dijawab tidak memicu tulisan berulang).
+/// terbit, mulai, atau (kabar program) orangnya baru diterima setelah `terakhirDilihat`. Tanpa dokumen bacaan semua kabar
+/// dihitung; selama `terakhirDilihat` masih menunggu waktu server (baru saja ditandai) tidak ada yang dihitung. Pesan
+/// penerimaan (A-183) terus dihitung selama belum dijawab, walau halaman Kabar sudah dibuka; [penerimaanTetap] false
+/// mengabaikan aturan itu (dipakai untuk memutuskan perlu-tidaknya menulis `terakhirDilihat`, supaya pesan yang belum dijawab
+/// tidak memicu tulisan berulang).
 bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang, {bool penerimaanTetap = true}) {
   final k = b.kabar;
   if (!dalamJendelaKabar(k, sekarang)) return false;
   if (k.jenis == JenisKabar.formulir && b.sudahDiisi) return false;
   if (penerimaanTetap && k.penerimaan && k.berformulir) return true;
   if (bacaan == null) return true;
-  if (bacaan.sudahDikonfirmasi(k.kunciBacaan)) return false;
+  if (bacaan.sudahDikonfirmasi(k)) return false;
   final dilihat = bacaan.terakhirDilihat;
   if (dilihat == null) return false;
-  final w = waktuBaruKabar(k);
-  return w != null && w.isAfter(dilihat);
+  bool sesudahDilihat(DateTime? w) => w != null && w.isAfter(dilihat);
+  return sesudahDilihat(waktuBaruKabar(k)) || sesudahDilihat(b.anggota?.sejak);
 }
 
 /// Popup yang masih perlu tampil, menurut waktu mulai (paling awal dulu): popup dalam jendela waktunya yang tidak ditunda
@@ -147,9 +155,9 @@ bool kabarBaru(ButirKabar b, BacaanKabar? bacaan, DateTime sekarang, {bool pener
 List<ButirKabar> antreanPopupKabar(List<ButirKabar> butir, BacaanKabar? bacaan, DateTime sekarang, {Set<String> ditunda = const {}}) {
   bool perlu(ButirKabar b) {
     final k = b.kabar;
-    if (!k.popup || !dalamJendelaKabar(k, sekarang) || ditunda.contains(k.kunciBacaan)) return false;
+    if (!k.popup || !dalamJendelaKabar(k, sekarang) || ditunda.contains(k.kunciTerbit)) return false;
     if (k.jenis == JenisKabar.formulir) return formulirTerbuka(k, sekarang) && !b.sudahDiisi;
-    return !(bacaan?.sudahDikonfirmasi(k.kunciBacaan) ?? false);
+    return !(bacaan?.sudahDikonfirmasi(k) ?? false);
   }
 
   final hasil = [for (final b in butir) if (perlu(b)) b];
@@ -175,11 +183,11 @@ class KeadaanKabar {
 
   int get belumDibaca => butir.where(baru).length;
 
-  /// Membuka halaman Kabar perlu menulis `terakhirDilihat`: dokumen belum ada, atau ada kabar baru dan tanda sebelumnya
-  /// sudah tersimpan.
+  /// Membuka halaman Kabar perlu menulis `terakhirDilihat`: dokumen belum ada dan ada kabar yang terlihat, atau ada kabar baru
+  /// dan tanda sebelumnya sudah tersimpan.
   bool get perluDitandai {
     final b = bacaan;
-    if (b == null) return true;
+    if (b == null) return butir.isNotEmpty;
     return !b.tertunda && butir.any((x) => kabarBaru(x, bacaan, sekarang, penerimaanTetap: false));
   }
 

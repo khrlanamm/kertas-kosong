@@ -160,6 +160,16 @@ describe("id dan jalur", () => {
     for (const x of ["prog-1/snbp-2027", "_/Pengumuman-1", "prog_uji/a"]) assert.ok(re.test(x), x);
     for (const x of ["snbp-2027", "/a", "_/", "prog-1/a_b", "prog-1/a/b", "__/a"]) assert.ok(!re.test(x), x);
   });
+
+  test("kunci bacaanKabar bernomor terbitan: detik terbit sesudah @, dan kunci lama tanpa @ tetap sah (A-217)", () => {
+    const re = new RegExp(S.POLA.kunciBacaanKabar);
+    for (const x of ["_/a@1767225600", "prog-1/snbp-2027@1767225600", "prog-1/snbp-2027"]) assert.ok(re.test(x), x);
+    for (const x of ["_/a@", "_/a@x", "_/a@-1", "_/a@1.5", "_/a@1@2", "@1767225600", "_/a@1767225600000"]) assert.ok(!re.test(x), x);
+    // Kunci terpanjang yang bisa dibuat (id program 128, id kabar 60, 12 angka) masih diterima dokumennya.
+    const terpanjang = `${"p".repeat(128)}/${"k".repeat(60)}@${"9".repeat(12)}`;
+    const dok = { terakhirDilihat: waktu(MULAI), dikonfirmasi: [terpanjang, "_/a"], diperbarui: waktu(MULAI) };
+    assert.deepEqual(S.periksaBentukDokumen("bacaanKabar", dok, "uid-1"), []);
+  });
 });
 
 describe("anggota dan sasaran", () => {
