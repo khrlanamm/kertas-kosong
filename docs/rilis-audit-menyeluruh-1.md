@@ -1,4 +1,4 @@
-# Rilis: perbaikan audit menyeluruh portal, tahap 2 (tanggal diisi saat rilis)
+# Rilis: perbaikan audit menyeluruh portal, tahap 2 (26 Desember 2026)
 
 - Isi: amandemen A-190 sampai A-198, A-206 sampai A-215, dan A-219 sampai A-225 di [program-bimbel.md](program-bimbel.md). Tahap pertama audit ini adalah [perbaikan absen seminar lewat QR](rilis-absen-qr-seminar.md), yang tayang 25 Desember 2026.
 - Commit dan tag: diisi saat rilis.
@@ -6,7 +6,7 @@
 - Yang ikut naik: semua fungsi, `firestore.rules`, `storage.rules`, portal, dan beberapa kalimat di halaman `/privasi` website. Tidak ada fungsi baru, indeks baru, atau migrasi data.
 - Urutan yang harus dijaga: fungsi lebih dulu, satu per satu karena kuota CPU. Sesudah itu rules Firestore, rules Storage, dan portal dalam satu perintah. Website paling akhir. Perintahnya ada di [rilis-bimbel.md](rilis-bimbel.md) bagian 4. Kerjakan saat tidak ada tryout yang sedang berlangsung.
 - Tenggat: rilis dan pemeriksaannya selesai sebelum pendaftaran peserta dibuka, 31 Desember 2026 pukul 00.00 WIB.
-- Hasil tes: diisi saat rilis.
+- Hasil tes (commit `d60de9a`, 26 Desember 2026): unit functions 3.158 lulus, kontrak Dart sama, `flutter analyze` bersih, tes portal 5.893 lulus, tes rules 4.544 lulus, dan semua tes alur emulator lulus. Uji mutasi rules lulus seluruhnya. Hasil build lolos pemindai kompilasi. Tujuh penguji memainkan pendaftaran, akun, hari kelas, hari seminar, editor program, Pendaftar, Pengguna, kabar, sertifikat, hadiah poin, dan tryout di Chrome tanpa layar terhadap emulator, tanpa masalah yang menahan rilis.
 - Panduan: [panduan admin](panduan-admin-bimbel.md), [portal.md](portal.md), dan [rencana uji Desember](uji-coba-desember.md) sudah mengikuti rilis ini.
 
 ## Yang berubah
@@ -105,6 +105,8 @@ Bagian ini hanya memuat perubahan yang paling terasa. Rincian dan alasannya ada 
   - **Disetujui pada** di bagian profil hanya tampil untuk persetujuan yang diberikan sesudah rilis ini.
 - Layar ponsel yang mati sendiri selama tryout bisa ikut dicatat sebagai pindah tab. Karena itu, biarkan **Kumpulkan otomatis setelah** di pengaturan tryout pada **Hanya dicatat**, dan minta peserta mengatur layar ponselnya supaya tidak cepat mati.
 - Bila koneksi putus lama tepat saat waktu subtes habis, jawaban subtes berikutnya bisa terlambat terkirim.
+- Peserta yang keluar dari pengerjaan lewat **Tinggalkan** belum melihat jam berakhirnya di kartu subtes sampai halamannya dimuat ulang. **Lanjutkan**, jawaban, dan batas waktunya tetap benar.
+- Anggota program yang sudah selesai masih membaca "Tunggu fasilitator membukanya" di halaman Absen.
 - Bila jawaban server hilang saat menyimpan **Penempatan**, geser jadwal, atau koreksi poin, simpanannya mungkin sudah masuk. Muat ulang halaman dan periksa hasilnya sebelum mengulang. Lakukan hal yang sama bila editor program menulis "ternyata sudah tersimpan".
 - Dua admin yang menyimpan catatan pendaftar pada detik yang sama masih bisa saling menimpa. Bila dua admin mengubah hadiah orang yang sama, yang berlaku simpanan terakhir.
 - Menu **Pengguna** membaca pendaftaran satu kali saat dibuka. Buka menu lain lalu kembali supaya pendaftaran terbaru ikut tampil dan ikut diekspor.
@@ -112,7 +114,7 @@ Bagian ini hanya memuat perubahan yang paling terasa. Rincian dan alasannya ada 
 - Bila kelas seorang peserta dikosongkan sesudah ia hadir, **Simpan bonus** yang memuat bonusnya gagal dengan "Peserta ini belum dibagi ke kelas." tanpa menyebut namanya. Minta admin mengisi kelasnya lagi.
 - Kolom Cara hadir di CSV kehadiran kelas menulis "Kode" juga untuk yang memindai QR.
 - Draf formulir pendaftaran terhapus saat **Keluar** ditekan, tanpa pertanyaan lebih dulu. Safari di iPhone tidak bertanya sebelum tab ditutup.
-- Belum dicoba di ponsel dan proyektor sungguhan (diperbarui saat rilis).
+- Belum dicoba di ponsel dan proyektor sungguhan, mode layar penuh, dan pembaca layar.
 
 ## Pemeriksaan sesudah deploy
 
