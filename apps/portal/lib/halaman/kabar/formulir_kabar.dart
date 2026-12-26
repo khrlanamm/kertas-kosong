@@ -164,25 +164,61 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   /// Ada isian yang diubah sejak dialog dibuka; menutup dialog perlu konfirmasi supaya jawaban tidak hilang karena salah ketuk.
   bool _kotor = false;
 
-  Kabar get _kabar => widget.butir.kabar;
+  /// Kabar yang tampil: mengikuti perubahan panitia selagi dialog terbuka ([_ikuti]), karena server memeriksa formulir terbaru.
+  late ButirKabar _butir;
+
+  /// Pertanyaannya berubah selagi dialog terbuka.
+  bool _diubahPanitia = false;
+
+  /// Kabarnya tidak terlihat lagi: ditarik, dihapus, atau orangnya keluar dari sasaran.
+  bool _ditarik = false;
+
+  Kabar get _kabar => _butir.kabar;
   FormulirKabar get _formulir => _kabar.formulir ?? const FormulirKabar();
 
   @override
   void initState() {
     super.initState();
-    final lama = widget.butir.jawaban?.isian ?? const <String, IsianKabar>{};
+    _terapkan(widget.butir);
+  }
+
+  /// Pakai pertanyaan [butir]. Isian yang masih cocok tetap ada; yang belum pernah tampil diisi dari jawaban tersimpan.
+  void _terapkan(ButirKabar butir) {
+    _butir = butir;
+    final tersimpan = butir.jawaban?.isian ?? const <String, IsianKabar>{};
+    _berkasTersimpan.clear();
     for (final p in _formulir.pertanyaan) {
-      final isian = lama[p.id];
+      final isian = tersimpan[p.id];
       switch (p.jenis) {
         case JenisPertanyaan.teks:
-          _teks[p.id] = TextEditingController(text: isian?.teks ?? '');
+          _teks.putIfAbsent(p.id, () => TextEditingController(text: isian?.teks ?? ''));
         case JenisPertanyaan.pilihan:
-          _pilihan[p.id] = [...?isian?.pilihan];
+          final opsi = {for (final o in p.opsi) o.id};
+          final dipilih = (_pilihan[p.id] ?? isian?.pilihan ?? const <String>[]).where(opsi.contains);
+          _pilihan[p.id] = [...p.banyak ? dipilih : dipilih.take(1)];
         case JenisPertanyaan.berkas:
-          final tersimpan = isian?.berkas;
-          if (tersimpan != null) _berkasTersimpan[p.id] = tersimpan;
+          if (isian?.berkas case final berkas?) _berkasTersimpan[p.id] = berkas;
       }
     }
+    final jenis = {for (final p in _formulir.pertanyaan) p.id: p.jenis};
+    _pilihan.removeWhere((id, _) => jenis[id] != JenisPertanyaan.pilihan);
+    for (final perBerkas in [_berkasBaru, _galatBerkas, _catatanBerkas]) {
+      perBerkas.removeWhere((id, _) => jenis[id] != JenisPertanyaan.berkas);
+    }
+  }
+
+  /// Ikuti [keadaan] kabar terbaru; null (sedang dimuat atau gagal) diabaikan. Isian di layar tidak pernah dibuang.
+  void _ikuti(KeadaanKabar? keadaan) {
+    if (keadaan == null) return;
+    final baru = keadaan.butir.where((b) => b.kabar.kunciBacaan == _kabar.kunciBacaan).firstOrNull;
+    _ditarik = baru == null;
+    if (baru == null) return;
+    final berubah = !formulirSama(baru.kabar.formulir, _kabar.formulir);
+    _terapkan(baru);
+    if (!berubah) return;
+    _diubahPanitia = true;
+    _galatKirim = null;
+    if (_dicoba) _galat = galatIsianKabar(_formulir, teks: _isiTeks, pilihan: _pilihan, berkasAda: _berkasAda);
   }
 
   @override
@@ -298,13 +334,15 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
       if (!mounted) return;
       tampilkanPesan(
         context,
-        _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (widget.butir.sudahDiisi ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
+        _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (_butir.sudahDiisi ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
       );
       tutupIsian(HasilFormulirKabar.terkirim);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _sibuk = false;
+        // Perubahan selama pengiriman ditahan sampai di sini; bisa jadi itu sebab penolakannya.
+        _ikuti(ref.read(keadaanKabarProvider).value);
         _galatKirim = GalatBimbel.dari(e).pesan;
       });
     }
@@ -320,8 +358,11 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(keadaanKabarProvider, (_, baru) {
+      if (mounted && !_sibuk) setState(() => _ikuti(baru.value));
+    });
     final k = _kabar;
-    final terbuka = formulirTerbuka(k, ref.watch(menitKabarProvider));
+    final terbuka = !_ditarik && formulirTerbuka(k, ref.watch(menitKabarProvider));
     final tampil = pertanyaanTampil(_formulir, _pilihan);
     final adaWajib = _formulir.pertanyaan.any((p) => p.wajib && tampil.contains(p.id));
     final tema = Theme.of(context).textTheme;
@@ -347,7 +388,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
                 padding: const EdgeInsets.only(bottom: Jarak.s3),
                 child: Text('Dibuka sampai ${formatTanggalJam(sampai)}.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
               ),
-            if (widget.butir.sudahDiisi)
+            if (_butir.sudahDiisi)
               Padding(
                 padding: const EdgeInsets.only(bottom: Jarak.s3),
                 child: Spanduk(
@@ -361,6 +402,11 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
               const Padding(
                 padding: EdgeInsets.only(bottom: Jarak.s3),
                 child: Spanduk(nada: Nada.peringatan, pesan: 'Formulir ini sudah ditutup.'),
+              ),
+            if (_diubahPanitia)
+              const Padding(
+                padding: EdgeInsets.only(bottom: Jarak.s3),
+                child: Spanduk(nada: Nada.info, pesan: 'Panitia baru saja mengubah formulir ini. Periksa lagi jawabanmu.', umumkan: true),
               ),
             if (adaWajib) Text('Tanda * berarti wajib diisi.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
             for (final p in _formulir.pertanyaan)
@@ -386,11 +432,11 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         if (_formulir.konfirmasiSaja)
           FilledButton(
             key: const ValueKey('konfirmasi-kabar'),
-            onPressed: _sibuk || !terbuka || widget.butir.sudahDiisi ? null : _kirim,
+            onPressed: _sibuk || !terbuka || _butir.sudahDiisi ? null : _kirim,
             child: Text(
               _sibuk
                   ? 'Mengirim'
-                  : widget.butir.sudahDiisi
+                  : _butir.sudahDiisi
                   ? 'Sudah dikonfirmasi'
                   : (_formulir.labelKonfirmasi.isEmpty ? 'Konfirmasi' : _formulir.labelKonfirmasi),
             ),
@@ -398,7 +444,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         else
           FilledButton(
             onPressed: _sibuk || !terbuka || _diproses.isNotEmpty ? null : _kirim,
-            child: Text(_sibuk ? 'Mengirim' : (widget.butir.sudahDiisi ? 'Simpan perubahan' : 'Kirim jawaban')),
+            child: Text(_sibuk ? 'Mengirim' : (_butir.sudahDiisi ? 'Simpan perubahan' : 'Kirim jawaban')),
           ),
       ],
     );

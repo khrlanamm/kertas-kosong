@@ -520,11 +520,16 @@ List<String> galatPerubahanTerkunci(
   return g;
 }
 
+/// Pertanyaan dan label konfirmasi [a] dan [b] sama menurut yang disimpan server.
+bool formulirSama(FormulirKabar? a, FormulirKabar? b) {
+  String? isi(FormulirKabar? f) => f == null ? null : jsonEncode({...f.keMapSimpan(), 'labelKonfirmasi': f.labelKonfirmasi.trim()});
+  return isi(a) == isi(b);
+}
+
 /// Isi [a] dan [b] sama menurut yang disimpan server: judul, isi, jenis, popup, waktu, sasaran, dan formulirnya. Status, jumlah
 /// jawaban, dan stempel waktu tidak dibandingkan, jadi Terbitkan, Tarik, dan jawaban baru bukan perubahan isi.
 bool isiKabarSama(Kabar? a, Kabar? b) {
   if (a == null || b == null) return a == null && b == null;
-  String? formulir(FormulirKabar? f) => f == null ? null : jsonEncode({...f.keMapSimpan(), 'labelKonfirmasi': f.labelKonfirmasi.trim()});
   return a.judul.trim() == b.judul.trim() &&
       normalTeksPanjang(a.isi) == normalTeksPanjang(b.isi) &&
       a.jenis == b.jenis &&
@@ -533,7 +538,7 @@ bool isiKabarSama(Kabar? a, Kabar? b) {
       keMs(a.sampai) == keMs(b.sampai) &&
       setEquals(a.sasaran.peran.toSet(), b.sasaran.peran.toSet()) &&
       setEquals(a.sasaran.kelas.toSet(), b.sasaran.kelas.toSet()) &&
-      formulir(a.formulir) == formulir(b.formulir);
+      formulirSama(a.formulir, b.formulir);
 }
 
 /// Teks dari orang lain sebagai isi Markdown: tampil persis seperti diketik. Kurung biasa dan `[` TIDAK diberi garis miring
