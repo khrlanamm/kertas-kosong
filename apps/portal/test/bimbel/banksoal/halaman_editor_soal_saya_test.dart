@@ -440,6 +440,50 @@ void main() {
       });
     }
 
+    testWidgets('sesudah Simpan draf, catatan panitia tetap terbaca di draf; tidak di soal yang sudah diajukan lagi (A-228)', (tester) async {
+      SoalBank bercatatan(StatusBank status) => butirLengkap('s8', status, timpa: {'catatanAdmin': 'Pembahasan kurang lengkap.'});
+      await _pasang(tester, 's8', soal: [bercatatan(StatusBank.draf)]);
+      expect(find.text('Pembahasan kurang lengkap.'), findsOneWidget);
+      await _pasang(tester, 's8', soal: [bercatatan(StatusBank.diajukan)]);
+      expect(find.text('Pembahasan kurang lengkap.'), findsNothing);
+      await _pasang(tester, 's1', soal: [_draf()]);
+      expect(find.text('Catatan dari panitia'), findsNothing);
+    });
+
+    testWidgets('ajukan tanpa pembahasan: akibatnya disebut, dan tetap bisa diajukan (A-228)', (tester) async {
+      const kalimat = 'Pembahasan belum diisi, jadi peserta tidak akan melihat penjelasan soal ini.';
+      final h = await _pasang(tester, 's9', soal: [butirLengkap('s9', StatusBank.draf, timpa: {'pembahasan': ''})]);
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.textContaining(kalimat), findsOneWidget);
+      await tester.tap(tombolBank('Ajukan').last);
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.payload['status'], 'diajukan');
+
+      await _pasang(tester, 's9', soal: [butirLengkap('s9', StatusBank.draf)]);
+      await ketuk(tester, tombolBank('Ajukan'));
+      expect(find.text('Ajukan soal ini?'), findsOneWidget);
+      expect(find.textContaining(kalimat), findsNothing);
+    });
+
+    testWidgets('tentor tanpa mapel di slot: alasannya bukan program selesai (A-228)', (tester) async {
+      final tanpaMapel = Keanggotaan(
+        uid: uidTentorContoh,
+        programId: idProgramContoh,
+        peran: PeranProgram.tentor,
+        status: StatusPendaftar.diterima,
+        nama: 'Budi Contoh',
+      );
+      await _pasang(tester, 's1', soal: [_draf()], anggota: tanpaMapel);
+      expect(find.text('Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk mengubah soal ini.'), findsOneWidget);
+      expect(find.textContaining('Program sudah selesai'), findsNothing);
+      expect(tombolBank('Simpan draf'), findsNothing);
+      await _pasang(tester, 'baru', soal: const [], anggota: tanpaMapel);
+      expect(find.text('Kamu belum punya mapel di slot mana pun. Hubungi panitia untuk menulis soal.'), findsOneWidget);
+      final diajukan = _diajukan();
+      await _pasang(tester, diajukan.id, soal: [diajukan], anggota: tanpaMapel);
+      expect(find.text('Soal ini sedang diperiksa panitia dan tidak bisa diubah dulu.'), findsOneWidget);
+    });
+
     testWidgets('program selesai membekukan draf juga', (tester) async {
       await _pasang(tester, 's1', soal: [_draf()], programContohNama: 'tampilNama lengkap dan rekaman diturunkan');
       expect(find.text('Program sudah selesai, jadi soal ini tidak bisa diubah lagi.'), findsOneWidget);
@@ -487,6 +531,120 @@ void main() {
       final k = h.tulis.tulisan.last.payload['kunci'] as Map;
       expect(k.keys.toSet(), {'jawaban', 'numerik', 'toleransi'});
       expect(h.tulis.tulisan.last.payload['opsi'], isEmpty);
+    });
+  });
+
+  group('soal berubah di tempat lain selagi halamannya terbuka (A-228)', () {
+    const spanduk = 'Soal ini diubah di tempat lain sesudah kamu membukanya.';
+    SoalBank soal(StatusBank status, String teks, {String catatan = '', Map<String, Object?> timpa = const {}}) =>
+        butirLengkap('k1', status, teks: teks, timpa: {'catatanAdmin': catatan, ...timpa});
+    Finder kolom(String label) => find.widgetWithText(TextField, label);
+    String isi(WidgetTester tester, String label) => tester.widget<TextField>(kolom(label).first).controller!.text;
+    bool aktif(WidgetTester tester, String teks) => tester.widget<ButtonStyleButton>(tombolBank(teks)).onPressed != null;
+    Future<void> datang(WidgetTester tester, HasilPasang h, SoalBank baru) async {
+      h.repo.isiBankSoalSaya(uidTentorContoh, [baru]);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('dibetulkan panitia selagi diperiksa: tampilan dan formulirnya ikut, dan yang diajukan lagi isi terbaru', (tester) async {
+      final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.diajukan, 'Teks lama')]);
+      await datang(tester, h, soal(StatusBank.diajukan, 'Teks dibetulkan'));
+      expect(find.text('Teks dibetulkan'), findsOneWidget);
+      expect(find.text('Teks lama'), findsNothing);
+      await datang(tester, h, soal(StatusBank.perluRevisi, 'Teks dibetulkan', catatan: 'Tambah pilihan.'));
+      expect(isi(tester, 'Pertanyaan'), 'Teks dibetulkan');
+      expect(find.text(spanduk), findsNothing);
+      await isiKolom(tester, 'Pembahasan', 'Pembahasan baru');
+      await ketuk(tester, tombolBank('Ajukan'));
+      await tester.tap(tombolBank('Ajukan').last);
+      await tester.pumpAndSettle();
+      expect(h.tulis.tulisan.single.payload['teks'], 'Teks dibetulkan');
+      expect(h.tulis.tulisan.single.payload['pembahasan'], 'Pembahasan baru');
+    });
+
+    testWidgets('pilihannya tidak tertumpuk saat isinya dimuat lagi', (tester) async {
+      final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')]);
+      final sebelum = find.byTooltip(RegExp('^Hapus pilihan')).evaluate().length;
+      expect(sebelum, greaterThan(1));
+      await datang(tester, h, soal(StatusBank.draf, 'Teks baru'));
+      expect(isi(tester, 'Pertanyaan'), 'Teks baru');
+      expect(find.byTooltip(RegExp('^Hapus pilihan')).evaluate().length, sebelum);
+    });
+
+    testWidgets('sedang disunting: diberi tahu, dan tidak bisa disimpan sebelum memilih; Tetap pakai isianku menyimpan isian sendiri', (tester) async {
+      final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')]);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      await datang(tester, h, soal(StatusBank.draf, 'Dari tab lain'));
+      expect(find.text(spanduk), findsOneWidget);
+      expect(isi(tester, 'Pertanyaan'), 'Isian sendiri');
+      expect(aktif(tester, 'Simpan draf'), isFalse);
+      expect(aktif(tester, 'Ajukan'), isFalse);
+      await ketuk(tester, tombolBank('Tetap pakai isianku'));
+      expect(find.text(spanduk), findsNothing);
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(h.tulis.tulisan.single.payload['teks'], 'Isian sendiri');
+    });
+
+    testWidgets('Muat versi terbaru mengganti isian sesudah konfirmasi, dan perubahan berikutnya diberitahukan lagi', (tester) async {
+      final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')]);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      await datang(tester, h, soal(StatusBank.draf, 'Dari tab lain'));
+      await ketuk(tester, tombolBank('Muat versi terbaru'));
+      await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+      await tester.pumpAndSettle();
+      expect(isi(tester, 'Pertanyaan'), 'Isian sendiri');
+      await ketuk(tester, tombolBank('Muat versi terbaru'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(isi(tester, 'Pertanyaan'), 'Dari tab lain');
+      expect(find.text(spanduk), findsNothing);
+      expect(aktif(tester, 'Simpan draf'), isTrue);
+      // Tidak ada yang belum disimpan lagi: kembali tanpa pertanyaan, dan versi berikutnya langsung dimuat.
+      await datang(tester, h, soal(StatusBank.draf, 'Dari tab lain lagi'));
+      expect(isi(tester, 'Pertanyaan'), 'Dari tab lain lagi');
+      await isiKolom(tester, 'Pertanyaan', 'Isian kedua');
+      await datang(tester, h, soal(StatusBank.draf, 'Versi keempat'));
+      expect(find.text(spanduk), findsOneWidget);
+    });
+
+    testWidgets('hanya status atau catatannya yang berubah: isian tetap, tanpa pemberitahuan', (tester) async {
+      final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')]);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      await datang(tester, h, soal(StatusBank.perluRevisi, 'Teks lama', catatan: 'Perbaiki.'));
+      expect(find.text(spanduk), findsNothing);
+      expect(isi(tester, 'Pertanyaan'), 'Isian sendiri');
+      expect(aktif(tester, 'Ajukan'), isTrue);
+    });
+
+    testWidgets('simpanan sendiri tidak dianggap perubahan orang lain, juga bila gagal lalu isiannya diteruskan', (tester) async {
+      final tulis = FakeTulisBank()..tahan = Completer<void>();
+      final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')], tulis: tulis);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      await tester.tap(tombolBank('Simpan draf'));
+      await tester.pump();
+      // Firestore menampilkan tulisan sendiri sebelum server menjawab.
+      h.repo.isiBankSoalSaya(uidTentorContoh, [soal(StatusBank.draf, 'Isian sendiri')]);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(spanduk), findsNothing);
+      tulis.galat = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      tulis.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Gagal menyimpan'), findsOneWidget);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri diteruskan');
+      expect(find.text(spanduk), findsNothing);
+      await datang(tester, h, soal(StatusBank.draf, 'Teks lama'));
+      expect(find.text(spanduk), findsNothing, reason: 'tulisan sendiri ditolak server: kembali ke isi yang tadi dibuka');
+      expect(isi(tester, 'Pertanyaan'), 'Isian sendiri diteruskan');
+    });
+
+    testWidgets('spanduknya muat di layar kecil dengan teks besar', (tester) async {
+      final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')], lebar: 360, tinggi: 640, skala: 2);
+      await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+      await datang(tester, h, soal(StatusBank.draf, 'Dari tab lain'));
+      expect(tester.takeException(), isNull);
+      await ketuk(tester, tombolBank('Tetap pakai isianku'));
+      expect(find.text(spanduk), findsNothing);
     });
   });
 

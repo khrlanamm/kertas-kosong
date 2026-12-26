@@ -338,10 +338,10 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
     final p = ref.watch(profilTerbaruPendaftarProvider(d.uid)).value;
     if (p == null) return null;
     final b = bagianProfilTerbaru(d, p.isiProfil, emailTerbaru: p.email);
-    return b == null ? null : _blokData(b, d.uid);
+    return b == null ? null : _blokData(b, d);
   }
 
-  Widget _blokData(BagianDetail b, String uid) => Padding(
+  Widget _blokData(BagianDetail b, PendaftarProgram d) => Padding(
     padding: const EdgeInsets.only(top: Jarak.s5),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,7 +359,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                 SelectableText(r.isi, semanticsLabel: r.isi, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Warna.teks)),
                 if (r.berkas != null) ...[
                   const SizedBox(height: Jarak.s1),
-                  TombolBerkasPendaftaran(programId: widget.programId, qid: r.berkas!, uid: uid, judul: r.label),
+                  TombolBerkasPendaftaran(programId: widget.programId, qid: r.berkas!, uid: d.uid, judul: r.label, pengirim: d.data.nama),
                 ],
               ],
             ),
@@ -499,7 +499,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                     const SizedBox(height: Jarak.s2),
                     FotoPendaftar(key: ValueKey('foto-${d.uid}'), programId: widget.programId, uid: d.uid, nama: d.nama, adaFoto: d.adaFoto),
                     ?_profilTerbaru(d),
-                    for (final b in bagian) _blokData(b, d.uid),
+                    for (final b in bagian) _blokData(b, d),
                     const SizedBox(height: Jarak.s6),
                     EditorCatatan(
                       key: ValueKey('catatan-admin-${d.uid}'),

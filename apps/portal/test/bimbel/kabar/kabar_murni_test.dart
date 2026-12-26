@@ -594,6 +594,41 @@ void main() {
       expect(namaBerkasJawaban('\u0001'), 'berkas');
       expect(namaBerkasJawaban('a' * 250), hasLength(Kontrak.batasJawabanBerkasNamaMaks));
     });
+
+    test('belumDijawab menghitung pertanyaan yang tampil dan belum terjawab di jawaban tersimpan (A-218)', () {
+      const f = FormulirKabar(
+        pertanyaan: [
+          PertanyaanKabar(id: 'lolos', label: 'Lolos?', jenis: JenisPertanyaan.pilihan, opsi: [OpsiKabar(id: 'ya', label: 'Ya'), OpsiKabar(id: 'tidak', label: 'Tidak')]),
+          PertanyaanKabar(id: 'kampus', label: 'Kampus', tampilJika: (id: 'lolos', nilai: 'ya')),
+          PertanyaanKabar(id: 'saran', label: 'Saran'),
+        ],
+      );
+      JawabanKabar j(Map<String, IsianKabar> isian) => JawabanKabar(id: 'f_u', isian: isian);
+      expect(belumDijawab(f, null), 2, reason: 'kampus belum tampil');
+      expect(belumDijawab(f, j(const {})), 2);
+      expect(belumDijawab(f, j(const {'lolos': IsianKabar.pilihan(['ya']), 'saran': IsianKabar.teks(' ')})), 2);
+      expect(belumDijawab(f, j(const {'lolos': IsianKabar.pilihan(['tidak']), 'saran': IsianKabar.teks('Bagus')})), 0);
+      expect(belumDijawab(const FormulirKabar(labelKonfirmasi: 'Siap'), j(const {})), 0);
+      expect(jawabanKosong(f, const {'saran': IsianKabar.teks('')}), isTrue);
+      expect(jawabanKosong(f, const {'saran': IsianKabar.teks('Bagus')}), isFalse);
+      expect(jawabanKosong(const FormulirKabar(labelKonfirmasi: 'Siap'), const {}), isFalse);
+    });
+
+    test('nama unduhan berkas memuat pengirimnya, tanpa karakter terlarang, dan ekstensinya utuh (A-218)', () {
+      expect(namaUnduhBerkas('Alya Rahmawati', 'kartu pelajar.pdf'), 'Alya Rahmawati - kartu pelajar.pdf');
+      expect(namaUnduhBerkas('A/B: "C"', 'bukti\u0001*.jpg'), 'A-B- -C- - bukti--.jpg');
+      expect(namaUnduhBerkas('  ', 'bukti.pdf'), 'bukti.pdf');
+      final panjang = namaUnduhBerkas('n' * 100, 'bukti.pdf');
+      expect(panjang, '${'n' * 60} - bukti.pdf');
+    });
+
+    test('sebab berkas ditolak: ukurannya disebut, dan pengganti yang ditolak tidak mengubah berkas sebelumnya (A-218)', () {
+      const mb = 1024 * 1024;
+      expect(pesanBerkasTerlaluBesar(3 * mb), 'Ukuran berkas ini 3,0 MB, padahal paling besar 2 MB. Perkecil dulu, misalnya dengan mengurangi halamannya.');
+      expect(pesanBerkasTerlaluBesar(2 * mb + 1), startsWith('Ukuran berkas ini sedikit di atas 2 MB. Perkecil dulu'));
+      expect(catatanBerkasDitolak('Sebabnya.', nama: 'a.pdf'), 'a.pdf tidak dipakai. Sebabnya. Berkas sebelumnya tetap dipakai.');
+      expect(catatanBerkasDitolak('Sebabnya.', benda: 'Gambar'), 'Sebabnya. Gambar sebelumnya tetap dipakai.');
+    });
   });
 
   group('editor admin', () {
@@ -823,9 +858,9 @@ void main() {
         ],
       );
       final baris = barisCsvHasilKabar(_formulirSederhana, h);
-      expect(baris.first, ['Nama', 'Peran', 'Kelas', 'Dikirim', 'Diperbarui', 'Status SNBP', 'Kampus', 'Bukti', 'Saran', 'Minat']);
-      expect(baris[1].take(3), ['Siti Aminah', 'Peserta', 'A']);
-      expect(baris[1].skip(5), ['Ya', 'UI', 'b.pdf (${ukuranBerkasTeks(2048)})', '', 'Tryout, Konsultasi']);
+      expect(baris.first, ['Nama', 'Status', 'Peran', 'Nomor WhatsApp', 'Kelas', 'Dikirim', 'Diperbarui', 'Status SNBP', 'Kampus', 'Bukti', 'Saran', 'Minat']);
+      expect(baris[1].take(5), ['Siti Aminah', 'Sudah', 'Peserta', '', 'A']);
+      expect(baris[1].skip(7), ['Ya', 'UI', 'b.pdf (${ukuranBerkasTeks(2048)})', '', 'Tryout; Konsultasi']);
       expect(namaCsvHasilKabar('Formulir SNBP 2027!'), 'hasil-Formulir-SNBP-2027.csv');
     });
 
@@ -845,7 +880,7 @@ void main() {
         'gelombang': IsianKabar.pilihan(['g1']),
       };
       const h = HasilKabar(jumlahJawaban: 1, jawaban: [JawabanHasilKabar(uid: 'u1', nama: 'Siti Aminah', isian: isian)]);
-      expect(barisCsvHasilKabar(f, h)[1].skip(5), ['0812 3456 7890', '85', '08 dan catatan', '20270401']);
+      expect(barisCsvHasilKabar(f, h)[1].skip(7), ['0812 3456 7890', '85', '08 dan catatan', '20270401']);
       expect(teksIsianKabar(f.pertanyaan.first, isian['wa']), '081234567890');
     });
 

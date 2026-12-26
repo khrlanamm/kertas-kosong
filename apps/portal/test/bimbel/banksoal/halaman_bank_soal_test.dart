@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -375,7 +377,8 @@ void main() {
       await tester.tap(find.text('Pilih yang disetujui (3)'));
       await tester.pumpAndSettle();
       await _bukaSalin(tester);
-      expect(find.text('3 soal disetujui akan disalin.'), findsOneWidget);
+      expect(find.text('3 soal dipilih.'), findsOneWidget);
+      expect(find.textContaining('akan disalin'), findsNothing, reason: 'tryoutnya belum dipilih');
       expect(tester.widget<ButtonStyleButton>(tombolBank('Salin ke tryout').last).onPressed, isNull, reason: 'tryout belum dipilih');
       await _pilihTryout(tester);
       expect(find.text('Pengetahuan Kuantitatif: 2 soal'), findsOneWidget);
@@ -498,6 +501,134 @@ void main() {
       expect(find.textContaining('dilewati'), findsNothing);
     });
 
+    group('jumlah yang akan disalin (A-228)', () {
+      Finder tombol() => tombolBank('Salin ke tryout').last;
+
+      testWidgets('satu mapel tidak disalin: jumlahnya berkurang', (tester) async {
+        final soal = [
+          _b('k1', StatusBank.disetujui, 'Soal tentang pecahan', 1),
+          _b('k2', StatusBank.disetujui, 'Soal tentang statistika', 2),
+          _b('m1', StatusBank.disetujui, 'Soal tentang barisan', 3, mapel: 'pm'),
+        ];
+        await _pasang(tester, soal: soal);
+        await tester.enterText(find.byKey(const ValueKey('cari-bank')), 'soal tentang');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Pilih yang disetujui (3)'));
+        await tester.pumpAndSettle();
+        await _bukaSalin(tester);
+        await _pilihTryout(tester);
+        expect(find.text('3 soal akan disalin.').hitTestable(), findsOneWidget);
+        Future<void> lewati(String mapel) async {
+          await ketuk(tester, find.byKey(ValueKey('subtes-ujian-1-$mapel')));
+          await tester.tap(find.text('Jangan salin mapel ini').last);
+          await tester.pumpAndSettle();
+        }
+
+        await lewati('pm');
+        expect(find.text('2 dari 3 soal akan disalin, 1 dilewati.').hitTestable(), findsOneWidget);
+        await lewati('pk');
+        expect(find.text('Tidak ada soal yang akan disalin.').hitTestable(), findsOneWidget);
+        expect(tester.widget<ButtonStyleButton>(tombol()).onPressed, isNull);
+      });
+
+      testWidgets('yang sudah ada di tryout tidak dihitung; semuanya sudah ada: tombolnya mati', (tester) async {
+        List<SoalBank> soal(int ada) => [
+          for (var i = 0; i < 16; i++)
+            _b('p$i', StatusBank.disetujui, 'Soal $i', i, dipakai: [
+              if (i < ada) {'ujianId': 'ujian-1', 'soalId': 'b-p$i'},
+            ]),
+        ];
+        final h = await _pasang(tester, mapel: 'pk', soal: soal(10));
+        await tester.tap(find.text('Pilih yang disetujui (16)'));
+        await tester.pumpAndSettle();
+        await _bukaSalin(tester);
+        await _pilihTryout(tester);
+        expect(find.text('6 dari 16 soal akan disalin, 10 dilewati.'), findsOneWidget);
+        expect(tester.widget<ButtonStyleButton>(tombol()).onPressed, isNotNull);
+        h.repo.isiBankSoalSemua(soal(16));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Batal'));
+        await tester.pumpAndSettle();
+        await _bukaSalin(tester);
+        await _pilihTryout(tester);
+        expect(find.text('Tidak ada soal yang akan disalin: semuanya sudah ada di tryout ini.'), findsOneWidget);
+        expect(tester.widget<ButtonStyleButton>(tombol()).onPressed, isNull);
+      });
+    });
+
+    for (final (l, t) in [(390.0, 844.0), (1440.0, 900.0)]) {
+      testWidgets('koneksi putus di tengah, ${l.toInt()}x${t.toInt()}: proses dan pesannya terlihat tanpa menggulir, lalu hanya sisanya yang dikirim (A-228)', (tester) async {
+        final soal = [
+          for (final m in ['pu', 'pk', 'pm'])
+            for (var i = 0; i < 2; i++) _b('$m$i', StatusBank.disetujui, 'Soal tentang $m $i', i, mapel: m),
+        ];
+        final tryout = Ujian(
+          id: 'ujian-1',
+          judul: 'Tryout UTBK 1',
+          terbit: true,
+          buka: DateTime.utc(2027, 5, 1),
+          tutup: DateTime.utc(2027, 5, 2),
+          subtes: const [
+            Subtes(id: 'pu', nama: 'Penalaran Umum', singkatan: 'PU', durasiDetik: 1200, targetSoal: 30),
+            Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200, targetSoal: 20),
+            Subtes(id: 'pm', nama: 'Penalaran Matematika', singkatan: 'PM', durasiDetik: 1200, targetSoal: 20),
+          ],
+        );
+        var ke = 0;
+        final putus = Completer<Map<String, Object?>>();
+        final fungsi = FakeFungsiBimbel()
+          ..aturDengan(Kontrak.callableKelolaBankSoal, (data) {
+            ke++;
+            return ke == 2 ? putus.future : {'disalin': (data['soalIds'] as List).length, 'dilewati': <Object>[]};
+          }, aksi: Kontrak.aksiKelolaBankSoalSalinKeTryout);
+        await _pasang(tester, soal: soal, fungsi: fungsi, ujian: [tryout], lebar: l, tinggi: t);
+        await tester.enterText(find.byKey(const ValueKey('cari-bank')), 'soal tentang');
+        await tester.pumpAndSettle();
+        await ketuk(tester, find.text('Pilih yang disetujui (6)'));
+        await _bukaSalin(tester);
+        await _pilihTryout(tester);
+        await tester.tap(tombolBank('Salin ke tryout').last);
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(LinearProgressIndicator).hitTestable(), findsOneWidget);
+        putus.completeError(const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+        await tester.pumpAndSettle();
+        expect(find.text('2 soal sudah disalin, sisanya belum. ${GalatBimbel.pesanTakTerjangkau}').hitTestable(), findsOneWidget);
+        expect(find.text('4 soal akan disalin.').hitTestable(), findsOneWidget);
+        await _jalankanSalin(tester);
+        final p = fungsi.panggilanUntuk(Kontrak.callableKelolaBankSoal, aksi: Kontrak.aksiKelolaBankSoalSalinKeTryout);
+        expect([for (final x in p) x.data['subtesId']], ['pu', 'pk', 'pk', 'pm']);
+        expect(find.text('6 soal disalin ke Tryout UTBK 1.'), findsOneWidget);
+      });
+    }
+
+    testWidgets('tryout berjudul sama dibedakan status dan tanggalnya; yang sudah ditutup paling bawah (A-228)', (tester) async {
+      Ujian u(String id, int tahun, {required bool terbit}) => Ujian(
+        id: id,
+        judul: 'Tryout 1',
+        terbit: terbit,
+        buka: DateTime.utc(tahun, 4, 12, 1),
+        tutup: DateTime.utc(tahun, 4, 13),
+        subtes: const [Subtes(id: 'pk', nama: 'Pengetahuan Kuantitatif', singkatan: 'PK', durasiDetik: 1200)],
+      );
+      for (final (l, t, skala) in [(1280.0, 800.0, 1.0), (360.0, 640.0, 2.0)]) {
+        await _pasang(tester, mapel: 'pk', ujian: [u('tutup', 2026, terbit: true), u('draf', 2027, terbit: false), u('nanti', 2027, terbit: true)], lebar: l, tinggi: t, skala: skala);
+        await ketuk(tester, find.text('Pilih yang disetujui (2)'));
+        await _bukaSalin(tester);
+        await ketuk(tester, find.byKey(const ValueKey('tryout-tujuan')));
+        final baris = ['Draf · mulai 12 April 2027', 'Terbit · belum dibuka · mulai 12 April 2027', 'Ditutup · mulai 12 April 2026'];
+        final y = [for (final b in baris) tester.getTopLeft(find.text(b).last).dy];
+        expect(y, orderedEquals([...y]..sort()));
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text(baris.first).last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text(baris.first), findsNothing, reason: 'kolomnya hanya berisi judul');
+        expect(find.descendant(of: find.byKey(const ValueKey('tryout-tujuan')), matching: find.text('Tryout 1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('subtes-draf-pk')), findsOneWidget);
+      }
+    });
+
     testWidgets('belum ada tryout: dijelaskan', (tester) async {
       await _pasang(tester, mapel: 'pk', ujian: const []);
       await _centangDua(tester);
@@ -527,7 +658,7 @@ void main() {
           await _bukaSalin(tester);
           await _pilihTryout(tester);
           final d = await telusuriSemua(tester, gulir: find.byType(Dialog));
-          expect(d.teks, containsAll(['Salin ke tryout', '2 soal disetujui akan disalin.', 'Tryout tujuan', 'Subtes tujuan', 'Pengetahuan Kuantitatif (PK)', 'Batal']));
+          expect(d.teks, containsAll(['Salin ke tryout', '2 soal dipilih.', '1 dari 2 soal akan disalin, 1 dilewati.', 'Tryout tujuan', 'Subtes tujuan', 'Pengetahuan Kuantitatif (PK)', 'Batal']));
         });
       }
     }

@@ -9,15 +9,23 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
 import '../../../../layanan/bimbel/pilih_foto.dart';
 import '../../../../tema.dart';
-import '../../../../util/bimbel/kabar.dart' show namaBerkasJawaban, namaGambarJawaban, sisiMaksGambarJawaban, tipeBerkasJawaban, ukuranBerkasTeks;
+import '../../../../util/bimbel/kabar.dart'
+    show
+        namaBerkasJawaban,
+        namaGambarJawaban,
+        pesanBerkasTerlaluBesar,
+        pesanBerkasTidakTerbaca,
+        pesanBukanPdf,
+        sisiMaksGambarJawaban,
+        tipeBerkasJawaban,
+        ukuranBerkasTeks;
 import '../../../../widget/bimbel/berkas_pendaftaran.dart';
 import '../../../../widget/bimbel/foto_akun.dart' show pilihGambar;
 import '../../../../widget/pertanyaan.dart';
-import '../../../kabar/formulir_kabar.dart' show PemilihBerkasJawaban, pilihBerkasJawaban;
+import '../../../kabar/formulir_kabar.dart' show PemilihBerkasJawaban, bacaPilihanBerkas, pilihBerkasJawaban;
 import 'isian_form.dart';
 import 'kolom.dart';
 
-const String pesanGalatPdfDaftar = 'Berkas harus PDF dengan ukuran paling besar 2 MB.';
 const String pesanGalatGambarDaftar = 'Gambar harus JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
 const String pesanGambarMasihDiproses = 'Gambar masih diproses. Tunggu sebentar, lalu kirim lagi.';
 
@@ -40,18 +48,21 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
   IsianForm get _isian => widget.isian;
 
   Future<void> _pilihPdf(Pertanyaan q) async {
-    final berkas = await ref.read(pemilihPdfDaftarProvider)();
-    if (berkas == null || !mounted) return;
-    final data = berkas.data;
-    final sah = data != null && berkas.ukuran <= Kontrak.batasJawabanBerkasMaksByte && tipeBerkasJawaban(data) == 'application/pdf';
-    _isian.ubah(() {
-      if (!sah) {
-        _isian.galatPilihBerkas[q.id] = pesanGalatPdfDaftar;
-        return;
+    try {
+      final berkas = await bacaPilihanBerkas(ref.read(pemilihPdfDaftarProvider));
+      if (berkas == null || !mounted) return;
+      final data = berkas.data;
+      final terlaluBesar = berkas.ukuran > Kontrak.batasJawabanBerkasMaksByte;
+      if (data != null && tipeBerkasJawaban(data) != 'application/pdf') {
+        _isian.tolakBerkas(q, pesanBukanPdf, nama: berkas.nama);
+      } else if (data == null || terlaluBesar) {
+        _isian.tolakBerkas(q, terlaluBesar ? pesanBerkasTerlaluBesar(berkas.ukuran) : pesanBerkasTidakTerbaca, nama: berkas.nama);
+      } else {
+        _isian.terimaBerkas(q, BerkasKirimKabar(nama: namaBerkasJawaban(berkas.nama), tipe: 'application/pdf', bytes: data));
       }
-      _isian.galatPilihBerkas.remove(q.id);
-      _isian.berkasBaru[q.id] = BerkasKirimKabar(nama: namaBerkasJawaban(berkas.nama), tipe: 'application/pdf', bytes: data);
-    });
+    } on FormatException catch (e) {
+      if (mounted) _isian.tolakBerkas(q, e.message);
+    }
   }
 
   Future<void> _pilihGambarJawaban(Pertanyaan q) async {
@@ -67,22 +78,13 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
         },
       );
       if (!mounted || hasil == null) return;
-      _isian.ubah(() {
-        _isian.galatPilihBerkas.remove(q.id);
-        _isian.berkasBaru[q.id] = BerkasKirimKabar(nama: namaGambarJawaban(hasil.nama, hasil.foto.tipe), tipe: hasil.foto.tipe, bytes: hasil.foto.bytes);
-      });
+      _isian.terimaBerkas(q, BerkasKirimKabar(nama: namaGambarJawaban(hasil.nama, hasil.foto.tipe), tipe: hasil.foto.tipe, bytes: hasil.foto.bytes));
     } on FormatException catch (e) {
-      if (mounted) _isian.ubah(() => _isian.galatPilihBerkas[q.id] = e.message);
+      if (mounted) _isian.tolakBerkas(q, e.message);
     } finally {
       if (mounted) _isian.ubah(() => _isian.gambarDiproses.remove(q.id));
     }
   }
-
-  void _batalBerkas(Pertanyaan q) => _isian.ubah(() {
-    _isian.berkasBaru.remove(q.id);
-    _isian.galatPilihBerkas.remove(q.id);
-    _isian.berkasHilang.remove(q.id);
-  });
 
   Widget _pratinjau(Uint8List bytes, String label) => ClipRRect(
     borderRadius: Sudut.rSedang,
@@ -100,6 +102,7 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
     if (hapus) {
       _isian.hapusBerkas.add(q.id);
       _isian.galatPilihBerkas.remove(q.id);
+      _isian.catatanBerkas.remove(q.id);
     } else {
       _isian.hapusBerkas.remove(q.id);
     }
@@ -128,15 +131,16 @@ class _BagianPertanyaanState extends ConsumerState<BagianPertanyaan> {
           ada: baru != null || _isian.dipertahankan(q) != null,
           aktif: aktif,
           memproses: _isian.gambarDiproses.contains(q.id),
+          catatan: _isian.catatanBerkas[q.id],
           galat: galat,
           labelPilih: gambar ? 'Pilih gambar' : 'Pilih berkas',
           labelGanti: gambar ? 'Ganti gambar' : 'Ganti berkas',
           ikon: gambar ? Icons.add_photo_alternate_outlined : Icons.upload_file,
           pratinjau: gambar && baru != null ? _pratinjau(baru.bytes, q.label) : null,
           onPilih: () => unawaited((gambar ? _pilihGambarJawaban(q) : _pilihPdf(q)).then((_) => sesudah())),
-          onBatal: baru != null || _isian.galatPilihBerkas[q.id] != null
+          onBatal: baru != null || _isian.galatPilihBerkas[q.id] != null || _isian.catatanBerkas[q.id] != null
               ? () {
-                  _batalBerkas(q);
+                  _isian.batalBerkas(q);
                   sesudah();
                 }
               : null,

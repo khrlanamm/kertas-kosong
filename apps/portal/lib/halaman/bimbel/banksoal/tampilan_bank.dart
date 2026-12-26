@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/bimbel/model_bank.dart';
@@ -13,7 +15,6 @@ String potonganSoal(String teks, {int maks = 110}) {
   if (rapi.isEmpty) return '(teks kosong)';
   return rapi.length <= maks ? rapi : '${rapi.substring(0, maks).trimRight()}…';
 }
-
 
 /// Nada status soal bank: draf netral, diajukan menunggu, perlu revisi bahaya, disetujui sukses.
 Nada nadaStatusBank(StatusBank s) => switch (s) {
@@ -50,6 +51,41 @@ class KotakCatatanAdmin extends StatelessWidget {
   final String catatan;
 
   @override
-  Widget build(BuildContext context) =>
-      Spanduk(nada: Nada.bahaya, ikon: Icons.rate_review_outlined, judul: 'Catatan dari panitia', pesan: catatan);
+  Widget build(BuildContext context) => Spanduk(nada: Nada.bahaya, ikon: Icons.rate_review_outlined, judul: 'Catatan dari panitia', pesan: catatan);
+}
+
+/// Isi AlertDialog selebar [lebar]: [isi] bergulir, [kaki] tetap terlihat di atas tombol. Kaki paling tinggi 40 persen layar dan
+/// separuh ruang isi, selebihnya bergulir sendiri: dengan teks besar atau ponsel mendatar ia bisa lebih tinggi daripada itu.
+class IsiDialogBerkaki extends StatelessWidget {
+  const IsiDialogBerkaki({super.key, required this.lebar, required this.isi, this.kaki = const []});
+
+  final double lebar;
+  final Widget isi;
+  final List<Widget> kaki;
+
+  @override
+  Widget build(BuildContext context) {
+    final layar = MediaQuery.sizeOf(context).height;
+    return SizedBox(
+      width: lebar,
+      child: LayoutBuilder(
+        builder: (context, batas) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(child: SingleChildScrollView(child: isi)),
+            if (kaki.isNotEmpty)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: math.min(layar * 0.4, batas.maxHeight / 2)),
+                child: SingleChildScrollView(
+                  primary: false,
+                  padding: const EdgeInsets.only(top: Jarak.s3),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kaki),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

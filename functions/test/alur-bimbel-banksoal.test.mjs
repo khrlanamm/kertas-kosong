@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { deleteApp as hapusAplikasiAdmin, initializeApp as mulaiAplikasiAdmin } from "firebase-admin/app";
 import { getStorage } from "firebase-admin/storage";
-import { doc, FieldPath, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { deleteDoc, doc, FieldPath, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { periksaBentukDokumen, periksaKeluaran } from "../lib/bimbel/skema.js";
 import { buatKlien, tutupKlien } from "./bantu.mjs";
 import { fixtureSah, galatDari, PROYEK, siapkanAlur } from "./bantu-alur-bimbel.mjs";
@@ -484,6 +484,26 @@ test("stimulus: anggota satu kelompok berbagi satu stimulus yang dibuat sekali",
   const tiga = await stimulusUjian(u);
   assert.equal(Object.keys(tiga).length, 4);
   assert.notEqual((await soalUjian(u))["b-sg-e"].stimulusId, sid("sg-a"));
+});
+
+test("stimulus tanpa kelompok: soal yang dihapus dari tryout lalu disalin lagi memakai bacaan yang sudah dibetulkan di bank (A-228)", async () => {
+  const u = "u-stim-ulang";
+  await seedUjian(u);
+  await seedBank("su-a", "pg", { stimulus: { judul: "Bacaan", teks: "Ada salah ketik." }, kelompok: "" });
+  await seedBank("su-b", "pg", { stimulus: { judul: "Bacaan", teks: "Ada salah ketik." }, kelompok: "" });
+  assert.deepEqual(await salinKe(admin, u, "pu", ["su-a", "su-b"]), { disalin: 2, dilewati: [] });
+  const awal = await soalUjian(u);
+  assert.equal(awal["b-su-a"].stimulusId, awal["b-su-b"].stimulusId, "bacaan yang sama dipakai bersama");
+
+  await alur.seed(async (db) => {
+    await updateDoc(doc(db, "bank_soal/su-a"), { stimulus: { judul: "Bacaan", teks: "Sudah betul." } });
+    await deleteDoc(doc(db, `ujian/${u}/soal/b-su-a`));
+  });
+  assert.deepEqual(await salinKe(admin, u, "pu", ["su-a"]), { disalin: 1, dilewati: [] });
+  const stimulus = await stimulusUjian(u);
+  const soal = await soalUjian(u);
+  assert.equal(stimulus[soal["b-su-a"].stimulusId].teks, "Sudah betul.");
+  assert.equal(stimulus[soal["b-su-b"].stimulusId].teks, "Ada salah ketik.", "salinan soal lain tidak berubah");
 });
 
 test("stimulus: satu bacaan di dua subtes tryout menjadi dua dokumen, masing-masing milik subtesnya", async () => {

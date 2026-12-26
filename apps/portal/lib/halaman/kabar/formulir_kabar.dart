@@ -10,11 +10,14 @@ import '../../data/bimbel/providers_bimbel.dart';
 import '../../data/bimbel/providers_kabar.dart';
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/bimbel/hasil_fungsi.dart';
+import '../../layanan/bimbel/pilih_foto.dart';
 import '../../layanan/bimbel/tulis_materi.dart' show BerkasPilihan;
 import '../../tema.dart';
+import '../../util/bimbel/gambar.dart' show masukanMaksByte;
 import '../../util/bimbel/kabar.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/waktu.dart';
+import '../../widget/bimbel/foto_akun.dart' show perkecilGambar, pesanFotoTerlaluBesar;
 import '../../widget/konten.dart';
 import '../../widget/pertanyaan.dart';
 import '../../widget/spanduk.dart';
@@ -26,19 +29,52 @@ import '../../widget/umum.dart';
 
 typedef PemilihBerkasJawaban = Future<BerkasPilihan?> Function();
 
-/// Pemilih berkas asli (file_picker). Ukuran diperiksa SEBELUM isinya dibaca, jadi berkas besar tidak memenuhi memori.
+bool _bernamaPdf(String nama) => nama.toLowerCase().endsWith('.pdf');
+
+/// Pemilih berkas asli (file_picker). Ukuran diperiksa SEBELUM isinya dibaca, jadi berkas besar tidak memenuhi memori: PDF
+/// dibatasi 2 MB, berkas lain [masukanMaksByte] karena gambar masih diperkecil.
 Future<BerkasPilihan?> pilihBerkasJawaban({List<String> ekstensi = ekstensiBerkasJawaban}) async {
   final hasil = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ekstensi);
   if (hasil.isEmpty) return null;
   final f = hasil.first;
   final ukuran = await f.length() ?? 0;
-  if (ukuran > Kontrak.batasJawabanBerkasMaksByte) return BerkasPilihan(nama: f.name, ukuran: ukuran);
+  if (ukuran > (_bernamaPdf(f.name) ? Kontrak.batasJawabanBerkasMaksByte : masukanMaksByte)) return BerkasPilihan(nama: f.name, ukuran: ukuran);
   final data = await f.readAsBytes();
   return BerkasPilihan(nama: f.name, ukuran: data.length, data: data);
 }
 
 /// Pemilih berkas jawaban; diganti di tes.
 final pemilihBerkasJawabanProvider = Provider<PemilihBerkasJawaban>((ref) => pilihBerkasJawaban);
+
+/// Berkas yang dipilih lewat [pilih], null bila batal. Isi yang tidak bisa dibaca melempar [FormatException] dengan pesan untuk
+/// pengguna.
+Future<BerkasPilihan?> bacaPilihanBerkas(PemilihBerkasJawaban pilih) async {
+  try {
+    return await pilih();
+  } catch (_) {
+    throw const FormatException(pesanBerkasTidakTerbaca);
+  }
+}
+
+/// Isi kiriman dari [berkas]: PDF apa adanya, gambar diperkecil dulu dengan [perkecil] seperti di formulir pendaftaran. Melempar
+/// [FormatException] berisi sebabnya bila tidak bisa dipakai.
+Future<BerkasKirimKabar> siapkanBerkasJawaban(BerkasPilihan berkas, PemerkecilFotoBersisi perkecil) async {
+  final data = berkas.data;
+  if (data == null) throw FormatException(_bernamaPdf(berkas.nama) ? pesanBerkasTerlaluBesar(berkas.ukuran) : pesanFotoTerlaluBesar);
+  final tipe = tipeBerkasJawaban(data);
+  if (tipe == null) throw const FormatException(pesanJenisBerkasKabar);
+  if (tipe == 'application/pdf') {
+    if (berkas.ukuran > Kontrak.batasJawabanBerkasMaksByte) throw FormatException(pesanBerkasTerlaluBesar(berkas.ukuran));
+    return BerkasKirimKabar(nama: namaBerkasJawaban(berkas.nama), tipe: tipe, bytes: data);
+  }
+  final foto = await perkecilGambar(
+    (bytes) => perkecil(bytes, sisiMaks: sisiMaksGambarJawaban),
+    data,
+    pesanBesar: pesanGalatBerkasKabar,
+    maksByte: Kontrak.batasJawabanBerkasMaksByte,
+  );
+  return BerkasKirimKabar(nama: namaGambarJawaban(berkas.nama, foto.tipe), tipe: foto.tipe, bytes: foto.bytes);
+}
 
 /// Cara popup formulir ditutup. [lewati]: tombol **Lewati semua**, jadi popup lain yang sedang antre juga ditahan.
 enum HasilFormulirKabar { terkirim, nanti, lewati }
@@ -71,6 +107,27 @@ class LabelProgramKabar extends ConsumerWidget {
   }
 }
 
+/// Label program asal kabar, dengan **Lewati semua** ([onLewati]) di seberangnya bila masih ada popup lain. Bukan di antara tombol
+/// dialog: di ponsel tombolnya menjadi tiga baris dan menghabiskan ruang isi.
+class _BarisLabelKabar extends StatelessWidget {
+  const _BarisLabelKabar({required this.programId, required this.lewatiSemua, required this.onLewati});
+
+  final String? programId;
+  final bool lewatiSemua;
+  final VoidCallback? onLewati;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: Jarak.s2,
+    children: [
+      LabelProgramKabar(programId: programId),
+      if (lewatiSemua) TextButton(key: const ValueKey('lewati-semua-kabar'), onPressed: onLewati, child: const Text('Lewati semua')),
+    ],
+  );
+}
+
 class DialogFormulirKabar extends ConsumerStatefulWidget {
   const DialogFormulirKabar({super.key, required this.butir, this.popup = false, this.lewatiSemua = false});
 
@@ -87,34 +144,84 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   final Map<String, List<String>> _pilihan = {};
   final Map<String, BerkasKirimKabar> _berkasBaru = {};
   final Map<String, BerkasJawaban> _berkasTersimpan = {};
+
+  /// Pilihan berkas yang ditolak, per pertanyaan yang belum punya berkas; menahan kiriman.
   final Map<String, String> _galatBerkas = {};
+
+  /// Pengganti yang ditolak selagi berkas sebelumnya masih dipakai; tidak menahan kiriman.
+  final Map<String, String> _catatanBerkas = {};
+
+  /// Pertanyaan yang gambarnya masih diperkecil.
+  final Set<String> _diproses = {};
   Map<String, String> _galat = const {};
   bool _dicoba = false;
   bool _sibuk = false;
   String? _galatKirim;
 
+  /// Tempat bergulir ke tiap pertanyaan.
+  final Map<String, GlobalKey> _jangkar = {};
+
   /// Ada isian yang diubah sejak dialog dibuka; menutup dialog perlu konfirmasi supaya jawaban tidak hilang karena salah ketuk.
   bool _kotor = false;
 
-  Kabar get _kabar => widget.butir.kabar;
+  /// Kabar yang tampil: mengikuti perubahan panitia selagi dialog terbuka ([_ikuti]), karena server memeriksa formulir terbaru.
+  late ButirKabar _butir;
+
+  /// Pertanyaannya berubah selagi dialog terbuka.
+  bool _diubahPanitia = false;
+
+  /// Kabarnya tidak terlihat lagi: ditarik, dihapus, atau orangnya keluar dari sasaran.
+  bool _ditarik = false;
+
+  Kabar get _kabar => _butir.kabar;
   FormulirKabar get _formulir => _kabar.formulir ?? const FormulirKabar();
+
+  /// Kirimannya mengubah jawaban yang sudah ada.
+  bool get _mengubah => _butir.sudahDiisi && !_butir.tanpaJawaban;
 
   @override
   void initState() {
     super.initState();
-    final lama = widget.butir.jawaban?.isian ?? const <String, IsianKabar>{};
+    _terapkan(widget.butir);
+  }
+
+  /// Pakai pertanyaan [butir]. Isian yang masih cocok tetap ada; yang belum pernah tampil diisi dari jawaban tersimpan.
+  void _terapkan(ButirKabar butir) {
+    _butir = butir;
+    final tersimpan = butir.jawaban?.isian ?? const <String, IsianKabar>{};
+    _berkasTersimpan.clear();
     for (final p in _formulir.pertanyaan) {
-      final isian = lama[p.id];
+      final isian = tersimpan[p.id];
       switch (p.jenis) {
         case JenisPertanyaan.teks:
-          _teks[p.id] = TextEditingController(text: isian?.teks ?? '');
+          _teks.putIfAbsent(p.id, () => TextEditingController(text: isian?.teks ?? ''));
         case JenisPertanyaan.pilihan:
-          _pilihan[p.id] = [...?isian?.pilihan];
+          final opsi = {for (final o in p.opsi) o.id};
+          final dipilih = (_pilihan[p.id] ?? isian?.pilihan ?? const <String>[]).where(opsi.contains);
+          _pilihan[p.id] = [...p.banyak ? dipilih : dipilih.take(1)];
         case JenisPertanyaan.berkas:
-          final tersimpan = isian?.berkas;
-          if (tersimpan != null) _berkasTersimpan[p.id] = tersimpan;
+          if (isian?.berkas case final berkas?) _berkasTersimpan[p.id] = berkas;
       }
     }
+    final jenis = {for (final p in _formulir.pertanyaan) p.id: p.jenis};
+    _pilihan.removeWhere((id, _) => jenis[id] != JenisPertanyaan.pilihan);
+    for (final perBerkas in [_berkasBaru, _galatBerkas, _catatanBerkas]) {
+      perBerkas.removeWhere((id, _) => jenis[id] != JenisPertanyaan.berkas);
+    }
+  }
+
+  /// Ikuti [keadaan] kabar terbaru; null (sedang dimuat atau gagal) diabaikan. Isian di layar tidak pernah dibuang.
+  void _ikuti(KeadaanKabar? keadaan) {
+    if (keadaan == null) return;
+    final baru = keadaan.butir.where((b) => b.kabar.kunciBacaan == _kabar.kunciBacaan).firstOrNull;
+    _ditarik = baru == null;
+    if (baru == null) return;
+    final berubah = !formulirSama(baru.kabar.formulir, _kabar.formulir);
+    _terapkan(baru);
+    if (!berubah) return;
+    _diubahPanitia = true;
+    _galatKirim = null;
+    if (_dicoba) _galat = galatIsianKabar(_formulir, teks: _isiTeks, pilihan: _pilihan, berkasAda: _berkasAda);
   }
 
   @override
@@ -151,16 +258,50 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
   }
 
   Future<void> _pilihBerkas(PertanyaanKabar p) async {
-    final berkas = await ref.read(pemilihBerkasJawabanProvider)();
-    if (berkas == null || !mounted) return;
-    final data = berkas.data;
-    final tipe = data == null || berkas.ukuran > Kontrak.batasJawabanBerkasMaksByte ? null : tipeBerkasJawaban(data);
-    if (data == null || tipe == null) {
-      setState(() => _galatBerkas[p.id] = pesanGalatBerkasKabar);
+    final perkecil = ref.read(siapkanFotoBersisiProvider);
+    try {
+      final berkas = await bacaPilihanBerkas(ref.read(pemilihBerkasJawabanProvider));
+      if (berkas != null && mounted) await _olahBerkas(p, berkas, perkecil);
+    } on FormatException catch (e) {
+      _tolakBerkas(p, e.message);
+    }
+  }
+
+  Future<void> _olahBerkas(PertanyaanKabar p, BerkasPilihan berkas, PemerkecilFotoBersisi perkecil) async {
+    setState(() => _diproses.add(p.id));
+    try {
+      final siap = await siapkanBerkasJawaban(berkas, perkecil);
+      if (!mounted) return;
+      _galatBerkas.remove(p.id);
+      _catatanBerkas.remove(p.id);
+      _berkasBaru[p.id] = siap;
+      _berubah();
+    } on FormatException catch (e) {
+      _tolakBerkas(p, e.message, nama: berkas.nama);
+    } finally {
+      if (mounted) setState(() => _diproses.remove(p.id));
+    }
+  }
+
+  void _tolakBerkas(PertanyaanKabar p, String alasan, {String? nama}) {
+    if (!mounted) return;
+    setState(() {
+      if (_berkasAda.contains(p.id)) {
+        _catatanBerkas[p.id] = catatanBerkasDitolak(alasan, nama: nama);
+      } else {
+        _galatBerkas[p.id] = alasan;
+      }
+    });
+  }
+
+  /// **Batal pilih**: catatan penolakan dulu, dan berkas yang baru dipilih bila tidak ada catatan.
+  void _batalBerkas(PertanyaanKabar p) {
+    if (_catatanBerkas.containsKey(p.id)) {
+      setState(() => _catatanBerkas.remove(p.id));
       return;
     }
     _galatBerkas.remove(p.id);
-    _berkasBaru[p.id] = BerkasKirimKabar(nama: namaBerkasJawaban(berkas.nama), tipe: tipe, bytes: data);
+    _berkasBaru.remove(p.id);
     _berubah();
   }
 
@@ -181,6 +322,8 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     final tampil = pertanyaanTampil(_formulir, _pilihan);
     if (galat.isNotEmpty || _galatBerkas.keys.any(tampil.contains)) {
       setState(() => _galatKirim = _pesanPeriksa);
+      final pertama = _formulir.pertanyaan.firstWhere((p) => tampil.contains(p.id) && (galat.containsKey(p.id) || _galatBerkas.containsKey(p.id)));
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(tunjukkanDiLayar(_jangkar[pertama.id]?.currentContext)));
       return;
     }
     final isi = isianKirimKabar(_formulir, teks: teks, pilihan: _pilihan);
@@ -194,13 +337,15 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
       if (!mounted) return;
       tampilkanPesan(
         context,
-        _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (widget.butir.sudahDiisi ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
+        _formulir.konfirmasiSaja ? 'Terima kasih, sudah dikonfirmasi.' : (_mengubah ? 'Jawabanmu sudah diperbarui.' : 'Jawabanmu sudah terkirim.'),
       );
       tutupIsian(HasilFormulirKabar.terkirim);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _sibuk = false;
+        // Perubahan selama pengiriman ditahan sampai di sini; bisa jadi itu sebab penolakannya.
+        _ikuti(ref.read(keadaanKabarProvider).value);
         _galatKirim = GalatBimbel.dari(e).pesan;
       });
     }
@@ -216,22 +361,30 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(keadaanKabarProvider, (_, baru) {
+      if (mounted && !_sibuk) setState(() => _ikuti(baru.value));
+    });
     final k = _kabar;
-    final terbuka = formulirTerbuka(k, ref.watch(menitKabarProvider));
+    final terbuka = !_ditarik && formulirTerbuka(k, ref.watch(menitKabarProvider));
     final tampil = pertanyaanTampil(_formulir, _pilihan);
     final adaWajib = _formulir.pertanyaan.any((p) => p.wajib && tampil.contains(p.id));
     final tema = Theme.of(context).textTheme;
     final sampai = k.sampai;
+    final belum = belumDijawab(_formulir, _butir.jawaban);
+    // Judulnya ikut bergulir di dalam isi: di ponsel judul yang panjang mengambil tempat pertanyaannya.
     final dialog = AlertDialog(
-      title: Text(k.judul),
-      scrollable: true,
-      content: SizedBox(
-        width: 560,
+      semanticLabel: k.judul,
+      contentPadding: const EdgeInsets.all(Jarak.s6),
+      content: IsiDialogBergulir(
+        lebar: 560,
+        galat: _galatKirim != _pesanPeriksa || _masihSalah ? _galatKirim : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(alignment: Alignment.centerLeft, child: LabelProgramKabar(programId: k.programId)),
+            Semantics(header: true, child: Text(k.judul, style: Theme.of(context).dialogTheme.titleTextStyle ?? tema.titleLarge)),
+            const SizedBox(height: Jarak.s4),
+            _BarisLabelKabar(programId: k.programId, lewatiSemua: widget.lewatiSemua, onLewati: _sibuk ? null : () => _tutup(lewati: true)),
             const SizedBox(height: Jarak.s3),
             if (k.isi.trim().isNotEmpty) ...[Konten(k.isi), const SizedBox(height: Jarak.s3)],
             if (sampai != null)
@@ -239,44 +392,48 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
                 padding: const EdgeInsets.only(bottom: Jarak.s3),
                 child: Text('Dibuka sampai ${formatTanggalJam(sampai)}.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
               ),
-            if (widget.butir.sudahDiisi)
+            if (_butir.sudahDiisi)
               Padding(
                 padding: const EdgeInsets.only(bottom: Jarak.s3),
-                child: Spanduk(
-                  nada: Nada.sukses,
-                  pesan: _formulir.konfirmasiSaja
-                      ? 'Kamu sudah mengonfirmasi pesan ini.'
-                      : 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.',
-                ),
+                child: belum > 0
+                    ? Spanduk(
+                        nada: Nada.info,
+                        pesan: 'Kamu sudah menanggapi, tetapi $belum pertanyaan belum kamu jawab. Kamu masih bisa mengisinya selama formulir dibuka.',
+                      )
+                    : Spanduk(
+                        nada: Nada.sukses,
+                        pesan: _formulir.konfirmasiSaja
+                            ? 'Kamu sudah mengonfirmasi pesan ini.'
+                            : 'Kamu sudah mengisi formulir ini. Jawabanmu bisa diubah selama formulir masih dibuka.',
+                      ),
               ),
             if (!terbuka)
               const Padding(
                 padding: EdgeInsets.only(bottom: Jarak.s3),
                 child: Spanduk(nada: Nada.peringatan, pesan: 'Formulir ini sudah ditutup.'),
               ),
+            if (_diubahPanitia)
+              const Padding(
+                padding: EdgeInsets.only(bottom: Jarak.s3),
+                child: Spanduk(nada: Nada.info, pesan: 'Panitia baru saja mengubah formulir ini. Periksa lagi jawabanmu.', umumkan: true),
+              ),
             if (adaWajib) Text('Tanda * berarti wajib diisi.', style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
             for (final p in _formulir.pertanyaan)
-              if (tampil.contains(p.id))
+              if (tampil.contains(p.id)) ...[
+                SizedBox(key: _jangkar.putIfAbsent(p.id, GlobalKey.new)),
                 Padding(
                   key: ValueKey('pertanyaan-${p.id}'),
                   padding: const EdgeInsets.only(top: Jarak.s4),
                   child: _pertanyaan(context, p, aktif: terbuka && !_sibuk),
                 ),
-            if (_galatKirim != null && (_galatKirim != _pesanPeriksa || _masihSalah)) ...[
-              const SizedBox(height: Jarak.s4),
-              Spanduk(nada: Nada.bahaya, pesan: _galatKirim!, umumkan: true),
-            ],
+              ],
           ],
         ),
       ),
       actions: [
-        if (widget.lewatiSemua)
-          TextButton(
-            key: const ValueKey('lewati-semua-kabar'),
-            onPressed: _sibuk ? null : () => _tutup(lewati: true),
-            child: const Text('Lewati semua'),
-          ),
         TextButton(
+          // Escape hanya sampai ke dialog yang memegang fokus. Popup tidak bisa ditutup dengan Escape, jadi fokusnya dibiarkan di awal.
+          autofocus: !widget.popup,
           onPressed: _sibuk ? null : _tutup,
           child: Text(widget.popup ? 'Nanti' : 'Tutup'),
         ),
@@ -284,19 +441,19 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         if (_formulir.konfirmasiSaja)
           FilledButton(
             key: const ValueKey('konfirmasi-kabar'),
-            onPressed: _sibuk || !terbuka || widget.butir.sudahDiisi ? null : _kirim,
+            onPressed: _sibuk || !terbuka || _butir.sudahDiisi ? null : _kirim,
             child: Text(
               _sibuk
                   ? 'Mengirim'
-                  : widget.butir.sudahDiisi
+                  : _butir.sudahDiisi
                   ? 'Sudah dikonfirmasi'
                   : (_formulir.labelKonfirmasi.isEmpty ? 'Konfirmasi' : _formulir.labelKonfirmasi),
             ),
           )
         else
           FilledButton(
-            onPressed: _sibuk || !terbuka ? null : _kirim,
-            child: Text(_sibuk ? 'Mengirim' : (widget.butir.sudahDiisi ? 'Simpan perubahan' : 'Kirim jawaban')),
+            onPressed: _sibuk || !terbuka || _diproses.isNotEmpty ? null : _kirim,
+            child: Text(_sibuk ? 'Mengirim' : (_mengubah ? 'Simpan perubahan' : 'Kirim jawaban')),
           ),
       ],
     );
@@ -312,7 +469,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
 
   Widget _pertanyaan(BuildContext context, PertanyaanKabar p, {required bool aktif}) {
     final tema = Theme.of(context).textTheme;
-    final galat = _galat[p.id] ?? _galatBerkas[p.id];
+    final galat = _galatBerkas[p.id] ?? _galat[p.id];
     final Widget isian = switch (p.jenis) {
       JenisPertanyaan.teks => IsianTeks(
         controller: _teks[p.id],
@@ -329,6 +486,14 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         galat: galat,
         onUbah: (opsi, pilih) => _centang(p, opsi, pilih),
       ),
+      JenisPertanyaan.pilihan when nilaiSkala5(p) != null => IsianSkala5(
+        opsi: p.opsi,
+        dipilih: _pilihan[p.id]?.firstOrNull,
+        wajib: p.wajib,
+        aktif: aktif,
+        galat: galat,
+        onPilih: (v) => _pilihSatu(p, v),
+      ),
       JenisPertanyaan.pilihan => IsianSatuPilihan(
         opsi: p.opsi,
         dipilih: _pilihan[p.id]?.firstOrNull,
@@ -342,6 +507,7 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
     return BlokPertanyaan(
       label: p.label,
       wajib: p.wajib,
+      salah: galat != null,
       keterangan: p.keterangan.isEmpty ? null : Text(p.keterangan, style: tema.bodySmall?.copyWith(color: Warna.teksRedup)),
       child: isian,
     );
@@ -354,21 +520,17 @@ class _DialogFormulirKabarState extends ConsumerState<DialogFormulirKabar> with 
         ? 'Akan diunggah: ${baru.nama} (${ukuranBerkasTeks(baru.bytes.length)})'
         : tersimpan != null
         ? 'Berkas sudah diunggah: ${tersimpan.nama}. Pilih berkas lain untuk menggantinya.'
-        : 'PDF, JPG, PNG, atau WebP, paling besar 2 MB.';
+        : 'PDF paling besar 2 MB, atau foto JPG, PNG, atau WebP. Foto diperkecil otomatis sebelum dikirim.';
     return IsianUnggah(
       keterangan: keterangan,
       ada: baru != null || tersimpan != null,
       aktif: aktif,
+      memproses: _diproses.contains(p.id),
+      catatan: _catatanBerkas[p.id],
       galat: galat,
       onPilih: () => unawaited(_pilihBerkas(p)),
       // Tanpa ini berkas opsional yang ditolak menahan seluruh kiriman.
-      onBatal: baru == null && _galatBerkas[p.id] == null
-          ? null
-          : () {
-              _galatBerkas.remove(p.id);
-              _berkasBaru.remove(p.id);
-              _berubah();
-            },
+      onBatal: baru == null && _galatBerkas[p.id] == null && _catatanBerkas[p.id] == null ? null : () => _batalBerkas(p),
     );
   }
 }
@@ -412,13 +574,12 @@ class DialogInfoKabar extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(alignment: Alignment.centerLeft, child: LabelProgramKabar(programId: k.programId)),
+            _BarisLabelKabar(programId: k.programId, lewatiSemua: lewatiSemua, onLewati: () => _lewati(context)),
             if (k.isi.trim().isNotEmpty) ...[const SizedBox(height: Jarak.s3), Konten(k.isi)],
           ],
         ),
       ),
       actions: [
-        if (lewatiSemua) TextButton(key: const ValueKey('lewati-semua-kabar'), onPressed: () => _lewati(context), child: const Text('Lewati semua')),
         FilledButton(onPressed: () => _mengerti(context, ref), child: const Text('Mengerti')),
       ],
     );

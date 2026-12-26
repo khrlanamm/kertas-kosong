@@ -7,7 +7,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/teks_persetujuan.dart';
 import '../../../../data/model.dart' show Pengguna;
 import '../../../../layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
-import '../../../../util/bimbel/kabar.dart' show pesanTeksPanjangKabar, pesanTeksPanjangSingkat, pesanWajibKabar, pesanWajibSingkat;
+import '../../../../util/bimbel/kabar.dart' show catatanBerkasDitolak, pesanTeksPanjangKabar, pesanTeksPanjangSingkat, pesanWajibKabar, pesanWajibSingkat;
 import '../../../../util/bimbel/validasi.dart';
 import '../../../../util/profil.dart';
 
@@ -85,6 +85,9 @@ class IsianForm extends ChangeNotifier {
 
   /// Pilihan berkas yang ditolak (terlalu besar atau jenisnya salah), per pertanyaan.
   final Map<String, String> galatPilihBerkas = {};
+
+  /// Pengganti yang ditolak selagi berkas sebelumnya masih dipakai, per pertanyaan. Tidak menahan kiriman dan tidak masuk draf.
+  final Map<String, String> catatanBerkas = {};
 
   /// Pertanyaan yang gambarnya masih diperkecil; selama belum kosong formulir tidak boleh dikirim.
   final Set<String> gambarDiproses = {};
@@ -216,6 +219,30 @@ class IsianForm extends ChangeNotifier {
 
   /// Berkas tersimpan yang tetap dipakai bila tidak ada pilihan baru: [tersimpan] yang tidak ditandai untuk dihapus.
   BerkasJawaban? dipertahankan(Pertanyaan q) => hapusBerkas.contains(q.id) ? null : tersimpan(q);
+
+  void terimaBerkas(Pertanyaan q, BerkasKirimKabar berkas) => ubah(() {
+    galatPilihBerkas.remove(q.id);
+    catatanBerkas.remove(q.id);
+    berkasBaru[q.id] = berkas;
+  });
+
+  /// Pilihan berkas untuk [q] ditolak karena [alasan]. Bila masih ada berkas yang sah, itu yang tetap dipakai dan penolakannya hanya
+  /// menjadi catatan ([catatanBerkasDitolak]).
+  void tolakBerkas(Pertanyaan q, String alasan, {String? nama}) => ubah(() {
+    if (berkasBaru[q.id] == null && dipertahankan(q) == null) {
+      galatPilihBerkas[q.id] = alasan;
+    } else {
+      catatanBerkas[q.id] = catatanBerkasDitolak(alasan, nama: nama, benda: q.jenis == JenisPertanyaanDaftar.gambar ? 'Gambar' : 'Berkas');
+    }
+  });
+
+  /// **Batal pilih**: catatan penolakan dulu, dan berkas yang baru dipilih bila tidak ada catatan.
+  void batalBerkas(Pertanyaan q) => ubah(() {
+    if (catatanBerkas.remove(q.id) != null) return;
+    berkasBaru.remove(q.id);
+    galatPilihBerkas.remove(q.id);
+    berkasHilang.remove(q.id);
+  });
 
   /// Menyebut nama pertanyaannya: untuk ringkasan di atas tombol dan untuk pembaca layar (dibacakan `Form.validate()`).
   String? cekJawaban(Pertanyaan q) => _periksaJawaban(q, wajib: pesanWajibKabar(q.label), panjang: pesanTeksPanjangKabar(q.label, q.maksTeks));
@@ -366,6 +393,7 @@ class IsianForm extends ChangeNotifier {
     berkasBaru.clear();
     hapusBerkas.clear();
     galatPilihBerkas.clear();
+    catatanBerkas.clear();
     isiDariPendaftar(s);
   });
 

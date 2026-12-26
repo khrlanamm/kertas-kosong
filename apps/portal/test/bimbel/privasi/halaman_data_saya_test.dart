@@ -15,6 +15,7 @@ import 'package:portal/halaman/bimbel/privasi/bagian_data.dart' show IsiHadiah, 
 import 'package:portal/halaman/bimbel/privasi/data_saya_provider.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/widget/kartu_bagian.dart';
+import 'package:portal/widget/bimbel/berkas_pendaftaran.dart';
 
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
@@ -432,6 +433,7 @@ void main() {
       await _tekan(tester, find.byKey(const ValueKey('lihat-berkas-asal')));
       final p = fungsi.panggilanUntuk(Kontrak.callableAmbilFoto, aksi: Kontrak.aksiAmbilFotoJawaban).single;
       expect(p.data, {'aksi': Kontrak.aksiAmbilFotoJawaban, 'programId': idProgramContoh, 'qid': 'asal'});
+      expect(tester.widget<DialogBerkasPendaftaran>(find.byType(DialogBerkasPendaftaran)).pengirim, isEmpty, reason: 'berkas sendiri memakai nama aslinya');
     });
 
     testWidgets('jalur Storage tidak ikut unduhan', (tester) async {

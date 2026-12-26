@@ -210,15 +210,14 @@ export function idSoalTargetSah(bankId: string): boolean {
 /**
  * Id stimulus tryout untuk satu butir, atau null bila tanpa bacaan. Butir yang berbagi kelompok DAN bacaan yang sama dalam
  * subtes yang sama memakai satu stimulus. Id berupa hash pendek, jadi aman sebagai id dokumen dan sama pada panggilan berikutnya
- * (anggota kelompok yang disalin kemudian memakai bacaan yang sudah ada). Butir tanpa kelompok berdiri sendiri (hash dari id
- * butir). Bacaan ikut hash supaya dua penulis yang kebetulan memakai nama kelompok sama untuk bacaan berbeda tidak tertukar.
+ * (anggota kelompok yang disalin kemudian memakai bacaan yang sudah ada). Butir tanpa kelompok berbagi menurut bacaannya saja.
+ * Bacaan selalu ikut hash: dua penulis yang kebetulan memakai nama kelompok sama untuk bacaan berbeda tidak tertukar, dan bacaan
+ * yang dibetulkan di bank soal ditulis sebagai dokumen baru saat soalnya disalin lagi.
  */
-export function idStimulusTarget(subtesId: string, bankId: string, butir: Pick<ButirBank, "bacaan" | "kelompok">): string | null {
+export function idStimulusTarget(subtesId: string, butir: Pick<ButirBank, "bacaan" | "kelompok">): string | null {
   if (butir.bacaan === null) return null;
-  const bahan =
-    butir.kelompok !== ""
-      ? ["k", subtesId, butir.kelompok, butir.bacaan.judul, butir.bacaan.teks]
-      : ["b", subtesId, bankId];
+  const { judul, teks } = butir.bacaan;
+  const bahan = butir.kelompok !== "" ? ["k", subtesId, butir.kelompok, judul, teks] : ["b", subtesId, judul, teks];
   return `b-${createHash("sha256").update(JSON.stringify(bahan)).digest("hex").slice(0, 16)}`;
 }
 

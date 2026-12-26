@@ -20,7 +20,7 @@ import 'formulir_kabar.dart';
 
 /// Halaman `/kabar`: riwayat kabar umum dan kabar program tempat akun ini diterima, terbaru dulu, termasuk popup yang sudah
 /// ditutup. Formulir bisa diisi atau diubah dari sini selama masih dibuka. Membuka halaman ini menandai semua kabar sudah
-/// dilihat (lonceng kembali nol); penanda "Baru" tetap tampil selama halaman terbuka.
+/// dilihat (lonceng kembali nol), termasuk yang datang selagi halaman terbuka; penanda "Baru" tetap tampil selama itu.
 class HalamanKabar extends ConsumerStatefulWidget {
   const HalamanKabar({super.key});
 
@@ -29,17 +29,26 @@ class HalamanKabar extends ConsumerStatefulWidget {
 }
 
 class _HalamanKabarState extends ConsumerState<HalamanKabar> {
-  /// Kunci kabar yang baru saat halaman dibuka (sebelum ditandai dilihat).
-  Set<String>? _baruSaatBuka;
-  bool _sudahDitandai = false;
+  /// Terbitan ([Kabar.kunciTerbit]) yang pernah baru selama halaman terbuka, sebelum ditandai dilihat.
+  final Set<String> _baru = {};
+
+  /// Terbitan yang sudah ikut ditandai, dan '' untuk dokumen bacaan yang belum ada. Tiap kunci memicu paling banyak satu tulisan:
+  /// tanpa itu tulisan yang gagal diulang di setiap pembangunan.
+  final Set<String> _ditandai = {};
 
   void _tandai(KeadaanKabar keadaan) {
-    _baruSaatBuka ??= {
+    _baru.addAll([
       for (final b in keadaan.butir)
-        if (keadaan.baru(b)) b.kabar.kunciBacaan,
+        if (keadaan.baru(b)) b.kabar.kunciTerbit,
+    ]);
+    if (!keadaan.perluDitandai) return;
+    final kunci = {
+      if (keadaan.bacaan == null) '',
+      for (final b in keadaan.butir)
+        if (kabarBaru(b, keadaan.bacaan, keadaan.sekarang, penerimaanTetap: false)) b.kabar.kunciTerbit,
     };
-    if (_sudahDitandai || !keadaan.perluDitandai) return;
-    _sudahDitandai = true;
+    if (_ditandai.containsAll(kunci)) return;
+    _ditandai.addAll(kunci);
     final uid = ref.read(uidAktifProvider);
     if (uid == null) return;
     final repo = ref.read(repoBimbelProvider);
@@ -75,7 +84,6 @@ class _HalamanKabarState extends ConsumerState<HalamanKabar> {
 
   Widget _daftar(BuildContext context, KeadaanKabar keadaan) {
     _tandai(keadaan);
-    final baru = {...?_baruSaatBuka};
     return ListView(
       padding: EdgeInsets.zero,
       children: [
@@ -94,7 +102,7 @@ class _HalamanKabarState extends ConsumerState<HalamanKabar> {
                     child: KartuKabar(
                       key: ValueKey('kabar-${b.kabar.kunciBacaan}'),
                       butir: b,
-                      baru: baru.contains(b.kabar.kunciBacaan) || keadaan.baru(b),
+                      baru: _baru.contains(b.kabar.kunciTerbit),
                       sekarang: keadaan.sekarang,
                     ),
                   ),
@@ -160,7 +168,16 @@ class KartuKabar extends StatelessWidget {
                 runSpacing: Jarak.s2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (butir.sudahDiisi) Label(konfirmasi ? 'Sudah dikonfirmasi' : 'Sudah diisi', nada: Nada.sukses, ikon: Icons.check_circle_outline),
+                  if (butir.sudahDiisi)
+                    Label(
+                      konfirmasi
+                          ? 'Sudah dikonfirmasi'
+                          : butir.tanpaJawaban
+                          ? 'Sudah ditanggapi'
+                          : 'Sudah diisi',
+                      nada: Nada.sukses,
+                      ikon: Icons.check_circle_outline,
+                    ),
                   if (terbuka && konfirmasi && !butir.sudahDiisi)
                     FilledButton.icon(
                       onPressed: () => unawaited(bukaFormulirKabar(context, butir)),
@@ -169,7 +186,7 @@ class KartuKabar extends StatelessWidget {
                     )
                   else if (terbuka && konfirmasi)
                     const SizedBox.shrink()
-                  else if (terbuka && butir.sudahDiisi)
+                  else if (terbuka && butir.sudahDiisi && !butir.tanpaJawaban)
                     OutlinedButton.icon(
                       onPressed: () => unawaited(bukaFormulirKabar(context, butir)),
                       icon: const Icon(Icons.edit_outlined),

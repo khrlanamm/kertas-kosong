@@ -279,13 +279,8 @@ class Repo {
 
   CollectionReference<Json> get _program => _db.collection('program');
 
-  Stream<List<Program>> pantauProgramTerbit() => pantauKueri(_program.where('status', isEqualTo: 'terbit'))
-      .map((s) => s.docs.map(Program.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
-
   Stream<List<Program>> pantauSemuaProgram() =>
       pantauKueri(_program).map((s) => s.docs.map(Program.dariDok).toList()..sort((a, b) => b.buka.compareTo(a.buka)));
-
-  Stream<Program?> pantauProgram(String id) => pantauDokumen(_program.doc(id)).map((d) => d.exists ? Program.dariDok(d) : null);
 
   Future<String> buatProgram({required JenisProgram jenis, required String judul, required String uid}) async {
     final buka = DateTime.now();
@@ -320,9 +315,6 @@ class Repo {
     await batasiTulis(batch.commit());
   }
 
-  Stream<List<Pendaftar>> pantauPendaftar(String programId) =>
-      pantauKueri(_program.doc(programId).collection('pendaftar')).map((s) => s.docs.map(Pendaftar.dariDok).toList());
-
   Future<void> aturPendaftar(String programId, String uid, {required StatusPendaftar status, String? kelas, String? catatanAdmin}) =>
       _program.doc(programId).collection('pendaftar').doc(uid).update({
         'status': status.name,
@@ -349,9 +341,6 @@ class Repo {
 
   Stream<List<Pendaftar>> pantauPendaftaranSaya(String uid) =>
       pantauKueri(_db.collectionGroup('pendaftar').where('uid', isEqualTo: uid)).map((s) => s.docs.map(Pendaftar.dariDok).toList());
-
-  Stream<List<Jadwal>> pantauJadwal(String programId) => pantauKueri(_program.doc(programId).collection('jadwal'))
-      .map((s) => s.docs.map(Jadwal.dariDok).toList()..sort((a, b) => a.mulai.compareTo(b.mulai)));
 
   Future<void> simpanJadwal(String programId, Jadwal j) async {
     final koleksi = _program.doc(programId).collection('jadwal');

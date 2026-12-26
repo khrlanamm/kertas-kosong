@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_kabar.dart';
 import 'package:portal/data/bimbel/model_program.dart';
+import 'package:portal/data/model.dart' show Json;
 import 'package:portal/halaman/bimbel/admin/kabar/pesan_penerimaan.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
@@ -82,7 +85,42 @@ void _terimaSimpan(FakeFungsiBimbel f) =>
 Finder _diDialog(String teks) => find.descendant(of: find.byType(AlertDialog).last, matching: find.text(teks));
 
 void main() {
-  setUpAll(muatFontPortal);
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID');
+    await muatFontPortal();
+  });
+
+  testWidgets('Lihat tanggapan: tanggapan yang masuk selagi dialognya terbuka diberi tahu, dan bisa dimuat ulang (A-218)', (tester) async {
+    final terbit = _penerimaan(status: StatusKabar.terbit, jumlahJawaban: 1);
+    final (fungsi, repo) = await _pasang(tester, [terbit]);
+    Json jawab(String uid, String nama) => {
+      'uid': uid,
+      'nama': nama,
+      'peran': 'fasilitator',
+      'kelas': null,
+      'isian': <String, Object?>{},
+      'dikirimMs': 1,
+      'diperbaruiMs': 1,
+    };
+    void hasil(List<Json> jawaban) => fungsi.atur(Kontrak.callableKelolaKabar, {
+      'jumlahJawaban': jawaban.length,
+      'terpotong': false,
+      'jawaban': jawaban,
+      'belum': <Object?>[],
+    }, aksi: Kontrak.aksiKelolaKabarHasil);
+    hasil([jawab('u1', 'Alya')]);
+    await ketuk(tester, find.text('Lihat tanggapan'));
+    expect(_diDialog('Alya'), findsOneWidget);
+    expect(_diDialog('Ada tanggapan baru.'), findsNothing);
+
+    hasil([jawab('u1', 'Alya'), jawab('u2', 'Bagas')]);
+    repo.isiKabarProgramAdmin(idProgramContoh, [_penerimaan(status: StatusKabar.terbit, jumlahJawaban: 2)]);
+    await tester.pumpAndSettle();
+    expect(_diDialog('Ada tanggapan baru.'), findsOneWidget);
+    await ketuk(tester, _diDialog('Muat ulang').first);
+    expect(_diDialog('Bagas'), findsOneWidget);
+    expect(_diDialog('Ada tanggapan baru.'), findsNothing);
+  });
 
   testWidgets('ponsel 320 px: pilihan Pengumuman satu baris dan label isi pesan utuh', (tester) async {
     temaUji = buatTema();
@@ -201,6 +239,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ubah-penerimaan-fasilitator')));
     await tester.pumpAndSettle();
     expect(find.text('Formulir ini sudah ditanggapi, jadi tidak bisa diubah menjadi pengumuman.', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('Escape menutup dialog yang belum disentuh, dan bertanya dulu bila sudah ada isian (A-218)', (tester) async {
+    await _pasang(tester, const []);
+    await ketuk(tester, _buat);
+    expect(Focus.of(tester.element(_diDialog('Batal'))).hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    await ketuk(tester, _buat);
+    await isi(tester, _isi, 'Grup');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNWidgets(2));
+    await ketuk(tester, _diDialog('Batal'));
+    expect(tester.widget<TextField>(_isi).controller!.text, 'Grup');
   });
 
   testWidgets('tulisan yang belum disimpan tidak dibuang tanpa bertanya, lewat Batal maupun tombol mundur (A-194)', (tester) async {
@@ -324,6 +378,29 @@ void main() {
       await isi(tester, find.widgetWithText(TextField, 'Pertanyaan'), 'Ukuran kaos');
       await ketuk(tester, _simpan);
       expect(((_simpanan(fungsi).single.data['pertanyaan'] as List).single as Map)['wajib'], isFalse);
+    });
+
+    testWidgets('pertanyaan baru: diberi tahu bahwa popup tidak muncul lagi untuk yang sudah menanggapi (A-218)', (tester) async {
+      final peringatan = find.textContaining('Popup tidak muncul lagi untuk mereka');
+      final (_, repo) = await _pasang(tester, [_penerimaan(status: StatusKabar.terbit)]);
+      await ketuk(tester, _ubah);
+      await ketuk(tester, find.text('Formulir'));
+      await ketuk(tester, find.text('Tambah teks'));
+      expect(peringatan, findsNothing, reason: 'belum ada yang menanggapi');
+      repo.isiKabarProgramAdmin(idProgramContoh, [_penerimaan(status: StatusKabar.terbit, jumlahJawaban: 2)]);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(peringatan).data, startsWith('2 orang sudah menanggapi pesan ini.'));
+      await ketuk(tester, find.byTooltip('Hapus pertanyaan'));
+      expect(peringatan, findsNothing, reason: 'tidak ada pertanyaan baru');
+    });
+
+    testWidgets('formulir yang sudah ditanggapi dan tidak ditambah: tanpa peringatan itu (A-218)', (tester) async {
+      const q = PertanyaanKabar(id: 'ukuran', label: 'Ukuran kaos', jenis: JenisPertanyaan.teks);
+      await _pasang(tester, [_penerimaan(status: StatusKabar.terbit, jumlahJawaban: 1, formulir: const FormulirKabar(pertanyaan: [q]))]);
+      await ketuk(tester, _ubah);
+      expect(find.textContaining('Popup tidak muncul lagi'), findsNothing);
+      await ketuk(tester, find.text('Tambah teks'));
+      expect(find.textContaining('Popup tidak muncul lagi'), findsOneWidget);
     });
 
     testWidgets('tanggapan pertama masuk sesudah Wajib dinyalakan: Simpan menjelaskan sebabnya, dan Wajib bisa dimatikan', (tester) async {

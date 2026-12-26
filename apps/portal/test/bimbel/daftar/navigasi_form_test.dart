@@ -201,7 +201,7 @@ void main() {
     testWidgets('kirim gagal: formulir menggulir ke isian pertama yang salah', (tester) async {
       await _pasang(tester, program: _programWajib());
       await _kirim(tester);
-      final atas = _atasDiViewport(tester, find.text('Asal *'));
+      final atas = _atasDiViewport(tester, find.text('Asal\u00A0*'));
       expect(atas, inInclusiveRange(0, 120), reason: 'pertanyaannya berada di dekat tepi atas, posisi $atas');
       expect(find.byKey(const ValueKey('ringkasan-galat')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -217,7 +217,7 @@ void main() {
       expect(tester.getSize(baris).height, greaterThanOrEqualTo(48));
       await tester.ensureVisible(baris);
       await tester.pumpAndSettle();
-      final isian = find.text('Asal *');
+      final isian = find.text('Asal\u00A0*');
       expect(_atasDiViewport(tester, isian), isNot(inInclusiveRange(0, 120)), reason: 'sebelum diketuk, isiannya jauh dari tepi atas');
       await tester.tap(baris);
       await tester.pumpAndSettle();
@@ -268,7 +268,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(baris);
       await tester.pump();
-      expect(_atasDiViewport(tester, find.text('Asal *')), inInclusiveRange(0, 120));
+      expect(_atasDiViewport(tester, find.text('Asal\u00A0*')), inInclusiveRange(0, 120));
     });
   });
 

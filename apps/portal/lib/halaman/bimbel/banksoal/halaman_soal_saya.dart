@@ -210,7 +210,7 @@ class _KartuSoal extends StatelessWidget {
                   ],
                 ),
               ],
-              if (soal.status == StatusBank.perluRevisi && soal.catatanAdmin.isNotEmpty) ...[
+              if (soal.bisaDiubahPenulis && soal.catatanAdmin.isNotEmpty) ...[
                 const SizedBox(height: Jarak.s3),
                 KotakCatatanAdmin(soal.catatanAdmin),
               ],
