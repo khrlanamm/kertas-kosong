@@ -542,6 +542,22 @@ void main() {
       expect(akibatUbahSoal(ujianIrt(skorDihitung: _waktuTerbit), tutup, hapus: true), contains('terbitkan lagi'));
     });
 
+    test('mengubah soal: versi lama selama belum ditutup, kunci baru, dan hitung ulang bila sudah berskor (A-227)', () {
+      const lama = 'Peserta yang sedang mengerjakan melihat versi lama sampai halamannya dimuat ulang.';
+      const kunci = 'Kunci baru dipakai untuk semua jawaban, termasuk yang sudah dikumpulkan, saat skor dihitung.';
+      final buka = DateTime.utc(2027, 5, 1, 12);
+      final bobot = Ujian(id: 'u', judul: 'T', terbit: true, buka: DateTime.utc(2027, 5, 1), tutup: DateTime.utc(2027, 5, 2));
+      expect(bobot.pengaturan.metodeSkor, MetodeSkor.bobot);
+      for (final u in [ujianIrt(), bobot]) {
+        expect(akibatUbahSoal(u, buka, ubah: true), '$lama $kunci');
+        expect(akibatUbahSoal(u, tutup, ubah: true), kunci);
+      }
+      expect(
+        akibatUbahSoal(ujianIrt(skorDihitung: _waktuTerbit), tutup, ubah: true),
+        '$kunci Skor sudah terbit: tekan "Hitung ulang skor" di tab Hasil, lalu terbitkan lagi supaya perubahan ini masuk ke skor peserta.',
+      );
+    });
+
     test('belum ada skor: langkah berikutnya menurut metode', () {
       expect(pesanBelumAdaSkor(ujianIrt()), contains('Terbitkan skor'));
       expect(pesanBelumAdaSkor(ujianIrt(skorDihitung: _waktuTerbit)), contains('tanpa skor rata-rata'));

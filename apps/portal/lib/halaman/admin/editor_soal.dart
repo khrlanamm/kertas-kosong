@@ -17,10 +17,12 @@ import '../../widget/editor_konten.dart';
 import '../../widget/jawaban.dart';
 import '../../widget/kartu_bacaan.dart';
 import '../../widget/konten.dart';
+import '../../widget/spanduk.dart';
 import '../../widget/spanduk_tertunda.dart';
 import '../../widget/umum.dart';
 import 'dialog_stimulus.dart';
 import 'kisi_soal_tryout.dart';
+import 'status_tryout.dart';
 
 /// Tambah atau ubah satu soal. [soalId] "baru" untuk soal baru.
 class HalamanEditorSoal extends ConsumerStatefulWidget {
@@ -373,9 +375,15 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     final mati = _sibuk || _kontrol.mengunggah;
     // Selama tertunda halaman ini boleh ditinggalkan, juga lewat tombol nomor.
     final terkunci = _sibuk && !_tertunda;
-    final form = IsianTerkunci(
-      terkunci: _sibuk,
-      child: FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus)),
+    final form = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ..._keterangan(ujian),
+        IsianTerkunci(
+          terkunci: _sibuk,
+          child: FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus)),
+        ),
+      ],
     );
     final pratinjau = PratinjauSoal(soal: _bentukSoal(), stimulus: stimulus.where((s) => s.id == _stimulusId).firstOrNull);
 
@@ -416,6 +424,31 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
         ],
       ),
     );
+  }
+
+  /// Yang perlu diketahui sebelum menyunting: tryoutnya sudah terbit, atau soalnya salinan dari bank soal.
+  List<Widget> _keterangan(Ujian? ujian) {
+    final sekarang = ujian != null && ujian.terbit ? ref.watch(detakProvider).value ?? DateTime.now() : null;
+    return [
+      if (ujian != null && sekarang != null) ...[
+        Spanduk(
+          nada: Nada.peringatan,
+          judul: judulSudahTerbit(ujian, sekarang),
+          pesan: akibatUbahSoal(ujian, sekarang, tambah: _baru, ubah: !_baru),
+        ),
+        const SizedBox(height: Jarak.s4),
+      ],
+      if (widget.soalId.startsWith(awalanSoalBank)) ...[
+        Spanduk(
+          pesan: 'Salinan dari bank soal. Perubahan di sini tidak mengubah soal di bank.',
+          aksi: TextButton(
+            onPressed: _sibuk && !_tertunda ? null : () => _tinggalkan(Rute.adminBankSoalDetail(widget.soalId.substring(awalanSoalBank.length))),
+            child: const Text('Buka soal di bank'),
+          ),
+        ),
+        const SizedBox(height: Jarak.s4),
+      ],
+    ];
   }
 
   /// Formulir dan pratinjau: berdampingan bila [lebar], selain itu bertumpuk. [sesudah] (ponsel) menambah tombol "Simpan &

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/model.dart';
 import 'package:portal/data/providers.dart';
 import 'package:portal/halaman/admin/editor_soal.dart';
+import 'package:portal/halaman/admin/status_tryout.dart' show akibatUbahSoal;
 import 'package:portal/layanan/batas_tulis.dart' show GalatTertunda;
 import 'package:portal/tema.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart';
@@ -87,12 +88,14 @@ late GoRouter _router;
 String get _lokasi => _router.state.uri.toString();
 
 /// Bentuk rute sama dengan aplikasi: editor soal anak rute editor tryout, keduanya dijaga `onExit`.
-Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal, double lebar = 1280, double tinggi = 800, double skala = 1.0, String? subtes = 'pk'}) async {
+Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal, double lebar = 1280, double tinggi = 800, double skala = 1.0, String? subtes = 'pk', Ujian? ujian}) async {
   final repo = _RepoLama(soal ?? [_soalPg(), _soalBs(), _soalIsian()]);
+  if (ujian != null) repo.ujian = ujian;
   _router = GoRouter(
     initialLocation: '/admin/ujian/u1/soal/$soalId${subtes == null ? '' : '?subtes=$subtes'}',
     routes: [
       GoRoute(path: '/lain', builder: (context, state) => const Scaffold(body: Text('halaman lain'))),
+      GoRoute(path: '/admin/bank-soal/:id', builder: (context, state) => Scaffold(body: Text('soal bank ${state.pathParameters['id']}'))),
       GoRoute(
         path: '/admin/ujian/:id',
         onExit: tanyaBuangSuntingan,
@@ -117,6 +120,7 @@ Future<_RepoLama> _pasang(WidgetTester tester, String soalId, {List<Soal>? soal,
     _router,
     [
       repoProvider.overrideWithValue(repo),
+      detakProvider.overrideWith((ref) => Stream.value(DateTime.utc(2027, 5, 1, 12))),
       pemilihGambarProvider.overrideWithValue(() async => (nama: 'grafik.png', ekstensi: 'png', data: pngKecil())),
     ],
     lebar: lebar,
@@ -537,6 +541,49 @@ void main() {
     await _ketuk(tester, find.widgetWithText(FilledButton, 'Simpan'));
     expect(find.text('Soal ini sudah dihapus admin lain. Salin isinya bila masih perlu, lalu tutup.'), findsOneWidget);
     expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text, 'Berapakah 9 - 4?');
+  });
+
+  group('keterangan di atas formulir (A-227)', () {
+    const salinan = 'Salinan dari bank soal. Perubahan di sini tidak mengubah soal di bank.';
+    final terbit = Ujian(
+      id: 'u1',
+      judul: 'Tryout Contoh',
+      terbit: true,
+      buka: DateTime.utc(2027, 5, 1),
+      tutup: DateTime.utc(2027, 5, 2),
+      subtes: ujianContoh().subtes,
+    );
+
+    testWidgets('tryout yang sudah terbit: akibat menyunting soal lama dan menambah soal baru; draf tanpa keterangan', (tester) async {
+      await _pasang(tester, 's1');
+      expect(find.text('Tryout ini sudah terbit'), findsNothing);
+      await _pasang(tester, 's1', ujian: terbit);
+      expect(find.text('Tryout ini sudah terbit'), findsOneWidget);
+      expect(find.text(akibatUbahSoal(terbit, DateTime.utc(2027, 5, 1, 12), ubah: true)), findsOneWidget);
+      expect(find.text(salinan), findsNothing);
+      await _pasang(tester, 'baru', ujian: terbit);
+      expect(find.text(akibatUbahSoal(terbit, DateTime.utc(2027, 5, 1, 12), tambah: true)), findsOneWidget);
+    });
+
+    testWidgets('salinan dari bank soal: disebut, dan tombolnya membuka soal banknya sesudah bertanya', (tester) async {
+      const salin = Soal(
+        id: 'b-abc',
+        subtesId: 'pk',
+        urutan: 1,
+        tipe: TipeSoal.pg,
+        teks: 'Berapakah 9 - 5?',
+        opsi: [Opsi('a', '3'), Opsi('b', '4')],
+        kunciPg: 'b',
+      );
+      await _pasang(tester, 'b-abc', soal: const [salin]);
+      expect(find.text(salinan), findsOneWidget);
+      expect(find.text('Tryout ini sudah terbit'), findsNothing);
+      await _isi(tester, 'Pertanyaan', 'Berapakah 9 - 4?');
+      await _ketuk(tester, find.text('Buka soal di bank'));
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await _ketuk(tester, find.widgetWithText(FilledButton, 'Buang'));
+      expect(find.text('soal bank abc'), findsOneWidget);
+    });
   });
 
   group('gambar yang masih dikirim (A-227)', () {
