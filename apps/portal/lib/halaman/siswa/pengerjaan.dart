@@ -14,6 +14,7 @@ import '../../rute_bimbel/rute_path.dart';
 import '../../tema.dart';
 import '../../util/angka_isian.dart';
 import '../../util/bimbel/jam_server.dart';
+import '../../util/bimbel/layar_nyala.dart';
 import '../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../util/pengawas.dart';
 import '../../util/sebut.dart';
@@ -140,6 +141,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Disimpan sejak awal: `ref` tidak boleh dipakai lagi di [dispose].
   late final PenandaSuntingan _penandaPengerjaan;
 
+  /// Layar yang mati sendiri menyembunyikan halaman ini, dan pengawasan mencatatnya. Browser bisa menolak permintaannya, jadi diminta
+  /// lagi di setiap soal.
+  late final LayarNyala _layar;
+
   _StatusSimpan get _simpan {
     if (_antrean.isEmpty) return _StatusSimpan.tersimpan;
     if (_gagal.isNotEmpty) return _StatusSimpan.gagal;
@@ -171,10 +176,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   void initState() {
     super.initState();
     _penandaPengerjaan = ref.read(pengerjaanBerjalanProvider);
+    _layar = ref.read(layarNyalaProvider);
     _izin = ref.read(izinMulaiProvider).pakai(Rute.ujianKerjakan(widget.ujianId, widget.subtesId));
     _loncatan = PendeteksiLoncatan(ref.read(jamPerangkatProvider), ref.read(jamMonotonProvider));
     // Selama ponsel tidur atau tab tersembunyi, detaknya ditahan browser.
     _siklus = AppLifecycleListener(onResume: _perbaruiSisa);
+    unawaited(_layar.nyalakan());
     _muat();
   }
 
@@ -195,6 +202,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       }
     }
     tahanTutup(this, false);
+    unawaited(_layar.matikan());
     _penandaPengerjaan.lepas(this);
     _hentikanPengawasan();
     _fokusJudul.dispose();
@@ -249,7 +257,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
 
   Future<void> _lanjutkan() async {
     if (_data?.layarPenuh ?? false) await _pengawas?.masukLayarPenuh();
-    if (mounted) setState(() => _tertutup = false);
+    if (!mounted) return;
+    unawaited(_layar.nyalakan());
+    setState(() => _tertutup = false);
   }
 
   Future<void> _masukLayarPenuh() async {
@@ -682,6 +692,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     _penandaPengerjaan.lepas(this);
     _aturTahanTab();
     _hentikanPengawasan();
+    unawaited(_layar.matikan());
     tampilkanPesan(context, pesan);
     _keHalamanTryout();
   }
@@ -696,6 +707,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Buka soal [indeks]. Fokus pindah ke judulnya: Tab berikutnya langsung sampai di jawaban soal itu, dan pembaca layar
   /// membacakan soal yang baru.
   void _bukaSoal(int indeks) {
+    unawaited(_layar.nyalakan());
     setState(() => _indeks = indeks);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _fokusJudul.requestFocus();

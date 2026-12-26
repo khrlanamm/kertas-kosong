@@ -18,6 +18,7 @@ import 'package:portal/layanan/fungsi.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/jam_server.dart';
+import 'package:portal/util/bimbel/layar_nyala.dart';
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show tanyaTinggalkanPengerjaan;
 import 'package:portal/widget/penjaga_tulis.dart';
 
@@ -299,6 +300,7 @@ Future<GoRouter> pasangTryout(
   double tinggi = 844,
   double skala = 1,
   bool tunggu = true,
+  LayarNyala? layar,
 }) async {
   tester.view.physicalSize = Size(lebar, tinggi);
   tester.view.devicePixelRatio = 1;
@@ -337,6 +339,7 @@ Future<GoRouter> pasangTryout(
         fungsiBimbelProvider.overrideWithValue(layanan),
         if (jam != null) jamPerangkatProvider.overrideWithValue(jam.perangkat),
         if (jam != null) jamMonotonProvider.overrideWithValue(jam.monoton),
+        if (layar != null) layarNyalaProvider.overrideWithValue(layar),
       ],
       child: MaterialApp.router(
         theme: buatTema(),

@@ -11,6 +11,7 @@ import 'package:portal/halaman/bimbel/admin/halaman_qr_seminar.dart';
 import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart';
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
+import 'package:portal/util/bimbel/layar_nyala.dart' show layarNyalaProvider;
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
 

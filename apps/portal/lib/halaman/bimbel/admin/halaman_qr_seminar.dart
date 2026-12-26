@@ -10,7 +10,7 @@ import '../../../data/providers.dart' show penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
-import '../../../util/bimbel/layar_nyala.dart' show LayarNyala;
+import '../../../util/bimbel/layar_nyala.dart' show LayarNyala, layarNyalaProvider;
 import '../../../util/bimbel/suntingan_belum_disimpan.dart' show LapisanTerbuka, lapisanTerbukaProvider;
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';

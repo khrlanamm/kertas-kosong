@@ -19,6 +19,7 @@ import 'package:portal/widget/konten.dart';
 import '../bimbel/bantu/bantu_telusur.dart' show teksDibangun;
 import '../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
+import '../bimbel/fasilitator/bantu_fasilitator.dart' show LayarNyalaPalsu;
 import '../bimbel/rute/bantu_rute.dart' show RiwayatPeramban;
 import '../widget/gambar_palsu.dart';
 import 'bantu_tryout_siswa.dart';
@@ -494,6 +495,34 @@ void main() {
       expect(find.textContaining('1 jawaban terakhir tidak sempat terkirim karena koneksi terputus.'), findsOneWidget);
       repo.tahan!.complete();
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('layar tidak mati sendiri selama subtes dikerjakan (A-227)', () {
+    testWidgets('diminta sejak halaman dibuka dan di setiap soal, lalu dilepas sesudah dikumpulkan', (tester) async {
+      final layar = LayarNyalaPalsu();
+      await pasangTryout(tester, lokasi: alamatKerjakan, layar: layar, lebar: 1280);
+      final awal = layar.dinyalakan;
+      expect(awal, greaterThan(0));
+      await tester.tap(find.text('Berikutnya'));
+      await tester.pumpAndSettle();
+      expect(layar.dinyalakan, awal + 1, reason: 'browser bisa menolak atau melepas permintaan sebelumnya');
+      expect(layar.dimatikan, 0);
+      await tekanKumpulkan(tester);
+      await tester.pumpAndSettle();
+      expect(layar.dimatikan, greaterThan(0));
+      expect(layar.dinyalakan, awal + 1);
+    });
+
+    testWidgets('dilepas saat halamannya ditinggalkan', (tester) async {
+      final layar = LayarNyalaPalsu();
+      final router = await pasangTryout(tester, lokasi: alamatKerjakan, layar: layar);
+      router.go('/ujian');
+      await tester.pumpAndSettle();
+      expect(layar.dimatikan, 0, reason: 'masih ditanya');
+      await tester.tap(find.text('Tinggalkan'));
+      await tester.pumpAndSettle();
+      expect(layar.dimatikan, 1);
     });
   });
 

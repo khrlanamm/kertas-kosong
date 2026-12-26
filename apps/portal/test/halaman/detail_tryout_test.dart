@@ -171,8 +171,12 @@ void main() {
       await detail(tester, _tryout(pengaturan: const PengaturanUjian(batasPelanggaran: 3, layarPenuh: true)));
       expect(find.textContaining('Pindah aplikasi, pindah tab, atau menyalin teks dicatat sebagai pelanggaran. Subtes dikumpulkan otomatis setelah 3 pelanggaran.'), findsOneWidget);
       expect(find.textContaining('dikerjakan dalam layar penuh'), findsOneWidget);
+      expect(find.text('Atur ponselmu supaya layarnya tidak mati sendiri: layar yang mati ikut tercatat.'), findsOneWidget);
       await tekan(tester, _tombolMulai);
-      expect(find.textContaining('Jangan pindah aplikasi atau tab: setelah 3 kali tercatat, subtes dikumpulkan otomatis.'), findsOneWidget);
+      expect(
+        find.textContaining('Jangan pindah aplikasi atau tab: setelah 3 kali tercatat, subtes dikumpulkan otomatis. Layar yang mati sendiri ikut tercatat.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('tanpa batas: hanya dicatat', (tester) async {
@@ -188,6 +192,7 @@ void main() {
       await detail(tester, _tryout(pengaturan: const PengaturanUjian(pengawasan: false, batasPelanggaran: 3, layarPenuh: true)));
       await tekan(tester, _tombolMulai);
       expect(find.textContaining('indah aplikasi'), findsNothing);
+      expect(find.textContaining('ikut tercatat'), findsNothing);
       expect(find.textContaining('layar penuh'), findsNothing);
     });
 

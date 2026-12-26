@@ -9,6 +9,7 @@ import 'package:portal/data/bimbel/model_program.dart';
 import 'package:portal/data/bimbel/providers_bimbel.dart';
 import 'package:portal/halaman/bimbel/fasilitator/penyedia_fasilitator.dart';
 import 'package:portal/layanan/bimbel/tulis_pertemuan.dart';
+import 'package:portal/util/bimbel/layar_nyala.dart' show layarNyalaProvider;
 
 import '../fasilitator/bantu_fasilitator.dart';
 import 'fake_repo_bimbel.dart';
