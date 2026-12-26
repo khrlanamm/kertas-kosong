@@ -679,7 +679,7 @@ class _Isi extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: ListView(
+            child: GulirIsian(
               padding: const EdgeInsets.all(Jarak.s5),
               children: [
                 ...kepala,
@@ -699,7 +699,7 @@ class _Isi extends StatelessWidget {
         ],
       );
     } else if (mengubah) {
-      isi = ListView(
+      isi = GulirIsian(
         padding: const EdgeInsets.all(Jarak.s4),
         children: [
           Lebar(
@@ -711,7 +711,7 @@ class _Isi extends StatelessWidget {
                 ...kepala,
                 form,
                 const SizedBox(height: Jarak.s6),
-                PratinjauSoal(soal: butir.soal, stimulus: stimulus),
+                RepaintBoundary(child: PratinjauSoal(soal: butir.soal, stimulus: stimulus)),
                 const SizedBox(height: Jarak.s6),
               ],
             ),

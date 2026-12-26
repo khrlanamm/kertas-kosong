@@ -452,37 +452,37 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
   }
 
   /// Formulir dan pratinjau: berdampingan bila [lebar], selain itu bertumpuk. [sesudah] (ponsel) menambah tombol "Simpan &
-  /// berikutnya" di akhir, karena bilah atas hanya muat satu tombol.
+  /// berikutnya" di akhir, karena bilah atas hanya muat satu tombol. Yang memuat isian memakai [GulirIsian], bukan ListView.
   Widget _badan(Widget form, Widget pratinjau, {required bool lebar, required String? sesudah}) => lebar
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: ListView(padding: const EdgeInsets.all(20), children: [form]),
-                ),
-                const VerticalDivider(width: 1),
-                SizedBox(
-                  width: 480,
-                  child: ListView(padding: const EdgeInsets.all(20), children: [pratinjau]),
-                ),
-              ],
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                form,
-                const SizedBox(height: 24),
-                pratinjau,
-                if (sesudah != null) ...[
-                  const SizedBox(height: 24),
-                  OutlinedButton(
-                    onPressed: _sibuk || _kontrol.mengunggah ? null : () => _simpan(keSoal: sesudah),
-                    child: const Text('Simpan & berikutnya'),
-                  ),
-                ],
-                const SizedBox(height: 40),
-              ],
-            );
+      ? Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: GulirIsian(padding: const EdgeInsets.all(20), children: [form]),
+            ),
+            const VerticalDivider(width: 1),
+            SizedBox(
+              width: 480,
+              child: ListView(padding: const EdgeInsets.all(20), children: [pratinjau]),
+            ),
+          ],
+        )
+      : GulirIsian(
+          padding: const EdgeInsets.all(16),
+          children: [
+            form,
+            const SizedBox(height: 24),
+            RepaintBoundary(child: pratinjau),
+            if (sesudah != null) ...[
+              const SizedBox(height: 24),
+              OutlinedButton(
+                onPressed: _sibuk || _kontrol.mengunggah ? null : () => _simpan(keSoal: sesudah),
+                child: const Text('Simpan & berikutnya'),
+              ),
+            ],
+            const SizedBox(height: 40),
+          ],
+        );
 
   /// Pilihan bacaan (stimulus) tryout; bagian yang hanya ada di editor tryout.
   Widget _bagianBacaan(BuildContext context, List<Stimulus> stimulus) {

@@ -252,6 +252,21 @@ void main() {
       }
     });
 
+    testWidgets('pembaca layar: isian yang digulir keluar layar tetap ada, dan isinya tidak hilang (a1-33, A-227)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, 'baru', soal: const [], anggota: _tentorSatuMapel());
+      await isiKolom(tester, 'Pertanyaan', 'Berapakah 3 + 4?');
+      final isian = find.widgetWithText(TextField, 'Pertanyaan');
+      await tester.ensureVisible(find.widgetWithText(TextField, 'Kelompok (opsional)'));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(isian.hitTestable(), findsNothing, reason: 'sudah di luar layar');
+      expect(isian, findsOneWidget);
+      expect(namaKolomTerbaca(tester, isian), contains('Pertanyaan'));
+      expect(tester.widget<TextField>(isian).controller!.text, 'Berapakah 3 + 4?');
+      semantik.dispose();
+    });
+
     testWidgets('bacaan harus berjudul dan berisi untuk diajukan; draf tidak (A-227)', (tester) async {
       final h = await _pasang(tester, 's8', soal: [butirBank('disetujui dengan stimulus dan jejak pemakaian', id: 's8', timpa: {'status': 'draf'})]);
       await isiKolom(tester, 'Judul bacaan', '');

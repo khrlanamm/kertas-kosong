@@ -37,6 +37,21 @@ class KolomHalaman extends InheritedWidget {
   bool updateShouldNotify(KolomHalaman lama) => lebar != lama.lebar;
 }
 
+/// Halaman bergulir yang memuat isian teks. Seluruh isinya tetap ada di pohon semantik; [ListView] melepas isian yang keluar layar, dan
+/// di web itu mengosongkan teks yang sedang diketik saat pembaca layar menyala.
+class GulirIsian extends StatelessWidget {
+  const GulirIsian({super.key, required this.padding, required this.children});
+
+  final EdgeInsets padding;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: padding,
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  );
+}
+
 /// Lebar konten maksimum supaya nyaman dibaca di layar lebar, di tengah halaman atau rata kiri di dalam [KolomHalaman]. Tanpa
 /// [padding], jarak tepinya mengikuti layar: 16 di ponsel, 24 di layar lebar.
 class Lebar extends StatelessWidget {

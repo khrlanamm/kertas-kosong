@@ -350,6 +350,20 @@ void main() {
       }
     });
 
+    testWidgets('pembaca layar: isian yang digulir keluar layar tetap ada, dan isinya tidak hilang (a1-33, A-227)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, 'baru', lebar: 390, tinggi: 844);
+      await _isi(tester, 'Pilihan A', 'Jawaban panjang');
+      final isian = find.widgetWithText(TextField, 'Pilihan A');
+      await tester.ensureVisible(find.text('Pratinjau selebar ponsel (dengan kunci)'));
+      await tester.pumpAndSettle();
+      expect(isian.hitTestable(), findsNothing, reason: 'sudah di luar layar');
+      expect(isian, findsOneWidget);
+      expect(namaKolomTerbaca(tester, isian), contains('Pilihan A'));
+      expect(tester.widget<TextField>(isian).controller!.text, 'Jawaban panjang');
+      semantik.dispose();
+    });
+
     testWidgets('soal baru tidak punya bilah nomor', (tester) async {
       await _pasang(tester, 'baru');
       expect(find.text('Berikutnya'), findsNothing);

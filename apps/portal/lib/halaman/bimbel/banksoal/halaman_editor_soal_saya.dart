@@ -326,7 +326,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ListView(
+            child: GulirIsian(
               padding: const EdgeInsets.all(Jarak.s6),
               children: [...kepala, form],
             ),
@@ -344,9 +344,9 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
         ],
       );
     } else {
-      isi = ListView(
+      isi = GulirIsian(
         padding: const EdgeInsets.all(Jarak.s4),
-        children: [...kepala, form, const SizedBox(height: Jarak.s6), panelPratinjau, const SizedBox(height: Jarak.s6)],
+        children: [...kepala, form, const SizedBox(height: Jarak.s6), RepaintBoundary(child: panelPratinjau), const SizedBox(height: Jarak.s6)],
       );
     }
 
