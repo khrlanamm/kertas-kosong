@@ -381,11 +381,14 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     final cekJenis = _pidSah && _sid == null;
     _seminarEfektif = cekJenis && program != null && !program.bimbel;
     _admin = ref.watch(penggunaProvider).value?.admin ?? false;
+    // Rules menolak membaca program yang tidak ada, jadi penolakan itu berarti "tidak ditemukan", bukan galat yang bisa diulang.
+    final tidakAda =
+        _pidSah && program == null && programAsync != null && (programAsync.hasValue || (programAsync.hasError && programTakTerbaca(programAsync.error!)));
 
     final Widget isi = auth.when(
       loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Memuat(pesan: 'Memeriksa akunmu')),
       error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(authProvider)),
-      data: (user) => user == null ? _perluMasuk() : _konten(pid, cekJenis ? programAsync : null, program, keanggotaan, anggotaMemuat),
+      data: (user) => user == null ? _perluMasuk() : _konten(pid, cekJenis ? programAsync : null, program, keanggotaan, anggotaMemuat, tidakAda: tidakAda),
     );
 
     return Scaffold(
@@ -424,8 +427,9 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     ),
   );
 
-  /// [jenis] = dokumen program bila jenisnya (seminar atau bimbel) menentukan formulir: p dari alamat tanpa s.
-  Widget _konten(String? pid, AsyncValue<ProgramBimbel?>? jenis, ProgramBimbel? program, Keanggotaan? anggota, bool anggotaMemuat) {
+  /// [jenis] = dokumen program bila jenisnya (seminar atau bimbel) menentukan formulir: p dari alamat tanpa s. [tidakAda]: program di
+  /// alamatnya tidak ada.
+  Widget _konten(String? pid, AsyncValue<ProgramBimbel?>? jenis, ProgramBimbel? program, Keanggotaan? anggota, bool anggotaMemuat, {required bool tidakAda}) {
     final hasil = _hasil;
     if (hasil != null) {
       if (hasil.seminar || _seminarEfektif) return PanelBerhasilAbsenSeminar(hasil: hasil, programId: pid ?? '', judul: program?.judul);
@@ -462,10 +466,11 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
         );
       }
     }
-    if (!_modeForm) return _kirimOtomatis(program, _galatTampil(pid, anggota));
+    final galat = _galatTampil(pid, anggota);
+    // Absen kelas lewat QR dikirim tanpa menunggu dokumen programnya; untuk program yang tidak ada server menjawab "tidak aktif".
+    if (!_modeForm && !(tidakAda && galat?.alasan == AlasanAbsen.programTidakAktif)) return _kirimOtomatis(program, galat);
     if (anggotaMemuat) return const Padding(padding: EdgeInsets.symmetric(vertical: 32), child: Memuat(pesan: 'Memeriksa keanggotaanmu'));
-    // Rules menolak membaca program yang tidak ada, jadi penolakan itu berarti "tidak ditemukan", bukan galat yang bisa diulang.
-    if (jenis != null && program == null && (jenis.hasValue || (jenis.hasError && programTakTerbaca(jenis.error!)))) {
+    if (tidakAda) {
       return Kosong(
         ikon: Icons.search_off,
         judul: 'Program tidak ditemukan',
