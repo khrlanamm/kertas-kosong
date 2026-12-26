@@ -602,7 +602,7 @@ void main() {
       expect(find.textContaining('beserta fotonya'), findsOneWidget);
       await ketuk(tester, find.widgetWithText(FilledButton, 'Hapus'));
       expect(u.tulis.log, ['hapusFoto:alumni/a2/foto-1.jpg']);
-      expect(find.text('Foto belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
+      expect(find.text('Penghapusan foto belum selesai. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
       expect(find.text('Citra Lestari'), findsOneWidget);
       u.tulis.galat.clear();
       await _ketukDiBaris(tester, 'a2', 'Hapus');

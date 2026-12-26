@@ -645,7 +645,7 @@ void main() {
       }
 
       await hapus();
-      expect(find.text('Berkas belum bisa dihapus. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
+      expect(find.text('Penghapusan berkas belum selesai. Periksa koneksi, lalu tekan Hapus lagi.'), findsOneWidget);
       expect(find.text('Berkas saya'), findsOneWidget);
       expect(u.penyimpan.dokumen.keys, contains('$_pid/A_pk_1_2'));
       u.penyimpan.galatHapusBerkas = null;
