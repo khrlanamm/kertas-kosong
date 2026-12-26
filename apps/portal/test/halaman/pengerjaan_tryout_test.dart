@@ -452,6 +452,49 @@ void main() {
       expect(repo.nilai, ['A', 'B']);
       expect(find.byKey(const ValueKey('gagal-simpan')), findsNothing);
     });
+
+    testWidgets('batas pelanggaran selagi luring: ditunggu sampai jawaban dan catatannya sampai, baru dikumpulkan', (tester) async {
+      repo
+        ..tahan = Completer<void>()
+        ..tahanCatatan = Completer<void>();
+      final fungsi = FungsiTryoutPalsu(dataDiawasi(pelanggaran: 2, sekarang: jam.server));
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, repo: repo, jam: jam);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      Pengawas.terakhir!.onPelanggaran('keluarTab');
+      await jam.lewati(tester, const Duration(seconds: 30));
+      expect(fungsi.mintaKumpul, isEmpty);
+      expect(find.textContaining('Pengumpulan dicoba lagi otomatis.'), findsOneWidget);
+      expect(find.text('Soal nomor 1'), findsNothing);
+
+      repo.tahan!.complete();
+      await jam.lewati(tester, const Duration(seconds: 15));
+      expect(repo.disimpan, ['s1']);
+      expect(fungsi.mintaKumpul, isEmpty, reason: 'catatan pelanggarannya belum sampai');
+      repo.tahanCatatan!.complete();
+      await jam.lewati(tester, const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+      expect(fungsi.mintaKumpul, [false]);
+      expect(repo.dikirim, ['s1']);
+    });
+
+    testWidgets('batas pelanggaran selagi luring, lalu waktunya habis: dikumpulkan tanpa menunggu lagi', (tester) async {
+      repo.tahan = Completer<void>();
+      final fungsi = FungsiTryoutPalsu(
+        dataDiawasi(pelanggaran: 2, sekarang: jam.server, lain: {'batas': jam.server.add(const Duration(seconds: 25)).millisecondsSinceEpoch}),
+      );
+      await pasangTryout(tester, lokasi: alamatKerjakan, fungsi: fungsi, repo: repo, jam: jam);
+      await tester.tap(find.text('Pilihan A'));
+      await _beberapaBingkai(tester);
+      Pengawas.terakhir!.onPelanggaran('keluarTab');
+      await jam.lewati(tester, const Duration(seconds: 20));
+      expect(fungsi.mintaKumpul, isEmpty);
+      await sampaiDikumpulkan(tester, fungsi);
+      expect(fungsi.mintaKumpul, [false]);
+      expect(find.textContaining('1 jawaban terakhir tidak sempat terkirim karena koneksi terputus.'), findsOneWidget);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+    });
   });
 
   group('subtes yang ditutup atau diulang di luar halaman ini', () {

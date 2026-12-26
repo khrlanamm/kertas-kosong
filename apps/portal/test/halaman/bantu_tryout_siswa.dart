@@ -138,6 +138,9 @@ class RepoTryoutPalsu implements Repo {
   /// Catatan pengawasan yang ditulis.
   final List<({String jenis, DateTime waktu, int tercatat})> catatan = [];
 
+  /// Bila diisi, [catatPelanggaran] menunggu ini dulu.
+  Completer<void>? tahanCatatan;
+
   /// Keadaan pengerjaan begitu dipantau; null = server belum menjawab.
   KeadaanPengerjaan? keadaanAwal;
 
@@ -170,7 +173,10 @@ class RepoTryoutPalsu implements Repo {
     String jenis, {
     required DateTime waktu,
     required int tercatat,
-  }) async => catatan.add((jenis: jenis, waktu: waktu, tercatat: tercatat));
+  }) async {
+    catatan.add((jenis: jenis, waktu: waktu, tercatat: tercatat));
+    await tahanCatatan?.future;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

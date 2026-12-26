@@ -155,6 +155,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   Pengawas? _pengawas;
   int _pelanggaran = 0;
 
+  /// Catatan pelanggaran yang belum dijawab server.
+  final Set<Future<void>> _catatanDikirim = {};
+
   /// Catatan yang dihitung menuju batas: tanpa yang terjadi sebelum panitia membuka ulang subtes ini. Tanpa batas, semuanya.
   int get _hitungan => (_data?.batasPelanggaran ?? 0) > 0 ? _pelanggaran - _data!.pelanggaranAwal : _pelanggaran;
 
@@ -223,10 +226,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     if (data == null || _mengumpulkan || !mounted) return;
     final tercatat = _pelanggaran;
     setState(() => _pelanggaran++);
-    ref
+    final catatan = ref
         .read(repoProvider)
         .catatPelanggaran(widget.ujianId, _uid, widget.subtesId, jenis, waktu: _sekarang, tercatat: tercatat)
         .catchError((_) {});
+    _catatanDikirim.add(catatan);
+    unawaited(catatan.whenComplete(() => _catatanDikirim.remove(catatan)));
     final batas = data.batasPelanggaran;
     final label = labelPelanggaran[jenis] ?? jenis;
     if (batas > 0 && _hitungan >= batas) {
@@ -553,7 +558,11 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       _mengumpulkan = true;
       _pemicu = pemicu;
     });
+    final dicatat = pemicu == _Pemicu.pelanggaran
+        ? Future.wait(_catatanDikirim.toList()).timeout(_batasSimpan, onTimeout: () => const [])
+        : null;
     final lengkap = await _simpanSemua();
+    await dicatat;
     if (!mounted || giliran != _giliran) return;
     if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_batas == batasAwal ? _pesanMasihAda : _pesanDitambah);
     if (!lengkap && !otomatis) {
@@ -568,6 +577,12 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
                   'lagi, atau muat ulang halaman ini.',
         galat: true,
       );
+      return;
+    }
+    // Batas pelanggaran tercapai selagi waktunya masih ada: server menolak jawaban dan catatan yang tiba sesudah subtesnya ditutup, jadi
+    // yang masih di jalan ditunggu dulu.
+    if (pemicu == _Pemicu.pelanggaran && _adaWaktu && (_dikirim.isNotEmpty || _catatanDikirim.isNotEmpty)) {
+      if (!_pulangBilaBerakhir()) _kumpulkanNanti(pemicu);
       return;
     }
     // Dibaca sebelum menunggu server: `ref` tidak boleh dipakai lagi bila halaman sudah dilepas.
@@ -608,15 +623,19 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       }
       // Mengulang penolakan ini tidak mengubah jawabannya. Kode lain, juga `unauthenticated`, bisa hanya karena jaringan buruk.
       if (GalatTryout.kodeDitolak.contains(galat.kode) || galat.kode == 'invalid-argument') return _selesai(pesan: galat.pesan);
-      // Terus coba kumpulkan sampai berhasil. Soal tetap tertutup selama menunggu.
-      setState(() => _kumpulTertunda = true);
-      _ulangKumpul = Timer(const Duration(seconds: 3), () {
-        if (!mounted) return;
-        if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_pesanMasihAda);
-        _mengumpulkan = false;
-        _kumpulkan(pemicu);
-      });
+      _kumpulkanNanti(pemicu);
     }
+  }
+
+  /// Coba kumpulkan lagi sebentar lagi, terus sampai berhasil. Soal tetap tertutup selama menunggu.
+  void _kumpulkanNanti(_Pemicu pemicu) {
+    setState(() => _kumpulTertunda = true);
+    _ulangKumpul = Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_pesanMasihAda);
+      _mengumpulkan = false;
+      _kumpulkan(pemicu);
+    });
   }
 
   void _batalKumpulkan() => setState(() {
