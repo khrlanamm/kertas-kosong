@@ -131,9 +131,12 @@ List<ProgramBimbel> programPernahDiikuti(List<ProgramBimbel> semua, List<Pendaft
 }
 
 /// Seminar terbit yang absennya sedang dibuka pada [sekarang], yang absennya paling cepat ditutup lebih dulu. Seminar uji
-/// coba hanya muncul bagi admin ([sertakanUji]).
-List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false}) {
-  final hasil = [for (final p in semua) if (!p.bimbel && p.terbit && p.absenSeminarTerbukaPada(sekarang) && (sertakanUji || !p.uji)) p];
+/// coba hanya muncul bagi admin ([sertakanUji]) dan yang sudah mendaftar di sana ([milik], id program).
+List<ProgramBimbel> seminarAbsenDibuka(List<ProgramBimbel> semua, DateTime sekarang, {bool sertakanUji = false, Set<String> milik = const {}}) {
+  final hasil = [
+    for (final p in semua)
+      if (!p.bimbel && p.terbit && p.absenSeminarTerbukaPada(sekarang) && (sertakanUji || !p.uji || milik.contains(p.id))) p,
+  ];
   hasil.sort((a, b) => a.absenSampai!.compareTo(b.absenSampai!));
   return hasil;
 }

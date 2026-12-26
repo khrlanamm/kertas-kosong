@@ -95,4 +95,7 @@ String? pesanAbstrak(String? v) {
 }
 
 /// Kode absen 6 digit yang diketik peserta (spasi dan strip diabaikan). Null bila sah.
-String? pesanKodeAbsen(String? v) => normalKodeEnamDigit(v) == null ? 'Kode harus 6 digit.' : null;
+String? pesanKodeAbsen(String? v) {
+  if ((v ?? '').trim().isEmpty) return 'Kode belum diisi.';
+  return normalKodeEnamDigit(v) == null ? 'Kode harus 6 digit.' : null;
+}

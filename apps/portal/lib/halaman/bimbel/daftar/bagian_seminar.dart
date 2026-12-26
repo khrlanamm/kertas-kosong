@@ -52,14 +52,13 @@ class BagianSeminar extends ConsumerWidget {
       for (final d in ref.watch(pendaftaranKabarSayaProvider).value ?? const <Pendaftar>[])
         if (d.sudahHadir) d.programId,
     };
-    // Spanduk seminar uji coba hanya untuk admin dan untuk yang sudah mendaftar di sana.
     final absen = [
-      for (final p in seminarAbsenDibuka(semua, sekarang, sertakanUji: true))
-        if (!hadir.contains(p.id) && (admin || !p.uji || milik.contains(p.id))) p,
+      for (final p in seminarAbsenDibuka(semua, sekarang, sertakanUji: admin, milik: milik))
+        if (!hadir.contains(p.id)) p,
     ];
     final isi = <Widget>[
-      if (spanduk && absen.length == 1) _SpandukAbsenSeminar(program: absen.single),
-      if (spanduk && absen.length > 1) _SpandukAbsenGabungan(daftar: absen),
+      if (spanduk && absen.length == 1) _SpandukAbsenSeminar(program: absen.single, admin: admin),
+      if (spanduk && absen.length > 1) _SpandukAbsenGabungan(daftar: absen, admin: admin),
       if (kartu && seminar.galat)
         GalatSebaris('Status pendaftaran seminarmu belum bisa dimuat.', ulangi: () => ref.invalidate(pendaftaranKabarSayaProvider)),
       if (kartu && seminar.daftar.isNotEmpty)
@@ -90,11 +89,31 @@ class BagianSeminar extends ConsumerWidget {
   }
 }
 
-/// Spanduk seminar yang absennya sedang dibuka, dengan tombol **Absen** ke halaman absen seminar.
-class _SpandukAbsenSeminar extends StatelessWidget {
-  const _SpandukAbsenSeminar({required this.program});
+/// Tombol di spanduk absen seminar: **Absen** ke halaman absennya. Admin di seminar asli tidak bisa absen, jadi baginya
+/// **Buka layar QR**.
+class _TombolAbsenSeminar extends StatelessWidget {
+  const _TombolAbsenSeminar({required this.program, required this.admin});
 
   final ProgramBimbel program;
+  final bool admin;
+
+  @override
+  Widget build(BuildContext context) {
+    final keLayarQr = admin && !program.uji;
+    return FilledButton.icon(
+      onPressed: () => context.push(keLayarQr ? Rute.adminProgramQr(program.id) : Rute.absen(programId: program.id)),
+      icon: Icon(keLayarQr ? Icons.qr_code_2 : Icons.how_to_reg_outlined),
+      label: Text(keLayarQr ? 'Buka layar QR' : 'Absen'),
+    );
+  }
+}
+
+/// Spanduk seminar yang absennya sedang dibuka, dengan tombolnya ([_TombolAbsenSeminar]).
+class _SpandukAbsenSeminar extends StatelessWidget {
+  const _SpandukAbsenSeminar({required this.program, required this.admin});
+
+  final ProgramBimbel program;
+  final bool admin;
 
   @override
   Widget build(BuildContext context) {
@@ -105,21 +124,18 @@ class _SpandukAbsenSeminar extends StatelessWidget {
       ikon: Icons.qr_code_2,
       judul: 'Absen ${program.judul.isEmpty ? 'seminar' : program.judul} sedang dibuka',
       pesan: '${sampai == null ? '' : 'Sampai ${formatJam(sampai)}. '}Pindai QR di layar panitia, atau ketik kodenya di halaman absen.',
-      aksi: FilledButton.icon(
-        onPressed: () => context.push(Rute.absen(programId: program.id)),
-        icon: const Icon(Icons.how_to_reg_outlined),
-        label: const Text('Absen'),
-      ),
+      aksi: _TombolAbsenSeminar(program: program, admin: admin),
     );
   }
 }
 
-/// Satu spanduk untuk beberapa seminar yang absennya dibuka bersamaan: satu baris per seminar dengan tombol **Absen** sendiri,
+/// Satu spanduk untuk beberapa seminar yang absennya dibuka bersamaan: satu baris per seminar dengan tombolnya sendiri,
 /// supaya beranda tidak dipenuhi spanduk hijau bertumpuk.
 class _SpandukAbsenGabungan extends StatelessWidget {
-  const _SpandukAbsenGabungan({required this.daftar});
+  const _SpandukAbsenGabungan({required this.daftar, required this.admin});
 
   final List<ProgramBimbel> daftar;
+  final bool admin;
 
   @override
   Widget build(BuildContext context) {
@@ -151,11 +167,7 @@ class _SpandukAbsenGabungan extends StatelessWidget {
                       Text('Sampai ${formatJam(sampai)}', style: tema.bodySmall?.copyWith(color: Nada.sukses.teks)),
                   ],
                 ),
-                FilledButton.icon(
-                  onPressed: () => context.push(Rute.absen(programId: p.id)),
-                  icon: const Icon(Icons.how_to_reg_outlined),
-                  label: const Text('Absen'),
-                ),
+                _TombolAbsenSeminar(program: p, admin: admin),
               ],
             ),
           ],

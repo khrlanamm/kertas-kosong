@@ -273,8 +273,12 @@ void main() {
 
     test('kode absen', () {
       expect(pesanKodeAbsen('123 456'), isNull);
-      expect(pesanKodeAbsen('12345'), isNotNull);
-      expect(pesanKodeAbsen(null), isNotNull);
+      for (final kurang in ['12345', '123 45', '1234567']) {
+        expect(pesanKodeAbsen(kurang), 'Kode harus 6 digit.', reason: kurang);
+      }
+      for (final kosong in [null, '', '  ']) {
+        expect(pesanKodeAbsen(kosong), 'Kode belum diisi.', reason: '"$kosong"');
+      }
     });
 
     test('namaTampil: mode tak dikenal dianggap singkat; nama tiga kata; kata kedua berhuruf non-ASCII', () {

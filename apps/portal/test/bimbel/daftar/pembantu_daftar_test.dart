@@ -14,7 +14,7 @@ import 'package:portal/layanan/bimbel/hasil_fungsi.dart' show BerkasKirimKabar;
 import 'package:portal/util/bimbel/draf_form.dart';
 import 'package:portal/util/profil.dart' show teksJenjang;
 
-import '../bantu/bantu_seminar.dart' show pendaftaranSemuaJenjang;
+import '../bantu/bantu_seminar.dart' show idSeminar, pendaftaranSemuaJenjang, sekarangSeminar, seminarBelumAbsen, seminarContoh;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
 
@@ -193,6 +193,18 @@ void main() {
       expect(urutan({'lama'}), ['lama', 'baru']);
       expect(urutan({'uji-ku', 'lama', 'selesai-ku'}), ['lama', 'uji-ku', 'baru'], reason: 'yang sudah selesai tetap tidak ikut');
     });
+  });
+
+  test('seminarAbsenDibuka: seminar uji coba hanya bagi admin dan yang mendaftar di sana (A-200)', () {
+    final uji = seminarContoh(timpa: {'uji': true});
+    List<String> tampil(List<ProgramBimbel> semua, {bool admin = false, Set<String> milik = const {}}) =>
+        [for (final p in seminarAbsenDibuka(semua, sekarangSeminar, sertakanUji: admin, milik: milik)) p.id];
+    expect(tampil([uji]), isEmpty);
+    expect(tampil([uji], milik: {'seminar-lain'}), isEmpty);
+    expect(tampil([uji], milik: {idSeminar}), [idSeminar]);
+    expect(tampil([uji], admin: true), [idSeminar]);
+    expect(tampil([seminarContoh()]), [idSeminar]);
+    expect(tampil([seminarBelumAbsen()], admin: true, milik: {idSeminar}), isEmpty);
   });
 
   test('programPernahDiikuti: bimbel yang sudah berakhir dan pendaftarannya diterima, yang terbaru dulu (A-199)', () {
