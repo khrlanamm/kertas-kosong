@@ -859,7 +859,7 @@ void main() {
       expect(_jalur(tester), '/beranda');
     });
 
-    for (final (lebar, tinggi) in ukuranLayar) {
+    for (final (lebar, tinggi) in [...ukuranLayar, ...ukuranMendatar]) {
       for (final skala in skalaTeks) {
         testWidgets('tanpa overflow pada $lebar x $tinggi, skala teks $skala', (tester) async {
           await _mulai(tester, user: _peserta, anggota: anggotaDiterima(PeranProgram.peserta), lebar: lebar, tinggi: tinggi, skala: skala);

@@ -801,11 +801,19 @@ void main() {
     });
 
     testWidgets('memuat daftar hadir', (tester) async {
-      final env = _terbuka();
-      await env.pasang(tester, tunggu: false);
-      // Sebelum pertemuan dan absen terisi tampil memuat; setelah itu daftar.
+      final env = LingkunganUji();
+      env.isiDasar(pertemuan: [buatPertemuan(absenDibuka: true, absenSampai: selesaiUji, bukaKe: 1)]);
+      env.programKode(absenSampai: selesaiUji);
+      env.repo.isiPeringkat(idProgramContoh, [buatSkor('uid-peserta-1', 'Budi S.')]);
+      await env.pasang(tester, lebar: 1280, tinggi: 800, tunggu: false);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Memuat daftar hadir...'), findsOneWidget);
+      env.isiPertemuanSaya('A_pu_1', absen: [buatAbsen('uid-peserta-1', waktu: mulaiUji.add(const Duration(minutes: 5)))]);
       await tester.pumpAndSettle();
-      expect(find.text('Daftar hadir'), findsOneWidget);
+      expect(find.text('Memuat daftar hadir...'), findsNothing);
+      expect(find.text('Budi S.'), findsOneWidget);
     });
 
     testWidgets('bonus: ubah satu baris lalu simpan sebagai nilai mutlak', (tester) async {

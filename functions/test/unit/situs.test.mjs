@@ -150,6 +150,16 @@ describe("firebase.json: alamat pendek yang dicetak di poster dan QR", () => {
     assert.match(nilaiTautan("pendaftaranSeminar", tautanPortal()), /^https:\/\/portal\..+\/program\/seminar-/);
   });
 
+  test("alamat program di portal memakai alamat tetap yang dikenal portal", () => {
+    const dart = baca("apps/portal/lib/rute_bimbel/alamat_program.dart");
+    const dikenal = [...dart.slice(dart.indexOf("alamatProgram = {"), dart.indexOf("};")).matchAll(/^\s*'([a-z0-9-]+)': '/gm)].map((m) => m[1]);
+    assert.ok(dikenal.length >= 2, "alamatProgram tidak terbaca");
+    const awalan = `${tautanPortal()}/program/`;
+    const dipakai = situs.redirects.filter((r) => r.destination.startsWith(awalan)).map((r) => [r.source, r.destination.slice(awalan.length).split("/")[0]]);
+    assert.ok(dipakai.length >= 5, `hanya ${dipakai.length} redirect ke program`);
+    for (const [sumber, alamat] of dipakai) assert.ok(dikenal.includes(alamat), `${sumber}: portal tidak mengenal /program/${alamat}`);
+  });
+
   test("halaman yang ada tidak tertimpa redirect", () => {
     const sumber = new Set(situs.redirects.map((r) => r.source));
     for (const jalur of ["/", "/daftar", "/bimbel", "/ayo-terlibat", "/panduan-relawan", "/kegiatan", "/privasi", "/twibbon/ayo-kuliah-2027"]) {

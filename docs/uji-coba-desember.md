@@ -40,7 +40,7 @@ Batasan: fasilitator baru bisa membuka absen 60 menit sebelum pertemuan pertama.
 ### Program uji
 
 1. Admin membuat program dari menu **Program**: pilih **Bimbel**, judul "[UJI] Bimbel Desember", centang **Program uji coba (bisa dihapus bersih)**, tekan **Buat**.
-2. Program uji yang sudah diterbitkan tetap terlihat oleh semua akun yang sudah memverifikasi email. Jangan membagikan tautannya dan jangan mengundang peserta asli. Hapus programnya (S12) sebelum pendaftaran asli dibuka: tombol daftar di website membuka `/daftar/peserta` di portal, yang langsung memakai program uji bila itu satu-satunya program yang pendaftarannya dibuka (bila ada beberapa program, pendaftar diminta memilih dan program uji ikut tampil).
+2. Program uji yang sudah diterbitkan tidak tampil di daftar program bagi akun peserta, tetapi siapa pun yang memegang tautannya bisa membukanya dan mendaftar. Bagikan tautannya hanya kepada penguji dan jangan mengundang peserta asli. Hapus programnya (S12) sebelum pendaftaran asli dibuka. Tombol daftar di website tidak pernah menuju program uji: alamatnya sudah tetap ke program Ayo Kuliah 2027.
 3. Fase 1 sebaiknya sudah dimulai beberapa hari sebelum hari uji dan masih berlangsung pada hari uji, supaya ada pertemuan yang sudah selesai (untuk S10) dan yang berlangsung sekarang (untuk S6 dan S7).
 
 ### Sebelum mulai
@@ -66,7 +66,7 @@ Langkah:
 Hasil yang diharapkan:
 
 - Ringkasan struktur tertulis "2 kelas x 7 mapel x 3 fase = 42 pertemuan" dan tombol berubah menjadi **Selaraskan pertemuan** setelah pertemuan dibuat.
-- Sebelum terbit, akun peserta melihat "Program tidak ditemukan." untuk tautan program. Sesudah terbit, program muncul di `/daftar`.
+- Sebelum terbit, akun peserta melihat "Program tidak ditemukan." untuk tautan program. Sesudah terbit, tautan program terbuka. Di `/daftar`, program uji hanya tampil bagi admin.
 - Negatif: selama centang status yang wajib masih kosong, panel kesiapan menandainya dan terbit ditolak; menerbitkan tanpa kuota peserta, atau tanpa kuota tentor atau fasilitator yang **Buka** dan **Tutup**-nya terisi, ditolak dengan pesan kuota 1 sampai 300, dan panel sudah menandainya "Harus diperbaiki"; menerbitkan sebelum **Buat pertemuan** ditolak dan jendela "Program belum bisa diterbitkan" menyebut alasannya. Tombol jendela itu membuka langkah yang harus dibereskan, dan **Mengerti** kembali ke langkah **Lanjutan** di editor yang sama.
 - Setelah ada pendaftar (S2), **Kembalikan ke draf** tidak bisa dipakai.
 
@@ -199,7 +199,7 @@ Langkah:
 1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan). Ulangi lewat **Ubah Meet** dengan menempel `meet.google.com/abc-defg-hij` tanpa `https://`, lalu seluruh teks undangan dari Google Kalender. Bila ada, tempel juga undangan rapat Zoom berulang, yang memuat tautan kalender (berakhir dengan "ics") sebelum tautan rapatnya.
 2. Peserta memeriksa tombol **Buka Google Meet** pada tiga keadaan: sebelum 15 menit sebelum mulai, selama jendela aktif, dan setelah pertemuan selesai.
 3. Fasilitator menekan **Pasang rekaman** dan menempel tautan Google Drive, YouTube, atau rekaman Zoom, serta catatan pertemuan.
-4. Akun lain yang sudah memverifikasi email tetapi bukan anggota program membuka halaman pertemuan.
+4. Akun yang terdaftar di program bimbel lain (boleh masih menunggu keputusan) membuka halaman pertemuan lewat alamatnya. Lalu akun yang belum mendaftar ke program apa pun membuka alamat yang sama.
 5. Fasilitator membuka **Ubah Meet** pada pertemuan yang belum dimulai, menekan **Hapus tautan**, lalu **Hapus**.
 6. Admin membuka langkah **Pemantauan**, mengetuk pertemuan itu, menekan **Lihat pertemuan**, lalu memasang lagi tautannya lewat **Pasang Meet**, dengan tautan Zoom seperti `https://us05web.zoom.us/j/123456789`. Di halaman yang sama, buka **Ubah rekaman dan catatan** pada pertemuan yang sudah punya rekaman, ubah catatannya saja, lalu simpan.
 7. Di ponsel, putuskan internet, tekan **Simpan** di dialog **Ubah Meet**, tunggu 15 detik, lalu sambungkan lagi.
@@ -207,7 +207,7 @@ Langkah:
 Hasil yang diharapkan:
 
 - Tombol Meet aktif mulai 15 menit sebelum mulai sampai selesai, dengan keterangan "Tombol aktif 15 menit sebelum kelas dimulai." dan "Kelas ini sudah selesai." di luar jendela itu.
-- Rekaman terlihat oleh akun yang bukan anggota; tautan Meet tidak.
+- Rekaman terlihat oleh anggota program lain; tautan Meet tidak. Akun tanpa program dialihkan ke Daftar program.
 - Tempelan di langkah 1 tersimpan sebagai `https://meet.google.com/abc-defg-hij`. Dari undangan Zoom berulang yang tersimpan adalah tautan rapatnya, bukan tautan kalendernya.
 - Sesudah langkah 5, kartu fasilitator menulis "Belum dipasang" dan peserta membaca "Tautan belum dipasang fasilitator."
 - Sesudah langkah 6, tombol peserta bernama **Buka Zoom**, dan rekaman pertemuan yang catatannya diubah tetap ada.
@@ -220,8 +220,9 @@ Hasil yang diharapkan:
 Centang:
 
 - [ ] Tautan Meet dipasang dan jendela 15 menit benar
-- [ ] Rekaman dipasang dan terlihat oleh non-anggota
-- [ ] Tautan Meet tidak terlihat oleh non-anggota
+- [ ] Rekaman dipasang dan terlihat oleh anggota program lain
+- [ ] Tautan Meet tidak terlihat oleh anggota program lain
+- [ ] Akun tanpa program dialihkan ke Daftar program
 - [ ] Semua tautan tidak sah ditolak
 - [ ] Tautan yang ditempel tanpa `https://` dirapikan, dan tautan bisa dihapus
 - [ ] Admin memasang tautan dan mengubah catatan dari halaman pertemuan
@@ -532,11 +533,11 @@ Hasil yang diharapkan:
 - Langkah 4: kartu sertifikat tampil, tetapi menjelaskan bahwa sertifikat belum bisa dibuka.
 - Langkah 5: formulir survei terbuka dari tombol itu. Setelah terkirim, PDF terbuka di tab baru (atau lewat **Buka lagi** bila tab baru ditahan). Di tab **Daftar**, sertifikatnya lalu berlabel **Sudah dibuka**.
 - Langkah 6: halaman verifikasi terbuka tanpa diminta login, menampilkan **Sertifikat sah** dengan nomor, nama, peran, program, dan tanggal terbit, tanpa menu akun dan tanpa popup kabar.
-- Langkah 7: kode yang benar membuka hasil yang sama. Kode yang diubah menampilkan **Sertifikat tidak ditemukan**.
+- Langkah 7: kode yang benar membuka hasil yang sama. Kode yang diubah menampilkan **Dokumen tidak ditemukan**.
 - Langkah 8: halaman menampilkan **Sertifikat dicabut** dengan tanggal, tanpa alasan. Peserta kedua tidak bisa membuka berkasnya. Di tab **Siapkan** barisnya menulis bahwa sertifikatnya pernah dicabut, dan ia tidak tercentang sendiri.
 - Langkah 9: **Simpan** tanpa centang ditolak dengan pesan persetujuan. Nomor terisi otomatis melanjutkan nomor peserta. Kedua sertifikat tampil berlabel **Tambahan**; yang kedua menyebut akun tersambung.
 - Langkah 10: kartu sertifikat MC tampil di akun uji tanpa survei, dan PDF terbuka. Akun uji tidak muncul di daftar pendaftar program.
-- Langkah 11: sebelum dihapus, halaman menampilkan **Sertifikat sah** dengan peran **Pemateri**. Setelah dihapus, halaman menampilkan **Sertifikat tidak ditemukan**.
+- Langkah 11: sebelum dihapus, halaman menampilkan **Sertifikat sah** dengan peran **Pemateri**. Setelah dihapus, halaman menampilkan **Dokumen tidak ditemukan**.
 
 Centang:
 

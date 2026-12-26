@@ -213,9 +213,18 @@ void main() {
       await _pasang(
         tester,
         repoLain: repo,
+        skor: [skorUji('u1', 'Siti Aminah', 10)],
         tambahan: (r) => r.gagal(KunciRepo.absenPertemuan(idProgramContoh, 'A_pu_1'), FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')),
       );
       expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
+      expect(repo.absenPertemuanDibaca, ['A_pu_1']);
+      await _lihat(tester, find.text('Coba lagi'));
+      repo.isiAbsenPertemuan(idProgramContoh, 'A_pu_1', [absenUji('A_pu_1', 'u1', waktu: DateTime.utc(2027, 3, 2, 3, 5))]);
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(repo.absenPertemuanDibaca, ['A_pu_1', 'A_pu_1'], reason: 'Coba lagi membaca ulang dari server');
+      expect(find.text('Kamu tidak punya izin untuk melakukan ini.'), findsNothing);
+      expect(find.text('Siti A.'), findsOneWidget);
     });
   });
 

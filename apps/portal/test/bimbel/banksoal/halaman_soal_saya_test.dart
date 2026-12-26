@@ -138,9 +138,19 @@ void main() {
       expect(find.text('Tidak ada soal yang cocok'), findsOneWidget);
     });
 
-    testWidgets('soal yang bukan milik tentor lain tidak ikut (hanya data bankSoalSaya)', (tester) async {
-      await _pasang(tester, soal: [_butir('s1', StatusBank.draf, 'Soal milikku', 1)]);
+    testWidgets('soal milik tentor lain tidak ikut (yang dibaca hanya bankSoalSaya akun ini)', (tester) async {
+      final punyaku = _butir('s1', StatusBank.draf, 'Soal milikku', 1);
+      final punyaLain = _butir('s2', StatusBank.draf, 'Soal tentor lain', 2);
+      await _pasang(
+        tester,
+        soal: [punyaku],
+        isi: (r) => r
+          ..isiBankSoalSaya('uid-tentor-lain', [punyaLain])
+          ..isiBankSoalSemua([punyaku, punyaLain])
+          ..isiBankSoalStatus(StatusBank.draf, [punyaku, punyaLain]),
+      );
       expect(find.text('Soal milikku'), findsOneWidget);
+      expect(find.text('Soal tentor lain'), findsNothing);
       expect(find.text('Semua (1)'), findsOneWidget);
     });
 

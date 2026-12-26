@@ -730,7 +730,7 @@ void main() {
       'fasilitator dengan konsultasi': ['Beranda fasilitator', 'Belum ada pertemuan', 'Konsultasi Jurusan'],
     };
 
-    for (final (lebar, tinggi) in ukuranLayar) {
+    for (final (lebar, tinggi) in [...ukuranLayar, ...ukuranMendatar]) {
       for (final skala in skalaTeks) {
         testWidgets('$lebar x $tinggi, skala teks $skala (semua varian)', (tester) async {
           expect(isi.keys, varian.keys, reason: 'setiap varian punya isi yang ditegaskan');

@@ -51,9 +51,9 @@ const SKOR = fixtureSah("skor", "skor biasa").data;
 const TEMPLAT = "{n}/KK/AK/2027";
 const URL_BERKAS = "https://drive.google.com/file/d/1AbCdEf/view";
 
-/** Program bimbel `uji` terbit dengan sertifikat terbuka, kecuali diubah. */
+/** Program bimbel `uji` terbit dengan sertifikat terbuka, kecuali diubah. Tanpa tanggal berakhir: tanggal fixture suatu hari lewat. */
 const semaiProgram = (pid, ubah = {}) =>
-  tulis(`program/${pid}`, { ...PROGRAM, status: "terbit", uji: true, sertifikat: { templatNomor: TEMPLAT, terbuka: true }, ...ubah });
+  tulis(`program/${pid}`, { ...PROGRAM, status: "terbit", uji: true, berakhir: null, sertifikat: { templatNomor: TEMPLAT, terbuka: true }, ...ubah });
 const semaiSeminar = (pid, ubah = {}) => tulis(`program/${pid}`, { ...SEMINAR, status: "terbit", uji: true, ...ubah });
 
 function semaiPendaftar(pid, uid, { peran = "peserta", status = "diterima", kelas = "A", nama = "Siti Aminah", seminar = false, hadir = false } = {}) {
@@ -545,8 +545,9 @@ describe("sertifikat: kaskade", () => {
     const k = await alur.akun("srt-batal");
     const a = await programBersertifikat("srt-batal", k);
     await gabung(`program/${a.pid}/pendaftar/${k.uid}`, { status: "menunggu", kelas: null });
-    await k.panggil("batalDaftarProgram", { programId: a.pid }).catch(() => null);
-    assert.equal((await jejak(a.kode)).sertifikat, true);
+    assert.deepEqual(await k.panggil("batalDaftarProgram", { programId: a.pid }), { dibatalkan: true });
+    assert.equal(await baca(`program/${a.pid}/pendaftar/${k.uid}`), undefined, "pendaftarannya benar-benar dibatalkan");
+    assert.deepEqual(await jejak(a.kode), SEMUA_ADA);
   });
 
   test("hapusProgram uji menghapus sertifikat program; pratinjau menyebutnya", async () => {

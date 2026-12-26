@@ -419,24 +419,34 @@ void main() {
       }
     }
 
-    testWidgets('keadaan kosong, memuat, dan galat tanpa overflow pada ukuran terkecil dan skala 2', (tester) async {
-      final repo = FakeRepoBimbel();
-      repo.isiKeanggotaan(uidTentorContoh, keanggotaanTentorContoh());
-      repo.isiProgram(pid, programUji());
-      repo.gagal(KunciRepo.slot(pid), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
-      await pasangBeranda(tester, repo: repo, lebar: 360, tinggi: 640, skala: 2.0);
-      final h = await telusuriSemua(tester);
-      expect(h.teks, containsAll([
-        'Beranda tentor',
-        'Slot mengajarmu',
-        'Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.',
-        'Coba lagi',
-        'Soal saya',
-        'Memuat ringkasan soalmu...',
-        'Panduan tentor',
-        'Yang bisa kamu lakukan sebagai tentor',
-      ]));
-    });
+    for (final (keadaan, isi, teks) in <(String, void Function(FakeRepoBimbel), List<String>)>[
+      ('kosong', (r) => r.isiSlot(pid, []), ['Belum ada slot untukmu']),
+      ('memuat', (r) {}, ['Memuat jadwal mengajarmu']),
+      (
+        'galat',
+        (r) => r.gagal(KunciRepo.slot(pid), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')),
+        ['Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.', 'Coba lagi'],
+      ),
+    ]) {
+      testWidgets('keadaan $keadaan tanpa overflow pada ukuran terkecil dan skala 2', (tester) async {
+        final repo = FakeRepoBimbel();
+        repo.isiKeanggotaan(uidTentorContoh, keanggotaanTentorContoh());
+        repo.isiProgram(pid, programUji());
+        isi(repo);
+        await pasangBeranda(tester, repo: repo, lebar: 360, tinggi: 640, skala: 2.0, tunggu: keadaan != 'memuat');
+        await tester.pump(const Duration(milliseconds: 200));
+        final h = await telusuriSemua(tester);
+        expect(h.teks, containsAll([
+          'Beranda tentor',
+          'Slot mengajarmu',
+          ...teks,
+          'Soal saya',
+          'Memuat ringkasan soalmu...',
+          'Panduan tentor',
+          'Yang bisa kamu lakukan sebagai tentor',
+        ]));
+      });
+    }
   });
 
   test('Timestamp dipakai di fixture (jaga impor)', () => expect(Timestamp.fromDate(sekarangUji).toDate().toUtc(), sekarangUji));
