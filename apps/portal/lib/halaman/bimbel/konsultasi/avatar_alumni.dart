@@ -50,7 +50,7 @@ class AvatarAlumni extends StatelessWidget {
               lebar: ukuran,
               tinggi: ukuran,
               fit: BoxFit.cover,
-              lebarDekode: (ukuran * MediaQuery.devicePixelRatioOf(context)).round(),
+              sisiDekode: (ukuran * MediaQuery.devicePixelRatioOf(context)).round(),
               cadangan: inisial,
             ),
           );

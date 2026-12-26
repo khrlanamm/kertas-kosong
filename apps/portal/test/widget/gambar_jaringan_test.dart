@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,45 @@ void main() {
   late ui.Image gambar;
   setUpAll(() async => gambar = await createTestImage(width: 40, height: 20));
   final termuat = find.byWidgetPredicate((w) => w is RawImage && w.image != null);
+
+  group('foto alumni didekode sampai menutup lingkarannya', () {
+    final png = <(int, int), Uint8List>{};
+    setUpAll(() async {
+      for (final (lebar, tinggi) in [(480, 270), (270, 480), (1080, 1080), (40, 20)]) {
+        final isi = await createTestImage(width: lebar, height: tinggi);
+        png[(lebar, tinggi)] = (await isi.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+      }
+    });
+
+    for (final (kerapatan, berkas, terpendek) in [
+      (1.0, (480, 270), 56),
+      (3.0, (480, 270), 168),
+      (1.0, (270, 480), 56),
+      (3.0, (1080, 1080), 168),
+      // Berkas yang lebih kecil daripada lingkarannya tidak dibesarkan.
+      (3.0, (40, 20), 20),
+    ]) {
+      testWidgets('foto ${berkas.$1} x ${berkas.$2} di layar berkerapatan $kerapatan', (tester) async {
+        GambarJaringan.penyedia = (_) => MemoryImage(png[berkas]!);
+        addTearDown(() => GambarJaringan.penyedia = GambarJaringan.dariAlamat);
+        tester.view.devicePixelRatio = kerapatan;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(_bungkus(const Center(child: AvatarAlumni(nama: 'Rani Contoh', fotoUrl: _url, ukuran: 56))));
+        final penyedia = tester.widget<Image>(find.byType(Image)).image;
+        // Dekode sungguhan hanya selesai di luar jam tes, jadi dimuat ulang di sana.
+        imageCache
+          ..clear()
+          ..clearLiveImages();
+        final gambar = await tester.runAsync(() {
+          final selesai = Completer<ui.Image>();
+          penyedia.resolve(ImageConfiguration.empty).addListener(ImageStreamListener((info, _) => selesai.complete(info.image)));
+          return selesai.future;
+        });
+        expect(gambar!.width < gambar.height ? gambar.width : gambar.height, terpendek);
+        expect(gambar.width / gambar.height, closeTo(berkas.$1 / berkas.$2, 0.05));
+      });
+    }
+  });
 
   testWidgets('memuat dan gagal sama-sama terlihat, dan Coba lagi mengunduhnya ulang', (tester) async {
     final unduhan = UnduhanGambarPalsu.pasang(gambar)
