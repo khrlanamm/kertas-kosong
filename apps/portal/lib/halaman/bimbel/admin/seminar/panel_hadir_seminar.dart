@@ -340,11 +340,11 @@ class _BarisHadirSeminar extends StatelessWidget {
       aksi = sibuk
           ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
           : hadir == null
-          ? OutlinedButton.icon(onPressed: padaTandai, icon: const Icon(Icons.how_to_reg_outlined), label: const Text('Tandai hadir'))
+          ? OutlinedButton.icon(onPressed: padaTandai, icon: const Icon(Icons.how_to_reg_outlined), label: Text('Tandai hadir', semanticsLabel: 'Tandai hadir $nama'))
           : TextButton.icon(
               onPressed: padaHapus,
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Hapus hadir'),
+              label: Text('Hapus hadir', semanticsLabel: 'Hapus hadir $nama'),
               style: TextButton.styleFrom(foregroundColor: Warna.salah, minimumSize: const Size(48, 48)),
             );
     }

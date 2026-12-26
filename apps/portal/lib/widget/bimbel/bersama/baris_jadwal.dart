@@ -152,7 +152,7 @@ class BarisJadwal extends StatelessWidget {
                 style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
                 onPressed: padaBuka,
                 icon: const Icon(Icons.chevron_right),
-                label: const Text('Lihat detail'),
+                label: Text('Lihat detail', semanticsLabel: 'Lihat detail ${namaPertemuanLengkap(program, pertemuan)}'),
               ),
             ],
           ),
@@ -169,6 +169,9 @@ class BarisJadwal extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: Sudut.rSedang,
+          // Bagi pembaca layar dan papan ketik cukup tombol di dalamnya.
+          excludeFromSemantics: true,
+          canRequestFocus: false,
           onTap: padaBuka,
           child: ringkas
               ? Padding(

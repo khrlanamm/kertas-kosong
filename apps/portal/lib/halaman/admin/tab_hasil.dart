@@ -362,7 +362,7 @@ class _TabHasilState extends ConsumerState<TabHasil> {
                               Row(
                                 children: [
                                   IconButton(
-                                    tooltip: 'Bantu peserta: tambah waktu, buka ulang, atau ulang subtes',
+                                    tooltip: 'Bantu ${x.nama}: tambah waktu, buka ulang, atau ulang subtes',
                                     icon: const Icon(Icons.support_outlined),
                                     onPressed: () => bukaDialogDarurat(context, ujian: u, sesi: x),
                                   ),

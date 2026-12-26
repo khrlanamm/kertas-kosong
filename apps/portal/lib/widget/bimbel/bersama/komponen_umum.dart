@@ -167,6 +167,10 @@ String judulPertemuan(ProgramBimbel program, Pertemuan p) {
   return j.isNotEmpty ? j : '${program.namaMapel(p.mapel)} - Kelas ${p.kelas}';
 }
 
+/// Pertemuan untuk nama tombolnya bagi pembaca layar, mis. "Penalaran Umum, Kelas A, Fase 1". Judul buatan panitia bisa sama di dua
+/// kelas, jadi tidak dipakai.
+String namaPertemuanLengkap(ProgramBimbel program, Pertemuan p) => '${program.namaMapel(p.mapel)}, Kelas ${p.kelas}, Fase ${p.fase}';
+
 /// Keadaan pertemuan untuk tampilan. `berlangsung` adalah terjadwal yang sudah dimulai tetapi belum selesai.
 enum StatusTampil {
   belumDijadwalkan('Belum dijadwalkan', Icons.event_busy_outlined, Warna.teksRedup),
@@ -324,10 +328,13 @@ class TombolMeet extends ConsumerWidget {
 /// Tombol rekaman: membuka tautan di tab baru. Tautan kosong atau tidak lolos `tautanRekamanValid` tampil sebagai
 /// "Rekaman belum tersedia" (bila [tampilkanKosong]).
 class TombolRekaman extends ConsumerWidget {
-  const TombolRekaman({super.key, required this.url, this.tampilkanKosong = true});
+  const TombolRekaman({super.key, required this.url, this.tampilkanKosong = true, this.untuk});
 
   final String url;
   final bool tampilkanKosong;
+
+  /// Pertemuannya, untuk pembaca layar di daftar yang memuat beberapa rekaman (lihat [namaPertemuanLengkap]).
+  final String? untuk;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -355,7 +362,7 @@ class TombolRekaman extends ConsumerWidget {
         }
       },
       icon: Icon(p.ikon),
-      label: Text('Tonton rekaman (${p.nama})'),
+      label: Text('Tonton rekaman (${p.nama})', semanticsLabel: untuk == null ? null : 'Tonton rekaman (${p.nama}), $untuk'),
     );
   }
 }

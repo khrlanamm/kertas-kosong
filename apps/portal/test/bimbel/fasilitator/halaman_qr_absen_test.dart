@@ -15,7 +15,7 @@ import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
 
-import '../bantu/bantu_telusur.dart' show garisFokusTombol, namaKolomTerbaca, paragraf;
+import '../bantu/bantu_telusur.dart' show garisFokusTombol, namaKolomTerbaca, paragraf, periksaNamaTombol;
 import '../bantu/fake_repo_bimbel.dart' show KunciRepo;
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_fasilitator.dart';
@@ -473,6 +473,13 @@ void main() {
       await env.pasang(tester, lebar: 1280, tinggi: 800);
       final bonus = find.widgetWithText(TextField, 'Bonus');
       expect([for (var i = 0; i < 2; i++) namaKolomTerbaca(tester, bonus.at(i))], ['Bonus Siti A.', 'Bonus Budi S.']);
+      semantik.dispose();
+    });
+
+    testWidgets('pembaca layar: Hapus hadir menyebut pesertanya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await dua().pasang(tester, lebar: 1280, tinggi: 1600);
+      periksaNamaTombol(['Hapus hadir Siti A.', 'Hapus hadir Budi S.']);
       semantik.dispose();
     });
 
@@ -1106,6 +1113,28 @@ void main() {
       await tester.ensureVisible(kolom);
       await tester.pumpAndSettle();
       expect(namaKolomTerbaca(tester, kolom), startsWith('Catatan untuk Budi S. (boleh kosong)'));
+      semantik.dispose();
+    });
+
+    testWidgets('pembaca layar: tombol keputusan menyebut pesertanya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final env = _terbuka();
+      const drive = 'https://drive.google.com/file/d/1/view';
+      env.isiPertemuanSaya(
+        'A_pu_1',
+        abstrak: [
+          buatAbstrak('uid-peserta-1', tautan: drive),
+          buatAbstrak('uid-peserta-2', tautan: drive),
+          buatAbstrak('uid-peserta-3', status: StatusAbstrak.diterima, poin: 5),
+        ],
+        skor: [buatSkor('uid-peserta-1', 'Budi S.'), buatSkor('uid-peserta-2', 'Siti A.'), buatSkor('uid-peserta-3', 'Rina P.')],
+      );
+      await env.pasang(tester, lebar: 1280, tinggi: 2400);
+      periksaNamaTombol([
+        for (final nama in ['Budi S.', 'Siti A.']) ...['Buka tautan (drive.google.com) $nama', 'Terima (+5 poin) $nama', 'Tolak $nama'],
+      ]);
+      await ketuk(tester, find.text('Sudah ditinjau (1)'));
+      periksaNamaTombol(['Ubah keputusan Rina P.']);
       semantik.dispose();
     });
 

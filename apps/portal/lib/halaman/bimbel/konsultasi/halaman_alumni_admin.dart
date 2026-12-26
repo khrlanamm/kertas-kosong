@@ -223,6 +223,7 @@ class _BarisAlumni extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final a = alumni;
+    final nama = a.nama.isEmpty ? '(tanpa nama)' : a.nama;
     final redup = tema.bodySmall?.copyWith(color: Warna.teksRedup);
     final studi = [a.jurusan, a.prodi].where((s) => s.trim().isNotEmpty).join(' · ');
     final tempat = [a.fakultas, a.kampus].where((s) => s.trim().isNotEmpty).join(', ');
@@ -240,7 +241,7 @@ class _BarisAlumni extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(a.nama.isEmpty ? '(tanpa nama)' : a.nama, style: tema.titleSmall),
+                    Text(nama, style: tema.titleSmall),
                     if (a.konselor) ...[const SizedBox(height: Jarak.s1), const Label('Konselor jurusan', nada: Nada.sorot, ikon: Icons.verified_outlined)],
                     if (studi.isNotEmpty) ...[const SizedBox(height: Jarak.s1), Text(studi, style: tema.bodyMedium)],
                     if (tempat.isNotEmpty) Text(tempat, style: redup),
@@ -262,13 +263,13 @@ class _BarisAlumni extends StatelessWidget {
                   onPressed: sibuk ? null : onUbah,
                   style: TextButton.styleFrom(padding: _bantalAksi),
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Ubah'),
+                  label: Text('Ubah', semanticsLabel: 'Ubah $nama'),
                 ),
                 TextButton.icon(
                   onPressed: sibuk ? null : onHapus,
                   style: TextButton.styleFrom(foregroundColor: Warna.salah, padding: _bantalAksi),
                   icon: const Icon(Icons.delete_outline),
-                  label: Text(sibuk ? 'Menghapus' : 'Hapus'),
+                  label: Text(sibuk ? 'Menghapus' : 'Hapus', semanticsLabel: '${sibuk ? 'Menghapus' : 'Hapus'} $nama'),
                 ),
               ],
             ),

@@ -12,6 +12,7 @@ import 'package:portal/halaman/bimbel/admin/pemantauan/penyedia.dart' show pengu
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 
 import '../bantu/bantu_seminar.dart';
+import '../bantu/bantu_telusur.dart' show periksaNamaTombol;
 import '../bantu/fake_fungsi_bimbel.dart';
 import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
@@ -185,6 +186,15 @@ void main() {
       expect(find.text('QR'), findsOneWidget);
       expect(find.text('Dicatat panitia'), findsOneWidget);
       expect(_tombol('Hapus hadir'), findsNWidgets(2));
+    });
+
+    testWidgets('pembaca layar: Tandai hadir dan Hapus hadir menyebut pesertanya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, repo: _repo(), lebar: 1280, tinggi: 1600);
+      periksaNamaTombol(['Tandai hadir Citra Dewi', 'Tandai hadir Dodi Pratama']);
+      await ketuk(tester, find.byKey(const ValueKey('saring-hadir-sudah')));
+      periksaNamaTombol(['Hapus hadir Ani Lestari', 'Hapus hadir Budi Santoso']);
+      semantik.dispose();
     });
 
     testWidgets('pencarian nama dan sekolah', (tester) async {

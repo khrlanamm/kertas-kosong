@@ -211,6 +211,15 @@ void main() {
       semantik.dispose();
     });
 
+    testWidgets('pembaca layar: Ubah dan Hapus menyebut orangnya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester);
+      periksaNamaTombol([
+        for (final nama in ['Budi Santoso', 'Citra Lestari', 'Dewi Anggraini']) ...['Ubah $nama', 'Hapus $nama'],
+      ]);
+      semantik.dispose();
+    });
+
     testWidgets('cari dan saringan konselor atau alumni', (tester) async {
       await _pasang(tester);
       await isi(tester, find.widgetWithText(TextField, 'Cari nama, kampus, jurusan, atau label'), 'kedokteran');

@@ -558,7 +558,7 @@ class _BarisHadirState extends State<_BarisHadir> {
           TextButton.icon(
             onPressed: widget.sibuk ? null : widget.padaHapus,
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Hapus hadir'),
+            label: Text('Hapus hadir', semanticsLabel: 'Hapus hadir ${widget.nama}'),
             style: TextButton.styleFrom(foregroundColor: Warna.salah, minimumSize: const Size(48, 48)),
           ),
       ],

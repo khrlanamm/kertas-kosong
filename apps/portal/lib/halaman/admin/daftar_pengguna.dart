@@ -357,15 +357,19 @@ class _KartuPengguna extends StatelessWidget {
     // Di ponsel pilihan peran naik ke baris nama, supaya email dan data profil memakai seluruh lebar kartu; pada teks besar ke bawahnya.
     final sempit = MediaQuery.sizeOf(context).width < 600;
     final menumpuk = sempit && MediaQuery.textScalerOf(context).scale(1) > 1.3;
-    final pilihanPeran = DropdownButton<Peran>(
-      isExpanded: menumpuk,
-      style: Theme.of(context).textTheme.bodyLarge,
-      value: p.peran,
-      underline: const SizedBox.shrink(),
-      items: [for (final r in Peran.values) DropdownMenuItem(value: r, child: Text(r.label))],
-      onChanged: (v) {
-        if (v != null) padaUbahPeran(v);
-      },
+    final pilihanPeran = Semantics(
+      container: true,
+      label: 'Peran akun ${p.nama}',
+      child: DropdownButton<Peran>(
+        isExpanded: menumpuk,
+        style: Theme.of(context).textTheme.bodyLarge,
+        value: p.peran,
+        underline: const SizedBox.shrink(),
+        items: [for (final r in Peran.values) DropdownMenuItem(value: r, child: Text(r.label))],
+        onChanged: (v) {
+          if (v != null) padaUbahPeran(v);
+        },
+      ),
     );
     return Card(
       child: ListTile(

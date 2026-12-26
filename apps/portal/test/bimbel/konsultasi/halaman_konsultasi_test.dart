@@ -378,6 +378,16 @@ void main() {
   });
 
   group('Chat WhatsApp', () {
+    testWidgets('pembaca layar: tiap tombol kontak menyebut orangnya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, lebar: 1280);
+      periksaNamaTombol([
+        for (final nama in ['Rina Kartika', 'Bayu Pratama', 'Citra Lestari', 'Eka Wulandari']) 'Chat WhatsApp $nama',
+        for (final aplikasi in ['Email', 'Instagram', 'TikTok']) '$aplikasi Eka Wulandari',
+      ]);
+      semantik.dispose();
+    });
+
     testWidgets('membuka wa.me dengan pesan pembuka yang menyebut nama, peran, program, jurusan, dan kampus', (tester) async {
       final ling = await _pasang(tester);
       await tester.tap(find.descendant(of: _kartu('Rina Kartika'), matching: find.text('Chat WhatsApp')));

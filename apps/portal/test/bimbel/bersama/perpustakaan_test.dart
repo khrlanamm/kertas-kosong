@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter_test/flutter_test.dart';
@@ -105,15 +105,42 @@ void main() {
       const judul = 'Sesi PU A fase 1';
       final simpul = find.semantics.byLabel(RegExp(judul)).evaluate().single;
       expect(kotakSimpul(simpul), rectMoreOrLessEquals(tester.getRect(find.ancestor(of: find.text(judul), matching: find.byType(InkWell)).first)));
+      expect(simpul.getSemanticsData().flagsCollection.isButton, isTrue, reason: 'judulnya membuka pertemuan (A-205)');
+      expect(simpul.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       Tristate terbuka(String label) {
         final data = tester.getSemantics(find.text(label)).getSemanticsData();
-        expect((data.label, data.flagsCollection.isButton), (label, true));
+        expect((data.label, data.flagsCollection.isButton), ('$label, Penalaran Umum, Kelas A, Fase 1', true));
         return data.flagsCollection.isExpanded;
       }
 
       expect(terbuka('Materi dan kehadiran'), Tristate.isFalse);
       await _bukaBagian(tester, judul);
       expect(terbuka('Tutup materi dan kehadiran'), Tristate.isTrue);
+      semantik.dispose();
+    });
+
+    testWidgets('pembaca layar: rekaman dan materi menyebut pertemuannya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, tinggi: 2400);
+      periksaNamaTombol([
+        'Tonton rekaman (YouTube), Penalaran Umum, Kelas A, Fase 1',
+        'Tonton rekaman (Google Drive), Pengetahuan Kuantitatif, Kelas B, Fase 1',
+        'Materi dan kehadiran, Penalaran Umum, Kelas A, Fase 1',
+        'Materi dan kehadiran, Penalaran Umum, Kelas B, Fase 1',
+        'Materi dan kehadiran, Pengetahuan Kuantitatif, Kelas B, Fase 1',
+      ]);
+      semantik.dispose();
+    });
+
+    testWidgets('arsip: judul yang tidak membuka pertemuan bukan tombol (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await pasangHalaman(
+        tester,
+        Scaffold(body: BarisPerpustakaan(program: programUji(), pertemuan: pertemuanLengkap().first, tampilkanMapel: true, bukaPertemuan: false)),
+        anggota: anggotaUji(PeranProgram.peserta),
+      );
+      final data = tester.getSemantics(find.text('Sesi PU A fase 1')).getSemanticsData();
+      expect((data.flagsCollection.isButton, data.hasAction(SemanticsAction.tap)), (false, false));
       semantik.dispose();
     });
 

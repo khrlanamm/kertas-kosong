@@ -181,6 +181,7 @@ class _KartuProgram extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = program;
+    final judul = p.judul.isEmpty ? '(tanpa judul)' : p.judul;
     final tema = Theme.of(context).textTheme;
     final h = p.penghitung;
     final ringkas = p.bimbel
@@ -191,6 +192,9 @@ class _KartuProgram extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        // Bagi pembaca layar dan papan ketik cukup tombol di dalamnya.
+        excludeFromSemantics: true,
+        canRequestFocus: false,
         onTap: buka,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s1, Jarak.s3),
@@ -208,7 +212,7 @@ class _KartuProgram extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.judul.isEmpty ? '(tanpa judul)' : p.judul, style: tema.titleMedium),
+                    Text(judul, style: tema.titleMedium),
                     const SizedBox(height: Jarak.s2),
                     Wrap(
                       spacing: Jarak.s2,
@@ -224,7 +228,7 @@ class _KartuProgram extends StatelessWidget {
                     _Keterangan(ikon: Icons.groups_outlined, teks: orang),
                     if (p.bimbel) _Keterangan(ikon: Icons.date_range_outlined, teks: _rentangFase(p.fase)),
                     const SizedBox(height: Jarak.s2),
-                    FilledButton.tonalIcon(onPressed: buka, iconAlignment: IconAlignment.end, icon: const Icon(Icons.arrow_forward), label: const Text('Buka')),
+                    FilledButton.tonalIcon(onPressed: buka, iconAlignment: IconAlignment.end, icon: const Icon(Icons.arrow_forward), label: Text('Buka', semanticsLabel: 'Buka $judul')),
                   ],
                 ),
               ),

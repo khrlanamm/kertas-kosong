@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException, Timestamp;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -320,6 +322,31 @@ void main() {
       await tester.tap(find.text('Buka Google Meet'));
       await tester.pump();
       expect(l.dibuka, [tautanMeet]);
+    });
+
+    testWidgets('pembaca layar: Meet dan Lihat detail dua tombol sendiri, dan kartunya bukan tombol (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final l = await _pasang(tester, meet: [_meet('A_pu_2')], sekarang: DateTime.utc(2027, 3, 15, 5, 20), lebar: 1280, tinggi: 2400);
+      await _lihatSemua(tester);
+      const detail = 'Lihat detail Penalaran Umum, Kelas A, Fase 2';
+      periksaNamaTombol([
+        'Buka Google Meet',
+        for (final mapel in ['Penalaran Umum', 'Pengetahuan Kuantitatif'])
+          for (final kelas in ['A', 'B'])
+            for (final fase in [1, 2]) 'Lihat detail $mapel, Kelas $kelas, Fase $fase',
+      ]);
+      for (final label in ['Buka Google Meet', detail]) {
+        expect(find.semantics.byLabel(label).evaluate().single.getSemanticsData().hasAction(SemanticsAction.tap), isTrue, reason: label);
+      }
+      final kartu = tester.getSemantics(find.text('Sesi PU A fase 2')).getSemanticsData();
+      expect(kartu.hasAction(SemanticsAction.tap), isFalse);
+      expect(kartu.flagsCollection.isFocused, Tristate.none, reason: 'bukan perhentian Tab');
+
+      // Kartunya tetap bisa diketuk di mana saja.
+      await tester.tapAt(tester.getTopRight(find.ancestor(of: find.text('Sesi PU A fase 2'), matching: find.byType(InkWell)).first) + const Offset(-20, 20));
+      await tester.pumpAndSettle();
+      expect(l.lokasi, '/pertemuan/$idProgramContoh/A_pu_2');
+      semantik.dispose();
     });
 
     testWidgets('tautan belum diisi: ada keterangan', (tester) async {

@@ -387,6 +387,7 @@ class _BarisMateri extends StatelessWidget {
       JenisMateri.berkas => Icons.insert_drive_file_outlined,
       JenisMateri.catatan => Icons.notes,
     };
+    final judul = m.judul.isEmpty ? '(tanpa judul)' : m.judul;
     final host = m.jenis == JenisMateri.tautan ? hostDari(m.url) : null;
     final waktu = m.diperbarui ?? m.dibuat;
     return Padding(
@@ -403,7 +404,7 @@ class _BarisMateri extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(m.judul.isEmpty ? '(tanpa judul)' : m.judul, style: tema.titleSmall),
+                    Text(judul, style: tema.titleSmall),
                     const SizedBox(height: Jarak.s1),
                     Wrap(
                       spacing: Jarak.s2,
@@ -447,25 +448,25 @@ class _BarisMateri extends StatelessWidget {
                   runSpacing: Jarak.s1,
                   children: [
                     if (m.jenis == JenisMateri.tautan && host != null)
-                      OutlinedButton.icon(onPressed: onBuka, icon: const Icon(Icons.open_in_new), label: const Text('Buka tautan')),
+                      OutlinedButton.icon(onPressed: onBuka, icon: const Icon(Icons.open_in_new), label: Text('Buka tautan', semanticsLabel: 'Buka tautan $judul')),
                     if (m.jenis == JenisMateri.berkas && m.path.isNotEmpty)
                       OutlinedButton.icon(
                         onPressed: sibuk ? null : onUnduh,
                         icon: const Icon(Icons.download_outlined),
-                        label: Text(sibuk ? 'Menyiapkan...' : 'Unduh'),
+                        label: Text(sibuk ? 'Menyiapkan...' : 'Unduh', semanticsLabel: '${sibuk ? 'Menyiapkan' : 'Unduh'} $judul'),
                       ),
                     if (bolehUbah) ...[
                       TextButton.icon(
                         onPressed: sibuk ? null : onUbah,
                         style: TextButton.styleFrom(padding: _bantalAksi),
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Ubah'),
+                        label: Text('Ubah', semanticsLabel: 'Ubah $judul'),
                       ),
                       TextButton.icon(
                         onPressed: sibuk ? null : onHapus,
                         style: TextButton.styleFrom(foregroundColor: Warna.salah, padding: _bantalAksi),
                         icon: const Icon(Icons.delete_outline),
-                        label: const Text('Hapus'),
+                        label: Text('Hapus', semanticsLabel: 'Hapus $judul'),
                       ),
                     ],
                   ],

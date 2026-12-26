@@ -25,7 +25,7 @@ import 'package:portal/layanan/repo.dart';
 import 'package:portal/tema.dart' show buatTema;
 
 import '../../bimbel/admin/pendaftar/bantu_seleksi.dart' show pngKecilBase64;
-import '../../bimbel/bantu/bantu_telusur.dart' show paragraf;
+import '../../bimbel/bantu/bantu_telusur.dart' show paragraf, periksaNamaTombol;
 import '../../bimbel/bantu/fake_fungsi_bimbel.dart';
 import '../../bimbel/bantu/fake_repo_bimbel.dart';
 import '../../bimbel/bantu/fixture_bimbel.dart' show UserPalsu, authPalsu, muatFontPortal, temaUji;
@@ -304,6 +304,19 @@ void main() {
     expect(find.textContaining('Kabupaten Gresik'), findsNothing);
     expect(find.textContaining('Kota Batu'), findsNothing);
   });
+
+  for (final lebar in [390.0, 1280.0]) {
+    testWidgets('pembaca layar, lebar $lebar: menu peran akun menyebut orangnya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await _pasang(tester, lebar: lebar, tinggi: 1600);
+      periksaNamaTombol(['Peran akun Ani Admin\nAdmin', 'Peran akun Budi Siswa\nAnggota', 'Peran akun Citra Siswa\nAnggota']);
+      final menu = find.semantics.byLabel('Peran akun Budi Siswa\nAnggota');
+      tester.semantics.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.text('Admin'), findsWidgets, reason: 'menunya terbuka');
+      semantik.dispose();
+    });
+  }
 
   testWidgets('ubah peran: konfirmasi, simpan; galat tampil ramah', (tester) async {
     final repo = (await _pasang(tester)).repo;

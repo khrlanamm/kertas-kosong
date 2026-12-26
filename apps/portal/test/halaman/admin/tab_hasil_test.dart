@@ -14,6 +14,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/repo.dart';
 import 'package:portal/tema.dart' show Warna, buatTema;
 
+import '../../bimbel/bantu/bantu_telusur.dart' show periksaNamaTombol;
 import '../../bimbel/bantu/fixture_bimbel.dart' show muatFontPortal;
 import '../../bimbel/rute/bantu_rute.dart';
 import 'bantu_tryout.dart';
@@ -180,7 +181,7 @@ void main() {
           pelanggaran: i,
         ),
     ];
-    final bantu = find.byTooltip('Bantu peserta: tambah waktu, buka ulang, atau ulang subtes');
+    final bantu = find.byTooltip(RegExp('^Bantu .+: tambah waktu, buka ulang, atau ulang subtes\$'));
     // Rel menu admin memakan tepi kiri layar lebar.
     const lebarRel = 100.0;
 
@@ -211,6 +212,13 @@ void main() {
         expect(find.text('Bantu Muhammad Rizky Ramadhan'), findsOneWidget);
       });
     }
+
+    testWidgets('pembaca layar: tombol Bantu menyebut pesertanya (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      await pasang(tester, 1440, 900);
+      periksaNamaTombol([for (final x in sesi) 'Bantu ${x.nama}: tambah waktu, buka ulang, atau ulang subtes']);
+      semantik.dispose();
+    });
 
     testWidgets('laptop 1366: Skor, Benar, dan Pelanggaran di sebelah nama; sekolah dan subtes sesudahnya', (tester) async {
       await pasang(tester, 1366, 650);

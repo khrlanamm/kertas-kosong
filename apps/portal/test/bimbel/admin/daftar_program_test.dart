@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:portal/data/bimbel/kontrak.dart';
@@ -76,6 +78,24 @@ void main() {
     expect(router.state.uri.path, '/admin/program/$idProgramContoh');
     // Membuka editor hanya membaca kesiapan; tidak ada simpan atau aksi lain.
     expect(fungsi.kunciPanggilan.toSet(), {'${Kontrak.callableKelolaProgram}.${Kontrak.aksiKelolaProgramKesiapan}'});
+  });
+
+  testWidgets('pembaca layar: Buka menyebut programnya, dan kartunya bukan tombol (A-205)', (tester) async {
+    final semantik = tester.ensureSemantics();
+    final repo = FakeRepoBimbel()
+      ..isiProgramAdmin([programContoh(), programUbah(id: 'prog-lama', timpa: {'judul': 'Program lama'})])
+      ..isiProgram('prog-lama', programContoh());
+    final router = await pasangAdmin(tester, repo: repo, fungsi: fungsiEditor(), tinggi: 1600);
+    periksaNamaTombol(['Buka Bimbel UTBK Angkatan Contoh', 'Buka Program lama', 'Menu program Program lama']);
+    final kartu = tester.getSemantics(find.text('Program lama')).getSemanticsData();
+    expect(kartu.hasAction(SemanticsAction.tap), isFalse);
+    expect(kartu.flagsCollection.isFocused, Tristate.none, reason: 'bukan perhentian Tab');
+
+    // Kartunya tetap bisa diketuk di mana saja.
+    await tester.tapAt(tester.getTopLeft(find.ancestor(of: find.text('Program lama'), matching: find.byType(Card)).first) + const Offset(12, 80));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/admin/program/prog-lama');
+    semantik.dispose();
   });
 
   testWidgets('dialog Program baru: judul wajib, lalu memanggil simpan dan membuka editor', (tester) async {

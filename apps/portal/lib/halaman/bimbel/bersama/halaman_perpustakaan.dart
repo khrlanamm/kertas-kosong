@@ -252,6 +252,30 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
       if (p.mulai != null) teksWaktuPertemuan(p),
     ].join(' · ');
     final tema = Theme.of(context).textTheme;
+    final nama = namaPertemuanLengkap(program, p);
+    final tombolMateri = _terbuka ? 'Tutup materi dan kehadiran' : 'Materi dan kehadiran';
+    final kepala = InkWell(
+      onTap: widget.bukaPertemuan ? () => context.push(Rute.pertemuan(program.id, p.id)) : null,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s3, Jarak.s2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(judulPertemuan(program, p), style: tema.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(rincian, style: tema.bodySmall),
+                ],
+              ),
+            ),
+            if (widget.bukaPertemuan) const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
+          ],
+        ),
+      ),
+    );
     return Card(
       // Judul yang bisa ditekan, tombol, dan isi yang dibuka dibacakan sendiri-sendiri, bukan sebagai satu kartu.
       semanticContainer: false,
@@ -259,28 +283,7 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: widget.bukaPertemuan ? () => context.push(Rute.pertemuan(program.id, p.id)) : null,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(Jarak.s4, Jarak.s4, Jarak.s3, Jarak.s2),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(judulPertemuan(program, p), style: tema.titleMedium),
-                        const SizedBox(height: 2),
-                        Text(rincian, style: tema.bodySmall),
-                      ],
-                    ),
-                  ),
-                  if (widget.bukaPertemuan) const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
-                ],
-              ),
-            ),
-          ),
+          if (widget.bukaPertemuan) Semantics(container: true, button: true, child: kepala) else kepala,
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Jarak.s4),
             child: Wrap(
@@ -288,7 +291,7 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
               runSpacing: Jarak.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                TombolRekaman(url: p.linkRekaman),
+                TombolRekaman(url: p.linkRekaman, untuk: nama),
                 // Keadaan terbuka milik tombolnya, bukan milik kartunya.
                 MergeSemantics(
                   child: Semantics(
@@ -297,7 +300,7 @@ class _BarisPerpustakaanState extends ConsumerState<BarisPerpustakaan> {
                       style: TextButton.styleFrom(minimumSize: const Size(sasaranSentuh, sasaranSentuh)),
                       onPressed: () => setState(() => _terbuka = !_terbuka),
                       icon: Icon(_terbuka ? Icons.expand_less : Icons.expand_more),
-                      label: Text(_terbuka ? 'Tutup materi dan kehadiran' : 'Materi dan kehadiran'),
+                      label: Text(tombolMateri, semanticsLabel: '$tombolMateri, $nama'),
                     ),
                   ),
                 ),

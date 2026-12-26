@@ -230,6 +230,51 @@ void main() {
     });
   });
 
+  // Pembaca layar juga menyajikan tombol sebagai daftar nama, dan pindah antar-tombol dengan Tab: lima "Hapus" tidak bisa dibedakan.
+  test('tombol di baris dan kartu daftar menyebut sasarannya (A-205)', () {
+    const umum = [
+      'Buka', 'Buka tautan', 'Buka berkas', 'Unduh', 'Ubah', 'Hapus', 'Tolak', 'Terima', 'Detail', 'Lihat detail', 'Tonton', 'Tandai hadir', 'Hapus hadir',
+      'Ubah keputusan', 'Chat WhatsApp', 'Email', 'Instagram', 'TikTok',
+    ];
+    // Satu kartu per layar, atau judul kartunya sudah tajuk (header) tepat sebelum tombolnya.
+    const dikecualikan = {
+      'kartu_konsultasi.dart KartuKonsultasi: Buka',
+      'pesan_penerimaan.dart _KartuPesanPenerimaan: Ubah',
+      'pesan_penerimaan.dart _KartuPesanPenerimaan: Hapus',
+      'kartu_pertemuan.dart KartuPertemuan: Detail',
+    };
+    // Belum bersasaran; daftarnya hanya boleh berkurang.
+    const belum = {
+      'daftar_materi.dart _ItemMateri: Buka tautan',
+      'kartu_info.dart _BarisRekaman: Tonton',
+      'beranda_tentor.dart _BarisPertemuan: Lihat detail',
+    };
+    final kelas = RegExp(r'^class (_?(?:Baris|Kartu|Item)\w*)', multiLine: true);
+    final tombol = RegExp(r'(?:Filled|Outlined|Text|Elevated)Button(?:\.\w+)?\(');
+    final teks = RegExp("Text\\('(${umum.map(RegExp.escape).join('|')})'\\)");
+    final ketemu = <String>{};
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      final isi = f.readAsLinesSync().where((b) => !b.trimLeft().startsWith('//')).join('\n');
+      for (final m in kelas.allMatches(isi)) {
+        final nama = m[1]!.replaceFirst(RegExp(r'State$'), '');
+        // Kelas di berkas ini ditutup kurung kurawal di awal baris.
+        final badan = isi.substring(m.start, isi.indexOf('\n}', m.start));
+        for (final b in tombol.allMatches(badan)) {
+          var dalam = 1;
+          var i = b.end;
+          for (; dalam > 0 && i < badan.length; i++) {
+            if (badan[i] == '(') dalam++;
+            if (badan[i] == ')') dalam--;
+          }
+          for (final t in teks.allMatches(badan.substring(b.start, i))) {
+            ketemu.add('${f.uri.pathSegments.last} $nama: ${t[1]}');
+          }
+        }
+      }
+    }
+    expect(ketemu, {...dikecualikan, ...belum}, reason: "pasang Text('Hapus', semanticsLabel: 'Hapus \$nama')");
+  });
+
   group('TombolIsian (dialog jadwal)', () {
     _ujiSemantik('aktif: aksi tap ada dan memanggil padaTekan', (tester) async {
       var ditekan = 0;

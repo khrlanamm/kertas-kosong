@@ -307,6 +307,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
     final a = widget.abstrak;
     final host = a.tautan.isEmpty ? null : hostDari(a.tautan);
     final sibuk = _memproses != null;
+    final terima = 'Terima (+${widget.program.poin.abstrak} poin)';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Jarak.s4),
@@ -347,7 +348,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                   child: TextButton.icon(
                     onPressed: () => _bukaTautan(a.tautan),
                     icon: const Icon(Icons.open_in_new),
-                    label: Text('Buka tautan ($host)'),
+                    label: Text('Buka tautan ($host)', semanticsLabel: 'Buka tautan ($host) ${widget.nama}'),
                     style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                   ),
                 ),
@@ -382,7 +383,7 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                   child: OutlinedButton.icon(
                     onPressed: sibuk ? null : _ubahKeputusan,
                     icon: sibuk ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.undo),
-                    label: const Text('Ubah keputusan'),
+                    label: Text('Ubah keputusan', semanticsLabel: 'Ubah keputusan ${widget.nama}'),
                   ),
                 )
               else
@@ -395,14 +396,14 @@ class _KartuAbstrakState extends ConsumerState<_KartuAbstrak> {
                       icon: _memproses == StatusAbstrak.diterima
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.check),
-                      label: Text('Terima (+${widget.program.poin.abstrak} poin)'),
+                      label: Text(terima, semanticsLabel: '$terima ${widget.nama}'),
                     ),
                     OutlinedButton.icon(
                       onPressed: sibuk ? null : _tolak,
                       icon: _memproses == StatusAbstrak.ditolak
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.close),
-                      label: const Text('Tolak'),
+                      label: Text('Tolak', semanticsLabel: 'Tolak ${widget.nama}'),
                       style: OutlinedButton.styleFrom(foregroundColor: Warna.salah),
                     ),
                   ],

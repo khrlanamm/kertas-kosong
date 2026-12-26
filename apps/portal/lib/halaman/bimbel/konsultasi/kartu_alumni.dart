@@ -111,26 +111,26 @@ class KartuAlumni extends ConsumerWidget {
           child: FilledButton.tonalIcon(
             onPressed: () => _buka(context, ref, wa, 'WhatsApp'),
             icon: const Icon(Icons.chat_outlined),
-            label: const Text('Chat WhatsApp'),
+            label: Text('Chat WhatsApp', semanticsLabel: 'Chat WhatsApp $nama'),
           ),
         ),
       if (email != null)
         OutlinedButton.icon(
           onPressed: () => _buka(context, ref, email, 'Aplikasi email'),
           icon: const Icon(Icons.mail_outline),
-          label: const Text('Email'),
+          label: Text('Email', semanticsLabel: 'Email $nama'),
         ),
       if (ig != null)
         OutlinedButton.icon(
           onPressed: () => _buka(context, ref, ig, 'Instagram'),
           icon: const Icon(Icons.camera_alt_outlined),
-          label: const Text('Instagram'),
+          label: Text('Instagram', semanticsLabel: 'Instagram $nama'),
         ),
       if (tt != null)
         OutlinedButton.icon(
           onPressed: () => _buka(context, ref, tt, 'TikTok'),
           icon: const Icon(Icons.music_note_outlined),
-          label: const Text('TikTok'),
+          label: Text('TikTok', semanticsLabel: 'TikTok $nama'),
         ),
     ];
     final bawah = tombol.isEmpty

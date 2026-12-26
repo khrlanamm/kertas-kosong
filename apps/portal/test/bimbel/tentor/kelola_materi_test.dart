@@ -201,6 +201,25 @@ void main() {
     });
   });
 
+  testWidgets('pembaca layar: tombol tiap materi menyebut judulnya (A-205)', (tester) async {
+    final semantik = tester.ensureSemantics();
+    await _buka(
+      tester,
+      awal: [
+        materiUji(n: 1, judul: 'Rangkuman'),
+        materiUji(n: 2, judul: 'Latihan'),
+        materiUji(n: 3, jenis: JenisMateri.berkas, judul: 'Modul'),
+      ],
+      tinggi: 2000,
+    );
+    periksaNamaTombol([
+      for (final judul in ['Rangkuman', 'Latihan']) 'Buka tautan $judul',
+      'Unduh Modul',
+      for (final judul in ['Rangkuman', 'Latihan', 'Modul']) ...['Ubah $judul', 'Hapus $judul'],
+    ]);
+    semantik.dispose();
+  });
+
   group('tambah tautan', () {
     testWidgets('menyimpan dokumen dengan nomor bebas terkecil dan menampilkan host serta peringatan', (tester) async {
       final u = await _buka(tester, awal: [materiUji(n: 1), materiUji(n: 3)]);
