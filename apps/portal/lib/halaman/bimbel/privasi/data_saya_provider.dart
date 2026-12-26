@@ -359,7 +359,7 @@ final dataSayaProvider = Provider.autoDispose<DataSaya>((ref) {
     pendaftaranLain: lain,
     programLain: programLain,
     slotStaf: stafDiterima ? ref.watch(slotSayaProvider) : const AsyncData<List<Slot>>([]),
-    soalBank: ref.watch(bankSoalSayaProvider),
+    soalBank: ref.watch(bankSoalSayaProvider).akunIni,
     jawabanKabar: jawabanKabar,
     bacaanKabar: uid == null ? const AsyncData<BacaanKabar?>(null) : ref.watch(bacaanKabarSayaProvider(uid)),
     sertifikat: uid == null ? const AsyncData<List<Sertifikat>>([]) : ref.watch(sertifikatSayaProvider),

@@ -20,11 +20,36 @@ final fungsiProvider = Provider((ref) => LayananFungsi(FirebaseFunctions.instanc
 
 final authProvider = StreamProvider<User?>((ref) => ref.watch(layananAuthProvider).perubahan);
 
+/// Galat yang datang sebelum akun ini menerima isi apa pun, ditandai oleh [tandaiGalatPertama].
+final Expando<bool> _galatSebelumIsi = Expando<bool>();
+
 /// Data milik akun yang sedang masuk. Saat akun berganti di tab yang sama, provider yang dibangun ulang masih membawa isi akun
-/// sebelumnya selama memuat (`isReloading`); isi itu tidak boleh tampil sebagai milik akun yang baru. "Coba lagi" (`isRefreshing`)
-/// tetap menampilkan isi lama, karena akunnya sama.
+/// sebelumnya, selama memuat (`isReloading`) dan sesudah bacaan pertamanya gagal; isi itu tidak boleh tampil sebagai milik akun yang
+/// baru. Galat sesudah ada isi, misalnya pendengar yang putus di tengah tryout, tetap membawa isinya, karena akunnya sama.
+///
+/// Riverpod tidak memberi tahu isi di sebuah galat berasal dari bacaan yang mana, jadi sumber provider seperti ini harus lewat
+/// `alirAkun` atau [tandaiGalatPertama].
 extension AkunIni<T> on AsyncValue<T> {
-  AsyncValue<T> get akunIni => isReloading ? AsyncLoading<T>() : this;
+  AsyncValue<T> get akunIni {
+    if (isReloading) return AsyncLoading<T>();
+    final galat = error;
+    return galat != null && (_galatSebelumIsi[galat] ?? false) ? AsyncError<T>(galat, stackTrace ?? StackTrace.empty) : this;
+  }
+}
+
+/// [sumber] yang galatnya ditandai selama belum ada isi, untuk [AkunIni.akunIni].
+Stream<T> tandaiGalatPertama<T>(Stream<T> sumber) {
+  var berisi = false;
+  return sumber
+      .map((isi) {
+        berisi = true;
+        return isi;
+      })
+      .handleError((Object galat, StackTrace jejak) {
+        // Expando menolak String, angka, dan bool; galat Firestore dan GalatBimbel selalu Exception.
+        if (!berisi && (galat is Exception || galat is Error)) _galatSebelumIsi[galat] = true;
+        Error.throwWithStackTrace(galat, jejak);
+      });
 }
 
 /// Dinaikkan setelah email terverifikasi, supaya router memeriksa ulang akun.
@@ -106,7 +131,7 @@ final semuaPenggunaProvider = StreamProvider.autoDispose<List<Pengguna>>((ref) {
 final sesiSayaProvider = StreamProvider<List<Sesi>>((ref) {
   final user = ref.watch(authProvider).value;
   if (user == null) return Stream.value(const []);
-  return ref.watch(repoProvider).pantauSesiSaya(user.uid);
+  return tandaiGalatPertama(ref.watch(repoProvider).pantauSesiSaya(user.uid));
 });
 
 /// Sesi pengguna di satu tryout, `null` jika belum mulai.

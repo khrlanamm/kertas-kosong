@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/bimbel/model_bank.dart';
 import '../../../data/bimbel/model_program.dart' show Mapel, PeranProgram, ProgramBimbel;
 import '../../../data/bimbel/providers_bimbel.dart';
-import '../../../data/providers.dart' show authProvider, soalProvider;
+import '../../../data/providers.dart' show authProvider, soalProvider, tandaiGalatPertama;
 import '../../../widget/bimbel/bersama/provider_bersama.dart' show sekarangMenitProvider;
 import '../../../widget/editor_konten.dart' show PemilihGambar;
 
@@ -11,14 +11,15 @@ import '../../../widget/editor_konten.dart' show PemilihGambar;
 
 Duration? _tanpaUlang(int percobaan, Object galat) => null;
 
-/// Butir milik akun yang sedang masuk (tentor), terbaru dulu. Kosong bila belum masuk.
+/// Butir milik akun yang sedang masuk (tentor), terbaru dulu. Kosong bila belum masuk. Layar yang membaca isinya langsung, tanpa
+/// `when`, memakai `akunIni`.
 final bankSoalSayaProvider = StreamProvider<List<SoalBank>>((ref) async* {
   final user = await ref.watch(authProvider.future);
   if (user == null) {
     yield const <SoalBank>[];
     return;
   }
-  yield* ref.watch(repoBimbelProvider).pantauBankSoalSaya(user.uid);
+  yield* tandaiGalatPertama(ref.watch(repoBimbelProvider).pantauBankSoalSaya(user.uid));
 }, retry: _tanpaUlang);
 
 /// Semua butir (admin), terbaru dulu, paling banyak `Kontrak.batasLimitBankSoal`. Satu-satunya sumber layar bank soal admin

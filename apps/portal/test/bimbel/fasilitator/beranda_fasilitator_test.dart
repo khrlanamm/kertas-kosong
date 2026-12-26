@@ -232,7 +232,10 @@ void main() {
       expect(find.textContaining('Program ini sudah selesai'), findsOneWidget);
       expect(find.text('Pasang Meet'), findsNothing);
       expect(find.text('Pasang rekaman'), findsNothing);
-      expect(find.text('Buka layar QR'), findsWidgets);
+      // Layar yang sama dengan tombol di halaman pertemuan: absennya tidak bisa dibuka lagi (A9-t02).
+      expect(find.text('Buka layar QR'), findsNothing);
+      await ketuk(tester, find.widgetWithText(OutlinedButton, 'Lihat daftar hadir').first);
+      expect(find.byType(HalamanQrAbsen), findsOneWidget);
     });
 
     testWidgets('program selesai: tautan Meet yang sudah dihapus otomatis tidak ditulis "Belum dipasang" (A-219)', (tester) async {

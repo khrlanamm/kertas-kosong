@@ -6,7 +6,7 @@ import '../../../../data/bimbel/model_program.dart';
 import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../../data/model.dart' show Pendaftar, StatusPendaftar;
-import '../../../../data/providers.dart' show AkunIni, authProvider, penggunaProvider;
+import '../../../../data/providers.dart' show AkunIni, authProvider, penggunaProvider, tandaiGalatPertama;
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../util/profil.dart' show labelJenjang, teksJenjang;
 import '../../../../util/waktu.dart';
@@ -24,7 +24,7 @@ final pendaftarSayaProvider = StreamProvider.family<PendaftarProgram?, String>((
     yield null;
     return;
   }
-  yield* ref.watch(repoBimbelProvider).pantauPendaftarSaya(pid, user.uid);
+  yield* tandaiGalatPertama(ref.watch(repoBimbelProvider).pantauPendaftarSaya(pid, user.uid));
 }, retry: _tanpaUlang);
 
 /// Galat yang berarti "program ini tidak ada untukmu": rules menolak membaca program draf atau yang sedang dihapus.

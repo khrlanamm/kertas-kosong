@@ -9,7 +9,7 @@ import '../../../data/bimbel/model_anggota.dart';
 import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/model.dart' show Pengguna, StatusPendaftar;
-import '../../../data/providers.dart' show authProvider, penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, authProvider, penggunaProvider;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../rute_bimbel/tentukan_redirect.dart' show layak;
@@ -83,7 +83,7 @@ class HalamanFormDaftar extends ConsumerWidget {
           : halaman('Daftar', PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(programBimbelProvider(programId)))),
       data: (p) {
         if (p == null) return halaman('Daftar', kartu(_programTidakAda(context)));
-        final saya = ref.watch(pendaftarSayaProvider(programId));
+        final saya = ref.watch(pendaftarSayaProvider(programId)).akunIni;
         final profil = ref.watch(penggunaProvider);
         if (saya.hasError && !saya.hasValue) {
           return halaman('Daftar', PesanGalat(GalatBimbel.dari(saya.error!).pesan, ulangi: () => ref.invalidate(pendaftarSayaProvider(programId))));
