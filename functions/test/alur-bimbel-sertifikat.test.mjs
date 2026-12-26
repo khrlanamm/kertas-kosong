@@ -337,6 +337,11 @@ describe("sertifikat bimbel: calon, siapkan, tautan, buka, ubah, cabut", () => {
     assert.equal((await baca(`verifikasi/${kodeP}`)).nama, "Budi Santoso");
     assert.equal((await baca(`sertifikat/${kodeP}`)).nama, "Budi Santoso");
     await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nomor: "002/KK/AK/2027" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    // Huruf besar kecil dan spasi tidak membedakan nomor (A-203), kecuali pada nomor miliknya sendiri.
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nomor: "002/kk/ak/ 2027" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nama: "Budi Santoso", nomor: "001/kk/AK/2027" }), { diubah: true });
+    assert.deepEqual(await admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nama: "Budi Santoso" }), { diubah: true });
+    await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: kodeP, ...isi, nama: "   " }), "invalid-argument");
     await galat(admin.panggil("kelolaKabar", { aksi: "sertifikatUbah", kode: "ZZZZZZZZZZZZ", ...isi }), "not-found", M.GALAT_SERTIFIKAT_TIDAK_ADA);
   });
 
@@ -648,6 +653,8 @@ describe("sertifikat tambahan: orang yang tidak terdaftar", () => {
     await galat(tambahan(pid, { nomor: S.isiTemplatNomor(TEMPLAT, 1) }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
     await tambahan(pid);
     await galat(tambahan(pid, { nama: "Orang lain" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    await galat(tambahan(pid, { nomor: "045/kk/ak/2027", nama: "Orang lain" }), "already-exists", M.GALAT_NOMOR_DIPAKAI);
+    await galat(tambahan(pid, { nomor: "049/KK/AK/2027", peranLabel: "  " }), "invalid-argument");
     await galat(tambahan(pid, { nomor: "047/KK/AK/2027", uid: "uid-tanpa-profil" }), "not-found", M.GALAT_AKUN_TIDAK_ADA);
     const g = await galat(tambahan(pid, { nomor: "048/KK/AK/2027", setujuTampil: false }), "invalid-argument");
     assert.match(g.message, /setuju namanya tampil/);

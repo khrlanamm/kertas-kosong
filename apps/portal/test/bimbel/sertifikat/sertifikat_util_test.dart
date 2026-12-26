@@ -80,6 +80,25 @@ void main() {
       expect(nomorBerurutan('{n}/KK', 0, const {}), isEmpty);
     });
 
+    test('nomor yang hanya beda huruf besar kecil atau spasi dianggap nomor yang sama (A-203)', () {
+      expect(kunciNomorSertifikat('001/kk/ AK/2027'), kunciNomorSertifikat('001/KK/AK/2027'));
+      expect(kunciNomorSertifikat(' sem\u00a0002 '), 'SEM002');
+      for (final lain in ['01/KK/AK/2027', '001-KK-AK-2027', '001/KK/AK/2028']) {
+        expect(kunciNomorSertifikat(lain), isNot(kunciNomorSertifikat('001/KK/AK/2027')), reason: lain);
+      }
+      expect(nomorBerurutan('{n}/KK', 2, {'002/kk', '003 /KK'}), ['001/KK', '004/KK']);
+      const a = IsiSertifikat(uid: 'a', nomor: '001/KK', nama: 'A', peranLabel: 'Peserta');
+      expect(nomorGanda([a, a.salin(nomor: '001 /kk'), a.salin(nomor: '002/KK')]), {'001 /kk'});
+    });
+
+    test('pesan templat dan nomor menyebut syarat huruf depan dan belakangnya (A-203)', () {
+      for (final salah in ['/{n}/KK/2027', 'KK/{n}/']) {
+        expect(templatNomorSah(salah), isFalse, reason: salah);
+      }
+      expect(pesanTemplatNomor, endsWith('Awali dengan huruf, angka, atau {n}, dan jangan akhiri dengan / _ ( atau -.'));
+      expect(pesanNomorSertifikat, endsWith('diawali huruf atau angka, dan tidak diakhiri / _ ( atau -.'));
+    });
+
     test('nomorGanda dan galatIsiSertifikat', () {
       const a = IsiSertifikat(uid: 'a', nomor: '001', nama: 'A', peranLabel: 'Peserta');
       expect(nomorGanda([a, a.salin(), a.salin(nomor: '002')]), {'001'});
@@ -175,6 +194,20 @@ void main() {
       final h = uraiTempelTautan('009/KK/2027,https://drive.google.com/a\n', daftar);
       expect(h.cocok, isEmpty);
       expect(h.tidakCocok, hasLength(1));
+    });
+
+    test('nomor yang beda huruf besar kecil atau spasi tetap dikenali, kecuali dimiliki dua sertifikat lama (A-203)', () {
+      final kembar = [...daftar, _s('4P5Q6R7S8T9V', '010/KK'), _s('4P5Q6R7S8T9W', '010/kk')];
+      final h = uraiTempelTautan(
+        '001 /kk/2027,https://drive.google.com/a\n'
+        '010/kk,https://drive.google.com/b\n'
+        '010/Kk,https://drive.google.com/c',
+        kembar,
+      );
+      expect([for (final c in h.cocok) (c.baris, c.sertifikat.kode)], [(1, '7K3M9QX2HC5V'), (2, '4P5Q6R7S8T9W')]);
+      expect(h.tidakCocok.single.alasan, contains('tidak ditemukan'), reason: 'tidak jelas milik yang mana');
+      // Baris pertama tanpa https:// tetap dilaporkan, bukan dikira judul kolom.
+      expect(uraiTempelTautan('001/kk/2027,drive.google.com/a', daftar).tidakCocok.single.alasan, contains('https://'));
     });
 
     test('baris yang tidak bisa dipakai diberi alasan', () {

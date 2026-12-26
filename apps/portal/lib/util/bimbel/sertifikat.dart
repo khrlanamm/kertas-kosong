@@ -20,9 +20,10 @@ const String pesanSertifikatBelumAdaBerkas = 'Berkas sertifikat belum tersedia. 
 const String pesanSertifikatSurvei = 'Isi survei dulu untuk membuka sertifikat.';
 const String pesanTemplatNomor =
     'Templat nomor sertifikat harus memuat tepat satu {n} (nomor urut), paling panjang ${Kontrak.batasSertifikatTemplatMaks} karakter, '
-    'dan hanya huruf, angka, spasi, atau . / _ ( ) -.';
+    'dan hanya huruf, angka, spasi, atau . / _ ( ) -. Awali dengan huruf, angka, atau {n}, dan jangan akhiri dengan / _ ( atau -.';
 const String pesanNomorSertifikat =
-    'Nomor sertifikat 1 sampai ${Kontrak.batasSertifikatNomorMaks} karakter: huruf, angka, spasi, atau . / _ ( ) -, diawali huruf atau angka.';
+    'Nomor sertifikat 1 sampai ${Kontrak.batasSertifikatNomorMaks} karakter: huruf, angka, spasi, atau . / _ ( ) -, diawali huruf atau angka, '
+    'dan tidak diakhiri / _ ( atau -.';
 
 // ---------------------------------------------------------------------------------------------
 // Kode dan URL verifikasi
@@ -51,6 +52,10 @@ String urlVerifikasiSertifikat(String kode) => '${Kontrak.urlVerifikasiSertifika
 /// Nomor sertifikat sah: 1..60 karakter menurut `Kontrak.polaNomorSertifikat`.
 bool nomorSertifikatSah(Object? v) => v is String && v.isNotEmpty && v.length <= Kontrak.batasSertifikatNomorMaks && _nomor.hasMatch(v);
 
+/// Pembanding nomor di satu program: huruf besar kecil dan spasi tidak membedakan nomor (A-203; sama dengan `kunciNomor`
+/// server). Hanya untuk membandingkan; nomor yang disimpan dan dicetak tetap seperti yang diketik.
+String kunciNomorSertifikat(String nomor) => nomor.toUpperCase().replaceAll(RegExp(r'\s+'), '');
+
 /// Isi `{n}` (kemunculan pertama) dengan nomor urut [n], minimal tiga digit (`001`).
 String isiTemplatNomor(String templat, int n) => templat.replaceFirst('{n}', n.toString().padLeft(Kontrak.batasSertifikatNomorDigit, '0'));
 
@@ -65,10 +70,11 @@ bool templatNomorSah(Object? v) {
 /// [jumlah] nomor baru dari [templat], berurutan mulai `001`, melewati nomor yang sudah dipakai di program ([dipakai],
 /// termasuk sertifikat yang dicabut).
 List<String> nomorBerurutan(String templat, int jumlah, Set<String> dipakai) {
+  final kunci = {for (final d in dipakai) kunciNomorSertifikat(d)};
   final hasil = <String>[];
   for (var n = 1; hasil.length < jumlah; n++) {
     final nomor = isiTemplatNomor(templat, n);
-    if (!dipakai.contains(nomor)) hasil.add(nomor);
+    if (!kunci.contains(kunciNomorSertifikat(nomor))) hasil.add(nomor);
   }
   return hasil;
 }
@@ -115,12 +121,12 @@ String? galatIsiSertifikat(IsiSertifikat i) {
   return null;
 }
 
-/// Nomor yang muncul lebih dari sekali di [isian] (server menolak daftar dengan nomor ganda).
+/// Nomor yang muncul lebih dari sekali di [isian], dibandingkan lewat [kunciNomorSertifikat].
 Set<String> nomorGanda(List<IsiSertifikat> isian) {
   final lihat = <String>{};
   return {
     for (final i in isian)
-      if (!lihat.add(i.nomor)) i.nomor,
+      if (!lihat.add(kunciNomorSertifikat(i.nomor))) i.nomor,
   };
 }
 
@@ -211,10 +217,21 @@ String _tanpaPetik(String v) {
 
 /// Urai tempelan admin: satu baris satu sertifikat, `nomor-atau-kode,url` (pemisah koma, titik koma, atau tab, jadi
 /// salinan dua kolom dari Google Sheets juga bisa). Kode boleh berstrip atau huruf kecil. Baris kosong dilewati, juga baris
-/// pertama tanpa `://` (judul kolom). Sertifikat dicari menurut kode lebih dulu, lalu nomor.
+/// pertama tanpa `://` (judul kolom). Sertifikat dicari menurut kode lebih dulu, lalu nomor yang persis sama, lalu nomor yang
+/// hanya beda huruf besar kecil atau spasi bila pemiliknya cuma satu.
 HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar) {
   final perKode = {for (final s in daftar) s.kode: s};
   final perNomor = {for (final s in daftar) s.nomor: s};
+  final perKunci = <String, List<SertifikatAdmin>>{};
+  for (final s in daftar) {
+    perKunci.putIfAbsent(kunciNomorSertifikat(s.nomor), () => []).add(s);
+  }
+  SertifikatAdmin? cari(String kiri) {
+    final kode = normalkanKodeSertifikat(kiri);
+    final mirip = perKunci[kunciNomorSertifikat(kiri)];
+    return (kode == null ? null : perKode[kode]) ?? perNomor[kiri] ?? (mirip?.length == 1 ? mirip!.single : null);
+  }
+
   final cocok = <TautanCocok>[];
   final tidak = <TautanTidakCocok>[];
   final dipakai = <String, int>{};
@@ -230,8 +247,7 @@ HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar) {
     if (pertama && !isi.contains('://')) {
       pertama = false;
       final kiri = p < 0 ? isi : _tanpaPetik(isi.substring(0, p));
-      final kode = normalkanKodeSertifikat(kiri);
-      if (!perNomor.containsKey(kiri) && (kode == null || !perKode.containsKey(kode))) continue;
+      if (cari(kiri) == null) continue;
     }
     pertama = false;
     if (p < 0) {
@@ -240,8 +256,7 @@ HasilTempelTautan uraiTempelTautan(String teks, List<SertifikatAdmin> daftar) {
     }
     final kiri = _tanpaPetik(isi.substring(0, p));
     final url = _tanpaPetik(isi.substring(p + 1));
-    final kode = normalkanKodeSertifikat(kiri);
-    final s = (kode == null ? null : perKode[kode]) ?? perNomor[kiri];
+    final s = cari(kiri);
     if (s == null) {
       tidak.add((baris: no, teks: isi, alasan: 'Nomor atau kode tidak ditemukan di program ini.'));
     } else if (!tautanHttps(url, maks: Kontrak.batasTautanMaks)) {
