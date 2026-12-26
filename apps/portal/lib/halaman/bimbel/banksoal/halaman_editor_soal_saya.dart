@@ -16,6 +16,7 @@ import '../../../tema.dart';
 import '../../../util/bimbel/suntingan_belum_disimpan.dart';
 import '../../../util/teks_soal.dart';
 import '../../../widget/bilah_atas.dart';
+import '../../../widget/editor_konten.dart' show TungguGambar;
 import '../../../widget/spanduk.dart';
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
@@ -65,10 +66,10 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     super.dispose();
   }
 
-  Future<String> _unggah(Uint8List data, String nama, String mime) async {
+  Future<String> _unggah(Uint8List data, String tipe) async {
     final uid = (await ref.read(authProvider.future))?.uid;
     if (uid == null) throw const GalatBimbel(kode: 'unauthenticated', pesan: 'Silakan masuk terlebih dahulu.');
-    return ref.read(tulisBankProvider).unggahGambar(uid, data, nama);
+    return ref.read(tulisBankProvider).unggahGambar(uid, data);
   }
 
   /// Keluar dari editor. Editor yang dibuka dengan push (dari daftar atau beranda) di-pop supaya riwayat dan posisi halaman
@@ -332,6 +333,7 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
     }
 
     final bool bisaHapus = lama != null && bisaUbah;
+    final mati = _sibuk || _kontrol.mengunggah;
     return _rangka(
       isi,
       judul: judul,
@@ -357,13 +359,14 @@ class _HalamanEditorSoalSayaState extends ConsumerState<HalamanEditorSoalSaya> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (_sibuk) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
+                      if (_kontrol.mengunggah) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguGambar()),
                       Wrap(
                         spacing: Jarak.s3,
                         runSpacing: Jarak.s2,
                         alignment: WrapAlignment.end,
                         children: [
-                          OutlinedButton(onPressed: _sibuk ? null : () => _simpan(akses, lama, ajukan: false), child: const Text('Simpan draf')),
-                          FilledButton(onPressed: _sibuk ? null : () => _simpan(akses, lama, ajukan: true), child: const Text('Ajukan')),
+                          OutlinedButton(onPressed: mati ? null : () => _simpan(akses, lama, ajukan: false), child: const Text('Simpan draf')),
+                          FilledButton(onPressed: mati ? null : () => _simpan(akses, lama, ajukan: true), child: const Text('Ajukan')),
                         ],
                       ),
                     ],

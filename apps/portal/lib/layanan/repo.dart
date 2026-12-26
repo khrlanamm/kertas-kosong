@@ -10,6 +10,7 @@ import '../util/profil.dart' show perubahanProfil;
 import '../util/saring.dart' show bandingNama;
 import 'aliran_dokumen.dart';
 import 'batas_tulis.dart';
+import 'bimbel/tulis_bank.dart' show namaGambarSoal;
 
 /// Kolom profil lama (data wali dan SNBP) yang dihapus setiap menyimpan.
 const List<String> kolomProfilLama = ['wali', 'eligibleSnbp', 'nomorSnbp'];
@@ -358,10 +359,9 @@ class Repo {
 
   // Gambar soal
 
-  Future<String> unggahGambar(String ujianId, Uint8List data, String namaBerkas, String tipeMime) async {
-    final aman = namaBerkas.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final ref = _storage.ref('soal/$ujianId/${DateTime.now().millisecondsSinceEpoch}-$aman');
-    await ref.putData(data, SettableMetadata(contentType: tipeMime));
+  Future<String> unggahGambar(String ujianId, Uint8List data, String tipe) async {
+    final ref = _storage.ref('soal/$ujianId/${namaGambarSoal(tipe)}');
+    await ref.putData(data, SettableMetadata(contentType: tipe));
     return ref.getDownloadURL();
   }
 }

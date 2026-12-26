@@ -384,7 +384,6 @@ void main() {
       await ketuk(tester, find.text('Gambar').at(1));
       expect(_terakhir!.tulis.unggahan, hasLength(1));
       expect(_terakhir!.tulis.unggahan.single.uid, uidTentorContoh);
-      expect(_terakhir!.tulis.unggahan.single.nama, 'diagram.png');
       final teks = tester.widget<TextField>(find.widgetWithText(TextField, 'Pertanyaan').first).controller!.text;
       expect(teks, contains('![gambar](https://kertaskosong.id/bank/gambar.png)'));
     });
@@ -418,6 +417,54 @@ void main() {
       await ketuk(tester, find.text('Gambar').at(1));
       expect(find.text('Gagal mengunggah gambar. Kamu tidak punya izin untuk melakukan ini.'), findsOneWidget);
       expect(h.tulis.unggahan, isEmpty);
+    });
+  });
+
+  group('gambar yang masih dikirim (A-227)', () {
+    const tunggu = 'Tunggu gambar selesai diunggah.';
+
+    testWidgets('Simpan draf dan Ajukan menunggu gambar dari kolom mana pun, termasuk bacaan', (tester) async {
+      // Tombol "Gambar" pertama milik bacaan, kedua milik pertanyaan.
+      for (final (ke, label) in [(0, 'Isi bacaan'), (1, 'Pertanyaan')]) {
+        final tulis = FakeTulisBank()..tahanUnggah = Completer<void>();
+        final h = await _pasang(tester, 's1', soal: [_draf()], tulis: tulis, pemilih: () async => (nama: 'a.png', ekstensi: 'png', data: pngKecil()));
+        final tombol = find.text('Gambar').at(ke);
+        await tester.ensureVisible(tombol);
+        await tester.pump();
+        await tester.tap(tombol);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(tunggu), findsOneWidget, reason: label);
+        expect(tester.widget<OutlinedButton>(tombolBank('Simpan draf')).enabled, isFalse);
+        expect(tester.widget<FilledButton>(tombolBank('Ajukan')).enabled, isFalse);
+        tulis.tahanUnggah!.complete();
+        await tester.pumpAndSettle();
+        expect(find.text(tunggu), findsNothing);
+        expect(tester.widget<TextField>(find.widgetWithText(TextField, label).first).controller!.text, contains('![gambar]('));
+        await ketuk(tester, tombolBank('Simpan draf'));
+        expect(h.tulis.untuk('ubahPenulis'), hasLength(1));
+      }
+    });
+
+    testWidgets('kembali selagi mengirim ditanyakan, dan gambar yang terlambat tidak menimbulkan galat', (tester) async {
+      final tulis = FakeTulisBank()..tahanUnggah = Completer<void>();
+      final h = await _pasang(tester, 's1', soal: [_draf()], tulis: tulis, pemilih: () async => (nama: 'a.png', ekstensi: 'png', data: pngKecil()));
+      final tombol = find.text('Gambar').at(1);
+      await tester.ensureVisible(tombol);
+      await tester.pump();
+      await tester.tap(tombol);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+      tulis.tahanUnggah!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   });
 

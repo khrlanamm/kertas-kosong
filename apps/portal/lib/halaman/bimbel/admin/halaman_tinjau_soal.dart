@@ -22,7 +22,7 @@ import '../../../util/teks_soal.dart';
 import '../../../util/waktu.dart';
 import '../../../widget/bilah_atas.dart';
 import '../../../widget/bilah_nomor.dart';
-import '../../../widget/editor_konten.dart' show PemilihGambar;
+import '../../../widget/editor_konten.dart' show PemilihGambar, TungguGambar;
 import '../../../widget/umum.dart';
 import '../../admin/editor_soal.dart' show PratinjauSoal;
 import '../banksoal/formulir_bank.dart';
@@ -150,10 +150,10 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   void _pilihMapel(String? mapel) => setState(() => _mapel = mapel);
 
   /// Gambar admin masuk ke folder Storage miliknya sendiri (`bank/{uid}/`), juga pada soal tulisan orang lain.
-  Future<String> _unggah(Uint8List data, String nama, String mime) async {
+  Future<String> _unggah(Uint8List data, String tipe) async {
     final uid = await _uidAdmin();
     if (uid == null) throw const GalatBimbel(kode: 'unauthenticated', pesan: 'Silakan masuk terlebih dahulu.');
-    return ref.read(tulisBankProvider).unggahGambar(uid, data, nama);
+    return ref.read(tulisBankProvider).unggahGambar(uid, data);
   }
 
   void _akhiriUbah() {
@@ -709,6 +709,7 @@ class _Isi extends StatelessWidget {
     }
 
     final Widget aksi;
+    final mati = sibuk || (k?.mengunggah ?? false);
     if (mengubah) {
       aksi = Wrap(
         spacing: Jarak.s3,
@@ -717,10 +718,10 @@ class _Isi extends StatelessWidget {
         children: [
           if (soal != null) OutlinedButton(onPressed: sibuk ? null : state._batalUbah, child: const Text('Batal')),
           if (milikAdmin) ...[
-            OutlinedButton(onPressed: sibuk ? null : () => state._simpanAdmin(soal, setujui: false), child: const Text('Simpan draf')),
-            FilledButton(onPressed: sibuk ? null : () => state._simpanAdmin(soal, setujui: true), child: const Text('Simpan dan setujui')),
+            OutlinedButton(onPressed: mati ? null : () => state._simpanAdmin(soal, setujui: false), child: const Text('Simpan draf')),
+            FilledButton(onPressed: mati ? null : () => state._simpanAdmin(soal, setujui: true), child: const Text('Simpan dan setujui')),
           ] else
-            FilledButton(onPressed: sibuk ? null : () => state._simpanUbah(soal), child: const Text('Simpan perubahan')),
+            FilledButton(onPressed: mati ? null : () => state._simpanUbah(soal), child: const Text('Simpan perubahan')),
         ],
       );
     } else {
@@ -744,6 +745,7 @@ class _Isi extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (sibuk) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
+                  if (k?.mengunggah ?? false) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguGambar()),
                   aksi,
                 ],
               ),

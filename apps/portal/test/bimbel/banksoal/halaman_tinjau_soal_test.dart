@@ -835,6 +835,43 @@ void main() {
       expect(h.tulis.tulisan.single.payload['teks'], contains(h.tulis.urlGambar));
     });
 
+    testWidgets('selama gambar dikirim semua tombol simpan mati, dan pindah nomor bertanya dulu (A-227)', (tester) async {
+      const tunggu = 'Tunggu gambar selesai diunggah.';
+      for (final (id, label) in [('n4', ['Simpan perubahan']), ('n1', ['Simpan draf', 'Simpan dan setujui']), ('baru', ['Simpan draf', 'Simpan dan setujui'])]) {
+        final tulis = FakeTulisBank()..tahanUnggah = Completer<void>();
+        final h = await _pasang(tester, id, soal: _bernomor(), tulis: tulis, pemilih: () async => (nama: 'a.png', ekstensi: 'png', data: pngKecil()));
+        if (id != 'baru') await ketuk(tester, find.text('Ubah isi'));
+        final tombol = find.text('Gambar').at(1);
+        await tester.ensureVisible(tombol);
+        await tester.pump();
+        await tester.tap(tombol);
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(tunggu), findsOneWidget, reason: id);
+        bool aktif(String l) => tester.widget<ButtonStyleButton>(find.ancestor(of: find.text(l), matching: find.bySubtype<ButtonStyleButton>())).enabled;
+        for (final l in label) {
+          expect(aktif(l), isFalse, reason: '$id $l');
+        }
+        if (id == 'n4') {
+          await tester.tap(find.text('Sebelumnya'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.text('Buang perubahan?'), findsOneWidget);
+          await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+          await tester.pumpAndSettle();
+          expect(h.lokasi, startsWith('/admin/bank-soal/n3'));
+        }
+        tulis.tahanUnggah!.complete();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        if (id == 'n4') continue;
+        expect(find.text(tunggu), findsNothing);
+        for (final l in label) {
+          expect(aktif(l), isTrue, reason: '$id $l');
+        }
+      }
+    });
+
     testWidgets('layar lebar: formulir dan pratinjau berdampingan; ponsel bertumpuk', (tester) async {
       await _pasang(tester, 'd1', soal: _semua, lebar: 1280, tinggi: 800);
       await tester.tap(tombolBank('Ubah isi'));

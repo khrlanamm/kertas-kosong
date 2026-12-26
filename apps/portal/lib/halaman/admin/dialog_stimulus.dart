@@ -42,9 +42,15 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
   bool _sibuk = false;
   bool _dicoba = false;
 
+  /// Simpanan yang gagal. Tampil di dalam dialog, karena pesan bawah tertutup tirainya.
+  String? _galat;
+
+  /// Gambar yang masih dikirim: belum ada di isinya, jadi Simpan menunggu.
+  int _unggahan = 0;
+
   String? get _galatIsi => _teks.text.trim().isEmpty ? 'Isi bacaan wajib diisi.' : masalahGambarLuar([_teks.text]);
 
-  bool get _berubah => _judul.text != (widget.lama?.judul ?? '') || _teks.text != (widget.lama?.teks ?? '');
+  bool get _berubah => _unggahan > 0 || _judul.text != (widget.lama?.judul ?? '') || _teks.text != (widget.lama?.teks ?? '');
 
   @override
   void initState() {
@@ -54,6 +60,12 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
   }
 
   void _lapor() => laporIsian(_berubah);
+
+  void _catatUnggahan(bool mulai) {
+    if (!mounted) return;
+    setState(() => _unggahan += mulai ? 1 : -1);
+    _lapor();
+  }
 
   /// Batal, Esc, atau Back: tanya dulu bila ada ketikan yang belum disimpan.
   Future<void> _tutup() async {
@@ -71,11 +83,13 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
 
   Future<void> _simpan() async {
     if (_judul.text.trim().isEmpty || _galatIsi != null) {
-      // Snackbar tertutup dialog, jadi pesannya ditulis di dalam dialog.
       setState(() => _dicoba = true);
       return;
     }
-    setState(() => _sibuk = true);
+    setState(() {
+      _sibuk = true;
+      _galat = null;
+    });
     try {
       final id = await ref
           .read(repoProvider)
@@ -86,8 +100,10 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
       if (mounted) tutupIsian(id);
     } catch (e) {
       if (mounted) {
-        setState(() => _sibuk = false);
-        tampilkanPesan(context, pesanGagal('Gagal menyimpan bacaan', e), galat: true);
+        setState(() {
+          _sibuk = false;
+          _galat = pesanGagal('Gagal menyimpan bacaan', e);
+        });
       }
     }
   }
@@ -103,42 +119,49 @@ class _DialogStimulusState extends ConsumerState<_DialogStimulus> with LaporIsia
 
   Widget _dialog(BuildContext context) => AlertDialog(
     title: Text(widget.lama == null ? 'Tambah bacaan' : 'Ubah bacaan'),
-    content: SizedBox(
-      width: 720,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Bacaan, tabel, atau grafik yang dipakai beberapa soal sekaligus, seperti soal literasi UTBK. '
-              'Peserta melihatnya di samping soal.',
+    content: IsiDialogBergulir(
+      lebar: 720,
+      galat: _galat,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Bacaan, tabel, atau grafik yang dipakai beberapa soal sekaligus, seperti soal literasi UTBK. '
+            'Peserta melihatnya di samping soal.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _judul,
+            decoration: InputDecoration(
+              labelText: 'Judul bacaan',
+              helperText: 'Terlihat oleh peserta.',
+              hintText: 'Contoh: Teks 1 - Sampah Plastik',
+              errorText: _dicoba && _judul.text.trim().isEmpty ? 'Judul bacaan wajib diisi.' : null,
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _judul,
-              decoration: InputDecoration(
-                labelText: 'Judul bacaan',
-                helperText: 'Terlihat oleh peserta.',
-                hintText: 'Contoh: Teks 1 - Sampah Plastik',
-                errorText: _dicoba && _judul.text.trim().isEmpty ? 'Judul bacaan wajib diisi.' : null,
-              ),
-              onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          EditorKonten(
+            controller: _teks,
+            label: 'Isi bacaan',
+            ujianId: widget.ujianId,
+            minBaris: 8,
+            onChanged: () => setState(() {}),
+            onUnggah: _catatUnggahan,
+          ),
+          if (_galatIsi case final galat? when _dicoba)
+            Padding(
+              padding: const EdgeInsets.only(top: Jarak.s1),
+              child: Semantics(liveRegion: true, child: Text(galat, style: const TextStyle(color: Warna.salah))),
             ),
-            const SizedBox(height: 12),
-            EditorKonten(controller: _teks, label: 'Isi bacaan', ujianId: widget.ujianId, minBaris: 8, onChanged: () => setState(() {})),
-            if (_galatIsi case final galat? when _dicoba)
-              Padding(
-                padding: const EdgeInsets.only(top: Jarak.s1),
-                child: Semantics(liveRegion: true, child: Text(galat, style: const TextStyle(color: Warna.salah))),
-              ),
-          ],
-        ),
+          if (_unggahan > 0) const Padding(padding: EdgeInsets.only(top: Jarak.s2), child: TungguGambar()),
+        ],
       ),
     ),
     actions: [
       TextButton(onPressed: _sibuk ? null : _tutup, child: const Text('Batal')),
-      FilledButton(onPressed: _sibuk ? null : _simpan, child: const Text('Simpan')),
+      FilledButton(onPressed: _sibuk || _unggahan > 0 ? null : _simpan, child: const Text('Simpan')),
     ],
   );
 }

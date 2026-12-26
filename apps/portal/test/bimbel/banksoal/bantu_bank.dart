@@ -43,13 +43,16 @@ class TulisanBank {
 /// bisa dibuat gagal ([galat]) atau ditahan ([tahan]).
 class FakeTulisBank implements TulisBank {
   final List<TulisanBank> tulisan = [];
-  final List<({String uid, String nama, int ukuran})> unggahan = [];
+  final List<({String uid, int ukuran})> unggahan = [];
 
   /// Dilempar oleh semua tulisan bila tidak null.
   Object? galat;
 
   /// Bila diisi, tulisan menunggu sampai selesai.
   Completer<void>? tahan;
+
+  /// Bila diisi, unggahan gambar menunggu sampai selesai (tulisan lain tidak ikut tertahan).
+  Completer<void>? tahanUnggah;
 
   /// URL yang dikembalikan unggahan gambar.
   String urlGambar = 'https://kertaskosong.id/bank/gambar.png';
@@ -90,9 +93,10 @@ class FakeTulisBank implements TulisBank {
   }
 
   @override
-  Future<String> unggahGambar(String uid, Uint8List data, String nama) async {
+  Future<String> unggahGambar(String uid, Uint8List data) async {
+    await tahanUnggah?.future;
     await _lalu();
-    unggahan.add((uid: uid, nama: nama, ukuran: data.length));
+    unggahan.add((uid: uid, ukuran: data.length));
     return urlGambar;
   }
 

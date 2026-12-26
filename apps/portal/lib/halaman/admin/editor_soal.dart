@@ -57,8 +57,23 @@ class KontrolSoal extends ChangeNotifier {
   bool isianAngka = true;
   final toleransi = TextEditingController(text: '0');
 
-  /// Ada perubahan sejak dimuat atau terakhir disimpan.
-  bool berubah = false;
+  bool _disunting = false;
+  int _unggahan = 0;
+  bool _dibuang = false;
+
+  /// Ada perubahan sejak dimuat atau terakhir disimpan. Gambar yang masih dikirim ikut dihitung: ia belum ada di isi soal.
+  bool get berubah => _disunting || mengunggah;
+  set berubah(bool ya) => _disunting = ya;
+
+  /// Masih ada gambar yang dikirim dari salah satu kolomnya. Soal yang disimpan sekarang tidak memuat gambar itu.
+  bool get mengunggah => _unggahan > 0;
+
+  /// Untuk [EditorKonten.onUnggah]: satu gambar mulai atau selesai dikirim. Boleh dipanggil sesudah kontrolnya dibuang.
+  void catatUnggahan(bool mulai) {
+    if (_dibuang) return;
+    _unggahan += mulai ? 1 : -1;
+    notifyListeners();
+  }
 
   /// Isi kolom kosong untuk soal baru: lima pilihan A-E dan tiga pernyataan.
   void siapkanBaru() {
@@ -143,6 +158,7 @@ class KontrolSoal extends ChangeNotifier {
 
   @override
   void dispose() {
+    _dibuang = true;
     for (final c in [teks, pembahasan, isian, toleransi, ...opsi.map((o) => o.c), ...pernyataan.map((p) => p.c)]) {
       c.dispose();
     }
@@ -330,6 +346,7 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
     final singkatan = subtes == null || subtes.singkatan.isEmpty ? namaSubtes : subtes.singkatan;
     void ke(String id) => _tinggalkan(Rute.adminUjianSoal(widget.ujianId, id));
 
+    final mati = _sibuk || _kontrol.mengunggah;
     final form = FormulirSoal(kontrol: _kontrol, ujianId: widget.ujianId, bagianBacaan: _bagianBacaan(context, stimulus));
     final pratinjau = PratinjauSoal(soal: _bentukSoal(), stimulus: stimulus.where((s) => s.id == _stimulusId).firstOrNull);
 
@@ -340,11 +357,11 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
           '${_baru ? 'Soal baru' : 'Ubah soal'}${subtes == null ? '' : ' · ${subtes.singkatan.isEmpty ? subtes.nama : subtes.singkatan}'}',
         ),
         actions: [
-          if (_baru) TextButton(onPressed: _sibuk ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi')),
+          if (_baru) TextButton(onPressed: mati ? null : () => _simpan(lanjut: true), child: const Text('Simpan & tambah lagi')),
           if (sesudah != null && !ponsel)
-            TextButton(onPressed: _sibuk ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya')),
+            TextButton(onPressed: mati ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya')),
           const SizedBox(width: 8),
-          FilledButton(onPressed: _sibuk ? null : _simpan, child: const Text('Simpan')),
+          FilledButton(onPressed: mati ? null : _simpan, child: const Text('Simpan')),
           const SizedBox(width: 16),
         ],
       ),
@@ -358,6 +375,8 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
               berikutnya: _sibuk || sesudah == null ? null : () => ke(sesudah),
               bukaPanel: _sibuk ? null : () => _bukaNomor(sesubtes, namaSubtes),
             ),
+          if (_kontrol.mengunggah)
+            const Padding(padding: EdgeInsets.fromLTRB(Jarak.s4, Jarak.s2, Jarak.s4, 0), child: TungguGambar()),
           Expanded(child: _badan(form, pratinjau, lebar: lebar, sesudah: ponsel ? sesudah : null)),
         ],
       ),
@@ -388,7 +407,10 @@ class _HalamanEditorSoalState extends ConsumerState<HalamanEditorSoal> {
                 pratinjau,
                 if (sesudah != null) ...[
                   const SizedBox(height: 24),
-                  OutlinedButton(onPressed: _sibuk ? null : () => _simpan(keSoal: sesudah), child: const Text('Simpan & berikutnya')),
+                  OutlinedButton(
+                    onPressed: _sibuk || _kontrol.mengunggah ? null : () => _simpan(keSoal: sesudah),
+                    child: const Text('Simpan & berikutnya'),
+                  ),
                 ],
                 const SizedBox(height: 40),
               ],
@@ -477,6 +499,7 @@ class FormulirSoal extends StatelessWidget {
     minBaris: minBaris,
     ringkas: ringkas,
     onChanged: kontrol.tandai,
+    onUnggah: kontrol.catatUnggahan,
     unggah: unggah,
     periksa: periksaGambar,
     pemilih: pemilihGambar,
@@ -569,6 +592,8 @@ class FormulirSoal extends StatelessWidget {
     );
     final editor = _editor(k.pernyataan[i].c, 'Pernyataan ${i + 1}', 1, ringkas: true);
     return Padding(
+      // Baris lain bisa dihapus selagi gambarnya dikirim: editornya ikut pindah bersama isinya.
+      key: ObjectKey(k.pernyataan[i]),
       padding: const EdgeInsets.only(bottom: 10),
       child: LayoutBuilder(
         builder: (context, c) {
@@ -622,6 +647,7 @@ class FormulirSoal extends StatelessWidget {
           const SizedBox(height: 8),
           for (var i = 0; i < k.opsi.length; i++)
             Padding(
+              key: ObjectKey(k.opsi[i]),
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

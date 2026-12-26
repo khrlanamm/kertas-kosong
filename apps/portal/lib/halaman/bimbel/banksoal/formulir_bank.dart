@@ -20,6 +20,9 @@ class KontrolBank extends ChangeNotifier {
   /// Ada perubahan sejak dimuat atau terakhir disimpan.
   bool get berubah => soal.berubah;
 
+  /// Lihat [KontrolSoal.mengunggah]; gambar di bacaan ikut dihitung.
+  bool get mengunggah => soal.mengunggah;
+
   /// Tandai berubah dan beri tahu pendengar.
   void tandai() => soal.tandai();
 
@@ -93,6 +96,7 @@ class FormulirBank extends StatelessWidget {
           label: 'Isi bacaan',
           minBaris: 5,
           onChanged: kontrol.tandai,
+          onUnggah: kontrol.soal.catatUnggahan,
           unggah: unggah,
           periksa: periksaGambar,
           pemilih: pemilihGambar,

@@ -10,6 +10,9 @@ import 'validasi.dart' show normalTeksPanjang;
 // baru, antrean popup, pertanyaan bersyarat, dan pemeriksaan isian. Aturan sasaran dan isian sama dengan
 // `functions/src/bimbel/kabar/murni.ts`; server tetap memutuskan ulang semuanya.
 
+/// Sisi terpanjang gambar jawaban dan foto di soal setelah diperkecil (piksel): cukup untuk membaca tangkapan layar atau dokumen.
+const int sisiMaksGambarJawaban = 1600;
+
 /// Pesan server untuk berkas jawaban yang ditolak (kontrak 8.13).
 const String pesanGalatBerkasKabar = 'Berkas harus PDF, JPG, PNG, atau WebP dengan ukuran paling besar 2 MB.';
 
