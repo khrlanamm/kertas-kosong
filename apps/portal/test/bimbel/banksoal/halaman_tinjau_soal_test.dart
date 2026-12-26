@@ -749,6 +749,24 @@ void main() {
       expect(find.text('Perubahan soal tersimpan.'), findsOneWidget);
     });
 
+    testWidgets('catatan pemakaian yang tertinggal tidak dihitung saat mengubah dan mengembalikan ke antrean (A-228)', (tester) async {
+      final ujian = [u('u1', 'Tryout Satu'), u('u2', 'Tryout Dua')];
+      for (final (isiDua, jumlah) in [(isi('b-n1'), 1), (isi('lain'), 0)]) {
+        await _pasang(tester, 'n1', soal: soal, ujian: ujian, soalUjian: {'u1': [isi('lain')], 'u2': [isiDua]});
+        await tester.tap(tombolBank('Kembalikan ke diajukan'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('sudah dipakai di'), jumlah == 0 ? findsNothing : findsOneWidget);
+        if (jumlah > 0) expect(find.textContaining('sudah dipakai di $jumlah tryout'), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, 'Batal'));
+        await tester.pumpAndSettle();
+        await tester.tap(tombolBank('Ubah isi'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Salinan soal ini di tryout tidak ikut berubah.'), jumlah == 0 ? findsNothing : findsOneWidget);
+        await ketuk(tester, tombolBank('Simpan perubahan'));
+        expect(find.text('Perubahan soal tersimpan.${jumlah == 0 ? '' : ' Salinan di $jumlah tryout belum berubah.'}'), findsOneWidget);
+      }
+    });
+
     testWidgets('daftar tryout belum termuat atau gagal: tidak mengaku belum dipakai (A-228)', (tester) async {
       const belum = 'Belum dipakai di tryout mana pun.';
       const gagal = 'Daftar tryout belum bisa dimuat, jadi pemakaian soal ini belum diketahui.';
@@ -1102,6 +1120,58 @@ void main() {
       expect(h.tulis.tulisan.single.payload['teks'], 'Isian sendiri');
     });
 
+    testWidgets('soalnya dihapus: isian tetap terbaca dan tidak bisa disimpan; tanpa isian, soalnya tidak ditemukan (A-228)', (tester) async {
+      const dihapus = 'Soal ini sudah dihapus. Salin isinya bila masih perlu, lalu tutup.';
+      Future<HasilPasang> hilang(bool menyunting) async {
+        final h = await ubah(tester);
+        if (menyunting) await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');
+        h.repo.isiBankSoalSemua(const []);
+        await tester.pump();
+        await tester.pump();
+        if (menyunting) {
+          expect(find.text(dihapus), findsNothing, reason: 'belum pasti dihapus: soalnya bisa di luar batas daftar');
+          expect(pertanyaan(tester), 'Isian sendiri');
+        }
+        h.repo.isiBankSoalSatu('k1', null);
+        await tester.pumpAndSettle();
+        return h;
+      }
+
+      await hilang(false);
+      expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
+
+      final h = await hilang(true);
+      expect(find.text(dihapus), findsOneWidget);
+      expect(pertanyaan(tester), 'Isian sendiri');
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Simpan perubahan')).onPressed, isNull);
+      expect(find.byTooltip('Hapus soal'), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(tombolBank('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/admin/bank-soal');
+      expect(h.tulis.percobaan, 0);
+    });
+
+    testWidgets('draf admin yang kuncinya dihapus dan simpanannya terputus: kiriman sendiri tidak disebut perubahan orang lain (A-228)', (tester) async {
+      final tulis = FakeTulisBank()..galat = const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau);
+      SoalBank draf(Map<String, Object?> timpa) => butirLengkap('k1', StatusBank.draf, timpa: {'programId': null, ...timpa});
+      final h = await _pasang(tester, 'k1', soal: [draf({})], tulis: tulis);
+      await tester.tap(tombolBank('Ubah isi'));
+      await tester.pumpAndSettle();
+      final kunci = draf({}).soal.kunciPg!;
+      final huruf = String.fromCharCode(65 + draf({}).soal.opsi.indexWhere((o) => o.id == kunci));
+      await ketuk(tester, find.byTooltip('Hapus pilihan $huruf'));
+      await ketuk(tester, tombolBank('Simpan draf'));
+      expect(tulis.percobaan, 1);
+      // Tulisannya sudah tampil dari simpanan lokal, dengan kunci kosong.
+      final opsi = [for (final o in draf({}).soal.opsi) if (o.id != kunci) o.keMap()];
+      h.repo.isiBankSoalSemua([draf({'opsi': opsi, 'kunci': ''})]);
+      await tester.pumpAndSettle();
+      expect(find.text(spanduk), findsNothing);
+      expect(tester.widget<ButtonStyleButton>(tombolBank('Simpan draf')).onPressed, isNotNull);
+    });
+
     testWidgets('hanya statusnya yang berubah, atau simpanan sendiri: tanpa pemberitahuan', (tester) async {
       final tulis = FakeTulisBank();
       final h = await ubah(tester, tulis: tulis);
@@ -1381,6 +1451,14 @@ void main() {
       await tekanHapus(tester);
       expect(find.text('Soal ini sudah dipakai di 2 tryout, jadi tidak bisa dihapus.'), findsOneWidget);
       expect(t.tulis.percobaan, 0);
+
+      // Catatannya tertinggal: tryoutnya masih ada, tetapi soalnya sudah dikeluarkan dari sana (A-228).
+      const lain = Soal(id: 'lain', subtesId: 'pk', urutan: 0, tipe: TipeSoal.pg, teks: 'lain');
+      final k = await _pasang(tester, 'n1', soal: [soal], soalUjian: {'ujian-1': [lain]});
+      await tekanHapus(tester);
+      await tester.tap(tombolBank('Hapus'));
+      await tester.pumpAndSettle();
+      expect(k.tulis.tulisan.single.aksi, 'hapus');
 
       // Semua tryout yang memakainya sudah dihapus: boleh dihapus.
       final b = await _pasang(tester, 'n1', soal: [soal], ujian: const []);

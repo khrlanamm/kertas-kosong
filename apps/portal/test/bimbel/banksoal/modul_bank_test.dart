@@ -4,6 +4,7 @@ import 'package:portal/data/bimbel/kontrak.dart';
 import 'package:portal/data/bimbel/model_bank.dart';
 import 'package:portal/data/model.dart' show Subtes, Ujian;
 import 'package:portal/halaman/bimbel/banksoal/dialog_salin.dart';
+import 'package:portal/halaman/bimbel/banksoal/formulir_bank.dart';
 import 'package:portal/halaman/bimbel/banksoal/modul_bank.dart';
 
 import 'bantu_bank.dart';
@@ -39,6 +40,17 @@ void main() {
     });
     expect(bacaan.isiSama(butirLengkap('y', StatusBank.draf, timpa: {'stimulus': {'judul': 'Judul', 'teks': 'Isi'}})), isTrue);
     expect(bacaan.isiSama(butirLengkap('y', StatusBank.draf)), isFalse);
+  });
+
+  test('isiSama: pilihan ganda tanpa kunci di formulir sama dengan kunci kosong di dokumennya (A-228)', () {
+    final dokumen = butirLengkap('z', StatusBank.draf, timpa: {'kunci': ''});
+    final kontrol = KontrolBank()..isiDari(butirLengkap('z', StatusBank.draf));
+    addTearDown(kontrol.dispose);
+    kontrol.soal.kunciPg = null;
+    final isian = kontrol.bentuk(id: 'z', mapel: dokumen.mapel);
+    expect(isian.isiSama(dokumen), isTrue);
+    expect(dokumen.isiSama(isian), isTrue);
+    expect(isian.isiSama(butirLengkap('z', StatusBank.draf)), isFalse);
   });
 
   group('susunBank', () {

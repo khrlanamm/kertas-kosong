@@ -189,6 +189,9 @@ class SoalBank {
     'tingkat': tingkat,
   };
 
-  /// Isi kedua soal sama ([keMap]); status, catatan, dan pemakaiannya tidak dibandingkan.
-  bool isiSama(SoalBank lain) => samaIsi(keMap(), lain.keMap());
+  /// Isi kedua soal sama ([keMap]); status, catatan, dan pemakaiannya tidak dibandingkan. Pilihan ganda tanpa kunci tersimpan sebagai
+  /// teks kosong, sedangkan di formulir kuncinya null.
+  bool isiSama(SoalBank lain) => samaIsi(_isiBanding, lain._isiBanding);
+
+  Json get _isiBanding => {...keMap(), if (tipe == TipeSoal.pg) 'kunci': soal.kunciPg ?? ''};
 }

@@ -656,6 +656,71 @@ void main() {
       expect(isi(tester, 'Pertanyaan'), 'Isian sendiri diteruskan');
     });
 
+    testWidgets('berubah selagi "Ajukan soal ini?" terbuka: isi lama tidak terkirim (A-228)', (tester) async {
+      const minta = 'Soal ini baru saja diubah di tempat lain. Periksa isinya dulu, lalu ajukan lagi.';
+      for (final menyunting in [false, true]) {
+        final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.perluRevisi, 'Teks lama')]);
+        if (menyunting) await isiKolom(tester, 'Pembahasan', 'Isian sendiri');
+        await ketuk(tester, tombolBank('Ajukan'));
+        expect(find.text('Ajukan soal ini?'), findsOneWidget);
+        await datang(tester, h, soal(StatusBank.perluRevisi, 'Dibetulkan panitia'));
+        await tester.tap(tombolBank('Ajukan').last);
+        await tester.pumpAndSettle();
+        expect(h.tulis.percobaan, 0, reason: 'menyunting: $menyunting');
+        expect(find.text(minta), findsOneWidget);
+        expect(find.text(spanduk), menyunting ? findsOneWidget : findsNothing);
+        if (!menyunting) {
+          expect(isi(tester, 'Pertanyaan'), 'Dibetulkan panitia');
+          await ketuk(tester, tombolBank('Ajukan'));
+          await tester.tap(tombolBank('Ajukan').last);
+          await tester.pumpAndSettle();
+          expect(h.tulis.tulisan.single.payload['teks'], 'Dibetulkan panitia');
+        }
+      }
+    });
+
+    testWidgets('soalnya dihapus: isian yang belum disimpan tetap terbaca dan tidak bisa disimpan; tanpa isian, soalnya tidak ditemukan (A-228)', (tester) async {
+      const dihapus = 'Soal ini sudah dihapus. Salin isinya bila masih perlu, lalu tutup.';
+      Future<HasilPasang> hilang(bool menyunting, {double lebar = 390, double tinggi = 844, double skala = 1}) async {
+        final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.perluRevisi, 'Teks lama')], lebar: lebar, tinggi: tinggi, skala: skala);
+        if (menyunting) await isiKolom(tester, 'Pembahasan', 'Pembahasan panjang');
+        h.repo.isiBankSoalSaya(uidTentorContoh, const []);
+        await tester.pumpAndSettle();
+        return h;
+      }
+
+      await hilang(false);
+      expect(find.text('Soal tidak ditemukan.'), findsOneWidget);
+      expect(find.text(dihapus), findsNothing);
+
+      final h = await hilang(true);
+      expect(find.text(dihapus), findsOneWidget);
+      expect(isi(tester, 'Pembahasan'), 'Pembahasan panjang');
+      expect(aktif(tester, 'Simpan draf'), isFalse);
+      expect(aktif(tester, 'Ajukan'), isFalse);
+      expect(find.byTooltip('Hapus soal'), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(tombolBank('Buang'));
+      await tester.pumpAndSettle();
+      expect(h.lokasi, '/soal-saya');
+
+      await hilang(true, lebar: 320, tinggi: 568, skala: 2);
+      expect(tester.takeException(), isNull);
+
+      // Dihapus selagi "Ajukan soal ini?" terbuka.
+      final d = await _pasang(tester, 'k1', soal: [soal(StatusBank.perluRevisi, 'Teks lama')]);
+      await isiKolom(tester, 'Pembahasan', 'Pembahasan panjang');
+      await ketuk(tester, tombolBank('Ajukan'));
+      d.repo.isiBankSoalSaya(uidTentorContoh, const []);
+      await tester.pumpAndSettle();
+      await tester.tap(tombolBank('Ajukan').last);
+      await tester.pumpAndSettle();
+      expect(d.tulis.percobaan, 0);
+      expect(isi(tester, 'Pembahasan'), 'Pembahasan panjang');
+    });
+
     testWidgets('spanduknya muat di layar kecil dengan teks besar', (tester) async {
       final h = await _pasang(tester, 'k1', soal: [soal(StatusBank.draf, 'Teks lama')], lebar: 360, tinggi: 640, skala: 2);
       await isiKolom(tester, 'Pertanyaan', 'Isian sendiri');

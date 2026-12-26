@@ -71,6 +71,9 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
   late FilterBank _filter = widget.filter;
   late final PenandaSuntingan _penanda;
 
+  /// Isi terakhir soal yang dibuka. Dipakai bila soalnya dihapus selagi masih ada isian yang belum disimpan.
+  SoalBank? _terakhir;
+
   /// Bertambah tiap kali soal yang dibuka berganti. Tulisan yang baru selesai sesudah itu tidak boleh menyentuh soal yang baru.
   int _giliran = 0;
 
@@ -371,9 +374,8 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     await _jalankan(() => ref.read(tulisBankProvider).mintaRevisi(soal.id, uid, catatan), 'Permintaan revisi dikirim ke penulis.', 'Gagal meminta revisi');
   }
 
-  /// Banyaknya tryout yang memakai [soal], tanpa tryout yang sudah dihapus. Selama daftar tryout belum termuat, semua catatan
-  /// pemakaian dihitung.
-  int _pakai(SoalBank soal) => ref.read(susunanBankProvider).value?.cari(soal.id)?.dipakai.length ?? soal.dipakaiDi.length;
+  /// Banyaknya tryout yang masih memuat [soal]. Penyedianya dipantau [build], jadi isi tryoutnya sudah dimuat sebelum tombolnya ditekan.
+  int _pakai(SoalBank soal) => ref.read(pemakaianBerlakuProvider(soal.id)).length;
 
   Future<void> _kembalikan(SoalBank soal) async {
     final pakai = _pakai(soal);
@@ -511,12 +513,18 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
     final tampil = bernomor?.butir ?? satu?.value;
     // Selama belum ada isian sendiri, formulirnya mengikuti dokumen: admin lain bisa mengubah soal yang sama.
     if (tampil != null && _usang(tampil) && !_kontrol!.berubah) _muatUlang(tampil);
+    if (tampil != null) _terakhir = tampil;
+    ref.watch(pemakaianBerlakuProvider(widget.soalId));
     return _rangka(
       data.when(
         loading: () => const Memuat(pesan: 'Memuat soal'),
         error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSemuaProvider)),
         data: (_) {
           if (tampil == null) {
+            // Isian yang belum disimpan tidak ikut hilang bersama soalnya.
+            if (_terakhir case final akhir? when akhir.id == widget.soalId && (_kontrol?.berubah ?? false)) {
+              return _Isi(state: this, soal: akhir, program: program, pemilih: pemilih, dihapus: !_sibuk && satu!.hasValue);
+            }
             return satu!.when(
               loading: () => const Memuat(pesan: 'Memuat soal'),
               error: (e, _) => PesanGalat(GalatBimbel.dari(e).pesan, ulangi: () => ref.invalidate(bankSoalSatuProvider(widget.soalId))),
@@ -601,10 +609,21 @@ class _HalamanTinjauSoalState extends ConsumerState<HalamanTinjauSoal> {
 }
 
 class _Isi extends StatelessWidget {
-  const _Isi({required this.state, required this.soal, this.bernomor, required this.program, required this.pemilih, this.adaBerikutnya = false});
+  const _Isi({
+    required this.state,
+    required this.soal,
+    this.bernomor,
+    required this.program,
+    required this.pemilih,
+    this.adaBerikutnya = false,
+    this.dihapus = false,
+  });
 
   /// Ada soal lain yang menunggu keputusan: tampilkan "Setujui & berikutnya".
   final bool adaBerikutnya;
+
+  /// Soalnya sudah tidak ada, tetapi isiannya belum disimpan.
+  final bool dihapus;
 
   final _HalamanTinjauSoalState state;
 
@@ -650,7 +669,7 @@ class _Isi extends StatelessWidget {
       if (asal != null) Text('Asal: $asal', style: tema.textTheme.bodySmall),
       const SizedBox(height: Jarak.s3),
       BagianPemakaian(pemakaian),
-      if (state._kontrol != null && pemakaian.sudahDipakai) ...[
+      if (state._kontrol != null && state._pakai(soal) > 0) ...[
         const SizedBox(height: Jarak.s3),
         const Spanduk(
           nada: Nada.peringatan,
@@ -659,7 +678,7 @@ class _Isi extends StatelessWidget {
         ),
       ],
       if (soal.catatanAdmin.isNotEmpty) ...[const SizedBox(height: Jarak.s3), KotakCatatanAdmin(soal.catatanAdmin)],
-      if (state._usang(soal)) ...[
+      if (dihapus) ...[const SizedBox(height: Jarak.s3), const SpandukSoalDihapus()] else if (state._usang(soal)) ...[
         const SizedBox(height: Jarak.s3),
         SpandukSoalUsang(muat: () => state._pilihVersiTerbaru(soal), pertahankan: () => state._kontrol?.pakaiDasar(soal)),
       ],
@@ -843,8 +862,8 @@ class _Isi extends StatelessWidget {
     }
 
     final Widget aksi;
-    final usang = soal != null && state._usang(soal);
-    final mati = sibuk || usang || (k?.mengunggah ?? false);
+    final usang = soal != null && !dihapus && state._usang(soal);
+    final mati = sibuk || usang || dihapus || (k?.mengunggah ?? false);
     if (mengubah) {
       aksi = Wrap(
         spacing: Jarak.s3,
@@ -881,7 +900,7 @@ class _Isi extends StatelessWidget {
                 children: [
                   if (sibuk && !state._tertunda) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: LinearProgressIndicator()),
                   if (k?.mengunggah ?? false) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguGambar()),
-                  if (usang) const Padding(padding: EdgeInsets.only(bottom: Jarak.s2), child: TungguVersi()),
+                  if (usang || dihapus) Padding(padding: const EdgeInsets.only(bottom: Jarak.s2), child: TungguVersi(dihapus: dihapus)),
                   aksi,
                 ],
               ),
