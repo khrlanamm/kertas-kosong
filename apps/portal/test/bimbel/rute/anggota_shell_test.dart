@@ -568,11 +568,17 @@ void main() {
       }
     });
 
-    testWidgets('item terpilih dibedakan dengan ikon dan label, bukan warna saja', (tester) async {
-      await _buka(tester, _kasus[0]);
-      final semantik = tester.getSemantics(find.text('Beranda').first);
-      expect(semantik.label, contains('Beranda'));
-    });
+    for (final (menu, lebar, tinggi) in [(NavigationBar, 390.0, 844.0), (NavigationRail, 1280.0, 800.0)]) {
+      testWidgets('item terpilih ditandai terpilih untuk pembaca layar ($menu)', (tester) async {
+        final semantik = tester.ensureSemantics();
+        await _buka(tester, _kasus[0], lebar: lebar, tinggi: tinggi);
+        for (final label in _kasus[0].menu) {
+          final item = tester.getSemantics(find.descendant(of: find.byType(menu), matching: find.text(label)));
+          expect(item, isSemantics(isSelected: label == 'Beranda'), reason: label);
+        }
+        semantik.dispose();
+      });
+    }
   });
 
   group('tanpa overflow', () {

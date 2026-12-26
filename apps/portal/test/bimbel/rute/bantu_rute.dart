@@ -24,7 +24,8 @@ import '../bantu/fixture_bimbel.dart';
 // Pembantu bersama tes rute dan cangkang anggota: ukuran layar, akun palsu, dan aplikasi kecil dengan router.
 
 /// Empat ukuran layar wajib (lebar, tinggi) dan dua skala teks.
-const List<(double, double)> ukuranLayar = [(360, 640), (390, 844), (768, 1024), (1280, 800)];
+/// Dua yang terakhir: ponsel mendatar, dengan rel menu (lebar 900 ke atas) dan dengan bilah bawah.
+const List<(double, double)> ukuranLayar = [(360, 640), (390, 844), (768, 1024), (1280, 800), (915, 330), (844, 390)];
 const List<double> skalaTeks = [1.0, 2.0];
 
 /// Waktu server tetap di tengah program contoh (sebelum `berakhir` 2027-04-26) dan sesudahnya.
