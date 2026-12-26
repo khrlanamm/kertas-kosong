@@ -118,6 +118,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('sapaan melewati singkatan di depan nama (A-204)', (tester) async {
+    for (final (nama, sapaan) in [('M. Rizky Pratama', 'Halo, Rizky!'), ('  ', 'Halo!')]) {
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo);
+      await pasangBeranda(tester, repo: repo, konteks: konteksUji(nama: nama));
+      expect(find.text(sapaan), findsOneWidget);
+    }
+  });
+
   testWidgets('kartu pertemuan: mapel, jadwal WIB, hitung mundur, dan Meet belum aktif', (tester) async {
     final repo = FakeRepoBimbel();
     isiBeranda(repo);

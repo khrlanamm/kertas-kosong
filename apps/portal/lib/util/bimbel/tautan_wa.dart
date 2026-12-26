@@ -2,10 +2,21 @@ import '../profil.dart';
 
 // Tautan WhatsApp untuk tombol "Chat WhatsApp" di direktori Konsultasi Jurusan. Murni supaya bisa diuji unit.
 
-/// Kata pertama dari [nama]; kosong bila nama kosong.
+/// Gelar yang sering ditulis tanpa titik di depan nama.
+const Set<String> _gelar = {'dr', 'drs', 'dra', 'prof', 'ir', 'hj', 'kh', 'moh', 'muh'};
+
+/// Nama sapaan dari [nama]: kata pertama yang bukan gelar atau singkatan, tanpa koma di belakangnya. "Dr. Maya Sari" menjadi
+/// "Maya", "M.Rizky" menjadi "Rizky". Bila semua katanya singkatan, [nama] utuh; kosong bila nama kosong.
 String namaDepan(String nama) {
-  final kata = nama.trim().split(RegExp(r'\s+'));
-  return kata.isEmpty ? '' : kata.first;
+  final utuh = nama.trim();
+  for (var kata in utuh.split(RegExp(r'\s+'))) {
+    kata = kata.replaceFirst(RegExp(r',+$'), '');
+    if (kata.endsWith('.')) continue;
+    // "M.Rizky": yang di depan titik terakhir adalah singkatan.
+    kata = kata.substring(kata.lastIndexOf('.') + 1);
+    if (kata.length > 1 && !_gelar.contains(kata.toLowerCase())) return kata;
+  }
+  return utuh;
 }
 
 /// Pesan pembuka yang masih bisa diubah pengguna di WhatsApp sebelum dikirim.

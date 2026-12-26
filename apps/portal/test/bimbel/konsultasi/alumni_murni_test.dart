@@ -205,7 +205,31 @@ void main() {
         pesanPembukaWa(namaAlumni: '', namaSaya: '', peran: '', judulProgram: '', jurusan: 'Kedokteran', kampus: ''),
         'Halo Kak. Saya ingin bertanya tentang jurusan Kedokteran.',
       );
-      expect(namaDepan('  Siti   Aminah '), 'Siti');
+    });
+
+    test('nama sapaan melewati gelar dan singkatan di depan nama (A-204)', () {
+      for (final (nama, sapaan) in [
+        ('  Siti   Aminah ', 'Siti'),
+        ('Dr. Maya Konselor', 'Maya'),
+        ('dr Budi', 'Budi'),
+        ('Prof. Dr. Ir. Bambang Wijaya', 'Bambang'),
+        ('H. Ahmad, S.Pd.', 'Ahmad'),
+        ('Budi, S.Pd.', 'Budi'),
+        ('M. Rizky', 'Rizky'),
+        ('M.Rizky Pratama', 'Rizky'),
+        ('Moh Ali', 'Ali'),
+        ('I Made Wirawan', 'Made'),
+        // Tidak ada kata lain: namanya dipakai utuh.
+        ('Dr.', 'Dr.'),
+        ('A. B.', 'A. B.'),
+        ('', ''),
+      ]) {
+        expect(namaDepan(nama), sapaan, reason: nama);
+      }
+      expect(
+        pesanPembukaWa(namaAlumni: 'Dr. Maya Konselor', namaSaya: 'M. Rizky', peran: 'peserta', judulProgram: 'Bimbel UTBK 2027', jurusan: 'Kedokteran', kampus: ''),
+        'Halo Kak Maya, saya Rizky, peserta Bimbel UTBK 2027. Saya ingin bertanya tentang jurusan Kedokteran.',
+      );
     });
   });
 
