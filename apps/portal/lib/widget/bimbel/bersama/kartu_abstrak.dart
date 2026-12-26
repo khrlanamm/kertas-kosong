@@ -19,10 +19,10 @@ import '../../umum.dart';
 import 'komponen_umum.dart';
 import 'provider_bersama.dart';
 
-/// Kartu abstrak di layar pertemuan, hanya untuk peserta kelas pertemuan itu. Menampilkan salah satu dari: formulir
-/// "Tidak sempat hadir? Kirim abstrak" (bila berhak dan belum mengirim), petunjuk bahwa abstrak bisa ditulis begitu rekamannya
-/// dipasang, atau abstrak sendiri dengan statusnya (diajukan, diterima dengan poin, ditolak dengan catatan) dan tombol ubah selama
-/// belum diterima dan masih bisa dikirim. Selain itu tidak menampilkan apa-apa.
+/// Kartu abstrak di layar pertemuan, untuk peserta. Menampilkan salah satu dari: formulir "Tidak sempat hadir? Kirim abstrak" (bila
+/// berhak dan belum mengirim), petunjuk bahwa abstrak bisa ditulis begitu rekamannya dipasang, atau abstrak sendiri dengan statusnya
+/// (diajukan, diterima dengan poin, ditolak dengan catatan) dan tombol ubah selama belum diterima dan masih bisa dikirim. Abstrak
+/// sendiri tetap tampil sesudah pesertanya dipindah ke kelas lain. Selain itu tidak menampilkan apa-apa.
 class KartuAbstrak extends ConsumerStatefulWidget {
   const KartuAbstrak({super.key, required this.tampil, required this.pertemuan});
 
@@ -42,13 +42,16 @@ class _KartuAbstrakState extends ConsumerState<KartuAbstrak> {
   Widget build(BuildContext context) {
     final tampil = widget.tampil;
     final pertemuan = widget.pertemuan;
-    if (!tampil.peserta || tampil.kelas == null || tampil.kelas != pertemuan.kelas) return const SizedBox.shrink();
+    if (!tampil.peserta) return const SizedBox.shrink();
+    final kelasSendiri = tampil.kelas == pertemuan.kelas;
     final kunci = (pid: tampil.programId, uid: tampil.uid);
     final abstrak = ref.watch(abstrakSayaProvider(kunci));
     final absen = ref.watch(absenSayaProvider(kunci));
     final sekarang = ref.watch(sekarangMenitProvider);
 
     if (abstrak.hasError || absen.hasError) {
+      // Di kelas lain biasanya memang tidak ada abstraknya.
+      if (!kelasSendiri) return const SizedBox.shrink();
       final e = abstrak.error ?? absen.error!;
       return _Bungkus(
         child: PesanGalat(
@@ -62,16 +65,17 @@ class _KartuAbstrakState extends ConsumerState<KartuAbstrak> {
     }
     if (!abstrak.hasValue || !absen.hasValue) {
       // Hindari kartu memuat yang tidak berguna untuk pertemuan yang jelas tidak memenuhi syarat.
-      final mungkin = pertemuan.selesai != null && !sekarang.isBefore(pertemuan.selesai!) && pertemuan.linkRekaman.isNotEmpty;
+      final mungkin = kelasSendiri && pertemuan.selesai != null && !sekarang.isBefore(pertemuan.selesai!) && pertemuan.linkRekaman.isNotEmpty;
       return mungkin ? const _Bungkus(child: Memuat(pesan: 'Memeriksa abstrakmu')) : const SizedBox.shrink();
     }
 
+    final dihadiri = [for (final a in absen.requireValue) a.pertemuanId];
     final milikku = abstrak.requireValue.where((a) => a.pertemuanId == pertemuan.id).firstOrNull;
     final alasan = alasanTidakBisaKirim(
       program: tampil.program,
       kelas: tampil.kelas,
       pertemuan: pertemuan,
-      pertemuanDihadiri: [for (final a in absen.requireValue) a.pertemuanId],
+      pertemuanDihadiri: dihadiri,
       sekarang: sekarang,
     );
     if (milikku == null && alasan != null && !_menulis) {
@@ -85,6 +89,7 @@ class _KartuAbstrakState extends ConsumerState<KartuAbstrak> {
         pertemuan: pertemuan,
         abstrak: milikku,
         alasan: alasan,
+        sudahHadir: dihadiri.contains(pertemuan.id),
         padaMenulis: (ada) {
           if (mounted && ada != _menulis) setState(() => _menulis = ada);
         },
@@ -148,7 +153,14 @@ class _TungguRekaman extends StatelessWidget {
 }
 
 class _IsiKartu extends StatefulWidget {
-  const _IsiKartu({required this.tampil, required this.pertemuan, required this.abstrak, required this.alasan, required this.padaMenulis});
+  const _IsiKartu({
+    required this.tampil,
+    required this.pertemuan,
+    required this.abstrak,
+    required this.alasan,
+    required this.sudahHadir,
+    required this.padaMenulis,
+  });
 
   final TampilProgram tampil;
   final Pertemuan pertemuan;
@@ -156,6 +168,9 @@ class _IsiKartu extends StatefulWidget {
 
   /// Kenapa abstraknya tidak bisa dikirim sekarang; null bila bisa.
   final SebabTidakBisaKirim? alasan;
+
+  /// Tercatat hadir di pertemuan ini, juga bila [alasan] menyebut hal lain.
+  final bool sudahHadir;
   final ValueChanged<bool> padaMenulis;
 
   @override
@@ -172,8 +187,7 @@ class _IsiKartuState extends State<_IsiKartu> {
     SebabTidakBisaKirim.batasLewat => 'Batas waktu mengubah abstrak sudah lewat.',
     SebabTidakBisaKirim.belumSelesai => 'Jadwal pertemuan ini berubah. Abstrak bisa diubah lagi setelah kelasnya selesai.',
     SebabTidakBisaKirim.rekamanKosong => 'Rekaman pertemuan ini sedang tidak tersedia, jadi abstrak belum bisa diubah.',
-    // Kartunya hanya tampil untuk kelas sendiri.
-    SebabTidakBisaKirim.kelasLain => 'Abstrak hanya untuk pertemuan kelasmu sendiri.',
+    SebabTidakBisaKirim.kelasLain => 'Pertemuan ini bukan untuk kelasmu yang sekarang, jadi abstrak ini tidak bisa diubah lagi.',
   };
 
   @override
@@ -201,7 +215,7 @@ class _IsiKartuState extends State<_IsiKartu> {
       children: [
         const JudulBagian('Abstrakmu', ikon: Icons.edit_note),
         const SizedBox(height: Jarak.s3),
-        Align(alignment: Alignment.centerLeft, child: _StatusAbstrak(abstrak: a, sudahHadir: alasan == SebabTidakBisaKirim.sudahHadir)),
+        Align(alignment: Alignment.centerLeft, child: _StatusAbstrak(abstrak: a, sudahHadir: widget.sudahHadir)),
         if (bisaUbah && alasan == null && batas != null) ...[
           const SizedBox(height: Jarak.s2),
           Text('Bisa diubah sampai ${formatTanggalSingkat(batas)}.', style: gayaRedup),

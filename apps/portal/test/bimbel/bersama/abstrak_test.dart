@@ -490,6 +490,56 @@ void main() {
       });
     });
 
+    group('peserta dipindah ke kelas lain (A9-u01)', () {
+      const kalimat = 'Pertemuan ini bukan untuk kelasmu yang sekarang, jadi abstrak ini tidak bisa diubah lagi.';
+      final pindah = anggotaUji(PeranProgram.peserta, kelas: 'B');
+
+      testWidgets('abstrak yang ditolak tetap tampil dengan catatannya, dan sebabnya tidak bisa diubah', (tester) async {
+        for (final anggota in [pindah, anggotaUji(PeranProgram.peserta, tanpaKelas: true)]) {
+          await _pasang(tester, anggota: anggota, abstrak: [_abstrak(status: StatusAbstrak.ditolak, catatan: 'Kurang rinci.')]);
+          await _lihat(tester, find.text('Abstrakmu'));
+          expect(find.text('Ditolak'), findsOneWidget);
+          expect(find.text('Ringkasan lama yang sudah dikirim.'), findsOneWidget);
+          expect(find.text('Catatan peninjau: Kurang rinci.'), findsOneWidget);
+          expect(find.text(kalimat), findsOneWidget);
+          expect(find.text('Perbaiki dan kirim ulang'), findsNothing);
+          expect(find.textContaining('Bisa diubah sampai'), findsNothing);
+        }
+      });
+
+      testWidgets('yang menunggu dan yang diterima tetap tampil dengan statusnya', (tester) async {
+        await _pasang(tester, anggota: pindah, abstrak: [_abstrak()]);
+        expect(find.text('Diajukan, menunggu tinjauan'), findsOneWidget);
+        expect(find.text('Ubah abstrak'), findsNothing);
+        await _pasang(tester, anggota: pindah, abstrak: [_abstrak()], absenSaya: [absenUji('A_pu_1', uidPesertaContoh)]);
+        expect(find.text('Tidak perlu ditinjau'), findsOneWidget);
+        await _pasang(tester, anggota: pindah, abstrak: [_abstrak(status: StatusAbstrak.diterima, poin: 5)]);
+        expect(find.text('Diterima, +5 poin'), findsOneWidget);
+        expect(find.text(kalimat), findsNothing);
+      });
+
+      testWidgets('tulisan yang belum terkirim tidak hilang saat ia dipindah', (tester) async {
+        final l = await _pasang(tester);
+        await _isi(tester, _kolomTeks, _teks(120));
+        l.repo.isiKeanggotaan(uidPesertaContoh, pindah);
+        await tester.pumpAndSettle();
+        expect(find.text(_teks(120)), findsOneWidget);
+        expect(find.text('Abstrak pertemuan ini sudah tidak bisa dikirim. Tulisanmu masih bisa disalin dari sini.'), findsOneWidget);
+        expect(tester.widget<ButtonStyleButton>(tombol('Kirim abstrak')).onPressed, isNull);
+      });
+
+      testWidgets('abstrak yang belum atau gagal dimuat tidak menampilkan kartu di pertemuan kelas lain', (tester) async {
+        await _pasang(tester, anggota: pindah, repoLain: RepoPengintai()..tahanAbstrakSaya = true, tunggu: false);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text('Memeriksa abstrakmu'), findsNothing);
+        final repo = RepoPengintai();
+        await _pasang(tester, anggota: pindah, repoLain: repo);
+        repo.gagal(KunciRepo.abstrakSaya(idProgramContoh, uidPesertaContoh), FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'));
+        await tester.pumpAndSettle();
+        expect(find.text(GalatBimbel.pesanTakTerjangkau), findsNothing);
+      });
+    });
+
     testWidgets('tautan abstrak dibuka setelah peringatan', (tester) async {
       final l = await _pasang(tester, abstrak: [_abstrak(tautan: 'https://contoh.org/ringkasan')]);
       await _tekan(tester, 'Tautan: contoh.org');
