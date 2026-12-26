@@ -13,6 +13,7 @@ import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/layanan/bimbel/tulis_alumni.dart';
 import 'package:portal/util/bimbel/saring_alumni.dart';
 import 'package:portal/util/bimbel/tautan_wa.dart';
+import 'package:portal/util/saring.dart' show normalCari;
 
 import '../bantu/tulis_alumni_palsu.dart';
 
@@ -111,6 +112,32 @@ void main() {
       expect(cocokCariAlumni(semua.firstWhere((a) => a.id == 'a2'), 'informatika bandung'), isTrue);
       expect(cocokCariAlumni(semua.firstWhere((a) => a.id == 'a2'), 'informatika hukum'), isFalse);
       expect(cocokCariAlumni(semua.first, ''), isTrue);
+    });
+
+    test('singkatan kampus menemukan nama lengkapnya, dan nama lengkap menemukan yang ditulis singkatan (A-204)', () {
+      bool cocok(String kampus, String kueri) => cocokCariAlumni(orang('x', 'Rina', kampus: kampus), kueri);
+      expect(cocok('Institut Teknologi Bandung', 'ITB'), isTrue);
+      expect(cocok('Institut Teknologi Bandung', 'itb sipil'), isTrue);
+      expect(cocok('Universitas Airlangga', 'unair'), isTrue);
+      expect(cocok('Universitas Pembangunan Nasional \u201cVeteran\u201d Jawa Timur', 'upn'), isTrue);
+      // Singkatan bukan huruf awal tiap kata: UNS milik Sebelas Maret, UNESA milik Negeri Surabaya.
+      expect(cocok('Universitas Sebelas Maret', 'uns'), isTrue);
+      expect(cocok('Universitas Negeri Surabaya', 'uns'), isFalse);
+      expect(cocok('Universitas Negeri Surabaya', 'unesa'), isTrue);
+      expect(cocok('Universitas Sebelas Maret', 'unesa'), isFalse);
+      expect(cocok('ITS', 'sepuluh nopember'), isTrue);
+      expect(cocok('Universitas Contoh', 'itb'), isFalse);
+      expect([for (final k in singkatanKampus.keys) if (k != normalCari(k)) k], isEmpty, reason: 'kunci yang tidak ternormalisasi tidak pernah cocok');
+      // Pilihan di filter Kampus tetap memakai nama yang tertulis di kartu.
+      expect(pilihanKampus([orang('x', 'Rina', kampus: 'ITS')]), ['ITS']);
+    });
+
+    test('cari alumni memakai aturan pencarian daftar lain: petik dan aksen diabaikan, angka pendek berdiri sendiri (A-204)', () {
+      final a = orang('x', "Nur'aini José", label: 'Alumni Bimbel Ayo Kuliah 2024');
+      expect(cocokCariAlumni(a, 'nuraini'), isTrue);
+      expect(cocokCariAlumni(a, 'nur\u2019aini jose'), isTrue);
+      expect(cocokCariAlumni(a, '2024'), isTrue);
+      expect(cocokCariAlumni(a, '24'), isFalse);
     });
 
     test('pilihan kampus dan jurusan unik tanpa membedakan huruf besar-kecil, ejaan terbanyak lalu berhuruf kapital', () {

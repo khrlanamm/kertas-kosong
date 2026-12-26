@@ -1,6 +1,6 @@
-// Pencarian teks bebas untuk daftar di portal (program, tryout, pengguna, kabar, sertifikat). Murni (tanpa Flutter) supaya
-// bisa diuji unit. Aturannya sama dengan pencarian alumni: tidak membedakan huruf besar-kecil, spasi dirapikan, dan setiap
-// kata kueri harus muncul di salah satu kolom. Tanda petik dan aksen juga diabaikan.
+// Pencarian teks bebas untuk daftar di portal (program, tryout, pengguna, kabar, sertifikat, alumni). Murni (tanpa Flutter)
+// supaya bisa diuji unit: tidak membedakan huruf besar-kecil, spasi dirapikan, dan setiap kata kueri harus muncul di salah satu
+// kolom. Tanda petik dan aksen juga diabaikan.
 
 final RegExp _spasi = RegExp(r'\s+');
 
