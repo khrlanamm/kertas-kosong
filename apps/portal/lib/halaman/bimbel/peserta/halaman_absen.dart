@@ -13,7 +13,7 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../data/model.dart' show Pendaftar, StatusPendaftar;
-import '../../../data/providers.dart' show authProvider, penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, authProvider, penggunaProvider;
 import '../../../layanan/batas_tulis.dart' show batasTulis;
 import '../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../rute_bimbel/rute_path.dart';
@@ -444,7 +444,7 @@ class _HalamanAbsenState extends ConsumerState<HalamanAbsen> {
     }
     // Kiriman lewat QR selalu berjalan dulu, dan kiriman yang sedang berjalan berakhir dengan jawabannya sendiri.
     if (_seminarEfektif && !_mengirim && !_memeriksaJenis && (_modeForm || _galat != null)) {
-      final saya = ref.watch(pendaftarSayaProvider(pid!)).value;
+      final saya = ref.watch(pendaftarSayaProvider(pid!)).akunIni.value;
       final hadir = saya?.hadir;
       if (hadir != null && saya!.status == StatusPendaftar.diterima) {
         return PanelBerhasilAbsenSeminar(
@@ -896,7 +896,7 @@ class _DaftarSeminarTerbuka extends ConsumerWidget {
     final semua = ref.watch(programTerbitBimbelProvider).value;
     final sekarang = ref.watch(sekarangServerProvider);
     final admin = ref.watch(penggunaProvider).value?.admin ?? false;
-    final milik = {for (final d in ref.watch(pendaftaranKabarSayaProvider).value ?? const <Pendaftar>[]) d.programId: d};
+    final milik = {for (final d in ref.watch(pendaftaranKabarSayaProvider).akunIni.value ?? const <Pendaftar>[]) d.programId: d};
     final daftar = semua == null ? const <ProgramBimbel>[] : seminarAbsenDibuka(semua, sekarang, sertakanUji: admin, milik: milik.keys.toSet());
     if (daftar.isEmpty) return kosong ?? const SizedBox.shrink();
     final tema = Theme.of(context).textTheme;

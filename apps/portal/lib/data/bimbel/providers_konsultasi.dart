@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../model.dart' show Pendaftar, StatusPendaftar;
+import '../providers.dart' show AkunIni;
 import 'model_program.dart';
 import 'providers_bimbel.dart';
 import 'providers_kabar.dart' show pendaftaranKabarSayaProvider;
@@ -34,7 +35,7 @@ ProgramBimbel? _seminarTerbaru(List<ProgramBimbel> semua, List<Pendaftar> milik,
 /// sendiri belum datang; galat salah satunya diteruskan.
 final seminarKonsultasiSayaProvider = Provider<AsyncValue<ProgramBimbel?>>((ref) {
   final semua = ref.watch(programTerbitBimbelProvider);
-  final milik = ref.watch(pendaftaranKabarSayaProvider);
+  final milik = ref.watch(pendaftaranKabarSayaProvider).akunIni;
   if (semua.hasError) return AsyncError<ProgramBimbel?>(semua.error!, semua.stackTrace ?? StackTrace.empty);
   if (milik.hasError) return AsyncError<ProgramBimbel?>(milik.error!, milik.stackTrace ?? StackTrace.empty);
   if (!semua.hasValue || !milik.hasValue) return const AsyncLoading<ProgramBimbel?>();

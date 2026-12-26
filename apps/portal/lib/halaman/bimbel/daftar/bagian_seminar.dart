@@ -6,7 +6,7 @@ import '../../../data/bimbel/model_program.dart';
 import '../../../data/bimbel/providers_bimbel.dart';
 import '../../../data/bimbel/providers_kabar.dart' show pendaftaranKabarSayaProvider;
 import '../../../data/model.dart' show Pendaftar, StatusPendaftar;
-import '../../../data/providers.dart' show penggunaProvider;
+import '../../../data/providers.dart' show AkunIni, penggunaProvider;
 import '../../../rute_bimbel/rute_path.dart';
 import '../../../tema.dart';
 import '../../../util/waktu.dart';
@@ -49,7 +49,7 @@ class BagianSeminar extends ConsumerWidget {
     final milik = {for (final s in seminar.daftar) if (s.status != null) s.program.id};
     // Yang sudah tercatat hadir tidak diajak absen lagi.
     final hadir = {
-      for (final d in ref.watch(pendaftaranKabarSayaProvider).value ?? const <Pendaftar>[])
+      for (final d in ref.watch(pendaftaranKabarSayaProvider).akunIni.value ?? const <Pendaftar>[])
         if (d.sudahHadir) d.programId,
     };
     final absen = [
