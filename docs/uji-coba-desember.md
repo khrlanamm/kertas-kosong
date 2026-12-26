@@ -196,7 +196,7 @@ Centang:
 
 Langkah:
 
-1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan). Ulangi lewat **Ubah Meet** dengan menempel `meet.google.com/abc-defg-hij` tanpa `https://`, lalu seluruh teks undangan dari Google Kalender.
+1. Fasilitator membuka kartu pertemuan di `/beranda` dan menekan **Pasang Meet**. Tempel tautan berbentuk `https://meet.google.com/abc-defg-hij` (bentuknya saja yang diperiksa; tidak perlu rapat sungguhan). Ulangi lewat **Ubah Meet** dengan menempel `meet.google.com/abc-defg-hij` tanpa `https://`, lalu seluruh teks undangan dari Google Kalender. Bila ada, tempel juga undangan rapat Zoom berulang, yang memuat tautan kalender (berakhir dengan "ics") sebelum tautan rapatnya.
 2. Peserta memeriksa tombol **Buka Google Meet** pada tiga keadaan: sebelum 15 menit sebelum mulai, selama jendela aktif, dan setelah pertemuan selesai.
 3. Fasilitator menekan **Pasang rekaman** dan menempel tautan Google Drive, YouTube, atau rekaman Zoom, serta catatan pertemuan.
 4. Akun lain yang sudah memverifikasi email tetapi bukan anggota program membuka halaman pertemuan.
@@ -208,12 +208,13 @@ Hasil yang diharapkan:
 
 - Tombol Meet aktif mulai 15 menit sebelum mulai sampai selesai, dengan keterangan "Tombol aktif 15 menit sebelum kelas dimulai." dan "Kelas ini sudah selesai." di luar jendela itu.
 - Rekaman terlihat oleh akun yang bukan anggota; tautan Meet tidak.
-- Tempelan di langkah 1 tersimpan sebagai `https://meet.google.com/abc-defg-hij`.
+- Tempelan di langkah 1 tersimpan sebagai `https://meet.google.com/abc-defg-hij`. Dari undangan Zoom berulang yang tersimpan adalah tautan rapatnya, bukan tautan kalendernya.
 - Sesudah langkah 5, kartu fasilitator menulis "Belum dipasang" dan peserta membaca "Tautan belum dipasang fasilitator."
 - Sesudah langkah 6, tombol peserta bernama **Buka Zoom**, dan rekaman pertemuan yang catatannya diubah tetap ada.
 - Pada langkah 7 dialog menulis "Koneksi terputus. Perubahan ini terkirim sendiri begitu tersambung lagi. Jangan tutup tab ini." dengan tombol **Tutup**; sesudah tersambung perubahannya tersimpan.
-- Negatif, tautan Meet yang ditolak: `https://meet.google.com` dan `https://zoom.us` tanpa ruang, `https://meet.google.com.evil.example/x`, `https://evilzoom.us/j/1`, dan `https://meet.google.com@evil.example`. Tautan yang berawalan `http://` tidak ditolak, tetapi disimpan sebagai `https://`.
+- Negatif, tautan Meet yang ditolak: `https://meet.google.com` dan `https://zoom.us` tanpa ruang, tautan kalender dari undangan Zoom, `https://meet.google.com.evil.example/x`, `https://evilzoom.us/j/1`, dan `https://meet.google.com@evil.example`. Tautan yang berawalan `http://` tidak ditolak, tetapi disimpan sebagai `https://`.
 - Negatif, tautan rekaman yang ditolak: tautan Meet atau Zoom rapat (bukan rekaman), host `docs.google.com`, dan halaman depan seperti `https://drive.google.com`. Yang diterima: `drive.google.com`, `youtube.com`, `youtu.be`, dan `us02web.zoom.us` dengan jalur rekaman.
+- Tempelan Zoom yang menyebut "Passcode" atau "Kode sandi" di luar tautannya ditolak dengan pesan yang menyebut kode sandi, di dialog Meet dan rekaman. Sesudah yang tersisa hanya tautannya, simpanannya diterima.
 - Catatan pertemuan yang memuat tautan Meet atau Zoom ditolak.
 
 Centang:
