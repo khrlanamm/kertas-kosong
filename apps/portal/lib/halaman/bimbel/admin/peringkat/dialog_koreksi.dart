@@ -8,6 +8,7 @@ import '../../../../data/bimbel/providers_bimbel.dart';
 import '../../../../layanan/bimbel/galat_bimbel.dart';
 import '../../../../layanan/bimbel/hasil_fungsi.dart';
 import '../../../../tema.dart';
+import '../../../../widget/spanduk.dart' show Spanduk;
 import '../../../../widget/umum.dart' show batasDialog;
 import '../pemantauan/penyedia.dart';
 import '../pendaftar/saring.dart' show IdentitasPeserta;
@@ -47,8 +48,15 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
   String? _galatKirim;
 
   /// Id koreksi untuk semua percobaan di dialog ini, juga bila isinya diubah: kiriman yang jawabannya hilang mungkin sudah
-  /// tersimpan, dan hanya dengan id yang sama server bisa menolak menambahkannya sebagai koreksi kedua.
-  String? _id;
+  /// tersimpan, dan hanya dengan id yang sama server bisa menolak menambahkannya sebagai koreksi kedua. Dimulai dari id yang masih
+  /// menggantung dari dialog sebelumnya ([koreksiMenggantungProvider]).
+  late String? _id = _menggantung[_kunci];
+
+  late final Map<String, String> _menggantung = ref.read(koreksiMenggantungProvider);
+  String get _kunci => '${widget.programId}/${widget.skor.uid}';
+
+  /// Koreksi dari dialog sebelumnya belum dijawab server saat dialog ini dibuka.
+  late final bool _belumTerjawab = _id != null;
 
   @override
   void dispose() {
@@ -99,13 +107,16 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
         alasan: alasan,
         idKoreksi: id,
       );
+      _menggantung.remove(_kunci);
       if (mounted) Navigator.pop(context, hasil);
     } catch (e) {
       final galat = GalatBimbel.dari(e);
       widget.padaGagal(galat);
-      if (!mounted) return;
       // Id ini sudah tersimpan dengan isi lain: kiriman sebelumnya sampai. Simpan berikutnya koreksi tersendiri.
       final sudahAda = galat.kode == 'already-exists';
+      if (galat.jawabanHilang) _menggantung[_kunci] = id;
+      if (sudahAda) _menggantung.remove(_kunci);
+      if (!mounted) return;
       setState(() {
         _sibuk = false;
         if (sudahAda) _id = null;
@@ -120,6 +131,9 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
 
   static const String _pesanMungkinTersimpan =
       'Koreksi ini mungkin sudah tersimpan. Tekan Simpan koreksi lagi untuk memastikannya: poinnya tidak akan berubah dua kali.';
+  static const String _pesanBelumTerjawab =
+      'Koreksi terakhir untuk peserta ini belum dijawab server, jadi poin di atas mungkin belum terbaru. Bila koreksi itu ternyata sudah '
+      'tersimpan, poinnya tidak akan berubah dua kali.';
   static const String _pesanSudahAda =
       'Koreksi yang tadi dikirim ternyata sudah tersimpan, jadi isian ini belum dikirim. Tekan Batal untuk melihat poin terbarunya, atau '
       'tekan Simpan koreksi bila ini memang koreksi tambahan.';
@@ -141,6 +155,10 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
             Text(keteranganPeserta(widget.skor, widget.identitas), style: tema.bodySmall),
             const SizedBox(height: Jarak.s2),
             Text('Poin sekarang: ${teksPoinAdmin(widget.skor.poin)}'),
+            if (_belumTerjawab) ...[
+              const SizedBox(height: Jarak.s2),
+              const Spanduk(nada: Nada.peringatan, pesan: _pesanBelumTerjawab),
+            ],
             const SizedBox(height: Jarak.s1),
             const Text('Koreksi tercatat, dan peserta membaca alasannya di Riwayat poin. Koreksi tidak boleh membuat poin peserta menjadi negatif.'),
             const SizedBox(height: Jarak.s4),

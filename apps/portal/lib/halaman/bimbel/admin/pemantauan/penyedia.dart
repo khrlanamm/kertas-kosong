@@ -18,6 +18,11 @@ final pengunduhProvider = Provider<Pengunduh>((ref) => unduhTeks);
 /// Pembuat id koreksi baru. Id harus unik dan lolos pola id dokumen aman (`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`).
 final pembuatIdKoreksiProvider = Provider<String Function()>((ref) => _idAcak);
 
+/// Id koreksi yang jawaban servernya hilang, menurut `{programId}/{uid}`. Koreksi berikutnya untuk orang itu memakainya lagi, juga bila
+/// dialognya sempat dibatalkan: papan yang dibaca selagi luring masih memuat poin lama, dan hanya dengan id yang sama server bisa
+/// menolak mencatatnya dua kali.
+final koreksiMenggantungProvider = Provider<Map<String, String>>((ref) => {});
+
 /// Pembuat id kampanye poin baru (kunci idempoten `kampanyeSimpan`). Pola `^[A-Za-z0-9][A-Za-z0-9-]{0,59}$`, tanpa `_`
 /// karena id hadiah berbentuk `{idKampanye}_{uid}`.
 final pembuatIdKampanyeProvider = Provider<String Function()>((ref) => () => _idAcak('kam'));

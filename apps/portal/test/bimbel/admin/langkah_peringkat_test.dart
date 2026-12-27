@@ -690,6 +690,37 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
       });
 
+      testWidgets('dialog dibatalkan lalu dibuka lagi: koreksi yang sama tidak tercatat dua kali, dan orang lain tidak terpengaruh', (tester) async {
+        const belum =
+            'Koreksi terakhir untuk peserta ini belum dijawab server, jadi poin di atas mungkin belum terbaru. Bila koreksi itu ternyata sudah '
+            'tersimpan, poinnya tidak akan berubah dua kali.';
+        final (f, tersimpan) = server(sampai: true);
+        await _pasang(tester, repo: _repo(), fungsi: f);
+        await ketuk(tester, _koreksiUntuk('u-dewi'));
+        expect(_diDialog(belum), findsNothing);
+        await kirim(tester, delta: '10', alasan: 'Bonus');
+        await ketuk(tester, find.text('Batal'));
+
+        await ketuk(tester, _koreksiUntuk('u-budi'));
+        expect(_diDialog(belum), findsNothing);
+        await ketuk(tester, find.text('Batal'));
+
+        // Papannya masih memuat poin lama, jadi admin mengira koreksinya belum masuk.
+        await ketuk(tester, _koreksiUntuk('u-dewi'));
+        expect(_diDialog(belum), findsOneWidget);
+        await kirim(tester, delta: '10', alasan: 'Bonus');
+        expect(tersimpan.values, [10]);
+        expect(find.text('Koreksi ini sudah pernah diterapkan. Poin Dewi K. sekarang 20.'), findsOneWidget);
+
+        // Sesudah server menjawab, koreksi berikutnya koreksi tersendiri. Pesan di bawah layar ditunggu hilang: ia menutup barisnya.
+        await tester.pump(const Duration(seconds: 15));
+        await tester.pumpAndSettle();
+        await ketuk(tester, _koreksiUntuk('u-dewi'));
+        expect(_diDialog(belum), findsNothing);
+        await kirim(tester, delta: '10', alasan: 'Bonus');
+        expect(tersimpan.values, [10, 10]);
+      });
+
       testWidgets('dialog ditutup sesudahnya: papan dibaca ulang; ditutup tanpa mengirim apa pun: tidak', (tester) async {
         final (f, _) = server(sampai: true);
         final repo = _repo();
