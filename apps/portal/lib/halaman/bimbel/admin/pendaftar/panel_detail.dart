@@ -323,9 +323,9 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                 : null,
           ),
           const SizedBox(height: Jarak.s2),
-          // Tombolnya selalu ada, mati sampai kelasnya diganti. Bila baru muncul saat itu, tombol di bawahnya bergeser tepat saat menu
-          // pilihannya menutup di atas dialog, dan Flutter membiarkan letak semantiknya yang lama: bagi pembaca layar, Kembalikan ke
-          // menunggu menutupi Simpan kelas.
+          // Tombolnya selalu ada, mati sampai kelasnya diganti. Bila baru muncul saat itu, tombol di bawahnya bergeser selagi menu
+          // pilihannya menutup, dan Flutter bisa membiarkan letak semantiknya yang lama: bagi pembaca layar, Kembalikan ke menunggu
+          // menutupi Simpan kelas.
           if (d.status == StatusPendaftar.diterima)
             Align(
               alignment: Alignment.centerLeft,
