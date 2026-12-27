@@ -941,6 +941,14 @@ describe("dokumen mengikuti keadaan sekarang", () => {
     }
   });
 
+  test("panduan admin: kabar Berakhir masih terbaca di halaman Kabar selama kabarTampil tidak memeriksa waktu selesainya", () => {
+    const kabarTampil = baca("apps/portal/lib/util/bimbel/kabar.dart").match(/^bool kabarTampil\([\s\S]*?^}/m)?.[0];
+    assert.ok(kabarTampil && !/sampai|dalamJendelaKabar/.test(kabarTampil), "kabarTampil berubah: betulkan juga panduan admin bagian 20");
+    const kalimat = TEKS.panduan.split(/(?<=\.) /).filter((k) => k.includes("bertanda **Berakhir**"));
+    assert.equal(kalimat.length, 1);
+    assert.match(kalimat[0], /tetap bisa dibaca di halaman \*\*Kabar\*\*/);
+  });
+
   test("halaman verifikasi kode yang tidak dikenal ditulis dengan judulnya di layar", () => {
     const judul = baca("apps/portal/lib/halaman/bimbel/sertifikat/halaman_verifikasi.dart");
     assert.ok(judul.includes("'Dokumen tidak ditemukan'"));

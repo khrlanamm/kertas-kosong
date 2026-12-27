@@ -195,7 +195,8 @@ class _DialogKoreksiState extends ConsumerState<_DialogKoreksi> {
           ],
         ),
         actions: [
-          TextButton(onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
+          // Fokus awal supaya Escape langsung sampai ke dialog.
+          TextButton(autofocus: true, onPressed: _sibuk ? null : () => Navigator.pop(context), child: const Text('Batal')),
           FilledButton(onPressed: _sibuk ? null : _kirim, child: Text(_sibuk ? 'Menyimpan...' : 'Simpan koreksi')),
         ],
       ),

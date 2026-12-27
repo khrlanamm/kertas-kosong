@@ -87,6 +87,7 @@ class _DialogRiwayatState extends ConsumerState<_DialogRiwayat> {
         _isi(),
       ],
     ),
-    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
+    // Fokus awal supaya Escape langsung sampai ke dialog.
+    actions: [TextButton(autofocus: true, onPressed: () => Navigator.pop(context), child: const Text('Tutup'))],
   );
 }
