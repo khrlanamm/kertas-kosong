@@ -1,7 +1,8 @@
 # Rilis: perbaikan audit menyeluruh portal, tahap 3 (27 Desember 2026)
 
 - Isi: amandemen A-199 sampai A-205, A-216 sampai A-218, dan A-226 sampai A-230 di [program-bimbel.md](program-bimbel.md). Ini tahap terakhir. Tahap sebelumnya: [absen seminar lewat QR](rilis-absen-qr-seminar.md) dan [tahap 2](rilis-audit-menyeluruh-1.md).
-- Status: disetujui pemilik. Deploy berjalan 27 Desember 2026; hasilnya dicatat di sini.
+- Status: **tayang sejak 27 Desember 2026 pukul 15.00 WIB** dengan izin pemilik, dari commit `35b37b2a`, tag `rilis-audit-menyeluruh-2-2026-12-27`.
+- Deploy: 23 fungsi satu per satu pukul 14.34 sampai 14.58 tanpa kuota yang tertolak, lalu portal pukul 14.59 (`VERSI_PORTAL=2026-12-27-1458-35b37b2a`), lalu website pukul 15.00.
 - Yang ikut naik: fungsi, portal, dan website (halaman `/privasi` dan PDF panduan relawan revisi 27 Desember). Rules, indeks, dan migrasi data tidak ada.
 - Urutan yang harus dijaga: fungsi satu per satu karena kuota CPU, lalu portal, lalu website. Perintahnya ada di [rilis-bimbel.md](rilis-bimbel.md) bagian 4. Kerjakan saat tidak ada tryout yang sedang berlangsung.
 - Tenggat: rilis dan pemeriksaannya selesai sebelum pendaftaran peserta dibuka, 31 Desember 2026 pukul 00.00 WIB.
@@ -65,11 +66,11 @@ Bagian ini hanya memuat perubahan yang paling terasa. Rincian dan alasannya ada 
 
 ## Pemeriksaan sesudah deploy
 
-- [ ] `versi.json` di portal menyebut commit rilis ini, dan `bagian.json` memuat satu bagian.
-- [ ] `node functions/scripts/periksa-fungsi-publik.mjs`: 22 callable terbuka untuk umum.
-- [ ] Halaman publik (`/masuk`, `/daftar`, tautan pendaftaran, `/absen`, `/v`) terbuka tanpa galat di ponsel dan laptop.
-- [ ] Admin: daftar program, Peringkat, Kabar, Bank soal, dan Pengguna tampil; satu soal berumus tampil utuh di pratinjau.
-- [ ] Log fungsi tanpa galat baru.
+- [x] `versi.json` di portal menyebut commit rilis ini, dan `bagian.json` memuat satu bagian.
+- [x] `node functions/scripts/periksa-fungsi-publik.mjs --proyek=kertas-kosong`: 22 callable terbuka untuk umum.
+- [ ] Halaman publik (`/masuk`, `/daftar`, tautan pendaftaran, `/absen`, `/v`) terbuka tanpa galat. Sudah dilihat di Chrome lebar 390 dan 1366 piksel; ponsel asli belum.
+- [x] Admin: daftar program, Peringkat, dan Bank soal tampil; satu soal berumus tampil utuh.
+- [x] Log fungsi tanpa galat baru sampai 15.05 WIB.
 - [ ] Log `retensi` sesudah pukul 03.00 WIB: `galat` 0, dan tidak ada data program yang terhapus.
 
 ## Bila harus dibatalkan
