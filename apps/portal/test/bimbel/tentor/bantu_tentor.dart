@@ -65,6 +65,9 @@ class PenyimpanPalsu implements PenyimpanMateri {
   /// Bila diisi, unggahan menunggu sampai selesai (atau dibatalkan lewat token).
   Completer<void>? tahanUnggah;
 
+  /// Bila diisi, penghapusan berkas menunggu sampai selesai (koneksi yang terputus tanpa galat).
+  Completer<void>? tahanHapusBerkas;
+
   /// Pelapor kemajuan unggahan yang sedang ditahan.
   void Function(double)? kemajuanUnggah;
 
@@ -167,6 +170,7 @@ class PenyimpanPalsu implements PenyimpanMateri {
   @override
   Future<void> hapusBerkas(String path) async {
     log.add('hapusBerkas:$path');
+    if (tahanHapusBerkas case final t?) await t.future;
     final g = galatHapusBerkas;
     if (g != null) throw g;
     berkas.remove(path);

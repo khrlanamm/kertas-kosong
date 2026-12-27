@@ -170,7 +170,16 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
       kosongkanKelas: pilih == null && d.kelas != null && d.peran == PeranProgram.peserta,
       dariStatus: d.status,
     );
-    return _putuskan(d, p, k, 'Terima', lanjut: lanjut);
+    // Tombol Simpan kelas memakai keputusan yang sama, tetapi penerimaannya sudah lama.
+    final hanyaKelas = d.status == StatusPendaftar.diterima;
+    return _putuskan(
+      d,
+      p,
+      k,
+      'Terima',
+      lanjut: lanjut,
+      berhasil: !hanyaKelas ? null : (pilih == null ? '${d.nama} sekarang belum dibagi kelas.' : 'Kelas ${d.nama} diubah ke $pilih.'),
+    );
   }
 
   /// Untuk dialog Tolak dan Kembalikan: kehadiran seminar yang sudah tercatat tidak ikut terhapus (A-115). Langkah Absen hanya
@@ -314,10 +323,13 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                 : null,
           ),
           const SizedBox(height: Jarak.s2),
-          if (d.status == StatusPendaftar.diterima && kelasNilai != d.kelas)
+          // Tombolnya selalu ada, mati sampai kelasnya diganti. Bila baru muncul saat itu, tombol di bawahnya bergeser tepat saat menu
+          // pilihannya menutup di atas dialog, dan Flutter membiarkan letak semantiknya yang lama: bagi pembaca layar, Kembalikan ke
+          // menunggu menutupi Simpan kelas.
+          if (d.status == StatusPendaftar.diterima)
             Align(
               alignment: Alignment.centerLeft,
-              child: FilledButton.icon(onPressed: aktif ? () => _terima(d, p) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan kelas')),
+              child: FilledButton.icon(onPressed: aktif && kelasNilai != d.kelas ? () => _terima(d, p) : null, icon: const Icon(Icons.save_outlined), label: const Text('Simpan kelas')),
             ),
           const SizedBox(height: Jarak.s2),
         ],

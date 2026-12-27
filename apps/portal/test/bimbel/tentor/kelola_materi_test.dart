@@ -673,6 +673,21 @@ void main() {
       expect(find.text('Materi dihapus.'), findsOneWidget);
     });
 
+    testWidgets('selama berkasnya dihapus yang bertulisan Menghapus tombol Hapus, bukan Unduh (A10-u01)', (tester) async {
+      final tahan = Completer<void>();
+      await _buka(tester, atur: (p) => p.tahanHapusBerkas = tahan);
+      await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').last);
+      await sentuh(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      await tunggu(tester, 4);
+      expect(find.text('Menyiapkan...'), findsNothing);
+      expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Unduh')).onPressed, isNull);
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Menghapus...')).onPressed, isNull);
+      tahan.complete();
+      await tunggu(tester, 4);
+      expect(find.text('Materi dihapus.'), findsOneWidget);
+      expect(find.text('Menghapus...'), findsNothing);
+    });
+
     testWidgets('galat hapus dokumen: pesan galat dan materi tetap ada', (tester) async {
       await _buka(tester, atur: (p) => p.galatHapusDokumen = FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'));
       await sentuh(tester, find.widgetWithText(TextButton, 'Hapus').first);

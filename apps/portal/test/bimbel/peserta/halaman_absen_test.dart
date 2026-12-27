@@ -356,6 +356,32 @@ void main() {
       expect(find.text('Penalaran Umum, Fase 1, Kelas A'), findsOneWidget);
     });
 
+    testWidgets('program yang tidak ada atau sudah dihapus: tidak ditemukan, dengan atau tanpa kode QR (A8-u02)', (tester) async {
+      const ditolakRules = GalatBimbel(kode: 'permission-denied', pesan: 'Kamu tidak punya izin untuk melakukan ini.');
+      for (final (lokasi, dikirim) in [(lokasiAbsenKode, 0), (lokasiAbsenToken, 1)]) {
+        final repo = FakeRepoBimbel()
+          ..gagal(KunciRepo.program(idProgramContoh), ditolakRules)
+          ..isiKeanggotaan(uidPesertaContoh, _anggota(programId: 'program-lain'));
+        // Kode QR dikirim tanpa menunggu dokumen programnya, dan server menjawabnya seperti program yang sudah berakhir.
+        final fungsi = FakeFungsiBimbel()..aturGalat(Kontrak.callableAbsen, _galat(AlasanAbsen.programTidakAktif));
+        final router = await pasangAbsen(tester, lokasi: lokasi, repo: repo, fungsi: fungsi);
+        expect(fungsi.panggilanUntuk(Kontrak.callableAbsen), hasLength(dikirim), reason: lokasi);
+        expect(find.text('Program tidak ditemukan'), findsOneWidget, reason: lokasi);
+        expect(find.text('Tautan absen ini mungkin salah atau programnya sudah dihapus.'), findsOneWidget);
+        expect(find.byType(TextFormField), findsNothing);
+        expect(find.text('Lihat program'), findsNothing);
+        await ketuk(tester, find.text('Ke beranda'));
+        expect(router.state.uri.path, '/beranda');
+      }
+    });
+
+    testWidgets('data program yang gagal dimuat karena koneksi tidak menghilangkan kolom kode (A8-u02)', (tester) async {
+      final repo = FakeRepoBimbel()..gagal(KunciRepo.program(idProgramContoh), const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau));
+      await pasangAbsen(tester, lokasi: lokasiAbsenKode, repo: repo);
+      expect(find.text('Program tidak ditemukan'), findsNothing);
+      expect(find.byType(TextFormField), findsOneWidget);
+    });
+
     testWidgets('pertemuan yang sudah diabsen: keterangan dan jalan pulang, tanpa kolom kode (A-199)', (tester) async {
       final repo = FakeRepoBimbel()
         ..isiProgram(idProgramContoh, programContoh())

@@ -45,17 +45,31 @@ import 'form/ringkasan_akun.dart';
 /// Seminar yang absennya sedang dibuka menerima pendaftar baru walau periode pendaftaran sudah lewat (daftar di tempat;
 /// kuota tetap berlaku). Query [ke] (mis. `/absen?p=<id>`) adalah tujuan setelah pendaftaran terkirim; hanya dipakai bila
 /// lolos pemeriksaan yang sama dengan `ke` router ([layak]: jalur dalam portal, tidak terlalu panjang).
-class HalamanFormDaftar extends ConsumerWidget {
+class HalamanFormDaftar extends ConsumerStatefulWidget {
   const HalamanFormDaftar({super.key, required this.programId, required this.peran, this.ke});
 
   final String programId;
   final String peran;
   final String? ke;
 
-  void _kembali(BuildContext context) => context.canPop() ? context.pop() : context.go(Rute.program(programId));
+  @override
+  ConsumerState<HalamanFormDaftar> createState() => _HalamanFormDaftarState();
+}
+
+class _HalamanFormDaftarState extends ConsumerState<HalamanFormDaftar> {
+  /// Naik saat pendaftaran yang tampil ternyata sudah tidak ada: salinan di browser bisa datang lebih dulu daripada jawaban server.
+  /// Formulirnya lalu dibuka lagi dari awal sebagai pendaftaran baru.
+  int _babak = 0;
+
+  void _kembali(BuildContext context) => context.canPop() ? context.pop() : context.go(Rute.program(widget.programId));
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final HalamanFormDaftar(:programId, :peran, :ke) = widget;
+    ref.listen(pendaftarSayaProvider(programId), (lama, baru) {
+      final kini = baru.akunIni;
+      if (lama?.akunIni.value != null && kini.hasValue && kini.value == null) setState(() => _babak++);
+    });
     AppBar bar(String judul) => AppBar(leading: BackButton(onPressed: () => _kembali(context)), title: JudulBilah(judul), actions: const [MenuAkun()]);
     Widget halaman(String judul, Widget isi) => Scaffold(appBar: bar(judul), body: isi);
     Widget kartu(Widget kosong) => ListView(children: [Lebar(maks: 640, child: kosong)]);
@@ -91,7 +105,7 @@ class HalamanFormDaftar extends ConsumerWidget {
         if (saya.isLoading || (profil.isLoading && !profil.hasValue)) return halaman('Daftar', const Memuat(pesan: 'Memuat formulir'));
         final user = ref.watch(authProvider).value;
         return _FormDaftarIsi(
-          key: ValueKey('form-$programId-${dikenal.nilai}'),
+          key: ValueKey('form-$programId-${dikenal.nilai}-$_babak'),
           program: p,
           peran: dikenal,
           saya: saya.value,

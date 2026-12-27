@@ -1339,6 +1339,22 @@ void main() {
       }
     });
 
+    testWidgets('pendaftarannya ternyata sudah dihapus: formulir baru yang kosong, dan ketikannya tetap ada (A7-u02)', (tester) async {
+      for (final diketik in [false, true]) {
+        // Yang datang lebih dulu salinan di browser, lalu server menjawab bahwa pendaftarannya sudah tidak ada.
+        final saya = pendaftarContoh(nama: 'peserta di bawah 18 dengan izin orang tua');
+        final p = await pasangForm(tester, saya: saya, program: _programTanya([_q('motivasi', 'teks', lain: {'maks': 300})]));
+        expect(find.text('Perbarui pendaftaran'), findsOneWidget);
+        if (diketik) await _jawab(tester, 'motivasi', 'Tulisan baru');
+        p.repo.isiPendaftarSaya(_pid, uidPesertaContoh, null);
+        await tester.pumpAndSettle();
+        expect(find.text('Perbarui pendaftaran'), findsNothing);
+        expect(find.text('Simpan perubahan'), findsNothing);
+        expect(find.text('Kirim pendaftaran'), findsOneWidget);
+        expect(_isiJawaban(tester, 'motivasi'), diketik ? 'Tulisan baru' : '');
+      }
+    });
+
     testWidgets('judul tetap seperti semula setelah pendaftaran baru terkirim', (tester) async {
       final p = await pasangForm(tester);
       await _lengkapiPeserta(tester);

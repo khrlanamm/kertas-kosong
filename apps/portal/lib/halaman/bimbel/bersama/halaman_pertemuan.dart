@@ -244,7 +244,8 @@ class _Isi extends ConsumerWidget {
                   ],
                 ),
               ),
-              KartuAbstrak(tampil: tampil, pertemuan: p),
+              // Tanpa kunci, tulisan yang belum terkirim terbawa ke pertemuan lain bila alamatnya berganti di halaman yang sama.
+              KartuAbstrak(key: ValueKey((program.id, p.id)), tampil: tampil, pertemuan: p),
               _Seksi(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -409,6 +409,16 @@ class TulisMateriNyata implements TulisMateri {
     return true;
   }
 
+  /// Hapus berkas [path]; true bila sesudahnya berkas itu pasti tidak ada.
+  Future<bool> _berkasTerhapus(String path) async {
+    try {
+      await _simpan.hapusBerkas(path);
+      return true;
+    } catch (_) {
+      return !await _berkasMasihAda(path);
+    }
+  }
+
   /// [kerja], atau galat `canceled` begitu [batal] dibatalkan lebih dulu.
   static Future<T> _sampaiBatal<T>(Future<T> kerja, TokenBatal? batal) =>
       batal == null ? kerja : Future.any([kerja, batal.saatBatal.then((_) => throw _galatDibatalkan)]);
@@ -602,13 +612,10 @@ class TulisMateriNyata implements TulisMateri {
   @override
   Future<void> hapus(String programId, Materi materi) async {
     if (materi.jenis == JenisMateri.berkas && materi.path.isNotEmpty) {
-      try {
-        // Batas ini hanya berhenti menunggu: penghapusannya masih bisa berhasil, jadi pesannya tidak menyebut berkasnya masih ada.
-        await _simpan.hapusBerkas(materi.path).timeout(batasTulis);
-      } catch (_) {
-        if (await _berkasMasihAda(materi.path)) {
-          throw const GalatBimbel(kode: 'berkas', pesan: 'Penghapusan berkas belum selesai. Periksa koneksi, lalu tekan Hapus lagi.');
-        }
+      // Satu batas untuk penghapusan dan pemeriksaannya. Batas ini hanya berhenti menunggu: penghapusannya masih bisa berhasil, jadi
+      // pesannya tidak menyebut berkasnya masih ada.
+      if (!await _berkasTerhapus(materi.path).timeout(batasTulis, onTimeout: () => false)) {
+        throw const GalatBimbel(kode: 'berkas', pesan: 'Penghapusan berkas belum selesai. Periksa koneksi, lalu tekan Hapus lagi.');
       }
     }
     try {
