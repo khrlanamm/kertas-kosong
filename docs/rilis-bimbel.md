@@ -230,7 +230,7 @@ curl -s https://kertaskosong.id/privasi | grep -c -i rekaman
 
 ## 6. Pembatalan (rollback)
 
-Titik kembalinya adalah tag rilis yang sedang tayang sebelum deploy ini. Cari dengan `git tag -l 'rilis-*' --sort=-creatordate`, lalu baca bagian mundurnya di catatan rilis itu (`docs/rilis-*.md`).
+Buka catatan rilis yang sedang dibatalkan (`docs/rilis-*.md`) dan ikuti bagian **Bila harus dibatalkan** di sana. Titik kembalinya adalah tag rilis yang tayang tepat sebelumnya; cari dengan `git tag -l 'rilis-*' --sort=-creatordate`.
 
 Tag dari masa sebelum rilis pertama, hanya sebagai riwayat:
 
