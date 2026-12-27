@@ -1093,10 +1093,12 @@ void main() {
         }
       }
 
-      // Flutter membiarkan letak semantik yang lama bila tombol bergeser tepat saat menu pilihan sedang menutup.
+      // Flutter bisa membiarkan letak semantik yang lama, juga beberapa detik kemudian, bila tombol di dialog bergeser selagi menu
+      // pilihannya menutup.
       await ketukDi(tester, dalamDialog(find.byType(DropdownButtonFormField<String?>)));
       await tester.tap(find.text('Kelas B').last);
       await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
       cocok('sesudah kelas dipilih');
       await ketukDi(tester, find.text('Simpan kelas'));
       expect(find.text('Kelas Rudi Hartono diubah ke B.'), findsOneWidget);
