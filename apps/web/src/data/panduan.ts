@@ -11,7 +11,7 @@
 export const panduanRelawan = {
   alamat: "/panduan-relawan",
   /** `?v=` dinaikkan tiap PDF diganti: browser menyimpan PDF selama 1 jam, jadi tanpa itu pembaca baru masih mendapat berkas lama. */
-  berkas: "/panduan/panduan-relawan-bimbel-ayo-kuliah-2027.pdf?v=2026-12-22b",
+  berkas: "/panduan/panduan-relawan-bimbel-ayo-kuliah-2027.pdf?v=2026-12-27",
   namaUnduhan: "Panduan Relawan Bimbel Ayo Kuliah 2027.pdf",
   judul: "Panduan Tentor dan Fasilitator Bimbel Ayo Kuliah 2027",
   ringkas:
@@ -20,7 +20,7 @@ export const panduanRelawan = {
   /** Lebar dan tinggi halaman PDF dalam poin (lihat `pdfinfo`), untuk memesan tempat tiap halaman sebelum PDF terunduh. */
   ukuranHalaman: [594.96, 841.92],
   ukuran: "4 MB",
-  edisi: "Desember 2026, revisi 22 Desember",
+  edisi: "Desember 2026, revisi 27 Desember",
   /** Menu "Daftar isi" di penampil. Samakan nomor halamannya dengan halaman 3 buku. */
   bab: [
     { hal: 6, judul: "Jadwal dari pendaftaran sampai Graduation" },
