@@ -90,8 +90,8 @@ void titipTulisan(Future<Object?> tulisan, {required int babak}) {
   if (babak == _babak) _hitung(tulisan, (hasil) => hasil == HasilTertunda.ditolak ? HasilTertunda.jawabanDitolak : HasilTertunda.disampaikan);
 }
 
-/// Tunggu sampai semua [tulisanTertunda] dijawab server, paling lama [batas].
-Future<void> tungguTertunda(Duration batas) async {
+/// Tunggu sampai semua [tulisanTertunda] dijawab server, paling lama [batas]; tanpa batas bila kosong.
+Future<void> tungguTertunda([Duration? batas]) async {
   if (tulisanTertunda.value == 0) return;
   final selesai = Completer<void>();
   void periksa() {
@@ -100,7 +100,7 @@ Future<void> tungguTertunda(Duration batas) async {
 
   tulisanTertunda.addListener(periksa);
   try {
-    await selesai.future.timeout(batas, onTimeout: () {});
+    await (batas == null ? selesai.future : selesai.future.timeout(batas, onTimeout: () {}));
   } finally {
     tulisanTertunda.removeListener(periksa);
   }

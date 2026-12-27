@@ -118,6 +118,29 @@ void main() {
     expect(jawaban, 'soal-1');
   });
 
+  testWidgets('tungguTertunda menunggu semua tulisan dijawab, paling lama batasnya', (tester) async {
+    final kejadian = <String>[];
+    unawaited(tungguTertunda().then((_) => kejadian.add('kosong')));
+    await tester.pump();
+    expect(kejadian, ['kosong']);
+
+    final satu = Completer<void>();
+    final dua = Completer<void>();
+    titipTulisan(satu.future, babak: babakTulis);
+    titipTulisan(dua.future, babak: babakTulis);
+    unawaited(tungguTertunda(const Duration(seconds: 5)).then((_) => kejadian.add('batas')));
+    unawaited(tungguTertunda().then((_) => kejadian.add('selesai')));
+    await tester.pump(const Duration(seconds: 4));
+    satu.complete();
+    await tester.pump();
+    expect(kejadian, ['kosong'], reason: 'satu masih di jalan');
+    await tester.pump(const Duration(seconds: 1));
+    expect(kejadian, ['kosong', 'batas']);
+    dua.completeError(StateError('ditolak'));
+    await tester.pump();
+    expect(kejadian, ['kosong', 'batas', 'selesai'], reason: 'ditolak juga jawaban');
+  });
+
   group('tungguTulis', () {
     /// Jalankan [kerja] lewat [tungguTulis]; `jawaban` terisi hasil atau galatnya.
     ({List<Object?> jawaban, List<String> tertunda}) mulai(Future<Object?> Function() kerja) {

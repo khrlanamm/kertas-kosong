@@ -71,6 +71,7 @@ Future<_Pasangan> _pasang(
   double lebar = 1280,
   double tinggi = 1000,
   double skala = 1,
+  DateTime? sekarang,
 }) async {
   aturLayar(tester, lebar, tinggi);
   tester.platformDispatcher.textScaleFactorTestValue = skala;
@@ -106,7 +107,7 @@ Future<_Pasangan> _pasang(
       key: UniqueKey(),
       retry: (_, _) => null,
       overrides: [
-        ...overrideBimbel(repo: repo, fungsi: f, uid: masuk ? uidPesertaContoh : null, sekarang: sekarangKabar, pendaftaranKabar: [pendaftarKabar()]),
+        ...overrideBimbel(repo: repo, fungsi: f, uid: masuk ? uidPesertaContoh : null, sekarang: sekarang ?? sekarangKabar, pendaftaranKabar: [pendaftarKabar()]),
         penggunaProvider.overrideWith((ref) => Stream<Pengguna?>.value(profil ? penggunaKabar : null)),
         if (pemilih != null) pemilihBerkasJawabanProvider.overrideWithValue(pemilih),
         if (perkecil != null) siapkanFotoBersisiProvider.overrideWithValue(perkecil),
@@ -276,6 +277,15 @@ void main() {
       await _ke(tester, h.router, Rute.beranda);
       expect(_dialog, findsNothing);
       expect(h.repo.bacaanDitulis, isEmpty);
+    });
+
+    testWidgets('kabar yang mulai saat diterbitkan tampil saat itu juga; yang dijadwalkan menunggu menitnya', (tester) async {
+      final sekarang = sekarangKabar.add(const Duration(seconds: 14));
+      final h = await _pasang(tester, umum: [infoKabar('nanti', mulai: sekarangKabar.add(const Duration(minutes: 1)))], sekarang: sekarang);
+      expect(_dialog, findsNothing);
+      h.repo.isiKabarUmum([infoKabar('kini', mulai: sekarangKabar.add(const Duration(seconds: 13)))]);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: _dialog, matching: find.text('Info kini')), findsOneWidget);
     });
 
     testWidgets('popup yang terbit sesudah Lewati semua tetap muncul; yang tadi antre tidak (A-199)', (tester) async {

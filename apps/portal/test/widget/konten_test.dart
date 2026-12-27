@@ -659,8 +659,11 @@ void main() {
       ('lima kolom', lima, 320.0, 1.0, 1.0),
       ('lima kolom', lima, 360.0, 1.3, 0.9),
       ('lima kolom', lima, 390.0, 2.0, 0.65),
+      ('lima kolom', lima, 320.0, 2.0, 0.4),
       ('enam kolom', enam, 390.0, 1.0, 0.85),
       ('enam kolom', enam, 360.0, 1.0, 0.8),
+      ('enam kolom', enam, 360.0, 2.0, 0.4),
+      ('enam kolom', enam, 320.0, 1.5, 0.4),
       ('enam kolom', enam, 320.0, 1.0, 0.7),
     ]) {
       testWidgets('$nama berangka ribuan di layar ${lebar.toInt()}, skala $skala: tidak ada kata atau angka yang terbelah', (tester) async {

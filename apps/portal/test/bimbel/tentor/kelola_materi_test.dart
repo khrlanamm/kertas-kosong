@@ -726,6 +726,7 @@ void main() {
       ProgramBimbel? program,
       List<Slot>? slot,
       String pertemuanId = 'A_pk_1',
+      List<Materi>? materi,
     }) async {
       final repo = FakeRepoBimbel();
       isiDasbor(repo, program: program, slot: slot);
@@ -734,7 +735,7 @@ void main() {
       if (admin || anggota != null) repo.isiKeanggotaan(uid, anggota);
       repo.isiBankSoalSaya(uidTentorContoh, const []);
       final penyimpan = PenyimpanPalsu(repo: repo);
-      isiMateriAwal(penyimpan, _awal());
+      isiMateriAwal(penyimpan, materi ?? _awal());
       final router = await pasangBeranda(tester, repo: repo, konteks: konteksUji(program: program), penyimpan: penyimpan, uid: uid, admin: admin);
       router.go(Rute.kelolaMateri(_pid, pertemuanId));
       await tunggu(tester, 8);
@@ -771,6 +772,12 @@ void main() {
       await langsung(tester, admin: true);
       expect(find.widgetWithText(FilledButton, 'Tambah catatan'), findsOneWidget);
       expect(find.text('Tautan saya'), findsOneWidget);
+    });
+
+    testWidgets('materi yang ditambahkan admin sendiri tidak disebut buatan tentor lain', (tester) async {
+      await langsung(tester, admin: true, materi: [materiUji(n: 1, judul: 'Tautan saya', penulis: 'uid-admin')]);
+      expect(find.text('Buatanmu'), findsOneWidget);
+      expect(find.text('oleh kamu'), findsOneWidget);
     });
 
     testWidgets('admin mengubah dan menghapus materi buatan tentor (r3-22)', (tester) async {

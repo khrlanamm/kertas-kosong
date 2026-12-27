@@ -308,6 +308,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       // di sini jawaban yang sudah sampai di server.
       if (!_izin) await tungguTertunda(_batasTitipan);
       if (!mounted) return;
+      final masihDiJalan = tulisanTertunda.value > 0;
       final data = await _mulaiDenganUlang();
       if (!mounted) return;
       if (data.status == 'waktuHabis') {
@@ -333,6 +334,7 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
       _perbaruiSisa();
       _detik = Timer.periodic(const Duration(seconds: 1), (_) => _perbaruiSisa());
       unawaited(_siapkanGambar(data));
+      if (masihDiJalan) unawaited(_susulkanTitipan());
     } catch (e) {
       if (!mounted) return;
       final galat = GalatBimbel.dari(e);
@@ -346,6 +348,29 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
               )
             : galat,
       );
+    }
+  }
+
+  /// Jawaban dari kunjungan sebelumnya baru sampai sesudah subtesnya tampil: server sudah memuatnya, layar ini belum. Baca ulang, kecuali
+  /// soal yang jawabannya sudah diubah lagi di sini.
+  Future<void> _susulkanTitipan() async {
+    await tungguTertunda();
+    if (!mounted || _pulang || _mengumpulkan) return;
+    try {
+      final data = await ref.read(fungsiProvider).mulaiSubtes(widget.ujianId, widget.subtesId, lanjutSaja: true, batas: _batasMulai.last);
+      if (!mounted) return;
+      setState(() {
+        for (final s in data.soal) {
+          if (_versi.containsKey(s.id)) continue;
+          if (data.jawaban[s.id] case final nilai?) {
+            _jawaban[s.id] = nilai;
+          } else {
+            _jawaban.remove(s.id);
+          }
+        }
+      });
+    } catch (_) {
+      // Jawabannya sendiri sudah sampai di server; hanya tampilannya yang tertinggal.
     }
   }
 

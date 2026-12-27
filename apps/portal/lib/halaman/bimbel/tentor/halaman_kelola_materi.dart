@@ -346,7 +346,7 @@ class _Isi extends StatelessWidget {
                           materi: m,
                           milikSaya: m.penulisUid == uid,
                           bolehUbah: (admin || m.penulisUid == uid) && !bacaSaja,
-                          namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? 'tentor lain atau panitia'),
+                          namaPenulis: m.penulisUid == null ? 'Akun penulis sudah dihapus' : (penulis[m.penulisUid] ?? (m.penulisUid == uid ? 'kamu' : 'tentor lain atau panitia')),
                           sibuk: sibuk.contains(m.id),
                           menghapus: menghapus.contains(m.id),
                           onUbah: () => onUbah(m),

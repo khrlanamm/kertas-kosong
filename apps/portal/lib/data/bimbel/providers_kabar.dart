@@ -48,11 +48,13 @@ final bacaanKabarProvider = StreamProvider.autoDispose<BacaanKabar?>(
   retry: _tanpaUlang,
 );
 
-/// Jam server dibulatkan ke menit, untuk jendela waktu kabar dan hitungan kabar baru. Hanya berganti sekali semenit.
+/// Jam server untuk jendela waktu kabar dan hitungan kabar baru, dibulatkan ke akhir menitnya supaya hanya berganti sekali semenit. Bukan
+/// ke awal menit: kabar yang mulai saat diterbitkan baru akan tampil pada menit berikutnya. Waktu yang dipilih admin selalu tepat di awal
+/// menit, jadi tidak ada yang tampil atau ditutup lebih cepat.
 final menitKabarProvider = Provider.autoDispose<DateTime>((ref) {
   final jam = ref.read(jamServerProvider);
   final menit = ref.watch(detakDetikProvider.select((a) => (a.value ?? jam.sekarang()).millisecondsSinceEpoch ~/ 60000));
-  return DateTime.fromMillisecondsSinceEpoch(menit * 60000);
+  return DateTime.fromMillisecondsSinceEpoch(menit * 60000 + 59999);
 });
 
 /// Semua kabar yang terlihat akun ini dan status bacanya. Memuat selama salah satu sumber belum datang. Galat pendaftaran,

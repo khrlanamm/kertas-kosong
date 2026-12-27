@@ -401,7 +401,16 @@ class _Isian extends StatefulWidget {
 }
 
 class _IsianState extends State<_Isian> {
-  late final _c = TextEditingController(text: widget.jawaban is String ? widget.jawaban as String : '');
+  late final _c = TextEditingController(text: _teks);
+
+  String get _teks => widget.jawaban is String ? widget.jawaban as String : '';
+
+  @override
+  void didUpdateWidget(_Isian lama) {
+    super.didUpdateWidget(lama);
+    // Jawabannya berganti bukan karena diketik di sini, misalnya baru terbaca dari server.
+    if (widget.jawaban != lama.jawaban && _teks.trim() != _c.text.trim()) _c.text = _teks;
+  }
 
   @override
   void dispose() {

@@ -884,6 +884,37 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('jawaban yang baru sampai sesudah batas tunggu itu ikut tampil, tanpa menimpa yang sudah diubah lagi', (tester) async {
+      Future<FungsiTryoutPalsu> lanjutLaluSampai({required bool diubah}) async {
+        repo.tahan = Completer<void>();
+        final fungsi = FungsiTryoutPalsu(dataPengerjaan(isian: true));
+        final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo, fungsi: fungsi, lebar: 1280);
+        await tester.enterText(find.byType(TextField), '12');
+        await tester.pump(const Duration(seconds: 1));
+        router.go('/ujian');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tinggalkan'));
+        await tester.pumpAndSettle();
+        router.go(alamatKerjakan);
+        await _beberapaBingkai(tester);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty, reason: 'server belum memuatnya');
+        if (diubah) await tester.enterText(find.byType(TextField), '7');
+        fungsi.data = dataPengerjaan(isian: true, jawaban: {'isi': '12', 's2': 'b'});
+        repo.tahan!.complete();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, diubah ? '7' : '12');
+        expect(fungsi.mulai, hasLength(3));
+        await tester.pumpWidget(const SizedBox());
+        return fungsi;
+      }
+
+      await lanjutLaluSampai(diubah: false);
+      await lanjutLaluSampai(diubah: true);
+    });
+
     testWidgets('jawaban yang ditolak sesudah halamannya ditinggalkan dikabarkan', (tester) async {
       repo.tahan = Completer<void>();
       final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);

@@ -85,14 +85,29 @@ class KolomTabel extends TableColumnWidth {
 class MuatTabel extends SingleChildRenderObjectWidget {
   const MuatTabel({super.key, required Widget super.child});
 
-  /// Tulisan yang lebih kecil daripada ini sulit dibaca, jadi sesudahnya kata terpanjang (misalnya alamat web) yang dipotong.
+  /// Tulisan yang lebih kecil daripada ini sulit dibaca, jadi sesudahnya kata terpanjang (misalnya alamat web) yang dipotong. Dihitung
+  /// terhadap huruf biasa: huruf yang diperbesar pembacanya boleh mengecil sampai ukuran yang sama.
   static const double palingKecil = 0.6;
 
+  static double _batasSkala(BuildContext context) => palingKecil / math.max(1, MediaQuery.textScalerOf(context).scale(16) / 16);
+
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderMuatTabel();
+  RenderObject createRenderObject(BuildContext context) => _RenderMuatTabel(_batasSkala(context));
+
+  @override
+  void updateRenderObject(BuildContext context, covariant RenderObject renderObject) => (renderObject as _RenderMuatTabel).palingKecil = _batasSkala(context);
 }
 
 class _RenderMuatTabel extends RenderProxyBox {
+  _RenderMuatTabel(this._palingKecil);
+
+  double _palingKecil;
+  set palingKecil(double nilai) {
+    if (nilai == _palingKecil) return;
+    _palingKecil = nilai;
+    markNeedsLayout();
+  }
+
   double _skala = 1;
 
   Matrix4 get _ubah => Matrix4.diagonal3Values(_skala, _skala, 1);
@@ -101,7 +116,7 @@ class _RenderMuatTabel extends RenderProxyBox {
   BoxConstraints _batas(BoxConstraints c) {
     if (!c.hasBoundedWidth) return c.loosen();
     final perlu = child!.getMinIntrinsicWidth(double.infinity);
-    return BoxConstraints(maxWidth: perlu.clamp(c.maxWidth, c.maxWidth / MuatTabel.palingKecil));
+    return BoxConstraints(maxWidth: perlu.clamp(c.maxWidth, c.maxWidth / _palingKecil));
   }
 
   static double _skalaUntuk(double lebar, BoxConstraints c) => lebar > c.maxWidth ? c.maxWidth / lebar : 1;

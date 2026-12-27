@@ -540,7 +540,13 @@ class IsiDialogBergulir extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Flexible(child: SingleChildScrollView(child: child)),
+          // Label kolom pertama yang terisi naik setengah tingginya ke atas garis kolomnya; tanpa jarak ini tepi gulirnya memotongnya.
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(top: MediaQuery.textScalerOf(context).scale(Jarak.s2)),
+              child: child,
+            ),
+          ),
           if (galat != null) ...[
             const SizedBox(height: Jarak.s3),
             ConstrainedBox(

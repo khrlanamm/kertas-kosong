@@ -536,6 +536,26 @@ void main() {
       expect(tester.getSize(find.byType(SingleChildScrollView).first).height, greaterThan(48), reason: 'satu isian tetap terlihat');
     });
 
+    for (final skala in [1.0, 2.0]) {
+      testWidgets('label kolom pertama yang sudah terisi tidak terpotong tepi atasnya, skala $skala', (tester) async {
+        final isi = TextEditingController(text: 'Rahmat');
+        addTearDown(isi.dispose);
+        await _pasang(
+          tester,
+          IsiDialogBergulir(
+            lebar: 300,
+            child: TextField(
+              controller: isi,
+              decoration: const InputDecoration(labelText: 'Nama', border: OutlineInputBorder()),
+            ),
+          ),
+          skala: skala,
+        );
+        final gulir = tester.getRect(find.descendant(of: find.byType(IsiDialogBergulir), matching: find.byType(SingleChildScrollView)));
+        expect(tester.getRect(find.text('Nama')).top, greaterThanOrEqualTo(gulir.top));
+      });
+    }
+
     testWidgets('pesan pendek tidak mengambil tempat isinya', (tester) async {
       final semua = find.byType(IsiDialogBergulir);
       await buka(tester);

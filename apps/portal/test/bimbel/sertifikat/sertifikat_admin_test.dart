@@ -89,6 +89,9 @@ FakeFungsiBimbel _fungsi({Map<String, Object?>? calon, Map<String, Object?>? daf
 
 typedef _Hasil = ({PerekamSimpan perekam, List<(String, String)> teks, List<(String, Uint8List)> byte});
 
+/// Tombol pensil di pratinjau nomor; namanya memuat orang dan nomornya.
+final _ubahBaris = RegExp('^Ubah baris ');
+
 const _akunTamu = Pengguna(uid: 'uid-tamu', nama: 'Rahmat Hidayat', email: 'rahmat@contoh.id', peran: Peran.siswa);
 const _akunLain = Pengguna(uid: 'uid-lain', nama: 'Sinta Ayu', email: 'sinta@contoh.id', peran: Peran.siswa);
 
@@ -314,7 +317,7 @@ void main() {
         await ketuk(tester, _tombol('Periksa nomor'));
         expect(find.text('001/KK/2027 · Peserta · SMA Contoh 1'), findsOneWidget);
         expect(find.text('002/KK/2027 · Peserta · MA Contoh 2'), findsOneWidget);
-        await ketuk(tester, find.byTooltip('Ubah baris').last);
+        await ketuk(tester, find.byTooltip(_ubahBaris).last);
         await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Keterangan (boleh kosong)')), 'Penanya terbaik');
         await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Simpan')));
         expect(find.text('002/KK/2027 · Peserta · MA Contoh 2 · Penanya terbaik'), findsOneWidget);
@@ -349,7 +352,7 @@ void main() {
       expect(find.textContaining('004/KK/2027 · '), findsOneWidget);
       expect(find.text('005/KK/2027 · Tentor'), findsOneWidget);
 
-      await ketuk(tester, find.byTooltip('Ubah baris').last);
+      await ketuk(tester, find.byTooltip(_ubahBaris).last);
       await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Peran di sertifikat')), 'Tentor Penalaran Umum');
       await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Keterangan (boleh kosong)')), 'Mengajar 8 pertemuan');
       await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Simpan')));
@@ -402,7 +405,7 @@ void main() {
       await _bukaTab(tester, 'siapkan');
       expect(tester.widget<TextField>(_kolom('Minimal hadir')).controller!.text, '0', reason: 'isian tab lain tidak hilang');
       await ketuk(tester, _tombol('Periksa nomor'));
-      await ketuk(tester, find.byTooltip('Ubah baris').last);
+      await ketuk(tester, find.byTooltip(_ubahBaris).last);
       await isi(tester, find.descendant(of: find.byType(AlertDialog), matching: _kolom('Nomor')), '004/KK/2027');
       await ketuk(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Simpan')));
       expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Nomor ini sudah dipakai sertifikat lain di program ini.')), findsOneWidget);
@@ -951,7 +954,7 @@ void main() {
       await _bukaTab(tester, 'siapkan');
       await isi(tester, _kolom('Minimal hadir'), '10');
       await ketuk(tester, _tombol('Periksa nomor'));
-      await ketuk(tester, find.byTooltip('Ubah baris').last);
+      await ketuk(tester, find.byTooltip(_ubahBaris).last);
       for (final nomor in ['002/KK/2027', '004/kk/2027']) {
         await isi(tester, diDialog(_kolom('Nomor')), nomor);
         await ketuk(tester, diDialog(find.text('Simpan')));
@@ -1228,7 +1231,7 @@ void main() {
         };
       }, aksi: Kontrak.aksiKelolaKabarSertifikatSiapkan);
       await periksa(tester, f);
-      await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('isian-p2')), matching: find.byTooltip('Ubah baris')));
+      await ketuk(tester, find.descendant(of: find.byKey(const ValueKey('isian-p2')), matching: find.byTooltip(_ubahBaris)));
       await isi(tester, diDialog(_kolom('Nama di sertifikat')), 'Budi Hartono, S.Pd.');
       await ketuk(tester, diDialog(find.text('Simpan')));
       await ketuk(tester, _tombol('Siapkan'));

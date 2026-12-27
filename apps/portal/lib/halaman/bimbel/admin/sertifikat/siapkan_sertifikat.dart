@@ -369,7 +369,7 @@ class _PanelSiapkanSertifikatState extends ConsumerState<PanelSiapkanSertifikat>
             title: Text(isian[i].nama),
             subtitle: Text([isian[i].nomor, isian[i].peranLabel, ?_sekolah[isian[i].uid], if (isian[i].keterangan.isNotEmpty) isian[i].keterangan].join(' · ')),
             trailing: IconButton(
-              tooltip: 'Ubah baris',
+              tooltip: 'Ubah baris ${isian[i].nama}, ${isian[i].nomor}',
               onPressed: aktif ? () => _ubahBaris(i, ada) : null,
               icon: const Icon(Icons.edit_outlined),
               // ListTile memberi tombol ikonnya satu warna untuk semua keadaan, jadi warna pudarnya disebut di sini.
