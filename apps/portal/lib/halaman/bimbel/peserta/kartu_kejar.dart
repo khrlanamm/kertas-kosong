@@ -87,30 +87,36 @@ class _BarisKejar extends StatelessWidget {
     final tema = Theme.of(context).textTheme;
     final namaFase = program.faseNomor(p.fase)?.nama.trim() ?? '';
     final batas = formatTanggalSingkat(kelas.batas);
-    return InkWell(
-      borderRadius: Sudut.rKecil,
-      onTap: () => context.push(Rute.pertemuan(programId, p.id)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${program.namaMapel(p.mapel)}, ${namaFase.isEmpty ? 'Fase ${p.fase}' : namaFase}', style: tema.titleSmall),
-                    const SizedBox(height: 2),
-                    Text(switch (kelas.sebab) {
-                      SebabKejar.ditolak => 'Abstrakmu perlu diperbaiki. Kirim ulang sebelum $batas.',
-                      SebabKejar.terlewat => 'Tonton rekamannya, lalu kirim abstrak sebelum $batas.',
-                    }, style: tema.bodySmall),
-                  ],
-                ),
+    return MergeSemantics(
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          borderRadius: Sudut.rKecil,
+          onTap: () => context.push(Rute.pertemuan(programId, p.id)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${program.namaMapel(p.mapel)}, ${namaFase.isEmpty ? 'Fase ${p.fase}' : namaFase}', style: tema.titleSmall),
+                        const SizedBox(height: 2),
+                        Text(switch (kelas.sebab) {
+                          SebabKejar.ditolak => 'Abstrakmu perlu diperbaiki. Kirim ulang sebelum $batas.',
+                          SebabKejar.terlewat => 'Tonton rekamannya, lalu kirim abstrak sebelum $batas.',
+                        }, style: tema.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
+                ],
               ),
-              const ExcludeSemantics(child: Icon(Icons.chevron_right, color: Warna.teksRedup)),
-            ],
+            ),
           ),
         ),
       ),

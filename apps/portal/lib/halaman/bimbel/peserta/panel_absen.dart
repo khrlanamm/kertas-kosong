@@ -181,7 +181,8 @@ class PanelBerhasilAbsenSeminar extends StatelessWidget {
   Widget build(BuildContext context) {
     final waktu = hasil.waktu ?? (hasil.sekarangMs == null ? null : DateTime.fromMillisecondsSinceEpoch(hasil.sekarangMs!));
     final nama = (judul ?? '').trim().isEmpty ? 'seminar ini' : judul!.trim();
-    final jam = waktu == null ? '' : ' pukul ${formatJam(waktu)}';
+    // Yang sudah tercatat bisa ditandai panitia di hari lain, jadi tanggalnya ikut ditulis.
+    final jam = waktu == null ? '' : (hasil.sudahAbsen ? ' pada ${formatTanggalSingkat(waktu)}' : ' pukul ${formatJam(waktu)}');
     return _KartuHasil(
       ikon: Icons.check_rounded,
       nada: Nada.sukses,

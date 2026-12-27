@@ -7,6 +7,7 @@ import '../bantu/fake_repo_bimbel.dart';
 import '../bantu/fixture_bimbel.dart';
 import 'bantu_daftar.dart';
 import '../bantu/bantu_telusur.dart';
+import '../rute/bantu_rute.dart' show RiwayatPeramban;
 
 const String _pid = idProgramContoh;
 
@@ -51,6 +52,12 @@ void main() {
     expect(find.text('Daftar sebagai Tentor'), findsOneWidget);
     expect(find.byKey(const ValueKey('isian-pengalaman')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('halaman perantaranya tidak tertinggal di riwayat browser, jadi Kembali tidak membawa ke formulir yang sama', (tester) async {
+    final riwayat = RiwayatPeramban(tester);
+    await pasangDaftar(tester, lokasi: '/daftar/tentor', repo: _repo([programSemuaJenjang()]));
+    expect(riwayat.alamat, ['/program/$_pid/daftar/tentor']);
   });
 
   testWidgets('semua tiga peran punya cabang: peserta dan fasilitator juga membuka formulirnya', (tester) async {

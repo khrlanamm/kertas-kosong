@@ -867,6 +867,21 @@ void main() {
       expect(di('Pemahaman Bacaan dan Menulis, Fase 1'), findsNothing);
     });
 
+    testWidgets('barisnya satu tombol yang dibacakan utuh (A-205)', (tester) async {
+      final semantik = tester.ensureSemantics();
+      final repo = FakeRepoBimbel();
+      isiBeranda(repo, pertemuan: [empat.last], absen: const [], abstrak: pkDitolak);
+      final router = await pasangBeranda(tester, repo: repo, tinggi: tinggiPenuh);
+      final baris = simpulTerbaca('Abstrakmu perlu diperbaiki.');
+      final data = baris.evaluate().single.getSemanticsData();
+      expect(data.label, contains('Pengetahuan Kuantitatif, Fase 1'));
+      expect((data.flagsCollection.isButton, data.hasAction(SemanticsAction.tap)), (true, true));
+      tester.semantics.tap(baris);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/pertemuan/$idProgramContoh/A_pk_1');
+      semantik.dispose();
+    });
+
     testWidgets('baris membuka halaman pertemuannya, dan kartunya hilang begitu abstraknya dikirim ulang', (tester) async {
       final repo = FakeRepoBimbel();
       isiBeranda(repo, pertemuan: [empat.last], absen: const [], abstrak: pkDitolak);

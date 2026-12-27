@@ -90,6 +90,22 @@ void titipTulisan(Future<Object?> tulisan, {required int babak}) {
   if (babak == _babak) _hitung(tulisan, (hasil) => hasil == HasilTertunda.ditolak ? HasilTertunda.jawabanDitolak : HasilTertunda.disampaikan);
 }
 
+/// Tunggu sampai semua [tulisanTertunda] dijawab server, paling lama [batas].
+Future<void> tungguTertunda(Duration batas) async {
+  if (tulisanTertunda.value == 0) return;
+  final selesai = Completer<void>();
+  void periksa() {
+    if (tulisanTertunda.value == 0 && !selesai.isCompleted) selesai.complete();
+  }
+
+  tulisanTertunda.addListener(periksa);
+  try {
+    await selesai.future.timeout(batas, onTimeout: () {});
+  } finally {
+    tulisanTertunda.removeListener(periksa);
+  }
+}
+
 /// Jalankan [kerja]. Bila tulisannya tertunda, panggil [tertunda] sekali lalu tetap menunggu sampai server menjawab, supaya
 /// formulirnya terkunci sampai jelas tersimpan atau ditolak. Galat server diteruskan apa adanya, jadi tampilkan lewat
 /// [GalatBimbel.dari].

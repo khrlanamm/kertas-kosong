@@ -166,8 +166,8 @@ class _Kerangka extends StatelessWidget {
   );
 }
 
-/// Mengganti halaman ini dengan [tujuan] begitu bingkai pertama selesai (`context.go`, bukan `push`, supaya tombol
-/// kembali tidak membawa pengguna ke halaman perantara).
+/// Mengganti halaman ini dengan [tujuan] begitu bingkai pertama selesai. `Router.neglect` ikut mengganti entrinya di riwayat browser:
+/// tanpa itu Kembali membuka halaman perantara ini, yang langsung mengalihkan ke formulir lagi.
 class _Alihkan extends StatefulWidget {
   const _Alihkan({required this.tujuan});
 
@@ -182,7 +182,7 @@ class _AlihkanState extends State<_Alihkan> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.go(widget.tujuan);
+      if (mounted) Router.neglect(context, () => context.go(widget.tujuan));
     });
   }
 

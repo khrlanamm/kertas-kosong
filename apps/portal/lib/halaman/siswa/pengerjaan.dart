@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/model.dart';
 import '../../data/providers.dart';
-import '../../layanan/batas_tulis.dart' show babakTulis, titipTulisan;
+import '../../layanan/batas_tulis.dart' show babakTulis, titipTulisan, tulisanTertunda, tungguTertunda;
 import '../../layanan/bimbel/galat_bimbel.dart';
 import '../../layanan/repo.dart' show KeadaanPengerjaan;
 import '../../rute_bimbel/rute_path.dart';
@@ -101,6 +101,9 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
   /// Lama satu penyimpanan sebelum koneksi dianggap terputus. Tulisan Firestore tidak pernah gagal saat luring: Future-nya
   /// menunggu sampai tersambung lagi, jadi tanpa batas ini peserta hanya melihat cincin "menyimpan" yang tidak selesai.
   static const Duration _batasSimpan = Duration(seconds: 8);
+
+  /// Lama menunggu jawaban dari kunjungan sebelumnya sampai ke server sebelum subtesnya dilanjutkan. Waktunya terus berjalan, jadi pendek.
+  static const Duration _batasTitipan = Duration(seconds: 5);
 
   final Map<String, Timer> _tunda = {};
 
@@ -301,6 +304,10 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
         _mulaiUlangKe = 0;
         _mengunduhPembaca = false;
       });
+      // Subtes yang tadi ditinggalkan saat koneksinya putus: jawaban terakhirnya mungkin masih di antrean browser, sedangkan yang tampil
+      // di sini jawaban yang sudah sampai di server.
+      if (!_izin) await tungguTertunda(_batasTitipan);
+      if (!mounted) return;
       final data = await _mulaiDenganUlang();
       if (!mounted) return;
       if (data.status == 'waktuHabis') {
@@ -607,14 +614,17 @@ class _HalamanPengerjaanState extends ConsumerState<HalamanPengerjaan> {
     await dicatat;
     if (!mounted || giliran != _giliran) return;
     if (pemicu == _Pemicu.waktu && _adaWaktu) return _kembaliKeSoal(_batas == batasAwal ? _pesanMasihAda : _pesanDitambah);
-    if (!lengkap && !otomatis) {
+    // [tulisanTertunda]: jawaban yang dititipkan halaman ini sebelum ditinggalkan. Server menolaknya sesudah subtesnya ditutup.
+    final titipan = tulisanTertunda.value > 0;
+    if ((!lengkap || titipan) && !otomatis) {
       if (_pulangBilaBerakhir()) return;
       // Dikumpulkan sekarang berarti jawaban yang belum terkirim hilang untuk selamanya. Selama masih ada waktu, tahan dulu.
       _batalKumpulkan();
       tampilkanPesan(
         context,
         _gagal.isEmpty
-            ? 'Subtes belum dikumpulkan: ${_antrean.length} jawaban belum terkirim. Periksa koneksi, lalu coba lagi.'
+            ? 'Subtes belum dikumpulkan: ${_antrean.isEmpty ? 'perubahan terakhirmu' : '${_antrean.length} jawaban'} belum terkirim. Periksa koneksi, '
+                  'lalu coba lagi.'
             : 'Subtes belum dikumpulkan: ${_gagal.length} jawaban ditolak server. Tekan ikon awan merah di bagian atas layar untuk mencoba '
                   'lagi, atau muat ulang halaman ini.',
         galat: true,

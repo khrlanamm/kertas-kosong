@@ -11,6 +11,7 @@ import 'package:portal/halaman/bimbel/fasilitator/halaman_qr_absen.dart' show Ha
 import 'package:portal/layanan/bimbel/galat_bimbel.dart';
 import 'package:portal/tema.dart' show buatTema;
 import 'package:portal/util/bimbel/suntingan_belum_disimpan.dart' show suntinganBelumDisimpanProvider;
+import 'package:portal/util/waktu.dart' show formatTanggalSingkat;
 import 'package:portal/widget/bilah_aksi.dart';
 import 'package:portal/widget/bimbel/kode_qr.dart';
 import 'package:portal/widget/lonceng_kabar.dart';
@@ -433,6 +434,14 @@ void main() {
       );
       return env;
     }
+
+    testWidgets('hadir manual yang dicatat di hari lain ditulis beserta tanggalnya', (tester) async {
+      final env = _terbuka();
+      final besok = mulaiUji.add(const Duration(days: 1, minutes: 5));
+      env.isiPertemuanSaya('A_pu_1', absen: [buatAbsen('uid-peserta-1', manual: true, waktu: besok)], skor: [buatSkor('uid-peserta-1', 'Budi S.')]);
+      await env.pasang(tester, lebar: 1280, tinggi: 800);
+      expect(find.text(formatTanggalSingkat(besok)), findsOneWidget);
+    });
 
     testWidgets('baris memuat nama, kelas asal, penanda lintas dan manual, waktu, poin dasar', (tester) async {
       final env = dua();

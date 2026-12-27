@@ -486,7 +486,7 @@ void main() {
   });
 
   group('sudah tercatat hadir (A-200)', () {
-    const pesan = 'Kamu sudah tercatat hadir di $judulSeminar pukul 08.10 WIB. Tidak perlu absen lagi.';
+    const pesan = 'Kamu sudah tercatat hadir di $judulSeminar pada 6 Mar 2027, 08.10 WIB. Tidak perlu absen lagi.';
 
     testWidgets('tautan seminar: jam hadirnya, bukan kolom kode', (tester) async {
       final fungsi = FakeFungsiBimbel();

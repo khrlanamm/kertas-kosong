@@ -493,7 +493,7 @@ class _PanelDetailPendaftarState extends ConsumerState<PanelDetailPendaftar> wit
                         ChipStatusPendaftar(d.status),
                         Label(d.peran.label, warna: Warna.tintaTua),
                         if (d.kelas != null) Label('Kelas ${d.kelas}', warna: Warna.tintaTua),
-                        if (d.hadir case final h?) Label('Hadir ${formatJam(h.waktu)}', nada: Nada.sukses),
+                        if (d.hadir case final h?) Label('Hadir ${formatTanggalSingkat(h.waktu)}', nada: Nada.sukses),
                         if (d.dibuat != null) Text('Mendaftar ${formatTanggalSingkat(d.dibuat!)}', style: Theme.of(context).textTheme.bodySmall),
                       ],
                     ),

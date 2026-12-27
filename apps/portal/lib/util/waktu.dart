@@ -15,6 +15,11 @@ String formatTanggal(DateTime t) => DateFormat('d MMMM y', 'id_ID').format(keWib
 String formatTanggalSingkat(DateTime t) => '${DateFormat('d MMM y, HH.mm', 'id_ID').format(keWib(t))} WIB';
 String formatJam(DateTime t) => '${DateFormat('HH.mm', 'id_ID').format(keWib(t))} WIB';
 
+/// Waktu hadir di pertemuan yang dimulai [mulai]: jamnya saja, atau beserta tanggalnya bila dicatat di hari lain (hadir manual bisa
+/// menyusul berhari-hari sesudah kelasnya).
+String formatHadir(DateTime waktu, DateTime? mulai) =>
+    mulai != null && formatTanggal(waktu) != formatTanggal(mulai) ? formatTanggalSingkat(waktu) : formatJam(waktu);
+
 /// Waktu WIB untuk sel CSV: "2027-03-01 08:00". Excel dan Google Sheets membacanya sebagai tanggal, jadi kolomnya bisa diurutkan
 /// dan difilter. Judul kolomnya yang menyebut WIB.
 String waktuCsv(DateTime t) => DateFormat('yyyy-MM-dd HH:mm', 'en_US').format(keWib(t));

@@ -121,7 +121,6 @@ class _BarisHadir extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waktu = absen.waktu;
-    final hariLain = waktu != null && mulai != null && formatTanggal(waktu) != formatTanggal(mulai!);
     final redup = Theme.of(context).textTheme.bodySmall;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Jarak.s2),
@@ -145,7 +144,7 @@ class _BarisHadir extends StatelessWidget {
             ),
             if (waktu != null) ...[
               const SizedBox(width: Jarak.s2),
-              Text(hariLain ? formatTanggalSingkat(waktu) : formatJam(waktu), style: redup?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+              Text(formatHadir(waktu, mulai), style: redup?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
             ],
           ],
         ),

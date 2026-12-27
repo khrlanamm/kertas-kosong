@@ -1989,7 +1989,7 @@ void main() {
       const catatan = 'Ia sudah tercatat hadir. Catatan hadirnya tetap tersimpan; bila ingin dihapus, lakukan dulu di langkah Absen sebelum melanjutkan.';
       for (final (uid, nama, ada) in [('s1', 'Ani Lestari', true), ('s2', 'Bayu Seminar', false)]) {
         await bukaDetail(tester, uid);
-        expect(dalamDialog(find.text('Hadir 08.10 WIB')), ada ? findsOneWidget : findsNothing, reason: nama);
+        expect(dalamDialog(find.text('Hadir 6 Mar 2027, 08.10 WIB')), ada ? findsOneWidget : findsNothing, reason: nama);
         for (final (tombolnya, akibat) in [
           ('Tolak', '$nama tidak bisa lagi absen dan melihat status "tidak diterima" saat membuka portal (portal tidak mengirim email).'),
           ('Kembalikan ke menunggu', '$nama tidak bisa absen sampai diterima lagi.'),

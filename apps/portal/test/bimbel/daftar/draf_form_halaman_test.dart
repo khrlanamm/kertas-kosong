@@ -136,7 +136,7 @@ void main() {
   });
 
   group('Keluar selagi ada jawaban yang belum dikirim (A-200)', () {
-    const pesan = 'Jawaban pendaftaran yang belum dikirim akan dihapus dari browser ini.';
+    const pesan = 'Draf pendaftaran di browser ini akan dihapus. Pendaftaran yang sudah terkirim tidak berubah.';
     Future<void> tekanKeluar(WidgetTester tester) async {
       await tester.tap(find.byTooltip('Akun'));
       await tester.pumpAndSettle();

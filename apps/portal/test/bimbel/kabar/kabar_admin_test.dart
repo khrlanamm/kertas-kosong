@@ -1271,6 +1271,24 @@ void main() {
       expect(find.text(bentrok), findsNothing);
     });
 
+    testWidgets('jawaban Simpan hilang lalu admin mengetik lagi: simpanannya sendiri tidak disebut perubahan admin lain', (tester) async {
+      final fungsi = _fungsiKabar()
+        ..aturGalat(
+          Kontrak.callableKelolaKabar,
+          const GalatBimbel(kode: 'unavailable', pesan: GalatBimbel.pesanTakTerjangkau),
+          aksi: Kontrak.aksiKelolaKabarSimpan,
+        );
+      final h = await buka(tester, fungsi: fungsi);
+      await isi(tester, judul, 'Jadwal libur bersama');
+      await ketuk(tester, find.text('Simpan'));
+      await isi(tester, isiKabar, 'Libur 1 dan 2 Januari.');
+      await datang(tester, h.repo, [libur(judul: 'Jadwal libur bersama')]);
+      expect(find.text(bentrok), findsNothing);
+      expect(_isiKolom(tester, isiKabar), 'Libur 1 dan 2 Januari.');
+      await datang(tester, h.repo, [libur(judul: 'Jadwal libur bersama', isi: isiLain)]);
+      expect(find.text(bentrok), findsOneWidget, reason: 'admin lain mengubahnya sesudah itu');
+    });
+
     testWidgets('dihapus admin lain: isian tetap, dan diberi tahu bahwa Simpan membuatnya lagi', (tester) async {
       final h = await buka(tester);
       await datang(tester, h.repo, [libur(isi: isiLain)]);

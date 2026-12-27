@@ -493,7 +493,7 @@ class _KartuAbsenSeminar extends StatelessWidget {
     final menunggu = saya.status == StatusPendaftar.menunggu;
     final String teks;
     if (hadir != null) {
-      teks = 'Kamu tercatat hadir pukul ${formatJam(hadir.waktu)}.';
+      teks = 'Kamu tercatat hadir pada ${formatTanggalSingkat(hadir.waktu)}.';
     } else if (menunggu) {
       teks = 'Absen sedang dibuka, tetapi pendaftaranmu belum diterima. Minta bantuan panitia di lokasi.';
     } else {

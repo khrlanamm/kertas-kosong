@@ -322,7 +322,7 @@ class _BarisHadirSeminar extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (hadir != null) ...[
-              _Keterangan(ikon: Icons.schedule, teks: 'Hadir ${formatJam(hadir.waktu)}'),
+              _Keterangan(ikon: Icons.schedule, teks: 'Hadir ${formatTanggalSingkat(hadir.waktu)}'),
               Label(hadir.cara.label, nada: hadir.cara == CaraHadir.manual ? Nada.info : Nada.sukses),
             ],
             if (sekolah.isNotEmpty) _Keterangan(ikon: Icons.school_outlined, teks: sekolah),

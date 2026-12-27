@@ -233,13 +233,13 @@ void main() {
       final saya = _saya(hadir: (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr));
       // Masih di dalam periode pendaftaran supaya pembatalan sebenarnya diizinkan, kecuali karena sudah hadir.
       await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(seminarContoh(), saya: saya), sekarang: waktuBuka);
-      expect(find.text('Kamu tercatat hadir pukul 08.10 WIB.'), findsOneWidget);
+      expect(find.text('Kamu tercatat hadir pada 6 Mar 2027, 08.10 WIB.'), findsOneWidget);
       expect(_tombol('Absen'), findsNothing);
       expect(find.text('Batalkan pendaftaran'), findsNothing);
     });
 
     testWidgets('ditolak sesudah tercatat hadir: hanya kartu statusnya; yang diterima tetap melihat jam hadirnya sesudah absen ditutup (A-212)', (tester) async {
-      const jam = 'Kamu tercatat hadir pukul 08.10 WIB.';
+      const jam = 'Kamu tercatat hadir pada 6 Mar 2027, 08.10 WIB.';
       final hadir = (waktu: DateTime.utc(2027, 3, 6, 1, 10), cara: CaraHadir.qr);
       for (final program in [seminarContoh(), seminarContoh(nama: 'seminar dengan absen ditutup setelah dibuka ulang')]) {
         await pasangDaftar(tester, lokasi: '/program/$idSeminar', repo: _repoProgram(program, saya: _saya(status: StatusPendaftar.ditolak, hadir: hadir)), sekarang: sekarangSeminar);

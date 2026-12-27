@@ -76,6 +76,10 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
   /// Isi kabar yang menjadi dasar isian di layar: versi yang dimuat, atau yang terakhir disimpan dari sini.
   Kabar? _dasar;
 
+  /// Isi yang terakhir dikirim dari sini. Bila jawaban servernya hilang, simpanan yang ternyata tersimpan dikenali sebagai milik sendiri,
+  /// bukan perubahan admin lain.
+  Kabar? _dikirim;
+
   /// Kabarnya diubah admin lain sesudah [_dasar], sedangkan isian di layar belum memuat perubahannya.
   bool _bentrok = false;
 
@@ -152,6 +156,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     _syaratSertifikat = k?.formulir?.syaratSertifikat ?? false;
     _pembangun = GlobalKey();
     _dasar = k;
+    _dikirim = null;
     _bentrok = false;
     _berubah = false;
     _dicoba = false;
@@ -174,7 +179,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     _tersimpan = true;
     // Editor juga dibangun ulang tanpa kabarnya berubah, mis. sesudah disimpan tetapi sebelum dokumen barunya tiba.
     if (isiKabarSama(lama.kabar, baru)) return;
-    if (isiKabarSama(_dasar, baru) || isiKabarSama(_isianKini, baru)) {
+    if (isiKabarSama(_dasar, baru) || isiKabarSama(_isianKini, baru) || isiKabarSama(_dikirim, baru)) {
       _dasar = baru;
       _bentrok = false;
     } else if (_berubah || _sibuk) {
@@ -340,6 +345,7 @@ class _EditorKabarState extends ConsumerState<EditorKabar> with LaporBerubah<Edi
     if (!_periksa()) return false;
     final dikirim = _isianKini;
     final sebelum = widget.kabar;
+    _dikirim = dikirim;
     setState(() => _sibuk = true);
     try {
       await ref.read(fungsiBimbelProvider).simpanKabar(

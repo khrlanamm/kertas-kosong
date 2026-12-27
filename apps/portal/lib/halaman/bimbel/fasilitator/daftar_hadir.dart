@@ -359,6 +359,7 @@ class _DaftarHadirState extends ConsumerState<DaftarHadir> {
                 key: _kunciBaris[a.uid] ??= GlobalKey(),
                 absen: a,
                 nama: labelNama(nama[a.uid] ?? ''),
+                mulai: widget.pertemuan.mulai,
                 tanpaBonus: tanpaBonus[a.uid],
                 bonusMaks: _bonusMaks,
                 teksAwal: _teksBonus[a.uid],
@@ -420,6 +421,7 @@ class _BarisHadir extends StatefulWidget {
     super.key,
     required this.absen,
     required this.nama,
+    required this.mulai,
     required this.tanpaBonus,
     required this.bonusMaks,
     required this.teksAwal,
@@ -434,6 +436,9 @@ class _BarisHadir extends StatefulWidget {
 
   final Absen absen;
   final String nama;
+
+  /// Jam mulai pertemuannya: hadir yang dicatat di hari lain ditulis beserta tanggalnya.
+  final DateTime? mulai;
 
   /// Mengapa baris ini tidak punya kolom Bonus; null bila punya.
   final _TanpaBonus? tanpaBonus;
@@ -513,7 +518,7 @@ class _BarisHadirState extends State<_BarisHadir> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _Keterangan(ikon: Icons.groups_outlined, teks: a.kelasAsal.isEmpty ? 'Kelas -' : 'Kelas ${a.kelasAsal}'),
-            _Keterangan(ikon: Icons.schedule, teks: a.waktu == null ? 'Waktu -' : formatJam(a.waktu!)),
+            _Keterangan(ikon: Icons.schedule, teks: a.waktu == null ? 'Waktu -' : formatHadir(a.waktu!, widget.mulai)),
             _Keterangan(ikon: Icons.star_outline, teks: 'Poin dasar ${a.poinDasar}'),
             if (widget.bacaSaja) _Keterangan(ikon: Icons.add_circle_outline, teks: 'Bonus ${a.poinBonus}'),
             if (a.lintasKelas) const Label('Lintas kelas', nada: Nada.peringatan),

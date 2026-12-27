@@ -845,6 +845,45 @@ void main() {
       expect(find.byType(SnackBar), findsNothing, reason: 'jawaban yang sampai tidak perlu dikabarkan');
     });
 
+    testWidgets('dilanjutkan selagi jawaban dari kunjungan sebelumnya di jalan: jawabannya ditunggu, paling lama lima detik', (tester) async {
+      Future<GoRouter> tinggalkanLaluLanjut(FungsiTryoutPalsu fungsi) async {
+        repo.tahan = Completer<void>();
+        final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo, fungsi: fungsi, lebar: 1280);
+        await tester.tap(find.text('Pilihan A'));
+        await _beberapaBingkai(tester);
+        router.go('/ujian');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tinggalkan'));
+        await tester.pumpAndSettle();
+        expect(fungsi.mulai, hasLength(1));
+        router.go(alamatKerjakan);
+        await _beberapaBingkai(tester);
+        expect(fungsi.mulai, hasLength(1), reason: 'jawaban yang belum sampai tidak ada di balasan server');
+        return router;
+      }
+
+      final sampai = FungsiTryoutPalsu(dataPengerjaan());
+      await tinggalkanLaluLanjut(sampai);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+      expect(sampai.mulai, hasLength(2));
+      await tester.pumpWidget(const SizedBox());
+
+      final lama = FungsiTryoutPalsu(dataPengerjaan());
+      await tinggalkanLaluLanjut(lama);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(lama.mulai, hasLength(2), reason: 'waktu subtesnya terus berjalan');
+      expect(find.text('Soal nomor 1'), findsOneWidget);
+      // Server menolak jawaban sesudah subtesnya ditutup, jadi tombolnya menunggu juga.
+      await tekanKumpulkan(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Subtes belum dikumpulkan: perubahan terakhirmu belum terkirim. Periksa koneksi, lalu coba lagi.'), findsOneWidget);
+      expect(lama.mintaKumpul, isEmpty);
+      repo.tahan!.complete();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('jawaban yang ditolak sesudah halamannya ditinggalkan dikabarkan', (tester) async {
       repo.tahan = Completer<void>();
       final router = await pasangTryout(tester, lokasi: alamatKerjakan, repo: repo);

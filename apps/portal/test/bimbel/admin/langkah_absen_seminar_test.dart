@@ -180,8 +180,8 @@ void main() {
       await ketuk(tester, find.byKey(const ValueKey('saring-hadir-sudah')));
       expect(find.text('Citra Dewi'), findsNothing);
       expect(find.text('Eka Putri'), findsNothing);
-      expect(find.text('Hadir 08.25 WIB'), findsOneWidget);
-      expect(find.text('Hadir 08.10 WIB'), findsOneWidget);
+      expect(find.text('Hadir 6 Mar 2027, 08.25 WIB'), findsOneWidget);
+      expect(find.text('Hadir 6 Mar 2027, 08.10 WIB'), findsOneWidget);
       expect(tester.getTopLeft(find.text('Budi Santoso')).dy, lessThan(tester.getTopLeft(find.text('Ani Lestari')).dy));
       expect(find.text('QR'), findsOneWidget);
       expect(find.text('Dicatat panitia'), findsOneWidget);
@@ -256,7 +256,7 @@ void main() {
       Finder di(Finder induk, String teks) => find.descendant(of: induk, matching: find.text(teks));
       for (final (uid, sekolah) in [('u-1', 'SMA Contoh 1'), ('u-2', 'MA Contoh 2')]) {
         expect(di(baris(uid), sekolah), findsOneWidget);
-        expect(di(baris(uid), 'Hadir 08.10 WIB'), findsOneWidget);
+        expect(di(baris(uid), 'Hadir 6 Mar 2027, 08.10 WIB'), findsOneWidget);
       }
       expect(find.byIcon(Icons.school_outlined), findsNWidgets(2), reason: 'tanpa sekolah tidak ada keterangan kosong');
 
